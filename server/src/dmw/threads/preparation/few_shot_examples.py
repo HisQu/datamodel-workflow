@@ -177,22 +177,9 @@ class FewShotExampleReader:
     async def _tagged(
         self, version: CollectionVersionRef, source: TaggedExamples, maximum: int
     ) -> list[VersionRef]:
-        wanted = frozenset(source.tags)
-        found: list[VersionRef] = []
-        project_content = self._content.project_content
-        async for item in project_content.iter_items(version):
-            if item.kind is not ProjectItemKind.FEW_SHOT_EXAMPLE:
-                continue
-            opened = await project_content.open_item(item.reference)
-            if (
-                isinstance(opened, FewShotExampleVersion)
-                and wanted <= set(opened.content.tags)
-                and await self._content.examples.eligible(version, opened)  # V-7, Q-OS-5
-            ):
-                found.append(item.reference)
-                if len(found) >= maximum:
-                    break
-        return found
+        # The eligibility owner decides which count (V-7, Q-OS-5, R7's newest per source).
+        found = await self._content.examples.eligible_examples(version, frozenset(source.tags))
+        return found[:maximum]
 
     async def _resolve(self, version: CollectionVersionRef, item: ItemSelector) -> VersionRef:
         """A few-shot example or an artifact of the Thread's project content; refuses

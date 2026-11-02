@@ -1,9 +1,9 @@
 """The annotation pool as a source scope (vector-search.md V-1, workflow-design-proposal.md
-0.4, Select similar examples): `{items: {kind: "artifact", filter: {accepted: true}}}` lists
-the `dmw-annotation-set/1` artifacts merged into `main` at the bound content version, each
-unit the set's version with its raw entry as text. Only the eligibility owner
-(`content.examples`) drops a set, so a set it drops never reaches the candidates; a draft is
-never accepted. The owner keeps a set only with the label list version the content holds
+0.4, Select similar examples): `{items: {kind: "artifact", filter: {accepted: true}}}` holds
+exactly the sets the eligibility owner lists (`content.examples.accepted_annotation_sets`);
+the resolver adds and drops nothing. Each unit's text is its documents' raw text, read by the
+one unit-text owner (`item_text`), so the text a tool reads later matches the frozen digest
+(Sol r2 S3). The owner keeps a set only with the label list version the content holds
 (Q-43). Fictional data only."""
 
 from __future__ import annotations
@@ -16,14 +16,15 @@ import pytest
 from dmw.content.public.corpus import CorpusDocument, ItemsScope, Segment
 from dmw.content.public.process import ANNOTATION_SET_SCHEMA, ArtifactContent, ArtifactMediaType
 from dmw.content.public.project import ProjectItemKind
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.frozen_scopes.manifests import ManifestBuilder
-from dmw.threads.frozen_scopes.resolution import ScopeResolver
+from dmw.threads.frozen_scopes.resolution import ScopeResolver, item_text
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Iterator
     from pathlib import Path
 
     from pydantic import JsonValue
@@ -33,137 +34,117 @@ if TYPE_CHECKING:
     from tests.threads.support import World
 
 TEXT: Final = "Konrad dux. Monten.\nKonrad de ante diem."
+OTHER_TEXT: Final = "Hinricus de Sonstwo."
 CONTENT_VERSION: Final = CollectionVersionRef(
     collection_id=CollectionId.generate(), commit=GitObjectId("c" * 40)
 )
-DOCUMENT: Final = VersionRef(item_id=ItemId.generate(), version=GitObjectId("b" * 40))
-LABELS: Final = VersionRef(item_id=ItemId.generate(), version=GitObjectId("1" * 40))
-OLD_LABELS: Final = VersionRef(item_id=LABELS.item_id, version=GitObjectId("9" * 40))
 
 
 def _ref(digit: str) -> VersionRef:
     return VersionRef(item_id=ItemId.generate(), version=GitObjectId(digit * 40))
 
 
-ACCEPTED: Final = _ref("2")
-OLD_LABEL_LIST: Final = _ref("3")
-DRAFT: Final = _ref("4")
-GUIDELINE: Final = _ref("5")
+DOCUMENT, SECOND_DOCUMENT, LABELS, FIRST_SET, SECOND_SET = (_ref(digit) for digit in "b4123")
+TEXTS: Final = {DOCUMENT: TEXT, SECOND_DOCUMENT: OTHER_TEXT}
 
 
-def _set(labels: VersionRef) -> ArtifactContent:
+def _set(*documents: VersionRef) -> ArtifactContent:
     content: JsonValue = {
-        "document": str(DOCUMENT),
-        "label_list": str(labels),
-        "annotations": [
-            {
-                "segment": f"{DOCUMENT}#head",
-                "start": 0,
-                "end": 6,
-                "quote": "Konrad",
-                "label": "person",
-                "note": "",
-            }
-        ],
+        "document": str(documents[0]),
+        "documents": [str(document) for document in documents],
+        "label_list": str(LABELS),
+        "annotations": [],
     }
     return ArtifactContent(
         kind="artifact",
         name="Annotations of 10300115",
         media_type=ArtifactMediaType.JSON,
         schema=ANNOTATION_SET_SCHEMA,
-        derived_from=(str(DOCUMENT), str(labels)),
+        derived_from=(str(LABELS),),
         content=content,
     )
 
 
-ARTIFACTS: Final = {
-    ACCEPTED: _set(LABELS),
-    OLD_LABEL_LIST: _set(OLD_LABELS),
-    DRAFT: _set(LABELS),
-    GUIDELINE: ArtifactContent(
-        kind="artifact",
-        name="Annotation guideline",
-        media_type=ArtifactMediaType.MARKDOWN,
-        schema="markdown",
-        derived_from=(),
-        content="# Guideline",
-    ),
-}
+ARTIFACTS: Final = {FIRST_SET: _set(DOCUMENT), SECOND_SET: _set(DOCUMENT, SECOND_DOCUMENT)}
 
 
-def _content(dropped: list[VersionRef]) -> ContentModule:
-    head = Segment("head", None, 0, TEXT.index("\n"), ())
-    root = Segment("regest", None, 0, len(TEXT), (head,))
-    document = CorpusDocument(DOCUMENT.item_id, "10300115", {}, TEXT, root)
-
-    async def iter_item_references(
-        version: CollectionVersionRef, kind: ProjectItemKind
-    ) -> AsyncIterator[VersionRef]:
-        assert (version, kind) == (CONTENT_VERSION, ProjectItemKind.ARTIFACT)
+def _content() -> ContentModule:
+    async def accepted_annotation_sets(version: CollectionVersionRef) -> AsyncIterator[VersionRef]:
+        assert version == CONTENT_VERSION
         for reference in ARTIFACTS:
             yield reference
+
+    async def open_item(reference: VersionRef) -> SimpleNamespace:
+        return SimpleNamespace(reference=reference, kind=ProjectItemKind.ARTIFACT)
 
     async def open_artifact(reference: VersionRef) -> ArtifactContent:
         return ARTIFACTS[reference]
 
-    async def is_reviewed(reference: VersionRef, kind: ProjectItemKind) -> bool:
-        assert kind is ProjectItemKind.ARTIFACT
-        return reference != DRAFT
-
-    async def annotation_set_eligible(
-        version: CollectionVersionRef, annotation_set: VersionRef, label_list: VersionRef
-    ) -> bool:
-        assert version == CONTENT_VERSION
-        if label_list != LABELS:
-            dropped.append(annotation_set)
-            return False
-        return True
-
     async def open_document(reference: VersionRef) -> SimpleNamespace:
-        assert reference == DOCUMENT
-        return SimpleNamespace(reference=reference, document=document)
+        text = TEXTS[reference]
+        root = Segment("regest", None, 0, len(text), ())
+        return SimpleNamespace(
+            reference=reference,
+            document=CorpusDocument(reference.item_id, "10300115", {}, text, root),
+        )
 
     return cast(
         "ContentModule",
         SimpleNamespace(
-            project_content=SimpleNamespace(iter_item_references=iter_item_references),
-            process_items=SimpleNamespace(open_artifact=open_artifact, is_reviewed=is_reviewed),
-            examples=SimpleNamespace(annotation_set_eligible=annotation_set_eligible),
+            examples=SimpleNamespace(accepted_annotation_sets=accepted_annotation_sets),
+            project_content=SimpleNamespace(open_item=open_item),
+            process_items=SimpleNamespace(open_artifact=open_artifact),
             corpora=SimpleNamespace(open_document=open_document),
         ),
     )
 
 
-def _resolver(tmp_path: Path, content: ContentModule) -> tuple[ScopeResolver, ManifestBuilder]:
-    manifest = ManifestBuilder(tmp_path, maximum_units=100)
+@pytest.fixture
+def manifest(tmp_path: Path) -> Iterator[ManifestBuilder]:
+    builder = ManifestBuilder(tmp_path, maximum_units=100)
+    yield builder
+    builder.close()
+
+
+def _resolver(manifest: ManifestBuilder, content: ContentModule) -> ScopeResolver:
     bindings = cast("ThreadBindings", SimpleNamespace(content_version=str(CONTENT_VERSION)))
-    return ScopeResolver(content, bindings, manifest), manifest
+    return ScopeResolver(content, bindings, manifest)
 
 
 @pytest.mark.asyncio
-async def test_the_pool_is_the_merged_annotation_sets_the_eligibility_owner_keeps(
-    tmp_path: Path,
+async def test_the_scope_holds_exactly_the_sets_the_eligibility_owner_lists(
+    manifest: ManifestBuilder,
 ) -> None:
-    dropped: list[VersionRef] = []
-    resolver, manifest = _resolver(tmp_path, _content(dropped))
+    content = _content()
+    resolver = _resolver(manifest, content)
     scope = ItemsScope.model_validate({"items": {"kind": "artifact", "filter": {"accepted": True}}})
 
-    table = await resolver.resolve(scope)
+    units = list(manifest.units(await resolver.resolve(scope)))
 
-    units = list(manifest.units(table))
-    assert [(unit.unit, unit.kind) for unit in units] == [(str(ACCEPTED), "item")]
-    assert dropped == [OLD_LABEL_LIST]
+    assert [(unit.unit, unit.kind) for unit in units] == [
+        (str(FIRST_SET), "item"),
+        (str(SECOND_SET), "item"),
+    ]
+    texts = [await item_text(content, VersionRef.parse(unit.unit)) for unit in units]
+    assert texts == [TEXT, f"{TEXT}\n\n{OTHER_TEXT}"]
+    assert [unit.text_sha256 for unit in units] == [sha256_digest(text.encode()) for text in texts]
 
 
 @pytest.mark.asyncio
-async def test_accepted_selects_annotation_set_artifacts_only(tmp_path: Path) -> None:
-    resolver, _ = _resolver(tmp_path, _content([]))
-    scope = ItemsScope.model_validate(
-        {"items": {"kind": "few_shot_example", "filter": {"accepted": True}}}
-    )
+@pytest.mark.parametrize(
+    "items",
+    [
+        {"kind": "few_shot_example", "filter": {"accepted": True}},
+        {"kind": "artifact", "filter": {"accepted": True, "tags": ["people"]}},
+    ],
+)
+async def test_accepted_selects_annotation_set_artifacts_only(
+    manifest: ManifestBuilder, items: dict[str, object]
+) -> None:
+    resolver = _resolver(manifest, _content())
 
     with pytest.raises(DmwError) as refused:
-        await resolver.resolve(scope)
+        await resolver.resolve(ItemsScope.model_validate({"items": items}))
 
     assert refused.value.code is ErrorCode.DEFINITION_INVALID
 

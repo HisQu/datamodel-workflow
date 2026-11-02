@@ -3,8 +3,10 @@ their value kinds, selectors and step catalogue (public, Q-132)."""
 
 from dmw.content.process.artifacts import (
     ANNOTATION_SET_SCHEMA,
+    AnnotationSetBasis,
     ArtifactContent,
     ArtifactMediaType,
+    annotation_set_basis,
     artifact_content_as,
 )
 from dmw.content.process.batch_artifacts import (
@@ -291,6 +293,7 @@ __all__ = [
     "AcceptedInstanceDataSelector",
     "AgentStepDefinition",
     "AnnotationDestination",
+    "AnnotationSetBasis",
     "AnnotationsOutput",
     "ArtifactContent",
     "ArtifactMediaType",
@@ -468,6 +471,7 @@ __all__ = [
     "WorkflowStep",
     "WorkspaceFileResponse",
     "WorkspaceFileValue",
+    "annotation_set_basis",
     "artifact_content_as",
     "as_destinations",
     "at_step",
