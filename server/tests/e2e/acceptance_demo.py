@@ -14,7 +14,7 @@ from tests.api.routes.threads.test_threads_routes import _tool
 from tests.api.threads_setup import _ok, message, receive_until
 from tests.seed.seed_files import SEED_DIRECTORY
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
-from tests.support import at, each, facts_of
+from tests.support import at, each, facts_of, step_progress
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
@@ -182,11 +182,12 @@ def eventually[T](read: Callable[[], list[T]], demo: Demo, thread_id: str) -> li
     return found
 
 
-def _last(demo: Demo, thread_id: str) -> list[dict[str, JsonValue]]:
-    """The gist of the Run's last entries, for a failure's message."""
+def _last(demo: Demo, thread_id: str) -> str:
+    """The gist of the Run's last entries and its steps' progress, for a failure's message."""
     keys = ("kind", "step_key", "event", "outcome", "problem")
     last = (as_object(entry["payload"]) for entry in entries(demo, thread_id)[-8:])
-    return [{key: payload.get(key) for key in keys} for payload in last]
+    gist = [{key: payload.get(key) for key in keys} for payload in last]
+    return f"{gist}; steps: {step_progress(demo.get(f'/threads/{thread_id}'))}"
 
 
 def as_object(value: object) -> dict[str, JsonValue]:

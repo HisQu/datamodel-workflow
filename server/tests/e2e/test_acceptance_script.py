@@ -186,7 +186,9 @@ def test_run_c_the_agent_changes_the_process_and_the_next_run_uses_it(
         assert prompt_after != prompt_before
         original = len(entries(demo, thread))
         fork = fork_onto_newest(demo, thread, MODELLING_WORKFLOW)
-        rerun = attach(demo, fork, connector)
+        demo.post(f"/threads/{fork}/attach", {"connector_id": demo.world.connector_id}, status=200)
+        eventually(lambda: payloads(demo, fork, "turn_requested"), demo, fork)
+        rerun = demo.next_start(connector)
         assert at(rerun, "step_key") == "annotate"
         unreviewed = start_unreviewed_tool(demo)
         demo.post(
