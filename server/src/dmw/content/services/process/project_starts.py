@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType, parse_artifact
 from dmw.content.process.bindings import BINDINGS_SCHEMA, ProjectBindings
 from dmw.content.project.edit_operations import CreateItem, ReplaceItem
+from dmw.content.project.item_files import display_name
 from dmw.content.project.item_kinds import ProjectItemKind, item_paths
 from dmw.content.services.change_sets.edit_planning import plan_project_edits
 from dmw.content.services.context import in_worker_thread
@@ -51,7 +52,7 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import ProjectLibraryService
     from dmw.content.services.project.project_content import ProjectContentService
-    from dmw.content.versioning.ports import VersionStore
+    from dmw.content.versioning.ports import StoredFile, VersionStore
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -77,6 +78,16 @@ class LibraryOffer:
 
     starters: tuple[StarterCopy, ...]
     workflows: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class PinEdit:
+    """The edit that pins a library version, and the names of the library Workflows the
+    project's bindings named that this version no longer holds: the edit stops naming them,
+    since a Workflow without a version there cannot run."""
+
+    edit: ItemEdit
+    retired_workflows: tuple[str, ...] = ()
 
 
 @final
@@ -149,30 +160,45 @@ class ProjectStartService:
             lambda: self._context.open_store(version.collection_id).update_references([update])
         )
 
-    async def pin_edit(self, project_id: ProjectId, library: ProjectId) -> ItemEdit | None:
+    async def pin_edit(self, project_id: ProjectId, library: ProjectId) -> PinEdit | None:
         """The edit of the project's `main` bindings that pins `library` at its latest
-        version, keeping every other pin, role and Workflow; the bindings artifact is made if
-        the project has none. `None` if it pins that version already."""
+        version, keeping every other pin, role and Workflow but those of the library the new
+        version no longer holds; the bindings artifact is made if the project has none.
+        `None` if it pins that version already."""
         version = await self._project_content.latest_version(library)
         head = await self._project_content.latest_version(project_id)
         stored = await self._libraries.bindings(head)
         if stored is None:
             pinned = ProjectBindings(libraries={str(library): str(version)})
-            return CreateItem(content=_bindings_artifact(pinned))
-        if stored.bindings.library_versions.get(library) == version:
+            return PinEdit(CreateItem(content=_bindings_artifact(pinned)))
+        before = stored.bindings.library_versions.get(library)
+        if before == version:
             return None
         store = self._context.open_store(head.collection_id)
         artifact = await in_worker_thread(
             lambda: parse_artifact(required_blob(store, stored.reference.version)).content
         )
-        # Only the pin changes; the rest of the stored bindings stays as written.
+        retired = (
+            {}
+            if before is None
+            else await in_worker_thread(
+                partial(
+                    _retired_workflows, self._context, stored.bindings.workflows, before, version
+                )
+            )
+        )
+        # Only the pin and the retired Workflows change; the rest stays as written.
+        written = artifact.content if isinstance(artifact.content, dict) else {}
         libraries = {**stored.bindings.libraries, str(library): str(version)}
-        content = artifact.content if isinstance(artifact.content, dict) else {}
-        return ReplaceItem(
+        content: dict[str, object] = {**written, "libraries": libraries}
+        if retired:
+            content["workflows"] = [w for w in stored.bindings.workflows if w not in retired]
+        edit = ReplaceItem(
             item_id=stored.reference.item_id,
-            content=artifact.model_copy(update={"content": {**content, "libraries": libraries}}),
+            content=artifact.model_copy(update={"content": content}),
             based_on=stored.reference.version,
         )
+        return PinEdit(edit, retired_workflows=tuple(retired.values()))
 
     async def _commit_on_main(
         self,
@@ -252,6 +278,32 @@ class ProjectStartService:
                 )
             )
         return LibraryOffer(starters=tuple(copies), workflows=found.bindings.workflows)
+
+
+def _retired_workflows(
+    context: ContentContext,
+    named: Sequence[str],
+    before: CollectionVersionRef,
+    after: CollectionVersionRef,
+) -> dict[str, str]:
+    """The names, by item ID, of the Workflows among `named` that the library held at
+    `before` and no longer holds at `after`. Synchronous."""
+    store = context.open_store(before.collection_id)
+
+    def workflow_at(commit: GitObjectId, item_id: ItemId) -> StoredFile | None:
+        paths = item_paths(ProjectItemKind.WORKFLOW, item_id)
+        return next(
+            (file for path in paths if (file := store.read_file(commit, path)) is not None), None
+        )
+
+    retired: dict[str, str] = {}
+    for named_id in named:
+        item_id = ItemId.parse(named_id)
+        held = workflow_at(before.commit, item_id)
+        if held is not None and workflow_at(after.commit, item_id) is None:
+            content = required_blob(store, held.blob)
+            retired[named_id] = display_name(ProjectItemKind.WORKFLOW, content, None)
+    return retired
 
 
 def recorded_start(store: VersionStore) -> GitObjectId | None:

@@ -155,4 +155,24 @@ describe("MenuButton", () => {
     await act(async () => { await Promise.resolve(); (items[0] as HTMLButtonElement | undefined)?.click(); });
     expect(chosen).not.toHaveBeenCalled();
   });
+
+  // Spec: the same rule for a link item (Sol S1 of permissions revision 3 slice 4): refused, it is no link, as a
+  // refused `ButtonLink` is none; it shows as the refused select item above, with why.
+  it("shows a link item its decision refuses as unavailable with why, and no link", async () => {
+    await i18n.changeLanguage("en");
+    const creating = refused({ needs: "create_projects", holders: [], deciders: [], canRequest: true });
+    const decided: MenuSection = { id: "all", items: [{ id: "guide", label: "Project guide", requires: creating, action: { kind: "open", href: "/guide/projects.html" } }] };
+    await act(async () => {
+      await Promise.resolve();
+      root.render(createElement(MenuButton, { sections: [decided], renderTrigger: (shown) => createElement("button", { ...shown, type: "button" }, "Help") }));
+    });
+    trigger()?.focus();
+    await key(trigger(), { key: "ArrowDown" });
+
+    expect(container.querySelector("a[href]")).toBeNull();
+    const items = [...container.querySelectorAll('[role="menuitem"]')];
+    expect(items.map((item) => item.textContent)).toEqual(["Project guide" + "You need “Create projects”"]);
+    expect(items[0]?.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(items[0]);
+  });
 });

@@ -15,6 +15,9 @@ no check run sees it.
 A check never passes partly: whatever stops it early makes it `CANNOT_RUN` with a reason. A
 competency question passes only by giving its expected answer; one without a query or an
 expected answer is `NOT_CHECKED` (H-01).
+
+A candidate is accepted only on a report that reasoned (`acceptance_gate`, E3): one without
+the consistency result could not show it consistent, so it reads `CANNOT_RUN`.
 """
 
 from __future__ import annotations
@@ -31,10 +34,19 @@ UNSATISFIABLE_CLASSES_CHECK_ID: Final = "unsatisfiable_classes"
 
 
 class ReasoningProfile(StrEnum):
-    """The OWL 2 profile an engine reasons in (`data.checks.reasoning_profile`). Full OWL 2
-    DL joins when NRESE runs it (Q-4; no Konclude, V17)."""
+    """The OWL 2 profile an engine reasons in (`data.checks.reasoning_profile`), or a check
+    asks for (`CheckRequest.reasoning_profile`, R8)."""
 
     OWL_2_RL = "owl_2_rl"
+    OWL_2_DL = "owl_2_dl"
+    """Full OWL 2 DL: a check may ask for it, but no engine here reasons in it yet. It joins
+    when NRESE runs it (Q-4; no Konclude, V17); until then a check that asks for it cannot
+    run."""
+
+    @property
+    def label(self) -> str:
+        """The profile's name as the OWL 2 profiles document writes it."""
+        return {ReasoningProfile.OWL_2_RL: "OWL 2 RL", ReasoningProfile.OWL_2_DL: "OWL 2 DL"}[self]
 
 
 class InferenceMode(StrEnum):
@@ -83,6 +95,8 @@ class CannotRunReason(StrEnum):
     """The run asks for more checks than `maximum_checks_per_run`; none ran."""
     REPORT_TOO_LARGE = "report_too_large"
     """What the report must hold cannot fit its stored size; nothing was checked or kept."""
+    PROFILE_UNAVAILABLE = "profile_unavailable"
+    """The run asks for a reasoning profile the engine does not reason in; none ran (R8)."""
 
     @property
     def is_transient(self) -> bool:
@@ -210,6 +224,10 @@ class CheckRequest:
     context_graphs: tuple[ContextGraph, ...] = ()
     test_data_checks: tuple[TestDataCheck, ...] = ()
     """Each with the model only, never with `data` or another's data."""
+    reasoning_profile: ReasoningProfile | None = None
+    """The profile whose closure the checks must reason on (R8); `None`: the engine's own.
+    An engine that does not reason in it runs none of them: each is `cannot_run`
+    (`PROFILE_UNAVAILABLE`), never a pass on another profile's closure."""
 
     def requested_check_ids(self) -> tuple[str, ...]:
         """The IDs the report answers, in its order; unless the run holds more checks than
@@ -303,6 +321,65 @@ def overall_status(statuses: Iterable[CheckStatus]) -> CheckStatus:
         if status in present:
             return status
     return CheckStatus.NOT_CHECKED if present else CheckStatus.PASSED
+
+
+class ClaimKind(StrEnum):
+    """What a statement of instance data claims about its passage (R6, WI-9.4: extraction is
+    not interpretation). Module B's instance-data check refuses an interpretive statement
+    before acceptance."""
+
+    EXPLICIT = "explicit"
+    """The passage states it. A statement that names no kind claims this."""
+    INTERPRETIVE = "interpretive"
+    """It goes beyond what the passage states: shown, never accepted."""
+    UNRESOLVED = "unresolved"
+    """The passage may say it, but is ambiguous: accepted, and kept marked."""
+
+
+def is_explicit_claim(claim: ClaimKind) -> bool:
+    """The default a stored statement leaves out, so data stored before R6 keeps its bytes."""
+    return claim is ClaimKind.EXPLICIT
+
+
+_ACCEPTANCE_BLOCKING_KINDS: Final = frozenset(
+    {CheckKind.CONSISTENCY, CheckKind.SHAPES, CheckKind.RUN}
+)
+"""What a candidate's acceptance waits on: a logical inconsistency blocks (WI-8.3), SHACL is
+the main gate, and a run refused as a whole checked nothing. Questions never block, and the
+data model's own unsatisfiable classes are shown but block no data, as at a merge (R-3)."""
+
+
+@dataclass(frozen=True, slots=True)
+class AcceptanceGate:
+    """What a candidate's check report says about accepting it (E3; WI-8.2, WI-8.3)."""
+
+    status: CheckStatus
+    """`PASSED`, `FAILED` or `CANNOT_RUN`; never `NOT_CHECKED`."""
+    blocking: tuple[CheckResult, ...]
+    """The results that failed or could not run among those acceptance waits on, in report
+    order."""
+    reasoning_missing: bool
+    """The report lacks the consistency result: nothing showed the candidate consistent."""
+
+
+def acceptance_gate(report: CheckReport) -> AcceptanceGate:
+    """`FAILED` if the reasoning found a contradiction or a shapes check a violation; else
+    `CANNOT_RUN` if one of those could not run or the consistency result is missing, so a
+    report that never reasoned never passes; else `PASSED`."""
+    blocking = tuple(
+        result
+        for result in report.results
+        if result.kind in _ACCEPTANCE_BLOCKING_KINDS
+        and result.status in {CheckStatus.FAILED, CheckStatus.CANNOT_RUN}
+    )
+    missing = all(result.check_id != CONSISTENCY_CHECK_ID for result in report.results)
+    if any(result.status is CheckStatus.FAILED for result in blocking):
+        status = CheckStatus.FAILED
+    elif blocking or missing:
+        status = CheckStatus.CANNOT_RUN
+    else:
+        status = CheckStatus.PASSED
+    return AcceptanceGate(status=status, blocking=blocking, reasoning_missing=missing)
 
 
 @dataclass(frozen=True, slots=True)

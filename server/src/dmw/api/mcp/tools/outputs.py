@@ -16,6 +16,7 @@ from dmw.api.mcp.tool_framework import (
     TypedTool,
 )
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckRunBody
+from dmw.kernel.checks import ClaimKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import VersionRef
@@ -196,6 +197,9 @@ class StatementInput(McpToolSchema):
     evidence: Annotated[list[EvidenceInput], Field(min_length=1, max_length=10)]
     """The spans of the entry that say it: at least one, found by quote."""
     note: Annotated[str, Field(max_length=2000)] = ""
+    claim: ClaimKind = ClaimKind.EXPLICIT
+    """`explicit`: the passage states it. `unresolved`: the passage may say it, but is
+    ambiguous. `interpretive`: it goes beyond the passage; it is shown, never accepted."""
 
 
 class SubmitInstanceDataInput(McpToolSchema):
@@ -261,6 +265,7 @@ class SubmitInstanceData(TypedTool[SubmitInstanceDataInput]):
                         for span in item.evidence
                     ),
                     note=item.note,
+                    claim=item.claim,
                 )
                 for item in arguments.statements
             ],
