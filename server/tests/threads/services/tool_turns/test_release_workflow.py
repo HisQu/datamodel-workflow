@@ -74,6 +74,10 @@ class FakeReleases:
         del dataset_id
         return _version(self.project_id, number=number)
 
+    async def require_publishing(self, project_id: ProjectId) -> None:
+        """This installation's ResearchSpace takes the project's releases."""
+        del project_id
+
     async def export_release(self, version: DatasetVersion, actor: UserId) -> Publication:
         self.exported.append(actor)
         return Publication(

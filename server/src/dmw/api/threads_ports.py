@@ -161,6 +161,9 @@ class KnowledgeDataReleases:
     async def version(self, dataset_id: DatasetId, number: int) -> DatasetVersion:
         return await self._knowledge.datasets.version(dataset_id, number)
 
+    async def require_publishing(self, project_id: ProjectId) -> None:
+        await self._knowledge.researchspace.require_publishing(project_id)
+
     async def export_release(self, version: DatasetVersion, actor: UserId) -> Publication:
         return await self._knowledge.researchspace.export_release(version, actor)
 

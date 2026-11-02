@@ -374,7 +374,7 @@ async def test_ps13_an_ontology_proposal_takes_term_candidates(settings: DmwSett
             update={
                 "input_bindings": {
                     **use.input_bindings,
-                    "candidates": InputBinding(from_step="review_annotations", part="comment"),
+                    "candidates": InputBinding(from_step="annotation", part="comment"),
                 }
             }
         )
