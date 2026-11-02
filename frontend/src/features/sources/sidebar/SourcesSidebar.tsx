@@ -44,6 +44,10 @@ export default function SourcesSidebar() {
   const [navigationSlot, setNavigationSlot] = useState<HTMLDivElement | null>(null);
   const [attached, setAttached] = useState<AttachedFilter>(ANY_ATTACHED);
   const [order, setOrder] = useState<DocumentOrder>("creation");
+  // While the field holds a query, the lists step aside for its results ("user focus"); hidden,
+  // not unmounted, so they keep their place and previous, random and next stay at the top.
+  const [query, setQuery] = useState("");
+  const searching = query.trim() !== "";
   // The open document's corpus, as its read names it (E11): however it was opened, and wherever
   // it lies in its list. This pane's own, so the split view's two panes never fight over the
   // stored choice. The read is the document page's, through the session's document cache.
@@ -64,6 +68,7 @@ export default function SourcesSidebar() {
           projectId={projects.selectedProjectId}
           corpora={{ list: loaded, excluded: hiddenCorpusIds }}
           attached={{ filter: attached, onFilterChange: setAttached }}
+          query={{ value: query, onChange: setQuery }}
           // F140: a result opens beside, as a new tab there, so the results stay in view.
           hitAction={{ kind: "open", routeOf: (address) => appPaths.sourceDocument(address.document, address.segmentPath), placement: "beside" }}
         />
@@ -80,14 +85,16 @@ export default function SourcesSidebar() {
       )}
       <ShownCorporaChoice corpora={loaded} />
       {loaded.length > 0 && shown.length === 0 ? <p className="app-text-muted px-1 text-xs">{t("sources.corpus.allHidden")}</p> : null}
-      {shown.map((corpus) => (
-        <CorpusDocuments
-          key={`${corpus.corpusId}@${corpus.latestVersion.commit}`}
-          corpus={corpus}
-          navigationSlot={corpus.corpusId === browsed?.corpusId ? navigationSlot : null}
-          listed={{ attached, order, onOrderChange: setOrder }}
-        />
-      ))}
+      <div className="space-y-4" hidden={searching}>
+        {shown.map((corpus) => (
+          <CorpusDocuments
+            key={`${corpus.corpusId}@${corpus.latestVersion.commit}`}
+            corpus={corpus}
+            navigationSlot={corpus.corpusId === browsed?.corpusId ? navigationSlot : null}
+            listed={{ attached, order, onOrderChange: setOrder }}
+          />
+        ))}
+      </div>
     </div>
   );
 }

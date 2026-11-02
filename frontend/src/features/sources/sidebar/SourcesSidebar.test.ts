@@ -191,6 +191,31 @@ describe("Documents sidebar with several corpora", () => {
     expect(shownPath).toBe("/documents");
   });
 
+  // Spec: Johannes, 2 Nov ("we can do better for user focus") with the shot critique (C1): while the
+  // field holds a query, the corpora's lists step aside, so nothing but the results is there to pick;
+  // cleared, the lists are back as they were. Previous, random and next stay at the top.
+  it("sets the corpora's lists aside while the field holds a query", async () => {
+    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [], engine: { engine: "sqlite_fts5", features: [] }, hits: [] });
+    await render();
+    const lists = () => [...host.querySelectorAll<HTMLElement>("section[aria-label]")];
+    expect(lists().every((section) => section.closest("[hidden]") === null)).toBe(true);
+    const field = host.querySelector<HTMLInputElement>("input[type=search]");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "charter");
+      field?.dispatchEvent(new Event("input", { bubbles: true }));
+      await Promise.resolve();
+    });
+    expect(lists()).toHaveLength(2);
+    expect(lists().every((section) => section.closest("[hidden]") !== null)).toBe(true);
+    expect([...host.querySelectorAll("button")].some((button) => button.textContent === "Random")).toBe(true);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "  ");
+      field?.dispatchEvent(new Event("input", { bubbles: true }));
+      await Promise.resolve();
+    });
+    expect(lists().every((section) => section.closest("[hidden]") === null)).toBe(true);
+  });
+
   // Spec: F135 (Johannes, 2 Nov: "the two search fields should be one combined smart search field"):
   // keys, references and text go in one field; no second field opens documents by reference.
   it("has one field for keys, references and text", async () => {
