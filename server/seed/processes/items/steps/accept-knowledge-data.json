@@ -1,0 +1,15 @@
+{
+  "description": "A curator of the knowledge data accepts the reviewed instance data into the project's knowledge data, or rejects it with a reason.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "result": {
+      "accepts": ["instance_data"],
+      "required": true
+    }
+  },
+  "instructions": "Check each statement against its passage and provenance. Choose **Merge into the project's knowledge data** to accept it. To reject it, choose **Reject** and explain why in a comment.",
+  "item_id": "01a19ba8-1586-73b0-b82f-5c64b5a84cc0",
+  "kind": "human",
+  "name": "Accept the knowledge data",
+  "response": {"input": "result", "kind": "decide_results"}
+}

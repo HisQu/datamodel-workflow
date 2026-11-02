@@ -1,10 +1,13 @@
 {
-  "derived_from": null,
-  "description": "Apply a released data model to one entry: extract every fact it can express, review the extraction, and record it as knowledge data with provenance.",
+  "derived_from": ["01a153ae-35c1-736a-b530-cd9b75a3865e@d2c732a5a21548be4482df0bc632b83e5e5fba03"],
+  "description": "Apply a released data model to one entry: state its facts as instance data with the passages that say them, review them, and accept them into the knowledge data.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a153bc-62c0-7702-84d4-97cc0e417c72",
   "name": "Extraction mode: extract knowledge",
+  "outcome_conditions": [
+    {"choice": "accept", "kind": "choice_made", "step": "accept"}
+  ],
   "steps": [
     {
       "key": "prepare_subject",
@@ -18,16 +21,25 @@
       "key": "extract",
       "role": "main",
       "start": "automatic",
-      "step": "01a153bc-62c0-7702-84d4-97c906a9e80e@4e74ffcd438f573570f6f50139aa724312d431c2"
+      "step": "01a153bc-62c0-7702-84d4-97c906a9e80e@d4296fc0e5f13e32019efe6898eebd75a1e71b9a"
     },
     {
       "input_bindings": {
-        "annotations": {"from_step": "extract", "part": "result"}
+        "instance_data": {"from_step": "extract", "part": "result"}
       },
       "key": "review_extraction",
       "role": "main",
       "start": "automatic",
-      "step": "01a153bc-62c0-7702-84d4-97cae36f6858@3518ab1109d2c89028f03695334410c89f0e9354"
+      "step": "01a153bc-62c0-7702-84d4-97cae36f6858@9abaa8027260a1bd6c345f42f08b884577352938"
+    },
+    {
+      "input_bindings": {
+        "result": {"from_step": "review_extraction", "part": "result"}
+      },
+      "key": "accept",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19ba8-1586-73b0-b82f-5c64b5a84cc0@200a76729e16f7b081112ec81969b648564b6330"
     },
     {
       "input_bindings": {},

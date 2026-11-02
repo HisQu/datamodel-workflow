@@ -27,7 +27,7 @@ few-shot examples show how an entry is modelled.
 | **Build the annotation guideline** | A tool writes the annotation guideline from the label list and the ontology, with no AI and no prompt, and proposes it for review. Run it again whenever the labels or the ontology change; the guideline records exactly which versions it was made from. | `generate_annotation_guidelines.py` (B4) |
 | **Prepare the entry** (runs inside the two modes) | A tool writes out the abbreviations of the entry ("cler." becomes "clericus") with a map back to the original text. The entry itself never changes. | `resolve_abbreviations.py` (A3) |
 | **Modelling mode: annotate and model** | For developing the data model. The agent marks what the entry is about; a person checks the marks; the agent models the entry with the ontology, adds what the ontology cannot yet say, and proposes everything as one change set: the entry's model as a new few-shot example, new terms, new questions. DMW then runs the checks (shapes, questions, consistency). Curators review the change set. | NER (C1 to C7), OPA and the refactor's TBox, ABox and shape steps (D3 to D12, D14) |
-| **Extraction mode: extract knowledge** | For applying a released model. The agent marks every fact of the entry the released model can express, completely and with exact quotes; a person checks it; the result is recorded as proposed knowledge data with full provenance, and a curator accepts it there. The model itself is not changed. | the refactor's extraction and mapping (E2), now as its own mode |
+| **Extraction mode: extract knowledge** | For applying a released model. The agent states every fact of the entry the released model can express as instance data (individuals and statements, with the model's terms only), each with the exact passage that says it; a person reviews the statements; a curator accepts them into the knowledge data in the last step. The model itself is not changed: a term outside it is refused. | the refactor's extraction and mapping (E2), now as its own mode |
 | **Improve this process** | A person says what should change in the process ("the annotate step should also mark offices"). The assistant reads the Workflow, steps and prompts involved, checks its edits, and proposes them as one change set. After a curator merges it, a new or forked Thread runs the new version. | new: the acceptance criterion (E5) |
 | **Draft competency questions** | A person says what the model should be able to answer; the agent drafts competency questions with their queries; the person decides; DMW runs the checks on them. | the refactor's CQ and decide steps (D5, D6) |
 
@@ -38,11 +38,13 @@ k).
 
 ### What the two modes share and where they differ
 
-They share the preparation step, the guideline and the label list. They differ in purpose,
-so their prompts differ: modelling marks what an entry is about so the model can grow;
-extraction marks everything precisely against a fixed, released model so researchers can
-query it. v1's STRICT and SUGGEST prompt modes were a quick answer to this difference; the
-two Workflows replace them (Q-80 h).
+They share the preparation step and the guideline; extraction records the exact modelling
+Workflow version it was derived from (`derived_from`, workflows.md W-13). They differ in
+purpose and output: modelling annotates what an entry is about so the model can grow;
+extraction writes instance data with the released model's terms only
+(`submit_instance_data`), every fact with its passage, so researchers can query it. It
+cannot propose a change to the model. v1's STRICT and SUGGEST prompt modes were a quick
+answer to this difference; the two Workflows replace them (Q-80 h).
 
 ## What was condensed or dropped
 
