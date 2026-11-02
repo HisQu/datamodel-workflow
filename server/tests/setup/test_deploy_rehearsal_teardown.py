@@ -170,18 +170,18 @@ def test_the_stack_labels_every_volume_and_network_it_makes(
 
 class FakeDocker:
     """`docker <kind> ls` and `rm` as gate_runner.runs runs them: each kind lists what `left`
-    holds of it until it is removed; a kind in `stuck` stays, and the first removal of a kind in
-    `cut` fails as a docker call a SIGTERM cuts."""
+    holds of it until it is removed; a kind in `stuck` stays, and the first `cut[kind]` removals
+    of a kind fail as docker calls a SIGTERM cuts."""
 
     def __init__(
         self,
         left: dict[str, list[str]],
         stuck: frozenset[str] = frozenset(),
-        cut: frozenset[str] = frozenset(),
+        cut: dict[str, int] | None = None,
     ) -> None:
         self.left = left
         self.stuck = stuck
-        self.cut = set(cut)
+        self.cut = dict(cut or {})
         self.filters: list[tuple[str, ...]] = []
         self.removed: list[tuple[str, tuple[str, ...]]] = []
 
@@ -193,8 +193,8 @@ class FakeDocker:
         kind = "container" if argv[0] == "rm" else argv[0]
         identifiers = tuple(a for a in argv[1:] if not a.startswith("--") and a != "rm")
         self.removed.append((kind, identifiers))
-        if kind in self.cut:
-            self.cut.discard(kind)
+        if self.cut.get(kind, 0) > 0:
+            self.cut[kind] -= 1
             message = f"`docker {kind} rm` failed: terminated"
             raise importlib.import_module("gate_runner.common").GateError(message)
         if kind not in self.stuck:
@@ -245,19 +245,21 @@ def test_the_end_names_what_it_could_not_remove(
     assert ended.left == (("network", "5f1e"),)
 
 
-# Spec: Sol r1 S1: a cancel during the end signals the step's docker calls too (its process
-# group, then the job's slice): a removal one of them cut is finished by the end's second pass.
-def test_a_removal_a_signal_cut_is_finished_by_the_second_pass(
-    stack_module: ModuleType, stack: object, monkeypatch: pytest.MonkeyPatch
+# Spec: Sol r1 S1 and r2: a cancel during the end signals the step's docker calls too, twice
+# (its process group, then the job's slice); after a rehearsal's own end both can fall on the
+# removal by label, each cutting one call: a later pass finishes it.
+@pytest.mark.parametrize("cuts", [1, 2])
+def test_removals_the_fleets_signals_cut_are_finished_by_a_later_pass(
+    stack_module: ModuleType, stack: object, monkeypatch: pytest.MonkeyPatch, cuts: int
 ) -> None:
-    docker = FakeDocker({"volume": ["rehearsal_mongo-data"]}, cut=frozenset({"volume"}))
+    docker = FakeDocker({"image": ["9a"]}, cut={"image": cuts})
     monkeypatch.setattr(importlib.import_module("gate_runner.runs"), "docker_lines", docker)
-    monkeypatch.setattr(stack_module, "logged", lambda *_args: 130)
+    monkeypatch.setattr(stack_module, "logged", lambda *_args: 0)
 
     ended = stack.end()  # type: ignore[attr-defined]
 
     assert ended.left == ()
-    assert docker.removed == [("volume", ("rehearsal_mongo-data",))] * 2
+    assert docker.removed == [("image", ("9a",))] * (cuts + 1)
 
 
 class FakeStack:
