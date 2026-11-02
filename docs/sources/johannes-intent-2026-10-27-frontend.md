@@ -1846,6 +1846,61 @@ On the "Kontext" column (Wer entscheidet, Markierungen, Um Durchsicht gebeten, D
 
 > And largely what is done here
 
+## Review of `eddfbcf34`: the notes under a regest's annotations (2 Nov, about 17:55)
+
+With a screenshot of document 10300058 (RG 3) with its annotations: the labelled spans in Head and Subentry 1, and under
+them three lines, "Ereignis „m.“ Interpreted as a mandate in the provision formula; …", "Institution „capit. eccl.
+Monast.“ The chapter as an ecclesiastical institution." and "Ereignis „disp. retin.“ Dispensation to retain the roles
+together; …":
+
+> ok i am reviewing a little more:
+>
+> can you explain, why the explanation underneith the annotation is only for a few labels, when you get the explanation i would think from hover over. Or does it mean sth different?
+
+On the companion's answer (the lines are the annotator's notes on those spans):
+
+> ok but the lines under the annotatated text, how would the Label alone there really relate to where it is mant for, is that free form, how does the annotation step work in detail
+
+## Review of `eddfbcf34`: the modelling Workflow, the run graph, expanded abbreviations, prompts and inputs, seeded runs (2 Nov, about 18:20)
+
+With a screenshot of the Run "Modelling mode: annotate and model · 10300057" (Fehlgeschlagen at "1.1. Expand
+abbreviations", Werkzeugschritt, "Liest RG abbreviations · Ändern", Erneut versuchen, Schritt ändern; the steps 2 to 9
+listed below; a small "Graph" button beside the Workflow's name):
+
+> ok let's discuss the main workflow a bit, i want to get to understand how it works now, and what deviated from how it worked in v1. For example expand abbreviations. And for that i would like to see the instantiated graph view, where do i find that?
+>
+> I am not seeing any button for that anywhere?
+
+Quoting the companion's "**Preparing the entries.** The chosen entries are prepared, together with a reading in which
+the abbreviations are written out.":
+
+> because this one is not clear to me:
+>
+> in the v1 this was only done for the few shot example extraction, never for the actual annotation so i would like if we have that cleared because the expanded abbreviations were purely for helping the embedding model because they often had wrong grammar which could change meaning for interpretation
+
+Quoting the companion's "**The agent's input.**" (fresh session, the corpus description, the guideline, the label list,
+the entries, the expanded reading):
+
+> on that i am also unsure what what is, i would expect in the instatiatedgraph to be able to see what things were exactly filledi n with inputs that i coudl expand, or in th thread view have those also listed and being reviewable. Same as reviwing them beofre the step goes so that it can be also changed if there is some prompt parts missleading etc. i am not seeing the prompts here also for the inputs? WHat is going on there
+
+Quoting the companion's "**A quality point for whoever reviews:** "m." is marked with the general *Ereignis* … This
+document's annotations (10300058) come from the RG seed, a run recorded on 20 Oct …, not from a run on the server.":
+
+> Can we clear that out then, the seed should not have failed old runs in it
+
+With a screenshot of the run graph (Graph, Liste, Alle Eingaben aufklappen; "1 Unter-Workflow Prepare the entry,
+Fehlgeschlagen" with "RG abbreviations → table · Artefakt → 1.1 Werkzeugschritt Expand abbreviations,
+expand_abbreviations, kein Embedding-Modell → expanded · Texteinheiten", wired into "2 Agentenschritt Annotate the
+entry for modelling", which also reads Corpus description, Annotation guideline and the RG labels):
+
+> ok here are some weird things still.
+> -> the expanded abbreviations feed into annotate the entry when i would have expected them to feed into the findign of  the few shot examples, maybei  am missremembering things. but this was to be the buildout of an equivalent Workflow to the v1 mostly with upgrades and some cut of redundancies no?
+
+Quoting the companion's "**the annotating agent** (step 2), whose prompt adds a section "The same entries with their
+abbreviations written out", with the line "only to understand, don't annotate or quote it";":
+
+> Also where is the few shot example retrival for the annotation step. The annotation step and the modellingstep were to be setup based on the same underlying schema, they worked fundamentally the same in v1. that was one of the requirements to see how modular subworkflows can be instatiated for an overall workflow, i would have hoped to see that here
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
