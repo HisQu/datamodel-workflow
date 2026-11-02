@@ -43,15 +43,42 @@ QUESTION: Final[dict[str, JsonValue]] = {
 }
 
 
+PROJECT: Final = ProjectId.generate()
+
+
 class _ChangeSets:
-    def __init__(self, keyed: SimpleNamespace | None = None) -> None:
-        """`keyed`: the change set record's last keyed commit, `client_key` and `head`."""
+    def __init__(
+        self,
+        keyed: SimpleNamespace | None = None,
+        *,
+        project: ProjectId = PROJECT,
+        checked: bool = True,
+    ) -> None:
+        """`keyed`: the change set record's last keyed commit, `client_key` and `head`;
+        `project`: whose change set it is; `checked`: whether its head has a check run."""
         self.keyed = keyed
+        self.project = project
+        self.checked = checked
         self.commits: list[dict[str, object]] = []
+        self.check_runs = 0
 
     async def project_change_set(self, change_set_id: ChangeSetId) -> tuple[object, object]:
         assert change_set_id == CHANGE_SET
-        return SimpleNamespace(last_keyed_commit=self.keyed), None
+        return SimpleNamespace(last_keyed_commit=self.keyed), SimpleNamespace(
+            project_id=self.project
+        )
+
+    async def change_set_view(self, change_set_id: ChangeSetId) -> object:
+        assert change_set_id == CHANGE_SET
+        return SimpleNamespace(
+            diff=SimpleNamespace(head=GitObjectId(NEW_HEAD)),
+            check_run=object() if self.checked else None,
+        )
+
+    async def run_checks(self, change_set_id: ChangeSetId) -> object:
+        assert change_set_id == CHANGE_SET
+        self.check_runs += 1
+        return object()
 
     async def commit_item_edits(self, change_set_id: ChangeSetId, **commit: object) -> object:
         self.commits.append({"change_set_id": change_set_id, **commit})
@@ -94,7 +121,7 @@ def _run(*, head: str = HEAD, from_entry: int | None = 7) -> ProposedRun:
         }
     )
     return ProposedRun(
-        project_id=ProjectId.generate(),
+        project_id=PROJECT,
         host=HOST,
         turn_id=TURN,
         request=request,
@@ -154,11 +181,15 @@ async def test_a_change_set_the_run_was_not_given_is_refused(
 
 
 @pytest.mark.asyncio
-async def test_a_recovery_finds_its_own_commit_and_commits_nothing() -> None:
+@pytest.mark.parametrize("checked", [True, False], ids=["checked", "stopped-before-checks"])
+async def test_a_recovery_finds_its_own_commit_and_commits_nothing(*, checked: bool) -> None:
+    """Spec: R1, checks run again on every revision: a stop between the keyed commit and its
+    checks leaves the head unchecked, so the recovery runs them (Sol r1 S2)."""
     change_sets = _ChangeSets(
         keyed=SimpleNamespace(
             client_key=f"tool-turn:{TURN}:consolidated", head=GitObjectId(NEW_HEAD)
-        )
+        ),
+        checked=checked,
     )
 
     result = await _proposals(change_sets).revise(
@@ -166,6 +197,20 @@ async def test_a_recovery_finds_its_own_commit_and_commits_nothing() -> None:
     )
 
     assert result.head == NEW_HEAD
+    assert change_sets.commits == []
+    assert change_sets.check_runs == (0 if checked else 1)
+
+
+@pytest.mark.asyncio
+async def test_a_change_set_of_another_project_is_refused() -> None:
+    """Spec: the agent's rule (a Thread commits only to its own change sets): a change set a
+    review answer could name from elsewhere is never written (Sol r1 S4)."""
+    change_sets = _ChangeSets(project=ProjectId.generate())
+
+    with pytest.raises(DmwError) as refused:
+        await _proposals(change_sets).revise(_run(), output="consolidated", value=_staged(*EDITS))
+
+    assert refused.value.code is ErrorCode.OUTPUT_INVALID
     assert change_sets.commits == []
 
 

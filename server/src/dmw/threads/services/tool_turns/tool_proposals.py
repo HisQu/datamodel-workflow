@@ -182,17 +182,27 @@ class ToolProposals:
                 "was given.",
                 details={"output": output, "change_set_id": staged.change_set_id},
             )
+        change_sets = self._content.project_change_sets
+        change_set_id = ChangeSetId.parse(staged.change_set_id)
+        record, collection = await change_sets.project_change_set(change_set_id)
+        if collection.project_id != run.project_id:
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "A change set output revises a change set of the Thread's own project.",
+                details={"output": output, "change_set_id": staged.change_set_id},
+            )
         unchanged = ChangeSetResult(
             output_kind="change_set", change_set_id=staged.change_set_id, head=staged.head
         )
         if not staged.edits:
             return unchanged
-        change_sets = self._content.project_change_sets
-        change_set_id = ChangeSetId.parse(staged.change_set_id)
         key = f"tool-turn:{run.turn_id}:{output}"
-        record, _ = await change_sets.project_change_set(change_set_id)
         keyed = record.last_keyed_commit
         if keyed is not None and keyed.client_key == key:
+            # Committed before a stop; its checks may not have run (Sol S2).
+            view = await change_sets.change_set_view(change_set_id)
+            if view.diff.head == keyed.head and view.check_run is None:
+                await change_sets.run_checks(change_set_id)
             return unchanged.model_copy(update={"head": str(keyed.head)})
         view = await change_sets.commit_item_edits(
             change_set_id,

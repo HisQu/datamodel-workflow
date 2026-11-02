@@ -345,7 +345,12 @@ def _problems(
     return ()
 
 
+def tool_value_kinds() -> frozenset[ValueKind]:
+    """The kinds a tool may accept or produce."""
+    return frozenset(_VALUE_ADAPTERS)
+
+
 def tool_output_kinds() -> frozenset[ValueKind]:
-    """The kinds a tool may produce: those it may take, and a staged revision of a change set
-    it was given (`staged_change_sets.py`)."""
-    return frozenset({*_VALUE_ADAPTERS, ValueKind.CHANGE_SET})
+    """The kinds a tool may produce: those, and a staged revision of a change set it was
+    given (`staged_change_sets.py`)."""
+    return tool_value_kinds() | {ValueKind.CHANGE_SET}

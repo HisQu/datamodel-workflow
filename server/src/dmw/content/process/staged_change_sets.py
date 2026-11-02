@@ -21,15 +21,13 @@ from dmw.kernel.reference_texts import GitObjectIdText
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-MAXIMUM_STAGED_EDITS: Final = 500
-
 
 class StagedChangeSetValue(DefinitionModel):
     change_set_id: str = Field(min_length=1, max_length=100)
     head: GitObjectIdText
     """The head the tool was given and read; the edits apply there."""
-    edits: tuple[ItemEditBody, ...] = Field(max_length=MAXIMUM_STAGED_EDITS)
-    """None leaves the change set as it is."""
+    edits: tuple[ItemEditBody, ...]
+    """None leaves the change set as it is; the tool's output size bounds them."""
 
 
 _STAGED: Final = TypeAdapter(StagedChangeSetValue)
