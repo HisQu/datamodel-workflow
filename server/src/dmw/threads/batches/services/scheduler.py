@@ -142,6 +142,8 @@ class BatchScheduler:
             return
         self._running.add(batch_id)
         try:
+            # A step cancelled since the last round stops its batch before more units start.
+            await self.follow_parent(batch_id)
             for _round in range(MAXIMUM_ROUNDS):
                 self._again.discard(batch_id)
                 try:
