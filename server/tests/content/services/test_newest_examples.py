@@ -49,7 +49,7 @@ OLDER_EXAMPLE, NEWER_EXAMPLE, SOURCELESS = _ref(), _ref(), _ref()
 OLDER_SET, NEWER_SET = _ref(), _ref()
 
 
-def _example(name: str, source: VersionRef | None) -> FewShotExampleContent:
+def _example(name: str, source: VersionRef | None, tag: str = "people") -> FewShotExampleContent:
     return FewShotExampleContent(
         kind="few_shot_example",
         name=name,
@@ -57,7 +57,7 @@ def _example(name: str, source: VersionRef | None) -> FewShotExampleContent:
         source=None if source is None else f"{source}#head",
         output_turtle="<urn:fictional:petition> a <urn:fictional:Petition> .",
         notes="",
-        tags=("people",),
+        tags=(tag,),
     )
 
 
@@ -66,6 +66,11 @@ EXAMPLES: Final = {
     NEWER_EXAMPLE: _example("Newer", NEWER_DOCUMENT),
     SOURCELESS: _example("Sourceless", None),
 }
+RETAGGED: Final = {
+    OLDER_EXAMPLE: _example("Older", DOCUMENT, tag="people"),
+    NEWER_EXAMPLE: _example("Newer", NEWER_DOCUMENT, tag="places"),
+}
+"""The newer version of the source no longer carries the older one's tag."""
 
 
 def _set(document: VersionRef) -> ArtifactContent:
@@ -120,7 +125,10 @@ def _history() -> LabelIndex:
     return index
 
 
-def _owner(monkeypatch: pytest.MonkeyPatch) -> ExampleEligibility:
+def _owner(
+    monkeypatch: pytest.MonkeyPatch,
+    examples: dict[VersionRef, FewShotExampleContent] = EXAMPLES,
+) -> ExampleEligibility:
     async def compatible(*_: object) -> bool:
         return True  # the other rules let every one count; only R7's is tested here
 
@@ -129,13 +137,13 @@ def _owner(monkeypatch: pytest.MonkeyPatch) -> ExampleEligibility:
 
     async def iter_items(version: CollectionVersionRef) -> AsyncIterator[ProjectItemEntry]:
         assert version == CONTENT_VERSION
-        for reference in EXAMPLES:
+        for reference in examples:
             yield ProjectItemEntry(
                 ProjectItemKind.FEW_SHOT_EXAMPLE, reference.item_id, "Example", reference
             )
 
     async def open_item(reference: VersionRef) -> FewShotExampleVersion:
-        return FewShotExampleVersion(reference=reference, content=EXAMPLES[reference])
+        return FewShotExampleVersion(reference=reference, content=examples[reference])
 
     async def iter_item_references(
         version: CollectionVersionRef, kind: ProjectItemKind
@@ -178,6 +186,18 @@ async def test_only_the_newest_example_of_a_source_counts(monkeypatch: pytest.Mo
     examples = await _owner(monkeypatch).eligible_examples(CONTENT_VERSION, frozenset({"people"}))
 
     assert examples == [NEWER_EXAMPLE, SOURCELESS]
+
+
+@pytest.mark.asyncio
+async def test_tags_narrow_the_newest_versions_and_never_bring_back_an_older_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Spec: vector-search.md: tags narrow the eligible set, they do not rank it; Sol r1 S1
+    of R7: the older version's tag must not make it count again."""
+    owner = _owner(monkeypatch, RETAGGED)
+
+    assert await owner.eligible_examples(CONTENT_VERSION, frozenset({"people"})) == []
+    assert await owner.eligible_examples(CONTENT_VERSION, frozenset({"places"})) == [NEWER_EXAMPLE]
 
 
 @pytest.mark.asyncio
