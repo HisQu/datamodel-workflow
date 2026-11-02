@@ -72,6 +72,8 @@ UNIT: Final = "01a19d9d-f145-73fd-a634-177940a5c90e"
 GUIDELINE: Final = "01a19d9d-f145-73fd-a634-177aabb090ce"
 """Build the annotation guideline (new)."""
 ORTWIN: Final = 'entity:ortwin a ex:Person ; ex:name "Ortwin Fabelmann" .'
+INTENT: Final = "Who asks for which benefice, and where."
+"""The research intent a person gives the Extraction (R4)."""
 PERSON: Final = f"{FICTIONAL_NAMESPACE}Person"
 COVERAGE_REPORT: Final[dict[str, JsonValue]] = {
     "status": "failed",
@@ -195,7 +197,7 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
     ranking: list[JsonValue] = [{"ref": example, "score": 0.91, "refers_to": "item"}]
     with current_connector(library_world) as connector:
         thread = project.start(EXTRACTION, "Extract Ortwin's vita")
-        answer(demo, thread, "intent", comment="Who asks for which benefice, and where.")
+        answer(demo, thread, "intent", comment=INTENT)
         asked = person_request(demo, thread, "review_plan")
         (plan,) = (at(given, "value") for given in each(asked, "inputs"))
         answer(demo, thread, "review_plan", result=plan, comment="One unit.")
@@ -239,6 +241,7 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
     assert workflow_of(demo.get(f"/threads/{unit_run}")) == project.library_reference(UNIT)
     given = input_text(requested(demo, unit_run, "turn_requested", "extract"))
     assert ABBREVIATION[1] not in given, "the unit's agent reads the raw text"
+    assert INTENT in given, "the research intent reaches each unit's agent (R4)"
     asked_there = payloads(demo, unit_run, "human_step_requested")
     reviews = [request for request in asked_there if request.get("step_key") == "unit_review"]
     assert reviews == [], "a vita in one unit: the vita review is the one decision"
