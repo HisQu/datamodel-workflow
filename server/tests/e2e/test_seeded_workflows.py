@@ -103,12 +103,13 @@ def test_prepare_the_entry_writes_out_its_text_for_the_steps_that_read_it(
         assert at(start, "step_key") == "expand"
         units = at(start, "tool", "inputs", "units", "value")
         prepare(connector, start)
+        done = completed(demo, thread)
 
     read = _read(requested(demo, thread, "tool_turn_requested", "expand"))
     assert read == {"table": [demo.reference(ABBREVIATIONS)], "units": [demo.entry]}
     expanded = step_outputs(demo, thread, "expand")["expanded"]
     assert (at(expanded, "value_kind"), at(expanded, "value")) == ("text_units", units)
-    assert at(completed(demo, thread), "workflow") == workflow
+    assert at(done, "workflow") == workflow
 
 
 def test_building_the_guideline_proposes_the_rendered_guideline(api_world: ApiWorld) -> None:
@@ -117,6 +118,7 @@ def test_building_the_guideline_proposes_the_rendered_guideline(api_world: ApiWo
     with connected_connector(api_world) as connector:
         thread = start_run(demo, workflow, "Build the guideline")
         render_guideline(connector, attach(demo, thread, connector))
+        done = completed(demo, thread)
 
     read = _read(requested(demo, thread, "tool_turn_requested", "render"))
     assert read["label_list"] == [demo.reference(LABELS)]
@@ -129,7 +131,7 @@ def test_building_the_guideline_proposes_the_rendered_guideline(api_world: ApiWo
     (item,) = each(view, "items")
     assert (at(item, "item_id"), at(item, "change")) == (GUIDELINE_ITEM_ID, "modified")
     assert GUIDELINE_TEXT in str(at(_item(demo, item), "definition", "content"))
-    assert at(completed(demo, thread), "workflow") == workflow
+    assert at(done, "workflow") == workflow
 
 
 def test_modelling_mode_runs_from_the_entry_to_the_assistant(api_world: ApiWorld) -> None:
@@ -142,6 +144,7 @@ def test_modelling_mode_runs_from_the_entry_to_the_assistant(api_world: ApiWorld
         propose_model_change(demo, connector, demo.next_start(connector))
         report = check_report(demo, thread)
         _answer_without_change(demo, connector, thread)
+        done = completed(demo, thread)
 
     (proposal,) = proposed_from(demo, thread, review)
     (artifact,) = each(proposal, "items")
@@ -152,7 +155,7 @@ def test_modelling_mode_runs_from_the_entry_to_the_assistant(api_world: ApiWorld
     assert REVIEW_COMMENT in propose, "the review's comment reaches the modelling step"
     assert all(quote in propose for quote in MARKED), "and so do the reviewed annotations"
     assert at(report, "change_set_id") == proposed_change_set(demo, thread)
-    assert at(completed(demo, thread), "workflow") == workflow
+    assert at(done, "workflow") == workflow
 
 
 def test_drafting_questions_runs_from_the_request_to_their_checks(api_world: ApiWorld) -> None:
@@ -165,6 +168,7 @@ def test_drafting_questions_runs_from_the_request_to_their_checks(api_world: Api
         _draft_question(demo, connector, demo.next_start(connector))
         answer(demo, thread, "decide", choice="keep")
         report = check_report(demo, thread)
+        done = completed(demo, thread)
 
     assert REQUEST in str(at(requested(demo, thread, "turn_requested", "draft"), "input"))
     change_set = str(at(step_outputs(demo, thread, "draft")["result"], "change_set_id"))
@@ -181,7 +185,7 @@ def test_drafting_questions_runs_from_the_request_to_their_checks(api_world: Api
         if at(result, "kind") == CheckKind.COMPETENCY_QUESTION and at(result, "title") == QUESTION
     )
     assert at(checked, "status") == CheckStatus.PASSED, checked
-    assert at(completed(demo, thread), "workflow") == workflow
+    assert at(done, "workflow") == workflow
 
 
 def test_extraction_mode_records_the_reviewed_extraction_as_knowledge_data(
@@ -195,13 +199,14 @@ def test_extraction_mode_records_the_reviewed_extraction_as_knowledge_data(
         extracted = last_result(demo, thread)
         review = answer(demo, thread, "review_extraction", result=extracted, comment="Exact.")
         _answer_without_change(demo, connector, thread)
+        done = completed(demo, thread)
 
     listed = demo.get(f"/projects/{demo.project_id}/knowledge-data/extractions")
     source = f"{thread}#{review}"
     (recorded,) = (item for item in each(listed, "items") if at(item, "source") == source)
     facts = ("state", "kind", "generation", "statements")
     assert [at(recorded, fact) for fact in facts] == ["proposed", "annotations", "human_review", 2]
-    assert at(completed(demo, thread), "workflow") == workflow
+    assert at(done, "workflow") == workflow
 
 
 def test_improve_this_process_proposes_the_described_change(api_world: ApiWorld) -> None:
@@ -212,6 +217,7 @@ def test_improve_this_process_proposes_the_described_change(api_world: ApiWorld)
         go_live(demo, thread)
         answer(demo, thread, "describe", comment=ASK)
         propose_offices(demo, connector, demo.next_start(connector))
+        done = completed(demo, thread)
 
     assert ASK in str(at(requested(demo, thread, "turn_requested", "assistant"), "input"))
     change_set = str(at(step_outputs(demo, thread, "assistant")["result"], "change_set_id"))
@@ -219,7 +225,7 @@ def test_improve_this_process_proposes_the_described_change(api_world: ApiWorld)
     assert at(view, "change_set", "state") == "open", "it waits for the curators"
     (prompt,) = (item for item in each(view, "items") if at(item, "kind") == "prompt")
     assert OFFICES in str(at(_item(demo, prompt), "definition", "text"))
-    assert at(completed(demo, thread), "workflow") == workflow
+    assert at(done, "workflow") == workflow
 
 
 def _draft_question(
