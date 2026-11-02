@@ -11,7 +11,11 @@
   "item_id": "01a1813d-96f0-7556-9642-44e51e280ae0",
   "kind": "human",
   "name": "Accept the knowledge data",
-  "response": {"input": "result", "kind": "decide_results"},
+  "response": {
+    "input": "result",
+    "kind": "decide_results",
+    "talk": "01a18355-eba4-7251-b462-ae2d5b3ba29b@7e9b636fbc79ed6976680512a64c74d243cc3e6f"
+  },
   "translations": {
     "de": {
       "description": "Kuratoren übernehmen das zuvor geprüfte Ergebnis in die Wissensdaten oder lehnen es mit einer Begründung ab.",
