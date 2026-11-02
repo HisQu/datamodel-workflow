@@ -91,6 +91,8 @@ from dmw.threads.domain.turn_entries import (
     InstanceDataSet,
     InstanceEvidence,
     InstanceStatement,
+    PlaceholderUse,
+    RecordedProblem,
     StructuredOutput,
     ToolCallLine,
     ToolValueOutput,
@@ -153,6 +155,7 @@ from dmw.threads.ports import (
     ToolUploadTokens,
 )
 from dmw.threads.preparation.given_tools import RUN_TOOL
+from dmw.threads.preparation.prompt_parts import PromptPart, PromptParts
 from dmw.threads.preparation.step_catalogue.catalogue import DMW_TOOLS, ThreadsStepCatalogue
 from dmw.threads.protocol.agent_sign_in_messages import AgentSignInStart
 from dmw.threads.protocol.capabilities import CapabilityReport
@@ -333,11 +336,15 @@ __all__ = [
     "PcRequestUnanswered",
     "PendingToolApproval",
     "PersonalMemoryPolicyName",
+    "PlaceholderUse",
     "PlacementEvent",
     "PlacementState",
     "ProjectedValue",
+    "PromptPart",
+    "PromptParts",
     "ProviderSpend",
     "ReceivedFrame",
+    "RecordedProblem",
     "RecordedThread",
     "RecordingProvenance",
     "ReleaseAnswer",

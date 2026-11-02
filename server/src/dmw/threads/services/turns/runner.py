@@ -70,6 +70,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import Author, ThreadEntry
     from dmw.threads.domain.turn_record import TurnRecord
+    from dmw.threads.preparation.prompt_parts import PromptParts
     from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.services.turns.runner_parts import (
         RunnerParts,
@@ -382,6 +383,13 @@ class Runner:
             ),
             payload=prepared.payload.model_copy(update={"capabilities": basis}),
             turn_id=TurnId.parse(plan.turn_id),
+        )
+
+    async def prompt_parts(self, loaded: LoadedThread, plan: TurnPlan) -> PromptParts:
+        """What an agent step's turn would fill its prompt with now (F148), prepared as
+        `turn_draft` prepares it; nothing is recorded."""
+        return await self._parts.builder.prompt_parts(
+            loaded.view, loaded.outline, loaded.path, plan
         )
 
     async def _tool_turn_draft(self, loaded: LoadedThread, plan: TurnPlan) -> EntryDraft | None:

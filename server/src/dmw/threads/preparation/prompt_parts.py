@@ -1,0 +1,96 @@
+"""What an agent step's prompt fills itself, read before the step runs (F148; Johannes, 2 Nov:
+"Same as reviwing them beofre the step goes"): each placeholder with the text its turn would
+send now, and the prompt as filled. The turn builder fills both through one path, so what a
+person reviews is what the step sends (`TurnBuilder.prompt_parts`); this module holds the
+parts and the rule for one that can't be filled yet."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from dmw.content.public.process import DisabledCode, InputSource, SelectorSource
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.domain.turn_entries import PlaceholderUse, RecordedProblem
+
+if TYPE_CHECKING:
+    from dmw.kernel.refs import VersionRef
+
+
+@dataclass(frozen=True, slots=True)
+class PromptPart:
+    """One placeholder of the step's prompt, as its turn would fill it now."""
+
+    use: PlaceholderUse
+    """How it is filled: by which selector or input, reading what, at which reduction level."""
+    input: str | None
+    """The step input an `input` placeholder reads; `None` for a selector."""
+    text: str | None
+    """Its text as the prompt would hold it; `None` while it can't be filled."""
+    problem: RecordedProblem | None
+    """Why it can't be filled, as the run would fail; `None` while it only waits for its
+    input's value or an earlier step's output."""
+
+
+@dataclass(frozen=True, slots=True)
+class PromptParts:
+    prompt: str | None
+    """The prompt as its turn would send it; `None` while a part can't be filled."""
+    parts: tuple[PromptPart, ...]
+    """In the step's placeholder order."""
+
+
+@dataclass(frozen=True, slots=True)
+class FilledPart:
+    """One placeholder filled, as a turn and a read of its parts share it."""
+
+    texts: tuple[str, ...]
+    """The text at each reduction level, level 0 first."""
+    use: PlaceholderUse
+    label_list: VersionRef | None
+    """For a label list selector: the version it resolved to."""
+
+    def part(self, level: int, source: SelectorSource | InputSource) -> PromptPart:
+        """The part at the reduction level compaction chose."""
+        return PromptPart(
+            use=self.use.model_copy(update={"reduction_level": level}),
+            input=source.input if isinstance(source, InputSource) else None,
+            text=self.texts[level],
+            problem=None,
+        )
+
+
+def unfilled_part(name: str, source: SelectorSource | InputSource, error: DmwError) -> PromptPart:
+    """A placeholder its fill refused: it waits for its input's value or an earlier step's
+    output (`missing_input`), or for values given to another input to fit; any other refusal
+    is the problem its run would fail with."""
+    selector = source.selector if isinstance(source, SelectorSource) else None
+    slot = source.input if isinstance(source, InputSource) else None
+    return PromptPart(
+        use=PlaceholderUse(
+            placeholder=name,
+            source="selector" if selector is not None else "input",
+            selector_kind=selector.kind if selector is not None else None,
+            selector_version=selector.version if selector is not None else None,
+            references_read=(),
+            input_entry=None,
+            reduction_level=0,
+        ),
+        input=slot,
+        text=None,
+        problem=None if _waits(error, slot) else RecordedProblem.of(error),
+    )
+
+
+def _waits(error: DmwError, slot: str | None) -> bool:
+    if error.details.get("resource_kind") == "input":
+        return True
+    problems = error.details.get("problems")
+    if error.code is not ErrorCode.INVALID_VALUE or not isinstance(problems, list):
+        return False
+    own = [
+        problem
+        for problem in problems
+        if isinstance(problem, dict) and problem.get("field") == f"input_values.{slot}"
+    ]
+    return all(problem.get("rule") == DisabledCode.MISSING_INPUT.value for problem in own)

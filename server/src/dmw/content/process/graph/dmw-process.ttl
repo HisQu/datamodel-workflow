@@ -1609,6 +1609,18 @@ dmwp:noReplacement a owl:DatatypeProperty ;
         "Nötig in einer offenen Welt: Ein fehlendes dcterms:isReplacedBy sagt nichts."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:proven a owl:DatatypeProperty ;
+    rdfs:domain dmwp:Workflow ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "proven"@en , "bewährt"@de ;
+    obo:IAO_0000115 "States whether people found the Workflow working; false: not yet proven, so its Runs stop before agent steps by default."@en ,
+        "Sagt aus, ob sich der Workflow bewährt hat; false: noch nicht bewährt, daher halten seine Durchläufe vor Agentenschritten an."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v3 dmwp:proven false ."@en ,
+        "ex:items/wf-tag-places/v3 dmwp:proven false ."@de ;
+    skos:scopeNote "Absent: nobody has said, and its Runs start their steps as usual. Provisional (O4)."@en ,
+        "Fehlt es, hat es niemand gesagt, und seine Durchläufe starten ihre Schritte wie sonst. Vorläufig (O4)."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
 # ---------------------------------------------------------------- display words (F95, W-09)
 # The words views show where they differ from rdfs:label (the label rule in the header). A
 # Workflow card names a step's kind, not its definition.
