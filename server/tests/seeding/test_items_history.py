@@ -34,9 +34,7 @@ SECOND: Final = "01a1a1c0-0000-7000-8000-000000000002"
 QUESTION: Final = "01a1a1c0-0000-7000-8000-000000000003"
 
 
-def _seed(
-    directory: Path, files: dict[str, bytes], *, history: bool = True, retired: str | None = None
-) -> Path:
+def _seed(directory: Path, files: dict[str, bytes], *, history: bool = True) -> Path:
     seed = directory / "fictional"
     artifacts = seed / "items" / "artifacts"
     artifacts.mkdir(parents=True, exist_ok=True)
@@ -45,8 +43,6 @@ def _seed(
     manifest: dict[str, JsonValue] = {"format": "dmw-seed/2"}
     if history:
         manifest["history"] = "history"
-    if retired is not None:
-        manifest["retired"] = [{"item_id": retired, "kind": "artifact"}]
     (seed / "seed.json").write_bytes(readable_json_bytes(manifest))
     return seed
 
@@ -112,19 +108,26 @@ def test_states_of_different_items_share_a_change_set_and_a_second_version_start
     } == {(definition.item_id, definition.version) for definition in versions.values()}
 
 
-def test_an_item_the_seed_retires_is_not_recorded(tmp_path: Path) -> None:
-    # Spec: the seed ships a retired item no more; an installation that removed it can't take
-    # a later version back, and today's checks may refuse an old one (items_history.py).
-    seed = read_process_seed(_seed(tmp_path, {}, retired=SECOND))
-    state = ItemsState(
-        "c1",
+def test_a_retired_item_is_recorded_only_where_the_history_created_it(tmp_path: Path) -> None:
+    # Spec: an installation may have run a retired item's later versions, so they stay
+    # buildable where the history created the item; one it never created is never replayed
+    # (a replay doesn't bring back an item the seed retires) and is not recorded
+    # (items_history.py).
+    folder = _seed(tmp_path, {"first.json": _artifact(FIRST, "Shipped.")})
+    assert main(["--seed", str(folder)]) == 0
+    retired = [{"item_id": item_id, "kind": "artifact"} for item_id in (FIRST, SECOND)]
+    manifest = {"format": "dmw-seed/2", "history": "history", "retired": retired}
+    (folder / "seed.json").write_bytes(readable_json_bytes(manifest))
+    (folder / "items" / "artifacts" / "first.json").unlink()
+    later = ItemsState(
+        "c2",
         tuple(
-            DefinitionFile(item_id, ProjectItemKind.ARTIFACT, _artifact(item_id, "Kept."))
+            DefinitionFile(item_id, ProjectItemKind.ARTIFACT, _artifact(item_id, "Later."))
             for item_id in (FIRST, SECOND)
         ),
     )
 
-    change_sets = recorded_change_sets(seed, [state])
+    change_sets = recorded_change_sets(read_process_seed(folder), [later])
 
     assert [[item.item_id for item in change_set.items] for change_set in change_sets] == [[FIRST]]
 

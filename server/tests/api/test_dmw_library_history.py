@@ -7,8 +7,10 @@ on a fresh install of today's release.
 
 An installation whose `items/` layer made versions before the history recorded them, as every
 live server ran releases before theirs were recorded, starts cleanly once they are: the
-recorded change set is already there, so nothing replays. MongoDB; the shipped library and a
-fictional one; fictional people."""
+recorded change set is already there, so nothing replays. One that already removed an item the
+library retired starts cleanly when the history records a later version of that item: the
+replay doesn't bring it back, since a removed item comes back only as draft or active.
+MongoDB; the shipped library and a fictional one; fictional people."""
 
 from __future__ import annotations
 
@@ -18,10 +20,11 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.project import read_item_file
+from dmw.content.public.project import ProjectItemKind, read_item_file
 from dmw.kernel.json_forms import compact_json_text, readable_json_bytes
-from dmw.seeding import DmwApiClient
+from dmw.seeding import DmwApiClient, read_process_seed
 from dmw.seeding.history_command import main as record_history
+from dmw.seeding.items_history import DefinitionFile, ItemsState, write_recorded_history
 from dmw.seeding.process_seed import git_blob_id
 from dmw.seeding.saved_runs import export_saved_run
 from tests.api.library_extraction import LIBRARY
@@ -54,6 +57,7 @@ EARLIER_PROMPT: Final = (
 )
 """The prompt as `items/` held it from 28 Oct (commit 96176f12f), a version no later release's
 `items/` holds."""
+NOTES_ID: Final = "019a0000-0000-7000-8000-0000000000e1"
 
 
 @pytest.mark.mongo_integration
@@ -140,6 +144,65 @@ def test_a_start_after_its_items_were_recorded_replays_nothing_and_installs(
         assert outcome["state"] == "installed", outcome
     finally:
         release_test_database(settings)
+
+
+@pytest.mark.mongo_integration
+def test_a_start_leaves_out_a_retired_item_it_removed_that_the_history_records_later(
+    tmp_path: Path,
+) -> None:
+    seed = _library_seed(tmp_path)
+    notes = seed / "items" / "artifacts" / "fictional-notes.json"
+    notes.write_bytes(_artifact(NOTES_ID, "Active notes."))
+    manifest = json.loads((seed / "seed.json").read_bytes()) | {"history": "history"}
+    (seed / "seed.json").write_bytes(readable_json_bytes(manifest))
+    assert record_history(["--seed", str(seed)]) == 0
+    settings = mongo_test_settings(tmp_path)
+    try:
+        with _installing(settings, tmp_path, seed) as client:
+            _, administrator, _, _ = _project_with_reader(client)
+            assert _installed(client, administrator)["state"] == "installed"
+        # The next release retires the notes; its start removes them.
+        notes.unlink()
+        manifest["retired"] = [*manifest["retired"], {"item_id": NOTES_ID, "kind": "artifact"}]
+        (seed / "seed.json").write_bytes(readable_json_bytes(manifest))
+        with _installing(settings, tmp_path, seed) as client:
+            assert _installed(client, _log_in_headers(client))["state"] == "installed"
+        # A later history file records their deprecated version, as a backfill does.
+        deprecated = DefinitionFile(
+            NOTES_ID, ProjectItemKind.ARTIFACT, _artifact(NOTES_ID, "Old notes.", deprecated=True)
+        )
+        recorded = write_recorded_history(
+            read_process_seed(seed), [ItemsState("later", (deprecated,))]
+        )
+        assert recorded is not None
+
+        with _installing(settings, tmp_path, seed) as client:
+            outcome = _installed(client, _log_in_headers(client))
+
+        assert outcome["state"] == "installed", outcome
+    finally:
+        release_test_database(settings)
+
+
+def _artifact(item_id: str, text: str, *, deprecated: bool = False) -> bytes:
+    """A fictional notes artifact in its stored form."""
+    content: dict[str, JsonValue] = {
+        "content": {"text": text},
+        "derived_from": [],
+        "description": "Fictional notes.",
+        "format": "dmw-artifact/1",
+        "item_id": item_id,
+        "media_type": "application/json",
+        "name": "Fictional notes",
+        "schema": "dmw-fictional-notes/1",
+    }
+    if deprecated:
+        content["lifecycle"] = {
+            "state": "deprecated",
+            "reason": "Superseded.",
+            "replaced_by": "none",
+        }
+    return readable_json_bytes(content)
 
 
 def _installed(client: TestClient, headers: dict[str, str]) -> dict[str, JsonValue]:
