@@ -7,6 +7,50 @@
     },
     "version": 1
   },
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "label": "Document or selection",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#RankedReference"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Similar examples",
+      "name": "examples",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Research intent",
+      "name": "intent",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#OntologySlice"}
+      ],
+      "default": null,
+      "description": "The part of the bound model these entries need, from Select the ontology slice.",
+      "label": "Ontology slice",
+      "name": "slice",
+      "required": true
+    }
+  ],
   "description": "Write the individuals and statements an entry or a plan's unit states, against the pinned data model, each statement with the passages that say it.",
   "format": "dmw-step/2",
   "inputs": {
