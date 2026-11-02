@@ -272,15 +272,62 @@ def test_consolidation_flags_a_repeated_question_and_merges_nothing(tmp_path: Pa
     assert (at(matches[0], "ref"), at(matches[0], "score")) == (ASKED, 1.0), "repeated first"
 
 
-def test_consolidation_names_the_questions_a_coverage_record_leaves_out(tmp_path: Path) -> None:
-    """Spec: workflow-design-proposal.md 0.4, Modelling step 9 and L-A: the coverage record
-    names every reviewed question; a proposed question it does not name fails."""
-    covered = f"{QUESTION_ITEM}43: not answered yet, the data model has no benefices."
+def _row(question: str | None, text: str, check: str) -> dict[str, JsonValue]:
+    """One row of propose's question coverage record (the package lead's shape, 2 Nov)."""
+    return {
+        "question": question,
+        "text": text,
+        "origin": "reviewed" if question else "suggested_by_agent",
+        "answer": "open",
+        "by": [],
+        "argument": "The entries name no benefice yet.",
+        "evidence": [],
+        "check": check,
+    }
 
-    by_item, _ = _consolidated(tmp_path, coverage=covered)
 
-    assert at(by_item["43"], "status") == "pass"
+def test_consolidation_reads_the_coverage_record_that_ends_the_answer(tmp_path: Path) -> None:
+    """Spec: workflow-design-proposal.md 0.4, Modelling steps 8 and 9, and L-A: the coverage
+    record, the fenced JSON block that ends propose's answer, names every reviewed question; a
+    proposed question it leaves out fails, and so does a row for a question the change set does
+    not have, or a row that claims a pass its check did not give. A question the agent suggests
+    is shown as a candidate, consolidated like the others, and staged by no one here."""
+    rows = [
+        _row(f"{QUESTION_ITEM}43", "Which benefice did a cleric ask for?", "not_checked"),
+        _row(f"{QUESTION_ITEM}42", "Which persons are named in the register?", "pass"),
+        _row(f"{QUESTION_ITEM}99", "Which abbey is meant?", "not_checked"),
+        _row(None, PERSONS, "not_checked"),
+        _row(None, "Which office did a cleric hold?", "not_checked"),
+    ]
+    record = compact_json_text({"entries": ["fictional-entry@1"], "questions": rows})
+    answer = f"Added a benefice class.\n\n```json\n{record}\n```\n"
+
+    by_item, _ = _consolidated(tmp_path, coverage=answer)
+
+    assert at(by_item["43"], "status") == "pass", "named, so covered"
     assert "not_covered" in [at(found, "rule") for found in each(by_item["32"], "findings")]
+    repeated, office = by_item["-1"], by_item["-2"]
+    assert (at(repeated, "origin"), at(repeated, "consolidation")) == (
+        "suggested_by_agent",
+        "same_question",
+    )
+    assert _focus(repeated)[0] == ASKED, "first the question the data model asks already"
+    assert (at(office, "consolidation"), at(office, "check_status")) == ("new", "not_checked")
+    rules = {
+        str(at(found, "rule")): at(found, "focus") for found in each(by_item["ge"], "findings")
+    }
+    assert rules == {
+        "unknown_question": f"{QUESTION_ITEM}99",
+        "check_claim": f"{QUESTION_ITEM}42@{'5' * 40}",
+    }
+
+
+def test_consolidation_fails_closed_without_a_readable_coverage_record(tmp_path: Path) -> None:
+    """Spec: a coverage record that is missing or not JSON is a finding, never a pass."""
+    by_item, _ = _consolidated(tmp_path, coverage="Added a benefice class.")
+
+    assert at(by_item["ge"], "status") == "fail"
+    assert [at(found, "rule") for found in each(by_item["ge"], "findings")] == ["no_record"]
 
 
 @pytest.mark.parametrize("name", ["Fictional labels", "Fictional labels " + "x" * 160])
