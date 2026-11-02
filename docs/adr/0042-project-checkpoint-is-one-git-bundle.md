@@ -4,7 +4,7 @@
 - Date: 2026-11-02
 - Deciders: Johannes
 - Requirements: requirements §11 (the checkpoint download; F6, W-54), J-02 (a) [S31]; SC-22.
-- Informed by: Johannes's choice of 2 Nov, about 09:10 (`sources/johannes-intent-2026-10-26.md`,
+- Informed by: Johannes's choice of 2 Nov, about 09:10 (`sources/johannes-intent-2026-10-26.md:2356`,
   "Download only (Recommended)"), whose option read: "Anyone who reads a project downloads its
   whole Git as one bundle file, and can mirror it to their own Git when needed. Nothing for you
   to set up. The automatic push mirror comes later, when someone needs it." His F6 words of
