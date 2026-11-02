@@ -9,7 +9,9 @@ change set it became.
 
 Only a turn that is out on that connector, not yet finished, may upload, and only to an
 output its request declares with an upload. Files are written to a temporary name and
-renamed when complete, so a half-written upload is never read.
+renamed when complete, so a half-written upload is never read. A kind the server reads line
+by line (`ValueUpload.streamed`, derived records) takes the larger streamed bound and is
+read with `lines`, so memory holds one batch of lines, never the file.
 """
 
 from __future__ import annotations
@@ -27,13 +29,18 @@ from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
+    from io import BufferedReader
     from pathlib import Path
 
     from dmw.kernel.ids import ConnectorId, TurnId
+    from dmw.threads.connector_hub.tool_uploads import UploadLimits
     from dmw.threads.persistence.storage import ThreadsStorage
 
 _PARTIAL_SUFFIX: Final = ".partial"
 _UPLOADING_STATES: Final = frozenset({TurnState.DISPATCHED, TurnState.RUNNING})
+_LINES_PER_READ: Final = 64
+MAXIMUM_STREAMED_LINE_BYTES: Final = 2 * 1024 * 1024
+"""One line of a streamed upload: a record and its JSON, with room to spare."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,16 +52,12 @@ class StoredUpload:
 
 @final
 class ToolUploads:
-    __slots__ = ("_directory", "_maximum_bytes", "_storage")
+    __slots__ = ("_directory", "_limits", "_storage")
 
-    def __init__(self, storage: ThreadsStorage, *, directory: Path, maximum_bytes: int) -> None:
+    def __init__(self, storage: ThreadsStorage, *, directory: Path, limits: UploadLimits) -> None:
         self._storage = storage
         self._directory = directory
-        self._maximum_bytes = maximum_bytes
-
-    @property
-    def maximum_bytes(self) -> int:
-        return self._maximum_bytes
+        self._limits = limits
 
     async def receive(
         self,
@@ -65,7 +68,7 @@ class ToolUploads:
         chunks: AsyncIterator[bytes],
     ) -> StoredUpload:
         """Store one output's file for a running turn; a repeat replaces the file."""
-        await self._check_upload_allowed(turn_id, connector_id, output)
+        maximum = await self._check_upload_allowed(turn_id, connector_id, output)
         folder = self._directory / str(turn_id)
         await asyncio.to_thread(folder.mkdir, parents=True, exist_ok=True)
         partial = folder / f"{output}{_PARTIAL_SUFFIX}"
@@ -75,7 +78,7 @@ class ToolUploads:
         try:
             async for chunk in chunks:
                 size += len(chunk)
-                self._check_size(size)
+                _check_size(size, maximum)
                 digest.update(chunk)
                 await asyncio.to_thread(handle.write, chunk)
         except BaseException:
@@ -93,34 +96,34 @@ class ToolUploads:
         try:
             return await asyncio.to_thread(path.read_bytes)
         except FileNotFoundError as error:
-            raise DmwError(
-                ErrorCode.TOOL_FAILED,
-                "The tool's result names an uploaded file the server does not have.",
-                details={"output": output, "sha256": sha256},
-                cause=error,
-            ) from error
+            raise _missing(output, sha256, error) from error
+
+    async def lines(self, turn_id: TurnId, output: str, sha256: str) -> AsyncIterator[bytes]:
+        """The uploaded file the result names, one line at a time (without its newline), a
+        few lines read per call; `TOOL_FAILED` if it never arrived or a line is too long."""
+        path = self._path(turn_id, output, sha256)
+        try:
+            handle = await asyncio.to_thread(path.open, "rb")
+        except FileNotFoundError as error:
+            raise _missing(output, sha256, error) from error
+        try:
+            while batch := await asyncio.to_thread(_read_lines, handle):
+                for line in batch:
+                    yield line
+        finally:
+            await asyncio.to_thread(handle.close)
 
     async def discard(self, turn_id: TurnId) -> None:
         """Delete the turn's uploads; called once its result is recorded."""
         await asyncio.to_thread(shutil.rmtree, self._directory / str(turn_id), ignore_errors=True)
-
-    def _check_size(self, size: int) -> None:
-        if size > self._maximum_bytes:
-            raise DmwError(
-                ErrorCode.CONTENT_LIMIT_EXCEEDED,
-                f"The upload exceeds threads.tools.maximum_upload_bytes = {self._maximum_bytes}.",
-                details={
-                    "setting": "threads.tools.maximum_upload_bytes",
-                    "limit": self._maximum_bytes,
-                },
-            )
 
     def _path(self, turn_id: TurnId, output: str, sha256: str) -> Path:
         return self._directory / str(turn_id) / f"{output}.{sha256.removeprefix('sha256:')}"
 
     async def _check_upload_allowed(
         self, turn_id: TurnId, connector_id: ConnectorId, output: str
-    ) -> None:
+    ) -> int:
+        """The bound for this upload, if the turn may make it."""
         turn = await self._storage.turns.find(turn_id)
         stored = (
             await self._storage.entries.find(turn.thread_id, turn.request_entry)
@@ -128,6 +131,11 @@ class ToolUploads:
             else None
         )
         request = stored.entry().payload if stored is not None else None
+        maximum = (
+            self._limits.of(request.run.outputs[output])
+            if isinstance(request, ToolTurnRequestedPayload) and output in request.run.outputs
+            else None
+        )
         if (
             turn is None
             or turn.state not in _UPLOADING_STATES
@@ -135,9 +143,46 @@ class ToolUploads:
             or not isinstance(request, ToolTurnRequestedPayload)
             or output not in request.run.outputs
             or request.run.outputs[output] not in UPLOADED_VALUE_KINDS
+            or maximum is None
         ):
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
                 "No running tool turn of this connector takes an upload for this output.",
                 details={"resource_kind": "tool_upload", "turn_id": str(turn_id), "output": output},
             )
+        return maximum
+
+
+def _check_size(size: int, maximum: int) -> None:
+    if size > maximum:
+        raise DmwError(
+            ErrorCode.CONTENT_LIMIT_EXCEEDED,
+            f"The upload exceeds the {maximum} bytes the server takes for this output "
+            "(threads.tools.maximum_upload_bytes, or maximum_streamed_upload_bytes for a "
+            "streamed kind).",
+            details={"setting": "threads.tools.maximum_upload_bytes", "limit": maximum},
+        )
+
+
+def _read_lines(handle: BufferedReader) -> list[bytes]:
+    lines: list[bytes] = []
+    for _ in range(_LINES_PER_READ):
+        line = handle.readline(MAXIMUM_STREAMED_LINE_BYTES + 1)
+        if not line:
+            break
+        if len(line) > MAXIMUM_STREAMED_LINE_BYTES:
+            raise DmwError(
+                ErrorCode.TOOL_FAILED,
+                f"A line of the uploaded file is longer than {MAXIMUM_STREAMED_LINE_BYTES} bytes.",
+            )
+        lines.append(line.rstrip(b"\r\n"))
+    return lines
+
+
+def _missing(output: str, sha256: str, error: FileNotFoundError) -> DmwError:
+    return DmwError(
+        ErrorCode.TOOL_FAILED,
+        "The tool's result names an uploaded file the server does not have.",
+        details={"output": output, "sha256": sha256},
+        cause=error,
+    )

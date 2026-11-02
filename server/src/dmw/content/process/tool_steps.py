@@ -42,7 +42,13 @@ from dmw.content.process.definition_values import (
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.process.requirements import CapabilityRequirement
-from dmw.content.process.step_inputs import InputSlot, InputSource, PlaceholderSource
+from dmw.content.process.selectors import DerivedRecordsSelector
+from dmw.content.process.step_inputs import (
+    InputSlot,
+    InputSource,
+    PlaceholderSource,
+    SelectorSource,
+)
 from dmw.content.process.translations import Translations
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.vocabulary_types import KindOf, ProjectTypes, StepDerivation
@@ -184,6 +190,24 @@ class ToolStepDefinition(DefinitionModel):
             if isinstance(source, InputSource) and source.input not in self.input_slots:
                 message = f"tool input '{name}' reads slot '{source.input}', which is not declared"
                 raise ValueError(message)
+            if isinstance(source, SelectorSource) and isinstance(
+                source.selector, DerivedRecordsSelector
+            ):
+                named = self.inputs.get(source.selector.documents_of)
+                if (
+                    named is None
+                    or source.selector.documents_of == name
+                    or (
+                        isinstance(named, SelectorSource)
+                        and isinstance(named.selector, DerivedRecordsSelector)
+                    )
+                ):
+                    message = (
+                        f"tool input '{name}' reads the documents of input "
+                        f"'{source.selector.documents_of}', which must be another input of "
+                        "the step that names items"
+                    )
+                    raise ValueError(message)
         return self
 
     @property

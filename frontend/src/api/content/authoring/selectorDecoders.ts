@@ -55,6 +55,7 @@ export const VALUE_KINDS = enumMembers<ValueKind>({
   release_request: true,
   release: true,
   html_page: true,
+  derived_records: true,
   memory: true,
   result: true,
 });

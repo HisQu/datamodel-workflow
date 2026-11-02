@@ -21,6 +21,7 @@ from dmw.threads.connector_hub.handlers import HandlerParts, MessageHandlers
 from dmw.threads.connector_hub.hub import ConnectorHub, HubPolicy
 from dmw.threads.connector_hub.maintenance import HubMaintenance, MaintenanceParts
 from dmw.threads.connector_hub.tool_approvals import ToolApprovals
+from dmw.threads.connector_hub.tool_uploads import UploadLimits
 from dmw.threads.events import (
     ApprovedTurnStarted,
     ThreadEntryAppended,
@@ -202,10 +203,12 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             removed_projects=removed_projects,
         )
     )
+    upload_limits = UploadLimits(
+        whole=settings.tools.maximum_upload_bytes,
+        streamed=settings.tools.maximum_streamed_upload_bytes,
+    )
     tool_uploads = ToolUploads(
-        storage,
-        directory=Path(settings.tools.upload_directory),
-        maximum_bytes=settings.tools.maximum_upload_bytes,
+        storage, directory=Path(settings.tools.upload_directory), limits=upload_limits
     )
     tool_results = ToolTurnResults(
         storage=storage,
@@ -290,7 +293,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         participants=participants,
         upload_tokens=upload_tokens,
         upload_url=f"{hub_settings.public_origin}{settings.tools.upload_path}",
-        maximum_upload_bytes=settings.tools.maximum_upload_bytes,
+        upload_limits=upload_limits,
         results=results,
         access=access,
         now=now,

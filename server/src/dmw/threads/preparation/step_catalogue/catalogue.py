@@ -30,6 +30,10 @@ from dmw.content.public.process import (
 )
 from dmw.threads.preparation.compaction import COMPACTION_CATALOGUE, compaction_parameter_problems
 from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_DESCRIPTIONS, BATCH_TOOLS
+from dmw.threads.preparation.step_catalogue.derived_records_catalogue import (
+    DERIVED_RECORDS_DESCRIPTIONS,
+    DERIVED_RECORDS_TOOLS,
+)
 from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
     CLEANUP_TOOLS,
     cleanup_interface,
@@ -190,6 +194,9 @@ SELECTORS: Final[Mapping[tuple[SelectorKind, int], CatalogueSelectorVersion]] = 
             CatalogueSelectorVersion(
                 SelectorKind.REFERENCE_VOCABULARIES, 1, ValueKind.TEXT_UNITS, renders_text=False
             ),
+            CatalogueSelectorVersion(
+                SelectorKind.DERIVED_RECORDS, 1, ValueKind.TEXT_UNITS, renders_text=False
+            ),
         )
     }
 )
@@ -274,6 +281,7 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
         **RELEASE_TOOLS,
         **ONTOLOGY_RELEASE_TOOLS,
         **ONTOLOGY_SLICE_TOOLS,
+        **DERIVED_RECORDS_TOOLS,
     }
 )
 """Built-in tools (P-3): SHACL, competency questions, consistency and unsatisfiable
@@ -299,6 +307,7 @@ BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyTyp
         **RELEASE_DESCRIPTIONS,
         **ONTOLOGY_RELEASE_DESCRIPTIONS,
         **ONTOLOGY_SLICE_DESCRIPTIONS,
+        **DERIVED_RECORDS_DESCRIPTIONS,
     }
 )
 

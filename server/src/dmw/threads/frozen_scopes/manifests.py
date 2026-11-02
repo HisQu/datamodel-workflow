@@ -19,7 +19,7 @@ from dmw.kernel.json_forms.rfc8785 import jcs_text
 from dmw.threads.frozen_scopes.models import UNIT_BYTES, FrozenUnit
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterable, Iterator
 
     from pydantic import JsonValue
 
@@ -71,6 +71,18 @@ class ManifestBuilder:
     def units(self, table: str) -> Iterator[FrozenUnit]:
         for row in self.connection.execute(f"SELECT * FROM {table} ORDER BY unit"):  # noqa: S608 - private generated table names
             yield FrozenUnit(unit=row[0], kind=row[1], text_sha256=row[2], size_bytes=row[3])
+
+    def keep(self, table: str, references: Iterable[str]) -> str:
+        """A new table of the units of `table` whose reference is one of `references`."""
+        result = self.table()
+        self.connection.executemany(
+            f"INSERT OR IGNORE INTO {result} SELECT * FROM {table} WHERE unit = ?",  # noqa: S608 - generated table names
+            ((reference,) for reference in references),
+        )
+        self._counts[result] = int(
+            self.connection.execute(f"SELECT count(*) FROM {result}").fetchone()[0]  # noqa: S608 - generated table name
+        )
+        return result
 
     def combine(self, operation: str, tables: list[str]) -> str:
         result = self.table()

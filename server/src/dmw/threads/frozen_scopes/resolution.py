@@ -16,6 +16,7 @@ from dmw.content.public.corpus import (
     SelectionScope,
     TermsScope,
     UnionScope,
+    WithoutRecordsScope,
 )
 from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind
@@ -64,6 +65,8 @@ class ScopeResolver:
                 return await self._named_segments(scope)
             case SelectionScope():
                 return await self._selection()
+            case WithoutRecordsScope():
+                return await self._without_records(scope)
             case _:
                 return await self._documents(scope)
 
@@ -126,6 +129,22 @@ class ScopeResolver:
                 )
             self.manifest.add(table, str(reference), "document", opened.document.text)
         return table
+
+    async def _without_records(self, scope: WithoutRecordsScope) -> str:
+        """The documents of `within` that module B says still lack a record of the kind."""
+        within = await self.resolve(scope.without_records.within)
+        documents: list[VersionRef] = []
+        for unit in self.manifest.units(within):
+            if unit.kind != "document":
+                raise DmwError(
+                    ErrorCode.DEFINITION_INVALID,
+                    "Documents without records needs a scope of documents.",
+                )
+            documents.append(VersionRef.parse(unit.unit))
+        missing = await self.content.derived_records.without_records(
+            self.corpus().collection_id, scope.without_records.kind, documents
+        )
+        return self.manifest.keep(within, sorted(str(document) for document in missing))
 
     async def _named_segments(self, scope: SegmentRefsScope) -> str:
         version = self.corpus()

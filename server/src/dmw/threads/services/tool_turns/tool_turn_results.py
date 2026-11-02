@@ -10,11 +10,12 @@ there, so a stop in between is finished from it (ADR-0026, option A). Each outpu
 `step_output` entry under the key
 `tool-output:<turn id>:<output>`; a proposing step's output is then proposed as a change
 set, recorded as part `result`. An `html_page` output's uploaded page is kept with its
-entry (`persistence/html_pages.py`). The `tool_turn_finished` entry is the commit point, under
-the same key as an agent turn's result, so a result delivered twice is recorded once. It
-also records the runtime that ran the tool (with a Python tool's environment) and the
-workspace files the run read. Once it is recorded, the turn's uploaded files are deleted
-and its upload token is revoked.
+entry (`persistence/html_pages.py`); a `derived_records` output's records go to module B
+(`content.derived_records`), read line by line from their upload. The
+`tool_turn_finished` entry is the commit point, under the same key as an agent turn's
+result, so a result delivered twice is recorded once. It also records the runtime that
+ran the tool (with a Python tool's environment) and the workspace files the run read.
+Once it is recorded, the turn's uploaded files are deleted and its upload token is revoked.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import (
     PROPOSED_CHANGE_SET_PART,
+    DerivedRecordsValue,
     HtmlPageValue,
     ToolStepDefinition,
     ValueKind,
@@ -31,7 +33,7 @@ from dmw.content.public.process import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.json_forms.rfc8785 import jcs_text
-from dmw.kernel.refs import ThreadEntryRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from dmw.threads.connector_ownership import require_connector_owner
 from dmw.threads.domain.entries import AgentAuthor
 from dmw.threads.domain.tool_turn_entries import (
@@ -308,6 +310,9 @@ class ToolTurnResults:
             for name, value in outputs.items()
             if value.kind is ValueKind.HTML_PAGE
         }
+        for name, value in sorted(outputs.items()):
+            if value.kind is ValueKind.DERIVED_RECORDS:
+                await self._store_records(turn, request, name, value.value)
         appended: dict[str, ThreadEntry] = {}
         for name in sorted(outputs):
             value = outputs[name]
@@ -392,6 +397,26 @@ class ToolTurnResults:
                 cause=error,
             ) from error
         return page.title, page.page, html
+
+    async def _store_records(
+        self, turn: TurnRecord, request: ToolTurnRequestedPayload, output: str, value: JsonValue
+    ) -> None:
+        """Hand a `derived_records` output's uploaded file to module B, line by line, before
+        anything is recorded. A repeat (another writer of the same result) stores nothing new:
+        B keeps the first record under each key."""
+        corpus_version = request.versions_used.corpus_version
+        if corpus_version is None:
+            raise DmwError(
+                ErrorCode.TOOL_FAILED,
+                "Derived records need the Thread's bound corpus version, and it binds none.",
+                details={"output": output},
+            )
+        records = DerivedRecordsValue.model_validate(value)
+        await self._content.derived_records.store_upload(
+            CollectionVersionRef.parse(corpus_version),
+            records,
+            self._uploads.lines(turn.turn_id, output, records.records.sha256),
+        )
 
     async def _append_output(
         self,

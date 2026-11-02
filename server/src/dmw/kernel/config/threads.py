@@ -121,6 +121,8 @@ class ToolRunSettings(SettingsSection):
     upload_path: str = Field(pattern=r"^/[a-z0-9/_-]*[a-z0-9]$")
     upload_directory: str = Field(min_length=1)
     maximum_upload_bytes: PositiveInt
+    maximum_streamed_upload_bytes: PositiveInt
+    """For kinds the server reads line by line and never holds whole (derived records)."""
     upload_token_lifetime_seconds: PositiveInt
 
 

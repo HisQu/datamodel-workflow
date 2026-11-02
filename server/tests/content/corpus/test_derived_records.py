@@ -1,0 +1,238 @@
+"""Derived records of a corpus version (workflow design 0.4, "Embed the corpus"): a set is
+complete only when every document has a record; after a corpus update only the changed
+documents lack one; records name documents of the bound version only. Fictional register
+entries only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content.public.corpus import (
+    CorpusImportRecord,
+    CorpusImportRequest,
+    DerivedRecord,
+    ImportMode,
+    PublishOutcome,
+    RecordIdentity,
+)
+from dmw.kernel.digests import sha256_digest
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId, ThreadId, UserId
+from dmw.kernel.refs import ThreadEntryRef, VersionRef
+from dmw.threads.frozen_scopes.manifests import ManifestBuilder
+from dmw.threads.frozen_scopes.records import freeze_record_units
+from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator, Iterable
+    from pathlib import Path
+
+    from dmw.threads.frozen_scopes.models import DerivedRecordsScope
+
+    from dmw.content import ContentModule
+    from dmw.kernel.refs import CollectionVersionRef
+
+ACTOR: Final = UserId.generate()
+KIND: Final = "corpus-vectors/1"
+IDENTITY: Final = RecordIdentity(kind=KIND, identity={"encoder": "fictional", "table": "t@1"})
+PUBLISHER: Final = ThreadEntryRef(thread_id=ThreadId.generate(), entry_number=7)
+
+
+async def _register(content: ContentModule) -> CollectionVersionRef:
+    corpus = await content.corpora.create_corpus(
+        project_id=ProjectId.generate(),
+        name="Fictional register",
+        segmentation=REGISTER_SEGMENTATION,
+        actor=ACTOR,
+    )
+    return await _import(content, corpus.record.collection_id, REGISTER_RECORDS, None)
+
+
+async def _import(
+    content: ContentModule,
+    corpus_id: object,
+    records: tuple[CorpusImportRecord, ...],
+    expected: CollectionVersionRef | None,
+) -> CollectionVersionRef:
+    result = await content.corpora.import_documents(
+        corpus_id=corpus_id,  # type: ignore[arg-type]
+        request=CorpusImportRequest(records=records, mode=ImportMode.REPLACE_ALL, segmentation=None),
+        expected_version=expected.commit if expected is not None else None,
+        actor=ACTOR,
+    )
+    return result.version
+
+
+async def _records(documents: Iterable[VersionRef]) -> AsyncIterator[DerivedRecord]:
+    for document in documents:
+        yield DerivedRecord(document=document, data=str(document).encode())
+
+
+async def _documents(content: ContentModule, version: CollectionVersionRef) -> list[VersionRef]:
+    return sorted(await content.corpora.document_references(version), key=str)
+
+
+@pytest.mark.asyncio
+async def test_a_set_is_complete_only_when_every_document_has_a_record(
+    content_module: ContentModule,
+) -> None:
+    """Spec: 0.4 and the brief: the index is marked complete only when every unit is
+    encoded; until then a Run finds no complete set."""
+    version = await _register(content_module)
+    first, second, third = await _documents(content_module, version)
+    records = content_module.derived_records
+    await records.store(version, IDENTITY, _records([first, second]))
+
+    partial = await records.publish(version, IDENTITY, PUBLISHER)
+
+    assert (partial.outcome, partial.document_count, partial.missing_count) == (
+        PublishOutcome.INCOMPLETE,
+        3,
+        1,
+    )
+    assert await records.complete_set(version, KIND) is None
+    await records.store(version, IDENTITY, _records([third]))
+    complete = await records.publish(version, IDENTITY, PUBLISHER)
+    assert complete.outcome is PublishOutcome.PUBLISHED
+    found = await records.complete_set(version, KIND)
+    assert found is not None
+    assert (found.document_count, found.identity_digest, found.published_by) == (
+        3,
+        IDENTITY.digest,
+        str(PUBLISHER),
+    )
+    assert (await records.read(found, second)).data == str(second).encode()
+
+
+@pytest.mark.asyncio
+async def test_after_a_corpus_update_only_the_changed_document_lacks_a_record(
+    content_module: ContentModule,
+) -> None:
+    """Spec: 0.4 and FR-CORPUS-3: "Embed the corpus" re-encodes only changed documents.
+    Unchanged documents keep their version, so their records count for the new corpus
+    version; the changed one is all that is left to encode."""
+    version = await _register(content_module)
+    records = content_module.derived_records
+    await records.store(version, IDENTITY, _records(await _documents(content_module, version)))
+    changed = tuple(
+        record.model_copy(update={"text": record.text + " Changed."}) if record.key == "1/2" else record
+        for record in REGISTER_RECORDS
+    )
+    updated = await _import(content_module, version.collection_id, changed, version)
+    new_documents = await _documents(content_module, updated)
+
+    left = await records.without_records(updated.collection_id, KIND, new_documents)
+
+    old_documents = set(await _documents(content_module, version))
+    assert left == frozenset(new_documents) - old_documents
+    assert len(left) == 1
+    incomplete = await records.publish(updated, IDENTITY, PUBLISHER)
+    assert (incomplete.outcome, incomplete.missing_count) == (PublishOutcome.INCOMPLETE, 1)
+    await records.store(updated, IDENTITY, _records(left))
+    assert (await records.publish(updated, IDENTITY, PUBLISHER)).outcome is PublishOutcome.PUBLISHED
+
+
+@pytest.mark.asyncio
+async def test_records_of_documents_outside_the_corpus_version_are_refused(
+    content_module: ContentModule,
+) -> None:
+    """Spec: design note I7: an upload never stores a record for another version's document."""
+    version = await _register(content_module)
+    first = (await _documents(content_module, version))[0]
+    stranger = VersionRef.parse(f"{first.item_id}@{'1' * 40}")
+
+    with pytest.raises(DmwError) as raised:
+        await content_module.derived_records.store(version, IDENTITY, _records([stranger]))
+
+    assert raised.value.code is ErrorCode.INVALID_VALUE
+
+
+async def _frozen(
+    content: ContentModule,
+    folder: Path,
+    version: CollectionVersionRef,
+    items: list[str],
+    subject: VersionRef,
+) -> tuple[DerivedRecordsScope, dict[str, str]]:
+    manifest = ManifestBuilder(folder, 100)
+    try:
+        table = manifest.table()
+        scope = await freeze_record_units(
+            content,
+            manifest,
+            table,
+            record_kind=KIND,
+            corpus_version=version,
+            items=items,
+            subject=subject,
+        )
+        units = {unit.unit: unit.text_sha256 for unit in manifest.units(table)}
+    finally:
+        manifest.close()
+    return scope, units
+
+
+@pytest.mark.asyncio
+async def test_without_a_complete_set_a_rank_step_gets_no_record_and_is_told_none(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    """Spec: the brief, the "no index" case: a Run on a corpus version with no complete set
+    freezes no record, so nothing is encoded, and its value says so for the rank tool."""
+    version = await _register(content_module)
+    first, second, _ = await _documents(content_module, version)
+    await content_module.derived_records.store(version, IDENTITY, _records([first, second]))
+
+    scope, units = await _frozen(content_module, tmp_path, version, [str(second)], first)
+
+    assert scope.status == "none"
+    assert units == {}
+    assert [candidate.document for candidate in scope.candidates] == [str(second)]
+
+
+@pytest.mark.asyncio
+async def test_a_complete_set_freezes_the_entry_and_each_candidate_document_once(
+    content_module: ContentModule, tmp_path: Path
+) -> None:
+    """Spec: 0.4: rank looks up the entry's and the candidates' vectors in the published index
+    for the Run's corpus version; the entry's own document is never a candidate (v1 skipped
+    the query itself), and each record goes by reference, named by the hash of its text."""
+    version = await _register(content_module)
+    first, second, third = await _documents(content_module, version)
+    records = content_module.derived_records
+    await records.store(version, IDENTITY, _records([first, second, third]))
+    await records.publish(version, IDENTITY, PUBLISHER)
+
+    scope, units = await _frozen(
+        content_module, tmp_path, version, [str(third), str(first), str(second)], first
+    )
+
+    assert scope.status == "complete"
+    assert scope.identity_digest == IDENTITY.digest
+    assert scope.subject == str(first)
+    assert [(c.item, c.document) for c in scope.candidates] == [
+        (str(third), str(third)),
+        (str(second), str(second)),
+    ]
+    assert [(left.item, left.reason) for left in scope.left_out] == [(str(first), "same_document")]
+    expected = DerivedRecord(document=second, data=str(second).encode()).text()
+    assert set(units) == {str(first), str(second), str(third)}
+    assert units[str(second)] == sha256_digest(expected.encode())
+
+
+@pytest.mark.asyncio
+async def test_a_new_identity_needs_every_document_again(content_module: ContentModule) -> None:
+    """Spec: design note A5: records of another encoder or table never count for a new one;
+    once a record of the new identity is stored, the rest are what is left to encode."""
+    version = await _register(content_module)
+    documents = await _documents(content_module, version)
+    records = content_module.derived_records
+    await records.store(version, IDENTITY, _records(documents))
+    other = RecordIdentity(kind=KIND, identity={"encoder": "another", "table": "t@1"})
+
+    await records.store(version, other, _records(documents[:1]))
+
+    left = await records.without_records(version.collection_id, KIND, documents)
+    assert left == frozenset(documents[1:])
+    assert (await records.publish(version, other, PUBLISHER)).missing_count == 2

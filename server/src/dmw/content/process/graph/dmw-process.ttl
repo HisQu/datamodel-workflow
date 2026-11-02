@@ -918,6 +918,18 @@ dmwp:HtmlPage a owl:Class , dmwp:BaseType ;
         "ex:threads/t9/values/map a dmwp:HtmlPage . Eine Karte aller Orte."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:DerivedRecords a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:label "derived records"@en , "Abgeleitete Datensätze"@de ;
+    obo:IAO_0000115 "Derived data a tool made for each document version of a corpus version, kept by the server as opaque bytes and regenerable."@en ,
+        "Abgeleitete Daten, die ein Werkzeug für jede Dokumentversion einer Korpusversion erzeugt hat; der Server bewahrt sie als undurchsichtige Bytes auf, und sie lassen sich neu erzeugen."@de ;
+    obo:IAO_0000112 "ex:threads/t10/values/vectors a dmwp:DerivedRecords . The corpus's vectors, one record per entry."@en ,
+        "ex:threads/t10/values/vectors a dmwp:DerivedRecords . Die Vektoren des Korpus, ein Datensatz je Eintrag."@de ;
+    skos:scopeNote "Not part of the project checkpoint: \"Embed the corpus\" makes them again."@en ,
+        "Nicht Teil des Projekt-Sicherungsstands: „Korpus einbetten“ erzeugt sie neu."@de ;
+    rdfs:comment "Workflow design 0.4 (Johannes, 2 Nov 19:46); built provisionally, awaiting acceptance."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
 # ---------------------------------------------------------------- what an agent step runs with (F106)
 #
 # Who carries out a step is not data it reads. As CWL keeps the execution environment under

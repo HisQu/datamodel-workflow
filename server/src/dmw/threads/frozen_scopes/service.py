@@ -1,5 +1,6 @@
 """Frozen tool inputs and reads authorized by the assigned running turn: source scopes over
-content, accepted instance data statement by statement (module D), and source versions."""
+content, accepted instance data statement by statement (module D), derived records
+(module B), and source versions."""
 
 from __future__ import annotations
 
@@ -17,14 +18,17 @@ from dmw.threads.frozen_scopes.models import (
     PAGE_UNITS,
     TEXT_PAGE_ROOM,
     AcceptedDataScope,
+    DerivedRecordsScope,
     FrozenScope,
     FrozenUnit,
     ReferenceVocabulariesScope,
     TextPage,
     UnitPage,
     UnitText,
+    holds_records,
     holds_reference_vocabularies,
 )
+from dmw.threads.frozen_scopes.records import freeze_record_units, record_text
 from dmw.threads.frozen_scopes.resolution import ScopeResolver, item_text, term_text
 from dmw.threads.frozen_scopes.versions import (
     SOURCE_VERSION_FORMAT,
@@ -50,7 +54,7 @@ if TYPE_CHECKING:
     from dmw.threads.ports import AcceptedInstanceDataReads
 
 FROZEN_SCOPE_SELECTORS: Final = frozenset(
-    {"source_scope", "accepted_instance_data", "reference_vocabularies"}
+    {"source_scope", "accepted_instance_data", "reference_vocabularies", "derived_records"}
 )
 """The selectors whose value is a frozen scope (`source_read` pages its units)."""
 
@@ -127,6 +131,56 @@ class SourceInputs:
         finally:
             manifest.close()
         return frozen, tuple(str(vocabulary.reference) for vocabulary in vocabularies)
+
+    async def unit_references(self, value: JsonValue) -> tuple[str, ...]:
+        """The references a rendered input names, in its order: an `item_refs` entry's
+        `ref`, a `text_units` unit's `unit`, or each unit of a frozen scope."""
+        if isinstance(value, list):
+            references: list[str] = []
+            for entry in value:
+                named = (entry.get("ref") or entry.get("unit")) if isinstance(entry, dict) else None
+                if isinstance(named, str):
+                    references.append(named)
+            return tuple(references)
+        if isinstance(value, dict) and value.get("format") == "dmw-source-scope/1":
+            scope = FrozenScope.model_validate(value)
+            return tuple(
+                unit.unit
+                for unit in await asyncio.to_thread(self._page, scope, 0, scope.unit_count)
+            )
+        return ()
+
+    async def freeze_records(
+        self,
+        record_kind: str,
+        items: Sequence[str],
+        subject: VersionRef | None,
+        bindings: ThreadBindings,
+    ) -> tuple[FrozenScope, tuple[str, ...]]:
+        """The records of `record_kind` the subject's document and `items` read, from the
+        complete set of the bound corpus version, frozen as one `record` unit per document
+        (`derived_records@1`); and the versions read."""
+        if bindings.corpus_version is None:
+            raise DmwError(
+                ErrorCode.DEFINITION_INVALID, "Derived records need a bound corpus version."
+            )
+        corpus_version = CollectionVersionRef.parse(bindings.corpus_version)
+        manifest = ManifestBuilder(self._directory, self._maximum_units)
+        try:
+            table = manifest.table()
+            scope = await freeze_record_units(
+                self._content,
+                manifest,
+                table,
+                record_kind=record_kind,
+                corpus_version=corpus_version,
+                items=items,
+                subject=subject,
+            )
+            frozen = await _published(manifest, table, scope.model_dump(mode="json"), bindings)
+        finally:
+            manifest.close()
+        return frozen, (bindings.corpus_version, *dict.fromkeys(items))
 
     async def freeze_version(
         self, version: CollectionVersionRef, paths: Sequence[str]
@@ -281,7 +335,7 @@ class SourceInputs:
                 )
             return tuple(FrozenUnit.model_validate(dict(row)) for row in rows)
 
-    async def _text(self, scope: FrozenScope, unit: FrozenUnit) -> str:
+    async def _text(self, scope: FrozenScope, unit: FrozenUnit) -> str:  # noqa: PLR0911 - one case per unit kind
         match unit.kind:
             case "document":
                 return (
@@ -309,6 +363,14 @@ class SourceInputs:
                 )
             case "statement":
                 return await self._statement_text(scope, unit)
+            case "record":
+                if not holds_records(scope.scope):
+                    raise DmwError(
+                        ErrorCode.STORED_CONTENT_INVALID, "A record unit outside frozen records."
+                    )
+                return await record_text(
+                    self._content, DerivedRecordsScope.model_validate(scope.scope), unit.unit
+                )
 
     async def _statement_text(self, scope: FrozenScope, unit: FrozenUnit) -> str:
         """A statement of a frozen accepted dataset, as module D gives it again."""

@@ -128,6 +128,24 @@ class TermsScope(_ScopeModel):
     terms: TermsOf
 
 
+RecordKind = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_-]{0,62}/[1-9][0-9]{0,5}$")]
+
+
+class WithoutRecordsOf(_ScopeModel):
+    within: SourceScope
+    """Documents only: a scope of segments, items or terms is refused."""
+    kind: RecordKind
+    """The derived records' kind, such as `corpus-vectors/1`."""
+
+
+class WithoutRecordsScope(_ScopeModel):
+    without_records: WithoutRecordsOf
+    """The documents of `within` that have no record of `kind` under the identity the
+    corpus's records of that kind were last stored under; every one of them before any were
+    stored. What a step that makes such records still has to do (re-encoding only changed
+    documents, FR-CORPUS-3)."""
+
+
 type SourceScope = (
     CorpusScope
     | SelectionScope
@@ -140,6 +158,7 @@ type SourceScope = (
     | ExceptScope
     | ItemsScope
     | TermsScope
+    | WithoutRecordsScope
 )
 
 
@@ -252,6 +271,7 @@ def _segments_in_reading_order(
 
 
 SegmentsOf.model_rebuild()
+WithoutRecordsOf.model_rebuild()
 UnionScope.model_rebuild()
 IntersectionScope.model_rebuild()
 ExceptScope.model_rebuild()

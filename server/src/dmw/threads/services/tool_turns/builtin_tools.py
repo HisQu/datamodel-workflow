@@ -61,6 +61,9 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
     MERGE_CHANGE_SET,
     RUN_CHECKS,
 )
+from dmw.threads.preparation.step_catalogue.derived_records_catalogue import (
+    PUBLISH_DERIVED_RECORDS,
+)
 from dmw.threads.preparation.step_catalogue.ontology_release_catalogue import (
     ONTOLOGY_RELEASE_TOOLS,
 )
@@ -74,6 +77,9 @@ from dmw.threads.services.tool_turns.batch_tools import BatchTools
 from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaim, ClaimLost
 from dmw.threads.services.tool_turns.change_set_merges import ChangeSetMerges
 from dmw.threads.services.tool_turns.check_tool import check_outputs
+from dmw.threads.services.tool_turns.derived_records_tool import (
+    publish_derived_records_outputs,
+)
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
 from dmw.threads.services.tool_turns.ontology_release_effects import OntologyReleaseEffects
 from dmw.threads.services.tool_turns.ontology_slice_tool import ontology_slice_outputs
@@ -117,6 +123,7 @@ _RECONCILED_BY_OWNER: Final = frozenset(
         MERGE_CHANGE_SET,
         SELECT_ONTOLOGY_SLICE,
         RUN_PLAN_UNITS,
+        PUBLISH_DERIVED_RECORDS,
         *RELEASE_TOOLS,
         *ONTOLOGY_RELEASE_TOOLS,
     }
@@ -356,6 +363,8 @@ class BuiltinToolRunner:
             return await ontology_slice_outputs(self._content, request)
         if tool == CHECK_ANNOTATIONS:
             return await annotation_check_outputs(self._content, request)
+        if tool == PUBLISH_DERIVED_RECORDS:
+            return await publish_derived_records_outputs(self._content, turn, request)
         if tool != RUN_CHECKS:
             raise DmwError(
                 ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
