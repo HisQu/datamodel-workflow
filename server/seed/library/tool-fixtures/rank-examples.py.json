@@ -1,0 +1,66 @@
+{
+  "format": "dmw-tool-fixture/1",
+  "tool": "items/tools/rank-examples.py",
+  "parameters": {
+    "count": 2,
+    "policy": "subentry_selection"
+  },
+  "inputs": {
+    "candidates": {
+      "kind": "item_refs",
+      "value": [
+        {
+          "ref": "0192f0e2-0000-7000-8000-000000000042@4444444444444444444444444444444444444444",
+          "score": 1.0
+        },
+        {
+          "ref": "0192f0e2-0000-7000-8000-000000000043@5555555555555555555555555555555555555555",
+          "score": 1.0
+        }
+      ]
+    }
+  },
+  "scopes": {
+    "records": {
+      "scope": {
+        "kind": "derived_records",
+        "record_kind": "corpus-vectors/1",
+        "status": "complete",
+        "identity_digest": "sha256-jcs:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "identity": {
+          "encoder": "fictional"
+        },
+        "published_by": "0192f0d0-3333-7000-8000-000000000003#2",
+        "subject": "0192f0e2-0000-7000-8000-000000000031@1111111111111111111111111111111111111111",
+        "candidates": [
+          {
+            "item": "0192f0e2-0000-7000-8000-000000000042@4444444444444444444444444444444444444444",
+            "document": "0192f0e2-0000-7000-8000-000000000032@2222222222222222222222222222222222222222"
+          },
+          {
+            "item": "0192f0e2-0000-7000-8000-000000000043@5555555555555555555555555555555555555555",
+            "document": "0192f0e2-0000-7000-8000-000000000033@3333333333333333333333333333333333333333"
+          }
+        ],
+        "left_out": []
+      },
+      "units": [
+        {
+          "kind": "record",
+          "unit": "0192f0e2-0000-7000-8000-000000000031@1111111111111111111111111111111111111111",
+          "text": "AgAAAAIAAAAeAAAAFAAAAAAAgD8AAAAAVgd7P6vSSD4="
+        },
+        {
+          "kind": "record",
+          "unit": "0192f0e2-0000-7000-8000-000000000032@2222222222222222222222222222222222222222",
+          "text": "AQAAAAIAAAAZAAAAwrp+P5vIyz0="
+        },
+        {
+          "kind": "record",
+          "unit": "0192f0e2-0000-7000-8000-000000000033@3333333333333333333333333333333333333333",
+          "text": "AQAAAAIAAAAZAAAAAAAAAAAAgD8="
+        }
+      ]
+    }
+  }
+}

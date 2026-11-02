@@ -1,0 +1,43 @@
+{
+  "description": "Encode each expanded subentry with its header, one vector each, with the pinned embedding model, and store them for the corpus version.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "expanded": {
+      "accepts": ["derived"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "expanded": {"input": "expanded", "source": "input"}
+  },
+  "item_id": "01a19dc1-de5d-7be8-8beb-2e4260784974",
+  "kind": "tool",
+  "limits": null,
+  "name": "Encode the corpus",
+  "parameters": {"batch_size": 32, "header_type": "head", "part_type": "subentry"},
+  "propose": null,
+  "requirements": [],
+  "tool": "01a19dd4-065b-7e3d-ac45-f74a203ac87f@0e9369f354103d1d5623d4049ced9d59cfd3ae60",
+  "translations": {
+    "de": {
+      "description": "Kodiert jeden erweiterten Untereintrag mit seinem Kopf, je einen Vektor, mit dem gebundenen Embedding-Modell und speichert sie für die Korpusversion.",
+      "input_labels": {
+        "batch_size": "Stapelgröße",
+        "expanded": "Erweiterte Köpfe und Untereinträge",
+        "header_type": "Segmenttyp des Kopfs",
+        "part_type": "Segmenttyp der Untereinträge"
+      },
+      "name": "Das Korpus kodieren"
+    },
+    "en": {
+      "description": "Encode each expanded subentry with its header, one vector each, with the pinned embedding model, and store them for the corpus version.",
+      "input_labels": {
+        "batch_size": "Batch size",
+        "expanded": "Expanded headers and subentries",
+        "header_type": "Segment type of the header",
+        "part_type": "Segment type of the subentries"
+      },
+      "name": "Encode the corpus"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "derived_from": null,
+  "description": "Expand and encode, once, the corpus version's entries without vectors, and publish the vectors when every entry has them, so Runs read them and encode nothing.",
+  "exports": {
+    "publication": {"from_step": "publish", "part": "publication"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a19dc1-de58-7f4d-80bb-8812f9567b86",
+  "name": "Embed the corpus",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "expand",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dc1-de5a-74f4-9e9f-9707dac36ee6@8014715438871924ef5226e6ceceaffcef4f9acf"
+    },
+    {
+      "input_bindings": {
+        "expanded": {"from_step": "expand", "part": "expanded_file"}
+      },
+      "key": "index",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dc1-de5d-7be8-8beb-2e4260784974@384479aca2d84bcd50bd8183901b23b15fa14d44"
+    },
+    {
+      "input_bindings": {
+        "records": {"from_step": "index", "part": "vectors"}
+      },
+      "key": "publish",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dc1-de5f-74bb-a92d-7401c6358892@04c6635bb5da22676e71fe5e2bca948e18babcd8"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "corpus",
+  "translations": {
+    "de": {
+      "description": "Erweitert und kodiert einmal die Einträge der Korpusversion ohne Vektoren und veröffentlicht sie, sobald jeder Eintrag sie hat, sodass Läufe sie lesen und nichts kodieren.",
+      "name": "Korpus einbetten"
+    },
+    "en": {
+      "description": "Expand and encode, once, the corpus version's entries without vectors, and publish the vectors when every entry has them, so Runs read them and encode nothing.",
+      "name": "Embed the corpus"
+    }
+  }
+}
