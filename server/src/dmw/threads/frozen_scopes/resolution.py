@@ -19,7 +19,7 @@ from dmw.content.public.corpus import (
     is_without_records,
 )
 from dmw.content.public.process import OntologyTermKind
-from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind
+from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind, annotation_set_basis
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef, VersionRef
 
@@ -191,24 +191,33 @@ class ScopeResolver:
         return table
 
     async def _items(self, scope: ItemsScope) -> str:
-        if scope.items.filter.accepted is not None:
-            raise DmwError(
-                ErrorCode.DEFINITION_INVALID,
-                "Accepted annotation-set items are not available in project content yet.",
-            )
         table = self.manifest.table()
         version = CollectionVersionRef.parse(self.bindings.content_version)
+        if scope.items.filter.accepted is not None:
+            # The annotation pool, as the eligibility owner lists it; nothing filters here.
+            if scope.items.kind is not ProjectItemKind.ARTIFACT or scope.items.filter.tags:
+                raise DmwError(
+                    ErrorCode.DEFINITION_INVALID,
+                    "'accepted: true' selects accepted annotation sets: items of kind "
+                    "'artifact', without tags.",
+                )
+            async for reference in self.content.examples.accepted_annotation_sets(version):
+                text = await item_text(self.content, reference)
+                self.manifest.add(table, str(reference), "item", text)
+            return table
+        tags = frozenset(scope.items.filter.tags)
+        if scope.items.kind is ProjectItemKind.FEW_SHOT_EXAMPLE:
+            # The examples the eligibility owner lets count (V-7, Q-OS-5, R7).
+            for reference in await self.content.examples.eligible_examples(version, tags):
+                self.manifest.add(
+                    table, str(reference), "item", await item_text(self.content, reference)
+                )
+            return table
+        if tags:
+            return table  # only few-shot examples carry tags
         async for reference in self.content.project_content.iter_item_references(
             version, scope.items.kind
         ):
-            opened = await self.content.project_content.open_item(reference)
-            tags = opened.content.tags if isinstance(opened, FewShotExampleVersion) else ()
-            if not set(scope.items.filter.tags) <= set(tags):
-                continue
-            if isinstance(
-                opened, FewShotExampleVersion
-            ) and not await self.content.examples.eligible(version, opened):
-                continue  # a retired term, or older than the cut-off (V-7, Q-OS-5)
             text = await item_text(self.content, reference)
             self.manifest.add(table, str(reference), "item", text)
         return table
@@ -250,6 +259,14 @@ async def item_text(content: ContentModule, reference: VersionRef) -> str:
     # No implicit serialization of code, RDF or arbitrary JSON as unit text.
     if item.kind is ProjectItemKind.ARTIFACT:
         artifact = await content.process_items.open_artifact(reference)
+        basis = annotation_set_basis(artifact)
+        if basis is not None:  # an annotation set: the raw text of what it annotates
+            return "\n\n".join(
+                [
+                    (await content.corpora.open_document(document)).document.text
+                    for document in basis.documents
+                ]
+            )
         if isinstance(artifact.content, str):
             return artifact.content
         if isinstance(artifact.content, dict):

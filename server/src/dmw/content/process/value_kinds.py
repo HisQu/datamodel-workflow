@@ -334,8 +334,10 @@ _VALUE_ADAPTERS: Final[Mapping[ValueKind, TypeAdapter[object]]] = MappingProxyTy
         ValueKind.DERIVED_RECORDS: TypeAdapter(DerivedRecordsValue),
     }
 )
-"""`change_set` values are made by DMW itself (`propose_change_set`, a step's `propose`);
-tools produce and accept the other kinds."""
+"""Tools produce and accept these kinds. `change_set` values are made by DMW itself
+(`propose_change_set`, a step's `propose`); a tool may output one only as a staged revision
+of a change set its step was given, whose edits DMW commits there (`staged_change_sets.py`,
+workflow-design-proposal.md 0.4, G-C1). A tool is never given a change set by value."""
 
 _GIVEN_REFERENCES: Final[Mapping[ValueKind, TypeAdapter[str]]] = MappingProxyType(
     {
@@ -378,3 +380,9 @@ def _problems(
 def tool_value_kinds() -> frozenset[ValueKind]:
     """The kinds a tool may accept or produce."""
     return frozenset(_VALUE_ADAPTERS)
+
+
+def tool_output_kinds() -> frozenset[ValueKind]:
+    """The kinds a tool may produce: those, and a staged revision of a change set it was
+    given (`staged_change_sets.py`)."""
+    return tool_value_kinds() | {ValueKind.CHANGE_SET}

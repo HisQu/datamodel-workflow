@@ -73,7 +73,7 @@ if TYPE_CHECKING:
 ARTIFACT_FORMAT: Final = "dmw-artifact/1"
 ANNOTATION_SET_SCHEMA: Final = "dmw-annotation-set/1"
 """The reviewed annotations a run's step proposed as content (processes.md P-7): the record
-of that run, which no process reads as an input."""
+of that run. Once merged, `few_shot_examples@1` may read it as an annotation example."""
 ARTIFACT_TEXT_FILE_START: Final = f"<!-- {ARTIFACT_FORMAT} -->\n".encode()
 MAXIMUM_DERIVED_FROM: Final = 50
 _COMMENT_END: Final = "-->"
@@ -190,6 +190,34 @@ def artifact_content_as[Model: DefinitionModel](
             details={"schema": artifact.schema_name, "expected_schema": schema},
         )
     return model.model_validate(artifact.content)
+
+
+@dataclass(frozen=True, slots=True)
+class AnnotationSetBasis:
+    """What a `dmw-annotation-set/1` artifact was made from: its label list version and the
+    document versions it annotates (`documents`, else its `document`)."""
+
+    label_list: VersionRef
+    documents: tuple[VersionRef, ...]
+
+
+def annotation_set_basis(artifact: ArtifactContent) -> AnnotationSetBasis | None:
+    """The basis of an annotation set; `None` for another schema or a set without one."""
+    content = artifact.content
+    if artifact.schema_name != ANNOTATION_SET_SCHEMA or not isinstance(content, dict):
+        return None
+    label_list, documents = content.get("label_list"), content.get("documents")
+    if not documents:
+        documents = [content.get("document")]
+    if not isinstance(label_list, str) or not isinstance(documents, list):
+        return None
+    try:
+        return AnnotationSetBasis(
+            label_list=VersionRef.parse(label_list),
+            documents=tuple(VersionRef.parse(str(document)) for document in documents),
+        )
+    except DmwError:
+        return None
 
 
 def is_artifact_file(content: bytes) -> bool:

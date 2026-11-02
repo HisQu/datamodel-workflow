@@ -26,6 +26,10 @@ BUILTIN_CALL_LINES: Final = {
     "builtin:run_checks@1": CallLine(
         en="Ran the checks → {status:status}", de="Prüfungen ausgeführt → {status:status}"
     ),
+    "builtin:check_annotations@1": CallLine(
+        en="Checked the annotations → {status:status}",
+        de="Annotationen geprüft → {status:status}",
+    ),
     "builtin:select_ontology_slice@1": CallLine(
         en="Selected the ontology slice → completed",
         de="Ontologie-Ausschnitt gewählt → abgeschlossen",
@@ -99,7 +103,7 @@ def builtin_call_line(tool: str, outputs: Mapping[str, ToolValue]) -> ToolCallLi
     if line is None:
         return None
     values: dict[str, JsonValue] = {}
-    if tool == "builtin:run_checks@1":
+    if tool in {"builtin:run_checks@1", "builtin:check_annotations@1"}:
         report = outputs.get("report")
         if report is not None and isinstance(report.value, dict):
             values = report.value
