@@ -33,6 +33,7 @@ from dmw.content.corpus.segment_changes import (
 from dmw.content.domain.change_sets import CHANGE_SET_STATE_MACHINE, ChangeSetEvent, ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.segmentation import check_segmentation_limits
+from dmw.content.services.change_sets.change_set_heads import displayed_head_of
 from dmw.content.services.change_sets.proposal_retries import (
     FirstCommit,
     commit_initial,
@@ -50,11 +51,7 @@ from dmw.content.services.corpus.corpus_change_set_reads import (
 )
 from dmw.content.services.corpus.entry_index import prepare_entry_index
 from dmw.content.versioning.ports import CommitDescription
-from dmw.content.versioning.repository_layout import (
-    ChangeSetArchiveOutcome,
-    change_set_archive_reference,
-    change_set_branch_reference,
-)
+from dmw.content.versioning.repository_layout import change_set_branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
@@ -70,7 +67,6 @@ if TYPE_CHECKING:
     from dmw.content.impact.model import ImpactAcknowledgement
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
-    from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import SegmentPath
 
@@ -217,8 +213,10 @@ class CorpusChangeSetService:
                 plan.changes, CommitDescription(message="\n".join(message), author=actor)
             )
 
-        if (head := await commit_initial(self._context, record, commit)) is not None:
-            await complete_proposal(self._context, record, head=head)
+        head = await commit_initial(self._context, record, commit)
+        if head is None:  # Closed meanwhile: its recovery ends at the head it was closed on.
+            head = await in_worker_thread(lambda: displayed_head_of(store, record))
+        await complete_proposal(self._context, record, head=head)
         return await self.view(record.change_set_id)
 
     async def corpus_change_set(
@@ -312,7 +310,7 @@ class CorpusChangeSetService:
         reviewed_head: GitObjectId,
     ) -> tuple[DocumentVersion | None, DocumentVersion | None]:
         store = self._context.open_store(record.collection_id)
-        _check_head(_displayed_head(store, record), reviewed_head)
+        _check_head(displayed_head_of(store, record), reviewed_head)
         return document_pair(store, record.base_commit, reviewed_head, item_id)
 
     def _check_page(self, offset: int, limit: int) -> None:
@@ -438,7 +436,7 @@ class CorpusChangeSetService:
         reviewed_head: GitObjectId | None,
     ) -> CorpusChangeSetView:
         store = self._context.open_store(corpus.collection_id)
-        head = _displayed_head(store, record)
+        head = displayed_head_of(store, record)
         base = record.base_commit
         main_head = self._main_head(corpus.collection_id)
         _check_head(head, reviewed_head)
@@ -461,20 +459,6 @@ class CorpusChangeSetService:
             limit=page.limit,
             next_offset=page.next_offset,
         )
-
-
-def _displayed_head(store: VersionStore, record: ChangeSetRecord) -> GitObjectId:
-    """The branch head while open; the merged head, or the scrapped archive, after."""
-    if record.merge is not None:
-        return record.merge.change_set_head
-    for reference in (
-        change_set_branch_reference(record.change_set_id),
-        change_set_archive_reference(record.change_set_id, ChangeSetArchiveOutcome.SCRAPPED),
-    ):
-        head = store.read_reference(reference)
-        if head is not None:
-            return head
-    return record.base_commit
 
 
 def _import_message(title: str, plan: CorpusImportPlan) -> str:
