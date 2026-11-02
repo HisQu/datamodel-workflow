@@ -1922,6 +1922,10 @@ On the five decisions of `docs/workflow-design-proposal.md` (1 skeleton stored a
 >
 > Can you explai nthe full workflow step by step once here, each step with its inputs and outputs and ho it contributes to the overall workflow, inda so that i udnerstand all the dependencies, and how the steps themselves work, like a thread would run them so you can show me this very strucutred and usderstandable and graspable here in chat, no ambiguities
 
+Quoting the companion's step list line "8  Consolidate competency questions (tool) ← new":
+
+> Ok but how to do that if there is the step missing of proposing CQs from the intent at the start, like how does this step work
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need

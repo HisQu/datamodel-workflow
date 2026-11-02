@@ -48,6 +48,21 @@ proposal"):
 He reviews the result only once it runs: the new Workflows are built **in the RG project, side by side with the
 current ones**, so he can review all of them there and change them from there. Reuse as much as possible.
 
+**Gap found by Johannes (2 Nov, about 19:26): nothing proposes competency questions from his intent before
+modelling.** Sections 5 and 8 let the modelling agent invent question candidates in the same turn as its proposal.
+That is not his WI-8.1: questions come "from users intent", are handed to the modelling step, and the agent argues
+which ones its proposal answers.
+
+**Companion's correction:** nest the Competency questions Workflow in Modelling mode, without its own merge, as step 3,
+right after annotation:
+- **3.1 Draft questions from the intent** (agent; the existing "Draft competency questions" step);
+- **3.2 Consolidate** (tool; the same step as 8);
+- **3.3 Review the questions** (person), with Talk with the agent.
+
+Step 7 then reads the reviewed questions and does not invent new ones. Step 8 updates the coverage, and step 12 merges
+the questions together with the model. This makes the modelling Workflow nest two existing Workflows: Annotation mode
+and Competency questions.
+
 **Decision 5, added by the companion: when an agent step starts.** Option A: on its own once its inputs are complete, unless the Workflow marks it "on request" (his WI-2.4 rule). Option B: always on request, as the proposal suggests. **Recommend A.** It is his recorded rule, and cost is still controlled by "run up to here" and by the Workflow's own marks.
 
 ## 1. Recommendation and scope
