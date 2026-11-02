@@ -13,7 +13,7 @@
       ]
     }
   ],
-  "description": "Select the part of the bound model this entry needs: the terms its words, trigger forms, reviewed annotations and similar examples name, their parents and the properties around them, each with why.",
+  "description": "Select the part of the bound model these entries need, from their raw text: the terms its words, trigger forms, reviewed annotations and similar examples name, their parents and the properties around them, each with why.",
   "format": "dmw-step/2",
   "input_slots": {
     "annotations": {
@@ -23,16 +23,11 @@
     "examples": {
       "accepts": ["item_refs"],
       "required": false
-    },
-    "expanded": {
-      "accepts": ["text_units"],
-      "required": false
     }
   },
   "inputs": {
     "annotations": {"input": "annotations", "source": "input"},
     "examples": {"input": "examples", "source": "input"},
-    "expanded": {"input": "expanded", "source": "input"},
     "text": {
       "selector": {"kind": "subject_text", "render": "plain", "scope": "selection", "version": 1},
       "source": "selector"
@@ -48,21 +43,19 @@
   "tool": "builtin:select_ontology_slice@1",
   "translations": {
     "de": {
-      "description": "Wählt die für den Eintrag benötigten Modellbegriffe anhand seiner Wörter, Auslöser, geprüften Annotationen und ähnlicher Beispiele samt Oberbegriffen und Eigenschaften, jeweils mit Begründung.",
+      "description": "Wählt aus dem Originaltext die für die Einträge benötigten Modellbegriffe anhand ihrer Wörter, Auslöser, geprüften Annotationen und ähnlicher Beispiele samt Oberbegriffen und Eigenschaften, jeweils mit Begründung.",
       "input_labels": {
         "annotations": "Annotationen",
         "examples": "Beispiele",
-        "expanded": "Text mit ausgeschriebenen Abkürzungen",
         "subject": "Dokument oder Auswahl"
       },
       "name": "Den Ontologieausschnitt wählen"
     },
     "en": {
-      "description": "Select the part of the bound model this entry needs: the terms its words, trigger forms, reviewed annotations and similar examples name, their parents and the properties around them, each with why.",
+      "description": "Select the part of the bound model these entries need, from their raw text: the terms its words, trigger forms, reviewed annotations and similar examples name, their parents and the properties around them, each with why.",
       "input_labels": {
         "annotations": "Annotations",
         "examples": "Examples",
-        "expanded": "Text with abbreviations expanded",
         "subject": "Document or selection"
       },
       "name": "Select the ontology slice"
