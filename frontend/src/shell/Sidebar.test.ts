@@ -59,6 +59,8 @@ it("resizes the sidebar by keyboard and by dragging its edge, within bounds, and
   await act(async () => { window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: target })); await Promise.resolve(); });
   await act(async () => { window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1, clientX: target })); await Promise.resolve(); });
   expect(width()).toBe(target);
+  // The walk of 2 Nov: pressed by the pointer, the edge takes the focus, so the arrow keys go on from there.
+  expect(document.activeElement).toBe(handle());
   // Released, the pointer no longer resizes it.
   await act(async () => { window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: widest })); await Promise.resolve(); });
   expect(width()).toBe(target);
