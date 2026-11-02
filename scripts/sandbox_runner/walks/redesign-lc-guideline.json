@@ -14,15 +14,22 @@
           "dump": true,
           "full": true,
           "nth": 0,
-          "role": "link",
           "shot": "lc-02-guideline-new",
           "wait": 5000
         },
-        {"hover": "Render the annotation guideline"},
-        {"hover": "Check trigger coverage"},
-        {"hover": "Run the checks"},
-        {"hover": "Review the change"},
-        {"hover": "Merge the change"},
+        {"hover": "Show the settings of Render the annotation guideline", "role": "button"},
+        {
+          "click": "Show the settings of Check trigger coverage",
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "lc-02b-coverage-raw-inputs",
+          "wait": 3000
+        },
+        {"hover": "Show the settings of Run the checks", "role": "button"},
+        {"hover": "Show the settings of Review the change", "role": "button"},
+        {"hover": "Show the settings of Merge the change", "role": "button"},
         {
           "click": "Run this Workflow…",
           "dump": true,
