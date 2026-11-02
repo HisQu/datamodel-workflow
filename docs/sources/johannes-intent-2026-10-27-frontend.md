@@ -1934,6 +1934,10 @@ On tools for agent steps:
 
 > ok i think i've seen this proposal through and i agree on it,  can this land by this evening or will it only land in the night, what do you think?
 
+On the companion's estimate (not this evening, probably not all in one night):
+
+> i would love the deployment by midnight if possible, split work for subagents of opus kind for design proposal fletching out but still being able to make sure they are aligned with the overall plan through the orchestration and made sure that the overall workflow is working with 3 independant SOL+Terra loops reviewing this in snadboxes
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
