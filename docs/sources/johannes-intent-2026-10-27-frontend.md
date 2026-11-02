@@ -1802,6 +1802,14 @@ waiting for approval lands in the Runs inbox of everyone who can give it.":
 
 > OK tht should have been done with the redeployment automatically
 
+On sending F142 to F144:
+
+> get it doen then i ll continue with the review and i would like still to understand what we can do to better this review process because this was very unclear here, and the page overkill for this step. Review usually needs a good set up but here it hide the obvious
+
+On the companion's note that this changes ADR-0037 D3 ("Updates stay reviewed"):
+
+> updates stay review if the human did them in the app man that should be obvious
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
