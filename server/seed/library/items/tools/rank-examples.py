@@ -53,17 +53,18 @@
 
 # The example ranking of the embedding adapter (workflow design 0.4 and 0.8 R3): the one
 # owner of ranking examples by vectors in DMW. It reads only vectors "Embed the corpus" stored
-# for the Run's corpus version (records of kind corpus-vectors/1, written by embed_units) and
-# never expands or encodes. Two policies, as v1 had:
+# for the Run's corpus version (records of kind corpus-vectors/1, written by encode_corpus)
+# and never expands or encodes. Two policies, as v1 had:
 #
-# - mean_pooling (annotation; v1 NER, legacy/pipelines/NER/src/ner/scripts/example_retrieval.py:46-86):
-#   each document is the mean of its unit vectors; the score is the inner product of the
-#   entry's mean and the candidate's mean.
-# - subentry_selection (modelling, extraction; v1 OPA through the package's selection_logic,
-#   legacy/deps/Embedding/src/embedding/selection_logic.py): each of the entry's units,
+# - mean_pooling (annotation): v1's NER pipeline, not the package
+#   (legacy/pipelines/NER/src/ner/scripts/example_retrieval.py:46-86): each document is the
+#   mean of its unit vectors; the score is the inner product of the two means.
+# - subentry_selection (modelling, extraction): v1 OPA through the package's selection_logic
+#   (legacy/deps/Embedding/src/embedding/selection_logic.py): each of the entry's units,
 #   longest text first, adds the candidate of its best hit; the rest is filled by the
 #   candidates the units' top 5 x count hits reach, by best score times the text length of
-#   the unit that first reached them.
+#   the unit that first reached them. A parity check against that v1 code is recorded in
+#   the hand-over of "Embed the corpus" (2 Nov).
 #
 # A record of kind corpus-vectors/1 is little-endian: uint32 unit count n, uint32 dimension d,
 # n uint32 unit text lengths (code points of header + " " + subentry), then n x d float32,
@@ -114,13 +115,18 @@ def rank_by_mean(entry, candidates, count):
 
 
 def rank_by_subentries(entry, candidates, count):
-    """v1 OPA's selection_logic over the candidates' unit vectors."""
+    """v1 OPA's selection_logic (legacy/deps/Embedding/src/embedding/selection_logic.py, as v1
+    ran it) over the candidates' unit vectors. The pinned package's own copy cannot be called:
+    at 0.5.0 it reads `Hit.id_`, which its `Hit` no longer has (AttributeError on any input;
+    also on its dev and main branches). As v1 ran it, a chosen candidate keeps the score it
+    was chosen with (v1's updates compared a subentry ID with a candidate ID and never
+    matched), and the result is sorted by that score, rounded to five places as v1's `Hit`."""
     units = [(vector, length) for vector, length in zip(entry[0], entry[1], strict=True)]
     units.sort(key=lambda unit: -unit[1])  # longest first; Python's sort keeps ties in order
     hits_per_unit = []
     for vector, length in units:
         hits = [
-            (dot(vector, candidate_vector), item)
+            (round(dot(vector, candidate_vector), 5), item)
             for item, (vectors, _) in candidates.items()
             for candidate_vector in vectors
         ]
@@ -128,27 +134,22 @@ def rank_by_subentries(entry, candidates, count):
         hits_per_unit.append((hits[: count * 5], length))
     chosen = {}
     for hits, _ in hits_per_unit:  # level 1: each unit adds the candidate of its best hit
-        if not hits:
-            continue
-        score, item = hits[0]
-        if item in chosen:
-            chosen[item] = max(chosen[item], score)
-        elif len(chosen) < count:
-            chosen[item] = score
+        if hits and hits[0][1] not in chosen and len(chosen) < count:
+            chosen[hits[0][1]] = hits[0][0]
     pool = {}
     if len(chosen) < count:  # level 2: score x the length of the unit that first found it
         for hits, length in hits_per_unit:
             for score, item in hits:
                 if item in chosen:
-                    chosen[item] = max(chosen[item], score)
-                elif item not in pool:
+                    continue
+                if item not in pool:
                     pool[item] = [score, length]
                 elif score > pool[item][0]:
                     pool[item][0] = score
-        ordered = sorted(pool.items(), key=lambda entry: (-entry[1][0] * entry[1][1], entry[0]))
+        ordered = sorted(pool.items(), key=lambda entry: -entry[1][0] * entry[1][1])
         for item, (score, _) in ordered[: count - len(chosen)]:
             chosen[item] = score
-    return list(chosen.items())
+    return sorted(chosen.items(), key=lambda pair: -pair[1])
 
 
 def ranked(scope, texts, count, policy):
