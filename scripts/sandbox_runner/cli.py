@@ -28,7 +28,7 @@ from worktree_guards import Refused, worktree_root
 
 from . import SandboxError, held, job, job_body, session
 from .seeds import SeedRecipe, recipe, rg_data_commit
-from .walks import Walk, read_walk
+from .walks import Walk, read_walk, walk_of
 
 DEFAULT_DEADLINE_MINUTES = 120
 RESULTS_FOLDER = "sandbox.results"
@@ -146,7 +146,7 @@ def job_step(options: argparse.Namespace) -> int:
     seed: SeedRecipe = options.seed
     with fleet.logged_to_job_results():
         if options.command == "job":
-            walks = tuple(job_body.Walked(name, text) for name, text in options.walk)
+            walks = tuple(walk_of(name, text) for name, text in options.walk)
             walk_job = job_body.WalkJob(walks, seed, options.app_commit)
             return job_body.run_walk_job(walk_job, options.deadline)
         held_job = held.HeldJob(seed, options.app_commit, options.port)

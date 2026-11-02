@@ -1,4 +1,6 @@
 {
+  "connectors": ["administrator"],
+  "minutes": 60,
   "seed": "staged:tests.e2e.acceptance_world",
   "segments": [
     {
@@ -9,35 +11,35 @@
         {"goto": "/threads", "wait": 4000},
         {"click": "/^Modelling mode: annotate and model · V12\\/0002/", "nth": 0, "wait": 5000},
         {
-          "fill": "Which steps of this Workflow mark the entry, and which prompt do they use?",
-          "nth": 0,
-          "selector": "textarea"
-        },
-        {
-          "click": "Send",
-          "dump": true,
-          "exact": true,
-          "full": true,
-          "nth": 0,
-          "role": "button",
-          "shot": "rc-01-asked-about-the-workflow",
-          "wait": 120000
-        },
-        {
           "fill": "The annotate step should also mark offices; change the process.",
           "nth": 0,
           "selector": "textarea"
         },
-        {"click": "Talk to the process assistant", "nth": 0, "wait": 1500},
+        {"click": "Send", "exact": true, "nth": 0, "role": "button", "wait": 2000},
+        {"until": "/^The agent is working/", "within": 120000},
         {
-          "click": "Run",
           "dump": true,
-          "exact": true,
           "full": true,
+          "gone": true,
+          "shot": "rc-01-the-run-answered",
+          "until": "/^The agent is working/",
+          "within": 900000
+        },
+        {
+          "click": true,
           "nth": 0,
-          "role": "button",
+          "selector": "li:has(> details > summary span:text-is('Talk to the process assistant')) summary button:text-is('Run')",
+          "wait": 3000
+        },
+        {"until": "/^The agent is working/", "within": 120000},
+        {
+          "clicking": "Approve",
+          "dump": true,
+          "full": true,
+          "gone": true,
           "shot": "rc-02-process-change-proposed",
-          "wait": 300000
+          "until": "/^The agent is working/",
+          "within": 1800000
         },
         {
           "click": "/office/i",
@@ -63,15 +65,16 @@
         {"hover": "runs from here"},
         {"click": "Fork", "exact": true, "nth": 1, "role": "button", "wait": 6000},
         {"hover": "Forked by"},
+        {"click": "Run", "exact": true, "nth": 0, "role": "button", "wait": 3000},
         {
-          "click": "Run",
+          "clicking": "Approve",
           "dump": true,
           "exact": true,
           "full": true,
-          "nth": 0,
           "role": "button",
           "shot": "rc-04-fork-annotated-again",
-          "wait": 240000
+          "until": "Confirm",
+          "within": 1200000
         }
       ],
       "as": "administrator",

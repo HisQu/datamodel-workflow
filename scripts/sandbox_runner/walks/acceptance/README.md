@@ -20,8 +20,9 @@ non-blocking regression list. Each run has two halves:
 
 No connector runs during a walk, so a fork's turn never runs there; a fork's next step waits
 for its host (T-10). Taking over the host role runs the Run's agent on the new host's PC, so
-in a walk it stops at "pair your PC"; the real-agent variants pair Ada's PC only. That the rerun annotate turn uses the new prompt version is shown by the
-WP8b test (Run C) and, in the browser, only by the real-agent variant.
+in a walk it stops at "pair your PC"; the real-agent Run A pairs Konrad's PC too and completes
+it. That the rerun annotate turn uses the new prompt version is shown by the WP8b test (Run C)
+and, in the browser, only by the real-agent variant.
 
 ## Run them
 
@@ -34,21 +35,21 @@ just gate --tests tests/e2e/test_acceptance_script.py   # the WP8b test alone
 
 A walk that stops at an action is a finding. Never mark the action `optional` to get past it.
 
-## The real-agent variants (not run)
+## The real-agent variants
 
-`real-agent-run-a.json` and `real-agent-run-c.json` are Runs A and C with a real agent on Ada's PC.
-They wait for Johannes's word on when they run and with which connections. They run on a held
-stack, driven from this PC:
+`real-agent-run-a.json` and `real-agent-run-c.json` are Runs A and C with a real agent: Codex
+(`gpt-6.1-sol`) on the fleet account's own sign-in, through DMW's connector on Ada's PC, and in
+Run A on Konrad's too, who takes over the host role. They run as one fleet job on a host with that
+sign-in (`connectors` in the walk; scripts/sandbox_runner/README.md, "A walk with a real agent"),
+Run A first, since Run C goes on in the Run that Run A started:
 
 ```sh
-just sandbox up --run acceptance-real --seed staged:tests.e2e.acceptance_world --for 120
-node frontend/scripts/sandbox/drive.ts scripts/sandbox_runner/walks/acceptance/real-agent-run-a.json --origin <READY origin> --accounts .local/sandbox.runs/acceptance-real/accounts.json --out .local/sandbox.runs/acceptance-real/run-a
-just sandbox down --run acceptance-real
+just sandbox walk scripts/sandbox_runner/walks/acceptance/real-agent-run-a.json scripts/sandbox_runner/walks/acceptance/real-agent-run-c.json
 ```
 
-Both have never run. Three things are unverified:
-- the LLM choice in the start form (`Choose`, `Search LLMs`, the first option): pick the
-  connection Johannes names;
-- how long the agent's turns take (the `wait`s);
-- in Run C, the Run titles it looks for, starting the on-request "Talk to the process
-  assistant" step, and the link to the agent's change set (its title should name offices).
+The agent's turns are waited for with `until`, which approves each tool version on Ada's PC as
+its approval shows. In Run C the Run's agent answers the request with memory tools only; the
+process change comes from the Workflow's on-request step "Talk to the process assistant", run
+from its row, as in the WP8b test. Unverified until their first run: the entry and LLM choice
+in the start form, the texts each `until` waits for, the assistant step's row, the link to the
+agent's change set (its title should name offices), and Konrad's take-over.

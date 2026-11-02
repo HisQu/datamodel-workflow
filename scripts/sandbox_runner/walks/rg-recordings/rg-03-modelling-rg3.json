@@ -1,0 +1,59 @@
+{
+  "connectors": ["administrator"],
+  "exports": [
+    {
+      "file": "03-modelling-rg3-10300058.json",
+      "project": "RG",
+      "title": "^Modelling mode: annotate and model · .*(10300058|\\b3/58\\b)"
+    }
+  ],
+  "minutes": 40,
+  "seed": "rg-texts",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "/threads", "wait": 2000},
+        {"click": "/^Project/", "role": "button", "wait": 800},
+        {"click": "RG", "exact": true, "role": "menuitem", "wait": 2500},
+        {"goto": "/workflows", "wait": 4000},
+        {"click": "Modelling mode: annotate and model", "nth": 0, "role": "link", "wait": 5000},
+        {"click": "Run this Workflow…", "nth": 0, "wait": 4000},
+        {"fill": "10300058", "label": "Search the documents", "wait": 3000},
+        {"click": "/10300058|3\\/58/", "nth": 0, "role": "button", "wait": 1500},
+        {"click": "Choose", "exact": true, "nth": 0, "role": "button", "wait": 2000},
+        {"fill": "codex gpt-6.1-sol", "label": "Search LLMs"},
+        {
+          "click": true,
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "selector": "[role='option']",
+          "shot": "rg03-01-start-form",
+          "wait": 1500
+        },
+        {"click": "Start", "exact": true, "nth": 0, "role": "button", "wait": 3000},
+        {
+          "clicking": "Approve",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "role": "button",
+          "shot": "rg03-02-annotated",
+          "until": "Confirm",
+          "within": 1200000
+        },
+        {"click": "Confirm", "exact": true, "nth": 0, "role": "button", "wait": 3000},
+        {
+          "clicking": "Approve",
+          "dump": true,
+          "full": true,
+          "shot": "rg03-03-change-proposed",
+          "until": "/^Confirm the result of/",
+          "within": 1800000
+        }
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    }
+  ]
+}

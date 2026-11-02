@@ -59,11 +59,36 @@ with Playwright's call log, `server.log`,
   browser context; later segments with the same go on where it left off.
 - **Actions:** `goto` (a path, or `@name` from the seed's pages), `click` and `hover` (a text, or
   `true` with a `selector`), `fill`, `select` (an option of a `<select>`, by its text), `press`,
-  `wait`. One per object; `wait` beside one pauses
+  `wait`, and `until` (a text shows, or with `gone` no longer shows, within `within` ms; with
+  `clicking`, each such button that shows meanwhile is clicked, as a tool's **Approve**). One per
+  object; `wait` beside one pauses
   after it; any may add `shot` (the file is `<shot>.png`), `full` (the window grows to the
   tallest scrolling pane first) and `dump` (the page's controls). The options are in the header
   of [`frontend/scripts/sandbox/drive.ts`](../../frontend/scripts/sandbox/drive.ts), the format's
   owner. A walk stops at its first failed action.
+
+## A walk with a real agent
+
+```json
+{"seed": "rg-texts", "connectors": ["administrator"], "minutes": 40,
+ "exports": [{"project": "RG", "title": "^Modelling mode: .*10300058", "file": "03-modelling-rg3-10300058.json"}],
+ "segments": [...]}
+```
+
+- **`connectors`:** the people whose PC runs DMW's connector. The job builds the connector from
+  the app's commit, pairs it for each of them through the app's own approval, runs it during the
+  walks, then makes it forget the stack. Its job asks for a host with the fleet account's Codex
+  sign-in (`codex-login`), whose Codex home is linked in, never copied, and checked to be still
+  there at the end. The connector keeps its pairing key in a keychain of the job's own
+  ([keychain.sh](keychain.sh)): a private D-Bus session and a GNOME Keyring downloaded and
+  unpacked into the job's folder, never installed, never on the account's own session. Codex is
+  given a bus that leads nowhere, so its sign-in stays in its home's `auth.json`. The walks pick
+  `codex gpt-6.1-sol` in the start form.
+- **`minutes`:** how long the walk may take, for its agent's turns (default 10). The job's
+  deadline grows by it, up to a held stack's two hours.
+- **`exports`:** once the walk has passed, the newest Run of `project` whose title matches
+  `title` is detached and saved with `dmw-saved-run-export` as the administrator, into the
+  results' `saved-runs/<file>`. A failed export fails the walk.
 
 ## A world of the app's own
 

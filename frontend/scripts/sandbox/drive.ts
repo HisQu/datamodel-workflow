@@ -22,6 +22,10 @@
 //   {"hover": "text or /regex/i", "nth"?}, or {"hover": true, "selector": "css", "nth"?}
 //   {"fill": "value", "label" | "selector", "nth"?}
 //   {"select": "an option's text", "label" | "selector", "nth"?}: picks it in a <select>
+//   {"until": "text or /regex/i", "role"?, "exact"?, "nth"?, "within": ms, "gone"?: false,
+//    "clicking"?: "button text"}: waits until it shows ("gone": until it no longer shows), for a
+//    real agent's turn; meanwhile clicks each "clicking" button that shows (a tool's approval,
+//    each one logged), and fails after "within" ms
 // Only what walks use is here; README.md says how to add an action.
 import fs from "node:fs";
 import path from "node:path";
@@ -77,7 +81,8 @@ type Step =
   | { readonly kind: "click"; readonly aim: Aim; readonly optional: boolean }
   | { readonly kind: "hover"; readonly aim: Aim }
   | { readonly kind: "fill"; readonly value: string; readonly field: Field }
-  | { readonly kind: "select"; readonly option: string; readonly field: Field };
+  | { readonly kind: "select"; readonly option: string; readonly field: Field }
+  | { readonly kind: "until"; readonly aim: Aim; readonly within: number; readonly gone: boolean; readonly clicking: string | undefined };
 interface Action {
   readonly step: Step;
   // Milliseconds to wait after the step, before its dump and shot.
@@ -164,7 +169,7 @@ function aim(fields: Fields, key: string): Aim {
 }
 
 // An action object holds exactly one of these; "wait" beside one is a pause after it, alone it waits.
-const ACTION_KEYS = ["goto", "press", "click", "hover", "fill", "select"] as const;
+const ACTION_KEYS = ["goto", "press", "click", "hover", "fill", "select", "until"] as const;
 type ActionKey = (typeof ACTION_KEYS)[number] | "wait";
 
 function step(fields: Fields, kind: ActionKey): Step {
@@ -176,6 +181,11 @@ function step(fields: Fields, kind: ActionKey): Step {
     case "hover": return { kind, aim: aim(fields, kind) };
     case "fill": return { kind, value: text(fields, kind), field: field(fields) };
     case "select": return { kind, option: text(fields, kind), field: field(fields) };
+    case "until": {
+      const within = count(fields, "within", 0);
+      if (within === 0) throw new Error(`"within" is the most milliseconds it waits`);
+      return { kind, aim: aim(fields, kind), within, gone: flag(fields, "gone"), clicking: optionalText(fields, "clicking") };
+    }
   }
 }
 
@@ -360,6 +370,27 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
     case "hover": await aimed(page, todo.aim).hover(); return;
     case "fill": await located(page, todo.field).fill(todo.value); return;
     case "select": await located(page, todo.field).selectOption({ label: todo.option }); return;
+    case "until": await until(page, todo); return;
+  }
+}
+
+/** How often `until` looks again while it waits. */
+const UNTIL_POLL = 2000;
+
+/** Until its target shows (or, `gone`, no longer shows), clicking each `clicking` button that
+ * shows meanwhile; fails after `within` ms. */
+async function until(page: Page, todo: Extract<Step, { kind: "until" }>): Promise<void> {
+  const deadline = Date.now() + todo.within;
+  const button = todo.clicking === undefined ? undefined : page.getByRole("button", { name: todo.clicking, exact: true }).first();
+  for (;;) {
+    steady(page);
+    if (await aimed(page, todo.aim).isVisible() !== todo.gone) return;
+    if (button !== undefined && await button.isVisible()) {
+      await button.click({ timeout: CLICK_TIMEOUT });
+      say(`UNTIL clicked ${todo.clicking ?? ""} at ${new Date().toISOString()}`);
+    }
+    if (Date.now() > deadline) throw new Error(`${todo.gone ? "still shown after" : "not shown within"} ${String(todo.within)} ms`);
+    await page.waitForTimeout(UNTIL_POLL);
   }
 }
 
