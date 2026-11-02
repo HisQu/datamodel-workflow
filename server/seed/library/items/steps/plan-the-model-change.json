@@ -7,6 +7,60 @@
     },
     "version": 1
   },
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "label": "Document or selection",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#Annotation"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Annotations",
+      "name": "annotations",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Suggested terms",
+      "name": "candidates",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Review comment",
+      "name": "review_comment",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#OntologySlice"}
+      ],
+      "default": null,
+      "description": "The part of the bound model these entries need, from Select the ontology slice.",
+      "label": "Data-model excerpt",
+      "name": "slice",
+      "required": false
+    }
+  ],
   "description": "Plan the model change in text, in SUGGEST mode: reuse existing terms and suggest new ones only where none fits; only the build-out Workflow runs it.",
   "format": "dmw-step/2",
   "inputs": {

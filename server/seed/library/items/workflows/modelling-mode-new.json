@@ -1,0 +1,103 @@
+{
+  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@15280f3fdafbf3d33f32506bcfc41995e9ad8afb"],
+  "description": "Develop the data model from selected entries and the research intent: annotate and review them, find terms and examples, propose a checked change that says which questions it answers, and merge it after curator review.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a19d9d-f145-73fd-a634-17772b1ec490",
+  "name": "Modelling mode: annotate and model (new)",
+  "outcome_conditions": [
+    {"kind": "check_passes", "part": "report", "step": "check"},
+    {"kind": "change_set_merged", "part": "result", "step": "review"}
+  ],
+  "steps": [
+    {
+      "key": "annotation",
+      "role": "main",
+      "workflow": "01a19d9d-f145-73fd-a634-17761e41772b@2bfb7c9aa7bd7373a8dd5df00ebafbd3be55b4de"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotation", "part": "annotations"}
+      },
+      "key": "term_candidates",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a158e5-0777-7672-b51f-9bf8131510f3@e0ff86c93f911c957de7f76d7cbbca90185fa200"
+    },
+    {
+      "key": "equivalent_terms",
+      "role": "input",
+      "workflow": "01a15be9-5843-739a-a993-1f42b251e033@36aaff9b41ab1c7cba20301d1838af3848855ee2"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotation", "part": "annotations"}
+      },
+      "key": "slice",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17ef4-3ae3-7c47-ac33-36dbacf781b0@6737061303ef37c33c1ce2706697116b5af30ee1"
+    },
+    {
+      "key": "examples",
+      "role": "input",
+      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@61e2fa027f4291504f68d2f333db58cc8e5d6339"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotation", "part": "annotations"},
+        "candidates": {"from_step": "term_candidates", "part": "candidates"},
+        "equivalents": {"from_step": "equivalent_terms", "part": "candidates"},
+        "intent": {"from_step": "annotation", "part": "intent"},
+        "review_comment": {"from_step": "annotation", "part": "comment"},
+        "similar": {"from_step": "examples", "part": "examples"},
+        "slice": {"from_step": "slice", "part": "slice"}
+      },
+      "key": "propose",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@5115aef9690b561e997438682adcc4c27de47599"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "propose", "part": "result"}
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "propose", "part": "result"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@ecd81743144d2cb2b7aac4dee9ba075345ccd9d5"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "review", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Entwickeln Sie das Datenmodell aus ausgewählten Einträgen und dem Forschungsanliegen: annotieren und prüfen, Begriffe und Beispiele finden, eine geprüfte Änderung vorschlagen, die sagt, welche Fragen sie beantwortet, und sie nach der Kuration zusammenführen.",
+      "input_labels": {"subject": "Dokument oder Auswahl"},
+      "name": "Modellierungsmodus: annotieren und modellieren (neu)"
+    },
+    "en": {
+      "description": "Develop the data model from selected entries and the research intent: annotate and review them, find terms and examples, propose a checked change that says which questions it answers, and merge it after curator review.",
+      "input_labels": {"subject": "Document or selection"},
+      "name": "Modelling mode: annotate and model (new)"
+    }
+  }
+}
