@@ -17,6 +17,11 @@
       "workflow": "01a19d9d-f145-73fd-a634-17761e41772b@a35cb032cbf1a41c3863598b2e20e4ba01661fe1"
     },
     {
+      "key": "questions",
+      "role": "main",
+      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@c98ab2d9ecd8402b5e2ce697fab243a41ea6f58a"
+    },
+    {
       "input_bindings": {
         "annotations": {"from_step": "annotation", "part": "annotations"}
       },
@@ -51,6 +56,7 @@
         "equivalents": {"from_step": "equivalent_terms", "part": "candidates"},
         "intent": {"from_step": "annotation", "part": "intent"},
         "review_comment": {"from_step": "annotation", "part": "comment"},
+        "reviewed_questions": {"from_step": "questions", "part": "questions"},
         "similar": {"from_step": "examples", "part": "examples"},
         "slice": {"from_step": "slice", "part": "slice"}
       },
@@ -67,6 +73,17 @@
       "role": "main",
       "start": "automatic",
       "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
+    },
+    {
+      "input_bindings": {
+        "coverage": {"from_step": "propose", "part": "answer"},
+        "current": {"from_step": "questions", "part": "current"},
+        "proposed": {"from_step": "check", "part": "report"}
+      },
+      "key": "coverage",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19d9d-f145-73fd-a634-177e58df9da6@7391897228d620814df04032640224e2f83170f7"
     },
     {
       "input_bindings": {
