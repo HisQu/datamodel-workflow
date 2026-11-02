@@ -32,6 +32,7 @@ from tests.api.test_dmw_library_updates import (
     _installation_merges,
     _offer_as_before,
     _own_copy,
+    changed_rules,
 )
 from tests.api.test_pinned_library_reads import _merged
 from tests.content.mongo_support import mongo_test_settings, release_test_database
@@ -41,7 +42,6 @@ from tests.content.versioning.test_change_set_routes import (
     _project_with_reader,
 )
 from tests.seeding.in_process import TestClientTransport
-from tests.support import at
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -75,7 +75,7 @@ def test_an_offer_left_for_the_shipped_version_says_what_it_pins_and_keeps(
             _merged(client, administrator, project, administrator_id, edits)
             _installation_merges(client, administrator, project, merges=False)
             # The library moves to the version the release ships; it was offered then.
-            changed = [_changed_rules(rules)]
+            changed = [changed_rules(rules)]
             _merged(client, administrator, library_id, administrator_id, changed)
             offer = _offer_as_before(client, project, library_id)
 
@@ -93,25 +93,6 @@ def test_an_offer_left_for_the_shipped_version_says_what_it_pins_and_keeps(
             assert _OWN_COPY in description
     finally:
         release_test_database(settings)
-
-
-def _changed_rules(rules: object) -> dict[str, JsonValue]:
-    """The library's rules as the shipped seed holds them."""
-    item_id, blob = str(at(rules, "reference")).split("@", 1)
-    return {
-        "operation": "replace",
-        "item_id": item_id,
-        "based_on": blob,
-        "content": {
-            "kind": "artifact",
-            "name": "Fictional rules",
-            "description": "How fictional letters split.",
-            "media_type": "application/json",
-            "schema": "fictional-rules/1",
-            "derived_from": [],
-            "content": dict(_CHANGED_RULES),
-        },
-    }
 
 
 def _published(client: TestClient, headers: dict[str, str]) -> bool | None:

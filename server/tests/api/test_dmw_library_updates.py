@@ -216,8 +216,10 @@ class _Staged:
 
 def _before_2_nov(client: TestClient, loaded: Path) -> _Staged:
     """Four projects pin the library's first version, each with its own copy of the library's
-    rules; three of them keep system changes for their curators. Each newer version was
-    offered to each project, as releases did then."""
+    rules; three of them keep system changes for their curators. The library's next version
+    changes its rules, the one after adds a prompt; each was offered to each project, as
+    releases did then. A release's load keeps the library's items as they are (a seed without
+    history, `ExistingItemPolicy.KEEP`), so the latest version holds the changed rules."""
     _, administrator, administrator_id, _ = _project_with_reader(client)
     api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
@@ -239,8 +241,8 @@ def _before_2_nov(client: TestClient, loaded: Path) -> _Staged:
     for project in (curated, scrapping, edited):
         _installation_merges(client, administrator, project, merges=False)
     left: dict[str, list[str]] = {applied: [], curated: [], scrapping: [], edited: []}
-    for name in ("Fictional later", "Fictional latest"):
-        _merged(client, administrator, library_id, administrator_id, [_prompt(name)])
+    for edit in (changed_rules(rules), _prompt("Fictional latest")):
+        _merged(client, administrator, library_id, administrator_id, [edit])
         for project, offers in left.items():
             offers.append(_offer_as_before(client, project, library_id))
     return _Staged(
@@ -319,6 +321,25 @@ def _pins_latest(
     """The library's latest version, once the project pins it."""
     latest = _latest(client, headers, library_id)
     return latest if _pins(client, headers, project_id) == {library_id: latest} else None
+
+
+def changed_rules(rules: object) -> dict[str, JsonValue]:
+    """The edit that changes the library's rules to the shipped seed's."""
+    item_id, blob = str(at(rules, "reference")).split("@", 1)
+    return {
+        "operation": "replace",
+        "item_id": item_id,
+        "based_on": blob,
+        "content": {
+            "kind": "artifact",
+            "name": "Fictional rules",
+            "description": "How fictional letters split.",
+            "media_type": "application/json",
+            "schema": "fictional-rules/1",
+            "derived_from": [],
+            "content": dict(_CHANGED_RULES),
+        },
+    }
 
 
 def _own_copy(rules: object) -> dict[str, JsonValue]:
