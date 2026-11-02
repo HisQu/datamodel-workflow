@@ -327,6 +327,17 @@ def fork_onto_newest(demo: Demo, thread_id: str, workflow_item: str) -> str:
     return str(forked["thread_id"])
 
 
+def rerun_annotate(demo: Demo, connector: WebSocketTestSession, fork: str) -> dict[str, JsonValue]:
+    """Script step 6, in the fork: its host puts it live and runs annotate, which is due but,
+    in a fork, starts only when asked (`StepProgress.automatic_eligible`, T-10); its start."""
+    demo.post(f"/threads/{fork}/attach", {"connector_id": demo.world.connector_id}, status=200)
+    demo.post(
+        f"/threads/{fork}/turns",
+        {"kind": "step", "step_key": "annotate", "client_request_id": f"rerun-{fork}"},
+    )
+    return demo.next_start(connector)
+
+
 def start_unreviewed_tool(demo: Demo) -> str:
     """Script step 7: a tool, its step and a Workflow only in an open change set, and a Run of
     that Workflow on the latest merged version; the Run's ID."""

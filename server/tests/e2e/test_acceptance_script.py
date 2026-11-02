@@ -42,6 +42,7 @@ from tests.e2e.acceptance_script import (
     fork_onto_newest,
     propose_model_change,
     render_guideline,
+    rerun_annotate,
     revise_model_change,
     start_unreviewed_tool,
     statuses,
@@ -196,10 +197,7 @@ def test_run_c_the_agent_changes_the_process_and_the_next_run_uses_it(
         assert prompt_after != prompt_before
         original = len(entries(demo, thread))
         fork = fork_onto_newest(demo, thread, MODELLING_WORKFLOW)
-        copied = len(entries(demo, fork))
-        demo.post(f"/threads/{fork}/attach", {"connector_id": demo.world.connector_id}, status=200)
-        eventually(lambda: _requested_after(demo, fork, copied), demo, fork)
-        rerun = demo.next_start(connector)
+        rerun = rerun_annotate(demo, connector, fork)
         assert at(rerun, "step_key") == "annotate"
         unreviewed = start_unreviewed_tool(demo)
         demo.post(
