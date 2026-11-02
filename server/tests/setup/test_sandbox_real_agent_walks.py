@@ -1,6 +1,6 @@
 """Walks with a real agent (scripts/sandbox_runner/walks.py `connectors`, `minutes`, `exports`):
-their job runs only where the fleet account's Codex is signed in, waits as long as the agent's
-turns take, and saves the Runs it recorded through API fields the server publishes."""
+their job runs where the fleet account's Codex is signed in, waits as long as the agent's turns
+take, and saves the Runs it recorded through API fields the server publishes."""
 
 from __future__ import annotations
 
@@ -9,9 +9,12 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+import pytest
+
 if TYPE_CHECKING:
     from types import ModuleType
 
+sandbox_runner: ModuleType = importlib.import_module("sandbox_runner")
 job: ModuleType = importlib.import_module("sandbox_runner.job")
 walks: ModuleType = importlib.import_module("sandbox_runner.walks")
 
@@ -24,15 +27,22 @@ def walk(**fields: object) -> object:
     return walks.Walk(name="w", seed="rg-texts", text="{}", **fields)
 
 
-# Spec: the orchestrator, 2 Nov 2026: real-agent jobs go only to a host with the fleet account's
-# Codex sign-in (capability `codex-login`). A job's `has` replaces its kind's (fleet-core
-# kind.rs `merge`), so it still names Docker and Chromium's libraries, which the stack needs.
-def test_a_walk_with_a_real_agent_runs_only_where_codex_is_signed_in() -> None:
-    with_agent = job.spec([walk(connectors=("administrator",))], SOURCES, None)
-    without = job.spec([walk()], SOURCES, None)
+# Spec: the orchestrator, 2 Nov 2026, after Johannes ("the setup jobs themselves should take care
+# of that"): a real-agent job is pinned to the host where the fleet account's Codex sign-in lives,
+# says so as its pin's reason, and checks the sign-in there as its first step; without a host
+# named it is refused before anything is submitted. Other walks go wherever their kind fits.
+def test_a_walk_with_a_real_agent_runs_where_codex_is_signed_in_and_checks_first() -> None:
+    with_agent = job.spec([walk(connectors=("administrator",))], SOURCES, None, "signed-in-host")
+    without = job.spec([walk()], SOURCES, None, "signed-in-host")
 
-    assert set(with_agent["requires"]["has"]) == {"docker", "chromium-deps", "codex-login"}
-    assert "has" not in without["requires"]
+    assert with_agent["requires"]["hosts"] == ["signed-in-host"]
+    assert "Codex sign-in" in with_agent["pin_reason"]
+    assert with_agent["steps"][0] == job.SIGN_IN_PROBE
+    assert len(with_agent["steps"]) == len(without["steps"]) + 1
+    assert "hosts" not in without["requires"]
+    assert "pin_reason" not in without
+    with pytest.raises(sandbox_runner.SandboxError, match="--on"):
+        job.spec([walk(connectors=("administrator",))], SOURCES, None)
 
 
 # Spec: walks.py `minutes`: a walk's job waits as long as its walks may take, within a held

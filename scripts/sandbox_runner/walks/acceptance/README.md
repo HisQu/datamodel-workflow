@@ -39,12 +39,12 @@ A walk that stops at an action is a finding. Never mark the action `optional` to
 
 `real-agent-run-a.json` and `real-agent-run-c.json` are Runs A and C with a real agent: Codex
 (`gpt-6.1-sol`) on the fleet account's own sign-in, through DMW's connector on Ada's PC, and in
-Run A on Konrad's too, who takes over the host role. They run as one fleet job on a host with that
-sign-in (`connectors` in the walk; scripts/sandbox_runner/README.md, "A walk with a real agent"),
-Run A first, since Run C goes on in the Run that Run A started:
+Run A on Konrad's too, who takes over the host role. They run as one fleet job pinned to the host
+where that sign-in lives (`connectors` in the walk, `--on`; scripts/sandbox_runner/README.md, "A
+walk with a real agent"), Run A first, since Run C goes on in the Run that Run A started:
 
 ```sh
-just sandbox walk scripts/sandbox_runner/walks/acceptance/real-agent-run-a.json scripts/sandbox_runner/walks/acceptance/real-agent-run-c.json
+just sandbox walk scripts/sandbox_runner/walks/acceptance/real-agent-run-a.json scripts/sandbox_runner/walks/acceptance/real-agent-run-c.json --on <host>
 ```
 
 The agent's turns are waited for with `until`, which approves each tool version on Ada's PC as

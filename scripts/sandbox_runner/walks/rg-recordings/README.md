@@ -23,8 +23,8 @@ through the route the web app offers, takes its place, with its change set left 
 orchestrator, 2 Nov; built provisionally, awaiting acceptance).
 
 ```sh
-just sandbox walk scripts/sandbox_runner/walks/rg-recordings/rg-03-modelling-rg3.json scripts/sandbox_runner/walks/rg-recordings/rg-07-extraction-rg8.json
-just sandbox walk scripts/sandbox_runner/walks/rg-recordings/rg-04-modelling-rg5.json scripts/sandbox_runner/walks/rg-recordings/rg-09-modelling-rg6.json
+just sandbox walk scripts/sandbox_runner/walks/rg-recordings/rg-03-modelling-rg3.json scripts/sandbox_runner/walks/rg-recordings/rg-07-extraction-rg8.json --on <host>
+just sandbox walk scripts/sandbox_runner/walks/rg-recordings/rg-04-modelling-rg5.json scripts/sandbox_runner/walks/rg-recordings/rg-09-modelling-rg6.json --on <host>
 ```
 
 A recording replaces its file in `server/seed/rg/rg-derived/saved-runs/` as it is: never edit a

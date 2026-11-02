@@ -2,9 +2,10 @@
 """`just sandbox` on this PC, and the jobs' steps on their fleet host.
 
 just sandbox walk <walk.json>... [--commit REV] [--deadline MINUTES] [--results DIR] [--dry-run]
-                 [--decides TEXT]
+                 [--decides TEXT] [--on HOST]
     one fleet job per walk file; waits for them all, copies each job's results into
-    .local/sandbox.results/<run>/<job id>/ beside the shared checkout, and prints each verdict
+    .local/sandbox.results/<run>/<job id>/ beside the shared checkout, and prints each verdict;
+    walks with `connectors` run on HOST, where the fleet account's Codex is signed in
 just sandbox up --run NAME [--commit REV] [--seed NAME] [--for MINUTES] [--deadline MINUTES]
     a held stack for walkers and connectors on this PC (session.py); stays until `down`
 just sandbox down --run NAME
@@ -72,6 +73,12 @@ def parser() -> argparse.ArgumentParser:
         type=decision,
         metavar="TEXT",
         help="the deploy that waits on this walk, for a pushed batch's: it ranks with merge gates",
+    )
+    walk.add_argument(
+        "--on",
+        metavar="HOST",
+        help="for walks with `connectors`: the fleet host where the fleet account's Codex is "
+        "signed in; the job is pinned there and checks the sign-in first",
     )
     up = commands.add_parser("up", help="a held stack for walkers and connectors on this PC")
     up.add_argument("--run", required=True, help="the run folder's name")
@@ -204,7 +211,7 @@ def walk(options: argparse.Namespace) -> int:
     for each in walks:
         batches.setdefault(each.seed, []).append(each)
     jobs = [
-        job.spec(batch, sources(options.commit, recipe(seed)), options.decides)
+        job.spec(batch, sources(options.commit, recipe(seed)), options.decides, options.on)
         for seed, batch in batches.items()
     ]
     if options.dry_run:

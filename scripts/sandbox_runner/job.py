@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Final
 
 from gate_runner import fleet
 
+from . import SandboxError
 from .stack import STACK_PROFILE
 from .walks import WALK_MIN
 
@@ -46,10 +47,15 @@ EST_MIN: Final = 15
 # A walk job's own deadline on its host for a first walk of WALK_MIN, and a held job's up step's;
 # each further walk adds its minutes; past it, the job tears down.
 JOB_DEADLINE_MINUTES: Final = 60
-# What a host has where the fleet account's Codex is signed in: a walk with `connectors` runs its
-# agent there (the fleet's name for it, asked of the fleet on 2 Nov 2026). A job's `has` replaces
-# its kind's (fleet-core kind.rs, `merge`), so it names what the stack and its browser need too.
-WITH_CODEX: Final = ("docker", "chromium-deps", "codex-login")
+# A walk with `connectors` runs its agent on the fleet account's own Codex sign-in, which lives on
+# one host the asker names (`--on`); the fleet keeps no record of what is signed in where
+# (Johannes, 2 Nov 2026: "the setup jobs themselves should take care of that"). Its first step
+# checks the sign-in there and fails the job at once without it.
+SIGN_IN_PROBE: Final = ["sh", "scripts/sandbox_runner/codex_sign_in.sh"]
+PIN_REASON: Final = (
+    "a walk with a real agent: the fleet account's Codex sign-in lives on this host, and the "
+    "job's first step checks it (scripts/sandbox_runner/codex_sign_in.sh)"
+)
 # A held stack's longest hold: the fleet's checkpoint policy allows two hours between pauses.
 MOST_HELD_MINUTES: Final = 120
 APP_INPUT: Final = "app"
@@ -67,14 +73,22 @@ class Sources:
     rg_data: tuple[Path, str] | None
 
 
-def spec(walks: Sequence[Walk], sources: Sources, decides: str | None) -> dict[str, object]:
+def spec(
+    walks: Sequence[Walk], sources: Sources, decides: str | None, on: str | None = None
+) -> dict[str, object]:
     """One job for walks that share a seed: one stack, one seed, the walks one after another;
-    a deploy check when it `decides` something (common). A walk with `connectors` sends the job
-    to a host where Codex is signed in."""
+    a deploy check when it `decides` something (common). A walk with `connectors` pins the job to
+    the host `on`, where the Codex sign-in lives, and checks the sign-in there first."""
     further = len(walks) - 1
     minutes = sum(walk.minutes for walk in walks)
     deadline = min(JOB_DEADLINE_MINUTES - WALK_MIN + minutes, MOST_HELD_MINUTES)
     with_agent = any(walk.connectors for walk in walks)
+    if with_agent and on is None:
+        message = (
+            "a walk with `connectors` runs on the host where the fleet account's Codex is signed "
+            "in: name it with --on"
+        )
+        raise SandboxError(message)
     argv = [
         "scripts/sandbox.py", "job",
         "--seed", walks[0].seed,
@@ -84,13 +98,15 @@ def spec(walks: Sequence[Walk], sources: Sources, decides: str | None) -> dict[s
     for walk in walks:
         argv += ["--walk", walk.name, walk.text]
     name = walks[0].name if not further else f"{walks[0].name}-and-{further}"
-    has = WITH_CODEX if with_agent else ()
-    return {
+    job = {
         "id": f"dmw-sandbox-{name}-{sources.app_commit[:8]}-{secrets.token_hex(2)}",
-        **common(sources, decides, declare=True, has=has),
+        **common(sources, decides, declare=True, on=on if with_agent else None),
         "est_min": EST_MIN - WALK_MIN + minutes,
         "steps": [step(argv)],
     }
+    if with_agent:
+        job |= {"pin_reason": PIN_REASON, "steps": [SIGN_IN_PROBE, step(argv)]}
+    return job
 
 
 def held_spec(seed: str, sources: Sources, port: int, minutes: int) -> dict[str, object]:
@@ -128,11 +144,11 @@ def ranked(decides: str | None, reason: str) -> dict[str, object]:
 
 
 def common(
-    sources: Sources, decides: str | None, *, declare: bool, has: tuple[str, ...] = ()
+    sources: Sources, decides: str | None, *, declare: bool, on: str | None = None
 ) -> dict[str, object]:
-    """What every sandbox job declares: its kind and rank (ranked), priority, asks, the
-    capabilities its host `has` when they differ from its kind's, and git inputs. With
-    `declare`, it declares its stack's containers too."""
+    """What every sandbox job declares: its kind and rank (ranked), priority, asks, the host
+    it is pinned `on` if any, and git inputs. With `declare`, it declares its stack's containers
+    too."""
     inputs: list[dict[str, object]] = [
         {
             "name": "checkout",
@@ -160,7 +176,7 @@ def common(
             "os": "linux",
             "cores": CORES,
             "ram_gb": fleet.holding(RAM_GB, containers),
-            **({"has": list(has)} if has else {}),
+            **({"hosts": [on]} if on is not None else {}),
         },
         "inputs": inputs,
     }

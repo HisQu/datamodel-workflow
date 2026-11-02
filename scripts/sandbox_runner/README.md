@@ -75,11 +75,15 @@ with Playwright's call log, `server.log`,
  "segments": [...]}
 ```
 
-- **`connectors`:** the people whose PC runs DMW's connector. The job builds the connector from
-  the app's commit, pairs it for each of them through the app's own approval, runs it during the
-  walks, then makes it forget the stack. Its job asks for a host with the fleet account's Codex
-  sign-in (`codex-login`), whose Codex home is linked in, never copied, and checked to be still
-  there at the end. The connector keeps its pairing key in a keychain of the job's own
+- **`connectors`:** the people whose PC runs DMW's connector, on the fleet account's own Codex
+  sign-in. The fleet keeps no record of where that lives, so the asker names the host:
+  `just sandbox walk <walk.json> --on <host>` pins the job there, and its first step
+  ([codex_sign_in.sh](codex_sign_in.sh)) checks the sign-in by stat, `codex login status` and one
+  tiny real call, never printing the credential or Codex's output; without it the job fails at
+  once and says why. The job then builds the connector from the app's commit, pairs it for each
+  person through the app's own approval, runs it during the walks, then makes it forget the
+  stack. The host's Codex home is linked in, never copied, and checked to be still there at the
+  end. The connector keeps its pairing key in a keychain of the job's own
   ([keychain.sh](keychain.sh)): a private D-Bus session and a GNOME Keyring downloaded and
   unpacked into the job's folder, never installed, never on the account's own session. Codex is
   given a bus that leads nowhere, so its sign-in stays in its home's `auth.json`. The walks pick

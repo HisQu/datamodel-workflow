@@ -133,7 +133,7 @@ def host_logins() -> dict[str, Path]:
     file's presence is checked, never its content; a host without one fails here, not mid-walk."""
     home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
     if not (home / "auth.json").is_file():
-        message = f"this host has no Codex sign-in in {home}; the job's capability promised one"
+        message = f"this host has no Codex sign-in in {home}, though the job's first step saw one"
         raise SandboxError(message)
     return {CODEX_PROFILE: home}
 
