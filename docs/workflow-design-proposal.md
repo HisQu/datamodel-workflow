@@ -6,7 +6,7 @@ Design proposal, 2 November 2026. For Johannes and the DMW orchestrator. **Agree
 Drafted by Astra (gpt-6-astra) from [workflow-intent.md](workflow-intent.md), [workflow-review.md](workflow-review.md)
 and [carry-over/v1-workflow-traced.md](carry-over/v1-workflow-traced.md). Checked against the intent by DMW Grilling.
 
-## 0 · As agreed, with every ambiguity resolved (DMW Grilling, 2 Nov, about 19:40)
+## 0 · As agreed, with every ambiguity resolved (DMW Grilling, 2 Nov, 19:34)
 
 **Where this section and the sections after it differ, this section wins.** Resolutions marked *(provisional)* are
 the companion's reading of his intent, made because he is away tonight ("it ust work without me"). He can change any of
@@ -135,8 +135,11 @@ There are no examples and no agent.
 
 ### 0.5 Pools and the seed (decision 4A)
 
-- **Annotation pool:** empty at first, once the four seeded annotation sets go. Annotation runs with no examples and says so, until reviewed annotations are saved.
-- **Modelling pool:** RG's audited few-shot examples (`server/seed/rg/items/few-shot-examples/`).
+- **Both pools start empty.**
+  - The annotation pool loses the four seeded annotation sets.
+  - The modelling pool has no audited RG starter examples: `server/seed/rg/items/few-shot-examples/` holds only two fictional test-data items for shapes.
+  - A Run with an empty pool works without examples and says so. Its reviewed and merged results fill the pool.
+  - No examples are invented to fill a pool *(provisional; WI-5.4: starter examples are audited with the historians, never a made-up gold set)*.
 - **Seed changes:**
   - the six recorded runs in `server/seed/rg/rg-derived/saved-runs/` leave the seed;
   - so do the four annotation sets in `server/seed/rg/rg-derived/items/artifacts/annotations-of-*.json`.
