@@ -16,7 +16,6 @@ from typing import TYPE_CHECKING
 from pydantic import ValidationError
 
 from dmw.content.public.process import ValueKind
-from dmw.kernel.checks import ReasoningProfile
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import CollectionVersionRef
@@ -25,7 +24,6 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
     CHECK_REPORT_OUTPUT,
     CHECKED_CHANGE_SET_INPUT,
     CHECKED_INSTANCE_DATA_INPUT,
-    REASONING_PROFILE_PARAMETER,
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
 
@@ -46,25 +44,14 @@ async def check_outputs(
     or without either the bound model version."""
     checked = request.run.inputs.get(CHECKED_CHANGE_SET_INPUT)
     instance_data = request.run.inputs.get(CHECKED_INSTANCE_DATA_INPUT)
-    profile = request.run.parameters.get(REASONING_PROFILE_PARAMETER)
     if checked is not None and instance_data is not None:
         raise DmwError(
             ErrorCode.OUTPUT_INVALID,
             "run_checks checks a change set or instance data, not both.",
             details={"input": CHECKED_INSTANCE_DATA_INPUT},
         )
-    if profile is not None and instance_data is None:
-        raise DmwError(
-            ErrorCode.OUTPUT_INVALID,
-            "run_checks reasons in a chosen profile for instance data only, so far.",
-            details={"parameter": REASONING_PROFILE_PARAMETER},
-        )
     if instance_data is not None:
-        report = await instance_data_report_value(
-            content,
-            instance_data.value,
-            None if profile is None else ReasoningProfile(str(profile)),
-        )
+        report = await instance_data_report_value(content, instance_data.value)
     elif checked is None:
         version = CollectionVersionRef.parse(request.versions_used.content_version)
         checks = await content.project_change_sets.model_version_checks(version)
@@ -123,14 +110,14 @@ def version_check_report_value(version: CollectionVersionRef, checks: VersionChe
     }
 
 
-async def instance_data_report_value(
-    content: ContentModule, value: JsonValue, reasoning_profile: ReasoningProfile | None
-) -> JsonValue:
+async def instance_data_report_value(content: ContentModule, value: JsonValue) -> JsonValue:
     """Instance data's checks as a `check_report` value (E3): module B's check, the one its
-    acceptance runs, at its own data model version, with each statement's claim (R6) and in
-    `reasoning_profile` (R8). `status` is the acceptance gate's verdict, so a report without
-    the reasoning reads `cannot_run`; the problems are what keeps it from passing, the terms
-    gate's and interpretive claims among them."""
+    acceptance runs, at its own data model version and in the engine's own reasoning profile,
+    which the report's `engine` names, with each statement's claim (R6). `status` is the
+    acceptance gate's verdict, so a report without the reasoning reads `cannot_run`; the
+    problems are what keeps it from passing, the terms gate's and interpretive claims among
+    them. The tool takes no profile: a parameter without a default would be a required input
+    of every Workflow that checks, and the only other profile, OWL 2 DL, cannot run yet (R8)."""
     try:
         data = InstanceDataSet.model_validate(value)
     except ValidationError as error:
@@ -145,13 +132,11 @@ async def instance_data_report_value(
         prefixes="",
         statements=["\n".join(statement.triples) for statement in data.statements],
         claims=[statement.claim for statement in data.statements],
-        reasoning_profile=reasoning_profile,
     )
     report = checked.report
     return {
         "status": checked.status.value,
         "version": str(version),
-        "reasoning_profile": None if reasoning_profile is None else reasoning_profile.value,
         "engine": report.engine if report is not None else None,
         "asserted_triple_count": report.asserted_triple_count if report is not None else 0,
         "inferred_triple_count": report.inferred_triple_count if report is not None else None,
