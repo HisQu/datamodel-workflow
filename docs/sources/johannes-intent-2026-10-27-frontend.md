@@ -1793,6 +1793,10 @@ version:
 >
 > Clickign the first one, i have no clue why its there not what went on, it seems like i have no actual thread overview, what is the thing that we are suppossed to do here on this screen like my focus is scattered, enlighten me what is the thought out design, how does it fit in with all the specs we discussed and my intent for the platform
 
+On the companion's answer (the server offers RG each newer DMW library at every start, once per version):
+
+> who ran these and why are they in my own chats, and why do i need to approve anything here, like i don'T get the jist of it, didn'T we say we start fresh from the RG seed for what we want to do, the autoamted sandbox tests need to make sure they don't actuallyconnect to the productio ndatabase or clutter anything. i would like that neforced please
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need

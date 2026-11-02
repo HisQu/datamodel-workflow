@@ -507,6 +507,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - checks run on the deployed build, its CSP included ([F114](decisions-frontend.md#f114--setting-a-profile-picture-fails-on-the-server-for-any-picture));
   - acceptance includes loading the projects (runbook D-7);
   - a journey walk on the deployed build.
+- **Production stays clean, enforced:** no test, check or agent run writes to the production server or its database,
+  and acceptance walks leave no clutter there ([F144](decisions-frontend.md#f144--tests-and-checks-never-touch-the-production-server-enforced-2-nov), 2 Nov).
   - every service a feature needs runs on the server: adding a server key failed because the server's GTA could
     not start ([F125](decisions-frontend.md#f125--adding-a-server-key-fails-the-servers-gta-could-not-be-started-29-oct), 29 Oct, his priority before the next update).
 

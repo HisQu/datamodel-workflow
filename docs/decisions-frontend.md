@@ -3544,6 +3544,31 @@ the Runs list is the inbox; the review detail renders in the Run's current-step 
 the checks ("Bestanden heißt nur, dass diese Regeln nichts gefunden haben."); English check results on the German page;
 "Um Durchsicht gebeten" wrapping into a three-line label.
 
+## F144 · Tests and checks never touch the production server: enforced (2 Nov)
+
+**Not passed on yet** (batch, after his sign-off).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-the-pin-the-dmw-library-runs-and-their-review-page-f142-f143-2-nov)
+**His request.** "the autoamted sandbox tests need to make sure they don't actuallyconnect to the productio ndatabase or
+clutter anything. i would like that neforced please". He also asks why he must approve these offers at all, having
+started fresh from the RG seed.
+**Who made the "Pin the DMW library" items.** The server itself, as the installation ("Vorgeschlagen von DMW"), at each
+start after a deploy that changed the DMW library (`server/src/dmw/api/dmw_library.py:338-400`, `OFFER_TITLE` `:55`).
+Not a test and not an agent. The fresh RG load of 29 Oct pinned the library of that day; every later release offers the
+next. They reach his inbox because he can approve RG's change sets (ADR-0031 D4).
+**What protects production today, from the code.**
+- Server tests reach MongoDB only through `DMW_TEST_MONGO_URL` and lease their own databases
+  (`server/tests/mongo_databases.py`); nothing in the repository addresses datamodel.hisqu.de.
+- Nothing refuses a non-disposable target: the lease takes whatever URL it is given and deletes the documents of the
+  databases it leases. That is a convention, not an enforcement.
+- Deploy acceptance includes "a journey walk on the deployed build" with fictional accounts (IM-DEPLOY, F114), which
+  writes to the production database by design.
+- Not checked: whether anything else wrote to production. The companion has no access to the server database.
+**What it asks.** A mechanical guard, at the strongest level available, that no test, check or agent run can write to
+the production server or its database, and that acceptance walks leave no clutter there. How is the orchestrator's
+design.
+**His question, open:** whether a newer DMW basis should keep needing RG's approval (his 27 Oct rule, ADR-0037 D2/D3)
+or apply on its own while RG hasn't changed those items.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
