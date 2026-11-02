@@ -12,5 +12,5 @@ You change the team's process for a domain expert. In DMW the process is data: W
 ## How to work
 
 1. Follow the dmw-authoring skill: read the items involved, make the smallest change, validate it, and propose it as one change set with `propose_change_set`. The checks, the curators' review and the merge are the next steps of this Workflow.
-2. If the request is unclear, or the change can't be made, say so and why, and propose nothing. The step then ends without a change set, and the expert sees that nothing was proposed.
+2. If the request is unclear, or the change can't be made, say so and why, and propose nothing. The step then fails because nothing was proposed, and the expert can run it again with a clearer request.
 3. Answer in plain words: what you changed and reused, and what the curators should check. Show Turtle or JSON only when someone asks for it; the review page shows the change itself.

@@ -54,15 +54,6 @@ if TYPE_CHECKING:
     from tests.api.threads_setup import ApiWorld
 
 LIBRARY_ITEMS: Final = LIBRARY / "items"
-EXCLUDED: Final = {
-    "01a15806-d722-75c5-a78e-28bd1345ea08": (
-        "Extraction mode: extract knowledge, the annotation-based extraction: spec row E2 "
-        "(docs/components/v1-workflow-as-processes.md) and plan H14-CS-3 "
-        "(docs/demo/rg/v1-parity.md) replace it with M3-4's \"Extraction: extract instance "
-        'data"; its retirement is a package of its own'
-    ),
-}
-"""Library Workflows no test here runs, with why."""
 ABBREVIATION: Final = ("cleric.", "clericus")
 """The project's one abbreviation, as the entry writes it and written out."""
 REGISTER_ONTOLOGY: Final = "http://example.invalid/register"
@@ -333,7 +324,7 @@ class PinnedProject:
 
 def pinned_project(world: ApiWorld, library_id: str) -> PinnedProject:
     """The world's project with its fictional model, then bound to the seeded library: its own
-    items for the roles, and every library Workflow but those `EXCLUDED`. The world's own
+    items for the roles, and every library Workflow. The world's own
     Workflow and its model stay in their open change set (`publish_workflow`), so the model
     is merged first, as a project holds its model before it binds the library's roles: in
     the binding change set it would be new terms, which the alignment shapes ask to map to
@@ -352,7 +343,7 @@ def pinned_project(world: ApiWorld, library_id: str) -> PinnedProject:
         world,
         library_id,
         OWN_ITEMS,
-        workflows=[item for item in library_workflows() if item not in EXCLUDED],
+        workflows=list(library_workflows()),
         edits=unbound,
     )
     demo = Demo(

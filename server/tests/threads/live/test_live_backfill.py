@@ -29,6 +29,9 @@ class Browser:
     async def send(self, text: str) -> None:
         self.messages.append(TypeAdapter(ServerToBrowserMessage).validate_json(text))
 
+    async def close(self) -> None:
+        """Only a browser that fell behind is closed; this one reads everything."""
+
 
 async def _history(world: World, count: int) -> LoadedThread:
     loaded = await world.threads.starts.start(
@@ -65,6 +68,7 @@ async def test_subscription_pages_to_head_or_requests_resync(world: World, count
         LivePolicy(
             maximum_backfill_entries=1000,
             maximum_subscriptions_per_connection=5,
+            maximum_queued_messages_per_connection=10,
         ),
     )
     browser = Browser()
@@ -95,6 +99,7 @@ async def test_live_event_pages_a_gap_larger_than_one_read_page(world: World) ->
         LivePolicy(
             maximum_backfill_entries=1000,
             maximum_subscriptions_per_connection=5,
+            maximum_queued_messages_per_connection=10,
         ),
     )
     browser = Browser()

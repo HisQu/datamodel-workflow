@@ -3,7 +3,8 @@
 Authenticated by the session cookie; the `Origin` header must be an allowed origin,
 because a browser cannot send the CSRF header on a WebSocket. The session is checked
 again before subscription changes and every `session_recheck_seconds`, even under traffic.
-The socket closes with 4401 once it ended, or 4403 when a subscription loses project access.
+The socket closes with 4401 once it ended, or 4403 when a subscription loses project access,
+and with 1013 when the browser fell further behind than its queue holds (`LiveHub`).
 Each subscription needs `read_project` in the Thread's project, and a project
 subscription (Q-62) in that project. Writes never go over this socket. No
 `from __future__ import annotations`: FastAPI reads the route at runtime.
@@ -37,6 +38,8 @@ from dmw.threads import (
 
 CLOSE_SESSION_ENDED: Final = 4401
 CLOSE_ORIGIN_REFUSED: Final = 4403
+CLOSE_FELL_BEHIND: Final = 1013
+"""RFC 6455's "try again later": the browser fell behind the live hub and connects again."""
 _INSTANCE: Final = api_path("/threads/live")
 _MESSAGES: Final = TypeAdapter[BrowserToServerMessage](BrowserToServerMessage)
 _logger: Final = logging.getLogger(__name__)
@@ -52,6 +55,11 @@ class _BrowserSocket:
 
     async def send(self, text: str) -> None:
         await self._websocket.send_text(text)
+
+    async def close(self) -> None:
+        # A socket the browser or the session check closed first is closed already.
+        with contextlib.suppress(WebSocketDisconnect, RuntimeError):
+            await self._websocket.close(code=CLOSE_FELL_BEHIND)
 
 
 def _origin_allowed(websocket: WebSocket, allowed: tuple[str, ...]) -> bool:

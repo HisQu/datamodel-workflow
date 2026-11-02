@@ -503,8 +503,9 @@ Section `[threads.connector_hub]`:
 
 Section `[threads.live_updates]` (the browser socket, [threads.md T-15](threads.md#t-15--live-updates-for-browsers)):
 `allowed_origins` (default `[]`: same origin only), `maximum_subscriptions_per_connection`
-(50), `session_recheck_seconds` (60: the session is checked again, and the socket closed
-with 4401 once it ended).
+(50), `maximum_queued_messages_per_connection` (256: a browser further behind is closed
+with 1013 and connects again), `session_recheck_seconds` (60: the session is checked again,
+and the socket closed with 4401 once it ended).
 
 ## Testing
 

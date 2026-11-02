@@ -7,35 +7,33 @@ key and value is fictional."""
 
 from __future__ import annotations
 
+import asyncio
 import os
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, cast
 
 import pytest
-import pytest_asyncio
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId, generate_uuid7
-from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.secret_vault import KeyVault
 from dmw.threads.protocol.codec import turn_input_digest
-from dmw.threads.protocol.turns import InputBlock, InputPurpose, TurnStart
+from dmw.threads.protocol.turns import (
+    InputBlock,
+    InputPurpose,
+    TurnStart,
+)
 from dmw.threads.server_keys.budgets import Budget, KeyState, Reservation
 from dmw.threads.server_keys.model import ServerKey, server_key_associated_data
 from dmw.threads.server_keys.parties import TurnParties
 from dmw.threads.server_keys.records import MongoServerKeyRecords
 from dmw.threads.server_keys.turns import ServerTurnRunner, TurnPolicy
-from tests.content.mongo_support import (
-    mongo_test_settings,
-    release_test_database,
-)
 from tests.support import at, each
 
 if TYPE_CHECKING:
     import uuid
-    from collections.abc import AsyncIterator, Callable
-    from pathlib import Path
+    from collections.abc import Callable
 
     from pydantic import JsonValue
 
@@ -115,6 +113,18 @@ class RecordingChannel:
         return [message_type for message_type, _ in self.sent]
 
 
+class Admission:
+    """Holds a turn's admission at one of its steps until the test lets it go on."""
+
+    def __init__(self) -> None:
+        self.reached = asyncio.Event()
+        self.go_on = asyncio.Event()
+
+    async def hold(self) -> None:
+        self.reached.set()
+        await self.go_on.wait()
+
+
 @dataclass
 class Bench:
     vault: KeyVault
@@ -123,10 +133,14 @@ class Bench:
     gateway: FakeGateway
     causer: str
     users: FakeKeyUsers = field(default_factory=lambda: FakeKeyUsers({(MEMBER, PROJECT)}))
+    asking_module_a: Admission | None = None
+    """Holds the admission while module A is asked who caused the turn."""
 
     def runner(self) -> ServerTurnRunner:
         async def parties(turn: TurnStart) -> TurnParties:
             del turn
+            if self.asking_module_a is not None:
+                await self.asking_module_a.hold()
             return TurnParties(causer=self.causer, project_id=PROJECT)
 
         return ServerTurnRunner(
@@ -140,8 +154,11 @@ class Bench:
         )
 
     async def run(self) -> RecordingChannel:
+        """One turn nobody cancels."""
         channel = RecordingChannel(str(generate_uuid7()))
-        await self.runner().run(_turn(), message_id=channel.start, channel=channel)
+        await self.runner().run(
+            _turn(), message_id=channel.start, channel=channel, cancel=asyncio.Event()
+        )
         return channel
 
     async def key(self) -> ServerKey:
@@ -177,16 +194,6 @@ async def _bench(
         )
     )
     return Bench(vault, keys, key_id, FakeGateway(), causer)
-
-
-@pytest_asyncio.fixture
-async def connection(tmp_path: Path) -> AsyncIterator[DatabaseConnection]:
-    settings = mongo_test_settings(tmp_path)
-    try:
-        async with open_mongo_database_connection(settings.mongo) as opened:
-            yield opened
-    finally:
-        release_test_database(settings)
 
 
 def _turn() -> TurnStart:

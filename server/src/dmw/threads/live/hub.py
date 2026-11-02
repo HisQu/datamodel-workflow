@@ -10,12 +10,18 @@ a repeat. Deliveries per subscription are serialised.
 Progress of running turns is pushed live and kept in memory only (`turn_snapshot` for
 late subscribers); the result is the entry. Project subscriptions, for the Thread list,
 are served by `ProjectFeed` (Q-62).
+
+No browser holds up the server, as websocket hubs keep a slow client from holding up the rest:
+sending only queues a message for its socket, whose one writer sends them in order, at once
+while the browser keeps up. A browser further behind than its queue holds is closed; it
+connects again and catches up from the last entry it has.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+from collections import deque
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, Protocol, final
 
@@ -64,6 +70,10 @@ _logger: Final = logging.getLogger(__name__)
 class BrowserSocket(Protocol):
     async def send(self, text: str) -> None: ...
 
+    async def close(self) -> None:
+        """End the socket so the browser connects again; never raises."""
+        ...
+
 
 @dataclass(slots=True)
 class _Subscription:
@@ -81,6 +91,10 @@ class LiveConnection:
     projects: dict[ProjectId, dict[str, ThreadListing]] = field(default_factory=dict)
     """Followed projects, with the list line last sent for each Thread."""
     closed: bool = False
+    outbox: deque[str] = field(default_factory=deque)
+    """Messages waiting while the socket's writer sends an earlier one."""
+    writer: asyncio.Task[None] | None = None
+    """The socket's one writer while it has messages to send."""
 
     @property
     def subscription_count(self) -> int:
@@ -103,15 +117,16 @@ class _TurnSnapshot:
 class LivePolicy:
     maximum_backfill_entries: int
     maximum_subscriptions_per_connection: int
+    maximum_queued_messages_per_connection: int
 
     @classmethod
     def of(cls, settings: ThreadsSettings) -> LivePolicy:
         """The `[threads]` settings live updates read."""
+        live = settings.live_updates
         return cls(
             maximum_backfill_entries=settings.maximum_backfill_entries,
-            maximum_subscriptions_per_connection=(
-                settings.live_updates.maximum_subscriptions_per_connection
-            ),
+            maximum_subscriptions_per_connection=live.maximum_subscriptions_per_connection,
+            maximum_queued_messages_per_connection=live.maximum_queued_messages_per_connection,
         )
 
 
@@ -148,6 +163,7 @@ class LiveHub:
 
     def close(self, connection: LiveConnection) -> None:
         connection.closed = True
+        connection.outbox.clear()
         self._connections.discard(connection)
 
     async def subscribe(
@@ -166,7 +182,7 @@ class LiveHub:
             if len(backlog) > self._policy.maximum_backfill_entries:
                 overview = await self._reads.overview(thread_id)
                 del connection.subscriptions[thread_id]
-                await self._send(
+                self._send(
                     connection,
                     ResyncRequired(
                         type="resync_required",
@@ -176,9 +192,9 @@ class LiveHub:
                 )
                 return
             if backlog:
-                await self._send_entries(connection, thread_id, subscription, backlog)
+                self._send_entries(connection, thread_id, subscription, backlog)
         await self._send_state(thread_id, [connection])
-        await self._send_snapshot(connection, thread_id)
+        self._send_snapshot(connection, thread_id)
 
     def unsubscribe(self, connection: LiveConnection, thread_id: ThreadId) -> None:
         connection.subscriptions.pop(thread_id, None)
@@ -219,7 +235,7 @@ class LiveHub:
                     after=subscription.last_sent,
                     limit=event.number - subscription.last_sent,
                 )
-                await self._send_entries(connection, event.thread_id, subscription, entries)
+                self._send_entries(connection, event.thread_id, subscription, entries)
             caught_up.append(connection)
         await self._send_state(event.thread_id, caught_up)
         await self._feed.thread_changed(list(self._connections), event.thread_id, event.project_id)
@@ -279,7 +295,7 @@ class LiveHub:
         )
         for connection in list(self._connections):
             if event.thread_id in connection.subscriptions:
-                await self._send(connection, message)
+                self._send(connection, message)
 
     # ------------------------------------------------------------ sending
 
@@ -294,7 +310,7 @@ class LiveHub:
             after = page[-1].number
         return entries
 
-    async def _send_entries(
+    def _send_entries(
         self,
         connection: LiveConnection,
         thread_id: ThreadId,
@@ -310,7 +326,7 @@ class LiveHub:
             expected += 1
         if not contiguous:
             return
-        await self._send(
+        self._send(
             connection,
             EntriesMessage(type="entries", thread_id=str(thread_id), entries=contiguous),
         )
@@ -318,8 +334,8 @@ class LiveHub:
 
     async def _send_state(self, thread_id: ThreadId, followers: Sequence[LiveConnection]) -> None:
         """Read the Thread's state once and send it to `followers`, in one order per Thread:
-        each send yields, so without it a newer state could reach a follower before an
-        older one still on its way (BA10-01). Also without followers: the read retires the
+        the reads yield, so without it a newer state could reach a follower before an older
+        one still on its way (BA10-01). Also without followers: the read retires the
         snapshots of turns that ended (Sol round 3, S5)."""
         async with self._state_order.held(thread_id):
             overview = await self._thread_state(thread_id)
@@ -343,7 +359,7 @@ class LiveHub:
                     ),
                     serves_participants=overview.serves_participants,
                 )
-                await self._send(
+                self._send(
                     connection,
                     ThreadStateMessage(
                         type="thread_state", thread_id=str(thread_id), facts=facts, viewer=viewer
@@ -410,11 +426,11 @@ class LiveHub:
                 self._snapshots.pop(turn_id, None)
         return overview
 
-    async def _send_snapshot(self, connection: LiveConnection, thread_id: ThreadId) -> None:
+    def _send_snapshot(self, connection: LiveConnection, thread_id: ThreadId) -> None:
         for turn_id, snapshot in list(self._snapshots.items()):
             if snapshot.thread_id != thread_id:
                 continue
-            await self._send(
+            self._send(
                 connection,
                 TurnSnapshotMessage(
                     type="turn_snapshot",
@@ -428,11 +444,37 @@ class LiveHub:
                 ),
             )
 
-    async def _send(self, connection: LiveConnection, message: LiveModel) -> None:
+    def _send(self, connection: LiveConnection, message: LiveModel) -> None:
+        """Queue `message` for the browser, never waiting for it. Its writer starts at once
+        if none runs, so a browser that keeps up has it before this returns."""
         if connection.closed:
             return
+        if len(connection.outbox) >= self._policy.maximum_queued_messages_per_connection:
+            self._fell_behind(connection)
+            return
+        connection.outbox.append(message.model_dump_json())
+        if connection.writer is None or connection.writer.done():
+            connection.writer = asyncio.eager_task_factory(
+                asyncio.get_running_loop(), self._write(connection)
+            )
+
+    async def _write(self, connection: LiveConnection) -> None:
+        """The socket's one writer: sends its queue in order and ends when it is empty."""
         try:
-            await connection.socket.send(message.model_dump_json())
+            while connection.outbox:
+                await connection.socket.send(connection.outbox.popleft())
+        except asyncio.CancelledError:
+            # Only `_fell_behind` cancels a writer: the close makes the browser connect again.
+            await connection.socket.close()
+            raise
         except Exception:  # noqa: BLE001 - a broken browser socket ends that connection only
             _logger.info("A browser socket broke while sending")
             self.close(connection)
+
+    def _fell_behind(self, connection: LiveConnection) -> None:
+        """Close a browser further behind than its queue holds. Its queue grows only while a
+        send to it waits, so its writer is waiting there; the writer stops and closes it."""
+        _logger.info("A browser fell behind; its socket is closed and it connects again")
+        self.close(connection)
+        if connection.writer is not None:
+            connection.writer.cancel()

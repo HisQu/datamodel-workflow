@@ -14,6 +14,7 @@ import asyncio
 import contextlib
 import json
 import logging
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.ids import ConnectorId, generate_uuid7
@@ -40,6 +41,16 @@ PROTOCOL: Final = "dmw-connector/1"
 _ENDING_MESSAGES: Final = frozenset(
     {"connector.revoked", "connection.closing", "connection.rejected"}
 )
+
+
+@dataclass(frozen=True, slots=True)
+class _HostedTurn:
+    """A turn the host runs. A cancel sets `cancel`, as often as it comes; the task itself is
+    never cancelled, so nothing cuts its settlement or its result short (connector.md CN-11:
+    the request is aborted)."""
+
+    task: asyncio.Task[None]
+    cancel: asyncio.Event
 
 
 @final
@@ -120,7 +131,7 @@ class ServerHost:
         self._socket = InProcessSocket(self)
         self._serving: asyncio.Task[None] | None = None
         self._heartbeat: asyncio.Task[None] | None = None
-        self._turns: dict[str, asyncio.Task[None]] = {}
+        self._turns: dict[str, _HostedTurn] = {}
         self._tasks: set[asyncio.Task[None]] = set()
         self._closed = asyncio.Event()
 
@@ -132,8 +143,8 @@ class ServerHost:
         self._serving = asyncio.create_task(self._hub.serve(self._socket))
 
     async def stop(self) -> None:
-        for task in self._turns.values():
-            task.cancel()
+        for hosted in self._turns.values():
+            hosted.cancel.set()
         await self._socket.close(CloseCode.NORMAL)
         if self._serving is not None:
             with contextlib.suppress(asyncio.CancelledError, TimeoutError):
@@ -182,10 +193,7 @@ class ServerHost:
                 case "capabilities.refresh":
                     await self.report_changed()
                 case "turn.start":
-                    turn = TurnStart.model_validate(payload)
-                    self._turns[turn.turn_id] = asyncio.create_task(
-                        self._run(turn, str(message.get("message_id")))
-                    )
+                    self._start(TurnStart.model_validate(payload), str(message.get("message_id")))
                 case "turn.cancel":
                     await self._cancel(str(payload["turn_id"]), str(message.get("message_id")))
                 case "agent_session.close":
@@ -220,19 +228,27 @@ class ServerHost:
             },
         )
 
-    async def _run(self, turn: TurnStart, message_id: str) -> None:
+    def _start(self, turn: TurnStart, message_id: str) -> None:
+        cancel = asyncio.Event()
+        task = asyncio.create_task(self._run(turn, message_id, cancel))
+        self._turns[turn.turn_id] = _HostedTurn(task, cancel)
+
+    async def _run(self, turn: TurnStart, message_id: str, cancel: asyncio.Event) -> None:
         try:
-            await self._runner.run(turn, message_id=message_id, channel=self)
+            await self._runner.run(turn, message_id=message_id, channel=self, cancel=cancel)
         finally:
             self._turns.pop(turn.turn_id, None)
 
     async def _cancel(self, turn_id: str, message_id: str) -> None:
-        task = self._turns.get(turn_id)
-        state = "cancelling" if task is not None and not task.done() else "already_finished"
-        acknowledged: dict[str, JsonValue] = {"turn_id": turn_id, "state": state}
+        hosted = self._turns.get(turn_id)
+        running = hosted is not None and not hosted.task.done()
+        acknowledged: dict[str, JsonValue] = {
+            "turn_id": turn_id,
+            "state": "cancelling" if running else "already_finished",
+        }
         await self._send("turn.cancel.ack", acknowledged, in_reply_to=message_id)
-        if task is not None:
-            task.cancel()
+        if hosted is not None:
+            hosted.cancel.set()
 
     async def _beat(self, interval_seconds: int) -> None:
         while not self._closed.is_set():

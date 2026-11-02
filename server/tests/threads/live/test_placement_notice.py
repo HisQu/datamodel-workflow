@@ -45,6 +45,9 @@ class Browser:
     async def send(self, text: str) -> None:
         self.sent.append(json.loads(text)["type"])
 
+    async def close(self) -> None:
+        """Only a browser that fell behind is closed; this one reads everything."""
+
 
 @dataclass
 class Reads:
@@ -125,7 +128,11 @@ async def test_a_wake_written_after_a_comment_still_reaches_the_persons_list() -
     events = EventBus()
     hub = LiveHub(
         cast("ThreadReads", reads),
-        LivePolicy(maximum_backfill_entries=10, maximum_subscriptions_per_connection=10),
+        LivePolicy(
+            maximum_backfill_entries=10,
+            maximum_subscriptions_per_connection=10,
+            maximum_queued_messages_per_connection=10,
+        ),
     )
     service = ThreadPlacements(context, events)
     events.subscribe(ThreadEntryAppended, service.on_entry_appended)
