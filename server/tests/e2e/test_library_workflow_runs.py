@@ -1,7 +1,8 @@
 """Every Workflow the DMW library ships has an end-to-end run in `test_library_*_runs.py`, one
-test each, but those `EXCLUDED` with their reason (Johannes, 2 Nov 2026: "Ok but only if the
-processes that are up now already proofed to work"). Each module's `RUNS` maps a Workflow to the
-test function that runs it, so a test removed from its module breaks that module's import."""
+test each (Johannes, 2 Nov 2026: "Ok but only if the processes that are up now already proofed
+to work"). A Workflow the library no longer runs is retired through `seed.json`, which takes it
+out of `items/`. Each module's `RUNS` maps a Workflow to the test function that runs it, so a
+test removed from its module breaks that module's import."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from tests.e2e import (
     test_library_knowledge_runs,
     test_library_modelling_runs,
 )
-from tests.e2e.library_project import EXCLUDED, library_workflows
+from tests.e2e.library_project import library_workflows
 
 RUN_MODULES = (
     test_library_modelling_runs,
@@ -33,7 +34,6 @@ def test_every_library_workflow_has_a_run() -> None:
     workflows = [workflow for workflow, _, _ in runs]
     assert len(workflows) == len(set(workflows)), "one Workflow per test"
     assert len({test for _, _, test in runs}) == len(runs), "one test per Workflow"
-    assert set(EXCLUDED) <= set(shipped), "an exclusion names a shipped Workflow"
-    missing = sorted(name for item, name in shipped.items() if item not in {*workflows, *EXCLUDED})
+    missing = sorted(name for item, name in shipped.items() if item not in workflows)
     assert not missing, f"library Workflows without a run: {missing}"
-    assert set(workflows) <= set(shipped) - set(EXCLUDED), "a run names a shipped Workflow"
+    assert set(workflows) <= set(shipped), "a run names a shipped Workflow"
