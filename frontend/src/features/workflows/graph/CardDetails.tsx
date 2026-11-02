@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import { useLoad } from "../../../shared/loading/useLoad";
-import ItemReferenceName from "../../items/ItemReferenceName";
+import { ItemReferenceName } from "../../items";
 import { promptSections } from "../context/stepContext";
 import type { GraphNode } from "../model/workflowGraph";
 import { cardDetails, type DetailContext, type DetailValue } from "./detailLines";
