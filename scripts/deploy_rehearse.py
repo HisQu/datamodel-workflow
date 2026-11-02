@@ -40,7 +40,7 @@ from gate_runner import fleet
 from gate_runner.common import run, tool
 from sandbox_runner import SandboxError, accounts, seeds
 from sandbox_runner import job as sandbox_job
-from sandbox_runner.job_body import JobStopped, new_summary, run_step, stop_at
+from sandbox_runner.job_body import JobStopped, ignore_stops, new_summary, run_step, stop_at
 from sandbox_runner.stack import own_environment
 
 if TYPE_CHECKING:
@@ -171,6 +171,8 @@ def hold(arguments: argparse.Namespace) -> int:
             try:
                 outcome = _rehearse(stack, arguments, folder, results, summary)
             finally:
+                # From here the step only tears down: a cancel arriving now cuts nothing.
+                ignore_stops()
                 ended = stack.end()
                 summary["down_exit"] = ended.down_exit
                 if ended.left:

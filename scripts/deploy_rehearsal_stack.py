@@ -38,6 +38,10 @@ REPOSITORY_ROOT: Final = Path(__file__).resolve().parent.parent
 OWNER_LABEL: Final = "deploy-rehearse"
 CADDY_ROOT: Final = "/data/caddy/pki/authorities/local/root.crt"
 CERTIFICATE_FILE: Final = "caddy-root.crt"
+# A cancel signals the step's processes twice, its process group and then the job's slice (the
+# fleet's host agent, posix.stop): each can cut one docker call of the end's removal, and a
+# second pass meets neither.
+END_PASSES: Final = 2
 _MEMORY: Final = re.compile(r"^\s*([0-9.]+)\s*([KMG]i?B)")
 _UNITS: Final = {"KiB": 1 / 1024, "KB": 1 / 1024, "MiB": 1, "MB": 1, "GiB": 1024, "GB": 1024}
 
@@ -132,14 +136,16 @@ class RehearsalStack:
         return logged([*self.compose, "down", "--remove-orphans", *removed], self.logs, log)
 
     def end(self) -> Ended:
-        """The stack gone on every way out: compose's down with its volumes and built images,
-        then whatever still carries the rehearsal's labels, kind by kind, should that down have
-        been cut or failed; what is left after both. The removals' errors are in
-        logs/end-down.log."""
+        """The stack gone on every way out, its caller ignoring stops: compose's down with its
+        volumes and built images, then whatever still carries the rehearsal's labels, kind by
+        kind, should that down have been cut or failed, a second time if a removal failed
+        (END_PASSES); what is left after them. The removals' errors are in logs/end-down.log."""
         down_exit = self.down("end-down", volumes=True)
         owned_labels = labels()
-        errors = remove_labelled("docker", owned_labels, BUILT_KINDS)
-        if errors:
+        for _ in range(END_PASSES):
+            errors = remove_labelled("docker", owned_labels, BUILT_KINDS)
+            if not errors:
+                break
             with (self.logs / "end-down.log").open("a", encoding="utf-8") as log:
                 log.write("".join(f"{error}\n" for error in errors))
         return Ended(down_exit, labelled("docker", owned_labels, BUILT_KINDS))

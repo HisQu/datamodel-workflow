@@ -4,6 +4,7 @@ tests, from its diff against the integration tip (design BV-2). Path risks are t
 
 from __future__ import annotations
 
+import ast
 import re
 import tomllib
 from collections import deque
@@ -60,12 +61,8 @@ CONCURRENCY_WORDS: Final = re.compile(
     r"update[-_]ref|\.transaction\(|lock_ref\(|\.set_target\(|transaction\.remove\(|"
     r"(?i:ref[-_ ]?lock|archive[-_ ]?ref|locked by another|while[-_]locked)"
 )
-# How a module under server/tests names another there: a dotted `tests.` name (an import, or a
-# string such as pytest_plugins), and `from X import a, b`, X dotted or relative. git grep's
-# portable form picks the lines; the patterns below read them.
-TEST_IMPORT_LINES: Final = r"(^|[^A-Za-z0-9_])tests\.[A-Za-z_]|^[[:space:]]*from[[:space:]]+\."
+# A module under server/tests named in a string: pytest_plugins, importlib.import_module.
 _DOTTED_TEST_MODULE: Final = re.compile(r"(?<![\w.])tests(?:\.\w+)+")
-_FROM_IMPORT: Final = re.compile(r"^\s*from\s+(\.*)([\w.]*)\s+import\s+\(?\s*([\w\s,]*)")
 
 type Imports = Mapping[str, frozenset[str]]
 """Each module under server/tests, relative to server/, and the modules there it imports."""
@@ -270,53 +267,64 @@ def _is_test_module(path: str) -> bool:
     return PurePosixPath(path).name.startswith("test_")
 
 
-def test_imports(lines: list[tuple[str, str]], server_tests: frozenset[str]) -> Imports:
-    """What each module under server/tests imports there, from its lines (path from the
-    repository's root, text): a name resolves to its module or package file when it is one of
-    `server_tests`, which are relative to server/."""
-    found: dict[str, set[str]] = {}
-    for path, line in lines:
+def test_imports(sources: Mapping[str, str], server_tests: frozenset[str]) -> Imports:
+    """What each module under server/tests imports there, from its source (by its path from the
+    repository's root): its import statements, relative ones too, and a module a string names. A
+    name resolves to its module or package file when that is one of `server_tests`, which are
+    relative to server/."""
+    found: dict[str, frozenset[str]] = {}
+    for path, source in sources.items():
         module = path.removeprefix("server/")
-        named = {prefix for name in _DOTTED_TEST_MODULE.findall(line) for prefix in _packages(name)}
-        if (statement := _FROM_IMPORT.match(line)) is not None:
-            dots, base, names = statement.groups()
-            if dots:
-                package = PurePosixPath(module).parents[len(dots) - 1].as_posix().replace("/", ".")
-                base = f"{package}.{base}" if base else package
-            if base.startswith("tests"):
-                named.add(base)
-                named.update(f"{base}.{each.split()[0]}" for each in names.split(",") if each.strip())
-        files = {
+        files = frozenset(
             file
-            for name in named
+            for name in _named_modules(module, source)
             for file in (f"{name.replace('.', '/')}.py", f"{name.replace('.', '/')}/__init__.py")
             if file in server_tests and file != module
-        }
+        )
         if files:
-            found.setdefault(module, set()).update(files)
-    return {module: frozenset(files) for module, files in found.items()}
+            found[module] = files
+    return found
 
 
-def _packages(name: str) -> list[str]:
-    """A dotted name and the packages above it: `tests.a.b.VALUE` names `tests.a.b`, and
-    importing `tests.a.b` loads `tests.a`."""
-    parts = name.split(".")
-    return [".".join(parts[:end]) for end in range(2, len(parts) + 1)]
+def _named_modules(module: str, source: str) -> set[str]:
+    """The dotted names `module`'s source imports or names in a string, with the packages above
+    each: `tests.a.b.VALUE` names `tests.a.b`, and importing `tests.a.b` loads `tests.a`."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return set()  # pytest collects nothing from it either
+    named: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            named.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            base = node.module or ""
+            if node.level:
+                package = PurePosixPath(module).parents[node.level - 1].as_posix().replace("/", ".")
+                base = f"{package}.{base}" if base else package
+            named.add(base)
+            named.update(f"{base}.{alias.name}" for alias in node.names)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            named.update(_DOTTED_TEST_MODULE.findall(node.value))
+    return {
+        ".".join(name.split(".")[:end]) for name in named for end in range(2, name.count(".") + 2)
+    }
 
 
 def read_test_imports(repository: Path, tip: str, server_tests: frozenset[str]) -> Imports:
-    """test_imports of the lines at `tip` that can name another module under server/tests, read
-    with one `git grep`."""
-    grep = ("grep", "-I", "-E", "-e", TEST_IMPORT_LINES, tip, "--", "server/tests/*.py")
+    """test_imports of every module under server/tests at `tip`, its source read with one
+    `git grep` that prints each line after its file's name."""
+    grep = ("grep", "-I", "--null", "-e", "^", tip, "--", "server/tests/*.py")
     answer = capture([tool("git"), "-c", "core.quotePath=false", *grep], cwd=repository)
-    if answer.returncode not in {0, 1}:  # 1: no line matched
-        message = f"git could not read the server tests' imports at {tip}: {answer.stderr.strip()}"
+    if answer.returncode not in {0, 1}:  # 1: no file
+        message = f"git could not read the server tests at {tip}: {answer.stderr.strip()}"
         raise GateError(message)
-    lines = []
-    for found in answer.stdout.splitlines():
-        path, _, text = found.removeprefix(f"{tip}:").partition(":")
-        lines.append((path, text))
-    return test_imports(lines, server_tests)
+    lines: dict[str, list[str]] = {}
+    for found in answer.stdout.split("\n"):
+        name, separator, text = found.partition("\0")
+        if separator:
+            lines.setdefault(name.removeprefix(f"{tip}:"), []).append(text)
+    return test_imports({path: "\n".join(text) for path, text in lines.items()}, server_tests)
 
 
 def _focused_tests(
