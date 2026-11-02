@@ -4,7 +4,10 @@
     "01a15e6f-3a8e-702a-97f7-3ac811a95a50@0b966d5aa2d3c4f2a329ac75ea36d8028e6a1467"
   ],
   "description": "Extract instance data from selected vitae against the pinned data model: plan and review the units, run them, then assemble, check and accept each vita.",
-  "exports": {},
+  "exports": {
+    "assembly": {"from_step": "assemble", "part": "assembly"},
+    "instance_data": {"from_step": "assemble", "part": "abox"}
+  },
   "format": "dmw-workflow/2",
   "item_id": "01a19d9d-f145-73fd-a634-1778639ef92f",
   "name": "Extraction: extract instance data (new)",
