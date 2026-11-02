@@ -4624,6 +4624,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/prompt-parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Each part an agent step's prompt fills itself, and the prompt, as its run would fill them now, with a run's values for it if given (F148); writes nothing */
+        post: operations["read_prompt_parts_api_threads__thread_id__prompt_parts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/reopen": {
         parameters: {
             query?: never;
@@ -13883,6 +13900,50 @@ export interface components {
             name: components["schemas"]["ItemName"];
             /** Text */
             text: string;
+        };
+        /** PromptPartBody */
+        PromptPartBody: {
+            /**
+             * Input
+             * @description The step input an `input` placeholder reads; `null` for a selector.
+             */
+            input: string | null;
+            /** @description Why it can't be filled, as its run would fail; `null` while it only waits for its input's value or an earlier step's output. */
+            problem: components["schemas"]["RecordedProblem"] | null;
+            /**
+             * Text
+             * @description Its text as the prompt would hold it; `null` while it can't be filled.
+             */
+            text: string | null;
+            use: components["schemas"]["PlaceholderUse"];
+        };
+        /**
+         * PromptPartsBody
+         * @description What an agent step's prompt fills itself, as its run would fill it now (F148).
+         */
+        PromptPartsBody: {
+            /**
+             * Parts
+             * @description In the step's placeholder order.
+             */
+            parts: components["schemas"]["PromptPartBody"][];
+            /**
+             * Prompt
+             * @description The prompt as its turn would send it; `null` while a part can't be filled.
+             */
+            prompt: string | null;
+        };
+        /** PromptPartsRequestBody */
+        PromptPartsRequestBody: {
+            /**
+             * Input Values
+             * @description A run's values for the step's inputs, by name, as its run would send them; none: the Run's own values for it.
+             */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Step Key */
+            step_key: string;
         };
         /**
          * ProposalTarget
@@ -43751,6 +43812,81 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_prompt_parts_api_threads__thread_id__prompt_parts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromptPartsRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptPartsBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

@@ -40,6 +40,12 @@ from dmw.threads.preparation.preamble import (
     subject_reference_line,
     thread_reference_line,
 )
+from dmw.threads.preparation.prompt_parts import (
+    FilledPart,
+    PromptPart,
+    PromptParts,
+    unfilled_part,
+)
 from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
 from dmw.threads.preparation.talk_turns import EARLIER_EXCHANGE, talk_body
 from dmw.threads.preparation.turn_bodies import TurnBody, reply_turn_body
@@ -421,6 +427,64 @@ class TurnBuilder:
             )
         return definition
 
+    async def prompt_parts(
+        self,
+        view: PathView,
+        outline: WorkflowOutline | None,
+        path: Sequence[ThreadEntry],
+        plan: TurnPlan,
+    ) -> PromptParts:
+        """Each part the step's prompt fills itself, and the prompt, as its turn would send
+        them now (F148): the same values, fill and compaction as `build`. A part whose input
+        has no value or output yet waits; one that fails otherwise carries the run's problem.
+        The prompt is `None` while a part can't be filled. Writes nothing."""
+        step = await self._agent_step(self._step_reference(outline, plan))
+        unfitted: DmwError | None = None
+        try:
+            values = await fitted_values(
+                self._content,
+                step,
+                step_declarations(step, None).inputs,
+                plan,
+                view=view,
+                outline=outline,
+            )
+        except DmwError as error:
+            # Values that don't fit yet leave every input part unfilled; selectors still fill.
+            unfitted = error
+        else:
+            plan = replace(plan, input_values=values)
+        subject = await self._selectors.subject(view.bindings)
+        context = InputContext(view=view, outline=outline, path=path, plan=plan)
+        filled: dict[str, FilledPart] = {}
+        unfilled: dict[str, PromptPart] = {}
+        for name, source in step.placeholders.items():
+            slot = source.input if isinstance(source, InputSource) else None
+            try:
+                if slot is not None and unfitted is not None:
+                    raise unfitted
+                filled[name] = await self._fill_part(name, source, context, subject, step)
+            except DmwError as error:
+                unfilled[name] = unfilled_part(name, source, error)
+        levels: Mapping[str, int] = {}
+        prompt: str | None = None
+        if not unfilled:
+            prompt_reference = VersionRef.parse(step.prompt)
+            template = (await self._content.process_items.open_prompt(prompt_reference)).template()
+            texts = {name: part.texts for name, part in filled.items()}
+            levels, _ = compact(
+                step.context_compaction,
+                {name: len(part) for name, part in texts.items()},
+                lambda chosen: render_template(template, texts, chosen),
+                characters_per_token=self._policy.characters_per_token,
+            )
+            prompt = render_template(template, texts, levels)
+        parts = tuple(
+            unfilled[name] if name in unfilled else filled[name].part(levels.get(name, 0), source)
+            for name, source in step.placeholders.items()
+        )
+        return PromptParts(prompt=prompt, parts=parts)
+
     async def _placeholders(
         self,
         view: PathView,
@@ -430,23 +494,42 @@ class TurnBuilder:
         step: AgentStepDefinition,
     ) -> _Placeholders:
         subject: Subject | None = await self._selectors.subject(view.bindings)
-        texts: dict[str, tuple[str, ...]] = {}
-        uses: dict[str, PlaceholderUse] = {}
-        label_lists: dict[str, VersionRef] = {}
-        input_entries: list[int] = []
         context = InputContext(view=view, outline=outline, path=path, plan=plan)
-        for name, source in step.placeholders.items():
-            if isinstance(source, SelectorSource):
-                ranking = ranking_for(context, step, source)
-                rendered = await self._selectors.render(
-                    source.selector, view.bindings, subject, ranking
-                )
-                if ranking is not None:
-                    input_entries.append(ranking.entry)
-                texts[name] = rendered.levels
-                if rendered.resolved is not None:
-                    label_lists[name] = rendered.resolved
-                uses[name] = PlaceholderUse(
+        filled = [
+            await self._fill_part(name, source, context, subject, step)
+            for name, source in step.placeholders.items()
+        ]
+        return _Placeholders(
+            texts={part.use.placeholder: part.texts for part in filled},
+            uses={part.use.placeholder: part.use for part in filled},
+            label_lists={
+                part.use.placeholder: part.label_list
+                for part in filled
+                if part.label_list is not None
+            },
+            input_entries=tuple(
+                sorted({entry for part in filled if (entry := part.use.input_entry) is not None})
+            ),
+        )
+
+    async def _fill_part(
+        self,
+        name: str,
+        source: SelectorSource | InputSource,
+        context: InputContext,
+        subject: Subject | None,
+        step: AgentStepDefinition,
+    ) -> FilledPart:
+        """One placeholder's text at each reduction level, and how it was filled: the one
+        fill a turn and a read of its parts share."""
+        if isinstance(source, SelectorSource):
+            ranking = ranking_for(context, step, source)
+            rendered = await self._selectors.render(
+                source.selector, context.view.bindings, subject, ranking
+            )
+            return FilledPart(
+                texts=rendered.levels,
+                use=PlaceholderUse(
                     placeholder=name,
                     source="selector",
                     selector_kind=source.selector.kind,
@@ -454,26 +537,25 @@ class TurnBuilder:
                     references_read=rendered.references_read,
                     input_entry=ranking.entry if ranking is not None else None,
                     reduction_level=0,
-                )
-            elif isinstance(source, InputSource):
-                text, entry = input_text(
-                    context,
-                    slot=source.input,
-                    required=step.inputs[source.input].required,
-                )
-                texts[name] = (text,)
-                if entry is not None:
-                    input_entries.append(entry)
-                uses[name] = PlaceholderUse(
-                    placeholder=name,
-                    source="input",
-                    selector_kind=None,
-                    selector_version=None,
-                    references_read=(),
-                    input_entry=entry,
-                    reduction_level=0,
-                )
-        return _Placeholders(texts, uses, label_lists, tuple(sorted(set(input_entries))))
+                ),
+                label_list=rendered.resolved,
+            )
+        text, entry = input_text(
+            context, slot=source.input, required=step.inputs[source.input].required
+        )
+        return FilledPart(
+            texts=(text,),
+            use=PlaceholderUse(
+                placeholder=name,
+                source="input",
+                selector_kind=None,
+                selector_version=None,
+                references_read=(),
+                input_entry=entry,
+                reduction_level=0,
+            ),
+            label_list=None,
+        )
 
     def _check_size(self, blocks: Sequence[InputBlock]) -> None:
         size = sum(len(block.text.encode()) for block in blocks)
