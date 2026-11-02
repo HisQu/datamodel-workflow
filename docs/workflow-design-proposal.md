@@ -36,6 +36,18 @@ and [carry-over/v1-workflow-traced.md](carry-over/v1-workflow-traced.md). Checke
 
 The review is corrected.
 
+**Decided (Johannes, 2 Nov, about 19:23): all five recommendations taken** ("I take all recommendations",
+`docs/sources/johannes-intent-2026-10-27-frontend.md`, section "The combined intent spec, the review and the design
+proposal"):
+1. **1A:** a pinned skeleton with typed slots.
+2. **2A:** one project pattern module.
+3. **3A:** readiness per reviewed batch plan.
+4. **4A:** a seed without the six recorded runs and the four annotation sets.
+5. **5A:** agent steps start on their own once their inputs are complete, unless marked "on request".
+
+He reviews the result only once it runs: the new Workflows are built **in the RG project, side by side with the
+current ones**, so he can review all of them there and change them from there. Reuse as much as possible.
+
 **Decision 5, added by the companion: when an agent step starts.** Option A: on its own once its inputs are complete, unless the Workflow marks it "on request" (his WI-2.4 rule). Option B: always on request, as the proposal suggests. **Recommend A.** It is his recorded rule, and cost is still controlled by "run up to here" and by the Workflow's own marks.
 
 ## 1. Recommendation and scope
