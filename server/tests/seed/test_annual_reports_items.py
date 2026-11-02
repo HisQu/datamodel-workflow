@@ -5,7 +5,8 @@ canonical and pinned to current versions; the reused MVP 1 items are copies of M
 files with their own item IDs, or named adaptations; the starter holds none of what the
 demo makes live; the definitions pass W-12's cross-item checks with the server's step
 catalogue, the starter alone and with the prepared layer loaded on top; every Workflow
-flattens as the demo script expects; selectors and labels name what exists.
+flattens as the demo script expects; the extraction states instance data and records the
+modelling Workflow it was derived from; selectors and labels name what exists.
 """
 
 from __future__ import annotations
@@ -28,8 +29,10 @@ from dmw.content.process.definition_rules import (
 )
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.label_lists import LabelListContent
+from dmw.content.process.steps import AgentStepDefinition, HumanStepDefinition, StepContent
 from dmw.content.process.workflows import StepUse, WorkflowContent, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.refs import VersionRef
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.seed.annual_reports_files import (
     CHECKLIST_ITEM_ID,
@@ -53,8 +56,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from pydantic import JsonValue
-
-    from dmw.kernel.refs import VersionRef
 
 REUSED_UNCHANGED: Final = (
     "tools/render_annotation_guideline.mjs",
@@ -263,6 +264,61 @@ def test_every_workflow_flattens_as_the_demo_script_expects() -> None:
     assert analyse.steps[0].role is WorkflowRole.INPUT
     assert analyse.steps[1].input_bindings == {"candidates": ("find.candidates.find", "candidates")}
     assert analyse.steps[6].input_bindings == {"annotations": ("find.review_annotations", "result")}
+    extract = flat["Extract disclosures"]
+    assert keys("Extract disclosures") == [
+        "candidates.find",
+        "extract",
+        "review_extraction",
+        "accept",
+        "assistant",
+    ]
+    assert [step.input_bindings for step in extract.steps[1:4]] == [
+        {"candidates": ("candidates.find", "candidates")},
+        {"instance_data": ("extract", "result")},
+        {"result": ("review_extraction", "result")},
+    ]
+
+
+def test_extract_disclosures_states_instance_data_derived_from_the_modelling_workflow() -> None:
+    """D27 (Johannes, 26 Oct 2026), spec row E2, W-13, P-16: the extraction writes instance data
+    through `submit_instance_data` alone, a person reviews it and a curator accepts it; it
+    records the exact modelling Workflow version it was derived from and selects its passages
+    with that version's own candidates sub-Workflow."""
+    contents = definitions_of(loaded_items(STARTER_DIRECTORY, PREPARED_DIRECTORY))
+    workflows = {
+        content.name: (reference, content)
+        for reference, content in contents.items()
+        if isinstance(content, WorkflowContent)
+    }
+    modelling_version, modelling = workflows["Find intangible disclosures"]
+    _, extraction = workflows["Extract disclosures"]
+    steps = {
+        step.key: contents[VersionRef.parse(str(step.step))]
+        for step in extraction.steps
+        if isinstance(step, StepUse)
+    }
+
+    assert extraction.derived_from_workflows == (modelling_version,)
+    assert extraction.steps[0] == modelling.steps[0], "the same pinned candidates sub-Workflow"
+    extract = steps["extract"]
+    assert isinstance(extract, StepContent)
+    assert isinstance(extract.definition, AgentStepDefinition)
+    assert extract.definition.output.kind == "instance_data"
+    writing = set(extract.definition.tools.dmw) - {
+        "read_source_text",
+        "read_term_cards",
+        "search_ontology_terms",
+    }
+    assert writing == {"submit_instance_data"}
+    responses = {
+        key: step.definition.response.model_dump(include={"kind", "input"})
+        for key, step in steps.items()
+        if isinstance(step, StepContent) and isinstance(step.definition, HumanStepDefinition)
+    }
+    assert responses == {
+        "review_extraction": {"kind": "review_output", "input": "instance_data"},
+        "accept": {"kind": "decide_results", "input": "result"},
+    }
 
 
 def test_link_steps_are_the_same_versions_in_both_workflows_that_use_them() -> None:
