@@ -115,16 +115,17 @@ function wiresView(wires: Readonly<Record<string, ApiSchema<"InputBinding">>> | 
 /**
  * A placement as it runs inside the use that nests its Workflow (ADR-0043 D5): an abstract
  * step the use binds is the bound step, or the bound Workflow nested in its place, with the
- * abstract step's own wires and the binding's. Every other placement, an unbound abstract
- * step included, stays as it is. `isWorkflow` tells a bound Workflow version from a step's.
+ * abstract step's own wires. The binding's wires name steps of the Workflow that holds the
+ * use, so they stay with the use (the graph draws them there). Every other placement, an
+ * unbound abstract step included, stays as it is. `isWorkflow` tells a bound Workflow version
+ * from a step's.
  */
 export function boundPlacement(step: WorkflowDefinitionStep, bound: BoundDefinitions, isWorkflow: (reference: string) => boolean): WorkflowDefinitionStep {
   const binding = step.kind === "abstract" ? bound[step.key] : undefined;
   if (step.kind !== "abstract" || binding === undefined) {
     return step;
   }
-  const inputBindings = { ...step.inputBindings, ...binding.inputBindings };
-  const { key, role } = step;
+  const { key, role, inputBindings } = step;
   return isWorkflow(binding.definition)
     ? { kind: "workflow", key, role, workflow: binding.definition, inputBindings, definitions: NO_BOUND_DEFINITIONS }
     : { kind: "step", key, role, step: binding.definition, start: step.start, inputBindings };

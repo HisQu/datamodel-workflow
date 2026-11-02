@@ -379,8 +379,10 @@ function addLevel(builder: GraphBuilder, workflow: WorkflowDefinition, level: Le
   const stepsByKey = new Map(placements.map((step) => [step.key, step]));
   const passed = new Set<string>();
   for (const step of placements) {
-    // A sub-workflow use's wires fill its Workflow's declared inputs, by name (ADR-0043 D3).
-    for (const [slot, binding] of Object.entries(step.inputBindings)) {
+    // A sub-workflow use's wires fill its Workflow's declared inputs, by name (ADR-0043 D3), and
+    // its bindings' wires the open inputs of what it binds, `<abstract step>.<input>`: both name
+    // steps of this level, so they are drawn here, into the use.
+    for (const [slot, binding] of wiresHeldBy(step)) {
       const fromStep = stepsByKey.get(binding.fromStep);
       const source = outputOf(binding.fromStep, binding.part);
       if (fromStep === undefined || source === null) {
@@ -399,6 +401,15 @@ function addLevel(builder: GraphBuilder, workflow: WorkflowDefinition, level: Le
   }
   addThenEdges(builder, main, passed, level);
   return outputOf;
+}
+
+/** Every wire a placement's own entry holds, by the input it fills: a use's bindings' as `<abstract step>.<input>`. */
+function wiresHeldBy(step: WorkflowDefinitionStep): [string, OutputPartReference][] {
+  const own = Object.entries(step.inputBindings);
+  if (step.kind !== "workflow") {
+    return own;
+  }
+  return [...own, ...Object.entries(step.definitions).flatMap(([abstractStep, bound]) => Object.entries(bound.inputBindings).map(([input, wire]): [string, OutputPartReference] => [`${abstractStep}.${input}`, wire]))];
 }
 
 function addStepNode(builder: GraphBuilder, step: WorkflowDefinitionStep, inWorkflow: string, band: GraphBand, level: Level, number: string | null): (part: string) => OutputEnd {

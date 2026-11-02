@@ -31,7 +31,11 @@ export function subWorkflowPorts(workflow: WorkflowContent, inner: PortCatalogue
   return { inputs: {}, outputs };
 }
 
-export type BindRefusal = "sameStep" | "notEarlier" | "noSuchStep" | "noSuchSlot" | "noSuchPart" | "kindsDoNotFit" | "unknownPorts";
+function bindsDefinitions(step: WorkflowStepEntry): boolean {
+  return "workflow" in step && Object.keys(step.definitions ?? {}).length > 0;
+}
+
+export type BindRefusal ="sameStep" | "notEarlier" | "noSuchStep" | "noSuchSlot" | "noSuchPart" | "kindsDoNotFit" | "unknownPorts";
 
 /** Every refusal, for their texts. */
 export const BIND_REFUSALS: readonly BindRefusal[] = ["sameStep", "notEarlier", "noSuchStep", "noSuchSlot", "noSuchPart", "kindsDoNotFit", "unknownPorts"];
@@ -63,6 +67,11 @@ export function bindRefusal(definition: WorkflowContent, ports: PortCatalogue, k
   const kinds = sourceOutputs[from.part];
   if (kinds === undefined) {
     return "noSuchPart";
+  }
+  // What a use that binds abstract steps exports depends on its bindings, which the version's
+  // ports can't tell; the server's typed fit rule checks it when the draft is saved (ADR-0043 D6).
+  if (kinds.length === 0 && bindsDefinitions(source)) {
+    return null;
   }
   return kinds.some((kind) => input.accepts.includes(kind)) ? null : "kindsDoNotFit";
 }

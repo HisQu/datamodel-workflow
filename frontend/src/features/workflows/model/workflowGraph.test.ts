@@ -299,4 +299,18 @@ describe("abstract steps (ADR-0043)", () => {
     expect(collapsed?.kind === "sub_workflow" ? collapsed.stepNames : null).toEqual([catalogue.steps.get("step-annotate@1")?.name, catalogue.steps.get("step-review@1")?.name]);
     expect([...stepNumbers(nesting, withBoth).keys()]).toEqual(["develop.produce", "develop.review"]);
   });
+
+  // Spec: ADR-0043 D5 step 1 (Sol r2 R2-2), a binding's wire names a step of the Workflow that holds the use, so it is drawn there, into the use.
+  it("draws a binding's wire from the step of the Workflow that holds the use", () => {
+    const parentWired: WorkflowDefinition = {
+      ...nesting,
+      steps: [
+        { kind: "step", key: "ask", role: "main", step: "step-annotate@1", start: "automatic", inputBindings: {} },
+        { kind: "workflow", key: "develop", role: "main", workflow: skeleton.reference, inputBindings: {}, definitions: { produce: { definition: "step-annotate@1", inputBindings: { intent: { fromStep: "ask", part: "result" } } }, review: { definition: "step-review@1", inputBindings: {} } } },
+      ],
+    };
+    const graph = workflowGraph(parentWired, { ...withBoth, workflows: new Map([...withBoth.workflows, [parentWired.reference, parentWired]]) }, new Set(["develop"]));
+    expect(edges(graph, "step_result")).toContain("ask.out:result -> develop.in:produce.intent (flow)");
+    expect(edges(graph, "step_result").filter((edge) => edge.includes("develop.produce.in:intent"))).toEqual([]);
+  });
 });

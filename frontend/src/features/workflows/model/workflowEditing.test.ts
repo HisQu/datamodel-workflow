@@ -158,6 +158,25 @@ describe("workflowPorts", () => {
     expect(bindableSources(withFind, PORTS, "decide_links", "links")).toEqual([{ from_step: "gather_links", part: "answer" }]);
     expect(bindableSources(withFind, PORTS, "gather_links", "annotations")).toEqual([{ from_step: "find", part: "annotations" }]);
   });
+
+  // Spec: ADR-0043 D6 (Sol r2 R2-1): what a use that binds abstract steps exports depends on its bindings, which only module B resolves, so the editor does not refuse it on kinds.
+  it("leaves the kinds of a binding use's exports to the server", () => {
+    const SKELETON = "0192f0e2-cccc-7000-8000-000000000007@s1";
+    const skeleton: WorkflowContent = {
+      ...FIND_WORKFLOW,
+      name: "Develop a result",
+      steps: [{ key: "produce", role: "main", accepts: ["https://w3id.org/hisqu/dmw/process#StepDefinition"], required: true, start: "automatic", input_bindings: {}, label: "Produce", description: "" }],
+      exports: { result: { from_step: "produce", part: "result" } },
+    };
+    const ports: PortCatalogue = new Map([...PORTS, [SKELETON, subWorkflowPorts(skeleton, INNER)]]);
+    const using = (definitions?: Record<string, { definition: string }>): WorkflowContent => ({
+      ...BASE,
+      steps: [{ key: "develop", role: "main", workflow: SKELETON, ...(definitions === undefined ? {} : { definitions }) }, ...BASE.steps],
+    });
+
+    expect(bindRefusal(using({ produce: { definition: ANNOTATE } }), ports, "decide_links", "links", { from_step: "develop", part: "result" })).toBeNull();
+    expect(bindRefusal(using(undefined), ports, "decide_links", "links", { from_step: "develop", part: "result" })).toBe("kindsDoNotFit");
+  });
 });
 
 describe("workflowChanges", () => {
