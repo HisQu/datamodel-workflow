@@ -1,4 +1,30 @@
 {
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "destination": "context.subject",
+      "label": "Subject",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "What the person wants this work to serve: an instruction, never evidence about the text.",
+      "destination": "extract.intent",
+      "label": "Research intent",
+      "name": "intent",
+      "required": false
+    }
+  ],
   "derived_from": ["01a15e6f-3a8e-702a-97f7-3ac811a95a50@0b966d5aa2d3c4f2a329ac75ea36d8028e6a1467"],
   "description": "Extract a unit's individuals and evidenced statements from its raw text, with the ontology slice and similar examples, then check and review them.",
   "exports": {

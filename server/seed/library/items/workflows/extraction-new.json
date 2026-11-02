@@ -41,12 +41,13 @@
     },
     {
       "input_bindings": {
+        "intent": {"from_step": "intent", "part": "comment"},
         "plan": {"from_step": "review_plan", "part": "result"}
       },
       "key": "run_units",
       "role": "main",
       "start": "on_request",
-      "step": "01a19dad-4b5a-74dc-b97f-ef140574ea32@c0d279f50d81adf35b16654323f337798e8406a9"
+      "step": "01a19dad-4b5a-74dc-b97f-ef140574ea32@c77ea2298b1f6c36a9ab581436bfd76dd9a9b12a"
     },
     {
       "input_bindings": {
