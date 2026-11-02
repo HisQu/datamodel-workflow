@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from dataclasses import fields
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -23,6 +24,11 @@ import pytest
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.bindings import ModuleKind, ProjectBindings
 from dmw.content.process.datatypes.type_model import core_types
+from dmw.content.process.definition_files import (
+    DefinitionLimits,
+    parse_definition,
+    serialise_definition,
+)
 from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import (
@@ -40,6 +46,7 @@ from dmw.content.project.competency_question_files import parse_competency_quest
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, FloatingItemSelector
+from dmw.content.public.project import read_item_file
 from dmw.data import build_check_engine
 from dmw.kernel.checks import (
     CheckRequest,
@@ -115,6 +122,20 @@ GENERIC_KINDS: Final = frozenset(
 )
 IRIS: Final = InstanceIris("http://dmw.test/id")
 CURATOR: Final = UserId.generate()
+UNLIMITED: Final = DefinitionLimits(*(10**9 for _ in fields(DefinitionLimits)))
+REWRITTEN_TODAY: Final = {
+    f"01a17d13-e68d-74dd-9105-{suffix}": (
+        "history/16 recorded it before Workflow inputs said what they accept (760e0102f, "
+        "27 Oct); today's server writes it in the new form, so no replay builds this version"
+    )
+    for suffix in (
+        "66113a0dc4c8@a1338e48dbf8de14a38206c35da37217bb72403f",  # Edit an item
+        "661253d469cb@bd49c29838f29f94163fcfd1d83922ca95386aac",  # Keep a memory
+        "661365e150cf@2c6f316ed5420db180b744d831726cbd3db59444",  # Review memories
+    )
+}
+"""Versions the history records that a replay no longer builds, each with why: a ratchet
+baseline (AGENTS.md `ratchet-baselines`), which only shrinks."""
 
 
 def _versions(*layers: Path) -> tuple[ProcessItemVersion, ...]:
@@ -168,16 +189,19 @@ def test_the_history_builds_every_definition_version_items_holds() -> None:
     # Spec: a fresh install builds every library version a release shipped, so a saved run
     # recorded on any earlier release imports (PG-5; README `history/`). The history builds
     # each version `items/` holds before an edit moves `items/` past it, so no version
-    # leaves the seed with its edit: `dmw-seed-history` records an edit.
+    # leaves the seed with its edit: `dmw-seed-history` records an edit. A replay builds a
+    # recorded version only if today's server writes its file back byte for byte.
     seed = read_process_seed(LIBRARY)
-    built = {
-        (item.item_id, git_blob_id(item.file.encode()))
+    recorded = {
+        (item.item_id, git_blob_id(content)): content
         for history in seed.history
         for change_set in history.change_sets
         for items in (change_set.items, *(revision.items for revision in change_set.revisions))
         for item in items
-        if item.file is not None
+        if item.file is not None and _is_definition(content := item.file.encode())
     }
+    rewritten = {key for key, content in recorded.items() if _canonical(content) != content}
+    built = recorded.keys() - rewritten
 
     unrecorded = sorted(
         item.path.relative_to(LIBRARY).as_posix()
@@ -186,6 +210,16 @@ def test_the_history_builds_every_definition_version_items_holds() -> None:
     )
 
     assert unrecorded == [], "run `uv run dmw-seed-history --seed seed/library` (from server/)"
+    assert {f"{item_id}@{version}" for item_id, version in rewritten} == set(REWRITTEN_TODAY)
+
+
+def _is_definition(content: bytes) -> bool:
+    return read_item_file(content).content.item_kind.is_process_definition
+
+
+def _canonical(content: bytes) -> bytes:
+    stored = parse_definition(content)
+    return serialise_definition(stored.item_id, stored.content, UNLIMITED)
 
 
 def test_every_version_carries_the_basics_and_nothing_of_one_domain() -> None:
