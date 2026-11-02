@@ -3505,6 +3505,11 @@ reads "1..".
 (`frontend/src/features/search/corpus/CorpusSearch.tsx:122`). Also F138 (a resizable sidebar) and F136 (the short form).
 **Built provisionally (2 Nov).** A hit's key stands whole on a line of its own, wrapping if it must; beneath it are the
 document's most developed form, its corpus and the snippet.
+**Built provisionally (2 Nov, from a Sol critique of the walk's shots, against his "user focus" and the less-is-more
+rule).**
+- While the field holds a query, the corpora's cards and lists step aside. Only the results are there to pick, and
+  clearing the field brings the lists back as they were.
+- A hit names its corpus only while several corpora are searched. Over RG alone, the name repeated on every hit.
 
 ### F140 · A hit opens the whole document, in a new tab
 
