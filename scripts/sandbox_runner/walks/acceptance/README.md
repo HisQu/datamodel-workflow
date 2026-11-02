@@ -54,6 +54,7 @@ just sandbox walk scripts/sandbox_runner/walks/acceptance/real-agent-run-a.json 
 The agent's turns are waited for with `until`, which approves each tool version on Ada's PC as
 its approval shows. In Run C the Run's agent answers the request with memory tools only; the
 process change comes from the Workflow's on-request step "Talk to the process assistant", run
-from its row, as in the WP8b test. Unverified until their first run: the entry and LLM choice
-in the start form, the texts each `until` waits for, the assistant step's row, the link to the
-agent's change set (its title should name offices), and Konrad's take-over.
+from its row, as in the WP8b test. The guideline Run's end ("Workflow completed.") and the tool
+approval were seen in a real run (dmw-sandbox-real-agent-run-a-and-1-de8b5f65-58a9); the start
+form's entry search, the other texts `until` waits for, the assistant step's row, the link to the
+agent's change set (its title should name offices) and Konrad's take-over were not yet.
