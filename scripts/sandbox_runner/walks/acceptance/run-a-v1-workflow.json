@@ -129,7 +129,7 @@
           "shot": "a-10b-fork-offered",
           "wait": 3000
         },
-        {"hover": "Fork offered"}
+        {"exact": true, "hover": "Fork offered"}
       ],
       "as": "administrator",
       "locale": "en-GB"
