@@ -18,9 +18,10 @@ from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import DmwApiClient
 from dmw.seeding.process_seed import git_blob_id
 from dmw.seeding.saved_runs import export_saved_run
-from tests.api.library_extraction import ADMINISTRATOR_EMAIL, LIBRARY, PASSWORD
+from tests.api.library_extraction import LIBRARY
 from tests.api.shipped_library import SHIPPED_LIBRARY_GROUP, ShippedLibraryWorld
 from tests.api.test_dmw_library import _latest, _log_in_headers, _pins, _wait_for
+from tests.content.versioning.test_change_set_routes import ADMINISTRATOR_EMAIL, PASSWORD
 from tests.seeding.in_process import TestClientTransport
 
 PROMPT: Final = LIBRARY / "items" / "prompts" / "draft-competency-questions.md"
