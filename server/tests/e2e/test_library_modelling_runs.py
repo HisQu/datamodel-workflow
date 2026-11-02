@@ -72,6 +72,9 @@ EQUIVALENT: Final = "01a15be9-5843-739a-a993-1f42b251e033"
 COVERAGE: Final = "01a15bda-5b8a-72f2-92e0-c51d3b1382e0"
 GUIDELINE: Final = "01a15806-d722-75c5-a78e-28bb2699dcbe"
 MODELLING: Final = "01a15806-d722-75c5-a78e-28ba8305c95a"
+ANNOTATION: Final = "01a19cb5-642f-75be-9be3-20a90ebb1882"
+"""Annotation mode: annotate the entry, which Modelling mode runs as its sub-Workflow
+`annotation`."""
 PERSON: Final = f"{FICTIONAL_NAMESPACE}Person"
 MONASTERY: Final = f"{FICTIONAL_NAMESPACE}Monastery"
 MODEL_TERMS: Final = {
@@ -267,11 +270,39 @@ def test_build_the_annotation_guideline_merges_the_rendered_guideline(
     assert at(done, "workflow") == project.library_reference(GUIDELINE)
 
 
+def test_annotation_mode_proposes_the_reviewed_annotations_to_project_content(
+    library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
+) -> None:
+    """On its own, Annotation mode prepares the entry, annotates it with its abbreviations
+    written out, and has a participant review the annotations; the review, the last of the
+    chain, proposes them to project content as reviewed (D22 (3)). Johannes, 2 Nov 2026, 15:32:
+    "Can we even make sure its a 'subworkflow' that can then be reused as part of the overall
+    workflow" (docs/sources/johannes-intent-2026-10-26.md)."""
+    project = pinned_project(library_world, seeded_library.library_project_id)
+    demo = project.demo
+    with current_connector(library_world) as connector:
+        thread = project.start(ANNOTATION, "Annotate Ortwin's entry")
+        expand = attach(demo, thread, connector)
+        assert at(expand, "step_key") == "prepare_subject.expand"
+        run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path)
+        mark(demo, connector, demo.next_start(connector), "annotate", MARKS)
+        review = answer(
+            demo, thread, "review_annotations", result=last_result(demo, thread), comment=COMMENT
+        )
+        done = completed(demo, thread)
+
+    _annotated_and_reviewed(demo, thread, "", review, project)
+    assert at(done, "workflow") == project.library_reference(ANNOTATION)
+
+
 def test_modelling_mode_runs_every_step_and_merges_the_proposed_model(
     library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
 ) -> None:
-    """Every step, the two included Workflows' and those that start on request too: the host
-    runs the plan, the process assistant and the assessment when each comes due."""
+    """Every step, the included Workflows' and those that start on request too: the host runs
+    the plan, the process assistant and the assessment when each comes due. Annotation mode is
+    its first part, nested with its own "Prepare the entry" and run as the library ships it; the
+    later steps read its reviewed annotations, the review's comment and the written-out entry
+    through what it exports (processes.md P-13)."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     index = _index(["Person", "Monastery", "livesIn", "name"])
@@ -281,11 +312,15 @@ def test_modelling_mode_runs_every_step_and_merges_the_proposed_model(
     with current_connector(library_world) as connector:
         thread = project.start(MODELLING, "Model Ortwin's entry")
         expand = attach(demo, thread, connector)
-        assert at(expand, "step_key") == "prepare_subject.expand"
+        assert at(expand, "step_key") == "annotation.prepare_subject.expand"
         run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path)
-        mark(demo, connector, demo.next_start(connector), "annotate", MARKS)
+        mark(demo, connector, demo.next_start(connector), "annotation.annotate", MARKS)
         review = answer(
-            demo, thread, "review_annotations", result=last_result(demo, thread), comment=COMMENT
+            demo,
+            thread,
+            "annotation.review_annotations",
+            result=last_result(demo, thread),
+            comment=COMMENT,
         )
         candidates = _tool_turn(demo, connector, "find_term_candidates")
         reviewed = _reviewed(demo, thread, review, project)
@@ -310,11 +345,7 @@ def test_modelling_mode_runs_every_step_and_merges_the_proposed_model(
         merge_in_review(demo, thread, proposed, "The example matches the reviewed entry.")
         done = completed(demo, thread)
 
-    (annotations,) = proposed_from(demo, thread, review)
-    (artifact,) = each(annotations, "items")
-    assert (at(artifact, "kind"), at(artifact, "change")) == ("artifact", "added")
-    saved = as_object(at(item_made(demo, artifact), "definition", "content"))
-    assert saved == reviewed, "the reviewed annotations go to project content as reviewed"
+    assert _annotated_and_reviewed(demo, thread, "annotation.", review, project) == reviewed
     selected = _selected_slice(demo, thread)
     assert selected in input_text(requested(demo, thread, "turn_requested", "plan")), "plan"
     proposing = input_text(requested(demo, thread, "turn_requested", "propose"))
@@ -384,6 +415,38 @@ def _reviewed(demo: Demo, thread: str, review: int, project: PinnedProject) -> d
     return reviewed
 
 
+def _annotated_and_reviewed(
+    demo: Demo, thread: str, prefix: str, review: int, project: PinnedProject
+) -> dict[str, JsonValue]:
+    """What Annotation mode's steps made in a Run, their keys after `prefix` (`annotation.`
+    where Modelling mode runs it); the reviewed set. The entry written out, which the annotating
+    agent reads; its marks; the reviewed set, proposed to project content as reviewed. Both
+    steps are Annotation mode's own, placed there, not copies (`versions_used.placement`)."""
+    written = step_outputs(demo, thread, f"{prefix}prepare_subject.expand")
+    assert recorded_kinds(written) == declared_outputs(PREPARE, "expand")
+    (unit,) = each(written["expanded"], "value")
+    assert ABBREVIATION[1] in str(at(unit, "text")), "the abbreviation written out"
+    annotate = requested(demo, thread, "turn_requested", f"{prefix}annotate")
+    assert str(at(unit, "text")) in input_text(annotate), "annotate reads the written-out entry"
+    marked = step_outputs(demo, thread, f"{prefix}annotate")["result"]
+    marks = [(at(mark, "label"), at(mark, "quote")) for mark in each(marked, "annotations")]
+    assert marks == [(label, quote) for _, quote, label in MARKS], marked
+    asked = requested(demo, thread, "human_step_requested", f"{prefix}review_annotations")
+    own = project.library_reference(ANNOTATION)
+    for request, key in (
+        (at(annotate, "versions_used"), "annotate"),
+        (asked, "review_annotations"),
+    ):
+        assert at(request, "placement") == {"workflow": own, "key": key}, "Annotation mode's step"
+    reviewed = _reviewed(demo, thread, review, project)
+    (annotations,) = proposed_from(demo, thread, review)
+    (artifact,) = each(annotations, "items")
+    assert (at(artifact, "kind"), at(artifact, "change")) == ("artifact", "added")
+    saved = as_object(at(item_made(demo, artifact), "definition", "content"))
+    assert saved == reviewed, "the reviewed annotations go to project content as reviewed"
+    return reviewed
+
+
 def _tool_turn(demo: Demo, connector: WebSocketTestSession, step_key: str) -> dict[str, JsonValue]:
     """The Run's next turn, a tool turn of `step_key`."""
     start = demo.next_start(connector)
@@ -409,6 +472,7 @@ RUNS: Final = {
     EQUIVALENT: test_match_equivalent_terms_fuses_the_dense_and_lexical_rankings,
     COVERAGE: test_check_trigger_coverage_reports_the_triggers_the_corpus_misses,
     GUIDELINE: test_build_the_annotation_guideline_merges_the_rendered_guideline,
+    ANNOTATION: test_annotation_mode_proposes_the_reviewed_annotations_to_project_content,
     MODELLING: test_modelling_mode_runs_every_step_and_merges_the_proposed_model,
 }
 """Each library Workflow the tests here run, with the test that runs it."""
