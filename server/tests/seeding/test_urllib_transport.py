@@ -1,7 +1,9 @@
-"""A slow import may opt into a longer wait without changing every client's default."""
+"""A slow import may opt into a longer wait without changing every client's default; a loader
+writes to a DMW on this PC unless a deploy recipe names the server (F144)."""
 
 from __future__ import annotations
 
+from typing import Final
 from unittest.mock import patch
 
 import pytest
@@ -10,16 +12,18 @@ from dmw.seeding.api_client import HttpRequest
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.urllib_transport import UrllibTransport
 
+ON_THIS_PC: Final = "http://127.0.0.1:8000"
+
 
 def test_explicit_timeout_reaches_http_and_default_stays_unchanged() -> None:
     with patch("urllib.request.urlopen") as open_url:
         response = open_url.return_value.__enter__.return_value
         response.status = 200
         response.read.return_value = b"{}"
-        transport = UrllibTransport("http://example.invalid", request_timeout_seconds=600)
+        transport = UrllibTransport(ON_THIS_PC, request_timeout_seconds=600)
         assert transport.send(HttpRequest("GET", "/api/check")).status == 200
         assert open_url.call_args.kwargs["timeout"] == 600
-    assert UrllibTransport("http://example.invalid").request_timeout_seconds == 120
+    assert UrllibTransport(ON_THIS_PC).request_timeout_seconds == 120
 
 
 @pytest.mark.parametrize(
@@ -54,4 +58,4 @@ def test_a_server_elsewhere_is_a_target_only_when_the_deploy_recipe_names_it(
 @pytest.mark.parametrize("timeout", [0, -1])
 def test_nonpositive_timeout_is_refused(timeout: int) -> None:
     with pytest.raises(SeedingFailedError, match="greater than zero"):
-        UrllibTransport("http://example.invalid", request_timeout_seconds=timeout)
+        UrllibTransport(ON_THIS_PC, request_timeout_seconds=timeout)

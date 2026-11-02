@@ -14,7 +14,7 @@ from pymongo.operations import SearchIndexModel
 
 from tests import mongo_databases
 from tests.mongo_databases import (
-    TEST_MONGO_URL,
+    disposable_mongo_url,
     give_back_database,
     lease_database,
     leased_database,
@@ -39,7 +39,7 @@ SLOT_OWNERS: Final = frozenset({"mongo_databases.py", "stored_state.py", "test_m
 
 @pytest.fixture
 def client() -> Iterator[MongoClient[dict[str, object]]]:
-    connected: MongoClient[dict[str, object]] = MongoClient(TEST_MONGO_URL)
+    connected: MongoClient[dict[str, object]] = MongoClient(disposable_mongo_url())
     with connected:
         yield connected
 

@@ -10,6 +10,11 @@ alike. What a delete cannot reset is dropped: a collection with options (a valid
 one MongoDB Search indexes, whose index follows deletes only later. A slot that still holds a
 document afterwards is dropped whole, never leased again.
 
+Tests write only to a MongoDB that the disposable test stack started for them, never another
+one, production's least of all (F144, Johannes, 2 Nov 2026): its start marks its mongod
+(scripts/mongo_search.py, DISPOSABLE_MARKER), and the URL is handed out, to a lease or to a test,
+only once that marker was read. A MongoDB without it, or one that doesn't answer, is refused.
+
 Only for tests marked `mongo_integration`; they are skipped without DMW_TEST_MONGO_URL.
 """
 
@@ -22,6 +27,7 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING, Final
 
 from pymongo import MongoClient
+from pymongo.errors import PyMongoError
 
 from dmw.kernel.config import TEST_MONGO_URL_ENVIRONMENT_VARIABLE
 
@@ -30,8 +36,14 @@ if TYPE_CHECKING:
 
     from pymongo.database import Database
 
-TEST_MONGO_URL: Final = os.environ.get(TEST_MONGO_URL_ENVIRONMENT_VARIABLE)
-"""Read once at import, before the autouse fixture clears every DMW_ variable."""
+_CONFIGURED_URL: Final = os.environ.get(TEST_MONGO_URL_ENVIRONMENT_VARIABLE)
+"""Read once at import, before the autouse fixture clears every DMW_ variable. Tests reach it
+only through `disposable_mongo_url`."""
+TEST_MONGO_CONFIGURED: Final = _CONFIGURED_URL is not None
+"""Whether this run was given a test MongoDB; without one its MongoDB tests are skipped."""
+DISPOSABLE_MARKER: Final = ("local", "dmw_disposable", "disposable")
+"""The literal copy of scripts/mongo_search.py's marker: database, collection, the _id."""
+MARKER_DEADLINE_MILLISECONDS: Final = 5000
 _RUN: Final = os.environ.get("PYTEST_XDIST_TESTRUNUID", uuid.uuid4().hex)[:8]
 _WORKER: Final = os.environ.get("PYTEST_XDIST_WORKER", "main")
 _SEARCH_INDEX_COMMAND: Final = "createSearchIndexes"
@@ -92,17 +104,62 @@ class _Slots:
         total = counted.get("total") if isinstance(counted, dict) else None
         return None if total is None else int(total)
 
-    def _connected(self) -> MongoClient[dict[str, object]]:
+    def proven_url(self) -> str:
+        """The URL, once its MongoDB proved it is disposable."""
+        self._connected()
+        return self._required_url()
+
+    def _required_url(self) -> str:
         if self._url is None:
             message = "Test databases need DMW_TEST_MONGO_URL; mark the test mongo_integration."
             raise RuntimeError(message)
+        return self._url
+
+    def _connected(self) -> MongoClient[dict[str, object]]:
+        url = self._required_url()
         with self._lock:
             if self._client is None:
-                self._client = MongoClient(self._url)
+                _require_disposable(url)
+                self._client = MongoClient(url)
             return self._client
 
 
-_SLOTS: Final = _Slots(TEST_MONGO_URL)
+class NotDisposableError(RuntimeError):
+    """A MongoDB the disposable test stack didn't start (F144)."""
+
+
+def _require_disposable(url: str) -> None:
+    """Refuse a MongoDB without the disposable stack's marker; one that doesn't answer within
+    the deadline proves nothing and is refused alike. The URL may hold a password: never shown."""
+    database, collection, identifier = DISPOSABLE_MARKER
+    try:
+        with MongoClient[dict[str, object]](
+            url,
+            serverSelectionTimeoutMS=MARKER_DEADLINE_MILLISECONDS,
+            timeoutMS=MARKER_DEADLINE_MILLISECONDS,
+        ) as probe:
+            marker = probe[database][collection].find_one({"_id": identifier})
+    except PyMongoError as error:
+        reason = f"its marker could not be read ({type(error).__name__})"
+    else:
+        if marker is not None:
+            return
+        reason = "no disposable test stack started it"
+    message = (
+        f"Refusing the MongoDB in DMW_TEST_MONGO_URL: {reason}. Tests write only to a MongoDB that "
+        "scripts/mongo_search.py started for them, never another one, production's least of all "
+        "(F144). Run them with `just verify`, `just gate` or `python scripts/mongo_search.py run`."
+    )
+    raise NotDisposableError(message)
+
+
+_SLOTS: Final = _Slots(_CONFIGURED_URL)
+
+
+def disposable_mongo_url() -> str:
+    """DMW_TEST_MONGO_URL, once its MongoDB proved it is disposable; NotDisposableError if not.
+    The one way a test gets it, for an application's configuration or a client of its own."""
+    return _SLOTS.proven_url()
 
 
 def lease_database() -> str:

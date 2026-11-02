@@ -55,7 +55,9 @@ def unmarked_mongod() -> Iterator[tuple[object, str]]:
         ).stdout.split()
         address = next(line for line in published if line.startswith("127.0.0.1:"))
         url = SEARCH.loopback_url(address)
-        with MongoClient[dict[str, object]](url, serverSelectionTimeoutMS=READY_MILLISECONDS) as ready:
+        with MongoClient[dict[str, object]](
+            url, serverSelectionTimeoutMS=READY_MILLISECONDS
+        ) as ready:
             ready.admin.command("ping")
         yield stack, url
     finally:

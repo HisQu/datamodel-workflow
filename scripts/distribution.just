@@ -2,6 +2,8 @@
 set shell := ["sh", "-euc"]
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 origin := env("PROJECT_SERVER_ORIGIN", "http://127.0.0.1:5173")
+# The installation's own server is the one a loader of this release may write to, also when it isn't on this PC (F144).
+export DEPLOY_ORIGIN := origin
 
 install:
     uv sync --directory server --locked --no-dev

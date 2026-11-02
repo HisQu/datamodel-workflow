@@ -34,7 +34,7 @@ from tests.content.corpus.test_corpus_lookup_routes import (
     _administrator,
 )
 from tests.content.mongo_support import mongo_test_settings, release_test_database
-from tests.mongo_databases import TEST_MONGO_URL
+from tests.mongo_databases import TEST_MONGO_CONFIGURED, disposable_mongo_url
 from tests.source_control.live_git import _Server
 from tests.support import at
 
@@ -49,7 +49,7 @@ if TYPE_CHECKING:
 
 # Read before isolated_environment clears DMW_*.
 LIVE_ENV: Final = {
-    **({"DMW_TEST_MONGO_URL": TEST_MONGO_URL} if TEST_MONGO_URL else {}),
+    **({"DMW_TEST_MONGO_URL": disposable_mongo_url()} if TEST_MONGO_CONFIGURED else {}),
     **{
         name: os.environ[name]
         for name in (
