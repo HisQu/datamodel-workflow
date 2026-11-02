@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { getItemVersion } from "./itemsApi";
 
-const served = vi.hoisted(() => ({ body: null as unknown }));
+const served = vi.hoisted((): { body: unknown } => ({ body: null }));
 vi.mock("../http/httpClient", () => ({
   requestJson: (request: { decodeResponse: (body: unknown) => unknown }) => Promise.resolve(request.decodeResponse(served.body)),
   withQuery: (path: string) => path,
