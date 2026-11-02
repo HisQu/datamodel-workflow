@@ -5,19 +5,41 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import i18n from "../../../i18n";
 import { listCorpora } from "../../../api/content/corporaApi";
-import { readSearchEngine, searchCorpora } from "../../../api/content/searchApi";
-import { UiErrorException } from "../../../errors/uiError";
+import { readSearchEngine, searchCorpora, type CorpusSearchHit } from "../../../api/content/searchApi";
+import { findLatestDocumentVersion, readSourceDocument } from "../../../api/content/sourcesApi";
+import { UiErrorException, type UiError } from "../../../errors/uiError";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../shared/loading/afterTypingPause";
+import { appPaths } from "../../../shared/routing/appPaths";
 import CorpusSearch, { type CorpusHitAction } from "./CorpusSearch";
 
 vi.mock("../../../api/content/corporaApi", () => ({ listCorpora: vi.fn() }));
+vi.mock("../../../api/content/sourcesApi", () => ({ findLatestDocumentVersion: vi.fn(), readSourceDocument: vi.fn() }));
 const workspaceOpen = vi.hoisted(() => vi.fn());
 vi.mock("../../../shell/workspace/useWorkspace", () => ({ useWorkspace: () => ({ open: workspaceOpen }) }));
 vi.mock("../../../api/content/searchApi", async (original) => ({ ...await original(), readSearchEngine: vi.fn(), searchCorpora: vi.fn() }));
 
 const LIGHT_MODE_HELP = "Fuzzy words need the full search. This installation runs the light search";
 const COMMIT = "c".repeat(40);
+const ENTRY = "01a18493-50f0-74d0-babc-ae9d8bf1d34e";
+const BLOB = "b".repeat(40);
+const VERSION = "d".repeat(40);
 const corpus = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: COMMIT }, segmentation: {} });
+/** As the Documents sidebar opens what the search names. */
+const OPEN: CorpusHitAction = { kind: "open", routeOf: (address) => appPaths.sourceDocument(address.document, address.segmentPath), placement: "beside" };
+const keyHit = (documentKey: string, documentId = ENTRY): CorpusSearchHit => ({
+  corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId, version: BLOB },
+  segmentPath: null, documentKey, snippet: "", attached: [], byKey: true,
+});
+const problem = (code: string, details: Record<string, unknown>): UiError => ({ kind: "problem", problem: {
+  type: `urn:dmw:error:${code}`, title: "", status: 422, detail: "", instance: "/", code, requestId: "", details,
+} });
+/** The one search, answering as the server does: the documents whose key the whole query is. */
+const searchWithKeys = (keys: Readonly<Record<string, CorpusSearchHit>>) => {
+  vi.mocked(searchCorpora).mockImplementation((_project, request) => {
+    const hit = keys[request.query];
+    return Promise.resolve({ corpusVersions: [], engine: { engine: "mongodb_search", features: ["fuzzy"] }, hits: hit === undefined ? [] : [hit] });
+  });
+};
 let host: HTMLDivElement;
 let root: Root;
 const onSelectHit = vi.fn();
@@ -26,15 +48,24 @@ async function render(engine: string, features: readonly string[], hitAction: Co
   vi.mocked(readSearchEngine).mockResolvedValue({ engine, features });
   await act(async () => { await Promise.resolve(); root.render(createElement(MemoryRouter, null, createElement(CorpusSearch, { projectId: "project", hitAction }))); });
 }
-async function type(value: string) {
+function queryField(): HTMLInputElement {
   const control = host.querySelector("input[type=search]");
   if (!(control instanceof HTMLInputElement)) throw new Error("Missing query field");
+  return control;
+}
+async function type(value: string, { pause = true } = {}) {
+  const control = queryField();
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(control, value);
     control.dispatchEvent(new Event("input", { bubbles: true }));
-    await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
+    if (pause) await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
   });
 }
+async function pressEnter() {
+  await act(async () => { queryField().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); await Promise.resolve(); });
+}
+const rowLinks = () => [...host.querySelectorAll<HTMLAnchorElement>("li a")];
+const queriesSearched = () => vi.mocked(searchCorpora).mock.calls.map(([, request]) => request.query);
 
 beforeEach(async () => {
   vi.useFakeTimers();
@@ -67,29 +98,135 @@ it("explains a refused fuzzy query plainly", async () => {
   expect(host.textContent).toContain("Remove the ~ and search again.");
 });
 
-it("searches the ticked corpora and hands a hit to the host", async () => {
+// Spec: F20 (search the corpora ticked) and the shot critique of 2 Nov (C2, rule.mem-less-is-more-ui: no
+// repeated text): a hit names its corpus only while the search covers several; over one corpus the
+// name would repeat on every hit.
+it("searches the ticked corpora, names a hit's corpus only while several are searched, and hands it to the host", async () => {
   const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: "b".repeat(40) }, segmentPath: "part.1", documentKey: "Letter 1", snippet: "the [charter]", attached: [], byKey: false };
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, hits: [hit] });
   await render("mongodb_search", ["fuzzy"]);
+  await type("charter");
+  expect([...host.querySelectorAll("li button")][0]?.textContent).toContain("Fictional letters");
   const charters = [...host.querySelectorAll("label")].find((label) => label.textContent === "Fictional charters")?.querySelector("input");
   await act(async () => { await Promise.resolve(); charters?.click(); });
-  await type("charter");
+  await act(async () => { await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS); });
   expect(vi.mocked(searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "charter", scope: { corpusIds: ["letters"], versions: [] } });
   const row = [...host.querySelectorAll("li button")][0];
-  expect(row?.textContent).toContain("Fictional letters");
+  expect(row?.textContent).not.toContain("Fictional letters");
   expect(row?.querySelector("mark")?.textContent).toBe("charter");
   await act(async () => { await Promise.resolve(); (row as HTMLButtonElement | undefined)?.click(); });
   expect(onSelectHit).toHaveBeenCalledWith(hit);
 });
 
-it("shows a hit that opens a page as a link, so Ctrl+click and a middle click open it in a new tab, and offers new tab and beside (F90 Q2, TR-B4-02)", async () => {
-  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: "b".repeat(40) }, segmentPath: null, documentKey: "Letter 1", snippet: "the [charter]", attached: [], byKey: false };
+// Spec: F140 (Johannes, 2 Nov: "it should NOT open the head only"; "always open in new tab when you
+// click on the result and as full document"; the split icon's behaviour "should be the default"): a
+// plain click opens the whole document beside, as a new tab there, so the results stay in view. A hit
+// is still a link, so Ctrl+click and a middle click open it in a new tab here (F90 Q2), and "Open in
+// new tab" stays for those who don't know the keys; the split icon would repeat the plain click.
+it("opens a hit's whole document beside on a plain click, and offers a new tab here", async () => {
+  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: BLOB }, segmentPath: "head", documentKey: "Letter 1", snippet: "the [charter]", attached: [], byKey: false };
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, hits: [hit] });
-  await render("mongodb_search", ["fuzzy"], { kind: "open", routeOf: () => "/documents/doc-1@b" });
+  await render("mongodb_search", ["fuzzy"], OPEN);
   await type("charter");
-  expect(host.querySelector("li a")?.getAttribute("href")).toBe("/documents/doc-1@b");
-  const button = (label: string) => host.querySelector<HTMLButtonElement>(`li button[aria-label="${label}"]`);
-  await act(async () => { button("Open in new tab")?.click(); await Promise.resolve(); });
-  await act(async () => { button("Open beside")?.click(); await Promise.resolve(); });
-  expect(workspaceOpen.mock.calls).toEqual([["/documents/doc-1@b", { placement: "newTab" }], ["/documents/doc-1@b", { placement: "beside" }]]);
+  const whole = `/documents/doc-1@${BLOB}`;
+  expect(rowLinks()[0]?.getAttribute("href")).toBe(whole);
+  await act(async () => { rowLinks()[0]?.click(); await Promise.resolve(); });
+  expect(workspaceOpen.mock.calls).toEqual([[whole, { placement: "beside" }]]);
+  expect(host.querySelector('li button[aria-label="Open beside"]')).toBeNull();
+  await act(async () => { host.querySelector<HTMLButtonElement>('li button[aria-label="Open in new tab"]')?.click(); await Promise.resolve(); });
+  expect(workspaceOpen.mock.lastCall).toEqual([whole, { placement: "newTab" }]);
+});
+
+// Spec: F135 (Johannes, 2 Nov: "one combined smart search field"): the field opens what it names, as an
+// address bar does: Enter opens the first row beside, the document whose key it is first. Enter
+// before the search has answered opens the answer to what was typed, never a row of an older query.
+it("opens the first row on Enter, also when Enter comes before the search has answered", async () => {
+  searchWithKeys({ "1030": keyHit("1030", "older-query"), "10300058": keyHit("10300058") });
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("1030");
+  await type("10300058", { pause: false });
+  await pressEnter();
+  expect(workspaceOpen).not.toHaveBeenCalled();
+  await act(async () => { await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS); });
+  expect(workspaceOpen.mock.calls).toEqual([[`/documents/${ENTRY}@${BLOB}`, { placement: "beside" }]]);
+  await pressEnter();
+  expect(workspaceOpen).toHaveBeenCalledTimes(2);
+});
+
+// Spec: F135 with TR-B4-03 (Johannes: "switch seemless between 10300058 and 3/58"), carried over from
+// the reference field it replaces: a key as the list shows it, in full or short and spaced as people
+// write it, followed by a version or a segment, names that part of its document. The field shows that
+// document as its one row, by its key, and opens it there; it runs no text search for it.
+it("names a version and a segment of a document by its key, in full or short", async () => {
+  searchWithKeys({ "10300058": keyHit("10300058"), "3 / 58": keyHit("10300058") });
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type(`10300058@${VERSION}#head`);
+  expect(rowLinks().map((link) => link.getAttribute("href"))).toEqual([`/documents/${ENTRY}@${VERSION}#head`]);
+  expect(rowLinks()[0]?.textContent).toContain("10300058");
+  expect(queriesSearched()).toEqual([`10300058@${VERSION}#head`, "10300058"]);
+  expect(vi.mocked(searchCorpora).mock.calls.every(([, request]) => request.limit === 1)).toBe(true);
+
+  // Sol S5: a spaced short key keeps its suffixes.
+  await type("3 / 58 #head");
+  expect(rowLinks().map((link) => link.getAttribute("href"))).toEqual([`/documents/${ENTRY}#head`]);
+  await pressEnter();
+  expect(workspaceOpen.mock.lastCall).toEqual([`/documents/${ENTRY}#head`, { placement: "beside" }]);
+});
+
+// Spec: F135: a reference, ID@version with or without #segment, names its document once it is read;
+// the row shows the document's key, never its ID or version (P-F). Text that names no document, such
+// as an address of mail, is searched as text.
+it("names a document by its reference, shown by its key, and searches text that names none", async () => {
+  searchWithKeys({});
+  vi.mocked(readSourceDocument).mockImplementation((reference) => reference.documentId === ENTRY
+    ? Promise.resolve({ ref: reference, corpusId: "letters", key: "Letter 7", metadata: {}, fullText: "", segments: [] })
+    : Promise.reject(new UiErrorException(problem("resource_not_found", { resource_kind: "document_version" }))));
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type(`${ENTRY}@${VERSION}#head`);
+  expect(rowLinks().map((link) => link.getAttribute("href"))).toEqual([`/documents/${ENTRY}@${VERSION}#head`]);
+  expect(rowLinks()[0]?.textContent).toContain("Letter 7");
+  expect(rowLinks()[0]?.textContent).not.toContain(ENTRY);
+
+  vi.mocked(findLatestDocumentVersion).mockResolvedValue({ documentId: ENTRY, version: VERSION });
+  await type(`${ENTRY}#head`);
+  expect(rowLinks().map((link) => link.getAttribute("href"))).toEqual([`/documents/${ENTRY}#head`]);
+
+  await type("pope@rome.example");
+  expect(rowLinks()).toEqual([]);
+  expect(vi.mocked(searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "pope@rome.example", limit: 20 });
+  expect(host.textContent).toContain("Nothing found.");
+});
+
+// Spec: Sol R3-1: a key may itself hold "#" or "@"; the whole text is looked up as a key first.
+it("names a document whose key holds a # as that document, not as a segment of another", async () => {
+  searchWithKeys({ "Letter#head": keyHit("Letter#head") });
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("Letter#head");
+  expect(rowLinks().map((link) => link.getAttribute("href"))).toEqual([`/documents/${ENTRY}`]);
+  expect(queriesSearched()).toEqual(["Letter#head"]);
+});
+
+// Spec: Sol N1: in light mode the search refuses "Letter~1#head" as fuzzy syntax; that is no key, so
+// the key part before the "#" is still looked up.
+it("looks up the key part when the whole text is refused as search syntax", async () => {
+  vi.mocked(searchCorpora)
+    .mockRejectedValueOnce(new UiErrorException(problem("invalid_value", { field: "query", search_feature: "fuzzy", search_engine: "sqlite_fts5" })))
+    .mockResolvedValueOnce({ corpusVersions: [], engine: { engine: "sqlite_fts5", features: [] }, hits: [keyHit("Letter~1")] });
+  await render("sqlite_fts5", [], OPEN);
+  await type("Letter~1#head");
+  expect(queriesSearched()).toEqual(["Letter~1#head", "Letter~1"]);
+  expect(rowLinks().map((link) => link.getAttribute("href"))).toEqual([`/documents/${ENTRY}#head`]);
+});
+
+// Spec: Sol N2: text too long to look up proves no key miss: nothing is named or opened, and the field says why.
+it("names nothing when the whole text is too long to look up", async () => {
+  vi.mocked(searchCorpora).mockRejectedValueOnce(new UiErrorException(problem("invalid_value", {
+    field: "query", setting: "content.maximum_search_query_characters", maximum_characters: 6,
+  })));
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await render("mongodb_search", ["fuzzy"], OPEN);
+  await type("Letter#head");
+  expect(queriesSearched()).toEqual(["Letter#head"]);
+  expect(rowLinks()).toEqual([]);
+  expect(host.querySelector("[role=alert]")).not.toBeNull();
 });

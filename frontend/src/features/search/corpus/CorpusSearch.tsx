@@ -1,13 +1,12 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { listCorpora, type CorpusSummary } from "../../../api/content/corporaApi";
 import { ALL_CORPORA, ANY_ATTACHED, FUZZY_FEATURE, readSearchEngine, searchCorpora, type AttachedFilter, type CorpusSearchHit, type CorpusSearchResult, type CorpusSearchScope } from "../../../api/content/searchApi";
-import { formatCollectionVersionRef, parseCollectionVersionRef, type CollectionVersionRef } from "../../../shared/references/contentReferences";
+import { formatCollectionVersionRef, parseCollectionVersionRef, SEGMENT_SEPARATOR, type CollectionVersionRef, type ContentAddress } from "../../../shared/references/contentReferences";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useQueryAfterTypingPause } from "../../../shared/loading/afterTypingPause";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { TabOpenActions, type AppPath } from "../../../shell/workspace";
+import { TabOpenActions, useWorkspace, WorkspaceLink, type AppPath, type Placement } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -18,6 +17,7 @@ import HighlightedSnippet from "../query/HighlightedSnippet";
 import SearchQueryField from "../query/SearchQueryField";
 import type { FuzzySupport } from "../query/SearchSyntaxHelp";
 import CorpusChoice from "./CorpusChoice";
+import { findNamedAddress, type NamedAddress } from "./documentAddress";
 import { isFuzzyRefusal } from "./fuzzyRefusal";
 
 /** Hits per "Show more". */
@@ -32,13 +32,19 @@ function scopeOf(corpora: readonly CorpusSummary[], excluded: ReadonlySet<string
 }
 
 /**
- * What a hit does, as its host decides: open a page, as a link, so Ctrl+click, a middle click
- * and Alt+click open it in a new tab or beside, like every link (F90 Q2, TR-B4-02); or be picked,
- * as a Thread's input list picks documents.
+ * What a result does, as its host decides: open a page, as a link, so Ctrl+click, a middle
+ * click and Alt+click open it in a new tab or beside, like every link (F90 Q2, TR-B4-02); or
+ * be picked, as a Thread's input list picks documents. A host that opens results opens what the
+ * field names too: a document's version or segment typed after its key or as a reference (F135).
  */
-export type CorpusHitAction =
-  | { readonly kind: "open"; readonly routeOf: (hit: CorpusSearchHit) => AppPath }
-  | { readonly kind: "pick"; readonly onPick: (hit: CorpusSearchHit) => void };
+export type CorpusHitAction = OpenHitAction | { readonly kind: "pick"; readonly onPick: (hit: CorpusSearchHit) => void };
+
+/** Results open their page at `routeOf`; a plain click and Enter open it at `placement` (F140: the Documents sidebar's beside). */
+interface OpenHitAction {
+  readonly kind: "open";
+  readonly routeOf: (address: ContentAddress) => AppPath;
+  readonly placement: Placement;
+}
 
 export interface CorpusSearchProps {
   projectId: string;
@@ -55,17 +61,64 @@ export interface CorpusSearchProps {
    * follow the same filter (F88). Without it, the search keeps its own.
    */
   attached?: { readonly filter: AttachedFilter; readonly onFilterChange: (filter: AttachedFilter) => void };
+  /**
+   * The field's text as a host that follows it gives it: the Documents sidebar sets its lists aside
+   * while there is a query. Without it, the search keeps its own.
+   */
+  query?: { readonly value: string; readonly onChange: (query: string) => void };
+}
+
+/** What the search found: the documents its text matches, or the one document, version or segment its text names (F135). */
+type Found =
+  | { readonly kind: "hits"; readonly result: CorpusSearchResult }
+  | { readonly kind: "named"; readonly named: NamedAddress };
+
+/** One result: what it opens, and the document it shows. */
+interface ResultRow {
+  readonly id: string;
+  readonly address: ContentAddress;
+  readonly documentKey: string;
+  /** The document as the search found it; `null` for one named by its reference. */
+  readonly hit: CorpusSearchHit | null;
+}
+
+/** A hit opens its whole document, at the version found (F140), never only its best segment. */
+function rowsOf(found: Found): readonly ResultRow[] {
+  if (found.kind === "named") return [{ id: "named", ...found.named }];
+  return found.result.hits.map((hit) => ({
+    id: `${hit.document.documentId}@${hit.document.version}`,
+    address: { document: hit.document, segmentPath: null },
+    documentKey: hit.documentKey,
+    hit,
+  }));
 }
 
 /**
- * DMW's one search over the project's corpora (F20, F31, F91; content.md D-16): a query in the
- * search syntax, the corpora to cover, the data the documents must have attached, and the
- * documents found with their best segment and their most developed form. It neither routes
- * nor starts work; the host does both through `hitAction`.
+ * DMW's one search over the project's corpora (F20, F31, F91; content.md D-16), in one field
+ * for keys, references and text (F135): a query in the search syntax, the corpora to cover,
+ * the data the documents must have attached, and the documents found with their most developed
+ * form. A document's key finds it first; where results open, a key or reference with a version
+ * or segment names that part, as the field's one result. Enter takes the first result, as an
+ * address bar does. It neither routes nor starts work; the host does both through `hitAction`.
  */
-export default function CorpusSearch({ projectId, hitAction, corpora: hosted, version, attached: hostedFilter }: CorpusSearchProps) {
+export default function CorpusSearch(props: CorpusSearchProps) {
+  const { hitAction } = props;
+  if (hitAction.kind === "open") return <OpeningSearch {...props} action={hitAction} />;
+  return <SearchBody {...props} activate={(row) => { if (row.hit !== null) hitAction.onPick(row.hit); }} />;
+}
+
+/** A search whose results open their page, through the workspace's one `open`, where the host says. */
+function OpeningSearch(props: CorpusSearchProps & { action: OpenHitAction }) {
+  const workspace = useWorkspace();
+  const { action } = props;
+  return <SearchBody {...props} activate={(row) => { workspace.open(action.routeOf(row.address), { placement: action.placement }); }} />;
+}
+
+/** The search itself; `activate` does what a result does, for a click and for Enter alike. */
+function SearchBody({ projectId, hitAction, corpora: hosted, version, attached: hostedFilter, query: hostedQuery, activate }: CorpusSearchProps & { activate: (row: ResultRow) => void }) {
   const { t } = useTranslation();
-  const [query, setQuery] = useState("");
+  const [ownQuery, setOwnQuery] = useState("");
+  const query = hostedQuery?.value ?? ownQuery;
   const [ownExcluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
   const excluded = hosted?.excluded ?? ownExcluded;
   const [ownFilter, setOwnFilter] = useState<AttachedFilter>(ANY_ATTACHED);
@@ -74,6 +127,7 @@ export default function CorpusSearch({ projectId, hitAction, corpora: hosted, ve
   const searched = useQueryAfterTypingPause(query);
   const engine = useLoad(readSearchEngine).state;
   const hostedCorpora = hosted !== undefined;
+  const opensResults = hitAction.kind === "open";
   const corpora = useLoad(useCallback(
     (signal: AbortSignal) => (hostedCorpora ? Promise.resolve(NO_CORPORA) : listCorpora(projectId, signal)),
     [projectId, hostedCorpora],
@@ -87,21 +141,47 @@ export default function CorpusSearch({ projectId, hitAction, corpora: hosted, ve
     return exact === null ? null : { corpusIds: [], versions: [exact] };
   }, [corpusList, excluded, versionKey]);
   const load = useCallback(
-    (signal: AbortSignal): Promise<CorpusSearchResult | null> => searched === "" || scope === null
-      ? Promise.resolve(null)
-      : searchCorpora(projectId, { query: searched, scope, segmentType: null, attached: filter, limit }, signal),
-    [projectId, searched, scope, filter, limit],
+    async (signal: AbortSignal): Promise<Found | null> => {
+      if (searched === "" || scope === null) return null;
+      const named = opensResults ? await findNamedAddress(projectId, searched, { scope, attached: filter }, signal) : null;
+      if (named !== null) return { kind: "named", named };
+      return { kind: "hits", result: await searchCorpora(projectId, { query: searched, scope, segmentType: null, attached: filter, limit }, signal) };
+    },
+    [projectId, searched, scope, filter, limit, opensResults],
   );
   const { state: results, reload } = useLoad(load);
+  const rows = results.status === "loaded" && results.value !== null ? rowsOf(results.value) : null;
+  const hasMore = results.status === "loaded" && results.value?.kind === "hits" && results.value.result.hits.length >= limit;
+  const activateFirst = () => {
+    const first = rows?.[0];
+    if (first !== undefined) activate(first);
+  };
+  // Enter before the search has answered takes the answer to what was typed, never an older one.
+  const enterPressedFor = useRef<string | null>(null);
+  const activateFirstOnceAnswered = useEffectEvent(activateFirst);
+  useEffect(() => {
+    if (enterPressedFor.current !== searched || results.status === "loading") return;
+    enterPressedFor.current = null;
+    activateFirstOnceAnswered();
+  }, [results, searched]);
+  const takeFirst = () => {
+    const typed = query.trim();
+    if (typed === "") return;
+    if (typed === searched && results.status !== "loading") activateFirst();
+    else enterPressedFor.current = typed;
+  };
   const fuzzy: FuzzySupport = engine.status !== "loaded" ? "unknown" : engine.value.features.includes(FUZZY_FEATURE) ? "available" : "unavailable";
+  // A hit names its corpus only while several are searched; over one the name would repeat (C2).
+  const namesCorpora = versionKey === null && corpusList.filter((corpus) => !excluded.has(corpus.corpusId)).length > 1;
   const corpusName = new Map(corpusList.map((corpus) => [corpus.corpusId, corpus.name]));
-  const changeQuery = (next: string) => { setQuery(next); setLimit(HITS_PER_STEP); };
+  const corpusOf = (row: ResultRow) => row.hit === null || !namesCorpora ? null : (corpusName.get(row.hit.corpusVersion.collectionId) ?? row.hit.corpusVersion.collectionId);
+  const changeQuery = (next: string) => { (hostedQuery?.onChange ?? setOwnQuery)(next); setLimit(HITS_PER_STEP); enterPressedFor.current = null; };
   const changeExcluded = (next: ReadonlySet<string>) => { setExcluded(next); setLimit(HITS_PER_STEP); };
   const changeFilter = (next: AttachedFilter) => { (hostedFilter?.onFilterChange ?? setOwnFilter)(next); setLimit(HITS_PER_STEP); };
 
   return (
     <div className="space-y-2">
-      <SearchQueryField query={query} onQueryChange={changeQuery} fuzzy={fuzzy} label={t("search.corpora.field")} />
+      <SearchQueryField query={query} onQueryChange={changeQuery} onEnter={takeFirst} fuzzy={fuzzy} label={t("search.corpora.field")} keyHelp={opensResults ? "opensAddress" : "findsDocument"} />
       <AttachedFilterControls projectId={projectId} filter={filter} onFilterChange={changeFilter} />
       {!hostedCorpora && versionKey === null && corpusList.length > 1 ? <CorpusChoice corpora={corpusList} excluded={excluded} onExcludedChange={changeExcluded} /> : null}
       {corpora.status === "failed" ? <ErrorNotice error={corpora.error} compact /> : null}
@@ -110,25 +190,20 @@ export default function CorpusSearch({ projectId, hitAction, corpora: hosted, ve
         <StatusMessage tone="warning">{t("search.fuzzyRefused")}</StatusMessage>
       ) : results.status !== "loaded" ? (
         <LoadStatus state={results} loadingLabel={t("search.searching")} onRetry={reload} compact />
-      ) : results.value === null ? null : results.value.hits.length === 0 ? (
+      ) : rows === null ? null : rows.length === 0 ? (
         <EmptyState size="small">{t("search.noHits")}</EmptyState>
       ) : (
         <>
           <ul className="space-y-1">
-            {results.value.hits.map((hit) => (
-              <li key={`${hit.document.documentId}@${hit.document.version}`}>
-                <HitRow hit={hit} action={hitAction}>
-                  <span className="flex items-baseline gap-2">
-                    <span className="app-title min-w-0 flex-1 truncate text-sm font-semibold">{hit.documentKey}</span>
-                    <AttachedStatus forms={hit.attached} />
-                    <span className="app-text-muted shrink-0 text-xs">{corpusName.get(hit.corpusVersion.collectionId) ?? hit.corpusVersion.collectionId}</span>
-                  </span>
-                  <HighlightedSnippet snippet={hit.snippet} />
-                </HitRow>
+            {rows.map((row) => (
+              <li key={row.id}>
+                <ResultRowControl row={row} action={hitAction} onActivate={() => { activate(row); }}>
+                  <ResultRowContent row={row} corpusName={corpusOf(row)} />
+                </ResultRowControl>
               </li>
             ))}
           </ul>
-          {results.value.hits.length >= limit ? (
+          {hasMore ? (
             <AppButton variant="secondary" size="xs" onClick={() => { setLimit(limit + HITS_PER_STEP); }}>{t("search.showMore")}</AppButton>
           ) : null}
         </>
@@ -137,18 +212,48 @@ export default function CorpusSearch({ projectId, hitAction, corpora: hosted, ve
   );
 }
 
-const HIT_CLASS = "app-card block w-full min-w-0 space-y-0.5 p-2 text-left hover:shadow";
+/**
+ * A result: the document's whole key on a line of its own (F139), with the segment it opens at,
+ * if named; then its most developed form, its corpus where several are searched, and where it
+ * matches.
+ */
+function ResultRowContent({ row, corpusName }: { row: ResultRow; corpusName: string | null }) {
+  return (
+    <>
+      <span className="app-title block text-sm font-semibold [overflow-wrap:anywhere]">
+        {row.documentKey}
+        {row.address.segmentPath === null ? null : <span className="app-text-muted font-normal"> {SEGMENT_SEPARATOR}{row.address.segmentPath}</span>}
+      </span>
+      {row.hit === null ? null : (
+        <>
+          {row.hit.attached.length === 0 && corpusName === null ? null : (
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <AttachedStatus forms={row.hit.attached} />
+              {corpusName === null ? null : <span className="app-text-muted text-xs">{corpusName}</span>}
+            </span>
+          )}
+          <HighlightedSnippet snippet={row.hit.snippet} />
+        </>
+      )}
+    </>
+  );
+}
 
-/** A hit that opens its page is a link beside the open actions; one that is picked is a button. */
-function HitRow({ hit, action, children }: { hit: CorpusSearchHit; action: CorpusHitAction; children: ReactNode }) {
+const ROW_CLASS = "app-card block w-full min-w-0 space-y-0.5 p-2 text-left hover:shadow";
+
+/**
+ * A result that opens its page is a link that a plain click opens where the host says, with
+ * the other places beside it (F140); one that is picked is a button.
+ */
+function ResultRowControl({ row, action, onActivate, children }: { row: ResultRow; action: CorpusHitAction; onActivate: () => void; children: ReactNode }) {
   if (action.kind === "pick") {
-    return <button type="button" className={HIT_CLASS} onClick={() => { action.onPick(hit); }}>{children}</button>;
+    return <button type="button" className={ROW_CLASS} onClick={onActivate}>{children}</button>;
   }
-  const route = action.routeOf(hit);
+  const route = action.routeOf(row.address);
   return (
     <div className="flex items-start gap-1">
-      <Link to={route} className={HIT_CLASS}>{children}</Link>
-      <TabOpenActions route={route} />
+      <WorkspaceLink route={route} placement={action.placement} className={ROW_CLASS}>{children}</WorkspaceLink>
+      <TabOpenActions route={route} plainClick={action.placement} />
     </div>
   );
 }
