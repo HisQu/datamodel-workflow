@@ -65,6 +65,7 @@ from tests.threads.fictional_threads import finished_payload
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.kernel.config import DmwSettings
     from tests.api.threads_setup import ApiWorld
 
 FRONTEND: Final = Path(__file__).resolve().parents[3] / "frontend"
@@ -304,6 +305,18 @@ def _sandbox_seed(client: TestClient) -> Seed:
     return Seed({"administrator": administrator(world), "historian": konrad}, walked)
 
 
+def world_settings(directory: Path) -> DmwSettings:
+    """A disposable test database's settings, with the connector hub and the identifiers the
+    world stages with."""
+    return mongo_test_settings(
+        directory,
+        extra_configuration=(
+            f'[threads]\n[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
+            f'[data.identifiers]\niri_base = "{IRI_BASE}"\n'
+        ),
+    )
+
+
 def _free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -327,13 +340,7 @@ def main() -> int:
     directory = Path(tempfile.mkdtemp(prefix="dmw-visible-ids-"))
     api_port, web_port = _free_port(), _free_port()
     web = f"http://127.0.0.1:{web_port}"
-    settings = mongo_test_settings(
-        directory,
-        extra_configuration=(
-            f'[threads]\n[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
-            f'[data.identifiers]\niri_base = "{IRI_BASE}"\n'
-        ),
-    )
+    settings = world_settings(directory)
     vite: subprocess.Popen[bytes] | None = None
     server: uvicorn.Server | None = None
     serving: threading.Thread | None = None
