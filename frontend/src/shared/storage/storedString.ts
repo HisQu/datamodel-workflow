@@ -1,3 +1,5 @@
+import { useCallback, useSyncExternalStore } from "react";
+
 /**
  * One string kept in local storage, such as the project the user last chose. Local storage
  * is a convenience: unreadable values count as absent, and failed writes are ignored.
@@ -21,4 +23,29 @@ export function writeStoredString(storageKey: string, value: string | null): voi
   } catch {
     // Storage full or blocked: the choice lives for this page only.
   }
+}
+
+/** The views of this window that read each key with `useStoredString`. */
+const readers = new Map<string, Set<() => void>>();
+
+/** Store `value`, as `writeStoredString` does, and tell every view reading `storageKey` here. */
+export function setStoredString(storageKey: string, value: string | null): void {
+  writeStoredString(storageKey, value);
+  for (const reader of readers.get(storageKey) ?? []) reader();
+}
+
+/**
+ * The string stored under `storageKey`, for a choice every view shares, such as a sidebar's width:
+ * the view re-renders when `setStoredString` changes it here, or another window changes it.
+ */
+export function useStoredString(storageKey: string): string | null {
+  const subscribe = useCallback((reader: () => void) => {
+    const own = readers.get(storageKey) ?? new Set<() => void>();
+    readers.set(storageKey, own);
+    own.add(reader);
+    const onStorage = (event: StorageEvent) => { if (event.key === storageKey || event.key === null) reader(); };
+    window.addEventListener("storage", onStorage);
+    return () => { own.delete(reader); window.removeEventListener("storage", onStorage); };
+  }, [storageKey]);
+  return useSyncExternalStore(subscribe, () => readStoredString(storageKey), () => null);
 }

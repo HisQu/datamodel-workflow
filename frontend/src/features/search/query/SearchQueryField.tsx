@@ -38,8 +38,9 @@ export default function SearchQueryField({ query, onQueryChange, fuzzy, label, c
             placeholder={label}
             className={classNames(FORM_CONTROL_CLASS, "text-sm")}
             onChange={(event) => { onQueryChange(event.target.value); }}
-            onKeyDown={onEnter === undefined ? undefined : (event) => {
-              if (event.key !== "Enter") return;
+            onKeyDown={(event) => {
+              combobox?.onKeyDown(event);
+              if (event.defaultPrevented || event.key !== "Enter" || onEnter === undefined) return;
               event.preventDefault();
               onEnter();
             }}
@@ -50,7 +51,6 @@ export default function SearchQueryField({ query, onQueryChange, fuzzy, label, c
               "aria-expanded": true,
               "aria-controls": combobox.listId,
               "aria-activedescendant": combobox.activeOptionId,
-              onKeyDown: combobox.onKeyDown,
             })}
           />
         )}
