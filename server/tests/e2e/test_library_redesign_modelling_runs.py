@@ -139,6 +139,7 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
         finish_tool(connector, candidates, {"candidates": ("text", CANDIDATES)})
         propose = _after_examples(demo, connector, "equivalent_terms.", "examples.")
         example = _propose_into(demo, connector, propose, drafted)
+        proposing = input_text(requested(demo, thread, "turn_requested", "propose"))
         report = check_report(demo, thread)
         first = _consolidate(demo, connector, "coverage", tmp_path)
         talked = _talk_once(demo, connector, thread, drafted, example)
@@ -146,7 +147,6 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
         merge_in_review(demo, thread, drafted.change_set, "The model answers the question.")
         done = completed(demo, thread)
 
-    proposing = input_text(requested(demo, thread, "turn_requested", "propose"))
     _reads_the_raw_entry(proposing)
     assert drafted.change_set in proposing, "propose reads the reviewed questions' change set"
     slice_inputs = as_object(at(requested(demo, thread, "tool_turn_requested", "slice"), "tool"))
