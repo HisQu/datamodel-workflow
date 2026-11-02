@@ -55,8 +55,8 @@ function readItemVersion(body: unknown): ItemVersion {
   const itemReference = readString(item, "reference");
   const kind = readOneOf(item, "kind", ITEM_KINDS);
   const definition = isJsonObject(item["definition"]) ? item["definition"] : null;
-  const bodyField = MARKDOWN_BODIES[kind];
-  const body = bodyField === undefined || definition === null ? undefined : definition[bodyField];
+  const markdownField = MARKDOWN_BODIES[kind];
+  const markdown = markdownField === undefined || definition === null ? undefined : definition[markdownField];
   return {
     reference: itemReference,
     itemId: itemReference.split("@")[0] ?? itemReference,
@@ -66,7 +66,7 @@ function readItemVersion(body: unknown): ItemVersion {
     text: rdf !== null ? readString(rdf, "turtle") : readableJsonText(content),
     textIsTurtle: rdf !== null,
     definition,
-    markdown: typeof body === "string" ? body : null,
+    markdown: typeof markdown === "string" ? markdown : null,
   };
 }
 
