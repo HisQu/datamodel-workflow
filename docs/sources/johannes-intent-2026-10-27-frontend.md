@@ -1896,6 +1896,11 @@ entry for modelling", which also reads Corpus description, Annotation guideline 
 > ok here are some weird things still.
 > -> the expanded abbreviations feed into annotate the entry when i would have expected them to feed into the findign of  the few shot examples, maybei  am missremembering things. but this was to be the buildout of an equivalent Workflow to the v1 mostly with upgrades and some cut of redundancies no?
 
+Quoting the companion's "**the annotating agent** (step 2), whose prompt adds a section "The same entries with their
+abbreviations written out", with the line "only to understand, don't annotate or quote it";":
+
+> Also where is the few shot example retrival for the annotation step. The annotation step and the modellingstep were to be setup based on the same underlying schema, they worked fundamentally the same in v1. that was one of the requirements to see how modular subworkflows can be instatiated for an overall workflow, i would have hoped to see that here
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
