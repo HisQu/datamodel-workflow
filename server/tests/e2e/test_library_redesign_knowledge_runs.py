@@ -48,7 +48,6 @@ from tests.e2e.library_project import (
     pinned_project,
     recorded_kinds,
     run_shipped_tool,
-    step_definition,
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import at, each, step_progress, workflow_of
@@ -118,6 +117,7 @@ def test_guideline_new_checks_raw_coverage_and_merges_without_an_agent(
         )
         report = as_object(at(step_outputs(demo, thread, "check")["report"], "value"))
         proposed = str(at(step_outputs(demo, thread, "render")["result"], "change_set_id"))
+        reviewing = person_request(demo, thread, "review")
         merge_in_review(demo, thread, proposed, "The guideline follows the label list.")
         done = completed(demo, thread)
 
@@ -138,8 +138,7 @@ def test_guideline_new_checks_raw_coverage_and_merges_without_an_agent(
     assert (at(item, "item_id"), at(view, "change_set", "state")) == (guideline, "merged")
     assert demo.reference(guideline) == at(item, "new"), "merged into the latest model version"
     assert payloads(demo, thread, "turn_requested") == [], "no agent call"
-    response = step_definition(GUIDELINE, "review").definition.response
-    assert getattr(response, "talk", None) is None, "no agent, so no talk with one"
+    assert "talk" not in as_object(reviewing["response"]), "no agent, so no talk with one"
     assert at(done, "workflow") == project.library_reference(GUIDELINE)
 
 
@@ -174,8 +173,7 @@ def test_extract_a_unit_new_reads_the_raw_unit_and_its_examples_then_checks_and_
     assert recorded_kinds(step_outputs(demo, thread, "check")) == declared_outputs(UNIT, "check")
     assert at(report, "status") == CheckStatus.PASSED, "the checked unit"
     assert at(shown, "statements") == at(extracted, "statements"), "the review shows the result"
-    response = step_definition(UNIT, "unit_review").definition.response
-    assert getattr(response, "talk", None) is not None, "the unit review offers the talk"
+    assert "talk" in as_object(asked["response"]), "the unit review offers the talk"
     reviewed = as_object(payload_of(demo, thread, review)["result"])
     triples = [str(t) for s in each(reviewed, "statements") for t in each(s, "triples")]
     assert any("Ortwin Fabelmann" in triple for triple in triples), "the reviewed unit"
