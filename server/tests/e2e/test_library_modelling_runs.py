@@ -252,10 +252,14 @@ def test_build_the_annotation_guideline_merges_the_rendered_guideline(
     for label in LABELS.labels:
         for part in (label.name, label.description, label.guidelines, *label.examples):
             assert part in saved, f"label {label.key}'s {part!r}, from the bound label list"
-    derived = each(made, "definition", "derived_from")
-    assert derived == [project.own("label_list"), project.own("term_properties")], (
-        "the exact label list and term properties it was made from (the labels name no terms)"
-    )
+    # A proposed artifact derives from the Run's content version and every version its run
+    # read (tool_proposals.py), the label list and term properties among them.
+    used = at(requested(demo, thread, "tool_turn_requested", "render"), "versions_used")
+    content_version = at(used, "content_version")
+    read_by_inputs = {ref for use in each(used, "inputs") for ref in each(use, "references_read")}
+    derived = set(each(made, "definition", "derived_from"))
+    assert derived == {content_version, *read_by_inputs}, "the versions it was made from"
+    assert {project.own("label_list"), project.own("term_properties")} <= derived
     assert demo.reference(guideline) == at(item, "new"), "merged into the latest model version"
     assert (at(report, "change_set_id"), at(report, "status")) == (proposed, CheckStatus.PASSED)
     merged = step_outputs(demo, thread, "merge")
