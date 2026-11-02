@@ -15,7 +15,7 @@ from dmw.kernel.ids import TurnId
 from dmw.threads import TurnState
 from dmw.threads.events import TurnProgressed
 from dmw.threads.live.hub import LiveHub, LivePolicy
-from dmw.threads.live.messages import ServerToBrowserMessage
+from dmw.threads.live.messages import ServerToBrowserMessage, TurnProgressMessage
 from dmw.threads.protocol.progress import MessageDeltaEvent
 from tests.support import at
 from tests.threads.connector_hub.test_agent_slot_wait import (
@@ -127,9 +127,12 @@ async def test_a_browser_further_behind_than_its_queue_is_closed_and_the_others_
     finally:
         stalled.end_test()
 
-    assert [message.type for message in reading.messages[-len(progress) :]] == [
-        "turn_progress"
-    ] * len(progress)
+    received = [
+        (message.turn_id, message.events)
+        for message in reading.messages
+        if isinstance(message, TurnProgressMessage)
+    ]
+    assert received == [(str(event.turn_id), list(event.events)) for event in progress]
     assert behind.closed
     assert len(stalled.messages) == sent_before, "what waited for it is dropped"
     hub.close(current)
