@@ -1777,6 +1777,22 @@ opened at "Segment head" with "Ganzes Dokument", and a screenshot of the open Fi
 > Compared to what simeon has in the branch we are far behind.
 > -> and it would be nice if we can for example also have that filter have an option for segements to be searched for, so if we for example wnat to search in head. And why is there another searc bar, inside the filter, what does that mean. If we search for labels, we would probably have a combiend search/dropdown, so if we don'T type anything would also put a dropdown already not only when typing the first character then its clear what this is for
 
+## Review of `eddfbcf34`: the "Pin the DMW library" runs and their review page (F142, F143, 2 Nov)
+
+After passing F135 to F141 on:
+
+> give this feedback to the DMW orchestrator then i can review the workflows themselves more
+
+With a screenshot of "Arbeit starten" whose Durchläufe sidebar lists, under "Eingabe", one "Pin the DMW library" run
+after another, each "Ihre Freigabe" (from "Vor 11 Std." back to "Vor 3 Tagen"), and a screenshot of the first one
+opened at `/reviews/…`: a "Prüfung" tab with "Pin the DMW library", "Vorgeschlagen von DMW vor 11 Std.", Freigeben,
+Diese Version übernehmen, Verwerfen, an outline with "Gespräch" and "RG bindings geändert", and the checks of this
+version:
+
+> it seems like there are a lot of Durchläufe at the moment waiting ihre freigabe
+>
+> Clickign the first one, i have no clue why its there not what went on, it seems like i have no actual thread overview, what is the thing that we are suppossed to do here on this screen like my focus is scattered, enlighten me what is the thought out design, how does it fit in with all the specs we discussed and my intent for the platform
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need

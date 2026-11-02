@@ -121,6 +121,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Organising.** Organisation and filtering live in the sidebar, by category: pinned, active, working, snoozed,
   settled ([F44](decisions-frontend.md#f44--settle-and-snooze-threads-as-in-t3-code), [F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar) 29 Oct).
 - **Shared** is a category in the sidebar, as Settled is ([F109](decisions-frontend.md#f109--shared-is-a-filter-it-could-be-a-sidebar-category-like-settled), 29 Oct).
+- **Only what still matters waits.** A newer offer replaces an older one of the same kind; the inbox never fills with
+  out-of-date "Pin the DMW library" offers ([F142](decisions-frontend.md#f142--every-dmw-library-release-leaves-another-pin-the-dmw-library-waiting-2-nov), 2 Nov).
 - **Settle, snooze and wake** as in T3 Code ([F44](decisions-frontend.md#f44--settle-and-snooze-threads-as-in-t3-code), [F69](decisions-frontend.md#f69--the-more-menu-go-offline-agent-answers-every-message-and-close-go)):
   - settling replaces Close;
   - a snoozed Run shows a "Woke" badge when it wakes;
@@ -185,6 +187,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - comes first, open, with prefilled input cards; the other steps are collapsed ([F33](decisions-frontend.md#f33--the-thread-view-of-a-running-workflow-the-current-step-first), [F56](decisions-frontend.md#f56--the-current-step-generated-input-cards-prefilled), [F100](decisions-frontend.md#f100--the-steps-the-current-one-open-the-rest-collapsed-run-step-by-step-like-a-notebook));
   - you can run one step, run to here, or run all ([F100](decisions-frontend.md#f100--the-steps-the-current-one-open-the-rest-collapsed-run-step-by-step-like-a-notebook)).
 - **The header:** one level, with nothing crucial under More ([F67](decisions-frontend.md#f67--the-thread-view-round-3)).
+- **A review is a step of its Run** and opens there, never as a separate page (ADR-0031 D4). It says why it exists,
+  what changes in readable terms, and what is asked of the person ([F143](decisions-frontend.md#f143--a-review-opens-as-a-separate-page-without-its-run-or-its-reason-2-nov), 2 Nov).
 - **What the Run shows:**
   - the Workflow instance with every input it runs with, the guideline included ([F103](decisions-frontend.md#f103--the-thread-as-a-workflow-instance-which-inputs-it-runs-with-including-the-guideline)). The guideline is one of
     the Run's inputs, prefilled from the project's binding with that source named (ADR-0032 D4), and changeable
