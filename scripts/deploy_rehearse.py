@@ -171,10 +171,12 @@ def hold(arguments: argparse.Namespace) -> int:
             try:
                 outcome = _rehearse(stack, arguments, folder, results, summary)
             finally:
-                summary["down_exit"] = stack.down("end-down", volumes=True)
-            if summary["down_exit"] != 0:
-                message = "the stack didn't go down; see logs/end-down.log"
-                raise SandboxError(message)
+                ended = stack.end()
+                summary["down_exit"] = ended.down_exit
+                if ended.left:
+                    left = ", ".join(f"{kind} {identifier}" for kind, identifier in ended.left)
+                    message = f"the stack didn't go down: {left}"
+                    raise SandboxError(message)  # noqa: B012 - a stack left up outranks the rest
             return outcome
 
     return run_step(results / SUMMARY_FILE, summary, SETUP_MINUTES, body)

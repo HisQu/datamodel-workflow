@@ -2,10 +2,11 @@
 
 One installation, and on it one commit's production stack at a time, from that commit's own
 files: its compose files and images, and its own `deploy_setup.py` writing and checking the
-installation, as a deploy of that commit would. Every container and built image is labelled
-with the fleet job, every container capped as the job declares (REHEARSAL_CAPS, the fleet's
-F61); Caddy is published on the host's loopback alone. Standard library only, as the deploy
-scripts.
+installation, as a deploy of that commit would. Every container, volume, network and built image
+is labelled with the fleet job and the rehearsal as its owner (`labels`), every container capped
+as the job declares (REHEARSAL_CAPS, the fleet's F61); Caddy is published on the host's loopback
+alone. Its end removes what still carries both labels after compose's own down, which a cancel
+can cut. Standard library only, as the deploy scripts.
 """
 
 from __future__ import annotations
@@ -23,7 +24,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from docker_labels import owned
 from gate_runner.common import capture, tool
+from gate_runner.runs import BUILT_KINDS, labelled, remove_labelled
 from sandbox_runner import SandboxError
 
 if TYPE_CHECKING:
@@ -70,6 +73,25 @@ def declared() -> list[dict[str, str | float]]:
     ]
 
 
+def labels() -> dict[str, str]:
+    """What the rehearsal labels all it makes with: its fleet job, so the fleet's watch knows its
+    containers, and itself as their owner. Its end removes only what carries both."""
+    job = os.environ.get("FLEET_JOB", "")
+    if not job:
+        message = "the rehearsal runs as a fleet job: FLEET_JOB names what it makes"
+        raise SandboxError(message)
+    return {"fleet.job": job, **owned(OWNER_LABEL)}
+
+
+@dataclass(frozen=True, slots=True)
+class Ended:
+    """The stack's end: compose's down's exit code, and what still carries the rehearsal's
+    labels after it and the removal by them (kind, ID); nothing, when it all went."""
+
+    down_exit: int
+    left: tuple[tuple[str, str], ...]
+
+
 @dataclass(slots=True)
 class RehearsalStack:
     """The rehearsal's one installation, and the compose command line of the stack on it."""
@@ -109,6 +131,19 @@ class RehearsalStack:
         removed = ["--rmi", "local", *(["--volumes"] if volumes else [])]
         return logged([*self.compose, "down", "--remove-orphans", *removed], self.logs, log)
 
+    def end(self) -> Ended:
+        """The stack gone on every way out: compose's down with its volumes and built images,
+        then whatever still carries the rehearsal's labels, kind by kind, should that down have
+        been cut or failed; what is left after both. The removals' errors are in
+        logs/end-down.log."""
+        down_exit = self.down("end-down", volumes=True)
+        owned_labels = labels()
+        errors = remove_labelled("docker", owned_labels, BUILT_KINDS)
+        if errors:
+            with (self.logs / "end-down.log").open("a", encoding="utf-8") as log:
+                log.write("".join(f"{error}\n" for error in errors))
+        return Ended(down_exit, labelled("docker", owned_labels, BUILT_KINDS))
+
     def trust_caddy(self, results: Path) -> Path:
         """Caddy's root certificate in the results, and trusted by this step's requests."""
         certificate = results / CERTIFICATE_FILE
@@ -139,32 +174,33 @@ def tree(commit: str, folder: Path) -> Path:
 
 
 def _overrides(compose: list[str], tree: Path, ports: tuple[int, int]) -> Path:
-    """A compose file over the tree's own that labels every service with the job, so the fleet
-    can prove they're its; caps each as the job declares (REHEARSAL_CAPS), refusing a commit whose
-    own limits differ, so the rehearsal never runs other limits than the deploy; and publishes
-    Caddy on the host's loopback alone: a rehearsal is no server."""
+    """A compose file over the tree's own that labels every service, built image, volume and
+    network it makes with the rehearsal's labels, so the fleet can prove the containers are its
+    job's and the end finds them all; caps each service as the job declares (REHEARSAL_CAPS),
+    refusing a commit whose own limits differ, so the rehearsal never runs other limits than the
+    deploy; and publishes Caddy on the host's loopback alone: a rehearsal is no server."""
     configured = capture([*compose, "config", "--format", "json"])
     if configured.returncode != 0:
         message = f"compose can't read {tree.name}'s files: {configured.stderr.strip()[:600]}"
         raise SandboxError(message)
-    services: dict[str, dict[str, object]] = json.loads(configured.stdout)["services"]
+    files: dict[str, dict[str, dict[str, object]]] = json.loads(configured.stdout)
+    services = files["services"]
     problems = [
         problem for name, service in services.items() for problem in _differs(name, service)
     ]
     if problems:
         message = f"{tree.name}'s compose files and REHEARSAL_CAPS differ: {'; '.join(problems)}"
         raise SandboxError(message)
-    job = os.environ.get("FLEET_JOB", "")
     http_port, https_port = ports
-    labels = [f'fleet.job: "{job}"', f"dmw.owner: {OWNER_LABEL}"]
+    owned_labels = [f'{key}: "{value}"' for key, value in labels().items()]
     lines = ["services:"]
     for name, service in services.items():
         caps = REHEARSAL_CAPS[name]
-        lines += [f"  {name}:", "    labels:", *(f"      {label}" for label in labels)]
+        lines += [f"  {name}:", "    labels:", *(f"      {label}" for label in owned_labels)]
         lines += [f"    mem_limit: {caps.memory_mib}m", f"    cpus: {caps.cpus}"]
-        # The images it builds carry the job too: the fleet's sweep removes containers only.
+        # The images it builds carry the labels too: the fleet's sweep removes containers only.
         if "build" in service:
-            lines += ["    build:", "      labels:", *(f"        {label}" for label in labels)]
+            lines += ["    build:", "      labels:", *(f"        {label}" for label in owned_labels)]
         if name == "caddy":
             lines += [
                 "    ports: !override",
@@ -172,6 +208,13 @@ def _overrides(compose: list[str], tree: Path, ports: tuple[int, int]) -> Path:
                 f'      - "127.0.0.1:{https_port}:443"',
                 f'      - "127.0.0.1:{https_port}:443/udp"',
             ]
+    # The volumes and networks it makes, not one another stack made (external).
+    for section in ("volumes", "networks"):
+        made = [name for name, entry in files.get(section, {}).items() if not entry.get("external")]
+        if made:
+            lines.append(f"{section}:")
+        for name in made:
+            lines += [f"  {name}:", "    labels:", *(f"      {label}" for label in owned_labels)]
     path = tree.parent / f"{tree.name}-overrides.yml"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path

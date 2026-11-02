@@ -6,15 +6,20 @@ import os
 import secrets
 import time
 from dataclasses import dataclass, field
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from mongo_search import SearchStack
 
 from .common import OWNER_LABEL, RUN_LABEL, STARTED_LABEL, GateError, capture
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
 RUN_PREFIX: Final = "dmw-gate-"
 # Removal order: containers hold volumes and networks.
 RESOURCE_KINDS: Final = ("container", "volume", "network")
+# With the images built: after the containers that run them (a deploy rehearsal's).
+BUILT_KINDS: Final = (*RESOURCE_KINDS, "image")
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,35 +76,60 @@ def docker_lines(docker: str, *argv: str) -> list[str]:
     return [line for line in result.stdout.splitlines() if line.strip()]
 
 
-def list_command(kind: str, label_filter: str, *columns: str) -> list[str]:
-    """`docker <kind> ls` for one label, printing the resource's ID and the given labels."""
+def list_command(kind: str, label_filters: Sequence[str], *columns: str) -> list[str]:
+    """`docker <kind> ls` of what carries every one of the labels (`key` or `key=value`),
+    printing the resource's ID and the given labels."""
     listing = ["ps", "--all"] if kind == "container" else [kind, "ls"]
     identifier = "{{.Name}}" if kind == "volume" else "{{.ID}}"
     output = "\t".join([identifier, *(f'{{{{.Label "{column}"}}}}' for column in columns)])
-    return [*listing, "--filter", f"label={label_filter}", "--format", output]
+    filters = [argument for label in label_filters for argument in ("--filter", f"label={label}")]
+    return [*listing, *filters, "--format", output]
 
 
-def remove_run(docker: str, run_id: str) -> list[str]:
-    """Remove exactly what carries this run ID, kind by kind; the errors, if any.
+def _filters(labels: Mapping[str, str]) -> list[str]:
+    return [f"{key}={value}" for key, value in labels.items()]
+
+
+def remove_labelled(
+    docker: str, labels: Mapping[str, str], kinds: Sequence[str] = RESOURCE_KINDS
+) -> list[str]:
+    """Remove exactly what carries every one of the labels, kind by kind; the errors, if any.
 
     Each kind is listed right before its removal: removing a container also removes its
     anonymous volumes."""
     errors: list[str] = []
-    for kind in RESOURCE_KINDS:
+    for kind in kinds:
         removal = ["rm", "--force", "--volumes"] if kind == "container" else [kind, "rm"]
         try:
-            if identifiers := docker_lines(docker, *list_command(kind, f"{RUN_LABEL}={run_id}")):
-                docker_lines(docker, *removal, *identifiers)
+            if identifiers := docker_lines(docker, *list_command(kind, _filters(labels))):
+                docker_lines(docker, *removal, *dict.fromkeys(identifiers))
         except GateError as error:
             errors.append(str(error))
     return errors
+
+
+def labelled(
+    docker: str, labels: Mapping[str, str], kinds: Sequence[str] = RESOURCE_KINDS
+) -> tuple[tuple[str, str], ...]:
+    """What still carries every one of the labels: each resource's kind and ID."""
+    return tuple(
+        (kind, identifier)
+        for kind in kinds
+        for identifier in dict.fromkeys(docker_lines(docker, *list_command(kind, _filters(labels))))
+    )
+
+
+def remove_run(docker: str, run_id: str) -> list[str]:
+    """Remove exactly what carries this run ID, kind by kind; the errors, if any."""
+    return remove_labelled(docker, {RUN_LABEL: run_id})
 
 
 def leftover_runs(docker: str) -> list[LeftoverRun]:
     """Every run ID that still labels a resource, with when it started."""
     runs: dict[str, LeftoverRun] = {}
     for kind in RESOURCE_KINDS:
-        for line in docker_lines(docker, *list_command(kind, RUN_LABEL, RUN_LABEL, STARTED_LABEL)):
+        listed = list_command(kind, (RUN_LABEL,), RUN_LABEL, STARTED_LABEL)
+        for line in docker_lines(docker, *listed):
             identifier, run_id, started = line.split("\t")
             if not run_id.startswith(RUN_PREFIX):
                 continue

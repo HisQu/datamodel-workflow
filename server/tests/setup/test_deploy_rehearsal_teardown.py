@@ -15,14 +15,15 @@ import json
 import signal
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.kernel.json_forms import compact_json_text
 from tests.setup.mongo_support import SCRIPTS
 
 if TYPE_CHECKING:
+    from pathlib import Path
     from types import ModuleType
 
 JOB: Final = "dmw-rehearse-0123abcd-ef01"
@@ -96,8 +97,8 @@ def _blocks(text: str, section: str) -> dict[str, list[str]]:
 
 # Spec: the same item: every resource the rehearsal makes carries its job and its owner, its
 # networks and volumes too; a volume or network it does not make (external) is left alone.
-def test_the_overrides_label_every_volume_and_network_the_stack_makes(
-    stack_module: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+def test_the_stack_labels_every_volume_and_network_it_makes(
+    stack_module: ModuleType, stack: object, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     caps = stack_module.REHEARSAL_CAPS
     configured = {
@@ -109,13 +110,19 @@ def test_the_overrides_label_every_volume_and_network_the_stack_makes(
         },
         "networks": {"dmw": {"name": "rehearsal_dmw", "ipam": {}}},
     }
-    answer = subprocess.CompletedProcess([], 0, json.dumps(configured), "")
+    answer = subprocess.CompletedProcess([], 0, compact_json_text(configured), "")
     monkeypatch.setattr(stack_module, "capture", lambda _argv: answer)
+    monkeypatch.setattr(stack_module, "logged", lambda *_args: 0)
     tree = tmp_path / "new"
     tree.mkdir()
+    (tmp_path / "install").mkdir()
+    (tmp_path / "install" / "deploy.env").write_text("", encoding="utf-8")  # Caddy's front
 
-    text = stack_module._overrides(["docker", "compose"], tree, (18080, 18443)).read_text("utf-8")
+    stack.up(tree)  # type: ignore[attr-defined]
 
+    overrides = tmp_path / "new-overrides.yml"
+    assert stack.compose[-2:] == ["--file", str(overrides)]  # type: ignore[attr-defined]
+    text = overrides.read_text(encoding="utf-8")
     owned = ["labels:", f"fleet.job: {JOB}", "dmw.owner: deploy-rehearse"]
     assert _blocks(text, "volumes") == {"mongo-data": owned, "server-data": owned}
     assert _blocks(text, "networks") == {"dmw": owned}
@@ -204,10 +211,10 @@ class FakeStack:
 
 # Spec: the same item: hold() ends the stack once on every way out (the rehearsal's outcome, a
 # failure, a stop), and fails when the end left anything.
+@pytest.mark.usefixtures("stack_module")
 @pytest.mark.parametrize("way_out", ["held", "failure", "stop"])
 @pytest.mark.parametrize("left", [(), (("volume", "rehearsal_mongo-data"),)])
 def test_hold_ends_the_stack_on_every_way_out(
-    stack_module: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     way_out: str,
@@ -221,13 +228,14 @@ def test_hold_ends_the_stack_on_every_way_out(
     monkeypatch.setattr(FakeStack, "ends", [])
     monkeypatch.setattr(FakeStack, "left", left)
     monkeypatch.setattr(rehearse, "RehearsalStack", FakeStack)
-    outcomes = {"failure": rehearse.SandboxError("the stack didn't start"), "stop": None}
 
     def rehearsed(*_args: object) -> str:
         if way_out == "stop":
-            raise job_body.JobStopped("SIGTERM")
+            signalled = "SIGTERM"
+            raise job_body.JobStopped(signalled)
         if way_out == "failure":
-            raise outcomes["failure"]  # type: ignore[misc]
+            failed = "the stack didn't start"
+            raise rehearse.SandboxError(failed)
         return "held"
 
     monkeypatch.setattr(rehearse, "_rehearse", rehearsed)
@@ -242,11 +250,8 @@ def test_hold_ends_the_stack_on_every_way_out(
         return 0
 
     monkeypatch.setattr(rehearse, "run_step", run_step)
-    arguments = rehearse._parser().parse_args(
-        ["hold", "--commit", "0" * 40, "--name", "fictional", "--hold-minutes", "0"]
-    )
 
-    rehearse.hold(arguments)
+    rehearse.main(["hold", "--commit", "0" * 40, "--name", "fictional", "--hold-minutes", "0"])
 
     assert FakeStack.ends == ["end"]
     if left:

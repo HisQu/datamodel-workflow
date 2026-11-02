@@ -201,7 +201,7 @@ reason = "Imports split a recorded reference at '@'. Owner: C thread actions, wi
 rule = "docker-labels"
 path = "scripts/deploy_rehearsal_stack.py"
 count = 1
-reason = "compose up of the rehearsal's own installation on a sandbox host; its override file labels every service and built image with fleet.job and dmw.owner=deploy-rehearse. It runs as its own fleet job, never inside a gate run (D-12, R-1)."
+reason = "compose up of the rehearsal's own installation on a sandbox host; its override file labels every service, built image, volume and network with fleet.job and docker_labels.owned('deploy-rehearse'). It runs as its own fleet job, never inside a gate run (D-12, R-1)."
 
 [[sites]]
 rule = "docker-labels"

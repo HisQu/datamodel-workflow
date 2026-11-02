@@ -4,7 +4,8 @@ its own commit (the job's checkout) and tests the app at the walk's commit: the 
 installed packages in the host's snapshot slot (the gate's), the stack, its seed restored or
 built. A walk job then drives its walk headless and writes `summary.json`, shots and logs into
 the job's results (held.py holds a stack instead). Fleet hosts are Linux; a step stops itself at
-its deadline and on `fleet cancel` (SIGTERM), and its `with` blocks tear down."""
+its deadline and on `fleet cancel` (SIGTERM), and its `with` blocks tear down, which no later
+signal cuts."""
 
 from __future__ import annotations
 
@@ -69,7 +70,19 @@ class JobStopped(BaseException):
 
 
 def stop_job(signal_number: int, _frame: FrameType | None) -> None:
+    """The first stop unwinds the step; every later one is ignored, so its teardown runs to its
+    end. `fleet cancel` signals the step's process group, then stops the job's slice, which
+    signals every process left in it again (the fleet's host agent, posix.stop)."""
+    ignore_stops()
     raise JobStopped(signal.Signals(signal_number).name)
+
+
+def ignore_stops() -> None:
+    """From now on neither `fleet cancel` nor the deadline interrupts the step: it is ending."""
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    if sys.platform != "win32":
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, signal.SIG_IGN)
 
 
 def stop_at(deadline_minutes: int) -> None:
@@ -113,7 +126,7 @@ def run_step(
         print(f"\nSANDBOX FAILED UNEXPECTEDLY: {type(error).__name__}: {error}", flush=True)
         raise
     finally:
-        stop_at(0)
+        ignore_stops()
         summary["seconds"] = round(time.monotonic() - started)
         text = json.dumps(summary, indent=2)  # noqa: TID251 - the job runs on bare Python
         summary_file.write_text(text, encoding="utf-8")
