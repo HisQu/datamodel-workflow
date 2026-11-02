@@ -198,6 +198,8 @@ SELECTORS: Final[Mapping[tuple[SelectorKind, int], CatalogueSelectorVersion]] = 
 RUN_CHECKS: Final = BuiltinToolRef(name="run_checks", version=1)
 CHECKED_CHANGE_SET_INPUT: Final = "change_set"
 CHECK_REPORT_OUTPUT: Final = "report"
+CHECK_ANNOTATIONS: Final = BuiltinToolRef(name="check_annotations", version=1)
+CHECKED_ANNOTATIONS_INPUT: Final = "annotations"
 MERGE_CHANGE_SET: Final = BuiltinToolRef(name="merge_change_set", version=1)
 MERGED_CHANGE_SET_INPUT: Final = "change_set"
 MERGE_OUTPUT: Final = "merged"
@@ -213,6 +215,24 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
                         description=(
                             "The change set whose head is checked; without one, the merged "
                             "model version the Thread is bound to, as a release is checked."
+                        ),
+                    )
+                }
+            ),
+            parameters=MappingProxyType({}),
+            outputs=MappingProxyType({CHECK_REPORT_OUTPUT: ValueKind.CHECK_REPORT}),
+            model_use=ModelUse.NONE,
+            limits=None,
+        ),
+        CHECK_ANNOTATIONS: ToolInterface(
+            inputs=MappingProxyType(
+                {
+                    CHECKED_ANNOTATIONS_INPUT: ToolInput(
+                        accepts=(ValueKind.ANNOTATIONS,),
+                        required=True,
+                        description=(
+                            "The annotation set to check, at the document and label list "
+                            "versions it names."
                         ),
                     )
                 }
@@ -249,7 +269,8 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
 )
 """Built-in tools (P-3): SHACL, competency questions, consistency and unsatisfiable
 classes over a change-set head or the bound model version, through D's check contract; the
-merge of a change set; the four stateless steps of the memory cleanup (memory.md MEM-6); the
+spans and labels of an annotation set (workflow-design-proposal.md 0.4); the merge of a
+change set; the four stateless steps of the memory cleanup (memory.md MEM-6); the
 release and its publication (ADR-0026 slice 3b); and an ontology module's publication (V14)."""
 
 BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyType(
@@ -257,6 +278,9 @@ BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyTyp
         RUN_CHECKS: "Run the project's checks (shapes, competency questions, consistency and "
         "unsatisfiable classes) on a change set's head, or without one on the bound model "
         "version, and report the results.",
+        CHECK_ANNOTATIONS: "Check an annotation set with the checks every submission passes: "
+        "each quote at its offsets in its source, each label in its label list, no span "
+        "marked twice with one label. Overlapping spans pass.",
         MERGE_CHANGE_SET: "Merge the change set a curator asked to merge in the review step "
         "before it, as that curator, after module B checks the merge rules again (ADR-0026-D2).",
         **BATCH_DESCRIPTIONS,

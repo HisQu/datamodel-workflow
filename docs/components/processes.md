@@ -929,7 +929,12 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
   queued built-in after each round. `builtin:run_checks@1`: input `change_set`, output
   `report` (`check_report`). `builtin:select_ontology_slice@1` (content D-19): inputs `text`
   and `expanded` (`text_units`), `annotations`, `examples` (`item_refs`), output `slice`
-  (`text`). Not memoised yet.
+  (`text`). `builtin:check_annotations@1` (Annotation mode step 3,
+  [workflow-design-proposal.md](../workflow-design-proposal.md) 0.4): input `annotations`,
+  output `report` (`check_report`, one result `annotations`); it runs the validator every
+  submission and a person's edit pass, so a quote off its offsets, a label outside the
+  label list and the same span with the same label twice fail, and overlapping spans pass
+  (0.8 O2, built provisionally, awaiting acceptance). Not memoised yet.
 - **Reviewed-only (P-5):** "reachable from `main`" is checked as "in `main`'s tree at its
   head or at a commit of its first-parent history". A definition check does not require
   bundled or pinned tools to be reviewed (a change set may propose a tool and its step
