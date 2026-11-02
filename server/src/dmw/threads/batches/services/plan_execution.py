@@ -3,48 +3,27 @@ which unit outputs are current (E4)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.content.public.process import AboxBatchContent
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import SegmentRef, ThreadEntryRef
-from dmw.threads.batches.domain.parent import stale_units
+from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.batches.domain.states import BatchItemEvent, BatchItemState
 from dmw.threads.batches.persistence.items import StoredProblem
 from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.domain.turn_entries import InstanceDataSet
-from dmw.threads.extraction_planning.assembly import PartOutput, assemble_vita
+from dmw.threads.extraction_planning.assembly import assemble_vita
+from dmw.threads.extraction_planning.currency import vita_parts
 from dmw.threads.preparation.earlier_results import read_context
+from dmw.threads.services.tool_turns.batch_steps import UnitParts
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
     from dmw.kernel.ids import BatchId, ThreadId
     from dmw.threads.batches.persistence.batches import BatchRecord
     from dmw.threads.batches.persistence.items import BatchItemRecord
     from dmw.threads.batches.persistence.storage import BatchStorage
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.turns.runner_parts import LoadedThread
-
-
-@dataclass(frozen=True, slots=True)
-class UnitOutputs:
-    """A batch's units as they are now: each unit's final output, and the earlier-part
-    outputs frozen into its run (E-4)."""
-
-    batch: BatchRecord
-    current: dict[str, tuple[str, InstanceDataSet]]
-    made_from: dict[str, tuple[str, ...]]
-
-    def stale(self, named: dict[str, str]) -> frozenset[str]:
-        """The units whose named output, or an earlier part it was made from, changed."""
-        plan = self.batch.plan
-        if plan is None:
-            return frozenset()
-        current = {unit: found[0] for unit, found in self.current.items()}
-        depends_on = {unit.unit: unit.depends_on for unit in plan.units}
-        return stale_units(depends_on, named, current, self.made_from)
 
 
 class PlanExecution:
@@ -59,7 +38,7 @@ class PlanExecution:
 
     async def run_units(
         self, run_thread: ThreadId, plan_digest: str, unit_threads: set[ThreadId]
-    ) -> UnitOutputs:
+    ) -> UnitParts:
         """The units of the one batch a step of `run_thread` ran for the plan, as they are
         now. Every Thread named must be a unit's current sub-Run of that batch; a part from
         another Run, plan or attempt is refused."""
@@ -79,7 +58,7 @@ class PlanExecution:
             raise _foreign_part()
         return await self.unit_outputs(batch)
 
-    async def unit_outputs(self, batch: BatchRecord) -> UnitOutputs:
+    async def unit_outputs(self, batch: BatchRecord) -> UnitParts:
         """Every plan unit's final output now, whatever its item's state, and the
         earlier-part outputs frozen into its run: a reviewed part changed after its unit
         finished counts as changed (E4)."""
@@ -93,7 +72,9 @@ class PlanExecution:
             if found is not None:
                 current[item.plan_unit.unit] = found
             made_from[item.plan_unit.unit] = tuple(loaded.view.bindings.context_outputs)
-        return UnitOutputs(batch=batch, current=current, made_from=made_from)
+        plan = batch.plan
+        depends_on = {unit.unit: unit.depends_on for unit in plan.units} if plan else {}
+        return UnitParts(current=current, made_from=made_from, depends_on=depends_on)
 
     async def bindings(self, batch: BatchRecord, item: BatchItemRecord) -> ThreadBindings | None:
         unit = item.plan_unit
@@ -229,28 +210,6 @@ class PlanExecution:
                 now=self._context.now(),
             )
         return batch
-
-
-def vita_parts(
-    vita: str, required: Sequence[str], outputs: dict[str, tuple[str, InstanceDataSet]]
-) -> list[PartOutput]:
-    """The parts of `vita` in plan order: each unit's statements with evidence in it."""
-    parts: list[PartOutput] = []
-    for unit in required:
-        found = outputs.get(unit)
-        if found is None:
-            continue
-        reference, output = found
-        # Grouped output membership is evidence-based, never graph reachability.
-        statements = tuple(
-            statement
-            for statement in output.statements
-            if any(
-                str(SegmentRef.parse(span.segment).document) == vita for span in statement.evidence
-            )
-        )
-        parts.append(PartOutput(unit, reference, statements))
-    return parts
 
 
 def _final_output(loaded: LoadedThread) -> tuple[str, InstanceDataSet] | None:

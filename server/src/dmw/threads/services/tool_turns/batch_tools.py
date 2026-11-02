@@ -23,10 +23,10 @@ from dmw.content.public.process import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import SegmentPath, SegmentRef, ThreadEntryRef, VersionRef
-from dmw.threads.batches.services.plan_execution import vita_parts
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.turn_entries import InstanceDataSet, StepOutputPayload, TurnFinishedPayload
 from dmw.threads.extraction_planning.assembly import PartOutput, assemble_vita
+from dmw.threads.extraction_planning.currency import vita_parts
 from dmw.threads.extraction_planning.plan import PlanBudget, PlanSegment, PlanVita, plan_batches
 from dmw.threads.frozen_scopes.models import PAGE_UNITS, FrozenScope
 from dmw.threads.preparation.selector_values import segments_of_type
@@ -39,10 +39,10 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.kernel.ids import ThreadId
-    from dmw.threads.batches.services.plan_execution import PlanExecution
     from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.persistence.storage import ThreadsStorage
+    from dmw.threads.services.tool_turns.batch_steps import BatchSteps
 
 
 class BatchTools:
@@ -52,11 +52,11 @@ class BatchTools:
         self._content = content
         self._storage = storage
         self._sources = sources
-        self._units: PlanExecution | None = None
+        self._units: BatchSteps | None = None
 
-    def connect(self, execution: PlanExecution) -> None:
+    def connect(self, steps: BatchSteps) -> None:
         """Connected once the batch runs are built: parts from a Run's sub-Runs (E4)."""
-        self._units = execution
+        self._units = steps
 
     async def run(
         self, tool: BuiltinToolRef, thread_id: ThreadId, request: ToolTurnRequestedPayload
@@ -210,7 +210,7 @@ class BatchTools:
         if units:
             # Parts from this Run's sub-Runs (E4): each must be its unit's current final
             # output, made from current earlier parts; a stale part counts as missing.
-            run = await self._execution().run_units(
+            run = await self._steps().run_units(
                 thread_id, plan.plan_digest, {ref.thread_id for ref in units.values()}
             )
             stale = run.stale({unit: str(ref) for unit, ref in named.items()})
@@ -255,7 +255,7 @@ class BatchTools:
             ),
         }
 
-    def _execution(self) -> PlanExecution:
+    def _steps(self) -> BatchSteps:
         if self._units is None:
             raise DmwError(ErrorCode.TOOL_RUNTIME_UNAVAILABLE, "Batch runs are not connected.")
         return self._units

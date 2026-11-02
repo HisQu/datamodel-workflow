@@ -9,8 +9,9 @@ from typing import Final
 import pytest
 
 from dmw.content.public.process import BatchUnit, BatchUnitVita
-from dmw.threads.batches.domain.parent import parent_creation_key, stale_units
+from dmw.threads.batches.domain.parent import parent_creation_key
 from dmw.threads.batches.domain.settings import HumanStepHandling, skips_waiting_step
+from dmw.threads.extraction_planning.currency import stale_units
 
 _SPLIT: Final = {"u1": (), "u2": ("u1",), "u3": ()}
 """One vita split into u1 then u2 (u2 made from u1), and a whole vita in u3."""

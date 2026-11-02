@@ -19,6 +19,7 @@ from dmw.data import CurationDecisionKind, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, UserId
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
+from dmw.threads.batches.services.step_runs import LARGE_BATCH_VITAE
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
@@ -29,7 +30,6 @@ from dmw.threads.preparation.step_catalogue.batch_catalogue import (
     RUN_PLAN_UNITS,
 )
 from dmw.threads.protocol.turns import TurnKind
-from dmw.threads.services.tool_turns.plan_unit_runs import LARGE_BATCH_VITAE
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.threads.batch_support import settle, started_turns
 from tests.threads.batches.test_plan_executor import submit, unit_pipeline
