@@ -1793,6 +1793,23 @@ version:
 >
 > Clickign the first one, i have no clue why its there not what went on, it seems like i have no actual thread overview, what is the thing that we are suppossed to do here on this screen like my focus is scattered, enlighten me what is the thought out design, how does it fit in with all the specs we discussed and my intent for the platform
 
+On the companion's answer (the server offers RG each newer DMW library at every start, once per version):
+
+> who ran these and why are they in my own chats, and why do i need to approve anything here, like i don'T get the jist of it, didn'T we say we start fresh from the RG seed for what we want to do, the autoamted sandbox tests need to make sure they don't actuallyconnect to the productio ndatabase or clutter anything. i would like that neforced please
+
+Quoting the companion's "Why they're in your inbox: you're one of the people who can approve RG's changes, and a change
+waiting for approval lands in the Runs inbox of everyone who can give it.":
+
+> OK tht should have been done with the redeployment automatically
+
+On sending F142 to F144:
+
+> get it doen then i ll continue with the review and i would like still to understand what we can do to better this review process because this was very unclear here, and the page overkill for this step. Review usually needs a good set up but here it hide the obvious
+
+On the companion's note that this changes ADR-0037 D3 ("Updates stay reviewed"):
+
+> updates stay review if the human did them in the app man that should be obvious
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need

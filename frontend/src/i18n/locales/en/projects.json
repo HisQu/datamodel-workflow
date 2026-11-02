@@ -58,18 +58,13 @@
       "title": "Danger zone"
     },
     "export": {
-      "hint": "Download what this project publishes. Releases are made here or on the Data model page.",
+      "gitBundle": "Git bundle",
+      "hint": "Download what this project publishes, or the whole project. Releases are made here or on the Data model page.",
       "latestRelease": "Latest release",
-      "title": "Export"
+      "title": "Export",
+      "wholeProject": "The whole project"
     },
     "members": {"person": "Person", "throughGroup": "through {{group}}"},
-    "planned": {
-      "notYet": "Not available yet",
-      "wholeProject": {
-        "reason": "Needs the project's save checkpoint, which DMW cannot make yet. Until then, the latest release is the download.",
-        "title": "Download the whole project"
-      }
-    },
     "rules": {
       "fromDefaults": "The installation's defaults when the project was created ({{at}}): {{rules}}",
       "history": "Rule history",

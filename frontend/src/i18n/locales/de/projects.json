@@ -58,18 +58,13 @@
       "title": "Gefahrenbereich"
     },
     "export": {
-      "hint": "Laden Sie herunter, was dieses Projekt veröffentlicht. Veröffentlichungen entstehen hier oder auf der Seite Datenmodell.",
+      "gitBundle": "Git-Bundle",
+      "hint": "Laden Sie herunter, was dieses Projekt veröffentlicht, oder das ganze Projekt. Veröffentlichungen entstehen hier oder auf der Seite Datenmodell.",
       "latestRelease": "Neueste Veröffentlichung",
-      "title": "Exportieren"
+      "title": "Exportieren",
+      "wholeProject": "Das ganze Projekt"
     },
     "members": {"person": "Person", "throughGroup": "über {{group}}"},
-    "planned": {
-      "notYet": "Noch nicht verfügbar",
-      "wholeProject": {
-        "reason": "Dafür braucht es den Sicherungspunkt des Projekts, den DMW noch nicht anlegen kann. Bis dahin ist die neueste Veröffentlichung der Download.",
-        "title": "Das ganze Projekt herunterladen"
-      }
-    },
     "rules": {
       "fromDefaults": "Vorgaben der Installation beim Anlegen des Projekts ({{at}}): {{rules}}",
       "history": "Regelverlauf",

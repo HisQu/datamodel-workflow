@@ -10,6 +10,7 @@ from dmw.content.conflicts.conflict_checker import ConflictChecker
 from dmw.content.conflicts.model import conflict_rules_of
 from dmw.content.corpus.import_input import ImportLimits
 from dmw.content.domain.segmentation import SegmentationLimits
+from dmw.content.git_host.checkpoints.service import ProjectCheckpoints
 from dmw.content.git_host.host import GitRepositoryHost
 from dmw.content.git_host.ref_events import RefEventLogs
 from dmw.content.git_host.source_connections import SourceConnectionService
@@ -191,6 +192,8 @@ class ContentModule:
     hosting: GitRepositoryHost
     """DMW's Git host: sources, workspaces, pushes, mirrors and `ref_updated` events
     (ADR-0022, built provisionally, awaiting acceptance)."""
+    checkpoints: ProjectCheckpoints
+    """The project's own Git as one Git bundle to download (F6; ADR-0042, provisional)."""
 
 
 def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
@@ -486,6 +489,15 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         ),
         workspaces=WorkspaceService(hosting),
         hosting=hosting,
+        checkpoints=ProjectCheckpoints(
+            hosting,
+            git_executable=settings.hosting.git_executable,
+            timeout_seconds=settings.hosting.request_timeout_seconds,
+            committer=CommitterIdentity(
+                name=settings.committer_name, email=settings.committer_email
+            ),
+            now=now,
+        ),
     )
 
 
