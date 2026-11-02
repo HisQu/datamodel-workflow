@@ -123,3 +123,14 @@ it("offers, in a search limited to a kind of segment, the labels that lie in it 
   await act(async () => { finder().dispatchEvent(new FocusEvent("focus")); finder().dispatchEvent(new FocusEvent("focusin", { bubbles: true })); await Promise.resolve(); });
   expect(offered()).toEqual(["personlabel2", "issuerterm1"]);
 });
+
+// Spec: Sol r1 S3 (2 Nov): a label chosen before the search was limited to a kind of segment it
+// doesn't lie in still filters, so it stays shown with its remove button; only the offer is limited.
+it("keeps showing a chosen label the kind of segment searched doesn't hold, removable", async () => {
+  await render({ attached: { kind: "with", kinds: [], labels: ["labels#place"], terms: [], acceptedOnly: false }, searchIn: { kind: "text", segmentType: "head" } });
+  await openPanel();
+  const chosen = host.querySelector("ul[aria-label='Chosen labels and terms']");
+  expect(chosen?.textContent).toBe("place");
+  await act(async () => { chosen?.querySelector<HTMLButtonElement>("button[aria-label='Remove place']")?.click(); await Promise.resolve(); });
+  expect(shown.attached).toMatchObject({ labels: [] });
+});

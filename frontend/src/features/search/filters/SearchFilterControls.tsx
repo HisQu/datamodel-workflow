@@ -92,7 +92,7 @@ function FilterPanel({ id, projectId, filters, segmentTypes, onFiltersChange }: 
             {t("search.attached.acceptedOnly")}
           </OptionLabel>
           {filters.attached.kind === "nothing" ? null : (
-            <FacetChooser facets={facetsIn(state.value.facets, labelSegmentType(filters))} filter={filters.attached} onFilterChange={changeAttached} />
+            <FacetChooser facets={state.value.facets} segmentType={labelSegmentType(filters)} filter={filters.attached} onFilterChange={changeAttached} />
           )}
         </>
       )}
@@ -154,15 +154,16 @@ function KindField({ choices, filter, onFilterChange }: { choices: AttachedFilte
 /**
  * Choose a label or term (F141; WAI-ARIA APG combobox, W-10's one suggestion list): a field that
  * reads as a dropdown and lists every choice as soon as it has the focus, narrowing them while
- * typing, as a select with a filter does; the chosen ones beneath, each removable.
+ * typing, as a select with a filter does; the chosen ones beneath, each removable. Searched in a
+ * kind of segment, it offers what lies there, yet shows every choice that still filters.
  */
-function FacetChooser({ facets, filter, onFilterChange }: { facets: readonly AttachedFacet[]; filter: AttachedFilter; onFilterChange: (filter: AttachedFilter) => void }) {
+function FacetChooser({ facets, segmentType, filter, onFilterChange }: { facets: readonly AttachedFacet[]; segmentType: string | null; filter: AttachedFilter; onFilterChange: (filter: AttachedFilter) => void }) {
   const { t } = useTranslation();
   const listId = useId();
   const [text, setText] = useState("");
   const [listed, setListed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const offered = findFacets(facets, filter, text);
+  const offered = findFacets(facetsIn(facets, segmentType), filter, text);
   const active = Math.min(activeIndex, Math.max(offered.length - 1, 0));
   const chosen = facets.filter((facet) => filter.kind === "with" && (facet.kind === "label" ? filter.labels : filter.terms).includes(facet.value));
   const choose = (facet: AttachedFacet) => {
