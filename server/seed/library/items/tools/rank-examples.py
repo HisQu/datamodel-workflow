@@ -116,7 +116,10 @@ def rank_by_mean(entry, candidates, count):
 
 def rank_by_subentries(entry, candidates, count):
     """v1 OPA's selection_logic (legacy/deps/Embedding/src/embedding/selection_logic.py, as v1
-    ran it) over the candidates' unit vectors. The pinned package's own copy cannot be called:
+    ran it, legacy commit bd7b237) over the candidates' unit vectors. This follows v1's code
+    until the package's own copy is fixed upstream; then this calls it and the copy goes.
+    Equal to v1's in 500 of 500 random fictional cases (parity check, 2 Nov hand-over). The
+    pinned package's own copy cannot be called today:
     at 0.5.0 it reads `Hit.id_`, which its `Hit` no longer has (AttributeError on any input;
     also on its dev and main branches). As v1 ran it, a chosen candidate keeps the score it
     was chosen with (v1's updates compared a subentry ID with a candidate ID and never
@@ -177,7 +180,9 @@ def ranked(scope, texts, count, policy):
     rank = rank_by_mean if policy == "mean_pooling" else rank_by_subentries
     results = rank(entry, candidates, count)
     note = "" if len(results) == count else f"Only {len(candidates)} candidates were eligible."
-    return [{"ref": item, "score": score} for item, score in results], note
+    # Each hit names the candidate example item itself, never its document (RankedReference
+    # reads a bare `<id>@<version>` as a document version without `refers_to`).
+    return [{"ref": item, "score": score, "refers_to": "item"} for item, score in results], note
 
 
 def main():

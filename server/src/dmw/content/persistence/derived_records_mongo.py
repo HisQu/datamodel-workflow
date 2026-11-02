@@ -115,20 +115,21 @@ class MongoDerivedRecordRecords:
         at: datetime,
     ) -> None:
         digest = identity.digest
-        await self._records.insert_many(
-            [
-                _RecordDocument(
-                    id=record_key(identity.kind, digest, record.document),
-                    corpus_id=corpus_id.value,
-                    kind=identity.kind,
-                    identity_digest=digest,
-                    document=str(record.document),
-                    data=record.data,
-                    stored_at=at,
-                ).to_document()
-                for record in records
-            ]
-        )
+        if records:
+            await self._records.insert_many(
+                [
+                    _RecordDocument(
+                        id=record_key(identity.kind, digest, record.document),
+                        corpus_id=corpus_id.value,
+                        kind=identity.kind,
+                        identity_digest=digest,
+                        document=str(record.document),
+                        data=record.data,
+                        stored_at=at,
+                    ).to_document()
+                    for record in records
+                ]
+            )
         fields = _IdentityDocument(
             id=_hex(str(corpus_id), identity.kind),
             corpus_id=corpus_id.value,

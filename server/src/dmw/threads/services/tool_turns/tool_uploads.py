@@ -38,7 +38,8 @@ if TYPE_CHECKING:
 
 _PARTIAL_SUFFIX: Final = ".partial"
 _UPLOADING_STATES: Final = frozenset({TurnState.DISPATCHED, TurnState.RUNNING})
-_LINES_PER_READ: Final = 64
+_LINES_PER_READ: Final = 16
+"""Lines read per worker call: at most 16 lines of 2 MiB each are held at once."""
 MAXIMUM_STREAMED_LINE_BYTES: Final = 2 * 1024 * 1024
 """One line of a streamed upload: a record and its JSON, with room to spare."""
 

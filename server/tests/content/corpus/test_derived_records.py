@@ -29,10 +29,9 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterable
     from pathlib import Path
 
-    from dmw.threads.frozen_scopes.models import DerivedRecordsScope
-
     from dmw.content import ContentModule
     from dmw.kernel.refs import CollectionVersionRef
+    from dmw.threads.frozen_scopes.models import DerivedRecordsScope
 
 ACTOR: Final = UserId.generate()
 KIND: Final = "corpus-vectors/1"
@@ -58,7 +57,9 @@ async def _import(
 ) -> CollectionVersionRef:
     result = await content.corpora.import_documents(
         corpus_id=corpus_id,  # type: ignore[arg-type]
-        request=CorpusImportRequest(records=records, mode=ImportMode.REPLACE_ALL, segmentation=None),
+        request=CorpusImportRequest(
+            records=records, mode=ImportMode.REPLACE_ALL, segmentation=None
+        ),
         expected_version=expected.commit if expected is not None else None,
         actor=ACTOR,
     )
@@ -117,7 +118,9 @@ async def test_after_a_corpus_update_only_the_changed_document_lacks_a_record(
     records = content_module.derived_records
     await records.store(version, IDENTITY, _records(await _documents(content_module, version)))
     changed = tuple(
-        record.model_copy(update={"text": record.text + " Changed."}) if record.key == "1/2" else record
+        record.model_copy(update={"text": record.text + " Changed."})
+        if record.key == "1/2"
+        else record
         for record in REGISTER_RECORDS
     )
     updated = await _import(content_module, version.collection_id, changed, version)
@@ -222,17 +225,29 @@ async def test_a_complete_set_freezes_the_entry_and_each_candidate_document_once
 
 
 @pytest.mark.asyncio
-async def test_a_new_identity_needs_every_document_again(content_module: ContentModule) -> None:
-    """Spec: design note A5: records of another encoder or table never count for a new one;
-    once a record of the new identity is stored, the rest are what is left to encode."""
+async def test_a_changed_encoder_or_table_reencodes_every_document_by_the_next_run(
+    content_module: ContentModule,
+) -> None:
+    """Spec: design note A5 (sol-loop round 1, S1): records of another encoder or table never
+    count for a new one. After a complete set, a run under a changed identity finds nothing to
+    do under the old one and stores no record; the next run then has every document to encode,
+    and its set becomes complete. Each run is what "Embed the corpus" does: the documents
+    `without_records` gives, encoded, stored, published."""
     version = await _register(content_module)
     documents = await _documents(content_module, version)
     records = content_module.derived_records
-    await records.store(version, IDENTITY, _records(documents))
-    other = RecordIdentity(kind=KIND, identity={"encoder": "another", "table": "t@1"})
 
-    await records.store(version, other, _records(documents[:1]))
+    async def run(identity: RecordIdentity) -> PublishOutcome:
+        left = await records.without_records(version.collection_id, KIND, documents)
+        await records.store(version, identity, _records(sorted(left, key=str)))
+        return (await records.publish(version, identity, PUBLISHER)).outcome
 
-    left = await records.without_records(version.collection_id, KIND, documents)
-    assert left == frozenset(documents[1:])
-    assert (await records.publish(version, other, PUBLISHER)).missing_count == 2
+    assert await run(IDENTITY) is PublishOutcome.PUBLISHED
+    other = RecordIdentity(kind=KIND, identity={"encoder": "another", "table": "t@2"})
+
+    first, second = await run(other), await run(other)
+
+    assert (first, second) == (PublishOutcome.INCOMPLETE, PublishOutcome.PUBLISHED)
+    complete = await records.complete_set(version, KIND)
+    assert complete is not None
+    assert complete.identity_digest == other.digest

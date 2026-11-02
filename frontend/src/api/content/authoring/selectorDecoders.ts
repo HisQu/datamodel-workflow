@@ -1,5 +1,5 @@
 import { enumMembers, type ApiSchema } from "../../apiSchema";
-import { decodeSourceScope } from "./sourceScopeDecoding";
+import { decodeSourceScope, readRecordKind } from "./sourceScopeDecoding";
 import {
   JsonContractError,
   readArray,
@@ -27,6 +27,7 @@ export const SELECTOR_KINDS = enumMembers<SelectorKind>({
   earlier_results: true,
   accepted_instance_data: true,
   reference_vocabularies: true,
+  derived_records: true,
   subject_text: true,
   label_list: true,
   ontology_terms: true,
@@ -108,6 +109,9 @@ export function decodeSelector(value: unknown): Selector {
     case "reference_vocabularies":
       if (version !== 1) throw new JsonContractError("Unknown reference_vocabularies version.");
       return { kind, version };
+    case "derived_records":
+      if (version !== 1) throw new JsonContractError("Unknown derived_records version.");
+      return { kind, version, record_kind: readRecordKind(selector, "record_kind"), documents_of: readString(selector, "documents_of") };
     case "source_scope":
       if (version !== 1) throw new JsonContractError("Unknown source_scope version.");
       return { kind, version, scope: decodeSourceScope(selector["scope"]) };

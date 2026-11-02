@@ -281,7 +281,7 @@ class DerivedRecordRecords(Protocol):
     ) -> None:
         """Store records not stored yet; a record already stored under its key stays as it
         was, so a repeat upload is harmless. Records the identity as the corpus's latest
-        identity of its kind."""
+        identity of its kind, also when `records` is empty."""
         ...
 
     async def stored(
