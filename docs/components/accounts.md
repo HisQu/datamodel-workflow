@@ -547,27 +547,24 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   configuration file (`[accounts.member_permissions]`,
   `[accounts.project_defaults]`) only seeds the **first record, at the first start**;
   afterwards it is not read. Action `manage_installation`, administrators only. It holds
-  `server_key_groups` too (Q-SK-1, Johannes 2026-10-28: "Just follow industry leading
-  standards"; built provisionally): the installation groups account administrators approve
-  for the server's paid API keys, as organisations' administrators control spending at
-  OpenAI, GitHub and Azure; only installation groups (rule `installation_group`), none at the
-  first start; the defaults for new projects may name only these. And `new_account_groups`,
-  the installation groups new accounts join (F133, GP-3).
+  `server_key_groups` too, **dead** since groups as permission sets (permissions revision 3,
+  slice 4, 2 Nov 2026): the installation groups account administrators approved for the
+  server's paid API keys (Q-SK-1) before GS-4. Every record still carries it, copied forward
+  unchanged; nothing decides by it. Whether it stops being written is a store-format
+  decision, Johannes's. And `new_account_groups`, the installation groups new accounts join
+  (F133, GP-3).
 - **Project** (`project_settings_changed`): `new_member_role` (preselected in the add and
   invite forms), `merge_rules` (ADR-0028-D3: kind of change × the author's role →
   `allowed`, `only_without_other_curator`, `only_when_alone`, `never`; the shipped defaults
   are ADR-0028's), `personal_skills_in_shared_threads` (J-2, default allowed) and
   `publish_to_researchspace` (F5, default off; module D reads it through its port and
   applies it, knowledge-data.md K-13) and `pinning_projects` (JD-2, default off: if the
-  project is a library, the projects that may pin it; off, every project may), and
-  `release_roles` (F17, built provisionally, awaiting acceptance: the project roles that may
-  make and publish releases, `make_release`; default project administrators only, from
-  `[accounts.project_defaults] release_roles`; records older than the rule read as that
-  default), `server_key_groups` (MA-C4, built provisionally: the groups whose
-  members use the server's paid API keys here, `use_server_keys`; only groups the
-  installation approved, else `invalid_value` with rule `approved_group`, and only approved
-  ones count, so a withdrawn approval applies at once; none by default, and older records
-  read as none) and `installation_merges_system_changes` (MA-C1,
+  project is a library, the projects that may pin it; off, every project may), the **dead**
+  `release_roles` (F17) and `server_key_groups` (MA-C4): since groups as permission sets, a
+  group's own permissions decide who makes releases and who uses the server's keys
+  (permissions revision 3, slice 4, 2 Nov 2026). Every record still carries both, copied
+  forward unchanged; nothing decides by them, and whether they stop being written is a
+  store-format decision, Johannes's. And `installation_merges_system_changes` (MA-C1,
   Johannes 2026-10-28: "accepted as default and configurable in permissions"; built
   provisionally: the installation merges the system change it proposes here, such as the
   move to a new DMW process ontology release; off, the change stays open for the project's
