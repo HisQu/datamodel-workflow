@@ -82,17 +82,17 @@ def stack_module(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
 @pytest.mark.skipif(sys.platform == "win32", reason="the steps run on the fleet's Linux hosts")
 def test_a_cancelled_steps_teardown_outlasts_the_fleets_second_sigterm(tmp_path: Path) -> None:
     step = [sys.executable, "-c", STEP, str(tmp_path), str(SCRIPTS)]
-    child = subprocess.Popen(step, stdout=subprocess.PIPE, text=True)  # noqa: S603
-    assert child.stdout is not None
-    try:
-        assert child.stdout.readline().strip() == "ready"
-        child.send_signal(signal.SIGTERM)  # `fleet cancel`: the step's process group
-        assert child.stdout.readline().strip() == "tearing down"
-        child.send_signal(signal.SIGTERM)  # the job's slice stopped: every process in it
-        assert child.wait(timeout=30) == 1
-    finally:
-        if child.poll() is None:
-            child.kill()
+    with subprocess.Popen(step, stdout=subprocess.PIPE, text=True) as child:  # noqa: S603
+        assert child.stdout is not None
+        try:
+            assert child.stdout.readline().strip() == "ready"
+            child.send_signal(signal.SIGTERM)  # `fleet cancel`: the step's process group
+            assert child.stdout.readline().strip() == "tearing down"
+            child.send_signal(signal.SIGTERM)  # the job's slice stopped: every process in it
+            assert child.wait(timeout=30) == 1
+        finally:
+            if child.poll() is None:
+                child.kill()
     assert (tmp_path / "torn-down").read_text(encoding="utf-8") == "done"
     summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
     assert summary["outcome"] == "failed: SIGTERM"
@@ -103,16 +103,16 @@ def test_a_cancelled_steps_teardown_outlasts_the_fleets_second_sigterm(tmp_path:
 @pytest.mark.skipif(sys.platform == "win32", reason="the steps run on the fleet's Linux hosts")
 def test_a_cancel_during_the_teardown_cuts_it_neither(tmp_path: Path) -> None:
     step = [sys.executable, "-c", ENDING_STEP, str(tmp_path), str(SCRIPTS)]
-    child = subprocess.Popen(step, stdout=subprocess.PIPE, text=True)  # noqa: S603
-    assert child.stdout is not None
-    try:
-        assert child.stdout.readline().strip() == "tearing down"
-        child.send_signal(signal.SIGTERM)  # `fleet cancel`: the step's process group
-        child.send_signal(signal.SIGTERM)  # the job's slice stopped: every process in it
-        assert child.wait(timeout=30) == 0
-    finally:
-        if child.poll() is None:
-            child.kill()
+    with subprocess.Popen(step, stdout=subprocess.PIPE, text=True) as child:  # noqa: S603
+        assert child.stdout is not None
+        try:
+            assert child.stdout.readline().strip() == "tearing down"
+            child.send_signal(signal.SIGTERM)  # `fleet cancel`: the step's process group
+            child.send_signal(signal.SIGTERM)  # the job's slice stopped: every process in it
+            assert child.wait(timeout=30) == 0
+        finally:
+            if child.poll() is None:
+                child.kill()
     assert (tmp_path / "torn-down").read_text(encoding="utf-8") == "done"
     summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
     assert summary["outcome"] == "passed"
@@ -297,6 +297,8 @@ def test_hold_ends_the_stack_on_every_way_out(
     monkeypatch.setattr(FakeStack, "events", [])
     monkeypatch.setattr(FakeStack, "left", left)
     monkeypatch.setattr(rehearse, "RehearsalStack", FakeStack)
+    # The summary's tool commit comes from git, which a gate's snapshot lacks.
+    monkeypatch.setattr(rehearse, "new_summary", lambda commit: {"commit": commit})
     # This test's process keeps its signal handlers: the call is recorded, not made.
     monkeypatch.setattr(
         rehearse, "ignore_stops", lambda: FakeStack.events.append("stops ignored"), raising=False
