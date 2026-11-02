@@ -277,6 +277,77 @@ def test_a_library_shape_or_question_selects_the_semantic_gates_test() -> None:
     assert other.focused_tests == ()
 
 
+# Spec: the orchestrator, 2 Nov 2026 (tooling follow-ups, item 5), from the library-workflows
+# lead's hand-over: the focused lane selected changed test modules only, so the consumers of
+# changed shared test plumbing (test_acceptance_script.py, test_extraction_workflow.py,
+# test_seed_tools.py) ran only in merge gates. A changed module under server/tests selects every
+# test module that imports it, directly or through other modules there, and the plan says why.
+# On this repository's own tests, read as files: a gate's snapshot has no git.
+@pytest.mark.parametrize(
+    ("helper", "consumers"),
+    [
+        ("tests/e2e/acceptance_script.py", {"tests/e2e/test_acceptance_script.py"}),
+        (
+            "tests/api/library_extraction.py",
+            {"tests/api/test_extraction_workflow.py", "tests/e2e/test_acceptance_script.py"},
+        ),
+        (
+            "tests/seed/seed_files.py",
+            {"tests/seed/test_seed_tools.py", "tests/e2e/test_acceptance_script.py"},
+        ),
+        # Through acceptance_script.py, which imports it.
+        ("tests/e2e/acceptance_demo.py", {"tests/e2e/test_acceptance_script.py"}),
+    ],
+)
+def test_changed_test_plumbing_selects_the_tests_that_import_it(
+    helper: str, consumers: set[str]
+) -> None:
+    server = REPOSITORY / "server"
+    modules = sorted((server / "tests").rglob("*.py"))
+    tests = frozenset(module.relative_to(server).as_posix() for module in modules)
+    lines = [
+        (f"server/{module.relative_to(server).as_posix()}", line)
+        for module in modules
+        for line in module.read_text(encoding="utf-8").splitlines()
+    ]
+
+    found = levels.classify(
+        change((f"server/{helper}", 3)), RULES, tests, levels.test_imports(lines, tests)
+    )
+
+    assert consumers <= set(found.focused_tests)
+    assert helper not in found.focused_tests
+    assert f"Focused through the changed {helper}: " in levels.plan_text(found)
+
+
+# Spec: the same item: the plan reads at the change's tip how each module under server/tests
+# imports another there: `from tests.x import name`, `from tests import x`, a parenthesised
+# import, a relative one, and a module named in a string (pytest_plugins); a module that imports
+# none of the changed one's chain is not selected.
+def test_the_plan_reads_the_tests_imports_at_the_tip(tmp_path: Path) -> None:
+    folder = "server/tests/e2e"
+    base = {
+        "scripts/code_map.toml": TABLE_TEXT,
+        f"{folder}/plumbing.py": "VALUE = 1\n",
+        f"{folder}/world.py": "from tests.e2e.plumbing import VALUE as VALUE\n",
+        f"{folder}/test_direct.py": "from tests.e2e import plumbing\n",
+        f"{folder}/test_through.py": "from tests.e2e.world import (\n    VALUE,\n)\n",
+        f"{folder}/test_relative.py": "from .plumbing import VALUE\n",
+        "server/tests/api/test_plugin.py": 'pytest_plugins = ("tests.e2e.plumbing",)\n',
+        f"{folder}/test_other.py": "import os\n",
+    }
+    git_repository(tmp_path, base, {f"{folder}/plumbing.py": "VALUE = 2\n"})
+
+    found = levels.classified(tmp_path)
+
+    assert found.focused_tests == (
+        "tests/api/test_plugin.py",
+        "tests/e2e/test_direct.py",
+        "tests/e2e/test_relative.py",
+        "tests/e2e/test_through.py",
+    )
+
+
 def test_every_seed_test_exists() -> None:
     tests = {test for _seed, test in levels.SEED_TESTS}
     assert [test for test in tests if not (REPOSITORY / "server" / test).is_file()] == []
