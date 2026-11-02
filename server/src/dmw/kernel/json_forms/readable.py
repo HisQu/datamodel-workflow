@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 from typing import Final
 
-from dmw.kernel.json_forms.rfc8785 import ecmascript_number_text
+from dmw.kernel.json_forms.ecmascript_numbers import ecmascript_number_text
 
 READABLE_JSON_WIDTH: Final = 100
 _INDENT: Final = "  "

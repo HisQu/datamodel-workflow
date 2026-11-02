@@ -68,7 +68,8 @@ def test_a_planted_violation_fails_and_an_exclusion_skips(
 def test_the_check_runs_on_bare_python(tmp_path: Path) -> None:
     root = _repository(
         tmp_path / "checkout",
-        {"number.json": b'{\n  "a": 1.5\n}\n', "unsorted.json": b'{"b": 1, "a": 2}\n'},
+        # 1e-05 as ECMAScript spells it, which Python's json would not.
+        {"number.json": b'{"a": 0.00001}\n', "unsorted.json": b'{"b": 1, "a": 2}\n'},
     )
     rules = tmp_path / "rules.toml"
     rules.write_text("excluded = []\n", encoding="utf-8")

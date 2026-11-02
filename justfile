@@ -447,9 +447,10 @@ check-one-owner:
 check-process-model:
     uv run --directory server pytest --quiet -p no:cacheprovider tests/content/process/graph/test_process_model_terms.py tests/content/process/graph/test_process_vocabulary.py::test_no_code_or_seed_names_a_term_the_vocabulary_does_not_declare
 
-# Fail if a tracked JSON file is not in the readable layout (Q-133; exclusions with reasons in scripts/json_layout.toml). `--fix` rewrites them.
+# Fail if a tracked JSON file is not in the readable layout (Q-133; exclusions with reasons in scripts/json_layout.toml). `--fix` rewrites them. Bare Python, the layout's writer read from the server's source.
+[group('quick')]
 check-json-layout *options:
-    uv run --directory server python ../scripts/check_json_layout.py {{options}}
+    python scripts/check_json_layout.py {{options}}
 
 # Check that the source release contains platform code and loadable library data only.
 check-distribution:
