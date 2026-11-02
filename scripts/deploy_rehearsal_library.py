@@ -152,10 +152,19 @@ def applied(origin: str, seed_files: Path) -> list[str]:
         if not left:
             lines.append(f"{case}: {project} pins {latest}; nothing was left to apply")
             continue
-        by_id = {accounts.text_at(entry, "change_set_id"): entry for entry in listed}
-        merged = [by_id[offer] for offer in left if by_id[offer].get("state") == "merged"]
+        # An offer left for this version is merged; one for an older version is scrapped, and
+        # a new change set pins the version this release ships.
+        closed = {
+            accounts.text_at(entry, "change_set_id")
+            for entry in listed
+            if entry.get("state") in {"merged", "scrapped"}
+        }
+        if not set(left) <= closed:
+            message = f"an offer the old stack left in {project} is neither merged nor scrapped"
+            raise SandboxError(message)
+        merged = [entry for entry in listed if entry.get("state") == "merged"]
         if len(merged) != 1:
-            message = f"of the offers left in {project}, {len(merged)} merged, not one"
+            message = f"{len(merged)} '{UPDATE_TITLE}' change sets merged in {project}, not one"
             raise SandboxError(message)
         lines.append(f"{case}: {project} pins {latest}; {_record(merged[0], latest)}")
     return lines

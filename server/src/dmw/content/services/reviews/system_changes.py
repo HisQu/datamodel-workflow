@@ -2,8 +2,9 @@
 ships, merged through the review's one merge (`ReviewService.merge`) with the standing module
 A's composition gives the installation (`SystemMergeStanding`). The merge rules apply to it as
 to anyone, and one they refuse raises and stays open with its findings, for its curators.
-Where the project's rules withhold the standing (MA-C1), it stays open for them too. One a
-later release replaces, the installation withdraws as a curator scraps a change set.
+Where the project's rules withhold the standing (MA-C1), or a person has committed to it, it
+stays open for them too. One a later release replaces, the installation withdraws as a
+curator scraps a change set.
 
 Its callers: the move to the DMW process ontology 1.0.0 (V21) and the DMW library's updates
 (ADR-0037 D2 and D3 as amended on 2 Nov). The standing decides who may merge in a team's
@@ -63,9 +64,12 @@ class SystemChanges:
         reason: str,
     ) -> bool:
         """Merge the system change at the head `proposed` shows, as `actor` with its standing;
-        `False`, leaving it open, where the project's rules withhold that standing. What the
-        review refuses raises, as for anyone."""
+        `False`, leaving it open, where the project's rules withhold that standing or a person
+        has committed to it: what a person changes is reviewed (ADR-0037 Amendment 3). What
+        the review refuses raises, as for anyone."""
         change_set_id = proposed.record.change_set_id
+        if await self._project_change_sets.authors(change_set_id) != {actor}:
+            return False
         touched = await self._project_change_sets.touched_items(change_set_id)
         granted = await standing(project_id, touched)
         if granted is None:

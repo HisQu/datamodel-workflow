@@ -269,7 +269,9 @@ converter shipped to every project.
   version is scrapped through the review's scrap decision, naming the version that replaced
   it. An offer for this version is merged as it is.
 - **A person's decision stands.** A change set for this version that a person sent back,
-  scrapped or merged stays as they left it; the next release's version comes as a new one.
+  scrapped or merged stays as they left it; the next release's version comes as a new one. An
+  offer a person added edits to waits for its curators: the installation merges only a change
+  set it alone wrote.
   Dependabot does the same: a pull request closed for a version is not opened again for it.
 - **The project's own items stay its own.** An item the project made from a library item (a
   derivation, D7, or a starter's copy, D2) keeps its content. The update names each one whose
