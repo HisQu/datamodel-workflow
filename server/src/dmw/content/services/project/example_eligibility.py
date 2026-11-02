@@ -7,44 +7,90 @@ purpose), when its output uses a term the version marks `owl:deprecated`, or whe
 project's bindings set an `example_cut_off` and the example was last changed before the
 merge of that labelled module version (ADR-0033 labels; v1's `min_example_version`).
 
-An accepted annotation set (`dmw-annotation-set/1`, the annotation pool of
-workflow-design-proposal.md 0.4) counts when it was made with the label list version the
-content version holds, under the same cut-off.
+The annotation pool (workflow-design-proposal.md 0.4, vector-search.md V-1) is the
+`dmw-annotation-set/1` artifacts merged into `main` at the content version that count: made
+with the label list version the content version holds, under the same cut-off. A draft in an
+open change set never counts. Built provisionally, awaiting acceptance (G3).
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
+from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import bindings_at, searched_modules
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+
     from dmw.content.domain.project_items import FewShotExampleVersion
     from dmw.content.process.bindings import ExampleCutOff
     from dmw.content.services.context import ContentContext
+    from dmw.content.services.process.process_items import ProcessItemService
     from dmw.content.services.project.ontology import OntologyService
+    from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.services.versions.version_labels import VersionLabelService
     from dmw.content.versions.label_history import LabelIndex
-    from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
+    from dmw.kernel.refs import CollectionVersionRef, GitObjectId
+
+
+@dataclass(frozen=True, slots=True)
+class AcceptedAnnotationSet:
+    """One set of the annotation pool: its version and the documents it annotates."""
+
+    reference: VersionRef
+    documents: tuple[VersionRef, ...]
 
 
 @final
 class ExampleEligibility:
-    __slots__ = ("_context", "_labels", "_ontology")
+    __slots__ = ("_context", "_labels", "_ontology", "_process_items", "_project_content")
 
     def __init__(
         self,
         context: ContentContext,
         ontology: OntologyService,
         labels: VersionLabelService,
+        *,
+        project_content: ProjectContentService,
+        process_items: ProcessItemService,
     ) -> None:
         self._context = context
         self._ontology = ontology
         self._labels = labels
+        self._project_content = project_content
+        self._process_items = process_items
+
+    async def accepted_annotation_sets(
+        self, content_version: CollectionVersionRef
+    ) -> AsyncIterator[AcceptedAnnotationSet]:
+        """The annotation pool at the content version, in item order."""
+        async for reference in self._project_content.iter_item_references(
+            content_version, ProjectItemKind.ARTIFACT
+        ):
+            artifact = await self._process_items.open_artifact(reference)
+            content = artifact.content
+            if artifact.schema_name != ANNOTATION_SET_SCHEMA or not isinstance(content, dict):
+                continue
+            label_list, document = content.get("label_list"), content.get("document")
+            documents = content.get("documents") or [document]
+            if not isinstance(label_list, str) or not isinstance(documents, list):
+                continue
+            if not await self._process_items.is_reviewed(reference, ProjectItemKind.ARTIFACT):
+                continue  # a draft in an open change set is never accepted
+            if await self.annotation_set_eligible(
+                content_version, reference, VersionRef.parse(label_list)
+            ):
+                yield AcceptedAnnotationSet(
+                    reference=reference,
+                    documents=tuple(VersionRef.parse(str(each)) for each in documents),
+                )
 
     async def eligible(
         self, content_version: CollectionVersionRef, example: FewShotExampleVersion

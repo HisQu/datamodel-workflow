@@ -16,11 +16,10 @@ from dmw.content.public.corpus import (
     TermsScope,
     UnionScope,
 )
-from dmw.content.public.process import ANNOTATION_SET_SCHEMA, OntologyTermKind
+from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef, VersionRef
-from dmw.threads.domain.turn_entries import AnnotationSet
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -145,10 +144,25 @@ class ScopeResolver:
         return table
 
     async def _items(self, scope: ItemsScope) -> str:
-        if scope.items.filter.accepted is not None:
-            return await self._accepted_annotation_sets(scope)
         table = self.manifest.table()
         version = CollectionVersionRef.parse(self.bindings.content_version)
+        if scope.items.filter.accepted is not None:
+            # The annotation pool, as the eligibility owner lists it; nothing filters here.
+            if scope.items.kind is not ProjectItemKind.ARTIFACT or scope.items.filter.tags:
+                raise DmwError(
+                    ErrorCode.DEFINITION_INVALID,
+                    "'accepted: true' selects accepted annotation sets: items of kind "
+                    "'artifact', without tags.",
+                )
+            async for accepted in self.content.examples.accepted_annotation_sets(version):
+                text = "\n\n".join(
+                    [
+                        (await self.content.corpora.open_document(document)).document.text
+                        for document in accepted.documents
+                    ]
+                )
+                self.manifest.add(table, str(accepted.reference), "item", text)
+            return table
         async for reference in self.content.project_content.iter_item_references(
             version, scope.items.kind
         ):
@@ -161,45 +175,6 @@ class ScopeResolver:
             ) and not await self.content.examples.eligible(version, opened):
                 continue  # a retired term, or older than the cut-off (V-7, Q-OS-5)
             text = await item_text(self.content, reference)
-            self.manifest.add(table, str(reference), "item", text)
-        return table
-
-    async def _accepted_annotation_sets(self, scope: ItemsScope) -> str:
-        """The annotation pool (vector-search.md V-1, workflow-design-proposal.md 0.4): every
-        `dmw-annotation-set/1` artifact merged into `main` at the bound content version that
-        the eligibility owner lets count, each with its raw entry as text. Drafts never
-        count; nothing else filters here."""
-        if scope.items.kind is not ProjectItemKind.ARTIFACT or scope.items.filter.tags:
-            raise DmwError(
-                ErrorCode.DEFINITION_INVALID,
-                "'accepted: true' selects accepted annotation sets: items of kind 'artifact', "
-                "without tags.",
-            )
-        table = self.manifest.table()
-        version = CollectionVersionRef.parse(self.bindings.content_version)
-        items = self.content.process_items
-        async for reference in self.content.project_content.iter_item_references(
-            version, ProjectItemKind.ARTIFACT
-        ):
-            artifact = await items.open_artifact(reference)
-            if artifact.schema_name != ANNOTATION_SET_SCHEMA:
-                continue
-            if not await items.is_reviewed(reference, ProjectItemKind.ARTIFACT):
-                continue  # a draft in an open change set is never accepted
-            annotation_set = AnnotationSet.stored(artifact.content)
-            if not await self.content.examples.annotation_set_eligible(
-                version, reference, VersionRef.parse(annotation_set.label_list)
-            ):
-                continue
-            documents = annotation_set.documents or (annotation_set.document,)
-            text = "\n\n".join(
-                [
-                    (
-                        await self.content.corpora.open_document(VersionRef.parse(document))
-                    ).document.text
-                    for document in documents
-                ]
-            )
             self.manifest.add(table, str(reference), "item", text)
         return table
 
