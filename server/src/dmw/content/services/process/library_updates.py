@@ -170,11 +170,15 @@ class LibraryUpdates:
         *,
         keeping: ChangeSetId | None,
     ) -> None:
-        """Scrap each of `actor`'s waiting library change sets in the project but `keeping`."""
+        """Scrap each of `actor`'s waiting library change sets in the project but `keeping`,
+        a pending one too: no retry comes for a version a release no longer ships."""
         reason = f"Superseded: this release ships the DMW library {await self._named(latest)}."
         for state in _WAITING:
             for record in await self._project_change_sets.list_change_sets(
-                project_id, state=state, limit=self._context.maximum_listed_items
+                project_id,
+                state=state,
+                limit=self._context.maximum_listed_items,
+                with_pending_proposals=True,
             ):
                 if (
                     record.opened_by == actor
