@@ -4,6 +4,7 @@ package worktree alike; RG_DATA_DIRECTORY names another clone."""
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -18,6 +19,11 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 JUST: Final = shutil.which("just")
+# just's functions that take a part of a path and fail on one that lacks it: `/` has no file name
+# and no parent.
+PATH_PARTS: Final = frozenset(
+    {"file_name", "file_stem", "parent_directory", "extension", "without_extension"}
+)
 
 
 def evaluated_rg_data(tree: Path) -> Path:
@@ -42,6 +48,34 @@ def test_rg_data_defaults_beside_the_shared_checkout_from_any_worktree(
 
     for tree in (shared, package):
         assert evaluated_rg_data(tree).resolve() == beside, tree
+
+
+def _calls(node: object) -> set[str]:
+    """The functions an expression of `just --dump --dump-format json` calls."""
+    if not isinstance(node, list):
+        return set()
+    found = {node[1]} if node[:1] == ["call"] else set()
+    return found.union(*(_calls(each) for each in node))
+
+
+# Spec: the orchestrator, 2 Nov 2026 (batch 61, dmw-gate-packaged-03699b34-b656): just evaluates
+# every top-level assignment for every recipe, so one that fails for some checkout fails every
+# recipe there. The packaged lane builds in a container whose checkout sits right under `/`,
+# where `file_name` failed and `just test-connector-install-linux` exited 2. No top-level
+# assignment takes a part of a path, which some checkout lacks.
+@pytest.mark.skipif(JUST is None, reason="just is not on PATH")
+def test_no_assignment_takes_a_part_of_a_path() -> None:
+    assert JUST is not None
+    dump = [JUST, "--justfile", str(REPOSITORY / "justfile"), "--dump", "--dump-format", "json"]
+    answer = subprocess.run(dump, capture_output=True, text=True, check=True)  # noqa: S603
+    assignments: dict[str, dict[str, object]] = json.loads(answer.stdout)["assignments"]
+
+    taking = {
+        name: sorted(_calls(assignment["value"]) & PATH_PARTS)
+        for name, assignment in assignments.items()
+    }
+
+    assert {name: parts for name, parts in taking.items() if parts} == {}
 
 
 # Spec: docs/demo/rg/README.md: RG_DATA_DIRECTORY can name another clone.
