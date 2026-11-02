@@ -79,19 +79,20 @@ import { readRequest, writeResult } from "./dmw-tool-sdk.mjs";
 CHANGE_SET_INPUT: Final[JsonValue] = {"change_set": {"accepts": ["change_set"], "required": True}}
 
 
-def _guideline(text: str) -> JsonValue:
+def _artifact(text: str) -> dict[str, JsonValue]:
     return {
-        "ref": None,
         "kind": "artifact",
-        "content": {
-            "kind": "artifact",
-            "name": "Fictional guideline",
-            "media_type": "text/markdown",
-            "schema": "markdown",
-            "derived_from": [],
-            "content": text,
-        },
+        "name": "Fictional guideline",
+        "media_type": "text/markdown",
+        "schema": "markdown",
+        "derived_from": [],
+        "content": text,
     }
+
+
+def _guideline(text: str) -> JsonValue:
+    """The tool's `item` output: the guideline artifact, not stored yet."""
+    return {"ref": None, "kind": "artifact", "content": _artifact(text)}
 
 
 def _tool_turn_inputs(loaded: LoadedThread, output_entry: int) -> set[int]:
@@ -184,7 +185,7 @@ async def test_a_change_set_review_after_a_tool_step_talks_with_the_agent_behind
                 ReplaceItem(
                     item.item_id,
                     ArtifactContent.model_validate(
-                        _guideline("# Guideline\n\nMark every person.\n")["content"]  # type: ignore[index]
+                        _artifact("# Guideline\n\nMark every person.\n")
                     ),
                 )
             ],
