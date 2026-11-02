@@ -32,6 +32,10 @@ just sandbox walk scripts/sandbox_runner/walks/acceptance/run-a-v1-workflow.json
 just gate --tests tests/e2e/test_acceptance_script.py   # the WP8b test alone
 ```
 
+The same seed also holds an extraction Run waiting for its review (spec row E2).
+`../seeded-extraction.json` confirms its statements and accepts them into the knowledge data;
+add it to the same command.
+
 A walk that stops at an action is a finding. Never mark the action `optional` to get past it.
 
 ## The real-agent variants (not run)

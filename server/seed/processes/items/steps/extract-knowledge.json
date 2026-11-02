@@ -3,11 +3,11 @@
     "method": "fit_to_budget",
     "parameters": {
       "maximum_input_tokens": 32000,
-      "reduce_in_order": ["labels"]
+      "reduce_in_order": ["terms"]
     },
     "version": 1
   },
-  "description": "Mark every fact of one register entry that a released model version can express, completely and exactly, as knowledge data with provenance (the refactor's extraction step).",
+  "description": "Write the individuals and statements one register entry states, with the released data model's terms only, each statement with the passages that say it (the refactor's extraction step).",
   "format": "dmw-step/2",
   "inputs": {
     "expanded": {
@@ -18,19 +18,14 @@
   "item_id": "01a153bc-62c0-7702-84d4-97c906a9e80e",
   "kind": "agent",
   "limits": {"maximum_tool_rounds": 12, "maximum_tool_runs": 0, "timeout_seconds": 900},
-  "name": "Extract knowledge from the entry",
-  "output": {
-    "destination": "knowledge_data",
-    "kind": "annotations",
-    "label_list_placeholder": "labels",
-    "required": true
-  },
+  "name": "Extract instance data from the entry",
+  "output": {"kind": "instance_data", "required": true},
   "placeholders": {
     "document": {
       "selector": {
         "kind": "subject_text",
         "render": "numbered_segments",
-        "scope": "document",
+        "scope": "selection",
         "version": 1
       },
       "source": "selector"
@@ -44,18 +39,20 @@
       },
       "source": "selector"
     },
-    "labels": {
+    "terms": {
       "selector": {
-        "include_examples": "all",
-        "include_guidelines": true,
-        "kind": "label_list",
-        "label_list": {"item": "01a153ae-35c1-736a-b530-cd9e258c6670"},
-        "version": 1
+        "annotation_properties": [],
+        "filter": "all",
+        "kind": "ontology_terms",
+        "modules": [],
+        "render": "term_cards",
+        "term_kinds": ["class", "object_property", "datatype_property"],
+        "version": 3
       },
       "source": "selector"
     }
   },
-  "prompt": "01a153bc-62c0-7702-84d4-97c7f889d665@0abb8b3f4b2a1ab8817921055b98aba53d77211e",
+  "prompt": "01a153bc-62c0-7702-84d4-97c7f889d665@d1821b29e90aee9c0a75df873ccc7dd5e580b33f",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "tools", "equals": true},
@@ -64,7 +61,7 @@
   "session": {"mode": "isolated"},
   "skills": [],
   "tools": {
-    "dmw": ["read_source_text", "read_term_cards", "search_ontology_terms", "submit_annotations"],
+    "dmw": ["read_source_text", "read_term_cards", "search_ontology_terms", "submit_instance_data"],
     "item_tools": [],
     "skill_servers": []
   }

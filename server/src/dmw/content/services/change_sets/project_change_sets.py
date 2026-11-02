@@ -10,6 +10,7 @@ and the conflict check (reviews.md R-5) follows each run on the same head.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import ChangeSetState
@@ -264,6 +265,14 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         if head is not None and run_checks:
             await self.run_checks(change_set_id)
         return await self.change_set_view(change_set_id)
+
+    async def describe(self, change_set_id: ChangeSetId, *, description: str) -> None:
+        """Say anew what an open change set proposes, as its proposer; one no longer open for
+        commits keeps what it said."""
+        record, _ = await self.project_change_set(change_set_id)
+        if record.description != description and record.open_for_commits:
+            described = replace(record, description=description, revision=record.revision + 1)
+            await self._context.records.change_sets.replace(described)
 
     async def resubmit_change_set(
         self, change_set_id: ChangeSetId, *, actor: UserId, reason: str

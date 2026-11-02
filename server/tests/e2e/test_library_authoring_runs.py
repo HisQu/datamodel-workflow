@@ -29,10 +29,9 @@ from tests.e2e.acceptance_demo import (
     input_text,
     item_made,
     merge_in_review,
-    payload_of,
+    person_request,
     requested,
     step_outputs,
-    waiting_step,
 )
 from tests.e2e.acceptance_script import check_report
 from tests.e2e.library_project import (
@@ -178,7 +177,7 @@ def test_edit_an_item_merges_the_persons_edit(
         "text": text,
     }
     thread = project.start(EDIT, "Edit the corpus description", item=edited)
-    asked = payload_of(demo, thread, waiting_step(demo, thread, "edit")["request_entry"])
+    asked = person_request(demo, thread, "edit")
     assert [at(given, "text") for given in each(asked, "inputs")] == [edited], "the exact version"
     saved = demo.post(
         f"/projects/{demo.project_id}/content/change-sets",

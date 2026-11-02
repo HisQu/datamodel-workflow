@@ -1,13 +1,10 @@
 """The move of every project to the DMW process ontology 1.0.0, through DMW's own versioning
-(V13, V15, V21): for each project, one system change by the installation, proposed and
-merged like any change set, through the review's one merge (`ReviewService.merge`): the
-consistency refusal no acknowledgement overrides, the exact head and acknowledgements apply
-as to anyone, and a system change those refuse stays open with its findings, for its
-curators. Only the installation's standing to merge it, which module A's composition gives
-(`SystemMergeStanding`), is the installation's; it decides who may merge in a team's
-project, so it is built provisionally, awaiting acceptance (V21; AGENTS.md
-`provisional-builds`). A project whose rules withhold that standing (MA-C1) keeps the
-change open for its curators, and waits for it as for a refused one.
+(V13, V15, V21): for each project, one system change by the installation (`SystemChanges`),
+proposed and merged like any change set: the consistency refusal no acknowledgement
+overrides, the exact head and acknowledgements apply as to anyone, and a system change those
+refuse stays open with its findings, for its curators. A project whose rules withhold the
+installation's standing (MA-C1) keeps the change open for its curators, and waits for it as
+for a refused one.
 
 The order: the DMW library first, then the other libraries, then every other project, so a
 project's pins move to libraries already moved. A project is
@@ -64,14 +61,13 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Iterable, Sequence
 
     from dmw.content.domain.change_sets import ChangeSetRecord
-    from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.change_sets.edit_planning import PinAdmission
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import ProjectLibraryService
     from dmw.content.services.project.project_content import ProjectContentService
-    from dmw.content.services.reviews.reviews import ReviewService
+    from dmw.content.services.reviews.system_changes import StandingOf, SystemChanges
     from dmw.kernel.events import ChangeSetOutcomeRecorded
     from dmw.kernel.ids import ItemId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
@@ -92,22 +88,6 @@ type AdmissionOf = Callable[[ProjectId], Awaitable[PinAdmission]]
 
 
 @dataclass(frozen=True, slots=True)
-class SystemMergeStanding:
-    """The installation's standing to merge its system change in one project, as module A's
-    composition gives it: what the review's merge takes from a curator (reviews.md R-2)."""
-
-    covered_items: frozenset[ItemLocation]
-    second_reviewer_required: bool
-
-
-type StandingOf = Callable[
-    [ProjectId, Sequence[ItemLocation]], Awaitable[SystemMergeStanding | None]
-]
-"""The installation's standing for a system change touching these items in one project;
-`None` where the project's rules leave its system changes to its curators (MA-C1)."""
-
-
-@dataclass(frozen=True, slots=True)
 class _System:
     actor: UserId
     admission: AdmissionOf
@@ -123,10 +103,10 @@ class ProcessOntologyUpgrade:
         "_change_sets",
         "_context",
         "_libraries",
+        "_merges",
         "_project_change_sets",
         "_project_content",
         "_reads",
-        "_reviews",
         "_running",
         "_system",
         "_system_changes",
@@ -140,14 +120,14 @@ class ProcessOntologyUpgrade:
         libraries: ProjectLibraryService,
         project_change_sets: ProjectChangeSetService,
         change_sets: ChangeSetService,
-        reviews: ReviewService,
+        system_changes: SystemChanges,
     ) -> None:
         self._context = context
         self._project_content = project_content
         self._libraries = libraries
         self._project_change_sets = project_change_sets
         self._change_sets = change_sets
-        self._reviews = reviews
+        self._merges = system_changes
         self._system: _System | None = None
         self._running: set[ProjectId] = set()
         self._system_changes = 0
@@ -346,25 +326,18 @@ class ProcessOntologyUpgrade:
                 extra=log_fields(project=str(project_id), version=str(view.version)),
             )
             return
-        change_set_id = view.record.change_set_id
-        touched = await self._project_change_sets.touched_items(change_set_id)
-        standing = await system.standing(project_id, touched)
-        if standing is None:
+        merged = await self._merges.merge(
+            project_id, view, actor=system.actor, standing=system.standing, reason=CHANGE_NOTE
+        )
+        if not merged:
             # Left open, as a change its review refused: its curators merge it (MA-C1).
             _logger.info(
                 "The installation's system change waits for the project's curators",
-                extra=log_fields(project=str(project_id), change_set=str(change_set_id)),
+                extra=log_fields(
+                    project=str(project_id), change_set=str(view.record.change_set_id)
+                ),
             )
             return
-        await self._reviews.merge(
-            change_set_id,
-            reviewed_head=view.diff.head,
-            covered_items=standing.covered_items,
-            acknowledgement=None,
-            reason=CHANGE_NOTE,
-            actor=system.actor,
-            second_reviewer_required=standing.second_reviewer_required,
-        )
         # Its open change sets move with it, as `after_outcome` does for every system change.
         self._system_changes += 1
 

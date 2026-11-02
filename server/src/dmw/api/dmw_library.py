@@ -1,7 +1,8 @@
 """The DMW library, part of DMW itself (ADR-0037): installed at every start, pinned by
-every project; its first pin into a project with items and every newer version are offered
-for the project's review. Module A names the installation and its
-project "DMW" and admits the pins as the installation; module B writes them.
+every project; its first pin into a project with items and every newer version are applied
+with the release that ships them (D2 and D3 as amended on 2 Nov, F144). Module A names the
+installation and its project "DMW", admits the pins as the installation and gives its
+standing to merge; module B writes them (`LibraryUpdates`).
 
 - `installing_dmw_library` runs `install_dmw_library` once per start, in the background,
   so the server serves from the start: it finds or adopts the DMW project, has the shipped
@@ -52,8 +53,6 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import CollectionVersionRef
 
 _logger: Final = logging.getLogger(__name__)
-OFFER_TITLE: Final = "Pin the DMW library"
-_UPDATE_KEY_PREFIX: Final = "dmw-library-update:"
 
 type DmwLibraryState = Literal["loading", "installed", "failed"]
 
@@ -200,7 +199,8 @@ async def installation_standing(
     project_id: ProjectId,
     touched: Sequence[ItemLocation],
 ) -> SystemMergeStanding | None:
-    """The installation's standing to merge its own system change in a project (V21): it
+    """The installation's standing to merge its own system change in a project, the move to
+    the process ontology (V21) and the DMW library's updates (D3 as amended on 2 Nov): it
     covers the items the change touches, and as their only author needs no second curator.
     The review's merge rules apply to it as to anyone. `None` where the project's rule
     `installation_merges_system_changes` is off (MA-C1, Johannes 2026-10-28: "accepted as
@@ -289,7 +289,8 @@ class ProjectBasis:
     """The DMW process ontology release that version holds as its core; `None` for a
     version older than the core module (F73)."""
     update: ChangeSetId | None
-    """The open offer of the newer DMW library this release ships, if one waits (D3)."""
+    """The update to the DMW library this release ships, if it waits for the project's
+    curators (D3 as amended on 2 Nov, MA-C1)."""
 
 
 async def project_basis(
@@ -312,9 +313,7 @@ async def project_basis(
         update = (
             None
             if latest == pinned
-            else await content.project_change_sets.open_keyed_change_set(
-                project_id, f"{_UPDATE_KEY_PREFIX}{latest.commit}"
-            )
+            else await content.library_updates.waiting_update(project_id, library)
         )
     except DmwError as error:
         _logger.warning(
@@ -340,13 +339,16 @@ async def keep_every_project_pinning(
 ) -> None:
     """Every project pins the DMW library (D2). An empty one whose creator asked for it
     (`starts_with_dmw_library`) starts from it now, on the creator's behalf. One with items
-    that has started, whether it pins no version or an older one, is offered the latest as a
-    change set for its curators to review (D3), once per version. Nothing is written into a
-    project without its creator's ask or its review: a project made for its creator's own
-    content, such as a seed's, whose own bindings pin the library, stays as they made it
-    until they start it (`start_with_own_content`). A project that fails is logged and tried
-    again at the next start."""
+    that has started, whether it pins no version or an older one, has the latest applied by
+    the installation as a system change, its own items kept, and the offers earlier releases
+    left withdrawn (`LibraryUpdates`; D2 and D3 as amended on 2 Nov). Where the project's
+    rules keep system changes for its curators (MA-C1), the update waits for them as its one
+    offer. A project made for its creator's own content, such as a seed's, whose own
+    bindings pin the library, stays as they made it until they start it
+    (`start_with_own_content`). A project that fails is logged and tried again at the next
+    start."""
     installation = await accounts.installation.principal()
+    standing = partial(installation_standing, accounts, library)
     for project in await accounts.projects.list_visible(installation):
         if project.id == library:
             continue
@@ -360,39 +362,21 @@ async def keep_every_project_pinning(
                     continue
             elif await content.project_starts.started_at(project.id) is None:
                 continue  # its creator is still loading its content, such as a seed's
-            # A start finds items its creator added meanwhile: then it is offered, as any.
+            # A start finds items its creator added meanwhile: then it is updated, as any.
             if await content.project_starts.holds_items(project.id):
-                await _offer_the_latest(
-                    content, project.id, library, installation.user_id, admission
+                updated = await content.library_updates.keep_current(
+                    project.id,
+                    library,
+                    actor=installation.user_id,
+                    admission=admission,
+                    standing=standing,
+                )
+                _logger.info(
+                    "The DMW library's pin in a project",
+                    extra=log_fields(project=str(project.id), update=updated.value),
                 )
         except DmwError as error:
             _logger.warning(
                 "The DMW library's pin was not kept in a project",
                 extra=log_fields(error_code=error.code.identifier, project=str(project.id)),
             )
-
-
-async def _offer_the_latest(
-    content: ContentModule,
-    project_id: ProjectId,
-    library: ProjectId,
-    installation: UserId,
-    admission: PinAdmission,
-) -> None:
-    edit = await content.project_starts.pin_edit(project_id, library)
-    if edit is None:
-        return
-    latest = await content.project_content.latest_version(library)
-    # A pin that changes nothing proposes nothing: no offer then.
-    await content.project_change_sets.propose(
-        project_id=project_id,
-        title=OFFER_TITLE,
-        edits=[edit],
-        actor=installation,
-        description=(
-            "This DMW release ships this version of the DMW library. Merging this pins it; "
-            "the project keeps its own Workflows and bindings."
-        ),
-        client_key=f"{_UPDATE_KEY_PREFIX}{latest.commit}",
-        admit_pins=admission,
-    )

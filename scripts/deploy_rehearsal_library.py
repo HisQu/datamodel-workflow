@@ -1,0 +1,308 @@
+"""A deploy rehearsal's DMW library updates (scripts/deploy_rehearse.py, docs/deploy.md D-12;
+ADR-0037 Amendment 3, F142, F144). Fictional data only; standard library only, as the deploy
+scripts.
+
+On the old stack Ada stages two projects with items of their own: one pins the version of the
+DMW library before its latest, one pins none. The old stack's next start does what its release
+does: it offers each the latest version as a change set that waits for review ("Pin the DMW
+library"), unless the move to the process ontology 1.0.0 moves an older pin itself. On the new
+stack each project pins the latest version, no offer waits, every offer the old stack left is
+closed, and the installation's merged change set records the update: the installation opened
+and merged it, and its merge reason names the version it pins.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import dataclass
+from functools import partial
+from typing import TYPE_CHECKING, Final
+
+from sandbox_runner import SandboxError, accounts, seeds
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+LIBRARY_FILE: Final = "library.json"
+UPDATE_TITLE: Final = "Pin the DMW library"
+# A start installs the library and reconciles every project in the background; the shipped
+# library's first load replays its history (the server tests allow it 300 s).
+WAIT_SECONDS: Final = 900
+POLL_SECONDS: Final = 5
+OLDER_PIN: Final = "older pin"
+FIRST_PIN: Final = "first pin"
+_NAMES: Final = {
+    OLDER_PIN: "Fictional older library pin",
+    FIRST_PIN: "Fictional first library pin",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class _Session:
+    """Ada's session on a stack's API."""
+
+    origin: str
+    token: str
+
+    def call(self, method: str, path: str, body: object = None) -> object:
+        return accounts.api(self.origin, method, path, body, self.token)
+
+
+@dataclass(frozen=True, slots=True)
+class _Staged:
+    """What library.json holds: the library, the staged projects by case, and the offers the
+    old stack's next start left in each."""
+
+    library: str
+    older: str
+    projects: dict[str, str]
+    offers: dict[str, list[str]]
+
+    def to_json(self) -> str:
+        state = {
+            "library": self.library,
+            "older": self.older,
+            "projects": self.projects,
+            "offers": self.offers,
+        }
+        return json.dumps(state, indent=2) + "\n"  # noqa: TID251 - bare Python
+
+
+# ---------------------------------------------------------------- the old stack
+
+
+def stage(origin: str, seed_files: Path) -> None:
+    """The two projects, started, in library.json with the library and the older version."""
+    session = _ada(origin, seed_files)
+    library = _until(lambda: _installed(session), "the old stack installed no DMW library")
+    older = _older_version(session, library, _latest(session, library))
+    projects: dict[str, str] = {}
+    for case, name in _NAMES.items():
+        created = session.call("POST", "/projects", {"name": name, "start_with_dmw_library": False})
+        project = accounts.text_at(created, "id")
+        edits: list[object] = [_prompt(name)]
+        if case == OLDER_PIN:
+            edits.append({"operation": "create", "content": _bindings(library, older)})
+        body = {"title": f"{name}: its own items", "edits": edits}
+        view = session.call("POST", f"/projects/{project}/content/change-sets", body)
+        change_set = accounts.text_at(view, "change_set", "change_set_id")
+        merge = {"reviewed_head": accounts.text_at(view, "head"), "reason": "Fictional."}
+        session.call("POST", f"/content/change-sets/{change_set}/merge", merge)
+        session.call("POST", f"/projects/{project}/start")
+        projects[case] = project
+    _write(seed_files, _Staged(library=library, older=older, projects=projects, offers={}))
+
+
+def offered(origin: str, seed_files: Path) -> list[str]:
+    """After the old stack's next start: what it did to each staged project, as check lines;
+    its offers join library.json. The project that pins none must be offered its first pin."""
+    state = _read(seed_files)
+    session = _ada(origin, seed_files)
+    latest = _latest(session, state.library)
+    lines: list[str] = []
+    offers: dict[str, list[str]] = {}
+    for case, project in state.projects.items():
+        found = _until(
+            partial(_offered_or_moved, session, project, state.library, latest),
+            f"the old stack neither offered nor moved the DMW library in {_NAMES[case]}",
+        )
+        offers[case] = found
+        if found:
+            lines.append(f"{case}: {len(found)} '{UPDATE_TITLE}' offer(s) wait in {project}")
+        elif case == FIRST_PIN:
+            message = f"the old stack offered no first pin of the DMW library in {project}"
+            raise SandboxError(message)
+        else:
+            lines.append(f"{case}: the process ontology's move pinned {latest} in {project}")
+    _write(
+        seed_files,
+        _Staged(library=state.library, older=state.older, projects=state.projects, offers=offers),
+    )
+    return lines
+
+
+def staged(seed_files: Path) -> bool:
+    return (seed_files / LIBRARY_FILE).is_file()
+
+
+# ---------------------------------------------------------------- the new stack
+
+
+def applied(origin: str, seed_files: Path) -> list[str]:
+    """On the new stack: each staged project pins the library's latest version, no offer
+    waits, each offer the old stack left is closed, and the installation's merged change set
+    records what it pinned. Check lines; SandboxError on the first that fails."""
+    state = _read(seed_files)
+    session = _ada(origin, seed_files)
+    library = _until(lambda: _installed(session), "the new stack installed no DMW library")
+    lines: list[str] = []
+    for case, project in state.projects.items():
+        latest = _until(
+            partial(_pinning_latest, session, project, library),
+            f"{_NAMES[case]} does not pin the DMW library's latest version",
+        )
+        listed = _library_change_sets(session, project)
+        waiting = [entry for entry in listed if entry.get("state") in {"open", "sent_back"}]
+        if waiting:
+            message = f"{len(waiting)} '{UPDATE_TITLE}' offer(s) still wait in {project}"
+            raise SandboxError(message)
+        left = state.offers.get(case, [])
+        if not left:
+            lines.append(f"{case}: {project} pins {latest}; nothing was left to apply")
+            continue
+        # An offer left for this version is merged; one for an older version is scrapped, and
+        # a new change set pins the version this release ships.
+        closed = {
+            accounts.text_at(entry, "change_set_id")
+            for entry in listed
+            if entry.get("state") in {"merged", "scrapped"}
+        }
+        if not set(left) <= closed:
+            message = f"an offer the old stack left in {project} is neither merged nor scrapped"
+            raise SandboxError(message)
+        merged = [entry for entry in listed if entry.get("state") == "merged"]
+        if len(merged) != 1:
+            message = f"{len(merged)} '{UPDATE_TITLE}' change sets merged in {project}, not one"
+            raise SandboxError(message)
+        lines.append(f"{case}: {project} pins {latest}; {_record(merged[0], latest)}")
+    return lines
+
+
+def _record(change_set: dict[str, object], latest: str) -> str:
+    """The update's record: the installation, which opened the change set, merged it, with a
+    reason naming the version it pins."""
+    identifier = change_set.get("change_set_id")
+    history = change_set.get("history")
+    last = history[-1] if isinstance(history, list) and history else None
+    if not isinstance(last, dict) or last.get("event") != "merge":
+        message = f"change set {identifier} records no merge"
+        raise SandboxError(message)
+    reason = str(last.get("reason"))
+    if last.get("actor") != change_set.get("opened_by") or latest not in reason:
+        message = f"change set {identifier} records no update: {reason}"
+        raise SandboxError(message)
+    return f"change set {identifier} merged by the installation at {last.get('at')}: {reason}"
+
+
+# ---------------------------------------------------------------- reads
+
+
+def _ada(origin: str, seed_files: Path) -> _Session:
+    people = json.loads((seed_files / seeds.ACCOUNTS_FILE).read_text(encoding="utf-8"))
+    ada = people["administrator"]
+    account = accounts.Account(ada["email"], ada["name"], ada["password"])
+    return _Session(origin, accounts.session_token(origin, account))
+
+
+def _installed(session: _Session) -> str | None:
+    found = session.call("GET", "/dmw-library")
+    project = found.get("project_id") if isinstance(found, dict) else None
+    return project if isinstance(project, str) else None
+
+
+def _latest(session: _Session, project: str) -> str:
+    return accounts.text_at(session.call("GET", f"/projects/{project}/content"), "latest_version")
+
+
+def _older_version(session: _Session, library: str, latest: str) -> str:
+    """The library version before its latest: the newest merge but the one that made it."""
+    listed = session.call("GET", f"/projects/{library}/content/change-sets?state=merged")
+    collection = latest.split("@", 1)[0]
+    older = [
+        f"{collection}@{accounts.text_at(entry, 'merge', 'merge_commit')}"
+        for entry in (listed if isinstance(listed, list) else [])
+        if isinstance(entry, dict)
+    ]
+    older = [version for version in older if version != latest]
+    if not older:
+        message = "the DMW library on the old stack has no version before its latest"
+        raise SandboxError(message)
+    return older[0]
+
+
+def _pins(session: _Session, project: str) -> object | None:
+    """The libraries the project's bindings pin, once it has bindings."""
+    listing = session.call("GET", f"/projects/{project}/content/items")
+    items = listing.get("items") if isinstance(listing, dict) else None
+    for item in items if isinstance(items, list) else []:
+        if isinstance(item, dict) and item.get("name") == "Project bindings":
+            read = session.call("GET", f"/content/items/{item.get('reference')}/file")
+            content = read.get("content") if isinstance(read, dict) else None
+            return content.get("libraries") if isinstance(content, dict) else None
+    return None
+
+
+def _pinning_latest(session: _Session, project: str, library: str) -> str | None:
+    latest = _latest(session, library)
+    return latest if _pins(session, project) == {library: latest} else None
+
+
+def _library_change_sets(session: _Session, project: str) -> list[dict[str, object]]:
+    listed = session.call("GET", f"/projects/{project}/content/change-sets")
+    return [
+        entry
+        for entry in (listed if isinstance(listed, list) else [])
+        if isinstance(entry, dict) and entry.get("title") == UPDATE_TITLE
+    ]
+
+
+def _offered_or_moved(
+    session: _Session, project: str, library: str, latest: str
+) -> list[str] | None:
+    """The offers waiting in the project; `[]` if it pins the latest version without one;
+    `None` until either."""
+    waiting = [
+        accounts.text_at(entry, "change_set_id")
+        for entry in _library_change_sets(session, project)
+        if entry.get("state") == "open"
+    ]
+    if waiting:
+        return waiting
+    return [] if _pins(session, project) == {library: latest} else None
+
+
+def _until[T](found: Callable[[], T | None], failure: str) -> T:
+    """What `found` reads once it reads something, within WAIT_SECONDS; SandboxError after."""
+    deadline = time.monotonic() + WAIT_SECONDS
+    while (result := found()) is None:
+        if time.monotonic() > deadline:
+            message = f"{failure} within {WAIT_SECONDS} s"
+            raise SandboxError(message)
+        time.sleep(POLL_SECONDS)
+    return result
+
+
+def _prompt(name: str) -> dict[str, object]:
+    text = f"{name}: a fictional prompt of the project's own."
+    return {
+        "operation": "create",
+        "content": {"kind": "prompt", "name": name, "text": text, "description": text},
+    }
+
+
+def _bindings(library: str, version: str) -> dict[str, object]:
+    return {
+        "kind": "artifact",
+        "name": "Project bindings",
+        "description": "The fictional project's libraries.",
+        "media_type": "application/json",
+        "schema": "dmw-bindings/1",
+        "derived_from": [],
+        "content": {"libraries": {library: version}},
+    }
+
+
+def _read(seed_files: Path) -> _Staged:
+    state = json.loads((seed_files / LIBRARY_FILE).read_text(encoding="utf-8"))
+    return _Staged(
+        library=state["library"],
+        older=state["older"],
+        projects=dict(state["projects"]),
+        offers={case: list(found) for case, found in state.get("offers", {}).items()},
+    )
+
+
+def _write(seed_files: Path, state: _Staged) -> None:
+    (seed_files / LIBRARY_FILE).write_text(state.to_json(), encoding="utf-8")

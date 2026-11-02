@@ -1,8 +1,8 @@
 """The DMW library is part of DMW (ADR-0037): every start installs it as the installation, in
 its project "DMW", which people only read; every project pins it and none can unpin it; an
-older installation adopts the library a person loaded, and each project with items is
-offered the latest for review, whether it pins an older version or none. A tiny fictional
-library seed stands in for the shipped one. Fictional projects and people only."""
+older installation adopts the library a person loaded (with its updates in
+test_dmw_library_updates.py). A tiny fictional library seed stands in for the shipped one.
+Fictional projects and people only."""
 
 from __future__ import annotations
 
@@ -102,70 +102,6 @@ def test_every_start_installs_it_and_every_new_project_pins_it(tmp_path: Path) -
             )
             _assert_problem(refused, 422, "definition_invalid")
             assert at(refused.json(), "details", "rule") == "required_library"
-    finally:
-        release_test_database(settings)
-
-
-def test_an_older_installation_adopts_its_library_and_offers_updates(tmp_path: Path) -> None:
-    settings = mongo_test_settings(tmp_path)
-    loaded = _library_seed(tmp_path / "loaded", with_tool=True)
-    shipped = _library_seed(tmp_path / "shipped")
-    try:
-        # Before ADR-0037: a person loads the library, with a tool; a project pins it; it
-        # moves on. The release ships it without the tool, which it retires.
-        with TestClient(application.create_app(settings)) as client:
-            _, administrator, administrator_id, _ = _project_with_reader(client)
-            api = DmwApiClient(TestClientTransport(client))
-            user = api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
-            library_id = seed_processes(
-                api, read_process_seed(loaded), project_name="DMW library", user=user
-            ).project_id
-            pinning = _older_project(client, administrator, "Fictional pinning")
-            pinned = _latest(client, administrator, library_id)
-            _merged(
-                client,
-                administrator,
-                pinning,
-                administrator_id,
-                [{"operation": "create", "content": _bindings({library_id: pinned})}],
-            )
-            _merged(
-                client, administrator, library_id, administrator_id, [_prompt("Fictional later")]
-            )
-            without = _older_project(client, administrator, "Fictional notes")
-            _merged(client, administrator, without, administrator_id, [_prompt("Fictional note")])
-
-        for _ in range(2):  # a second start offers nothing twice
-            with _installing(settings, tmp_path, shipped) as client:
-                administrator = _log_in_headers(client)
-                offers = _wait_for(partial(_open_offers, client, administrator, pinning))
-                assert len(offers) == 1
-                library = _dmw_project(client, administrator)
-                assert library is not None
-                assert (library["id"], library["name"]) == (library_id, "DMW")
-                access = client.get(f"/api/projects/{library_id}/access", headers=administrator)
-                assert {
-                    str(at(person, "display_name"))
-                    for person in each(access.json(), "named_people")
-                } == {"Ada Fictional", "DMW"}
-                # Its own load merges the retired tool's removal, though two members now
-                # hold the project (four eyes are for people).
-                assert _TOOL_NAME not in _items(client, administrator, library_id)
-                # The offer is reviewed: until it is merged the project keeps its pin.
-                kept = _items(client, administrator, pinning)["Project bindings"]
-                assert at(_item_file(client, administrator, kept), "content", "libraries") == {
-                    library_id: pinned
-                }
-                # A project with items but no library is offered its first pin alike.
-                assert len(_wait_for(partial(_open_offers, client, administrator, without))) == 1
-                assert "Project bindings" not in _items(client, administrator, without)
-                # The person who loaded it may now only read it: only releases change it.
-                refused = client.post(
-                    f"/api/projects/{library_id}/content/change-sets",
-                    headers=administrator,
-                    json={"title": "Fictional change", "edits": [_prompt("Fictional own")]},
-                )
-                _assert_problem(refused, 403, "permission_denied")
     finally:
         release_test_database(settings)
 
@@ -348,9 +284,11 @@ def _installing(settings: DmwSettings, directory: Path, seed: Path | None = None
     return TestClient(build_application(settings.model_copy(update={"server": server})))
 
 
-def _library_seed(directory: Path, *, with_tool: bool = False) -> Path:
-    """A fictional library: its bindings declare it, with one starter; with a tool from
-    the shipped library, or retiring that tool."""
+def _library_seed(
+    directory: Path, *, with_tool: bool = False, rules: dict[str, JsonValue] = _RULES
+) -> Path:
+    """A fictional library: its bindings declare it, with one starter, its `rules`; with a
+    tool from the shipped library, or retiring that tool."""
     seed = directory / "fictional-library"
     artifacts = seed / "items" / "artifacts"
     artifacts.mkdir(parents=True, exist_ok=True)
@@ -377,7 +315,7 @@ def _library_seed(directory: Path, *, with_tool: bool = False) -> Path:
             "schema": "dmw-bindings/1",
         },
         "fictional-rules.json": {
-            "content": _RULES,
+            "content": rules,
             "derived_from": [],
             "description": "How fictional letters split.",
             "format": "dmw-artifact/1",
@@ -426,9 +364,15 @@ def _pins(client: TestClient, headers: dict[str, str], project_id: str) -> objec
 def _open_offers(
     client: TestClient, headers: dict[str, str], project_id: str
 ) -> list[dict[str, JsonValue]]:
+    return _library_change_sets(client, headers, project_id, "open")
+
+
+def _library_change_sets(
+    client: TestClient, headers: dict[str, str], project_id: str, state: str
+) -> list[dict[str, JsonValue]]:
     listed = client.get(
         f"/api/projects/{project_id}/content/change-sets",
-        params={"state": "open"},
+        params={"state": state},
         headers=headers,
     )
     assert listed.status_code == 200, listed.text

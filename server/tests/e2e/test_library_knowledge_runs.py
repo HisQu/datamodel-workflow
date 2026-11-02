@@ -28,10 +28,10 @@ from tests.e2e.acceptance_demo import (
     input_text,
     last_result,
     payload_of,
+    person_request,
     requested,
     run_step,
     step_outputs,
-    waiting_step,
 )
 from tests.e2e.library_project import (
     current_connector,
@@ -143,7 +143,7 @@ def test_correct_knowledge_data_corrects_a_result_and_keeps_its_individuals(
     fork = str(forked["thread_id"])
     if at(demo.get(f"/threads/{fork}"), "facts", "projection", "open_human_step") is None:
         run_step(demo, fork, "correct")  # a fork starts no step by itself (T-10)
-    asked = payload_of(demo, fork, waiting_step(demo, fork, "correct")["request_entry"])
+    asked = person_request(demo, fork, "correct")
     (shown,) = (as_object(at(given, "value")) for given in each(asked, "inputs"))
     original = [
         str(triple)

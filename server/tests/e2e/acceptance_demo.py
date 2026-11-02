@@ -138,19 +138,6 @@ def run_step(demo: Demo, thread_id: str, step_key: str) -> None:
     )
 
 
-def waiting_step(demo: Demo, thread_id: str, step_key: str) -> dict[str, JsonValue]:
-    """The person step `step_key` of the Run, once it waits for its answer. The runner asks a
-    person step after it has acknowledged the turn before, so it may open just after the ack."""
-
-    def waiting() -> list[dict[str, JsonValue]]:
-        step = at(demo.get(f"/threads/{thread_id}"), "facts", "projection", "open_human_step")
-        return [] if step is None else [as_object(step)]
-
-    (step,) = eventually(waiting, demo, thread_id)
-    assert at(step, "step_key") == step_key, step
-    return step
-
-
 def run_when_due(demo: Demo, thread_id: str, step_key: str) -> None:
     """The host runs a step that starts only when asked once it is due: the steps before it
     have finished, a built-in one on the server too, so no turn holds the Run."""
@@ -165,8 +152,11 @@ def run_when_due(demo: Demo, thread_id: str, step_key: str) -> None:
 
 def answer(demo: Demo, thread_id: str, step_key: str, **response: JsonValue) -> int:
     """A participant answers the person step `step_key` once it waits, with what its response
-    asks (`comment`, `choice`, `result`, `review` or `memory`); the answer's entry."""
-    step = waiting_step(demo, thread_id, step_key)
+    asks (`comment`, `choice`, `result`, `review` or `memory`); the answer's entry. The runner
+    asks a person step after it has acknowledged the turn before, so it may open just after the
+    ack."""
+    step = waiting_step(demo, thread_id)
+    assert at(step, "step_key") == step_key, step
     answered = demo.post(
         f"/threads/{thread_id}/human-inputs",
         {
@@ -176,6 +166,24 @@ def answer(demo: Demo, thread_id: str, step_key: str, **response: JsonValue) -> 
         },
     )
     return int(str(answered["number"]))
+
+
+def waiting_step(demo: Demo, thread_id: str) -> dict[str, JsonValue]:
+    """The person step the Run waits for, once it waits for one."""
+
+    def waiting() -> list[dict[str, JsonValue]]:
+        step = at(demo.get(f"/threads/{thread_id}"), "facts", "projection", "open_human_step")
+        return [] if step is None else [as_object(step)]
+
+    (step,) = eventually(waiting, demo, thread_id)
+    return step
+
+
+def person_request(demo: Demo, thread_id: str, step_key: str) -> dict[str, JsonValue]:
+    """The request of the person step `step_key` the Run waits for: what it shows the person."""
+    step = waiting_step(demo, thread_id)
+    assert at(step, "step_key") == step_key, step
+    return payload_of(demo, thread_id, step["request_entry"])
 
 
 def merge_in_review(

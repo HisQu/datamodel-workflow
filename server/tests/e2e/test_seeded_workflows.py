@@ -54,6 +54,7 @@ from tests.e2e.acceptance_script import (
     propose_offices,
     render_guideline,
 )
+from tests.e2e.extraction_script import EXTRACTED, EXTRACTION_WORKFLOW, extract_instance_data
 from tests.seed.seed_files import GUIDELINE_ITEM_ID, PETITIONS, SEED_DIRECTORY, run_seed_tool
 from tests.support import at, each
 
@@ -70,7 +71,6 @@ pytestmark = pytest.mark.mongo_integration
 
 PREPARE_WORKFLOW: Final = "01a153ae-35c1-736a-b530-cd9ab777fe90"
 QUESTIONS_WORKFLOW: Final = "01a153ae-35c1-736a-b530-cd9d56750200"
-EXTRACTION_WORKFLOW: Final = "01a153bc-62c0-7702-84d4-97cc0e417c72"
 IMPROVE_WORKFLOW: Final = "01a153ae-35c1-736a-b530-cd9c58d6af05"
 PROVEN: Final = {
     PREPARE_WORKFLOW,
@@ -209,27 +209,47 @@ def test_drafting_questions_runs_from_the_request_to_their_checks(api_world: Api
     assert at(done, "workflow") == workflow
 
 
-def test_extraction_mode_records_the_reviewed_extraction_as_knowledge_data(
+def test_extraction_mode_records_the_reviewed_instance_data_as_knowledge_data(
     api_world: ApiWorld,
 ) -> None:
+    """E2 (v1-workflow-as-processes.md, W-13, K-9): the extraction step writes instance data
+    against the Run's data model through `submit_instance_data` alone, each statement with the
+    passage that says it; a participant reviews it and a curator accepts it (ADR-0026, 3a)."""
     demo = seed_demo(api_world)
     workflow = demo.reference(EXTRACTION_WORKFLOW)
     with connected_connector(api_world) as connector:
         thread = start_run(demo, workflow, "Extract Ortwin's entry")
-        annotate(demo, connector, attach(demo, thread, connector), step_key="extract")
+        prepare(connector, attach(demo, thread, connector))
+        tools = extract_instance_data(demo, connector, demo.next_start(connector))
         extracted = last_result(demo, thread)
         review = answer(demo, thread, "review_extraction", result=extracted, comment="Exact.")
+        answer(demo, thread, "accept", choice="accept")
         _answer_without_change(demo, connector, thread)
         done = completed(demo, thread)
 
-    reviewed = _reviewed(demo, thread, review)
+    assert "submit_instance_data" in tools
+    assert not tools & {"submit_annotations", "propose_change_set"}, "it states, never edits"
+    assert (at(extracted, "output_kind"), at(extracted, "model")) == (
+        "instance_data",
+        demo.latest(),
+    )
     recorded = demo.get(f"/knowledge-data/extractions/{thread}/{review}")
     assert (at(recorded, "state"), at(recorded, "facts", "generation", "kind")) == (
-        "proposed",
+        "accepted",
         "human_review",
     )
-    facts = as_object(recorded["facts"])
-    assert {key: facts[key] for key in reviewed} == reviewed, "spans and versions as reviewed"
+    assert at(recorded, "review") == {"thread_id": thread, "step_key": "accept"}
+    statements = each(recorded, "instance_statements")
+    evidence = [
+        (at(span, "segment"), at(span, "quote"))
+        for statement in statements
+        for span in each(statement, "evidence")
+    ]
+    assert evidence == [(f"{demo.entry}#{path}", quote) for path, quote, _ in EXTRACTED]
+    ortwin = [str(triple) for triple in each(statements, 0, "triples")]
+    assert any(
+        "/entities/ortwin> " in triple and f"<{PETITIONS}Person>" in triple for triple in ortwin
+    )
     assert at(done, "workflow") == workflow
 
 

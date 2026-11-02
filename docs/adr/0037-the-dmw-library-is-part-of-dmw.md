@@ -11,6 +11,9 @@
   ([verbatim](../sources/johannes-intent-2026-10-26.md#the-dmw-core-and-bundled-agents-27-oct-evening)).
   This changes D1's four-eyes exemption, D2's pin into a project with items and D5, and adds
   D7.
+- Amendment 3 (2 Nov), **proposed, built provisionally, awaiting acceptance**: the library
+  version a release ships applies with it, a first pin included; what a person changes stays
+  reviewed. It narrows D2 and D3.
 - Date: 2026-10-27
 - Decider: Johannes
 - Requirements: FR-WF-1, FR-WF-2, FR-WF-7, FR-VERSION-1, NFR-4, NFR-16 ([requirements](../requirements.md)).
@@ -238,6 +241,58 @@ converter shipped to every project.
     the authoring installation and its list of authorisers; who may release is the project's
     `make_release`. Shipping a release in the server is still a commit Johannes authorises
     that replaces the shipped file and its digest.
+
+## Amendment 3 (2 Nov): what a release ships applies with it; what a person changes stays reviewed
+
+- Status: **Proposed; built provisionally, awaiting Johannes's acceptance.** Records F142 and
+  F144 ([decisions-frontend.md](../decisions-frontend.md)), passed on on 2 Nov at about 10:45
+  Berlin on his word "get it doen".
+- His words (2 Nov), on why the "Pin the DMW library" offers wait for him: "OK tht should have
+  been done with the redeployment automatically". On the note that this changes D3: "updates
+  stay review if the human did them in the app man that should be obvious"
+  ([verbatim](../sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-the-pin-the-dmw-library-runs-and-their-review-page-f142-f143-2-nov)).
+- **D3 narrows: "Updates stay reviewed" holds for what a person changes in the app.** The DMW
+  library version a release ships is applied with that release's start. In each project with
+  items that pins an older version, the installation proposes the new pin as one change set
+  and merges it with its standing (`installation_standing`), as it merges the move to the
+  process ontology (V21). Nothing waits in anyone's inbox.
+- **D2's first pin follows the same rule.** A project with items that pins no DMW library yet
+  has its first pin applied the same way: a release made it, not a person (the orchestrator's
+  reading of his line, 2 Nov). This replaces D2's "A project with items is offered the pin as
+  a change set from the installation" and the Consequences' "Persons review library updates
+  per project, the first pin into a project with items too".
+- **A project's rules may keep it for its curators.** Where the project's rule
+  `installation_merges_system_changes` is off (MA-C1), the update waits for its curators, as
+  the project's one offer.
+- **At most one offer waits.** D3's "One offer per version" left one offer per release, and
+  nothing withdrew the older ones (F142). Now each offer the installation left for another
+  version is scrapped through the review's scrap decision, naming the version that replaced
+  it. An offer for this version is merged as it is.
+- **A person's decision stands.** A change set for this version that a person sent back,
+  scrapped or merged stays as they left it; the next release's version comes as a new one. An
+  offer a person added edits to waits for its curators: the installation merges only a change
+  set it alone wrote.
+  Dependabot does the same: a pull request closed for a version is not opened again for it.
+- **The project's own items stay its own.** An item the project made from a library item (a
+  derivation, D7, or a starter's copy, D2) keeps its content. The update names each one whose
+  source the library holds in another version, so its curators can see that their copy and
+  the library differ. This follows established practice: WordPress keeps a child theme's
+  template copies, and WooCommerce lists the outdated ones; Debian keeps a configuration file
+  its administrator changed and installs the package's new one beside it.
+- **The record.** The change set is the update's record, with no new stored format. The
+  installation opened and merged it at the time its history gives. Its description and merge
+  reason name the version pinned before and after (with its label where it has one), and the
+  kept items. A superseded offer's scrap names the version that replaced it.
+- **The offers already waiting** on a server clear at the first start of the release that
+  carries this, through the same path: older ones scrapped, the newest merged, or kept for
+  curators where MA-C1 says so. No data migration.
+- **As built (library-updates-f142, 2 Nov; built provisionally, awaiting acceptance).** Module
+  B's `LibraryUpdates` (`content/services/process/library_updates.py`) keeps a project's pin,
+  under the stored key `dmw-library-update:<commit>`. `SystemChanges`
+  (`content/services/reviews/system_changes.py`) holds the installation's merge and
+  withdrawal for it and for V21. `keep_every_project_pinning` (`api/dmw_library.py`) hands
+  each project to it with module A's admission and standing. The offer that waited
+  (`_offer_the_latest`) is gone.
 
 ## Migration of an existing installation
 

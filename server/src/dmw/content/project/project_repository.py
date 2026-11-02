@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.domain.canonical_json import canonical_json_bytes
 from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.steps import StepContent
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import (
@@ -30,6 +31,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from dmw.content.domain.project_items import ProjectItemVersion
+    from dmw.content.process.definition_files import ProcessContent
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.versioning.ports import (
         CommitDescription,
@@ -87,28 +89,76 @@ def list_item_files(store: VersionStore, commit: GitObjectId) -> list[StoredItem
     return item_files
 
 
+@dataclass(frozen=True, slots=True)
+class DerivedCopy:
+    """An item at a commit that records deriving from an exact item version."""
+
+    copy: VersionRef
+    name: str
+    source: VersionRef
+
+
+_DERIVING_KINDS: Final = frozenset(
+    {ProjectItemKind.WORKFLOW, ProjectItemKind.STEP, ProjectItemKind.ARTIFACT}
+)
+
+
+def derived_copies(
+    store: VersionStore,
+    commit: GitObjectId,
+    codec: ItemFileCodec,
+    kinds: frozenset[ProjectItemKind] = _DERIVING_KINDS,
+) -> list[DerivedCopy]:
+    """The items of `kinds` at the commit with each exact item version they record deriving
+    from: the Workflows and steps their `derived_from` names (P-16), and the artifacts the
+    item versions theirs lists, such as a starter's copy (F16)."""
+    found: list[DerivedCopy] = []
+    for item_file in list_item_files(store, commit):
+        if item_file.location.kind not in kinds:
+            continue
+        reference = VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob)
+        version = read_item_version(store, reference, codec)
+        if not isinstance(version, ProcessItemVersion):
+            continue
+        content = version.content
+        found.extend(
+            DerivedCopy(copy=reference, name=content.name, source=source)
+            for source in _sources_of(content)
+        )
+    return found
+
+
 def held_derivations(
     store: VersionStore, commit: GitObjectId, codec: ItemFileCodec
 ) -> dict[VersionRef, tuple[VersionRef, ...]]:
     """The Workflows and steps at the commit, by each exact version they record deriving
     from (P-16): which of the project's items are copies of which version."""
     found: dict[VersionRef, list[VersionRef]] = {}
-    for item_file in list_item_files(store, commit):
-        if item_file.location.kind not in {ProjectItemKind.WORKFLOW, ProjectItemKind.STEP}:
-            continue
-        reference = VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob)
-        version = read_item_version(store, reference, codec)
-        content = version.content if isinstance(version, ProcessItemVersion) else None
-        sources = (
-            content.derived_from_workflows
-            if isinstance(content, WorkflowContent)
-            else content.derived_from_steps
-            if isinstance(content, StepContent)
-            else ()
-        )
-        for source in sources:
-            found.setdefault(source, []).append(reference)
+    for derived in derived_copies(
+        store, commit, codec, frozenset({ProjectItemKind.WORKFLOW, ProjectItemKind.STEP})
+    ):
+        found.setdefault(derived.source, []).append(derived.copy)
     return {source: tuple(copies) for source, copies in found.items()}
+
+
+def _sources_of(content: ProcessContent) -> tuple[VersionRef, ...]:
+    if isinstance(content, WorkflowContent):
+        return content.derived_from_workflows
+    if isinstance(content, StepContent):
+        return content.derived_from_steps
+    if isinstance(content, ArtifactContent):
+        # An artifact may record a content version or a segment too: only item versions count.
+        return tuple(
+            source for text in content.derived_from if (source := _item_version(text)) is not None
+        )
+    return ()
+
+
+def _item_version(text: str) -> VersionRef | None:
+    try:
+        return VersionRef.parse(text)
+    except DmwError:
+        return None
 
 
 def ontology_module_files(store: VersionStore, commit: GitObjectId) -> dict[ItemId, bytes]:

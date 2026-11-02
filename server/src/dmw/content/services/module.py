@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING
 
 from dmw.content.conflicts.conflict_checker import ConflictChecker
 from dmw.content.conflicts.model import conflict_rules_of
@@ -22,14 +22,12 @@ from dmw.content.process.definition_files import DefinitionLimits
 from dmw.content.project.item_files import ItemFileCodec
 from dmw.content.project.rdf_item_files import RdfItemCodec, RdfItemLimits
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
+from dmw.content.search.adapters import SearchAdapters, light_search_adapters
 from dmw.content.search.mongo_corpus_search import (
     DOCUMENTS_COLLECTION,
     VERSIONS_COLLECTION,
     MongoCorpusSearch,
 )
-from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
-from dmw.content.search.sqlite_entry_index import SqliteEntryIndex
-from dmw.content.search.sqlite_files import CorpusIndexFiles
 from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.change_sets.collection_versions import CollectionVersionService
 from dmw.content.services.change_sets.instance_data import InstanceDataService
@@ -47,6 +45,7 @@ from dmw.content.services.corpus.document_attachments import DocumentAttachments
 from dmw.content.services.corpus.impact import FewShotDependents, ImpactReportService
 from dmw.content.services.corpus.seed_sources import SeedSourceService
 from dmw.content.services.corpus.source_scopes import SourceScopeService
+from dmw.content.services.process.library_updates import LibraryUpdates
 from dmw.content.services.process.model_closure import ModelClosureService
 from dmw.content.services.process.process_contracts import ProcessContractService
 from dmw.content.services.process.process_discovery import ProcessDiscoveryService
@@ -75,6 +74,7 @@ from dmw.content.services.reviews.review_presence import ReviewPresenceService
 from dmw.content.services.reviews.review_requests import ReviewRequestService
 from dmw.content.services.reviews.review_subjects import ReviewSubjectService
 from dmw.content.services.reviews.reviews import ReviewService
+from dmw.content.services.reviews.system_changes import SystemChanges
 from dmw.content.services.versions.version_labels import VersionLabelService
 from dmw.content.upgrades.process_ontology_1.upgrade import ProcessOntologyUpgrade
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
@@ -85,7 +85,6 @@ from dmw.kernel.instance_iris import InstanceIris
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
     from dmw.content.git_host.ports import UpstreamCredentials
     from dmw.content.persistence.ports import ContentRecords
@@ -139,6 +138,8 @@ class ContentModule:
     """A project's bindings and the library versions it pins (PG-5)."""
     project_starts: ProjectStartService
     """A new project's first content: the libraries it pins and their starters (F16)."""
+    library_updates: LibraryUpdates
+    """A project's pin of the DMW library, kept at the version a release ships (ADR-0037 D3)."""
     item_usage: ItemUsageService
     document_annotations: DocumentAnnotationSets
     document_attachments: DocumentAttachmentsService
@@ -239,11 +240,6 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     )
 
 
-class SearchAdapters(TypedDict):
-    corpus_search: CorpusSearch
-    corpus_entry_index: CorpusEntryIndex
-
-
 def search_adapters(settings: ContentSettings, connection: DatabaseConnection) -> SearchAdapters:
     """The engine `content.search_engine` names, and the entry index, which is SQLite in
     both modes (D-16)."""
@@ -257,15 +253,6 @@ def search_adapters(settings: ContentSettings, connection: DatabaseConnection) -
             ready_timeout_seconds=settings.search_ready_timeout_seconds,
         ),
         "corpus_entry_index": light["corpus_entry_index"],
-    }
-
-
-def light_search_adapters(index_directory: Path) -> SearchAdapters:
-    """Light mode: SQLite FTS5 and the entry index, in one file per corpus."""
-    files = CorpusIndexFiles(index_directory)
-    return {
-        "corpus_search": SqliteCorpusSearch(files),
-        "corpus_entry_index": SqliteEntryIndex(files),
     }
 
 
@@ -405,13 +392,15 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     corpus_change_sets.on_source_imported(source_connections.imported_into)
     process_lifecycles = ProcessLifecycleService(context, project_content, process_items)
     process_contracts = ProcessContractService(context, project_libraries, process_lifecycles)
+    system_changes = SystemChanges(project_change_sets=project_change_sets, reviews=reviews)
+    project_starts = ProjectStartService(context, project_content, project_libraries)
     process_ontology = ProcessOntologyUpgrade(
         context,
         project_content=project_content,
         libraries=project_libraries,
         project_change_sets=project_change_sets,
         change_sets=change_sets,
-        reviews=reviews,
+        system_changes=system_changes,
     )
     change_sets.admit_merges_with(process_ontology.require_mergeable)
     if events is not None:
@@ -437,7 +426,16 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         process_graphs=ProcessGraphService(context),
         process_lifecycles=process_lifecycles,
         project_libraries=project_libraries,
-        project_starts=ProjectStartService(context, project_content, project_libraries),
+        project_starts=project_starts,
+        library_updates=LibraryUpdates(
+            context,
+            project_content=project_content,
+            project_change_sets=project_change_sets,
+            project_starts=project_starts,
+            libraries=project_libraries,
+            system_changes=system_changes,
+            version_labels=version_labels,
+        ),
         item_usage=ItemUsageService(context, project_content, process_items),
         document_annotations=document_annotations,
         document_attachments=document_attachments,

@@ -10,13 +10,14 @@ D2, F16, ADR-0021, process-governance.md PG-5).
   latest version, a copy of each starter artifact the library names, bound to its role, and
   the Workflows the library names for a project to run.
 - `pin_edit` is the one edit that makes a project's bindings pin a library at a version:
-  a project with items is offered it as a change set, for the first pin and every newer
-  version alike.
+  a project with items gets it as a change set, for the first pin and every newer version
+  alike (`LibraryUpdates`).
 
 `start` is one commit on `main`, on the actor's behalf, as the project's workspace is made;
 no change set, since a project without items gains the library automatically (Johannes,
-ADR-0037 D2). Nothing is written into a project with items without its review (Johannes,
-2026-10-27): every change to the pin, a role or a copied starter goes through review.
+ADR-0037 D2). In a project with items every change to the pin, a role or a copied starter
+is a change set: the DMW library's version a release ships is the installation's, merged
+with its standing (D2 and D3 as amended on 2 Nov), and what a person changes is reviewed.
 Module A admits the pins (`admit_pins`), as for any edit that writes them, and each edit is
 planned and checked as a change set's would be.
 """
