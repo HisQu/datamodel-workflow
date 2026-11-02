@@ -21,11 +21,14 @@ _logger: Final = logging.getLogger(__name__)
 
 def borrow_objects(directory: Path, repositories: Sequence[Path]) -> None:
     """Let the bare repository at `directory` read the objects of each repository in
-    `repositories` (their `.git` folders), through `objects/info/alternates`."""
+    `repositories` (their `.git` folders), through `objects/info/alternates`. Its lines end
+    in `\\n` alone on every platform: Git reads a carriage return as part of the path."""
     lines = "".join(
         f"{(repository / 'objects').resolve().as_posix()}\n" for repository in repositories
     )
-    (directory / "objects" / "info" / "alternates").write_text(lines, encoding="utf-8")
+    (directory / "objects" / "info" / "alternates").write_text(
+        lines, encoding="utf-8", newline="\n"
+    )
 
 
 def remove_scratch(directory: Path) -> bool:

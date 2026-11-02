@@ -1196,7 +1196,11 @@ provisionally, awaiting acceptance; Johannes chose "Download only" on 2 Nov (req
   folder goes on failure, after sending, or with the next checkpoint once a day old.
 - **Route.** `GET /api/projects/{id}/checkpoint` (`read_repository`), streamed as
   `<project>-checkpoint-<date>.bundle`. Web: Settings › General › Export, "The whole project",
-  "Git bundle".
+  "Git bundle". The web container gives it a location of its own, with buffering off and 300 s
+  timeouts as on `/git/` (`frontend/nginx.conf`), because the first byte waits for the whole
+  bundle. Measured on 2 Nov as fleet jobs: 72,700 fictional documents in three versions plus a
+  source of as many records (94 MB bundle) took 2.3 s to the first byte on 16 cores and 3.0 s
+  on 2 (`dmw-measure-checkpoint-fb04ab13-5680`, `…-2cores-fb04ab13-bdbb`); git peaked at 408 MB.
 - **Not built:** the push-only copy to the owner's account (after the MVP), a size cap beyond
   the deadline.
 
