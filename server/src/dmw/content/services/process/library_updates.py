@@ -19,6 +19,9 @@ project's one offer.
   the library now holds in another version, so its curators see it: WordPress lists a child
   theme's outdated template copies, and Debian keeps an edited configuration file and sets the
   package's new one beside it.
+- **A retired library Workflow.** A library Workflow the project's bindings name that the
+  new version no longer holds has no version there to run; the update stops naming it and
+  says so, rather than wait on the library shapes for the project's curators.
 - **The record.** The change set is the update's record: the installation opened and merged
   it, at the time its history gives, and its description and merge reason name the version
   pinned before and after, and the kept items.
@@ -117,8 +120,8 @@ class LibraryUpdates:
         withdrawn: the update then waits for the project's curators."""
         latest = await self._project_content.latest_version(library)
         key = _key(latest)
-        edit = await self._starts.pin_edit(project_id, library)
-        if edit is None:
+        pinning = await self._starts.pin_edit(project_id, library)
+        if pinning is None:
             await self._withdraw_offers(project_id, actor, latest, keeping=None)
             return LibraryUpdate.CURRENT
         collection = await self._project_content.project_content(project_id)
@@ -129,11 +132,11 @@ class LibraryUpdates:
             await self._withdraw_offers(project_id, actor, latest, keeping=decided.change_set_id)
             return LibraryUpdate.LEFT
         head = await self._project_content.latest_version(project_id)
-        note = await self._note(head, library, latest)
+        note = await self._note(head, library, latest, pinning.retired_workflows)
         proposed = await self._project_change_sets.propose(
             project_id=project_id,
             title=UPDATE_TITLE,
-            edits=[edit],
+            edits=[pinning.edit],
             actor=actor,
             description=note,
             client_key=key,
@@ -196,27 +199,35 @@ class LibraryUpdates:
                     )
 
     async def _note(
-        self, head: CollectionVersionRef, library: ProjectId, latest: CollectionVersionRef
+        self,
+        head: CollectionVersionRef,
+        library: ProjectId,
+        latest: CollectionVersionRef,
+        retired: Sequence[str],
     ) -> str:
-        """What the update pins in place of what, and the project's own items it keeps."""
+        """What the update pins in place of what, the `retired` library Workflows its
+        bindings stop naming, and the project's own items it keeps."""
         found = await self._libraries.bindings(head)
         before = None if found is None else found.bindings.library_versions.get(library)
-        pinned = f"Pins the DMW library {await self._named(latest)}"
-        pinned += (
+        note = f"Pins the DMW library {await self._named(latest)}"
+        note += (
             ", the project's first pin of it."
             if before is None
             else f" in place of {await self._named(before)}."
         )
+        if retired:
+            them = "it" if len(retired) == 1 else "them"
+            note += (
+                f" Its bindings stop naming the Workflows {_listed(retired)}: this version of "
+                f"the library no longer holds {them}."
+            )
         kept = await in_worker_thread(partial(self._kept, head, latest))
-        if not kept:
-            return pinned
-        shown = ", ".join(kept[:_SHOWN_COPIES])
-        more = len(kept) - _SHOWN_COPIES
-        listed = shown + (f" and {more} more" if more > 0 else "")
-        return (
-            f"{pinned} The project keeps its own {listed}: the library holds another version "
-            "of the item each was made from."
-        )
+        if kept:
+            note += (
+                f" The project keeps its own {_listed(kept)}: the library holds another version "
+                "of the item each was made from."
+            )
+        return note
 
     def _kept(self, head: CollectionVersionRef, latest: CollectionVersionRef) -> Sequence[str]:
         """The names of the project's items made from a library item that the latest version
@@ -247,3 +258,9 @@ class LibraryUpdates:
 
 def _key(version: CollectionVersionRef) -> str:
     return f"{_KEY_PREFIX}{version.commit}"
+
+
+def _listed(names: Sequence[str]) -> str:
+    shown = ", ".join(names[:_SHOWN_COPIES])
+    more = len(names) - _SHOWN_COPIES
+    return shown + (f" and {more} more" if more > 0 else "")
