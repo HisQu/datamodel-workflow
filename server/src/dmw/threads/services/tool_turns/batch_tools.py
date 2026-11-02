@@ -90,6 +90,7 @@ class BatchTools:
                 message = "the batch planner requires selected whole document versions"
                 raise ValueError(message)
             references.extend(unit.unit for unit in page.units)
+        _require_at_most(settings.maximum_vitae, len(references))
         vitae: list[PlanVita] = []
         sources: list[BatchSource] = []
         source_refs: list[str] = []
@@ -308,6 +309,19 @@ def _artifact(name: str, schema: str, content: JsonValue) -> ToolValue:
         "content": artifact.model_dump(mode="json", by_alias=True),
     }
     return ToolValue(kind=ValueKind.ITEM, value=value, digest=tool_value_digest(value))
+
+
+def _require_at_most(maximum: int, selected: int) -> None:
+    """A plan capped at `maximum` vitae refuses a larger selection before it reads any
+    document, so no unit of it ever runs (E4); 0 is no cap."""
+    if maximum and selected > maximum:
+        vitae = "vita" if maximum == 1 else "vitae"
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            f"This Workflow plans at most {maximum} {vitae} per Run, and the selection holds "
+            f"{selected}. Select fewer, and start another Run for the rest.",
+            details={"parameter": "maximum_vitae", "maximum": maximum, "selected": selected},
+        )
 
 
 def _vita(plan: BatchPlanContent, chosen: object) -> str:

@@ -37,6 +37,10 @@ class BatchParameters(DefinitionModel):
     complexity_overrides: dict[
         VersionRefText, Annotated[float, Field(ge=1, allow_inf_nan=False)]
     ] = Field(default_factory=dict)
+    maximum_vitae: Nonnegative = Field(default=0, exclude_if=lambda value: value == 0)
+    """The most vitae one plan takes; 0, no cap. A Workflow that reviews one vita per Run
+    sets 1, so a larger selection is refused before any unit runs (E4). Left out when 0,
+    so earlier plans keep their bytes."""
 
 
 class BatchBudget(DefinitionModel):
