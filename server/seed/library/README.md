@@ -130,5 +130,25 @@ library therefore lists both sets. The test library (`tests/api/library_extracti
 replays just those versions before `items/`. They leave `HELD_ROOTS` when CS-10 retires them.
 Built provisionally, awaiting acceptance.
 
+The five new roots, each `derived_from` its counterpart and marked `"proven": false` (O4: their
+Runs start with "Stop before agent steps"); every agent reads the raw entries, never written-out
+abbreviations (WI-4.2), and the research intent counts as instruction, not evidence (R4):
+- **Annotation mode (new):** Describe the research intent, Select similar examples (accepted
+  annotation sets, 5), annotate, Check the annotations, review. Answering the review proposes
+  the reviewed set to project content, where its curators merge it (no save step).
+- **Modelling mode (new):** Annotation mode (new), Draft the questions, term candidates,
+  equivalent terms, the slice, Select similar examples (modelling, 3), propose (into the
+  questions' change set, ending its answer with the question coverage record), the checks,
+  the consolidation of that record, review with Talk with the agent, merge. Plan and assess
+  stay out of the main line: the runner holds a Run at a due step that starts on request.
+- **Competency questions (new):** Describe the research intent, Draft the questions, the
+  curators' review, merge.
+- **Extraction (new):** Describe the research intent, Plan the batches, Review the plan, Run
+  the units (on request; each unit a child Run of "Extraction: extract a unit's instance data
+  (new)": context, examples, extract, Check the instance data, unit review), Assemble the vita,
+  Check the instance data, Accept the knowledge data.
+- **Build the annotation guideline (new):** render, Check trigger coverage (raw text), the
+  checks, review, merge.
+
 Teams extend the rules with their own `graph: process` shapes and questions. They change
 these base items only through review here.
