@@ -20,7 +20,6 @@ from dmw.content.public.process import (
     CatalogueBuiltinTool,
     CatalogueSelectorVersion,
     CatalogueTool,
-    EnumParameter,
     ModelUse,
     SelectorKind,
     StepCatalogueListing,
@@ -29,7 +28,6 @@ from dmw.content.public.process import (
     ToolResource,
     ValueKind,
 )
-from dmw.kernel.checks import ReasoningProfile
 from dmw.threads.preparation.compaction import COMPACTION_CATALOGUE, compaction_parameter_problems
 from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_DESCRIPTIONS, BATCH_TOOLS
 from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
@@ -200,7 +198,6 @@ SELECTORS: Final[Mapping[tuple[SelectorKind, int], CatalogueSelectorVersion]] = 
 RUN_CHECKS: Final = BuiltinToolRef(name="run_checks", version=1)
 CHECKED_CHANGE_SET_INPUT: Final = "change_set"
 CHECKED_INSTANCE_DATA_INPUT: Final = "instance_data"
-REASONING_PROFILE_PARAMETER: Final = "reasoning_profile"
 CHECK_REPORT_OUTPUT: Final = "report"
 MERGE_CHANGE_SET: Final = BuiltinToolRef(name="merge_change_set", version=1)
 MERGED_CHANGE_SET_INPUT: Final = "change_set"
@@ -229,19 +226,7 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
                     ),
                 }
             ),
-            parameters=MappingProxyType(
-                {
-                    REASONING_PROFILE_PARAMETER: EnumParameter(
-                        type="enum",
-                        values=tuple(profile.value for profile in ReasoningProfile),
-                        default=None,
-                        description=(
-                            "The OWL 2 profile instance data's checks reason in; unset, the "
-                            "engine's own. One the engine does not reason in cannot run."
-                        ),
-                    )
-                }
-            ),
+            parameters=MappingProxyType({}),
             outputs=MappingProxyType({CHECK_REPORT_OUTPUT: ValueKind.CHECK_REPORT}),
             model_use=ModelUse.NONE,
             limits=None,
