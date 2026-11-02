@@ -33,6 +33,8 @@ from dmw.threads.preparation.few_shot_examples import (
 )
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.content import ContentModule
     from dmw.content.public.process import ItemSelector
 
@@ -47,7 +49,7 @@ CONTENT_VERSION: Final = CollectionVersionRef(
 
 
 def _annotation_set() -> ArtifactContent:
-    def mark(quote: str, label: str, note: str = "") -> dict[str, str | int]:
+    def mark(quote: str, label: str, note: str = "") -> JsonValue:
         start = TEXT.index(quote)
         return {
             "segment": f"{DOCUMENT}#head",

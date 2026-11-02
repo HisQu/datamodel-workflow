@@ -406,7 +406,11 @@ flowchart LR
   (`item_refs`). The main step binds a placeholder with the new selector
   `few_shot_examples@1`, whose source is either an input of kind `item_refs`, or tags, or
   pinned items. It renders input and output of each example, with a reduction ladder for
-  compaction (drop notes, then examples from the end).
+  compaction (drop notes, then examples from the end). A ranked or pinned reference may
+  name a `few_shot_example` or an accepted `dmw-annotation-set/1` artifact (as built, 2 Nov):
+  an annotation set renders as its raw entry, each segment after its path, and its
+  annotations as `- [path] "quote" → label`, never expanded text (v1:
+  `legacy/pipelines/NER/src/ner/scripts/prompt_creation.py:120-143`).
 - **Eligible examples** are accepted results valid at the Thread's bound content version:
   accepted annotation sets of the bound label list (annotation), or accepted
   `few_shot_example` items with ontology output (modelling), passed as `--eligible`.

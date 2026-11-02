@@ -71,7 +71,7 @@ if TYPE_CHECKING:
 ARTIFACT_FORMAT: Final = "dmw-artifact/1"
 ANNOTATION_SET_SCHEMA: Final = "dmw-annotation-set/1"
 """The reviewed annotations a run's step proposed as content (processes.md P-7): the record
-of that run, which no process reads as an input."""
+of that run. Once merged, `few_shot_examples@1` may read it as an annotation example."""
 ARTIFACT_TEXT_FILE_START: Final = f"<!-- {ARTIFACT_FORMAT} -->\n".encode()
 MAXIMUM_DERIVED_FROM: Final = 50
 _COMMENT_END: Final = "-->"
