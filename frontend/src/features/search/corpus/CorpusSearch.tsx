@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { listCorpora, type CorpusSummary } from "../../../api/content/corporaApi";
-import { ALL_CORPORA, ANY_ATTACHED, FUZZY_FEATURE, readSearchEngine, searchCorpora, type AttachedFilter, type CorpusSearchHit, type CorpusSearchResult, type CorpusSearchScope } from "../../../api/content/searchApi";
+import { ALL_CORPORA, FUZZY_FEATURE, readSearchEngine, searchCorpora, type CorpusSearchHit, type CorpusSearchResult, type CorpusSearchScope } from "../../../api/content/searchApi";
 import { formatCollectionVersionRef, parseCollectionVersionRef, type CollectionVersionRef, type ContentAddress } from "../../../shared/references/contentReferences";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useQueryAfterTypingPause } from "../../../shared/loading/afterTypingPause";
@@ -11,8 +11,10 @@ import AppButton from "../../../ui/buttons/AppButton";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
-import AttachedFilterControls from "../attached/AttachedFilterControls";
 import AttachedStatus from "../attached/AttachedStatus";
+import SearchFilterControls from "../filters/SearchFilterControls";
+import { NO_SEARCH_FILTERS, segmentTypesOf, type SearchFilters } from "../filters/searchFilters";
+import { shownKey, useKeyForm } from "../keys/keyForm";
 import HighlightedSnippet from "../query/HighlightedSnippet";
 import SearchQueryField from "../query/SearchQueryField";
 import type { FuzzySupport } from "../query/SearchSyntaxHelp";
@@ -54,10 +56,10 @@ export interface CorpusSearchProps {
   /** One exact corpus version to search, such as the one a Thread binds: no choice of corpora then. */
   version?: CollectionVersionRef;
   /**
-   * The attached-data filter as a host that shares it gives it: the Documents sidebar's lists
-   * follow the same filter (F88). Without it, the search keeps its own.
+   * The filters as a host that shares them gives them: the Documents sidebar's lists follow the
+   * same data attached and kind of segment (F88, F141). Without them, the search keeps its own.
    */
-  attached?: { readonly filter: AttachedFilter; readonly onFilterChange: (filter: AttachedFilter) => void };
+  filters?: { readonly value: SearchFilters; readonly onChange: (filters: SearchFilters) => void };
 }
 
 /** What the search found: the documents its text matches, or the one document, version or segment its text names (F135). */
@@ -69,18 +71,24 @@ type Found =
 interface ResultRow {
   readonly id: string;
   readonly address: ContentAddress;
-  readonly documentKey: string;
+  /** The document's key, in full and as its corpus writes it short (F136). */
+  readonly key: string;
+  readonly shortKey: string | null;
   /** The document as the search found it; `null` for one named by its reference. */
   readonly hit: CorpusSearchHit | null;
 }
 
 /** A hit opens its whole document, at the version found (F140), never only its best segment. */
 function rowsOf(found: Found): readonly ResultRow[] {
-  if (found.kind === "named") return [{ id: "named", ...found.named }];
+  if (found.kind === "named") {
+    const { address, documentKey, hit } = found.named;
+    return [{ id: "named", address, key: documentKey, shortKey: hit?.shortKey ?? null, hit }];
+  }
   return found.result.hits.map((hit) => ({
     id: `${hit.document.documentId}@${hit.document.version}`,
     address: { document: hit.document, segmentPath: null },
-    documentKey: hit.documentKey,
+    key: hit.documentKey,
+    shortKey: hit.shortKey,
     hit,
   }));
 }
@@ -93,13 +101,14 @@ function rowsOf(found: Found): readonly ResultRow[] {
  * or segment names that part, as the field's one result. Enter takes the first result, as an
  * address bar does. It neither routes nor starts work; the host does both through `hitAction`.
  */
-export default function CorpusSearch({ projectId, hitAction, corpora: hosted, version, attached: hostedFilter }: CorpusSearchProps) {
+export default function CorpusSearch({ projectId, hitAction, corpora: hosted, version, filters: hostedFilters }: CorpusSearchProps) {
   const { t } = useTranslation();
+  const keyForm = useKeyForm();
   const [query, setQuery] = useState("");
   const [ownExcluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
   const excluded = hosted?.excluded ?? ownExcluded;
-  const [ownFilter, setOwnFilter] = useState<AttachedFilter>(ANY_ATTACHED);
-  const filter = hostedFilter?.filter ?? ownFilter;
+  const [ownFilters, setOwnFilters] = useState<SearchFilters>(NO_SEARCH_FILTERS);
+  const filters = hostedFilters?.value ?? ownFilters;
   const [limit, setLimit] = useState(HITS_PER_STEP);
   const searched = useQueryAfterTypingPause(query);
   const engine = useLoad(readSearchEngine).state;
@@ -117,16 +126,18 @@ export default function CorpusSearch({ projectId, hitAction, corpora: hosted, ve
     const exact = parseCollectionVersionRef(versionKey);
     return exact === null ? null : { corpusIds: [], versions: [exact] };
   }, [corpusList, excluded, versionKey]);
+  const searchedCorpora = corpusList.filter((corpus) => versionKey === null ? !excluded.has(corpus.corpusId) : corpus.corpusId === version?.collectionId);
   const load = useCallback(
     async (signal: AbortSignal): Promise<Found | null> => {
       if (searched === "" || scope === null) return null;
       if (opensResults && mayNameAddress(searched)) {
-        const named = await findNamedAddress(projectId, searched, { scope, attached: filter }, signal);
+        const named = await findNamedAddress(projectId, searched, { scope, attached: filters.attached }, signal);
         if (named !== null) return { kind: "named", named };
       }
-      return { kind: "hits", result: await searchCorpora(projectId, { query: searched, scope, segmentType: null, attached: filter, limit }, signal) };
+      const request = { query: searched, scope, segmentType: filters.segmentType, attached: filters.attached, limit };
+      return { kind: "hits", result: await searchCorpora(projectId, request, signal) };
     },
-    [projectId, searched, scope, filter, limit, opensResults],
+    [projectId, searched, scope, filters, limit, opensResults],
   );
   const { state: results, reload } = useLoad(load);
   const rows = results.status === "loaded" && results.value !== null ? rowsOf(results.value) : null;
@@ -150,12 +161,12 @@ export default function CorpusSearch({ projectId, hitAction, corpora: hosted, ve
   const corpusName = new Map(corpusList.map((corpus) => [corpus.corpusId, corpus.name]));
   const changeQuery = (next: string) => { setQuery(next); setLimit(HITS_PER_STEP); enterPressedFor.current = null; };
   const changeExcluded = (next: ReadonlySet<string>) => { setExcluded(next); setLimit(HITS_PER_STEP); };
-  const changeFilter = (next: AttachedFilter) => { (hostedFilter?.onFilterChange ?? setOwnFilter)(next); setLimit(HITS_PER_STEP); };
+  const changeFilters = (next: SearchFilters) => { (hostedFilters?.onChange ?? setOwnFilters)(next); setLimit(HITS_PER_STEP); };
 
   return (
     <div className="space-y-2">
       <SearchQueryField query={query} onQueryChange={changeQuery} onEnter={takeFirst} fuzzy={fuzzy} label={t("search.corpora.field")} keyHelp={opensResults ? "opensAddress" : "findsDocument"} />
-      <AttachedFilterControls projectId={projectId} filter={filter} onFilterChange={changeFilter} />
+      <SearchFilterControls projectId={projectId} filters={filters} segmentTypes={segmentTypesOf(searchedCorpora)} onFiltersChange={changeFilters} />
       {!hostedCorpora && versionKey === null && corpusList.length > 1 ? <CorpusChoice corpora={corpusList} excluded={excluded} onExcludedChange={changeExcluded} /> : null}
       {corpora.status === "failed" ? <ErrorNotice error={corpora.error} compact /> : null}
       {scope === null ? <EmptyState size="small">{t("search.corpora.noneTicked")}</EmptyState> : null}
@@ -171,7 +182,7 @@ export default function CorpusSearch({ projectId, hitAction, corpora: hosted, ve
             {rows.map((row, index) => (
               <li key={row.id}>
                 <ResultRowControl row={row} action={hitAction} control={index === 0 ? setFirstRow : undefined}>
-                  <ResultRowContent row={row} corpusName={row.hit === null ? null : (corpusName.get(row.hit.corpusVersion.collectionId) ?? row.hit.corpusVersion.collectionId)} />
+                  <ResultRowContent row={row} shown={shownKey(row, keyForm)} corpusName={row.hit === null ? null : (corpusName.get(row.hit.corpusVersion.collectionId) ?? row.hit.corpusVersion.collectionId)} />
                 </ResultRowControl>
               </li>
             ))}
@@ -186,14 +197,15 @@ export default function CorpusSearch({ projectId, hitAction, corpora: hosted, ve
 }
 
 /**
- * A result: the document's whole key on a line of its own (F139), with the segment it opens at,
- * if named; then its most developed form, its corpus and where it matches.
+ * A result: the document's whole key on a line of its own (F139), in the form chosen (F136),
+ * with the segment it opens at, if named; then its most developed form, its corpus and where
+ * it matches.
  */
-function ResultRowContent({ row, corpusName }: { row: ResultRow; corpusName: string | null }) {
+function ResultRowContent({ row, shown, corpusName }: { row: ResultRow; shown: string; corpusName: string | null }) {
   return (
     <>
       <span className="app-title block text-sm font-semibold [overflow-wrap:anywhere]">
-        {row.documentKey}
+        {shown}
         {row.address.segmentPath === null ? null : <span className="app-text-muted font-normal"> #{row.address.segmentPath}</span>}
       </span>
       {row.hit === null ? null : (

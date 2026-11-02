@@ -1,7 +1,7 @@
 import { formatCollectionVersionRef, parseCollectionVersionRef, parseContentAddress, type CollectionVersionRef, type DocumentVersionRef } from "../../shared/references/contentReferences";
 import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
-import { JsonContractError, readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import { JsonContractError, readArray, readBoolean, readInteger, readIntegerRecord, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { readCollectionVersionRef, readDocumentVersionRef, readStringList } from "./contentDecoders";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 
@@ -88,6 +88,8 @@ export interface AttachedLabelChoice {
   readonly labelList: string;
   readonly key: string;
   readonly documents: number;
+  /** Documents with it per kind of segment it lies in, for a search limited to one (F141). */
+  readonly segments: Readonly<Record<string, number>>;
 }
 
 /** A document's attached data, the most developed form first; empty for a raw document. */
@@ -117,6 +119,7 @@ export function readAttachedChoices(projectId: string, signal?: AbortSignal): Pr
             labelList: readString(label, "label_list"),
             key: readString(label, "key"),
             documents: readInteger(label, "documents"),
+            segments: readIntegerRecord(label, "segments"),
           };
         }),
         terms: readArray(choices["terms"], "terms", (value) => {
@@ -144,6 +147,8 @@ export interface CorpusSearchHit {
   readonly document: DocumentVersionRef;
   readonly segmentPath: string | null;
   readonly documentKey: string;
+  /** The key as its corpus's key forms write it short, such as `3/57` (F136); `null` if none does. */
+  readonly shortKey: string | null;
   readonly snippet: string;
   readonly attached: readonly AttachedForm[];
   /** The query is this document's key, in full or in a short form its corpus declares; such hits come first. */
@@ -262,6 +267,7 @@ function decodeHit(hit: JsonObject): CorpusSearchHit {
     document: readDocumentVersionRef(hit, "document"),
     segmentPath: decodeSegmentPath(readNullableString(hit, "segment")),
     documentKey: readString(hit, "document_key"),
+    shortKey: readNullableString(hit, "short_key"),
     snippet: readString(hit, "snippet"),
     attached: readAttachedForms(hit),
     byKey: readBoolean(hit, "by_key"),

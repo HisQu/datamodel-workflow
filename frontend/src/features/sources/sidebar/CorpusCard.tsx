@@ -7,7 +7,9 @@ import { useProjects } from "../../../projects/projectContext";
 import { formatCollectionVersionRef } from "../../../shared/references/contentReferences";
 import IconButton from "../../../ui/buttons/IconButton";
 import CopyReference from "../../../ui/content/CopyReference";
+import OptionLabel from "../../../ui/forms/OptionLabel";
 import { classNames } from "../../../ui/styles/classNames";
+import { setKeyForm, useKeyForm } from "../../search";
 import { labelOf, useVersionLabels } from "../../versions";
 import DocumentOrderChoice from "./DocumentOrderChoice";
 
@@ -23,7 +25,8 @@ interface CorpusCardProps {
 /**
  * A corpus in the Documents sidebar, compact (F137; P-C, P-D): its name, and behind a small
  * arrow right of it, what is seldom needed while working: its latest version, how many
- * documents its list keeps and the lists' order. Folded at first.
+ * documents its list keeps, the lists' order and, where the corpus declares one, its keys'
+ * short form (F136). Folded at first.
  */
 export default function CorpusCard({ corpus, documentCount, order, onOrderChange }: CorpusCardProps) {
   const { t } = useTranslation();
@@ -49,9 +52,25 @@ export default function CorpusCard({ corpus, documentCount, order, onOrderChange
           <LatestCorpusVersion corpus={corpus} />
           <p>{t("sources.list.titleWithCount", { count: documentCount })}</p>
           <DocumentOrderChoice order={order} onOrderChange={onOrderChange} />
+          {corpus.writesShortKeys ? <ShortKeysChoice /> : null}
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Keys in their corpus's short form (F136; v1's "Kurz-ID Format"): one choice for every corpus,
+ * offered by a corpus that declares a short form.
+ */
+function ShortKeysChoice() {
+  const { t } = useTranslation();
+  const keyForm = useKeyForm();
+  return (
+    <OptionLabel size="small">
+      <input type="checkbox" checked={keyForm === "short"} onChange={(event) => { setKeyForm(event.target.checked ? "short" : "full"); }} />
+      {t("sources.corpus.shortKeys")}
+    </OptionLabel>
   );
 }
 

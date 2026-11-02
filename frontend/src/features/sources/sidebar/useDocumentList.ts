@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import type { AttachedFilter } from "../../../api/content/searchApi";
 import {
   listSourceDocuments,
   type DocumentOrder,
@@ -9,6 +8,7 @@ import {
 import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
 import type { CollectionVersionRef } from "../../../shared/references/contentReferences";
+import type { SearchFilters } from "../../search";
 
 export interface DocumentListHandle {
   readonly firstPage: LoadState<SourceDocumentListPage>;
@@ -24,20 +24,21 @@ export interface DocumentListHandle {
 const PAGE_SIZE = 100;
 
 /**
- * The documents of one corpus version that `attached` keeps, in `order`, a page at a time
- * ("Load more"), each with what is attached to it (F88). The server filters; the list never
- * narrows a page itself (W-02).
+ * The documents of one corpus version that the search's `filters` keep, in `order`, a page at a
+ * time ("Load more"), each with what is attached to it (F88) and its key's short form (F136).
+ * The server filters; the list never narrows a page itself (W-02).
  */
-export function useDocumentList(corpusVersion: CollectionVersionRef, attached: AttachedFilter, order: DocumentOrder): DocumentListHandle {
+export function useDocumentList(corpusVersion: CollectionVersionRef, filters: SearchFilters, order: DocumentOrder): DocumentListHandle {
   const { collectionId, commit } = corpusVersion;
+  const { attached, segmentType } = filters;
   const loadFirstPage = useCallback(
     (signal: AbortSignal) =>
-      listSourceDocuments({ corpusVersion: { collectionId, commit }, attached, order, offset: 0, limit: PAGE_SIZE }, signal),
-    [collectionId, commit, attached, order],
+      listSourceDocuments({ corpusVersion: { collectionId, commit }, attached, segmentType, order, offset: 0, limit: PAGE_SIZE }, signal),
+    [collectionId, commit, attached, segmentType, order],
   );
   const { state: firstPage, reload: reloadFirstPage } = useLoad(loadFirstPage);
   // Pages belong to one version, filter and order; any change starts the list again.
-  const listing = `${commit} ${order} ${JSON.stringify(attached)}`;
+  const listing = `${commit} ${order} ${JSON.stringify(filters)}`;
   const [furtherPages, setFurtherPages] = useState<{ readonly listing: string; readonly documents: readonly SourceDocumentSummary[] } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<UiError | null>(null);
@@ -53,7 +54,7 @@ export function useDocumentList(corpusVersion: CollectionVersionRef, attached: A
     }
     setLoadingMore(true);
     setLoadMoreError(null);
-    listSourceDocuments({ corpusVersion: { collectionId, commit }, attached, order, offset: documents.length, limit: PAGE_SIZE }).then(
+    listSourceDocuments({ corpusVersion: { collectionId, commit }, attached, segmentType, order, offset: documents.length, limit: PAGE_SIZE }).then(
       (page) => {
         setFurtherPages((previous) => ({
           listing,
@@ -68,7 +69,7 @@ export function useDocumentList(corpusVersion: CollectionVersionRef, attached: A
         setLoadingMore(false);
       },
     );
-  }, [collectionId, commit, attached, order, listing, documents.length, hasMore, loadingMore]);
+  }, [collectionId, commit, attached, segmentType, order, listing, documents.length, hasMore, loadingMore]);
 
   const reload = useCallback(() => {
     setFurtherPages(null);

@@ -24,6 +24,8 @@
 export { narrowingCount } from "./attached/attachedFilter";
 export { default as AttachedStatus } from "./attached/AttachedStatus";
 export { default as CorpusSearch, type CorpusSearchProps } from "./corpus/CorpusSearch";
+export { NO_SEARCH_FILTERS, type SearchFilters } from "./filters/searchFilters";
+export { setKeyForm, shownKey, useKeyForm, type KeyForm } from "./keys/keyForm";
 export type { CorpusSearchHit } from "../../api/content/searchApi";
 export type { LibrarySearchItem } from "../../api/content/searchApi";
 export { default as LibraryPicker } from "./picker/LibraryPicker";

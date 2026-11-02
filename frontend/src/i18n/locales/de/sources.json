@@ -31,6 +31,7 @@
     "details": "Details zu {{corpus}}",
     "latest": "Neueste Version",
     "latestLabelled": "Neueste Version {{version}}",
+    "shortKeys": "Kurzform",
     "shown": "Korpora in der Liste"
   },
   "document": {

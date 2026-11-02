@@ -5,7 +5,7 @@
     "chosen": "Chosen labels and terms",
     "clear": "Clear filters",
     "facets": "Labels and terms",
-    "facetsPlaceholder": "Find a label or term",
+    "facetsPlaceholder": "Choose a label or term",
     "filters": "Filters",
     "inState": "{{kind}}, {{state}}",
     "kind": "Data attached",
@@ -21,6 +21,7 @@
     "legend": "Corpora",
     "noneTicked": "Tick at least one corpus to search."
   },
+  "filters": {"segment": "Search in", "wholeDocument": "Whole document"},
   "fuzzyRefused": "Fuzzy words such as word~1 need the full search. This installation runs the light search. Remove the ~ and search again.",
   "library": {
     "artifactTypes": "Artifact types",

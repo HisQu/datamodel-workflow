@@ -5952,6 +5952,13 @@ export interface components {
              * @description A version (`<item>@<blob>`) of its label list, to name the label by.
              */
             label_list: string;
+            /**
+             * Segments
+             * @description Documents with the label per kind of segment it lies in, for a search limited to one.
+             */
+            segments: {
+                [key: string]: number;
+            };
         };
         /** AttachedTermCountBody */
         AttachedTermCountBody: {
@@ -7717,6 +7724,11 @@ export interface components {
             name: string;
             /** Project Id */
             project_id: string;
+            /**
+             * Segment Types
+             * @description The kinds of segment below the document that its rules make, by depth: what a search can be limited to (`segment_type`).
+             */
+            segment_types: string[];
             /** @description The segmentation configuration of `latest_version`. */
             segmentation: components["schemas"]["SegmentationConfiguration"];
         };
@@ -7908,6 +7920,11 @@ export interface components {
             score: number;
             /** Segment */
             segment: string | null;
+            /**
+             * Short Key
+             * @description The key as the corpus version's first key form writes it short, such as `3/58` for `10300058` (`key_forms`); null if no form writes it.
+             */
+            short_key: string | null;
             /** Snippet */
             snippet: string;
         };
@@ -8805,6 +8822,11 @@ export interface components {
             key: string;
             /** Reference */
             reference: string;
+            /**
+             * Short Key
+             * @description The key as the corpus version's first key form writes it short, such as `3/58` for `10300058` (`key_forms`); null if no form writes it.
+             */
+            short_key: string | null;
         };
         /**
          * DocumentResultBody
@@ -30566,6 +30588,8 @@ export interface operations {
                 query?: string | null;
                 /** @description `creation` (the corpus's order) or `key`. */
                 order?: components["schemas"]["EntryOrder"];
+                /** @description The kind of segment the search is limited to: the labels named count only where they lie in it, as in the search. */
+                segment_type?: string | null;
             };
             header?: never;
             path: {

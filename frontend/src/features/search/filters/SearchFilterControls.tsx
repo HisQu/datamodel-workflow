@@ -1,8 +1,8 @@
-import { FunnelIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ChevronUpDownIcon, FunnelIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useId, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { termLabel } from "../../../api/content/processTermWords";
-import { ANY_ATTACHED, type AttachedFilter } from "../../../api/content/searchApi";
+import type { AttachedFilter } from "../../../api/content/searchApi";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import Chip from "../../../ui/feedback/Chip";
@@ -14,37 +14,42 @@ import SuggestionList from "../../../ui/forms/SuggestionList";
 import { nextSuggestionIndex, suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import {
+  facetsIn,
   findFacets,
   kindChoiceOf,
-  narrowingCount,
   withAcceptedOnly,
   withFacet,
   withKindChoice,
   withoutFacet,
   type AttachedFacet,
   type KindChoice,
-} from "./attachedFilter";
-import { useAttachedChoices, type AttachedFilterChoices } from "./useAttachedChoices";
+} from "../attached/attachedFilter";
+import { useAttachedChoices, type AttachedFilterChoices } from "../attached/useAttachedChoices";
+import { filterCount, NO_SEARCH_FILTERS, type SearchFilters } from "./searchFilters";
 
 const ANY = "any";
 const NOTHING = "nothing";
+const WHOLE_DOCUMENT = "";
 
-interface AttachedFilterControlsProps {
+interface SearchFilterControlsProps {
   projectId: string;
-  filter: AttachedFilter;
-  onFilterChange: (filter: AttachedFilter) => void;
+  filters: SearchFilters;
+  /** The kinds of segment the corpora searched declare (F141); without any, no such choice. */
+  segmentTypes: readonly string[];
+  onFiltersChange: (filters: SearchFilters) => void;
 }
 
 /**
- * The search's filters by attached data (F88, F91), behind one button that counts them: which
- * kind of data a document has (or none), accepted data only, and the labels and model terms
- * its data uses, found by name. Kinds are named by the DMW process ontology.
+ * The search's filters behind one button that counts them (F88, F91, F141; Simeon's expert
+ * search): the kind of segment searched, which kind of data a document has (or none), accepted
+ * data only, and the labels and model terms its data uses, chosen from a list that opens with
+ * the field. Kinds are named by the DMW process ontology; segment types as the corpus names them.
  */
-export default function AttachedFilterControls({ projectId, filter, onFilterChange }: AttachedFilterControlsProps) {
+export default function SearchFilterControls({ projectId, filters, segmentTypes, onFiltersChange }: SearchFilterControlsProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const count = narrowingCount(filter);
+  const count = filterCount(filters);
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -54,34 +59,61 @@ export default function AttachedFilterControls({ projectId, filter, onFilterChan
           {count === 0 ? null : <Chip size="compact" tone="info">{count}</Chip>}
         </AppButton>
         {count === 0 ? null : (
-          <AppButton size="xs" variant="ghost" onClick={() => { onFilterChange(ANY_ATTACHED); }}>
+          <AppButton size="xs" variant="ghost" onClick={() => { onFiltersChange(NO_SEARCH_FILTERS); }}>
             {t("search.attached.clear")}
           </AppButton>
         )}
       </div>
-      {open ? <FilterPanel id={panelId} projectId={projectId} filter={filter} onFilterChange={onFilterChange} /> : null}
+      {open ? <FilterPanel id={panelId} projectId={projectId} filters={filters} segmentTypes={segmentTypes} onFiltersChange={onFiltersChange} /> : null}
     </div>
   );
 }
 
-function FilterPanel({ id, projectId, filter, onFilterChange }: AttachedFilterControlsProps & { id: string }) {
+function FilterPanel({ id, projectId, filters, segmentTypes, onFiltersChange }: SearchFilterControlsProps & { id: string }) {
   const { t } = useTranslation();
   const { state, reload } = useAttachedChoices(projectId);
+  const changeAttached = (attached: AttachedFilter) => { onFiltersChange({ ...filters, attached }); };
   return (
     <div id={id} role="group" aria-label={t("search.attached.filters")} className="app-surface space-y-3 rounded border p-2">
+      {segmentTypes.length === 0 ? null : (
+        <SegmentScopeField segmentTypes={segmentTypes} segmentType={filters.segmentType} onChange={(segmentType) => { onFiltersChange({ ...filters, segmentType }); }} />
+      )}
       {state.status !== "loaded" ? (
         <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />
       ) : (
         <>
-          <KindField choices={state.value} filter={filter} onFilterChange={onFilterChange} />
+          <KindField choices={state.value} filter={filters.attached} onFilterChange={changeAttached} />
           <OptionLabel size="small">
-            <input type="checkbox" checked={filter.acceptedOnly} onChange={(event) => { onFilterChange(withAcceptedOnly(filter, event.target.checked)); }} />
+            <input type="checkbox" checked={filters.attached.acceptedOnly} onChange={(event) => { changeAttached(withAcceptedOnly(filters.attached, event.target.checked)); }} />
             {t("search.attached.acceptedOnly")}
           </OptionLabel>
-          {filter.kind === "nothing" ? null : <FacetFinder facets={state.value.facets} filter={filter} onFilterChange={onFilterChange} />}
+          {filters.attached.kind === "nothing" ? null : (
+            <FacetChooser facets={facetsIn(state.value.facets, filters.segmentType)} filter={filters.attached} onFilterChange={changeAttached} />
+          )}
         </>
       )}
     </div>
+  );
+}
+
+/** Where the words are searched (F141): the whole document, or one kind of segment, such as the head. */
+function SegmentScopeField({ segmentTypes, segmentType, onChange }: { segmentTypes: readonly string[]; segmentType: string | null; onChange: (segmentType: string | null) => void }) {
+  const { t } = useTranslation();
+  return (
+    <Field label={t("search.filters.segment")}>
+      {(control) => (
+        <select
+          {...control}
+          data-filter="segment"
+          value={segmentType ?? WHOLE_DOCUMENT}
+          className={FORM_COMPACT_CONTROL_CLASS}
+          onChange={(event) => { onChange(event.target.value === WHOLE_DOCUMENT ? null : event.target.value); }}
+        >
+          <option value={WHOLE_DOCUMENT}>{t("search.filters.wholeDocument")}</option>
+          {segmentTypes.map((each) => <option key={each} value={each}>{each}</option>)}
+        </select>
+      )}
+    </Field>
   );
 }
 
@@ -106,14 +138,19 @@ function KindField({ choices, filter, onFilterChange }: { choices: AttachedFilte
   );
 }
 
-/** Find a label or term by name and add it (W-10: the one suggestion list); the chosen ones beneath, each removable. */
-function FacetFinder({ facets, filter, onFilterChange }: { facets: readonly AttachedFacet[]; filter: AttachedFilter; onFilterChange: (filter: AttachedFilter) => void }) {
+/**
+ * Choose a label or term (F141; WAI-ARIA APG combobox, W-10's one suggestion list): a field that
+ * reads as a dropdown and lists every choice as soon as it has the focus, narrowing them while
+ * typing, as a select with a filter does; the chosen ones beneath, each removable.
+ */
+function FacetChooser({ facets, filter, onFilterChange }: { facets: readonly AttachedFacet[]; filter: AttachedFilter; onFilterChange: (filter: AttachedFilter) => void }) {
   const { t } = useTranslation();
   const listId = useId();
   const [text, setText] = useState("");
+  const [listed, setListed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const found = findFacets(facets, filter, text);
-  const active = Math.min(activeIndex, Math.max(found.length - 1, 0));
+  const offered = findFacets(facets, filter, text);
+  const active = Math.min(activeIndex, Math.max(offered.length - 1, 0));
   const chosen = facets.filter((facet) => filter.kind === "with" && (facet.kind === "label" ? filter.labels : filter.terms).includes(facet.value));
   const choose = (facet: AttachedFacet) => {
     onFilterChange(withFacet(filter, facet));
@@ -121,10 +158,11 @@ function FacetFinder({ facets, filter, onFilterChange }: { facets: readonly Atta
     setActiveIndex(0);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    const next = nextSuggestionIndex(event.key, active, found.length);
-    const picked = found[active];
-    if (next !== null) setActiveIndex(next);
-    else if (event.key === "Enter" && picked !== undefined) choose(picked);
+    const next = nextSuggestionIndex(event.key, active, offered.length);
+    const picked = offered[active];
+    if (next !== null) { setListed(true); setActiveIndex(next); }
+    else if (event.key === "Enter" && listed && picked !== undefined) choose(picked);
+    else if (event.key === "Escape" && listed) setListed(false);
     else return;
     event.preventDefault();
   };
@@ -132,29 +170,35 @@ function FacetFinder({ facets, filter, onFilterChange }: { facets: readonly Atta
     <div className="space-y-2">
       <Field label={t("search.attached.facets")}>
         {(control) => (
-          <input
-            {...control}
-            type="search"
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded={text !== ""}
-            aria-controls={listId}
-            aria-activedescendant={text === "" || found.length === 0 ? undefined : suggestionOptionId(listId, active)}
-            value={text}
-            placeholder={t("search.attached.facetsPlaceholder")}
-            className={FORM_COMPACT_CONTROL_CLASS}
-            onChange={(event) => { setText(event.target.value); setActiveIndex(0); }}
-            onKeyDown={onKeyDown}
-          />
+          <div className="relative">
+            <input
+              {...control}
+              type="text"
+              role="combobox"
+              autoComplete="off"
+              aria-autocomplete="list"
+              aria-expanded={listed}
+              aria-controls={listId}
+              aria-activedescendant={!listed || offered.length === 0 ? undefined : suggestionOptionId(listId, active)}
+              value={text}
+              placeholder={t("search.attached.facetsPlaceholder")}
+              className={`${FORM_COMPACT_CONTROL_CLASS} pr-7`}
+              onFocus={() => { setListed(true); }}
+              onBlur={() => { setListed(false); }}
+              onChange={(event) => { setText(event.target.value); setListed(true); setActiveIndex(0); }}
+              onKeyDown={onKeyDown}
+            />
+            <ChevronUpDownIcon className="app-text-muted pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2" aria-hidden="true" />
+          </div>
         )}
       </Field>
-      {text === "" ? null : found.length === 0 ? (
+      {!listed ? null : offered.length === 0 ? (
         <EmptyState size="small">{t("search.attached.noFacets")}</EmptyState>
       ) : (
         <SuggestionList
           id={listId}
           label={t("search.attached.facets")}
-          items={found}
+          items={offered}
           activeIndex={active}
           itemKey={(facet) => `${facet.kind}:${facet.value}`}
           renderItem={(facet) => <FacetRow facet={facet} />}
@@ -184,7 +228,7 @@ function FacetRow({ facet }: { facet: AttachedFacet }) {
   const { t } = useTranslation();
   return (
     <span className="flex min-w-0 items-baseline gap-2" title={facet.kind === "term" ? facet.value : undefined}>
-      <span className="min-w-0 flex-1 truncate">{facet.name}</span>
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{facet.name}</span>
       <span className="app-text-muted shrink-0 text-xs">{t(facet.kind === "label" ? "search.attached.label" : "search.attached.term")}</span>
       <span className="app-text-muted shrink-0 text-xs tabular-nums">{facet.documents}</span>
     </span>

@@ -5,7 +5,7 @@
     "chosen": "Gewählte Labels und Begriffe",
     "clear": "Filter zurücksetzen",
     "facets": "Labels und Begriffe",
-    "facetsPlaceholder": "Label oder Begriff finden",
+    "facetsPlaceholder": "Label oder Begriff wählen",
     "filters": "Filter",
     "inState": "{{kind}}, {{state}}",
     "kind": "Angehängte Daten",
@@ -21,6 +21,7 @@
     "legend": "Korpora",
     "noneTicked": "Wählen Sie mindestens ein Korpus zum Suchen."
   },
+  "filters": {"segment": "Suchen in", "wholeDocument": "Ganzes Dokument"},
   "fuzzyRefused": "Unscharfe Wörter wie wort~1 brauchen die volle Suche. Diese Installation nutzt die leichte Suche. Entfernen Sie das ~ und suchen Sie noch einmal.",
   "library": {
     "artifactTypes": "Artefakttypen",
