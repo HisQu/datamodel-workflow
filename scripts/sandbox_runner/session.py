@@ -28,13 +28,13 @@ from gate_runner.snapshot import try_lock
 from worktree_guards import SHARED_BRANCH, worktree_root, worktrees
 
 from . import SandboxError, connectors, job, seeds
-from .accounts import Account
 from .connectors import ROLES
 from .stack import Service, free_port, ready
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from .accounts import Account
     from .connectors import Role
 
 RUNS_FOLDER: Final = "sandbox.runs"
@@ -72,10 +72,15 @@ class Run:
         temporary.write_text(text, encoding="utf-8")
         temporary.replace(self.folder / "state.json")
 
-    def connector(self, role: Role) -> connectors.Connector:
+    def connector(self, role: Role, account: Account) -> connectors.Connector:
         return connectors.Connector(
-            role, self.folder / "connectors" / role, self.logs / f"connector-{role}.log"
+            connectors.label_of(account),
+            self.connector_folder(role),
+            self.logs / f"connector-{role}.log",
         )
+
+    def connector_folder(self, role: Role) -> Path:
+        return self.folder / "connectors" / role
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,7 +142,7 @@ class Started:
     forward: Service | None = None
     executable: Path | None = None
     # Every connector that tried to pair, paired or not, so none keeps a key for the stack.
-    attempted: list[Role] = field(default_factory=list)
+    attempted: dict[Role, connectors.Connector] = field(default_factory=dict)
     running: dict[Role, Service] = field(default_factory=dict)
 
 
@@ -191,14 +196,15 @@ def connected(session: Session, started: Started) -> None:
     folder = run.folder / f"connector-{session.connector_version}"
     started.executable = connectors.extracted(releases(), session.connector_version, folder)
     run.update(phase="pairing", connector_exe=str(started.executable))
-    logins = connectors.logins_folder(shared_checkout())
+    command = [str(started.executable)]
+    logins = connectors.dedicated_logins(connectors.logins_folder(shared_checkout()))
     for role, account in people(run).items():
         stop_if_asked(run)
-        connector = run.connector(role)
-        started.attempted.append(role)
+        connector = run.connector(role, account)
+        started.attempted[role] = connector
         connectors.prepared(connector, logins)
-        connectors.pair(started.executable, connector, started.origin, account)
-        started.running[role] = connectors.started(started.executable, connector, started.origin)
+        connectors.pair(command, connector, started.origin, account)
+        started.running[role] = connectors.started(command, connector, started.origin)
 
 
 def ended(cli: str, run: Run, started: Started) -> None:
@@ -208,11 +214,11 @@ def ended(cli: str, run: Run, started: Started) -> None:
     for service in started.running.values():
         service.stop()
     if started.executable is not None:
-        for role in started.attempted:
-            answer = connectors.forget(started.executable, run.connector(role), started.origin)
+        for role, connector in started.attempted.items():
+            answer = connectors.forget([str(started.executable)], connector, started.origin)
             print(f"{role}'s connector forgot {started.origin}: {answer}")
     for role in ROLES:
-        connectors.unlinked(run.connector(role))
+        connectors.unlinked(run.connector_folder(role) / "data", connectors.LINKED_LOGINS)
     if started.forward is not None:
         started.forward.stop()
     job_state = "not submitted"
@@ -264,8 +270,9 @@ def supervise(run: Run, started: Started) -> None:
         for role, service in started.running.items():
             idle = time.monotonic() - restarted.get(role, 0.0)
             if not service.running() and idle > RESTART_SECONDS:
-                connector = run.connector(role)
-                started.running[role] = connectors.started(executable, connector, started.origin)
+                connector = started.attempted[role]
+                command = [str(executable)]
+                started.running[role] = connectors.started(command, connector, started.origin)
                 restarted[role] = time.monotonic()
         time.sleep(5)
 
@@ -285,14 +292,8 @@ def copy_results(cli: str, job_id: str, run: Run) -> None:
 
 def people(run: Run) -> dict[Role, Account]:
     """The seed's people by role, from the accounts the up step returned."""
-    found = json.loads((run.folder / seeds.ACCOUNTS_FILE).read_text(encoding="utf-8"))
-    return {
-        role: Account(
-            email=found[role]["email"], name=found[role]["name"], password=found[role]["password"]
-        )
-        for role in ROLES
-        if role in found
-    }
+    found = connectors.accounts_in(run.folder / seeds.ACCOUNTS_FILE)
+    return {role: found[role] for role in ROLES if role in found}
 
 
 def shared_checkout() -> Path:

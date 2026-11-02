@@ -1,9 +1,282 @@
 # DMW v2: one skeleton for knowledge work
 
-Design proposal, 2 November 2026. For Johannes and the DMW orchestrator. Not an accepted design or an implementation report.
+Design proposal, 2 November 2026. For Johannes and the DMW orchestrator. **Agreed by Johannes on 2 Nov at about
+19:30**; section 0 is the version to build.
 
 Drafted by Astra (gpt-6-astra) from [workflow-intent.md](workflow-intent.md), [workflow-review.md](workflow-review.md)
 and [carry-over/v1-workflow-traced.md](carry-over/v1-workflow-traced.md). Checked against the intent by DMW Grilling.
+
+## 0 · As agreed, with every ambiguity resolved (DMW Grilling, 2 Nov, 19:34)
+
+**Where this section and the sections after it differ, this section wins.** Resolutions marked *(provisional)* are
+the companion's reading of his intent, made because he is away tonight ("it ust work without me"). He can change any of
+them in the morning.
+
+### 0.1 Who decides what tonight
+
+- Johannes took all five decisions: 1A, 2A, 3A, 4A and 5A (see the check below).
+- **E1's ADR** is written as *proposed*. E1 is built **provisionally, awaiting acceptance** (AGENTS.md, provisional-builds). He took decision 1A, but has not yet accepted the ADR text.
+- **Nothing is approved or merged in his name inside the app.** Library and RG changes land the way seed and library content land today: through the repository's gate and the library-history export, each as a change set with its provenance. His first in-app reviews happen on the new Workflows themselves.
+- **Terra may use the real app tonight:** he is away from the PC. The desktop rules still hold: its own virtual desktop, fictional accounts, nothing personal on screen.
+
+### 0.2 Side by side in RG, with reuse
+
+- **Steps, prompts and tools are revised in place:** new versions of the same item IDs. That is the reuse ledger below.
+- **The five root Workflows are new items,** each with `derived_from` its current counterpart. The current roots keep pinning their old step versions and keep running unchanged. So both sets appear in RG side by side.
+- **Names:** each new root carries its current name plus " (neu)" in German and " (new)" in English *(provisional)*. When he has reviewed them, the old roots retire (CS-10) and the marker goes.
+
+### 0.3 Start modes (decision 5A)
+
+- **Every step starts on its own once its inputs are complete.** That includes agent steps.
+- **Person steps** open and wait for a person.
+- **On request only:**
+  - Talk with the agent;
+  - Plan the model change;
+  - Assess the result;
+  - starting an extraction batch (`run_units`);
+  - the process assistant, a Run action through "Improve this process", not a step.
+
+### 0.4 The five Workflows, step by step (canonical)
+
+The input sub-Workflow **Select similar examples**, used below, has four steps:
+
+| Step | Kind | What it does |
+|---|---|---|
+| `eligible` | tool | accepted results of the given pool. Drops the current entry, deprecated examples and examples from incompatible model versions |
+| `expand` | tool | raw text through the one abbreviation table, giving embedding-only text |
+| `index` | tool | encodes that text with the pinned HisQu/Embedding package. Header and subentries are encoded separately; unchanged vectors are reused |
+| `rank` | tool | top `count` |
+
+- **Inputs:** `pool` and `count`.
+- **Output:** examples as **raw** entries with their accepted results. If the pool holds fewer, it returns fewer and says why.
+
+**Superseded at 19:46 by Johannes's correction:** expansion and embedding are done once, in bulk, per corpus
+version, never inside a Run:
+> "i would have expected the expanded abbreviations and emebdding workflows to be done already and in bulk and marked as completed as that is the same as it was in v1 because only that way a vector database search can be efficient right? Or at least we wouldn't trash the cpu for every entry again and again"
+
+This matches WI-4.3 ("we can precompute (or have precomputed) the whole vector database") and v1's S4. v1 built one
+persistent FAISS index over the corpus. Retrieval only looked vectors up in it (`legacy/deps/Embedding/src/embedding/lemma_embedding.py:95-189`;
+`legacy/pipelines/NER/src/ner/scripts/example_retrieval.py:39-89`). Today's `embed_units` keeps only a per-PC cache of
+the example pool (`server/seed/library/items/tools/embed-units.py:181-185`). Every new host encodes again, and the
+corpus itself is never embedded.
+
+- **New corpus-level Workflow "Embed the corpus"** (tools only, no agent):
+  1. `expand` (Expand abbreviations, the one table);
+  2. `index` (`embed_units` over the pinned HisQu/Embedding package, encoding header and subentries separately);
+  3. `publish`: the index becomes versioned derived data of that corpus version, marked complete.
+  - It runs once at import and again on each corpus update, re-encoding only changed documents (FR-CORPUS-3).
+  - It runs as a heavy job on the fleet or a PC, never on the server.
+  - Every Run and every PC reuses the published index; none encodes it again.
+- **Select similar examples, per Run,** has two steps:
+  1. `eligible`;
+  2. `rank`: it looks up the entry's and the candidates' vectors in the published index for the Run's pinned corpus version.
+  - No expansion and no encoding happen in a Run.
+  - An entry that isn't in the index yet (not expected after import) is encoded alone and reported.
+- **Owner questions for the orchestrator:** where the published index is stored and how a PC receives it (download, not recompute). The embedding package owns its file format.
+- **One index, two users (Johannes, 19:47):** "enhancing the inbuilt search feature with a vectorbase search too would also only work if that was its own sub workflow".
+  - "Embed the corpus" is its own Workflow, and its published index is the one corpus index.
+  - The Workflows' example retrieval reads it.
+  - So does the documents page's search, which gains a vector ("semantic") mode beside Simeon's text search: the query is expanded and encoded once per search, then looked up in the index.
+  - No search path builds its own index.
+  - This answers his 19 Oct intent: "i would expect the whole store to be searched from embeddigns", and "build the rest and vector based search alongside it and have that for the expert search" (WI-4.3, F139 to F141).
+  - Owner: the search and embedding components; the semantic mode's view is a frontend item.
+
+The sub-Workflow **Draft the questions** (new, a composition of existing steps) is used by Modelling mode and by Competency questions:
+
+| Step | Kind | What it does |
+|---|---|---|
+| `draft` | agent | the existing "Draft competency questions" step. Reads the intent, the raw entries, the reviewed annotations if any, and the existing questions. Writes candidates in plain language with their evidence and no invented expected answers |
+| `consolidate` | tool | **new**, no LLM. Gives a candidate that matches an existing question that question's ID; flags possible duplicates and never merges them; makes the rest new questions, "not checked" |
+| `check` | tool | Run the checks, questions phase, against the *current* model. It shows which questions the model already answers and which are model gaps |
+| `review` | person | Review the change, with Talk with the agent (E2), looping back to `consolidate` |
+
+**Annotation mode (new root; nested unchanged in Modelling mode)**
+
+1. `examples`: Select similar examples, with the pool of accepted annotation sets and a count of 5.
+2. `annotate` (agent): reads the raw entries, the full label list, the guideline, the corpus description and the examples. No expanded text. Writes annotations and its short answer.
+3. `check_annotations` (tool, a new definition over the existing validators): exact spans, valid labels, no overlaps.
+4. `review_annotations` (person): edit, save, send to the agent, or scrap. Talk with the agent loops back to 3.
+5. `save_annotations` (tool, Merge the change): a new version of the annotation set.
+
+**Competency questions (new root; replaces "Draft competency questions" as the entry point)**
+
+1. `intent` (person): Describe the request.
+2. `questions`: Draft the questions.
+3. `merge` (tool): Merge the change.
+
+**Modelling mode (new root)**
+
+1. `intent` (person): Describe the request. What should the model express, and which questions should it answer?
+2. `annotation`: Annotation mode.
+3. `questions`: Draft the questions. It has no merge of its own: the questions merge in step 12.
+4. `term_candidates` (tool): Find term candidates.
+5. `equivalent_terms`: Match equivalent terms.
+6. `slice` (tool): Select the ontology slice, from the raw entries, the reviewed annotations and the pinned model. No expanded text.
+7. `examples`: Select similar examples, with the pool of accepted modelling examples and a count of 3.
+8. `propose` (agent): reads steps 1 to 7, plus the plan if one was requested. Writes the change set (patches in RG's namespace, plus the entry's ABox as a modelling example) and the **coverage record**: for each reviewed question, what answers it and why, or why not.
+   - It drafts no questions of its own.
+   - If it finds a question missing, it lists that in the coverage record as "suggested by the agent". Step 9 stages it as a candidate, and step 11 reviews it *(provisional; his 30 Oct "Yes" to the modelling step adding questions shown as "not checked")*.
+9. `coverage` (tool): the consolidate step again, now updating coverage and staging any suggested questions.
+10. `check` (tool), in this order:
+    - syntax and evidence;
+    - the graph of the model plus the proposal, and whether the affected examples still fit;
+    - reasoning on today's engine profile (OWL 2 RL, with its limits shown); an inconsistency blocks;
+    - SHACL; a blocking violation needs a fix;
+    - the questions.
+11. `review` (person): per term, add, merge into an existing term, or reject. For the whole change: edit, approve, scrap, or Talk with the agent, which loops back to 9.
+12. `merge` (tool): the model change and the question set together.
+
+Beside the main line: `plan` (agent, on request, feeds step 8) and `assess` (agent, on request after step 10; advice only).
+
+**Extraction (new root, `derived_from` the new Modelling mode)**
+
+1. `plan` (tool): Plan the batches.
+2. `review_plan` (person).
+3. `run_units` (tool, on request), for each unit:
+   - context (tool): the raw unit, earlier results and the slice;
+   - examples: Select similar examples, with the pool of accepted ABox examples and a count of 3;
+   - `extract` (agent): ABox only, raw text, no schema-edit tools;
+   - check (tool): as step 10 of Modelling mode;
+   - unit review (person), with Talk with the agent.
+4. `assemble` (tool).
+5. `check_vita` (tool).
+6. `review_vita` (person): one accept decision.
+
+Notes:
+- **A vita in one unit:** steps 3's unit review and 6 are one decision, not two.
+- **No annotation pass and no question drafting.** Statement evidence anchors are mandatory.
+- **If E4 doesn't land tonight:** extraction runs one entry as one unit, with no plan, and says so *(provisional)*.
+
+**Build the annotation guideline (new root)**
+
+1. `render` (tool).
+2. `coverage` (tool): Check trigger coverage, on raw text.
+3. `check` (tool).
+4. `review` (person).
+5. `merge` (tool).
+
+There are no examples and no agent.
+
+**Retired from active use once the new roots are reviewed** (history stays readable):
+- Prepare the entry, as an input for agents;
+- Check trigger coverage, as a separate Workflow;
+- Correct knowledge data;
+- Accept the knowledge data, for new extractions;
+- `plan`, `assess` and `assistant` as main-line steps.
+
+### 0.5 Pools and the seed (decision 4A)
+
+- **Both pools start empty.**
+  - The annotation pool loses the four seeded annotation sets.
+  - The modelling pool has no audited RG starter examples: `server/seed/rg/items/few-shot-examples/` holds only two fictional test-data items for shapes.
+  - A Run with an empty pool works without examples and says so. Its reviewed and merged results fill the pool.
+  - No examples are invented to fill a pool *(provisional; WI-5.4: starter examples are audited with the historians, never a made-up gold set)*.
+- **Seed changes:**
+  - the six recorded runs in `server/seed/rg/rg-derived/saved-runs/` leave the seed;
+  - so do the four annotation sets in `server/seed/rg/rg-derived/items/artifacts/annotations-of-*.json`.
+- **On the server,** a migration removes these seeded Runs and annotation sets. It is proven on a disposable copy first (D-7). Anything people added on top (forks, comments) stays, and the migration reports it *(provisional)*.
+
+### 0.6 What lands tonight, and what follows
+
+- **Must land:**
+  - raw text for every agent;
+  - Select similar examples with pool and count, for annotation and modelling;
+  - Draft the questions, nested in Modelling mode and Competency questions;
+  - the propose prompt reading questions, with the coverage record;
+  - the ordered checks before extraction acceptance (E3);
+  - the five new roots in RG, side by side;
+  - the seed migration;
+  - the four `check-one-owner` rules;
+  - the vocabulary edits in the same commits.
+- **Lands if it fits:** E1 (provisional), E2, E4, E6.
+- **Follows:**
+  - E5;
+  - the slice-against-Haiu comparison;
+  - the example-count measurement;
+  - the library-tool slice option.
+
+### 0.7 The three review loops (Sol plus Terra, each in its own sandbox)
+
+Each loop runs its Runs on its own disposable stack, with fictional accounts and RG's seed, and never on the server database. Sol reads the definitions and the logs; Terra drives the app.
+
+| Loop | What it runs | It passes when |
+|---|---|---|
+| **L-A** | Modelling mode on one RG regest, end to end: annotation, one Talk-with-the-agent round, questions, proposal, checks, review and merge | the agents' recorded inputs contain no expanded text; the 5 and 3 examples are raw; the coverage record names every reviewed question; merge saves the model and the questions together |
+| **L-B** | Annotation mode alone, then Extraction of one vita, including a deliberately inconsistent ABox | the inconsistency is blocked before acceptance; one accept decision for one vita |
+| **L-C** | Competency questions alone, then Build the annotation guideline | a duplicate candidate is flagged, not merged; the guideline is merged without any agent call |
+
+All three must also find: the old roots still run unchanged; the new roots show "(neu)"; every step starts as 0.3 says.
+
+### 0.8 Discrepancy check against v1, the v1-era notes and his words (2 Nov, 20:05)
+
+Three Sol checks compared section 0 with v1's code and branches (A), the v1-era design notes (B) and his collected
+words (C). Their reports, with every citation:
+`carry-over/workflow-discrepancies-2026-11-02-{A,B,C}.md`. They made 46 findings, which merge into the items below.
+The companion checked the blockers' v1 evidence in the code. **Resolved** items follow v1 or his recorded words, so
+nothing is re-asked. **Open** items wait for his answer before the final deployment; the recommendation is built
+provisionally meanwhile.
+
+**Resolved, tonight if at all possible** (these change what gets built now):
+- **R1 · Edits are rechecked** (B1, blocker). An edit or term mapping in a review makes a new revision. Checks run again on it, and approval names that exact revision. Stale results never authorise changed content. (WI-8.3; v1 acceptance rechecked, trace S10.)
+- **R2 · Each subentry vector includes its vita header** (A6). This is v1's encoding (`legacy/deps/Embedding/src/embedding/lemma_embedding.py:177-182`). It is recorded in the index identity, and it applies tonight because the index is built tonight.
+- **R3 · Two ranking policies on the one ranker** (A5). Annotation uses mean pooling, as v1's NER did. Modelling and extraction use per-subentry selection, as v1's OPA did through `selection_logic`. The policy is a parameter of `rank`, not a second retrieval path.
+- **R4 · The research intent reaches annotation and extraction too** (A9). It is a visible, editable input, as in v1's refactor recipes. It counts as instruction; the sources stay the evidence.
+- **R5 · The modelling ABox carries source anchors like extraction's,** and they survive merge (C1, B11; WI-6.2).
+- **R6 · Extraction asserts only what the passage states** (A12; WI-9.4). Claims are typed explicit, interpretive or unresolved, and interpretive ones are refused before acceptance.
+- **R7 · The example cut-off is the policy he accepted on 27 Oct** (A4, B2, C6). "Renewed" means last changed at a model version. The cut-off is named by version label, as a project setting with no cut-off by default. Examples that use retired terms drop out. Among several accepted versions of one source, the newest compatible version is used.
+- **R8 · The checks' profile is an input** (C2). Today only OWL 2 RL is available, and the page says so. SHACL and the questions run on its closure. An unavailable profile reports "cannot run", never "pass".
+- **R9 · New terms carry their raw trigger forms** (A10). This includes `stringInRG`-style word forms, the definition and examples, so the guideline can render them. v1's rule stays that a label without its own trigger gets no inherited examples.
+- **R10 · Extraction pins a released model, a vetted extraction Workflow and pilot evidence** before a large batch (B4; decision 3A).
+
+**Resolved, after tonight** (views or follow-ups for the orchestrator to schedule):
+- **R11 · Release regenerates the guideline.** The release Workflow runs the deterministic renderer for changed ontology or label inputs and publishes the guideline with the module set, as v1 did (A3, B9).
+- **R12 · Merge review keeps v1's choices:**
+  - after each proposal revision, the matcher shows type-compatible, scored targets for each new term;
+  - per field, the reviewer chooses what to keep when merging;
+  - this follows his "at least the same amount of choices" (A7; WI-10.3).
+- **R13 · The review shows what is needed to decide:**
+  - the snippet alone, and merged;
+  - the Turtle;
+  - a regest view with raw passages, ABox assertions and anchors;
+  - ontology terms opening beside it;
+  - the guideline beside the annotations.
+
+  (A11, C5; WI-9.5, WI-10.6, WI-6.7.)
+- **R14 · Starter examples.** After the deploy, fresh Runs on chosen entries produce starter proposals. These are marked unapproved and are for his and the historians' audit. This corrects 0.5's "No examples are invented", which misread WI-5.4: he asked for starter examples to audit, never for a gold set (C4).
+- **R15 · Question review.** The tool stays conservative. The person may merge, split or defer questions, and sees an added/revised/dropped diff with reasons (B12).
+- **R16 · Batch auto-accept.** A per-batch setting accepts fully valid results without a person, for review steps marked automatable. It is off by default (B5; WI-2.7).
+- **R17 · Versions follow his semantic-version policy:** 1.0.0 at a project's first start, small increments, and suggested bumps by diff. The existing versioning owner handles it (B6, C20).
+- **R18 · Rerun from any output** reuses completed frozen results (B8; WI-12.4). This uses the existing fork and attempt contract.
+- **R19 · The intent spec gains his settled words that it had left out:**
+  - release and library publishing as Workflows;
+  - skills;
+  - memories (personal only);
+  - the two edit paths;
+  - Run lifecycle controls;
+  - the source graph;
+  - library inheritance;
+  - one owner for annotation validation;
+  - the embedding evaluation and licence check;
+  - LLM route and cache;
+  - retire versus withdraw;
+  - the language of stored agent text.
+
+  (C7 to C19; added to `workflow-intent.md` as WI-14.)
+
+**Open, for Johannes** (numbered as put to him on 2 Nov):
+- **O1 · "Talk with the agent" on change-set reviews (E2), even if the landing is later.** His words require it on every review, and loop L-A tests it, but section 0 listed E2 as "if it fits" (A2, B13, C3). *Recommend: must land, even if the landing moves later.*
+- **O2 · Overlapping annotations.** v1 allowed them: "allowing overlaps but preventing re-matching" (`legacy/pipelines/NER/src/ner/scripts/llm_and_validation.py:77`). Section 0 and today's annotate prompt forbid them (A1, blocker). *Recommend: allow them, as v1 did.* The check refuses only exact duplicates of the same label and span.
+- **O3 · Rule-based mapping as an alternative to extraction by an agent.** v1's refactor had it: `steps/kinds/map.py`, `map_recipe.yaml` (A8, B10). *Recommend: keep the producer slot typed so a mapping tool can fill it later, and don't build it tonight.*
+- **O5 · Merging a revision that was never checked** (raised by the orchestrator's E2 lead at 20:06, while checking R1).
+  - **Today:** "No check run blocks nothing here: it needs the acknowledgement" (`server/src/dmw/content/reviews/rules.py:80-93`). That follows his Q-40 of 20 Oct: "logical inconsistency blocks a merge; other failing checks and conflicts need the explicit acknowledgement".
+  - *Recommend:*
+    - every new revision gets its checks run automatically;
+    - merging a revision with no check run at all is refused;
+    - "cannot run" (R8) still needs his acknowledgement, shown as "cannot run", never as a pass;
+    - Q-40's acknowledgement for other open findings stays.
+  - *Alternative:* keep today's rule.
+  - This changes his own earlier decision, so nothing is built for it until he answers.
+- **O4 · Inspecting before agent steps, with 5A.** He wants to review filled inputs "beofre the step goes", and to run like a notebook. 5A starts steps on their own (B7, C7, C21). *Recommend: a per-Run switch, "Stop before agent steps".* While it is on, an agent step waits, shows every filled input and the prompt, and runs when he presses Run. It defaults to on for a Workflow not yet proven, and to off for a finished one (WI-2.7). Tool steps still start on their own.
 
 ## Check against Johannes's intent (DMW Grilling, 2 Nov)
 

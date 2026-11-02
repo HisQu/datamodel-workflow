@@ -1938,6 +1938,18 @@ On the companion's estimate (not this evening, probably not all in one night):
 
 > i would love the deployment by midnight if possible, split work for subagents of opus kind for design proposal fletching out but still being able to make sure they are aligned with the overall plan through the orchestration and made sure that the overall workflow is working with 3 independant SOL+Terra loops reviewing this in snadboxes
 
+> can you hand the proper proposal, audited one mroe time for ambiguities to be properly resovled to the orchestrator and get thigns moving, the orchestrator can take it from there and notify me when its done, i have no time at the PC so it ust work without me, i would love a landing this night, if its 3 or 4 in the mornign also fine, but i ll check in aroudn midnight for the progress
+
+> also make sure when you hand it over that you combine the list for the snet items to the orchestrator heree so there is not a big queue here in t3 code, i trust you to deliver, i ll be off fo r now
+
+On the example sub-Workflow expanding and embedding inside every Run (19:46):
+
+> For example because of efficiency i would have expected the expanded abbreviations and emebdding workflows to be done already and in bulk and marked as completed as that is the same as it was in v1 because only that way a vector database search can be efficient right? Or at least we wouldn't trash the cpu for every entry again and again
+
+> And on that note: enhancing the inbuilt search feature with a vectorbase search too would also only work if that was its own sub workflow
+
+> Can you check very thoroughly through the selected notes and the v1 where we have more discrpancies and raise them with me, i can review them before a final deployment
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need

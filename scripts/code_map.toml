@@ -120,6 +120,12 @@ packaged-narrow = [
   "connector/package-lock.json", "tools/*/pyproject.toml", "tools/*/uv.lock",
   "scripts/tool_wheels.*", "versions.toml",
 ]
+# The justfile is broad only, never narrow (the gate's decision, the orchestrator, 2 Nov 2026,
+# batch 61): the packaged lane took 211-266 s over its last six runs and the justfile changed in
+# 131 of origin/v2's commits in the 7 days before, so narrow would add about 9 container-hours a
+# week to builders' gates. test_rg_data_location.py catches a top-level assignment that fails
+# where a checkout sits under `/`, and every merge gate runs the packaged lane before a push; a
+# miss costs one red merge gate and a send-back.
 packaged-broad = [
   "connector", "tools", "server/seed", "scripts/gate_runner", "scripts/tool_wheels.*",
   "versions.toml", "justfile", ".github/workflows/connector-release.yml",

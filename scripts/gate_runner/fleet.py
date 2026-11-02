@@ -99,6 +99,16 @@ def fleet_cli() -> str | None:
     return os.environ.get(CLI_VARIABLE) or shutil.which("fleet")
 
 
+def owner() -> str | None:
+    """Who owns a DMW fleet job, a gate's, a sandbox's or a rehearsal's: FLEET_OWNER, else the
+    T3 thread that submits it; None leaves the fleet's own behaviour."""
+    if named := os.environ.get("FLEET_OWNER"):
+        return named
+    if thread_id := os.environ.get("T3CODE_THREAD_ID"):
+        return f"t3:{thread_id}"
+    return None
+
+
 def holding(ram_gb: int, containers: Sequence[Mapping[str, str | float]]) -> int:
     """A job's ram_gb with its declared containers' memory in it. The fleet takes declared
     containers off the step's limit (ask plus a tenth, at least 1 GB), so the ask holds them too
@@ -154,10 +164,8 @@ def job(unit: GateUnit, checkout: Path) -> dict[str, object]:
         spec["containers"] = containers
     if lane.stall_after_min is not None:
         spec["stall_after_min"] = lane.stall_after_min
-    if owner := os.environ.get("FLEET_OWNER"):
-        spec["owner"] = owner
-    elif thread_id := os.environ.get("T3CODE_THREAD_ID"):
-        spec["owner"] = f"t3:{thread_id}"
+    if (named := owner()) is not None:
+        spec["owner"] = named
     return spec
 
 

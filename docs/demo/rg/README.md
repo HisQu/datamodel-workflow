@@ -39,7 +39,8 @@ Use the app's current items and that report for the current inventory.
 Fresh Windows PC: start with the [numbered Khaleesi setup](../2026-10-21/khaleesi-setup.md).
 
 1. **The source.** `just seed-rg` and `just seed-rg-full` use
-   `../components/RG_data` as a read-only Git object source by default.
+   `../components/RG_data`, beside the shared checkout (from a package worktree too), as a
+   read-only Git object source by default.
    They check out the full commit recorded in `server/seed/rg/corpus/source.json`
    (`b5b325e`) in a disposable folder themselves. Clone RG_data once:
 
