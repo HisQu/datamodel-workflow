@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { ItemReferenceName } from "../../items";
 import { promptSections } from "../context/stepContext";
 import type { GraphNode } from "../model/workflowGraph";
 import { cardDetails, type DetailContext, type DetailValue } from "./detailLines";
@@ -48,9 +49,11 @@ export default function CardDetails({ node, title, context, style }: { node: Gra
 
 function Value({ value }: { value: DetailValue }) {
   const text: ReactNode = value.code === true ? <code>{value.text}</code> : value.text;
+  let shown: ReactNode = value.link === undefined ? text : <Link to={value.link} className="app-link underline">{text}</Link>;
+  if (value.item !== undefined) shown = <ItemReferenceName reference={value.item} showVersion={false} fallback={value.text} />;
   return (
     <>
-      {value.link === undefined ? text : <Link to={value.link} className="app-link underline">{text}</Link>}
+      {shown}
       {value.note === undefined ? null : <span className="app-text-muted"> {value.note}</span>}
     </>
   );

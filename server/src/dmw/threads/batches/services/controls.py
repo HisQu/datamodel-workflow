@@ -125,6 +125,8 @@ class BatchControls:
             await self._cancel_item(cancelled, item)
         # The annotations of items already done still reach review.
         await self._chunks.collect(cancelled, finishing=True)
+        # A step that runs the batch ends with it (E4).
+        await self._scheduler.follow_parent(batch_id)
         return cancelled
 
     async def retry_item(self, batch_id: BatchId, index: int, actor: UserId) -> BatchItemRecord:

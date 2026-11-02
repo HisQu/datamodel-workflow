@@ -12,6 +12,7 @@ import KindOfLine from "./KindOfLine";
 import ArtifactDetails from "./artifact/ArtifactDetails";
 import ProcessItemActions from "./ProcessItemActions";
 import Chip from "../../ui/feedback/Chip";
+import MarkdownRenderer from "../../ui/content/MarkdownRenderer";
 import SourceView from "../../ui/content/source/SourceView";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import { itemKindText } from "../workflows/inputCards/typeWords";
@@ -51,6 +52,15 @@ export default function ItemPage() {
             <summary className="app-title cursor-pointer text-sm font-semibold">{t("authoring.artifactPage.storedFile")}</summary>
             {/* The light view: a closed disclosure still mounts its content, and the editor loads only when opened in full. */}
             <SourceView label={t("authoring.artifactPage.storedFile")} language="json" value={item.text} className="mt-2" />
+          </details>
+        </>
+      ) : item.markdown !== null ? (
+        // A prompt or a skill reads as the text it is written in; its stored definition on request.
+        <>
+          <MarkdownRenderer content={item.markdown} className="app-markdown app-card p-4 text-sm" />
+          <details className="app-card p-3">
+            <summary className="app-title cursor-pointer text-sm font-semibold">{t("workflows.view.definition")}</summary>
+            <SourceView label={item.name} language="json" value={item.text} className="mt-2" />
           </details>
         </>
       ) : (

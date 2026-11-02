@@ -4953,6 +4953,11 @@ export interface components {
             plan_digest: string;
             /** Required Units */
             required_units: string[];
+            /**
+             * Stale Units
+             * @default []
+             */
+            stale_units: string[];
             /** Vita */
             vita: string;
         };
@@ -6411,7 +6416,7 @@ export interface components {
          * CannotRunReason
          * @enum {string}
          */
-        CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed" | "too_many_checks" | "report_too_large";
+        CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed" | "too_many_checks" | "report_too_large" | "profile_unavailable";
         /** CapabilitiesRefreshRequestBody */
         CapabilitiesRefreshRequestBody: {
             /**
@@ -7160,6 +7165,14 @@ export interface components {
              */
             mode: "chunked";
         };
+        /**
+         * ClaimKind
+         * @description What a statement of instance data claims about its passage (R6, WI-9.4: extraction is
+         *     not interpretation). Module B's instance-data check refuses an interpretive statement
+         *     before acceptance.
+         * @enum {string}
+         */
+        ClaimKind: "explicit" | "interpretive" | "unresolved";
         /** CleanupReportBody */
         CleanupReportBody: {
             /** Expired */
@@ -8308,8 +8321,9 @@ export interface components {
          * @description Curators accept the knowledge-data result the input `input` names, or reject it with
          *     a reason (ADR-0026 slice 3a, D2), through module D's curation rules: the part `choice`
          *     is `accept` or `reject`. The input is the reviewed result the step before produced
-         *     (`annotations` or `instance_data`), or the result's key as text in a run started for
-         *     it. The answer settles the step; only a curator of the result answers.
+         *     (`annotations` or `instance_data`), the result's key as text in a run started for it,
+         *     or an assembled vita's `dmw-abox-batch/1` manifest (`item`), whose parts it decides
+         *     together (E4). The answer settles the step; only a curator of the result answers.
          */
         DecideResultsResponse: {
             /** Input */
@@ -8319,6 +8333,8 @@ export interface components {
              * @enum {string}
              */
             kind: "decide_results";
+            /** Talk */
+            talk?: string | null;
         };
         /** DecisionBody */
         DecisionBody: {
@@ -10799,6 +10815,11 @@ export interface components {
          *     note. A statement without evidence cannot be recorded (K-9).
          */
         InstanceStatement: {
+            /**
+             * @description What it claims about the passage (R6); an interpretive statement is never accepted.
+             * @default explicit
+             */
+            claim: components["schemas"]["ClaimKind"];
             /** Evidence */
             evidence: components["schemas"]["InstanceEvidence"][];
             /** Note */
@@ -13293,7 +13314,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "last_administrator" | "group_order_conflict" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_model_unavailable" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "last_administrator" | "group_order_conflict" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_model_unavailable" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "acceptance_blocked_by_checks" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
             /** Detail */
             detail: string;
             /** Details */
@@ -14375,6 +14396,12 @@ export interface components {
          *     `urn:dmw:entity:<local name>`, the spans that say them, and a note.
          */
         RecordedStatement: {
+            /**
+             * @description What it claims about the passage (R6). Left out when explicit, so a record stored
+             *     before R6 reads, and dumps, as it did.
+             * @default explicit
+             */
+            claim: components["schemas"]["ClaimKind"];
             /** Evidence */
             evidence: components["schemas"]["RecordedEvidence"][];
             /** Note */
@@ -15110,6 +15137,8 @@ export interface components {
              * @enum {string}
              */
             kind: "review_change_set";
+            /** Talk */
+            talk?: string | null;
         };
         /**
          * ReviewDecisionKind
@@ -15757,6 +15786,18 @@ export interface components {
              */
             segments: components["schemas"]["SegmentsOf"];
         };
+        /** SelectionScope */
+        SelectionScope: {
+            /**
+             * Selection
+             * @description The whole documents of the entries the Run was started on, once each: its selected
+             *     entries, or its subject when it selected none (E4). Like every scope, its units are in
+             *     reference order, not in the order they were chosen. Only a Run has them, so a batch's
+             *     own scope cannot use it.
+             * @constant
+             */
+            selection: "bound";
+        };
         Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"] | components["schemas"]["ReferenceVocabulariesSelector"];
         /**
          * SelectorKind
@@ -16146,7 +16187,7 @@ export interface components {
              */
             status: "verified" | "unverified";
         };
-        SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"] | components["schemas"]["ItemsScope"] | components["schemas"]["TermsScope"];
+        SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["SelectionScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"] | components["schemas"]["ItemsScope"] | components["schemas"]["TermsScope"];
         /**
          * SourceScopeSelector
          * @description Frozen, lazily read text units for a tool input (V-1).

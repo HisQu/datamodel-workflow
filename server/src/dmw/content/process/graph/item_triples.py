@@ -66,7 +66,7 @@ from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.lifecycle import NO_REPLACEMENT, lifecycle_of
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.skills import BundledArtifact, SkillContent
-from dmw.content.process.step_responses import ReviewOutputResponse
+from dmw.content.process.step_responses import ReviewOutputResponse, offered_talk
 from dmw.content.process.steps import (
     AgentStepDefinition,
     AnnotationsOutput,
@@ -420,8 +420,9 @@ def _human_step(
     if reviewed is not None and set(reviewed.accepts) == {ValueKind.INSTANCE_DATA}:
         # A reviewed ABox is knowledge data, as the agent's own would be (K-1, K-9).
         triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
-    if isinstance(response, ReviewOutputResponse) and response.talk is not None:
-        _pin(triples, subject, DMWP.term("offersTalk"), response.talk, iris)
+    talk = offered_talk(response)
+    if talk is not None:
+        _pin(triples, subject, DMWP.term("offersTalk"), talk, iris)
 
 
 def _tool_step(

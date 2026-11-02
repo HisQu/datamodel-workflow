@@ -19,7 +19,7 @@ it("replaces a cached English name when the language changes without changing se
   vi.mocked(getItemVersion).mockImplementation(() => Promise.resolve({
     reference: "fictional@version", itemId: "fictional", kind: "workflow",
     name: i18n.resolvedLanguage === "de" ? "Den Eintrag vorbereiten" : "Prepare the entry",
-    text: "", textIsTurtle: false, definition: null,
+    text: "", textIsTurtle: false, definition: null, markdown: null,
   }));
   try {
     await i18n.changeLanguage("en");

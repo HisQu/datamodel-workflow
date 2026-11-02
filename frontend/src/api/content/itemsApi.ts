@@ -18,7 +18,12 @@ export interface ItemVersion {
   readonly textIsTurtle: boolean;
   /** The content of a process definition (prompt, skill, artifact, …), as stored. */
   readonly definition: JsonObject | null;
+  /** A prompt's text or a skill's instructions: the Markdown the item is written in, read as text; `null` for other items. */
+  readonly markdown: string | null;
 }
+
+/** Where a definition keeps its Markdown body: a prompt's `text`, a skill's `body` (prompts.py, skills.py). */
+const MARKDOWN_BODIES: Partial<Record<ItemKind, string>> = { prompt: "text", skill: "body" };
 
 export function getItemVersion(reference: string, signal?: AbortSignal): Promise<ItemVersion> {
   return requestJson({
@@ -48,15 +53,20 @@ function readItemVersion(body: unknown): ItemVersion {
   const rdf = item["rdf"] === null || item["rdf"] === undefined ? null : readObject(item["rdf"], "RDF item");
   const content = item["competency_question"] ?? item["few_shot_example"] ?? item["definition"] ?? null;
   const itemReference = readString(item, "reference");
+  const kind = readOneOf(item, "kind", ITEM_KINDS);
+  const definition = isJsonObject(item["definition"]) ? item["definition"] : null;
+  const markdownField = MARKDOWN_BODIES[kind];
+  const markdown = markdownField === undefined || definition === null ? undefined : definition[markdownField];
   return {
     reference: itemReference,
     itemId: itemReference.split("@")[0] ?? itemReference,
-    kind: readOneOf(item, "kind", ITEM_KINDS),
+    kind,
     name: readString(item, "name"),
     description: typeof item["description"] === "string" ? item["description"] : null,
     text: rdf !== null ? readString(rdf, "turtle") : readableJsonText(content),
     textIsTurtle: rdf !== null,
-    definition: isJsonObject(item["definition"]) ? item["definition"] : null,
+    definition,
+    markdown: typeof markdown === "string" ? markdown : null,
   };
 }
 

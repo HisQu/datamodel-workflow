@@ -25,6 +25,8 @@ export interface DetailValue {
   readonly code?: boolean;
   /** An address in the app it opens. */
   readonly link?: string;
+  /** An item version it names: shown by the item's own name, linking to its page; `text` while the name is read or can't be. */
+  readonly item?: string;
 }
 
 export interface DetailLine {
@@ -115,8 +117,8 @@ function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): D
         { key: "gives", values: [{ text: agentGives(definition, t) }] },
         { key: "agent", values: [{ text: agentRun(definition, t) }] },
         { key: "mayCall", values: definition.tools.dmw.map((tool) => ({ text: tool, code: true })) },
-        // Each skill links to its version: with no Library, the Workflow view is where it is reached (F36).
-        { key: "skills", values: definition.skills.map((use, index) => ({ text: t("workflows.details.skillNumbered", { number: index + 1 }), link: appPaths.item(use.skill), note: t(`workflows.details.skillUse.${use.use}`) })) },
+        // Each skill by its name, linking to its version: with no Library, the Workflow view is where it is reached (F36).
+        { key: "skills", values: definition.skills.map((use) => ({ text: itemKindText("skill", t), item: use.skill, note: t(`workflows.details.skillUse.${use.use}`) })) },
         starts,
       ];
     case "tool":

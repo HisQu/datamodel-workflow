@@ -76,7 +76,7 @@ it("goes live without the Thread's LLM where the PC's newest report no longer li
   const submitted: HostingChoice[] = [];
   const current = { route: { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } as const, fallbackRoutes: [], permissionProfile: "reviewed-b", connectorId: "pc-b" };
   // The server answers the Thread's own LLM too (CP-11): that PC doesn't run it now.
-  const notRun = { route: current.route, available: false, unavailableReason: "model_unavailable", routeIdentity: null, capabilities: [], fits: [], runsEveryTurn: false, dropsDefaultReplyTools: false };
+  const notRun = { route: current.route, available: false, unavailableReason: "model_unavailable" as const, routeIdentity: null, capabilities: [], fits: [], runsEveryTurn: false, dropsDefaultReplyTools: false };
   vi.mocked(listRouteOptions).mockResolvedValue({ ...listing, options: [notRun] });
   await act(async () => {
     root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
@@ -85,7 +85,7 @@ it("goes live without the Thread's LLM where the PC's newest report no longer li
   await act(async () => { await Promise.resolve(); });
   const goLive = [...container.querySelectorAll("button")].find((button) => button.textContent === "Go live");
 
-  expect(container.textContent).toContain("no longer offers this LLM");
+  expect(container.textContent).toContain("this LLM is not offered. Choose another.");
   expect(container.querySelector('[role="listbox"]')).toBeNull();
   expect(goLive?.disabled).toBe(false);
   await act(async () => { goLive?.click(); await Promise.resolve(); });

@@ -1,4 +1,5 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
+import { ROUTE_UNAVAILABILITIES, type RouteUnavailability } from "../connectorStatus";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import {
   readArray,
@@ -86,7 +87,8 @@ export interface RouteOption {
   readonly route: AgentRoute | ApiKeyRoute;
   /** The agent or API route is ready and offers the model. */
   readonly available: boolean;
-  readonly unavailableReason: string | null;
+  /** Module C's reason it can't run now (CP-11); `null` when it can. */
+  readonly unavailableReason: RouteUnavailability | null;
   /** The agent's own name or the API's host: what an override names the route by. */
   readonly routeIdentity: string | null;
   readonly capabilities: readonly ResolvedCapability[];
@@ -165,7 +167,7 @@ function decodeRouteOption(option: JsonObject): RouteOption {
   return {
     route: decodeRoute(readObject(option["route"], "route")),
     available: readBoolean(option, "available"),
-    unavailableReason: readNullableString(option, "unavailable_reason"),
+    unavailableReason: option["unavailable_reason"] == null ? null : readOneOf(option, "unavailable_reason", ROUTE_UNAVAILABILITIES),
     routeIdentity: readNullableString(option, "route_identity"),
     capabilities: readArray(option["capabilities"], "capabilities", (item) => decodeResolved(readObject(item, "capability"))),
     fits: readArray(option["fits"], "fits", (item) => {

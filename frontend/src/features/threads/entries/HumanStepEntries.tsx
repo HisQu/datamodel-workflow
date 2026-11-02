@@ -1,5 +1,7 @@
+import type { TFunction } from "i18next";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { sentenceCase, spaced } from "../../../api/content/processTermWords";
 import { Link } from "react-router";
 import type { HumanInputPayload, HumanStepRequestedPayload, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
 import { answerHumanStep, newClientKey, type HumanInputRequest } from "../../../api/threads/threadsApi";
@@ -74,13 +76,22 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
   );
 }
 
+/**
+ * An input in words (P-F): what it holds where that is a kind of result, such as "Instance data", else its slot's
+ * name spaced, never its key.
+ */
+function inputName(input: HumanStepInput, t: TFunction): string {
+  const kind = input.value?.output_kind;
+  return kind === undefined || kind === "value" ? sentenceCase(spaced(input.slot)) : t(`threads.toolTurn.valueKinds.${kind}`);
+}
+
 /** Each input, folded unless it is the only one; `edited` draws one slot's input in its place. */
 export function HumanStepInputs({ inputs, edited }: { inputs: readonly HumanStepInput[]; edited?: { slot: string; view: ReactNode } }) {
   const { t } = useTranslation();
   return inputs.map((input) => (
     <details key={input.slot} open={inputs.length === 1 || input.slot === edited?.slot}>
       <summary className="app-text-muted cursor-pointer text-xs">
-        {t("threads.humanStep.input", { slot: input.slot })}
+        {inputName(input, t)}
         {input.from_entry === null ? null : ` · #${String(input.from_entry)}`}
       </summary>
       {input.slot === edited?.slot ? edited.view : <HumanStepInputView input={input} />}
@@ -108,7 +119,7 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
         <ReleaseRequestSummary projectId={overview.projectId} request={release} />
         <details>
           <summary className="app-link cursor-pointer text-xs">{t("threads.turn.details")}</summary>
-          <SourceView label={t("threads.humanStep.input", { slot: input.slot })} language="plaintext" value={input.text} />
+          <SourceView label={inputName(input, t)} language="plaintext" value={input.text} />
         </details>
       </div>
     );
@@ -121,7 +132,7 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
       </p>
     );
   }
-  return <SourceView label={t("threads.humanStep.input", { slot: input.slot })} language="plaintext" value={input.text} className="mt-1" />;
+  return <SourceView label={inputName(input, t)} language="plaintext" value={input.text} className="mt-1" />;
 }
 
 /** The answer to the person step that waits: the current step shows it (F33). A release
@@ -202,7 +213,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
           </FieldGroup>
         ) : null}
         {definition.kind === "review_output" ? (
-          <p className="app-text text-xs">{review === null ? t("threads.humanStep.reviewHint", { input: definition.input }) : t("threads.humanStep.reviewAnnotationsHint")}</p>
+          <p className="app-text text-xs">{t(review === null ? "threads.humanStep.reviewHint" : "threads.humanStep.reviewAnnotationsHint")}</p>
         ) : null}
         {definition.kind === "workspace_file" ? (
           <Field label={t("threads.humanStep.workspaceFile", { suffixes: definition.suffixes.join(", ") })} hint={t("threads.humanStep.workspaceFileHint")}>
@@ -250,8 +261,14 @@ function sentResult(result: StructuredOutput): HumanInputRequest["result"] {
     case "value":
       return result;
     case "annotations":
-    case "instance_data":
       return { ...result, documents: result.documents ?? [] };
+    case "instance_data":
+      // The server leaves an explicit claim out of what it sends (R6), and its body names one.
+      return {
+        ...result,
+        documents: result.documents ?? [],
+        statements: result.statements.map((statement) => ({ ...statement, claim: statement.claim ?? "explicit" })),
+      };
   }
 }
 

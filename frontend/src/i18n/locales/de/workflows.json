@@ -247,7 +247,6 @@
       "thread": "Durchlauf-Sitzung: frühere Züge bleiben in ihrem Kontext."
     },
     "shortenedFirst": "Zuerst gekürzt: {{inputs}}.",
-    "skillNumbered": "Skill {{number}}",
     "skillUse": {"offered": "angeboten", "requested": "angefordert"},
     "start": {"automatic": "Automatisch", "on_request": "Auf Anforderung"},
     "stepVersion": "Schrittversion {{version}}",
