@@ -42,14 +42,16 @@ Each item is ranked by how far it moves the Workflow from the intent: **A** brea
    - extraction is prepare → agent → review → accept.
 
    Retrieving examples, the agent's proposal, the checks, the review and the loop back to the agent are built once for modelling and not reused.
-2. **Extraction is not "the same kind of workflow", derived from the build-out** (WI-3.2, FR-WF-7). It is a separate Workflow:
-   - it shares only "Prepare the entry";
-   - it doesn't record that it derives from the build-out;
+2. **Extraction is not "the same kind of workflow"** (WI-3.2, FR-WF-7):
+   - it shares only "Prepare the entry" with the build-out;
    - it has no example retrieval and no checks;
    - it has no batch planning step (FR-DATA-8 "Plan the batches", WI-9.3).
+
+   *Corrected 2 Nov:* it does record its ancestry. `derived_from` names an exact build-out version (`extraction-extract-instance-data.json:2`). The gap is the missing reuse, not the missing link.
 3. **Extraction accepts data with no check step** (WI-8.3: "we can't just omit SHACL for abox acceptance"). `review_extraction` → `accept` has nothing between agent and person that runs reasoning and SHACL.
-4. **No "talk to the same agent" step after a review** (WI-10.4, WI-6.6).
-   - Neither `review_annotations` nor `review` can hand the reviewer's changes and a prompt back to the agent that made the output.
+4. **"Talk to the same agent" after a review exists only for annotations and instance data** (WI-10.4, WI-6.6).
+   - *Corrected 2 Nov:* "Review the annotations" and "Review the instance data" already offer **Talk with the agent** (`response.talk` in both step definitions).
+   - The change-set review that ends modelling, the competency questions and the guideline has no such path.
    - The `assistant` step in the modelling Workflow is the *process* assistant: it takes a free request and proposes process changes. That is a different job, and it sits in the middle of the modelling chain.
 
 ### B · v1 capabilities lost
@@ -57,7 +59,7 @@ Each item is ranked by how far it moves the Workflow from the intent: **A** brea
 5. **The annotating agent and the extracting agent read the expanded text** (WI-4.2). Both `annotate` and `extract` take `expanded` from "Prepare the entry", and so does `slice`. v1 kept agents on raw text (`legacy/deps/Embedding/src/embedding/text_selection.py:10-11`).
 6. **No few-shot retrieval for annotation** (WI-5.2, WI-3.1). `annotate` only gets the label list's examples whose words appear in the entry (`include_examples: matching_subject`). "Select similar examples" feeds only `slice` and `propose`, and only examples tagged `modelling`.
 7. **Two abbreviation tables.** "Prepare the entry" uses the RG abbreviations artifact; the example search uses the Embedding package's own table. That is one fact kept twice (WI-3.4).
-8. **Competency questions from intent** (WI-8.1). The propose step may add questions, but nothing in the modelling Workflow:
+8. **Competency questions from intent** (WI-8.1). The propose step's output may hold questions, yet its prompt forbids new ones: "No shapes and no new competency questions in this change set: "Draft competency questions" writes those" (`propose-the-model-change.md:71`). Nothing in the modelling Workflow:
    - asks the expert for their intent;
    - checks which open questions the proposal answers;
    - consolidates the unanswered ones into the project's set.
