@@ -54,7 +54,13 @@
         {"goto": "/documents"},
         {"click": "/Projekt wählen/", "role": "button"},
         {"click": "RG", "exact": true, "role": "menuitem", "wait": 2000},
-        {"dump": true, "full": true, "goto": "/workflows", "shot": "cq-05-workflows-de", "wait": 4000},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "/workflows",
+          "shot": "cq-05-workflows-de",
+          "wait": 4000
+        },
         {"hover": "Kompetenzfragen (neu)"},
         {"hover": "Kompetenzfragen entwerfen"}
       ],
