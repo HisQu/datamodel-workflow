@@ -300,13 +300,19 @@ disposable copy of the deployed shape: that commit's own `deploy_setup.py` write
 installation, its stack starts, a world is staged on it (`--stage tests.e2e.<world>`, a
 `staged-over-api:` world of that commit's own, or else Ada, Konrad and Ada's fictional Runs: a
 saved one with notes, a closed one, one waiting on its person step and one whose Workflow
-completed), and it stops with its volumes kept. Then the commit's own `deploy_setup.py check
+completed). The default world also has two projects of Ada's for the DMW library, one pinning
+the version before its latest and one pinning none; the old stack restarts, and its start
+leaves them its "Pin the DMW library" offers, as its release does (`deploy_rehearsal_library`).
+It then stops with its volumes kept. Then the commit's own `deploy_setup.py check
 --host-only` must pass on that installation and its stack starts on those volumes. Its
 `recover` must log that it wrote, in its shape, every Thread record and every turn record the old
 stack stored in an older one, and none may be left in an older one (both stacks' records counted by shape inside
 their own server container); each staged Run's line in the Runs list must equal its overview,
-and every person staged must sign in. A package that changes stored data proves its migration
-so; the job fails when any of these fails, and `logs/check.log` holds the check's lines.
+and every person staged must sign in. Each library project must pin the latest DMW library,
+with no offer waiting, and an offer the old stack left must be merged by the installation with
+a reason naming that version (ADR-0037 Amendment 3). A package that changes stored data proves
+its migration so; the job fails when any of these fails, and `logs/check.log` holds the check's
+lines.
 
 **Holding it.** Once up, the stack is held for `--hours` (default 2; 0: not at all) or until
 `fleet cancel <job>`, and each container's memory is sampled every 30 s. Clients reach it after
