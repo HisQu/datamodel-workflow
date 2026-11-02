@@ -62,6 +62,26 @@ def test_a_planted_violation_fails_and_an_exclusion_skips(
     assert [rule.pattern for rule in unused] == ["gone/**"]
 
 
+# Spec: the orchestrator, 2 Nov 2026 (tooling follow-ups, item 2): the check is one of the gate's
+# quick checks, which run on the builder's PC with no installed packages, so it runs on bare
+# Python (`-S`: no site-packages), numbers in their ECMAScript spelling included.
+def test_the_check_runs_on_bare_python(tmp_path: Path) -> None:
+    root = _repository(
+        tmp_path / "checkout",
+        # 1e-05 as ECMAScript spells it, which Python's json would not.
+        {"number.json": b'{"a": 0.00001}\n', "unsorted.json": b'{"b": 1, "a": 2}\n'},
+    )
+    rules = tmp_path / "rules.toml"
+    rules.write_text("excluded = []\n", encoding="utf-8")
+    bare = [sys.executable, "-S", str(SCRIPT), "--root", str(root), "--rules", str(rules)]
+
+    result = subprocess.run(bare, capture_output=True, text=True, check=False, cwd=tmp_path)  # noqa: S603
+
+    assert result.returncode == 1, result.stderr
+    assert result.stderr.splitlines()[0].startswith("unsorted.json: ")
+    assert "1 JSON files are not in the readable layout" in result.stderr
+
+
 def test_fix_rewrites_failing_files_in_the_layout(guard: ModuleType, tmp_path: Path) -> None:
     root = _repository(tmp_path, {"split.json": b'{\n  "a": [\n    1,\n    2\n  ]\n}\n'})
     guard.check(root, (), fix=True)

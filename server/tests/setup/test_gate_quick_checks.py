@@ -26,15 +26,19 @@ def cli() -> ModuleType:
 
 # Spec: the orchestrator, 31 Oct 2026: the quick leaves are the static checks that take seconds
 # and need no installed packages, at least check-file-size, the code map and the one-owner check;
-# each is a leaf of `_static-checks`, in its order.
+# each is a leaf of `_static-checks`, in its order. The orchestrator, 2 Nov 2026 (tooling
+# follow-ups, item 2): check-json-layout joins them, so a locale edit out of the layout fails
+# before anything is submitted (two leads lost a gate run to it that day).
 def test_the_quick_leaves_are_marked_static_leaves_in_their_order(cli: ModuleType) -> None:
     leaves = cli.check_recipes(REPOSITORY)
     quick = cli.check_recipes(REPOSITORY, group=cli.QUICK_GROUP)
 
-    assert {"check-file-size", "check-code-map", "check-one-owner"} <= set(quick)
+    assert {"check-file-size", "check-code-map", "check-one-owner", "check-json-layout"} <= set(
+        quick
+    )
     assert quick == [leaf for leaf in leaves if leaf in quick]
     # They need no installed packages: these read the frontend's or the server's.
-    assert not {"check-typing-escapes", "check-json-layout", "check-process-model"} & set(quick)
+    assert not {"check-typing-escapes", "check-process-model"} & set(quick)
 
 
 def completed(stdout: str) -> subprocess.CompletedProcess[str]:
