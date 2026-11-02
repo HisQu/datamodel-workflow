@@ -26,7 +26,7 @@ from dmw.content.process.declarations.model import (
     WorkflowInputDeclaration,
 )
 from dmw.content.process.graph.declaration_triples import XSD_DOUBLE
-from dmw.content.process.graph.item_triples import START_MODES, STEP_ROLES
+from dmw.content.process.graph.item_terms import START_MODES, STEP_ROLES
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.tools import (
     BooleanParameter,

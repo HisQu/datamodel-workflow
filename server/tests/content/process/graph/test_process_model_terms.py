@@ -57,7 +57,7 @@ from dmw.content.process.graph.item_classes import (
     WORK_AREAS,
     WORKFLOW_PURPOSE_CLASSES,
 )
-from dmw.content.process.graph.item_triples import (
+from dmw.content.process.graph.item_terms import (
     ANNOTATION_DESTINATION_CLASSES,
     IMPORT_MODES,
     MEDIA_TYPES,

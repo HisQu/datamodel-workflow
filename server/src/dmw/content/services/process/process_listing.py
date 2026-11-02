@@ -23,7 +23,7 @@ from dmw.content.process.declarations.workflow_declarations import (
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.flattening import tool_interface
 from dmw.content.process.graph.item_classes import WORK_AREAS
-from dmw.content.process.graph.item_triples import version_class
+from dmw.content.process.graph.item_terms import version_class
 from dmw.content.process.steps import StepContent, reads_source_version
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition

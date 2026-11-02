@@ -290,12 +290,7 @@ class ProcessItemService(ItemResolution):
                 codec=self._context.item_files,
                 catalogue=self._context.step_catalogue,
                 item_id=item_id,
-                # The draft's wiring is typed by its version's pinned closure (ADR-0043 D6).
-                types=(
-                    cache(lambda: version_types(self._context, *own))
-                    if own is not None
-                    else core_types
-                ),
+                types=cache(lambda: version_types(self._context, *own)) if own else core_types,
             )
 
         return await in_worker_thread(problems)

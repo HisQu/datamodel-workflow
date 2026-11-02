@@ -60,6 +60,7 @@ Owner: DMW server.
       - **`datatypes/`** Data types: open classes over the base types the runtime holds (ADR-0032 D1).
       - **`declarations/`** Typed inputs and outputs of steps and Workflows (ADR-0032 D2, D3, D7).
       - **`discovery/`** Versioned lexical discovery and reverse references for reuse before authoring.
+      - **`flattening/`** Flattening a Workflow version into one sequence of steps (processes.md P-13, ADR-0043 D5; the abstract steps built provisionally, awaiting acceptance). Pure but for the definition reads it is given.
       - **`graph/`** The process graph: the DMW process ontology and the graph of a content version (process-governance.md PG-1, PG-2).
     - **`project/`** A project's content repository: item kinds and their files, item edits and diffs, RDF patches, competency question imports and the check requests of a model version (D-8 to D-13).
     - **`public/`** The public surface of project content (module B), one module per area (Q-132).

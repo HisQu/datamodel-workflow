@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.content.process.workflows import placed_version
 from dmw.content.public.process import StepUse, SubWorkflowUse, WorkflowContent
 from dmw.content.public.project import (
     CarriedCopy,
@@ -404,8 +405,9 @@ def _carry(
 def _submitted(workflow: WorkflowContent) -> dict[str, VersionRef]:
     """A draft's placements by key, as the editor sends what it last submitted."""
     return {
-        use.key: VersionRef.parse(use.step if isinstance(use, StepUse) else use.workflow)
+        use.key: VersionRef.parse(placed)
         for use in workflow.steps
+        if (placed := placed_version(use)) is not None
     }
 
 

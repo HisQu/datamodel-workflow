@@ -1,23 +1,35 @@
 """ADR-0043's acceptance fixture (D10), in fictional test data: one skeleton "Develop a
 result" with four abstract steps, bound by Annotation mode, Draft the questions, Modelling
-mode and an extraction unit. Every item is made up; nothing is library content."""
+mode and an extraction unit, and the reads its tests share. Every item is made up; nothing
+is library content."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+import pytest
+
 from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.datatypes.type_refs import TypeRef
+from dmw.content.process.declarations.step_declarations import step_declarations
+from dmw.content.process.definition_rules import definition_problems
+from dmw.content.process.flattening import flatten_draft, flatten_workflow, tool_interface
 from dmw.content.process.graph.item_classes import STEP_KIND_CLASSES
+from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.tools import parse_tool
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.vocabulary_types import STEP_CLASS, WORKFLOW_CLASS
 from dmw.content.process.workflows import WorkflowContent
+from dmw.kernel.errors import DmwError, ErrorCode
 from tests.content.process.item_checks import support
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from pydantic import JsonValue
 
+    from dmw.content.process.declarations.step_declarations import StepDeclarations
+    from dmw.content.process.flattening import FlatWorkflow
     from dmw.kernel.refs import VersionRef
 
 TOOL_STEP_CLASS: Final = STEP_KIND_CLASSES["tool"].value
@@ -104,7 +116,7 @@ def _producer(output: dict[str, JsonValue], **slots: tuple[str, bool]) -> dict[s
     )
 
 
-def _review(accepts: list[str], name: str = "Review the result") -> dict[str, JsonValue]:
+def _review(accepts: list[JsonValue], name: str = "Review the result") -> dict[str, JsonValue]:
     return {
         "kind": "human",
         "name": name,
@@ -144,7 +156,7 @@ def use(key: str, step: VersionRef, **wires: tuple[str, str]) -> JsonValue:
 
 def abstract(
     key: str,
-    accepts: list[str],
+    accepts: list[JsonValue],
     *,
     required: bool = True,
     role: str = "main",
@@ -165,7 +177,7 @@ def abstract(
 def nest(
     key: str,
     workflow: VersionRef,
-    definitions: dict[str, VersionRef | JsonValue] | None = None,
+    definitions: Mapping[str, VersionRef | JsonValue] | None = None,
     wires: dict[str, tuple[str, str]] | None = None,
 ) -> JsonValue:
     entry: dict[str, JsonValue] = {"key": key, "workflow": str(workflow), "role": "main"}
@@ -449,3 +461,40 @@ class Fixture:
                 {"result": ("develop", "result")},
             ),
         )
+
+
+def flat_of(items: Fixture, reference: VersionRef) -> FlatWorkflow:
+    return flatten_workflow(reference, items.repository.read, maximum_depth=3)
+
+
+def problems_of(items: Fixture, content: WorkflowContent) -> dict[str, str]:
+    """Each path with its problems' messages, joined."""
+    found: dict[str, str] = {}
+    for problem in definition_problems(content, "content", items.repository.context()):
+        found[problem.path] = " | ".join(filter(None, (found.get(problem.path), problem.message)))
+    return found
+
+
+def content_of(items: Fixture, reference: VersionRef) -> WorkflowContent:
+    content = items.repository.read(reference)
+    assert isinstance(content, WorkflowContent)
+    return content
+
+
+def refusal_of(items: Fixture, content: WorkflowContent) -> str:
+    with pytest.raises(DmwError) as refused:
+        flatten_draft(content, items.repository.read, maximum_depth=3)
+    assert refused.value.code is ErrorCode.DEFINITION_INVALID
+    return refused.value.message
+
+
+def declarations_of(items: Fixture, flat: FlatWorkflow) -> dict[str, StepDeclarations]:
+    read, catalogue = items.repository.read, items.repository.context().catalogue
+    return {
+        step.key: step_declarations(
+            step.definition, tool_interface(step.definition, read, catalogue)
+        )
+        if isinstance(step.definition, ToolStepDefinition)
+        else step_declarations(step.definition, None)
+        for step in flat.steps
+    }
