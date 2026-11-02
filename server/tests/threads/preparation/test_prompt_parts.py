@@ -94,6 +94,26 @@ async def test_a_part_waiting_for_its_input_says_so_and_the_others_are_filled(
     assert given.prompt.endswith(f"Note: {NOTE}")
 
 
+async def test_one_input_without_its_value_leaves_only_its_own_part_unfilled(
+    world: World,
+) -> None:
+    """Sol r1 S2: a given input's part is filled while another required one still waits."""
+    proposal = Proposal(world)
+    prompt = await proposal.add(
+        PromptContent(kind="prompt", name="Sign", text="{document} {note} {signature}")
+    )
+    step = await proposal.add(_comment_step(prompt, signed=True))
+    loaded = await _start(world, proposal, step, start="on_request")
+
+    parts = await world.threads.reads.prompt_parts(
+        loaded.thread.thread_id, "annotate", values={"note": NOTE}
+    )
+    by_name = {part.use.placeholder: part for part in parts.parts}
+    assert by_name["note"].text == NOTE
+    assert (by_name["signature"].text, by_name["signature"].problem) == (None, None)
+    assert parts.prompt is None
+
+
 async def _start(
     world: World, proposal: Proposal, step: str, *, start: str = "automatic"
 ) -> LoadedThread:
@@ -110,7 +130,14 @@ async def _start(
     )
 
 
-def _comment_step(prompt: str) -> StepContent:
+def _comment_step(prompt: str, *, signed: bool = False) -> StepContent:
+    """A step whose prompt reads the entry and a required note; `signed`: a required signature
+    too."""
+    inputs = {"note": {"accepts": ["text"], "required": True}}
+    placeholders = {"note": {"source": "input", "input": "note"}}
+    if signed:
+        inputs["signature"] = {"accepts": ["text"], "required": True}
+        placeholders["signature"] = {"source": "input", "input": "signature"}
     return StepContent.model_validate(
         {
             "kind": "step",
@@ -129,9 +156,9 @@ def _comment_step(prompt: str) -> StepContent:
                             "render": "plain",
                         },
                     },
-                    "note": {"source": "input", "input": "note"},
+                    **placeholders,
                 },
-                "inputs": {"note": {"accepts": ["text"], "required": True}},
+                "inputs": inputs,
                 "skills": [],
                 "tools": {"dmw": [], "item_tools": [], "skill_servers": []},
                 "output": {"kind": "text"},

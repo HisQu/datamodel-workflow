@@ -82,6 +82,20 @@ def unfilled_part(name: str, source: SelectorSource | InputSource, error: DmwErr
     )
 
 
+def refused_inputs(error: DmwError | None) -> frozenset[str]:
+    """The step inputs a refusal of a run's values names (`input_values.<input>`)."""
+    problems = error.details.get("problems") if error is not None else None
+    if not isinstance(problems, list):
+        return frozenset()
+    fields = (problem.get("field") for problem in problems if isinstance(problem, dict))
+    prefix = "input_values."
+    return frozenset(
+        field[len(prefix) :]
+        for field in fields
+        if isinstance(field, str) and field.startswith(prefix)
+    )
+
+
 def _waits(error: DmwError, slot: str | None) -> bool:
     if error.details.get("resource_kind") == "input":
         return True

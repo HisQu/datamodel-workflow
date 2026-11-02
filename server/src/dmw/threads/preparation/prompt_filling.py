@@ -15,9 +15,16 @@ from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.turn_entries import PlaceholderUse
 from dmw.threads.preparation.compaction import compact
 from dmw.threads.preparation.few_shot_examples import ranking_for
-from dmw.threads.preparation.prompt_parts import FilledPart, PromptPart, PromptParts, unfilled_part
+from dmw.threads.preparation.prompt_parts import (
+    FilledPart,
+    PromptPart,
+    PromptParts,
+    refused_inputs,
+    unfilled_part,
+)
 from dmw.threads.preparation.turn_inputs import (
     InputContext,
+    fitted_inputs,
     fitted_values,
     input_text,
     render_template,
@@ -71,7 +78,8 @@ class PromptFiller:
         step: AgentStepDefinition,
     ) -> FilledPrompt:
         """The step's prompt as its turn sends it; raises the first problem."""
-        values = await self._fitted(view, outline, plan, step)
+        inputs = step_declarations(step, None).inputs
+        values = await fitted_values(self._content, step, inputs, plan, view=view, outline=outline)
         plan = replace(plan, input_values=values)
         subject = await self._selectors.subject(view.bindings)
         context = InputContext(view=view, outline=outline, path=path, plan=plan)
@@ -116,26 +124,31 @@ class PromptFiller:
         them now (F148). A part whose input has no value or output yet waits; one that
         fails otherwise carries the run's problem. The prompt is `None` while a part can't
         be filled. Writes nothing."""
-        unfitted: DmwError | None = None
-        try:
-            plan = replace(plan, input_values=await self._fitted(view, outline, plan, step))
-        except DmwError as error:
-            # Values that don't fit yet leave every input part unfilled; selectors still fill.
-            unfitted = error
+        inputs = step_declarations(step, None).inputs
+        values, refused = await fitted_inputs(
+            self._content, step, inputs, plan, view=view, outline=outline
+        )
+        plan = replace(plan, input_values=values)
+        # A value that doesn't fit, or a required one missing, leaves only its own part unfilled.
+        refused_here = refused_inputs(refused)
         subject = await self._selectors.subject(view.bindings)
         context = InputContext(view=view, outline=outline, path=path, plan=plan)
         filled: dict[str, FilledPart] = {}
         unfilled: dict[str, PromptPart] = {}
         for name, source in step.placeholders.items():
             try:
-                if isinstance(source, InputSource) and unfitted is not None:
-                    raise unfitted
+                if (
+                    refused is not None
+                    and isinstance(source, InputSource)
+                    and source.input in refused_here
+                ):
+                    raise refused
                 filled[name] = await self._fill_part(name, source, context, subject, step)
             except DmwError as error:
                 unfilled[name] = unfilled_part(name, source, error)
         levels: Mapping[str, int] = {}
         prompt: str | None = None
-        if not unfilled:
+        if not unfilled and refused is None:
             prompt, levels, _ = await self._rendered(step, filled)
         return PromptParts(
             prompt=prompt,
@@ -146,16 +159,6 @@ class PromptFiller:
                 for name, source in step.placeholders.items()
             ),
         )
-
-    async def _fitted(
-        self,
-        view: PathView,
-        outline: WorkflowOutline | None,
-        plan: TurnPlan,
-        step: AgentStepDefinition,
-    ) -> Mapping[str, JsonValue]:
-        inputs = step_declarations(step, None).inputs
-        return await fitted_values(self._content, step, inputs, plan, view=view, outline=outline)
 
     async def _rendered(
         self, step: AgentStepDefinition, filled: Mapping[str, FilledPart]
