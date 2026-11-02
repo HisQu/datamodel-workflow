@@ -18,9 +18,9 @@ from dmw.content.public.process import (
     ToolInterface,
     ToolStepDefinition,
     ValueKind,
-    output_value_problems,
     value_problems,
 )
+from dmw.content.public.project import output_value_problems
 from tests.content.process.test_process_item_formats import TOOL_FILE
 
 if TYPE_CHECKING:

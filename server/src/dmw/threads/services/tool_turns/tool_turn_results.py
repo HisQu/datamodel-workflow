@@ -26,8 +26,8 @@ from dmw.content.public.process import (
     HtmlPageValue,
     ToolStepDefinition,
     ValueKind,
-    output_value_problems,
 )
+from dmw.content.public.project import output_value_problems
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.json_forms.rfc8785 import jcs_text

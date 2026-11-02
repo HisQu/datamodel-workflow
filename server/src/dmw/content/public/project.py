@@ -45,6 +45,7 @@ from dmw.content.ontology_releases.release_files import (
     ReleaseFile,
 )
 from dmw.content.ontology_releases.release_header import ReleaseHeader
+from dmw.content.process.staged_change_sets import StagedChangeSetValue, output_value_problems
 from dmw.content.project.edit_bodies import (
     CarriedCopyBody,
     CarryCopiesBody,
@@ -163,11 +164,13 @@ __all__ = [
     "SliceRequest",
     "SliceWalk",
     "SolutionsExpectedResult",
+    "StagedChangeSetValue",
     "TermDetails",
     "TermLabel",
     "TermRestriction",
     "TermStatement",
     "TextUnit",
     "fitted_name",
+    "output_value_problems",
     "read_item_file",
 ]

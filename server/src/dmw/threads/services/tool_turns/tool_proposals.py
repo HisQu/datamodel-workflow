@@ -41,7 +41,6 @@ from dmw.content.public.process import (
     CorpusImportValue,
     CorpusProposalTarget,
     ItemValue,
-    StagedChangeSetValue,
     ValueKind,
 )
 from dmw.content.public.project import (
@@ -50,6 +49,7 @@ from dmw.content.public.project import (
     ItemContent,
     NothingToChange,
     ReplaceItem,
+    StagedChangeSetValue,
     fitted_name,
 )
 from dmw.content.public.services import NO_LIBRARY_PINS
