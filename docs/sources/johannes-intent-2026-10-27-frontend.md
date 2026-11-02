@@ -1926,6 +1926,14 @@ Quoting the companion's step list line "8  Consolidate competency questions (too
 
 > Ok but how to do that if there is the step missing of proposing CQs from the intent at the start, like how does this step work
 
+On tools for agent steps:
+
+> and where are the tools defined that any agent step can take, like for exampel the compaction of the context for ontology proposals, like the haiu replacement step for getting the trimmed down ontology parts. Where do we do that and how
+
+> would it be possible to make sure that we don'T get new code for thigns that already existed and were already vetted, so that we reuse the codebase, rahter than do everything from scratch? How will that be gurantees and what do you figure is reused vs what is built new
+
+> ok i think i've seen this proposal through and i agree on it,  can this land by this evening or will it only land in the night, what do you think?
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
