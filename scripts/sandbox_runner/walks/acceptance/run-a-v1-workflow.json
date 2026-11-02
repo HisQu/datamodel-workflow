@@ -41,7 +41,7 @@
           "wait": 3000
         },
         {
-          "click": "Skill 1",
+          "click": "ontology-lookup",
           "dump": true,
           "full": true,
           "nth": 0,
