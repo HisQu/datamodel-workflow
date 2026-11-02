@@ -65,7 +65,8 @@ quarantine does), `git update-ref --stdin` sets the refs in one transaction, and
 (`[content.hosting] request_timeout_seconds`). One checkpoint is written at a time. Its folder
 goes on any failure, after the file is sent, or with the next checkpoint once a day old.
 Restoring by hand: `git clone --mirror <file>`, then `git push --mirror` to one's own Git; one
-repository alone with `git fetch <file> <its two restore refspecs>`.
+repository alone with `git fetch --no-tags <file> <its two restore refspecs>` (without
+`--no-tags`, Git also follows the checkpoint's tags that point at what it fetched).
 
 **D5 · Who.** Whoever may read the project's repositories (`read_repository`). The checkpoint
 holds nothing that cloning each repository does not already give.

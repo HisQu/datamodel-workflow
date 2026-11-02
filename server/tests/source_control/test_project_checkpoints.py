@@ -166,8 +166,10 @@ async def test_a_checkpoint_holds_every_repository_of_the_project_and_nothing_el
 
 
 async def test_one_repository_comes_back_by_hand_under_its_own_names(tmp_path: Path) -> None:
-    # Spec: ADR-0042 D4: the two refspecs the manifest names fetch one repository's refs
-    # back from the bundle under their original names, and nothing of another repository.
+    # Spec: ADR-0042 D4: `git fetch --no-tags` with the two refspecs the manifest names
+    # fetches one repository's refs back from the bundle under their original names, and
+    # nothing of another repository. Without `--no-tags`, Git also follows the checkpoint's
+    # tags that point at what it fetched.
     letters = await _letters(tmp_path)
     bundle = await _downloaded(letters, tmp_path)
     assert git("clone", "--mirror", str(bundle), "checkpoint.git", cwd=tmp_path).returncode == 0
@@ -177,7 +179,7 @@ async def test_one_repository_comes_back_by_hand_under_its_own_names(tmp_path: P
     restored = tmp_path / "project-content.git"
     assert git("init", "--bare", str(restored), cwd=tmp_path).returncode == 0
     refspecs = listed[str(letters.content)]["restore_refspecs"]
-    fetched = git("fetch", str(bundle), *refspecs, cwd=restored)
+    fetched = git("fetch", "--no-tags", str(bundle), *refspecs, cwd=restored)
 
     assert fetched.returncode == 0, fetched.output
     assert _refs(restored) == {

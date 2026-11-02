@@ -12,7 +12,7 @@ kind and collection ID, so two repositories' `main` never meet:
 DMW's never-moved refs (`refs/dmw/change-sets/<id>/merged|scrapped`, `refs/dmw/start`) are
 kept as tags. A pull mirror's tracking refs hold an upstream's state, not DMW's, and the
 intake namespace holds a push still being checked. Two refspecs per repository, the inverse
-of the mapping, fetch its refs back under their original names.
+of the mapping, fetch its refs back under their original names (`git fetch --no-tags`).
 """
 
 from __future__ import annotations
@@ -63,8 +63,9 @@ class RepositoryCheckpoint:
 
     @property
     def restore_refspecs(self) -> tuple[str, str]:
-        """Fetch these from the checkpoint into an empty repository to get this repository's
-        refs back under their original names."""
+        """Fetch these from the checkpoint into an empty repository, with `git fetch
+        --no-tags`, to get this repository's refs back under their original names; without
+        `--no-tags`, Git also follows the checkpoint's tags that point at what it fetched."""
         prefix = _prefix(self.record.kind, self.record.collection_id)
         return (f"{_HEADS}{prefix}/*:{_HEADS}*", f"refs/tags/{prefix}/*:{_REFS}*")
 
