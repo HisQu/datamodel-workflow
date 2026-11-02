@@ -2372,3 +2372,7 @@ slice 1, the checkpoint download, library updates with the deploy, the productio
 extraction fix):
 
 > let me know when all is deployed so i can contrinue with DMW grilling
+
+About 14:57, on the orchestrator's question whether to deploy Documents search slice 2 (`0be3ee070`) now:
+
+> yes deploy now
