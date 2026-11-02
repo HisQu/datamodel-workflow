@@ -22,14 +22,15 @@ from dmw.threads.live.messages import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Sequence
+    from collections.abc import Callable, Sequence
 
     from dmw.kernel.ids import ProjectId, ThreadId, UserId
     from dmw.threads.live.hub import LiveConnection
     from dmw.threads.live.messages import LiveModel
     from dmw.threads.services.thread_reads.reads import ThreadReads
 
-type LiveSender = Callable[[LiveConnection, LiveModel], Awaitable[None]]
+type LiveSender = Callable[[LiveConnection, LiveModel], None]
+"""Queues a message for a browser and returns at once (`LiveHub._send`)."""
 
 
 @final
@@ -49,7 +50,7 @@ class ProjectFeed:
         async with self._locks.held(project_id):
             listings = await self._reads.list_threads(project_id, limit=limit)
             connection.projects[project_id] = {listing.thread_id: listing for listing in listings}
-            await self._send(
+            self._send(
                 connection,
                 ThreadListMessage(type="thread_list", project_id=str(project_id), threads=listings),
             )
@@ -73,7 +74,7 @@ class ProjectFeed:
                 if sent is None or sent.get(listing.thread_id) == listing:
                     continue
                 sent[listing.thread_id] = listing
-                await self._send(
+                self._send(
                     connection,
                     ThreadListedMessage(
                         type="thread_listed", project_id=str(project_id), thread=listing
@@ -91,7 +92,7 @@ class ProjectFeed:
         async with self._locks.held(project_id):
             for connection in connections:
                 if connection.user_id in people and project_id in connection.projects:
-                    await self._send(
+                    self._send(
                         connection,
                         ThreadPlacementsChangedMessage(
                             type="thread_placements_changed", project_id=str(project_id)

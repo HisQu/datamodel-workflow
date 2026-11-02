@@ -140,7 +140,6 @@ class _Execution:
         assert isinstance(self.turn.route, ApiKeyRoute)  # noqa: S101 - admitted
         if self.outcome is TurnOutcome.FAILED and self.problem is None:
             self.problem = DmwError(ErrorCode.AGENT_FAILED, "The turn ended without a result.")
-        mode = self.turn.agent_session.mode
         return TurnFinished(
             turn_id=self.turn.turn_id,
             attempt=self.turn.attempt,
@@ -150,9 +149,7 @@ class _Execution:
             local_tool_calls=[],
             usage=TurnUsage(records=self.usage, total=usage_totals(self.usage)),
             agent=AgentRan(name=route_id, version=None, model_id=self.turn.route.model_id),
-            session_use=SessionUse.CONTINUED
-            if mode is AgentSessionMode.CONTINUE
-            else SessionUse(mode.value),
+            session_use=_session_use(self.turn),
             agent_compacted_context=False,
             provider_contact=self.provider_contact,
             problem=problem_about_message(self.problem, message_id=message_id)
@@ -161,6 +158,32 @@ class _Execution:
             started_at=format_timestamp(started_at),
             finished_at=format_timestamp(finished_at),
         )
+
+
+def cancelled_while_admitted(turn: TurnStart, route: ApiKeyRoute, at: datetime) -> TurnFinished:
+    """The result of a turn cancelled before it was accepted: it ran nothing and reached no
+    provider, so it reports no usage (connector.md CN-11)."""
+    return TurnFinished(
+        turn_id=turn.turn_id,
+        attempt=turn.attempt,
+        outcome=TurnOutcome.CANCELLED,
+        stop_reason=None,
+        agent_messages=[],
+        local_tool_calls=[],
+        usage=TurnUsage(records=[], total=usage_totals([])),
+        agent=AgentRan(name=route.route_id, version=None, model_id=route.model_id),
+        session_use=_session_use(turn),
+        agent_compacted_context=False,
+        provider_contact=ProviderContact.NONE,
+        problem=None,
+        started_at=format_timestamp(at),
+        finished_at=format_timestamp(at),
+    )
+
+
+def _session_use(turn: TurnStart) -> SessionUse:
+    mode = turn.agent_session.mode
+    return SessionUse.CONTINUED if mode is AgentSessionMode.CONTINUE else SessionUse(mode.value)
 
 
 def _progress_event(

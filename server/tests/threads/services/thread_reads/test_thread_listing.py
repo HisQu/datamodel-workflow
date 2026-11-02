@@ -50,6 +50,9 @@ class FakeBrowser:
     async def send(self, text: str) -> None:
         self.messages.append(json.loads(text))
 
+    async def close(self) -> None:
+        """Only a browser that fell behind is closed; this one reads everything."""
+
     def of_type(self, message_type: str) -> list[dict[str, JsonValue]]:
         return [message for message in self.messages if message["type"] == message_type]
 

@@ -182,10 +182,7 @@ class ServerHost:
                 case "capabilities.refresh":
                     await self.report_changed()
                 case "turn.start":
-                    turn = TurnStart.model_validate(payload)
-                    self._turns[turn.turn_id] = asyncio.create_task(
-                        self._run(turn, str(message.get("message_id")))
-                    )
+                    self._start(TurnStart.model_validate(payload), str(message.get("message_id")))
                 case "turn.cancel":
                     await self._cancel(str(payload["turn_id"]), str(message.get("message_id")))
                 case "agent_session.close":
@@ -219,6 +216,13 @@ class ServerHost:
                 "features": [*sorted(set(INPUT_PURPOSE_FEATURES.values()))],
             },
         )
+
+    def _start(self, turn: TurnStart, message_id: str) -> None:
+        """Run the turn in its own task, started at once: a `turn.cancel` handled next then
+        reaches the runner, which ends the turn, never a task that had not begun."""
+        task = asyncio.eager_task_factory(asyncio.get_running_loop(), self._run(turn, message_id))
+        if not task.done():
+            self._turns[turn.turn_id] = task
 
     async def _run(self, turn: TurnStart, message_id: str) -> None:
         try:

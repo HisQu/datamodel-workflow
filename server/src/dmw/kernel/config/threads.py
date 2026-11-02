@@ -62,6 +62,9 @@ class LiveUpdatesSettings(SettingsSection):
     allowed_origins: tuple[str, ...]
     """Origins a browser may open the socket from; empty means the server's own origin."""
     maximum_subscriptions_per_connection: PositiveInt
+    maximum_queued_messages_per_connection: PositiveInt
+    """Messages that wait for a browser slow to read; one further behind is closed, and it
+    connects again from the last entry it has."""
     session_recheck_seconds: PositiveInt
 
 

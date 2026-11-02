@@ -58,6 +58,9 @@ class Browser:
     async def send(self, text: str) -> None:
         self.messages.append(TypeAdapter(ServerToBrowserMessage).validate_json(text))
 
+    async def close(self) -> None:
+        """Only a browser that fell behind is closed; this one reads everything."""
+
     def of_type(self, message_type: str) -> list[ServerToBrowserMessage]:
         return [message for message in self.messages if message.type == message_type]
 
@@ -181,7 +184,11 @@ async def test_one_thread_event_is_folded_once_for_all_its_followers(
     thread_id = loaded.thread.thread_id
     hub = LiveHub(
         world.threads.reads,
-        LivePolicy(maximum_backfill_entries=1000, maximum_subscriptions_per_connection=5),
+        LivePolicy(
+            maximum_backfill_entries=1000,
+            maximum_subscriptions_per_connection=5,
+            maximum_queued_messages_per_connection=10,
+        ),
     )
     browsers = [Browser() for _ in range(3)]
     for browser in browsers:
@@ -251,7 +258,11 @@ async def test_every_follower_gets_a_threads_states_in_the_order_they_were_read(
     thread_id = loaded.thread.thread_id
     hub = LiveHub(
         world.threads.reads,
-        LivePolicy(maximum_backfill_entries=1000, maximum_subscriptions_per_connection=5),
+        LivePolicy(
+            maximum_backfill_entries=1000,
+            maximum_subscriptions_per_connection=5,
+            maximum_queued_messages_per_connection=10,
+        ),
     )
     gate, entered = asyncio.Event(), asyncio.Event()
     entered.set()  # subscribing sends its state without waiting
@@ -345,7 +356,11 @@ async def test_each_follower_gets_its_own_viewer_section(world: World) -> None:
     thread_id = loaded.thread.thread_id
     hub = LiveHub(
         world.threads.reads,
-        LivePolicy(maximum_backfill_entries=1000, maximum_subscriptions_per_connection=5),
+        LivePolicy(
+            maximum_backfill_entries=1000,
+            maximum_subscriptions_per_connection=5,
+            maximum_queued_messages_per_connection=10,
+        ),
         _OnlyHostComments(world.host),
     )
     host, reader = Browser(), Browser()

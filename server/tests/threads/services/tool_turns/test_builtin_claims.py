@@ -178,6 +178,9 @@ class _Browser:
         if message["type"] == "thread_state":
             self.states.append(ThreadStateMessage.model_validate(message))
 
+    async def close(self) -> None:
+        """Only a browser that fell behind is closed; this one reads everything."""
+
 
 async def test_a_claim_and_a_cancel_reach_the_live_state_with_a_newer_revision(
     world: World, monkeypatch: pytest.MonkeyPatch

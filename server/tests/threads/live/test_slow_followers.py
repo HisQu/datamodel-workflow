@@ -11,8 +11,12 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import TypeAdapter
 
+from dmw.kernel.ids import TurnId
 from dmw.threads import TurnState
+from dmw.threads.events import TurnProgressed
+from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.live.messages import ServerToBrowserMessage
+from dmw.threads.protocol.progress import MessageDeltaEvent
 from tests.support import at
 from tests.threads.connector_hub.test_agent_slot_wait import (
     _FIRST_QUESTION,
@@ -22,11 +26,17 @@ from tests.threads.connector_hub.test_agent_slot_wait import (
     _run,
 )
 from tests.threads.hub_support import connected
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+_QUEUED = 2
+"""The messages a browser's queue holds in these tests."""
 
 
 class Browser:
@@ -76,3 +86,57 @@ async def test_a_browser_that_stops_reading_holds_up_no_connector(world: World) 
         finally:
             browser.end_test()
     world.threads.live.close(following)
+
+
+async def test_a_browser_further_behind_than_its_queue_is_closed_and_the_others_get_all(
+    world: World,
+) -> None:
+    """The browser is closed rather than followed without bound (the gorilla/websocket hub's
+    full send buffer); what waited for it is dropped, since it subscribes again."""
+    thread_id = await _free_thread(world)
+    hub = LiveHub(
+        world.threads.reads,
+        LivePolicy(
+            maximum_backfill_entries=1000,
+            maximum_subscriptions_per_connection=5,
+            maximum_queued_messages_per_connection=_QUEUED,
+        ),
+    )
+    stalled, reading = Browser(), Browser()
+    behind = hub.open(stalled, world.host)
+    current = hub.open(reading, world.host)
+    await hub.subscribe(behind, thread_id, 0)
+    await hub.subscribe(current, thread_id, 0)
+    stalled.stop_reading()
+    sent_before = len(stalled.messages)
+    progress = [
+        TurnProgressed(
+            thread_id=thread_id,
+            turn_id=TurnId.generate(),
+            progress_sequence=1,
+            events=(MessageDeltaEvent(kind="message_delta", message_index=0, text=f"Part {n}"),),
+        )
+        for n in range(_QUEUED + 3)
+    ]
+
+    try:
+        async with asyncio.timeout(5):
+            for event in progress:
+                await hub.on_turn_progressed(event)
+        await wait_until(_closed(stalled), "the stalled browser's socket to close")
+    finally:
+        stalled.end_test()
+
+    assert [message.type for message in reading.messages[-len(progress) :]] == [
+        "turn_progress"
+    ] * len(progress)
+    assert behind.closed
+    assert len(stalled.messages) == sent_before, "what waited for it is dropped"
+    hub.close(current)
+
+
+def _closed(browser: Browser) -> Callable[[], Awaitable[bool | None]]:
+    async def closed() -> bool | None:
+        return True if browser.closed else None
+
+    return closed

@@ -458,6 +458,9 @@ upload_token_lifetime_seconds = 86400
 # Origins a browser may connect from; empty means the server's own origin only.
 allowed_origins = []
 maximum_subscriptions_per_connection = 50
+# Messages waiting for a browser slow to read; one further behind is closed (1013) and
+# connects again from the last entry it has, so no browser holds up the server.
+maximum_queued_messages_per_connection = 256
 # The session is checked again this often; an ended session closes the socket.
 session_recheck_seconds = 60
 
