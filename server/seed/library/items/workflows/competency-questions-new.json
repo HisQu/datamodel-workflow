@@ -1,0 +1,35 @@
+{
+  "derived_from": ["01a15806-d722-75c5-a78e-28bcd4532639@7694ab3143570445e19f1c386361612a7a3b254c"],
+  "description": "Turn a request and the entries into plain-language competency questions, flag repeats and possible duplicates, and merge what the curators approve.",
+  "exports": {
+    "merged": {"from_step": "merge", "part": "merged"},
+    "questions": {"from_step": "questions", "part": "questions"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a19d9d-f145-73fd-a634-177b08d00324",
+  "name": "Competency questions (new)",
+  "steps": [
+    {
+      "key": "questions",
+      "role": "main",
+      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@6fbbbb24ad0493e90bc1359005a045c27d6a533d"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "questions", "part": "questions"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Machen Sie aus einem Anliegen und den Einträgen Kompetenzfragen in einfacher Sprache, markieren Sie Wiederholungen und mögliche Dubletten und übernehmen Sie, was die Kuration genehmigt.",
+      "name": "Kompetenzfragen (neu)"
+    }
+  }
+}
