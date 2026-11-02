@@ -2,18 +2,23 @@
 
 DMW authorizes the request first (module A) and decides the push policy (B); this module
 only moves bytes between the HTTP request and Git. It never gives the process more than
-the CGI variables below, bounds the request body, and kills the process on a timeout or
-when the caller goes away. Responses stream, so a large clone never sits in memory.
+the CGI variables below, bounds the request body, and kills the process, with what it
+started, on a timeout or when the caller goes away. Responses stream, so a large clone
+never sits in memory.
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
-import os
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.git_host.git_processes import (
+    OWN_PROCESS_GROUP,
+    git_process_environment,
+    kill_with_children,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -22,18 +27,6 @@ if TYPE_CHECKING:
 
 _READ_SIZE: Final = 65536
 _HEADER_LIMIT: Final = 16384
-_INHERITED_ENVIRONMENT: Final = (
-    "PATH",
-    "SYSTEMROOT",
-    "SystemRoot",
-    "WINDIR",
-    "COMSPEC",
-    "TEMP",
-    "TMP",
-    "TMPDIR",
-    "LANG",
-    "LC_ALL",
-)
 _FORWARDED_HEADERS: Final = frozenset({"content-type", "cache-control", "expires", "pragma"})
 
 
@@ -78,6 +71,7 @@ async def run_http_backend(
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         env=_environment(request),
+        start_new_session=OWN_PROCESS_GROUP,  # A kill reaches `upload-pack` and its children.
     )
     assert process.stdin is not None  # noqa: S101 - PIPE was requested
     assert process.stdout is not None  # noqa: S101
@@ -166,9 +160,7 @@ def _parse_headers(head: bytes) -> tuple[int, list[tuple[str, str]]]:
 
 
 async def _kill(process: asyncio.subprocess.Process, *tasks: asyncio.Task[object]) -> None:
-    if process.returncode is None:
-        with contextlib.suppress(ProcessLookupError):
-            process.kill()
+    kill_with_children(process)
     with contextlib.suppress(Exception):
         await process.wait()
     for task in tasks:
@@ -176,14 +168,6 @@ async def _kill(process: asyncio.subprocess.Process, *tasks: asyncio.Task[object
             task.cancel()
         with contextlib.suppress(asyncio.CancelledError, Exception):
             await task
-
-
-def git_process_environment() -> dict[str, str]:
-    """What a `git` child process of the server gets: the few variables it needs to run, and
-    no system configuration."""
-    environment = {name: os.environ[name] for name in _INHERITED_ENVIRONMENT if name in os.environ}
-    environment["GIT_CONFIG_NOSYSTEM"] = "1"
-    return environment
 
 
 def _environment(request: BackendRequest) -> dict[str, str]:

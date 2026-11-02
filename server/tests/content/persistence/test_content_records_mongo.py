@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 import pytest
@@ -268,3 +268,46 @@ async def test_decisions_and_outbox_in_the_change_set_record_over_mongodb(
             },
         )
         assert await records.change_sets.find(old.change_set_id) == old
+
+
+async def test_a_pending_proposal_is_listed_only_when_asked_over_mongodb(
+    tmp_path: Path,
+) -> None:
+    """D-11: a keyed proposal still taking commits but not ready is its retry's alone, so the
+    listing leaves it out unless asked, and the limit counts what it lists. A closed one,
+    and one stored before `proposal_ready`, are listed."""
+    async with mongo_test_connection(mongo_test_settings(tmp_path)) as connection:
+        records = MongoContentRecords(connection)
+        await records.ensure_ready()
+        collection_id, start = CollectionId.generate(), _now()
+
+        def opened(minutes: int, state: ChangeSetState, *, ready: bool) -> ChangeSetRecord:
+            return replace(
+                _change_set(collection_id),
+                state=state,
+                proposal_ready=ready,
+                opened_at=start + timedelta(minutes=minutes),
+            )
+
+        stored_before = opened(0, ChangeSetState.OPEN, ready=True)
+        ready = opened(1, ChangeSetState.OPEN, ready=True)
+        pending = opened(2, ChangeSetState.OPEN, ready=False)
+        sent_back = opened(3, ChangeSetState.SENT_BACK, ready=False)
+        merged = opened(4, ChangeSetState.MERGED, ready=False)
+        for record in (stored_before, ready, pending, sent_back, merged):
+            await records.change_sets.insert(record)
+        await connection.document_collection(CHANGE_SETS_COLLECTION_NAME).update_one(
+            {"_id": stored_before.change_set_id.value}, {"$unset": {"proposal_ready": ""}}
+        )
+        listed = records.change_sets.list_for_collection
+
+        assert await listed(collection_id, None, 10) == [merged, ready, stored_before]
+        assert await listed(collection_id, ChangeSetState.OPEN, 1) == [ready]
+        assert await listed(collection_id, ChangeSetState.SENT_BACK, 10) == []
+        assert await listed(collection_id, None, 10, with_pending_proposals=True) == [
+            merged,
+            sent_back,
+            pending,
+            ready,
+            stored_before,
+        ]

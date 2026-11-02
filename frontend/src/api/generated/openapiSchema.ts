@@ -43535,7 +43535,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. A release's `where` answer that sends it to ResearchSpace: `researchspace_not_configured`, or `researchspace_not_enabled` (the project rule `publish_to_researchspace` is off). */
             409: {
                 headers: {
                     [name: string]: unknown;

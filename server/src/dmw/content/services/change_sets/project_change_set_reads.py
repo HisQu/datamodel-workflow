@@ -85,14 +85,24 @@ class ProjectChangeSetReads:
         )
 
     async def list_change_sets(
-        self, project_id: ProjectId, *, state: ChangeSetState | None, limit: int
+        self,
+        project_id: ProjectId,
+        *,
+        state: ChangeSetState | None,
+        limit: int,
+        with_pending_proposals: bool = False,
     ) -> list[ChangeSetRecord]:
-        """The project's change sets, newest first; none before its content exists."""
+        """The project's change sets, newest first; none before its content exists. A
+        pending proposal is its retry's alone and is left out unless `with_pending_proposals`
+        (`ChangeSetRecord.proposal_pending`)."""
         collection = await self._project_content.find_project_content(project_id)
         if collection is None:
             return []
         return await self._context.records.change_sets.list_for_collection(
-            collection.collection_id, state, self._context.checked_page_size(limit)
+            collection.collection_id,
+            state,
+            self._context.checked_page_size(limit),
+            with_pending_proposals=with_pending_proposals,
         )
 
     async def compared_versions(self, change_set_id: ChangeSetId) -> ComparedVersions:

@@ -1901,6 +1901,43 @@ abbreviations written out", with the line "only to understand, don't annotate or
 
 > Also where is the few shot example retrival for the annotation step. The annotation step and the modellingstep were to be setup based on the same underlying schema, they worked fundamentally the same in v1. that was one of the requirements to see how modular subworkflows can be instatiated for an overall workflow, i would have hoped to see that here
 
+## The combined intent spec, the review and the design proposal (2 Nov, 18:40 to 19:23)
+
+> we might need you to go over v1s workflow and propose a proper v2 workflow derived from ALL intents i ever spoke about the ideas of how to get it to v2. Can you maybe searchthem all up, including all the expectations i ever had in the DMW Opus thread for how to improve it and what to add onto it and where, and make a combined intent spec, that then we can recreate the actual workflow we are looking for from, because right now, i don'Tsee the actual workflow and the modualr design anywhere, and i woudl like that fixed. We might need to do that together actually through the DMW so we can test its capabilities.
+
+> the combiing and cxollecting intent thats your job
+
+> i asked you to do that my friend, sorry being so harsh but please i need a proper review and a proper design proposal
+> if you need help with design proposal you can use Astra. Ahvae you read the which model for waht rules from Lords command? Or why are you actualyl ignoring Lords Commands so hard
+
+On the companion's question on how the proposal changes DMW's process vocabulary and ontology:
+
+> and how does that tie in or change the underlying MDWs process Vocavulary and Ontology?
+
+On the five decisions of `docs/workflow-design-proposal.md` (1 skeleton stored as a pinned skeleton with typed slots; 2 one project pattern module; 3 readiness per reviewed batch plan; 4 seed without the six recorded runs and four annotation sets; 5 agent steps start on their own once their inputs are complete, unless marked "on request"):
+
+> I take all recommendations. I feel liek i can only review it if it is parallely presented within the DMWs RG project alongside that so i can review all the full workflows after that and then make chaanges from there on.
+>
+> We want to reuse as much as we can right?
+>
+> Can you explai nthe full workflow step by step once here, each step with its inputs and outputs and ho it contributes to the overall workflow, inda so that i udnerstand all the dependencies, and how the steps themselves work, like a thread would run them so you can show me this very strucutred and usderstandable and graspable here in chat, no ambiguities
+
+Quoting the companion's step list line "8  Consolidate competency questions (tool) ← new":
+
+> Ok but how to do that if there is the step missing of proposing CQs from the intent at the start, like how does this step work
+
+On tools for agent steps:
+
+> and where are the tools defined that any agent step can take, like for exampel the compaction of the context for ontology proposals, like the haiu replacement step for getting the trimmed down ontology parts. Where do we do that and how
+
+> would it be possible to make sure that we don'T get new code for thigns that already existed and were already vetted, so that we reuse the codebase, rahter than do everything from scratch? How will that be gurantees and what do you figure is reused vs what is built new
+
+> ok i think i've seen this proposal through and i agree on it,  can this land by this evening or will it only land in the night, what do you think?
+
+On the companion's estimate (not this evening, probably not all in one night):
+
+> i would love the deployment by midnight if possible, split work for subagents of opus kind for design proposal fletching out but still being able to make sure they are aligned with the overall plan through the orchestration and made sure that the overall workflow is working with 3 independant SOL+Terra loops reviewing this in snadboxes
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
