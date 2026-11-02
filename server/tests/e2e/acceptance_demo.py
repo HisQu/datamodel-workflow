@@ -95,9 +95,11 @@ def seed_demo(world: ApiWorld) -> Demo:
     return Demo(world, api, report.project_id, corpus.corpus_version, entry)
 
 
-def start_run(demo: Demo, workflow: str, title: str) -> str:
+def start_run(
+    demo: Demo, workflow: str, title: str, input_values: dict[str, JsonValue] | None = None
+) -> str:
     """A Run of the Workflow version on the entry and the latest merged model version, run by
-    Ada's fake agent; its ID."""
+    Ada's fake agent, with the start's `input_values`; its ID."""
     started = demo.post(
         f"/projects/{demo.project_id}/threads",
         {
@@ -110,6 +112,7 @@ def start_run(demo: Demo, workflow: str, title: str) -> str:
             },
             "settings": facts_of(demo.world.thread_body)["settings"],
             "client_request_id": "start-" + re.sub(r"[^A-Za-z0-9]+", "-", title),
+            "input_values": input_values or {},
         },
     )
     return str(started["thread_id"])
@@ -135,10 +138,23 @@ def run_step(demo: Demo, thread_id: str, step_key: str) -> None:
     )
 
 
+def run_when_due(demo: Demo, thread_id: str, step_key: str) -> None:
+    """The host runs a step that starts only when asked once it is due: the steps before it
+    have finished, a built-in one on the server too, so no turn holds the Run."""
+
+    def due() -> list[str]:
+        progress = step_progress(demo.get(f"/threads/{thread_id}")).get(step_key)
+        return ["due"] if progress == "due" else []
+
+    eventually(due, demo, thread_id)
+    run_step(demo, thread_id, step_key)
+
+
 def answer(demo: Demo, thread_id: str, step_key: str, **response: JsonValue) -> int:
     """A participant answers the person step `step_key` once it waits, with what its response
-    asks (`comment`, `choice` or `result`); the answer's entry. The runner asks a person step
-    after it has acknowledged the turn before, so it may open just after the ack."""
+    asks (`comment`, `choice`, `result`, `review` or `memory`); the answer's entry. The runner
+    asks a person step after it has acknowledged the turn before, so it may open just after the
+    ack."""
     step = waiting_step(demo, thread_id)
     assert at(step, "step_key") == step_key, step
     answered = demo.post(
@@ -161,6 +177,23 @@ def waiting_step(demo: Demo, thread_id: str) -> dict[str, JsonValue]:
 
     (step,) = eventually(waiting, demo, thread_id)
     return step
+
+
+def person_request(demo: Demo, thread_id: str, step_key: str) -> dict[str, JsonValue]:
+    """The request of the person step `step_key` the Run waits for: what it shows the person."""
+    step = waiting_step(demo, thread_id)
+    assert at(step, "step_key") == step_key, step
+    return payload_of(demo, thread_id, step["request_entry"])
+
+
+def merge_in_review(
+    demo: Demo, thread_id: str, change_set_id: str, reason: str, step_key: str = "review"
+) -> int:
+    """A curator asks, in the Run's review step, to merge the head of the change set she
+    reviewed (ADR-0026-D2, FR-VERSION-3: with her reason); the answer's entry."""
+    head = str(demo.api.review(change_set_id).review.head)
+    decision: JsonValue = {"decision": "merge", "reviewed_head": head}
+    return answer(demo, thread_id, step_key, review=decision, comment=reason)
 
 
 def call(
@@ -247,6 +280,33 @@ def requested(demo: Demo, thread_id: str, kind: str, step_key: str) -> dict[str,
     """The last request of one kind (`turn_requested`, `tool_turn_requested`,
     `human_step_requested`) for step `step_key`."""
     return [p for p in payloads(demo, thread_id, kind) if p.get("step_key") == step_key][-1]
+
+
+def input_text(request: dict[str, JsonValue]) -> str:
+    """The text an agent turn's request gave the agent: its input parts' texts, in order."""
+    return "\n".join(str(at(part, "text")) for part in each(request, "input"))
+
+
+def inputs_read(request: dict[str, JsonValue]) -> dict[str, list[object]]:
+    """What a turn request's inputs read, by input (invariant 2, NFR-16)."""
+    return {
+        str(at(use, "input")): each(use, "references_read")
+        for use in each(request, "versions_used", "inputs")
+    }
+
+
+def item_made(demo: Demo, change: object) -> dict[str, JsonValue]:
+    """The item version a change set's change made."""
+    return demo.get(f"/content/items/{at(change, 'new')}")
+
+
+def text_at(text: str, span: object, side: str) -> str:
+    """The text a source map span covers: its `start`/`end` (`side` "") in the written-out
+    text, or its `original_start`/`original_end` in the original."""
+    start, end = at(span, f"{side}start"), at(span, f"{side}end")
+    assert isinstance(start, int)
+    assert isinstance(end, int)
+    return text[start:end]
 
 
 def proposed_from(demo: Demo, thread_id: str, entry: int) -> list[dict[str, JsonValue]]:
