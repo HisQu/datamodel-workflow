@@ -1,15 +1,15 @@
 {
-  "description": "A participant checks that the extraction is complete and exact before it becomes knowledge data.",
+  "description": "A participant checks that the chapter's individuals and statements are complete and exact before they become knowledge data.",
   "format": "dmw-step/2",
   "inputs": {
-    "annotations": {
-      "accepts": ["annotations"],
+    "instance_data": {
+      "accepts": ["instance_data"],
       "required": true
     }
   },
-  "instructions": "Check the extraction against the chapter, passage by passage. Every disclosure the labels can express must be marked, every span must say exactly what the text says, and every figure's note must give measure, amount, unit, scale and date or year as printed. Correct, add or remove, then confirm. The confirmed result is recorded as proposed knowledge data; a curator of the label list accepts it there. Note in your comment any disclosure the released model cannot express.",
+  "instructions": "Check each statement against its passage, individual and term, passage by passage. Every disclosure the data model can express must be stated, every passage must say exactly what its statement says, and every figure must have measure, amount, unit, scale and date or year as printed. Then confirm. The confirmed result goes to a curator of the knowledge data, who accepts it in the next step. Note in your comment any disclosure the released data model cannot express.",
   "item_id": "01a15428-d27f-77d4-ac05-55e533f485a1",
   "kind": "human",
-  "name": "Review the extraction",
-  "response": {"comment": "optional", "input": "annotations", "kind": "review_output"}
+  "name": "Review the instance data",
+  "response": {"comment": "optional", "input": "instance_data", "kind": "review_output"}
 }
