@@ -235,9 +235,7 @@ def test_build_the_annotation_guideline_merges_the_rendered_guideline(
         thread = project.start(GUIDELINE, "Build the annotation guideline")
         render = attach(demo, thread, connector)
         assert at(render, "step_key") == "render"
-        written = run_shipped_tool(
-            connector, render, "render-annotation-guideline.mjs", tmp_path, held=True
-        )
+        written = run_shipped_tool(connector, render, "render-annotation-guideline.mjs", tmp_path)
         report = check_report(demo, thread)
         proposed = str(at(step_outputs(demo, thread, "render")["result"], "change_set_id"))
         merge_in_review(demo, thread, proposed, "The guideline follows the label list.")

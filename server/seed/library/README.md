@@ -123,12 +123,15 @@ recorded, and today's checks would refuse its step anyway.
 
 **Held roots, side by side (2 Nov 2026).** The knowledge-work steps and prompts are revised in
 place, and five new roots marked "(new)" pin the new versions ([workflow-design-proposal.md
-0.2](../../../docs/workflow-design-proposal.md)). The five old roots keep running as they
+0.2](../../../docs/workflow-design-proposal.md)). Four old roots keep running as they
 were: `repin.py` lists them in `HELD_ROOTS`, keeps their files canonical and never repins
 them, so they pin the versions they ran on, which the history builds. A project that pins the
 library therefore lists both sets. The test library (`tests/api/library_extraction.py`)
 replays just those versions before `items/`. They leave `HELD_ROOTS` when CS-10 retires them.
-Built provisionally, awaiting acceptance.
+The old Build the annotation guideline is not held (3 Nov): its one proposing step is the
+render step, which O2's text changed, and a process graph has no step facts for a pinned
+version that is not current, so PS-2 would find it giving nothing. Built provisionally,
+awaiting acceptance.
 
 The five new roots, each `derived_from` its counterpart and marked `"proven": false` (O4: their
 Runs start with "Stop before agent steps"); every agent reads the raw entries, never written-out
