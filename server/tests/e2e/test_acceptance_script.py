@@ -79,16 +79,6 @@ def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
         release_test_database(settings)
 
 
-def _requested_after(demo: Demo, thread_id: str, copied: int) -> list[object]:
-    """Turns the fork requested itself, after the history it copied."""
-    kinds = {"turn_requested", "tool_turn_requested"}
-    return [
-        entry
-        for entry in entries(demo, thread_id)[copied:]
-        if at(entry, "payload", "kind") in kinds
-    ]
-
-
 def _modelled(demo: Demo, connector: WebSocketTestSession) -> str:
     """Script step 4 up to the checks: a modelling Run on the entry; its ID."""
     thread = start_run(demo, demo.reference(MODELLING_WORKFLOW), "Model Ortwin's entry")
