@@ -448,6 +448,7 @@
     "elseDefault": "If it gives nothing: {{value}}",
     "gaveNothing": "“{{step}}” gave nothing, so the default applies",
     "list": "{{first}} and {{last}}",
+    "parts": {"notFilled": "Not filled yet"},
     "producer": {
       "failed": "“{{step}}” failed and needs another try",
       "input": "“{{step}}” waits for an answer",
@@ -622,7 +623,7 @@
     "label": "Run graph",
     "noWorkflow": "No Workflow",
     "openRun": "Open the Run beside",
-    "tabTitle": "Graph: {{title}}",
+    "tabTitle": "Run graph: {{title}}",
     "workflow": "Workflow: {{name}}"
   },
   "search": {
@@ -685,7 +686,6 @@
     "boundBy": "{{slot}}: the project's {{role}}",
     "changeBound": "Change",
     "changeBoundHint": "Choose other items for {{items}} in the project's bindings",
-    "graph": "Graph",
     "label": "Workflow steps",
     "openRun": "Open the run graph beside",
     "reads": "Reads",
@@ -694,6 +694,7 @@
     "runningTo": "Running to {{step}}",
     "skips": "Skips {{steps}}",
     "stop": "Stop",
+    "stopBeforeAgentSteps": "Stop before agent steps",
     "takes": "Takes {{inputs}}",
     "technical": "Prompt and wiring"
   },

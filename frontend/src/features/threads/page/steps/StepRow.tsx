@@ -9,9 +9,10 @@ import { OptionalChip, StepNumber, StepStateChip } from "../../../workflows/grap
 import StepKindMark from "../../../workflows/graph/StepKindMark";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
 import RunsWithCard from "../../llmChoice/RunsWithCard";
-import PlannedInputsList from "../../stepPlans/PlannedInputsList";
+import PlannedInputsList, { type GivenValues } from "../../stepPlans/PlannedInputsList";
 import { namesText } from "../../stepPlans/planText";
 import StepReadiness from "../../stepPlans/StepReadiness";
+import { usePromptParts } from "../../stepPlans/usePromptParts";
 import type { StepInWorkflow } from "../currentStep/stepUses";
 import { useThreadContext } from "../threadPageContext";
 import { useRunDraft } from "../currentStep/useRunDraft";
@@ -47,6 +48,7 @@ interface StepRowProps {
 }
 
 const NO_CHANGE = () => undefined;
+const NO_VALUES: GivenValues = {};
 
 /**
  * A step that is not the current one, closed to one line (F100): its number, name and kind,
@@ -125,7 +127,7 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
                   <details>
                     <summary className="app-text-muted cursor-pointer text-xs">{t("threads.steps.technical")}</summary>
                     <div className="mt-2">
-                      <PlannedInputsList prompt={shownPlan.prompt} inputs={editsInputs ? [] : shownPlan.inputs} stepName={stepName} values={null} onChange={NO_CHANGE} />
+                      <PromptAndWiring plan={shownPlan} inputs={editsInputs ? [] : shownPlan.inputs} stepName={stepName} />
                     </div>
                   </details>
                 )}
@@ -136,4 +138,11 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
       </details>
     </li>
   );
+}
+
+/** An opened row's prompt and wiring: an agent step's prompt as its run would fill it now, with each part it fills (F148). */
+function PromptAndWiring({ plan, inputs, stepName }: { plan: ThreadStepPlan; inputs: ThreadStepPlan["inputs"]; stepName: (stepKey: string) => string }) {
+  const { threadId, overview } = useThreadContext();
+  const parts = usePromptParts(threadId, plan.stepKind === "agent" ? plan.stepKey : null, NO_VALUES, overview.lastEntryNumber);
+  return <PlannedInputsList prompt={plan.prompt} parts={parts} inputs={inputs} stepName={stepName} values={null} onChange={NO_CHANGE} />;
 }

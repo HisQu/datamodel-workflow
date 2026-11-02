@@ -265,9 +265,9 @@ it("shows a decided outcome on a run that goes on, and no open one", async () =>
 // Spec: O4 of the workflow design proposal, section 0.8 (built provisionally, awaiting Johannes's answer): the Run's
 // "Stop before agent steps" is a switch in its steps, which the host flips; it changes that one setting of the Run.
 it("lets the host switch Stop before agent steps, changing that one setting of the Run", async () => {
-  const settings = { route: null, stop_before_agent_steps: false, permission_profile: "dmw_tools_only" };
-  const bindings = { content_version: "content@1", corpus_version: null, subject: null };
-  const viewer: ThreadViewer = { actions: [...openViewer(["slice"]).actions, { action: "change_settings", target: null, refusal: null }] };
+  const settings = { route: null, stop_before_agent_steps: false, permission_profile: "dmw_tools_only" } as unknown as ThreadOverview["settings"];
+  const bindings = { content_version: "content@1", corpus_version: null, subject: null } as unknown as ThreadOverview["bindings"];
+  const viewer: ThreadViewer = { actions: [...(openViewer(["slice"]).actions ?? []), { action: "change_settings", target: null, refusal: null }] };
   const shown = { ...overview, settings, bindings, viewer };
   const steps = new Map([["slice", { start: "automatic", step: null } as never]]);
   const focus: StepFocusView = { current: { stepKey: "slice", position: 1, state: "ready", shown: "ready" }, steps, plans: new Map([["slice", plan("slice")]]), waitingRequest: null, bindings: null };

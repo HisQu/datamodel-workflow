@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useParams } from "react-router";
-import type { ThreadOverview } from "../../../api/threads/threadDecoders";
+import { stepDisplayStatesOf, type ThreadOverview } from "../../../api/threads/threadDecoders";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useOpenedProject } from "../../../projects/useOpenedProject";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -9,6 +9,7 @@ import { parseCollectionVersionRef } from "../../../shared/references/contentRef
 import { useTabTitle } from "../../../shell/workspace";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import type { LoadedProcess } from "../../workflows/data/processCatalogue";
+import { RunStepDetails } from "../../workflows";
 import ProcessView from "../../workflows/view/ProcessView";
 import { useProcessViewChoices } from "../../workflows/view/useProcessViewChoices";
 import { useMemberNames } from "../data/useMemberNames";
@@ -18,6 +19,7 @@ import { useLiveThread } from "../live/threadLiveContext";
 import { useStepPlans } from "../page/currentStep/useStepPlans";
 import { requestWaitText } from "../status/requestWaitWords";
 import RunGraphHeader from "./RunGraphHeader";
+import RunStepParts from "./RunStepParts";
 
 /**
  * `/threads/<id>/graph`: a Run as its Workflow's graph, live (WD-4; Johannes, 30 Oct 11:35),
@@ -101,7 +103,16 @@ function RunProcessView({ process, overview }: { process: LoadedProcess; overvie
   );
   // A step's state opens the Run view beside, where its entries are (WD-4).
   const stepLink = useCallback(() => appPaths.thread(threadId), [threadId]);
+  // An open agent card shows what its prompt is filled with before it runs (F148).
+  const shown = useMemo(() => stepDisplayStatesOf(overview.detail), [overview.detail]);
+  const stepParts = useCallback(
+    (progressKey: string) => (
+      <RunStepParts threadId={threadId} projectId={overview.projectId} plan={plans.get(progressKey)} beforeItRuns={!RAN.has(shown[progressKey] ?? "upcoming")} lastEntryNumber={overview.lastEntryNumber} />
+    ),
+    [threadId, overview.projectId, overview.lastEntryNumber, plans, shown],
+  );
   return (
+    <RunStepDetails.Provider value={stepParts}>
     <ProcessView
       process={process}
       plans={plans}
@@ -115,5 +126,9 @@ function RunProcessView({ process, overview }: { process: LoadedProcess; overvie
       stepLinkInThread={stepLink}
       canvas="page"
     />
+    </RunStepDetails.Provider>
   );
 }
+
+/** The states a step has run in, or runs in now: its card shows what it sent through its state, not a fill. */
+const RAN: ReadonlySet<string> = new Set(["running", "done", "skipped", "queued", "approval", "slot", "offline"]);
