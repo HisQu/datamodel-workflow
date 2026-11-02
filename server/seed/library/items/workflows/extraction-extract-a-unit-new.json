@@ -23,6 +23,58 @@
       "label": "Research intent",
       "name": "intent",
       "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": "abox",
+      "description": "Which accepted results the similar examples come from.",
+      "destination": "examples.eligible.pool",
+      "label": "Example pool",
+      "name": "example_pool",
+      "parameter": {
+        "default": "modelling",
+        "description": null,
+        "type": "enum",
+        "values": ["annotation", "modelling", "abox"]
+      },
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#integer"}
+      ],
+      "default": 3,
+      "description": "How many similar examples the agent sees.",
+      "destination": "examples.rank.count",
+      "label": "Number of examples",
+      "name": "example_count",
+      "parameter": {
+        "default": 5,
+        "description": null,
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": "subentry_selection",
+      "description": "How the examples are ranked by their corpus vectors.",
+      "destination": "examples.rank.policy",
+      "label": "Ranking",
+      "name": "ranking_policy",
+      "parameter": {
+        "default": "mean_pooling",
+        "description": null,
+        "type": "enum",
+        "values": ["mean_pooling", "subentry_selection"]
+      },
+      "required": false
     }
   ],
   "derived_from": ["01a15e6f-3a8e-702a-97f7-3ac811a95a50@0b966d5aa2d3c4f2a329ac75ea36d8028e6a1467"],
@@ -47,7 +99,7 @@
     {
       "key": "examples",
       "role": "input",
-      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@61e2fa027f4291504f68d2f333db58cc8e5d6339"
+      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@a04384f9c86ca0aa81d47c9d86d56050cb2a9ad4"
     },
     {
       "input_bindings": {

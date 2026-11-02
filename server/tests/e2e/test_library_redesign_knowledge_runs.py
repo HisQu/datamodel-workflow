@@ -367,7 +367,7 @@ def _examples_ranked(
     """The tool turns of the `examples` sub-Workflow, from `start` on, each finished with
     outputs of the kinds its tool declares: an index the host's PC keeps, and `ranking` for the
     ranked examples; the first turn after them."""
-    made: dict[str, JsonValue] = {"derived": _index(["ortwin"]), "item_refs": ranking}
+    made: dict[str, JsonValue] = {"derived": _index(["ortwin"]), "item_refs": ranking, "text": ""}
     while str(at(start, "step_key")).startswith("examples."):
         declared = as_object(at(start, "tool", "outputs"))
         kinds = {name: str(at(output, "kind")) for name, output in declared.items()}

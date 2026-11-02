@@ -1,6 +1,6 @@
 {
   "derived_from": [
-    "01a19d9d-f145-73fd-a634-17772b1ec490@fab913ffaabdce093d9cc68940b298161ccc0470",
+    "01a19d9d-f145-73fd-a634-17772b1ec490@4f3c1f136d87c2103ec658b869d672aada7a110e",
     "01a15e6f-3a8e-702a-97f7-3ac811a95a50@0b966d5aa2d3c4f2a329ac75ea36d8028e6a1467"
   ],
   "description": "Extract instance data from selected vitae against the pinned data model: plan and review the units, run them, then assemble, check and accept each vita.",
@@ -48,7 +48,7 @@
       "key": "run_units",
       "role": "main",
       "start": "on_request",
-      "step": "01a19dad-4b5a-74dc-b97f-ef140574ea32@c91217646d4ab368eaae0a38a8e5f9ddd6a9c0b1"
+      "step": "01a19dad-4b5a-74dc-b97f-ef140574ea32@68d6b2643f07c5d3dfd617fdedd1b5108e3ee6c0"
     },
     {
       "input_bindings": {

@@ -1,0 +1,52 @@
+{
+  "description": "Rank the eligible examples by the stored vectors of the entry and theirs, and keep the most similar; nothing is expanded or encoded.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "candidates": {
+      "accepts": ["item_refs", "text_units"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "candidates": {"input": "candidates", "source": "input"},
+    "records": {
+      "selector": {
+        "documents_of": "candidates",
+        "kind": "derived_records",
+        "record_kind": "corpus-vectors/1",
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a19dc1-de55-76d6-b257-0f2d91d9d5a4",
+  "kind": "tool",
+  "limits": null,
+  "name": "Rank the examples",
+  "parameters": {"count": 5, "policy": "mean_pooling"},
+  "propose": null,
+  "requirements": [],
+  "tool": "01a19dc1-de53-7d4a-9742-36ebe8aaa9ac@73915886544ac04d985260e77f8e4f0ea096bd23",
+  "translations": {
+    "de": {
+      "description": "Ordnet die zulässigen Beispiele nach den gespeicherten Vektoren des Eintrags und ihren und behält die ähnlichsten; nichts wird erweitert oder kodiert.",
+      "input_labels": {
+        "candidates": "Zulässige Beispiele",
+        "count": "Anzahl",
+        "policy": "Verfahren",
+        "records": "Gespeicherte Vektoren"
+      },
+      "name": "Die Beispiele ordnen"
+    },
+    "en": {
+      "description": "Rank the eligible examples by the stored vectors of the entry and theirs, and keep the most similar; nothing is expanded or encoded.",
+      "input_labels": {
+        "candidates": "Eligible examples",
+        "count": "Number",
+        "policy": "Method",
+        "records": "Stored vectors"
+      },
+      "name": "Rank the examples"
+    }
+  }
+}

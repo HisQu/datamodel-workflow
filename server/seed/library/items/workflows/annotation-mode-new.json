@@ -1,4 +1,71 @@
 {
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "destination": "annotate.subject",
+      "label": "Subject",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": "annotation",
+      "description": "Which accepted results the similar examples come from.",
+      "destination": "examples.eligible.pool",
+      "label": "Example pool",
+      "name": "example_pool",
+      "parameter": {
+        "default": "modelling",
+        "description": null,
+        "type": "enum",
+        "values": ["annotation", "modelling", "abox"]
+      },
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#integer"}
+      ],
+      "default": 5,
+      "description": "How many similar examples the agent sees.",
+      "destination": "examples.rank.count",
+      "label": "Number of examples",
+      "name": "example_count",
+      "parameter": {
+        "default": 5,
+        "description": null,
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": "mean_pooling",
+      "description": "How the examples are ranked by their corpus vectors.",
+      "destination": "examples.rank.policy",
+      "label": "Ranking",
+      "name": "ranking_policy",
+      "parameter": {
+        "default": "mean_pooling",
+        "description": null,
+        "type": "enum",
+        "values": ["mean_pooling", "subentry_selection"]
+      },
+      "required": false
+    }
+  ],
   "derived_from": ["01a19cb5-642f-75be-9be3-20a90ebb1882@7685b14e2935c2faffb6a75590962b1500d45444"],
   "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, and have a participant review the annotations, which are proposed to project content.",
   "exports": {
@@ -21,7 +88,7 @@
     {
       "key": "examples",
       "role": "input",
-      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@61e2fa027f4291504f68d2f333db58cc8e5d6339"
+      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@a04384f9c86ca0aa81d47c9d86d56050cb2a9ad4"
     },
     {
       "input_bindings": {

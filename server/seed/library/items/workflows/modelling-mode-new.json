@@ -1,4 +1,84 @@
 {
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "destination": "annotation.annotate.subject",
+      "label": "Subject",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "destination": "annotation.annotate.subject",
+      "label": "Subject",
+      "name": "annotation_annotate_subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": "modelling",
+      "description": "Which accepted results the similar examples come from.",
+      "destination": "examples.eligible.pool",
+      "label": "Example pool",
+      "name": "example_pool",
+      "parameter": {
+        "default": "modelling",
+        "description": null,
+        "type": "enum",
+        "values": ["annotation", "modelling", "abox"]
+      },
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#integer"}
+      ],
+      "default": 3,
+      "description": "How many similar examples the agent sees.",
+      "destination": "examples.rank.count",
+      "label": "Number of examples",
+      "name": "example_count",
+      "parameter": {
+        "default": 5,
+        "description": null,
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": "subentry_selection",
+      "description": "How the examples are ranked by their corpus vectors.",
+      "destination": "examples.rank.policy",
+      "label": "Ranking",
+      "name": "ranking_policy",
+      "parameter": {
+        "default": "mean_pooling",
+        "description": null,
+        "type": "enum",
+        "values": ["mean_pooling", "subentry_selection"]
+      },
+      "required": false
+    }
+  ],
   "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@15280f3fdafbf3d33f32506bcfc41995e9ad8afb"],
   "description": "Develop the data model from selected entries and the research intent: annotate them, draft the questions, propose a checked change that answers them, and merge it after curator review.",
   "exports": {},
@@ -14,7 +94,7 @@
     {
       "key": "annotation",
       "role": "main",
-      "workflow": "01a19d9d-f145-73fd-a634-17761e41772b@84b27bdc95f333f1d55c038afe34816689304494"
+      "workflow": "01a19d9d-f145-73fd-a634-17761e41772b@1dc7137fc4273686d978c317d3f960959bf0fd1f"
     },
     {
       "key": "questions",
@@ -47,7 +127,7 @@
     {
       "key": "examples",
       "role": "input",
-      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@61e2fa027f4291504f68d2f333db58cc8e5d6339"
+      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@a04384f9c86ca0aa81d47c9d86d56050cb2a9ad4"
     },
     {
       "input_bindings": {
