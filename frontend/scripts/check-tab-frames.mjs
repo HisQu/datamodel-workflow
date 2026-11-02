@@ -10,8 +10,8 @@
 //
 //   just check-tab-frames <thread id> <other thread id> [project id]
 //
-// Needs a running app (DMW_CHECK_ORIGIN, default http://127.0.0.1:5173) and an account with
-// fictional data: DMW_CHECK_EMAIL and DMW_CHECK_PASSWORD, read from the environment and never
+// Needs a running app on this PC (DMW_CHECK_ORIGIN, default http://127.0.0.1:5173; never a
+// deployed server, F144) and an account with fictional data: DMW_CHECK_EMAIL and DMW_CHECK_PASSWORD, read from the environment and never
 // printed. An https origin with its own root (a rehearsal stack's Caddy) names that root in
 // DMW_CHECK_CA. It runs Playwright's own headless Chromium, never a browser of the user's.
 /* global document -- the measuring callback runs in the browser. */
@@ -21,11 +21,12 @@ import os from "node:os";
 import path from "node:path";
 import tls from "node:tls";
 import { chromium } from "playwright-core";
+import { originOrExit } from "./disposableTarget.mjs";
 
 const [threadId, besideId, projectId = null] = process.argv.slice(2);
 /** How long both logs may take to arrive. */
 const LOGS_DEADLINE_MS = 60_000;
-const origin = process.env.DMW_CHECK_ORIGIN ?? "http://127.0.0.1:5173";
+const origin = originOrExit(process.env.DMW_CHECK_ORIGIN ?? "http://127.0.0.1:5173");
 const email = process.env.DMW_CHECK_EMAIL;
 const password = process.env.DMW_CHECK_PASSWORD;
 if (threadId === undefined || besideId === undefined) {

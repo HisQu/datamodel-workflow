@@ -668,7 +668,8 @@ Runs what CI runs: the server's lint, format, type, import-rule and test checks,
 app's and the connector's checks, and the tests of `tools/`. `just check-server`,
 `just check-web`, `just check-connector` and `just check-tools` run one part. The server's
 MongoDB integration tests run only with `DMW_TEST_MONGO_URL` set to a disposable database
-([server/README.md](server/README.md#test-and-check)).
+([server/README.md](server/README.md#test-and-check)). They refuse any MongoDB that
+`scripts/mongo_search.py` didn't start for them (F144).
 
 `just gate` is the gate before a push. Cloud CI on GitHub does not run on push. Start it
 only when someone needs it: `just ci-cloud` (or "Run workflow" on GitHub), or label a pull

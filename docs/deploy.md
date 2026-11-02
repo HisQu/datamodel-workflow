@@ -169,12 +169,17 @@ The server installs the DMW library by itself at every start (ADR-0037).
 ## D-7 · Load projects
 
 The loaders run on a PC with the development checkout and write through the server's API, so
-nothing project-specific has to be on the server. Name the server with `origin`, and use the
-administrator's email (they ask for the password):
+nothing project-specific has to be on the server. Name the server to `deploy-load`, then the
+loader's recipe and the administrator's email (they ask for the password):
 
 ```sh
-just origin=https://dmw.example.org seed-rg-full admin@example.org
+just deploy-load https://dmw.example.org seed-rg-full admin@example.org
 ```
+
+A loader writes only to a DMW on this PC, unless `deploy-load` names the server for that run
+(F144): no agent, test or sandbox loads into a deployed server by mistake. A rehearsal reached
+through `fleet forward` is on this PC, so `just origin=https://localhost:18443 seed-rg …` loads
+it directly.
 
 `seed-rg-full` loads all 72,696 RG entries (F92): it needs the RG data as in the root README's
 RG step (`RG_DATA_DIRECTORY`, default `../components/RG_data`). It took about 37 minutes against
@@ -353,6 +358,36 @@ It prints counts only. Each v1 user becomes an active member with the same email
 the app. People sign in with their email: v2 takes no username. An email v2 holds already,
 the administrator's say, is left as it is, so a second run imports nothing twice
 (carry-over CO-15).
+
+## D-14 · Accepting a deploy, with the server kept clean
+
+Nothing automated touches a deployed server: no test, check, walk or sandbox, and no test
+account lives there. Johannes, 2 Nov 2026 (F144): "the autoamted sandbox tests need to make
+sure they don't actuallyconnect to the productio ndatabase or clutter anything. i would like
+that neforced please".
+
+A deploy is accepted on:
+
+- its commit's gate;
+- its commit's rehearsal (D-12, with `--from` the deployed commit when stored data changes), and
+  on that rehearsal the journey walk: fictional people sign in, open RG (loaded as D-7 says),
+  walk each screen's journeys in `docs/intent-map.md` and set a picture. The rehearsal runs the
+  build that is deployed: its images, `compose.production.yml` and the Caddy front with its CSP;
+- the projects loaded onto the server (D-7);
+- a person's own look at the server.
+
+**This narrows F114** (29 Oct), where the journey walk ran on the deployed server as a fictional
+user: since F144 it runs on the rehearsal of the same commit, and the server keeps no test
+account. Provisional (2 Nov), awaiting Johannes's word.
+
+What enforces it:
+
+| Where | Guard |
+|---|---|
+| The tests' MongoDB | `scripts/mongo_search.py` marks the mongod of each disposable stack it starts; the tests use a MongoDB only once they have read that mark (`server/tests/mongo_databases.py`), and stop the run otherwise. |
+| Loaders and staged worlds | They write to a DMW on this PC; a server elsewhere only through `just deploy-load` (D-7). |
+| Walks and browser checks | The walk driver and the checks take only an origin on this PC, and a walk's goto stays on it (`frontend/scripts/disposableTarget.mjs`). |
+| Names | `just check-production-host` fails when a test, script or walk names the production server; its one allowlist is `scripts/production_host.toml`. |
 
 ## Guide for historians
 

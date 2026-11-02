@@ -31,7 +31,7 @@ from dmw.accounts.domain.permission_sets import STARTER_GROUP_OF_ROLE
 from dmw.content.public.project import CURATABLE_ITEM_KINDS
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
-from tests.mongo_databases import TEST_MONGO_URL, leased_database
+from tests.mongo_databases import disposable_mongo_url, leased_database
 from tests.support import settings_with_local_configuration
 
 
@@ -140,7 +140,7 @@ def accounts_test_settings(
         tmp_path,
         f"""
         [mongo]
-        connection_url = "{TEST_MONGO_URL}"
+        connection_url = "{disposable_mongo_url()}"
         database_name = "{database_name}"
 
         [accounts]

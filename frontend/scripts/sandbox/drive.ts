@@ -2,7 +2,8 @@
 // as its person, in headless Chromium against a sandbox's origin. Shots go to <out>/shots as
 // <shot>.png, the walk's verdict to <out>/walk.json, and TEXT, CONTROLS, URL, PAGE ERROR and
 // CONSOLE ERROR lines to stdout. Moved from wf-sandbox's drive.mjs. Never headed, never the
-// default browser, never prints a password.
+// default browser, never prints a password. Its origin is a DMW on this PC and a goto stays on
+// it; any other target is refused before a browser starts (F144, ../disposableTarget.mjs).
 //
 //   node scripts/sandbox/drive.ts <walk.json> --origin <origin> --accounts <accounts.json> --out <folder>
 //                                 [--pages <pages.json>]
@@ -27,6 +28,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, type Browser, type Locator, type Page } from "playwright-core";
+import { addressIn, originOrExit } from "../disposableTarget.mjs";
 import { abortedByNetworkChange, NETWORK_CHANGED } from "../networkChange.mjs";
 
 type AriaRole = "button" | "link" | "tab" | "option" | "menuitem" | "checkbox" | "radio";
@@ -344,7 +346,7 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
       if (address === undefined) throw new Error(`the seed names no page ${todo.path}`);
       // A fresh page load: what a network change aborted before it doesn't touch it.
       networkChanged.delete(page);
-      await page.goto(origin + address, { waitUntil: "networkidle" });
+      await page.goto(addressIn(origin, address), { waitUntil: "networkidle" });
       return;
     }
     case "press": await page.keyboard.press(todo.key); return;
@@ -473,11 +475,12 @@ if (walkFile === undefined || values.origin === undefined || values.accounts ===
   console.error("usage: node scripts/sandbox/drive.ts <walk.json> --origin <origin> --accounts <accounts.json> --out <folder> [--pages <pages.json>]");
   process.exit(2);
 }
+const origin = originOrExit(values.origin);
 // The verdict is written whatever ends the walk: a walk that couldn't go on says why.
 const results: SegmentResult[] = [];
 let walkFailure: string | undefined;
 try {
-  await walk({ file: walkFile, origin: values.origin, accounts: values.accounts, pages: values.pages, out: values.out }, results);
+  await walk({ file: walkFile, origin, accounts: values.accounts, pages: values.pages, out: values.out }, results);
 } catch (error) {
   walkFailure = firstLine(error);
   say(`WALK FAILED: ${walkFailure}`);
