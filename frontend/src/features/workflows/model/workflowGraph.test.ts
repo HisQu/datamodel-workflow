@@ -277,7 +277,8 @@ describe("abstract steps (ADR-0043)", () => {
   // Spec: P-14 as ADR-0043 amends it, an abstract step is a placement drawn with its label and no definition.
   it("draws the skeleton's abstract steps by their labels, wired as the skeleton wires them", () => {
     const graph = workflowGraph(skeleton, withBoth, new Set());
-    expect(graph.nodes.filter((node) => node.kind === "abstract_step").map((node) => [node.id, node.kind === "abstract_step" ? node.label : null])).toEqual([
+    const abstractSteps = graph.nodes.flatMap((node) => (node.kind === "abstract_step" ? [[node.id, node.label]] : []));
+    expect(abstractSteps).toEqual([
       ["examples", "Find examples"],
       ["produce", "Produce the result"],
       ["review", "Review the result"],

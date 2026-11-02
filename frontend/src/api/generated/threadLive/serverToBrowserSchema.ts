@@ -404,6 +404,14 @@ export const serverToBrowserSchema: object = {
       "properties": {
         "choice": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Choice", "type": "string"},
         "kind": {"const": "choice_made", "title": "Kind", "type": "string"},
+        "part": {
+          "anyOf": [
+            {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "title": "Part"
+        },
         "step": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Step", "type": "string"}
       },
       "required": ["kind", "step", "choice"],

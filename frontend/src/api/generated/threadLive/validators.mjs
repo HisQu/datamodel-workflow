@@ -24380,7 +24380,7 @@ function validate176(data, { instancePath = "", parentData, parentDataProperty, 
         } else {
           const _errs24 = errors;
           for (const key2 in data) {
-            if (!(key2 === "choice" || key2 === "kind" || key2 === "step")) {
+            if (!(key2 === "choice" || key2 === "kind" || key2 === "part" || key2 === "step")) {
               const err19 = { instancePath, schemaPath: "#/$defs/ChoiceMade/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" };
               if (vErrors === null) {
                 vErrors = [err19];
@@ -24447,13 +24447,16 @@ function validate176(data, { instancePath = "", parentData, parentDataProperty, 
                 var valid6 = true;
               }
               if (valid6) {
-                if (data.step !== void 0) {
-                  let data8 = data.step;
+                if (data.part !== void 0) {
+                  let data8 = data.part;
                   const _errs29 = errors;
-                  if (errors === _errs29) {
+                  const _errs30 = errors;
+                  let valid7 = false;
+                  const _errs31 = errors;
+                  if (errors === _errs31) {
                     if (typeof data8 === "string") {
                       if (!pattern8.test(data8)) {
-                        const err24 = { instancePath: instancePath + "/step", schemaPath: "#/$defs/ChoiceMade/properties/step/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}$"' };
+                        const err24 = { instancePath: instancePath + "/part", schemaPath: "#/$defs/ChoiceMade/properties/part/anyOf/0/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}$"' };
                         if (vErrors === null) {
                           vErrors = [err24];
                         } else {
@@ -24462,7 +24465,7 @@ function validate176(data, { instancePath = "", parentData, parentDataProperty, 
                         errors++;
                       }
                     } else {
-                      const err25 = { instancePath: instancePath + "/step", schemaPath: "#/$defs/ChoiceMade/properties/step/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                      const err25 = { instancePath: instancePath + "/part", schemaPath: "#/$defs/ChoiceMade/properties/part/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                       if (vErrors === null) {
                         vErrors = [err25];
                       } else {
@@ -24471,20 +24474,82 @@ function validate176(data, { instancePath = "", parentData, parentDataProperty, 
                       errors++;
                     }
                   }
+                  var _valid1 = _errs31 === errors;
+                  valid7 = valid7 || _valid1;
+                  const _errs33 = errors;
+                  if (data8 !== null) {
+                    const err26 = { instancePath: instancePath + "/part", schemaPath: "#/$defs/ChoiceMade/properties/part/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                    if (vErrors === null) {
+                      vErrors = [err26];
+                    } else {
+                      vErrors.push(err26);
+                    }
+                    errors++;
+                  }
+                  var _valid1 = _errs33 === errors;
+                  valid7 = valid7 || _valid1;
+                  if (!valid7) {
+                    const err27 = { instancePath: instancePath + "/part", schemaPath: "#/$defs/ChoiceMade/properties/part/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                    if (vErrors === null) {
+                      vErrors = [err27];
+                    } else {
+                      vErrors.push(err27);
+                    }
+                    errors++;
+                  } else {
+                    errors = _errs30;
+                    if (vErrors !== null) {
+                      if (_errs30) {
+                        vErrors.length = _errs30;
+                      } else {
+                        vErrors = null;
+                      }
+                    }
+                  }
                   var valid6 = _errs29 === errors;
                 } else {
                   var valid6 = true;
+                }
+                if (valid6) {
+                  if (data.step !== void 0) {
+                    let data9 = data.step;
+                    const _errs35 = errors;
+                    if (errors === _errs35) {
+                      if (typeof data9 === "string") {
+                        if (!pattern8.test(data9)) {
+                          const err28 = { instancePath: instancePath + "/step", schemaPath: "#/$defs/ChoiceMade/properties/step/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_]{0,62}$" }, message: 'must match pattern "^[a-z][a-z0-9_]{0,62}$"' };
+                          if (vErrors === null) {
+                            vErrors = [err28];
+                          } else {
+                            vErrors.push(err28);
+                          }
+                          errors++;
+                        }
+                      } else {
+                        const err29 = { instancePath: instancePath + "/step", schemaPath: "#/$defs/ChoiceMade/properties/step/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err29];
+                        } else {
+                          vErrors.push(err29);
+                        }
+                        errors++;
+                      }
+                    }
+                    var valid6 = _errs35 === errors;
+                  } else {
+                    var valid6 = true;
+                  }
                 }
               }
             }
           }
         }
       } else {
-        const err26 = { instancePath, schemaPath: "#/$defs/ChoiceMade/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+        const err30 = { instancePath, schemaPath: "#/$defs/ChoiceMade/type", keyword: "type", params: { type: "object" }, message: "must be object" };
         if (vErrors === null) {
-          vErrors = [err26];
+          vErrors = [err30];
         } else {
-          vErrors.push(err26);
+          vErrors.push(err30);
         }
         errors++;
       }
@@ -24504,11 +24569,11 @@ function validate176(data, { instancePath = "", parentData, parentDataProperty, 
     }
   }
   if (!valid0) {
-    const err27 = { instancePath, schemaPath: "#/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
+    const err31 = { instancePath, schemaPath: "#/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
     if (vErrors === null) {
-      vErrors = [err27];
+      vErrors = [err31];
     } else {
-      vErrors.push(err27);
+      vErrors.push(err31);
     }
     errors++;
     validate176.errors = vErrors;

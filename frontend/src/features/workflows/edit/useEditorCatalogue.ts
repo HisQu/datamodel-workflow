@@ -29,7 +29,8 @@ interface Read {
 export function useEditorCatalogue(draft: WorkflowContent, base: ProcessCatalogue, stepCatalogue: StepCatalogue | null): { readonly catalogue: ProcessCatalogue; readonly ports: PortCatalogue; readonly pending: number } {
   const [reads, setReads] = useState<ReadonlyMap<string, Read>>(() => new Map());
   const [requested, setRequested] = useState<ReadonlySet<string>>(() => new Set());
-  const wanted = useMemo(() => [...new Set(draft.steps.map(referenceOf))].filter((reference) => !requested.has(reference)), [draft, requested]);
+  // An abstract step pins nothing to read (ADR-0043).
+  const wanted = useMemo(() => [...new Set(draft.steps.map(referenceOf))].filter((reference): reference is string => reference !== null && !requested.has(reference)), [draft, requested]);
 
   // Render-time bookkeeping: each version is requested once.
   if (wanted.length > 0) {
