@@ -4,9 +4,9 @@ The services that grant or revoke a membership, a project role or a curator assi
 record an event right after the change. Without transactions this is a second write: if
 it fails, the change stands, the request fails, and the failure is logged.
 
-Records made before the history existed are reconstructed once, at the first start with
-this code, from the memberships and assignments that exist then (`reconstructed: true`).
-Earlier role changes and removals are not known.
+Records made before the history existed were reconstructed once (`reconstructed: true`) by
+the releases up to the upgrade stop 7957a4150, before its move to groups as permission sets;
+a start refuses a database that never moved (`InstallationStart.refuse_unmoved`).
 """
 
 from __future__ import annotations
@@ -253,49 +253,6 @@ class PermissionHistoryService:
             actor=actor,
         )
 
-    async def reconstruct_if_empty(self) -> int:
-        """Once: events for the memberships and assignments that predate the history.
-        Returns how many it wrote."""
-        if not await self._storage.permission_events.is_empty():
-            return 0
-        written = 0
-        for project in await self._storage.projects.list_by_ids(None):
-            for membership in await self._storage.memberships.list_for_project(project.id):
-                await self._storage.permission_events.insert(
-                    _reconstructed(
-                        project.id,
-                        PermissionChange.MEMBERSHIP_GRANTED,
-                        membership.user_id,
-                        at=membership.added_at,
-                        membership=MembershipGrant(role=membership.role),
-                    )
-                )
-                written += 1
-            for assignment in await self._storage.curator_assignments.list_for(project.id):
-                await self._storage.permission_events.insert(
-                    _reconstructed(
-                        project.id,
-                        PermissionChange.CURATION_GRANTED,
-                        assignment.user_id,
-                        at=assignment.assigned_at,
-                        curation=CurationGrant(assignment_id=assignment.id, scope=assignment.scope),
-                    )
-                )
-                written += 1
-        if written:
-            _logger.info(
-                "Permission history reconstructed from existing records",
-                extra=log_fields(event_count=written),
-            )
-        return written
-
-    async def backfill_email_proof(self) -> None:
-        """Mark the emails that older self-verification transitions proved as verified.
-        No account state alone counts as proof (seed-format, ADR-0027 provisional)."""
-        await self._storage.users.mark_emails_verified(
-            await self._storage.permission_events.email_verification_evidence()
-        )
-
     async def _record_curation(
         self, change: PermissionChange, assignment: CuratorAssignment, *, actor: UserId
     ) -> None:
@@ -347,26 +304,3 @@ class PermissionHistoryService:
                 extra=log_fields(project_id=str(project_id), change=change.value),
             )
             raise
-
-
-def _reconstructed(  # noqa: PLR0913 - one event, by keyword
-    project_id: ProjectId,
-    change: PermissionChange,
-    user_id: UserId,
-    *,
-    at: datetime,
-    membership: MembershipGrant | None = None,
-    curation: CurationGrant | None = None,
-) -> PermissionEvent:
-    return PermissionEvent(
-        id=PermissionEventId.generate(),
-        project_id=project_id,
-        change=change,
-        user_id=user_id,
-        membership=membership,
-        curation=curation,
-        settings=None,
-        actor=None,
-        at=at,
-        reconstructed=True,
-    )
