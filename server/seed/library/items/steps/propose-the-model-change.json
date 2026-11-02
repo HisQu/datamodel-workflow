@@ -111,7 +111,7 @@
       "required": false
     }
   ],
-  "description": "Model the entries from the research intent and reviewed annotations, propose the missing ontology terms with their trigger forms, include each entry's individuals as a few-shot example, and say which reviewed questions the change answers.",
+  "description": "Model the entries from the intent and reviewed annotations, propose missing terms with their trigger forms, add each entry's individuals as an example, and say which questions it answers.",
   "format": "dmw-step/2",
   "inputs": {
     "annotations": {
@@ -214,7 +214,7 @@
       "source": "selector"
     }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@f5b1f337590b3884c5f69ae136cec0f085f2e2f8",
+  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@52d82d9cabf7c7c74f5db653d4a3092eb5254f92",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
@@ -260,7 +260,7 @@
   },
   "translations": {
     "de": {
-      "description": "Modelliert die Einträge anhand des Forschungsanliegens und geprüfter Annotationen, schlägt fehlende Ontologiebegriffe mit ihren Auslöseformen vor, ergänzt die Individuen jedes Eintrags als Few-Shot-Beispiel und sagt, welche geprüften Fragen die Änderung beantwortet.",
+      "description": "Modelliert die Einträge aus Anliegen und geprüften Annotationen, schlägt fehlende Begriffe mit Auslöseformen vor, ergänzt die Individuen als Beispiel und nennt die beantworteten Fragen.",
       "input_labels": {
         "annotations": "Annotationen",
         "candidates": "Begriffsvorschläge",
@@ -276,7 +276,7 @@
       "name": "Die Modelländerung vorschlagen"
     },
     "en": {
-      "description": "Model the entries from the research intent and reviewed annotations, propose the missing ontology terms with their trigger forms, include each entry's individuals as a few-shot example, and say which reviewed questions the change answers.",
+      "description": "Model the entries from the intent and reviewed annotations, propose missing terms with their trigger forms, add each entry's individuals as an example, and say which questions it answers.",
       "input_labels": {
         "annotations": "Annotations",
         "candidates": "Suggested terms",

@@ -1,7 +1,7 @@
 <!-- dmw-prompt/1 -->
 <!-- item_id: 01a15806-d722-75c5-a78e-28aded45cfe9 -->
 <!-- name: Propose the model change -->
-<!-- description: Asks the agent to model the selected entries from the research intent and reviewed annotations, propose the few general terms the ontology still lacks with their trigger forms, and record which reviewed competency questions the change answers and why. -->
+<!-- description: Asks the agent to model the entries from the intent and reviewed annotations, propose the few general terms still missing with their trigger forms, and record which reviewed questions it answers. -->
 
 You develop the data model from the selected source entries, one or more. You model each entry with the ontology, find what the ontology cannot yet say, model what the entries share once, and propose everything as one change set for the curators to review, together with the competency questions reviewed in this Run.
 

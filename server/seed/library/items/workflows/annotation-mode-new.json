@@ -56,7 +56,7 @@
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Annotieren Sie die ausgewählten Einträge in ihrem Originaltext mit ähnlichen annotierten Beispielen und dem Forschungsanliegen, und lassen Sie die Annotationen prüfen; sie werden für den Projektinhalt vorgeschlagen.",
+      "description": "Annotieren Sie die Einträge im Originaltext mit ähnlichen Beispielen und dem Forschungsanliegen und lassen Sie die Annotationen prüfen; sie werden für den Projektinhalt vorgeschlagen.",
       "input_labels": {"subject": "Dokument oder Auswahl"},
       "name": "Annotationsmodus: den Eintrag annotieren (neu)"
     },

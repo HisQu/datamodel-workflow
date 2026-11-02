@@ -13,7 +13,7 @@
       ]
     }
   ],
-  "description": "Select the part of the bound model these entries need, from their raw text: the terms its words, trigger forms, reviewed annotations and similar examples name, their parents and the properties around them, each with why.",
+  "description": "Select the part of the bound model the entries need, from their raw text: the terms their words, triggers, annotations and examples name, with parents, nearby properties and why.",
   "format": "dmw-step/2",
   "input_slots": {
     "annotations": {
@@ -43,7 +43,7 @@
   "tool": "builtin:select_ontology_slice@1",
   "translations": {
     "de": {
-      "description": "Wählt aus dem Originaltext die für die Einträge benötigten Modellbegriffe anhand ihrer Wörter, Auslöser, geprüften Annotationen und ähnlicher Beispiele samt Oberbegriffen und Eigenschaften, jeweils mit Begründung.",
+      "description": "Wählt aus dem Originaltext die nötigen Modellbegriffe anhand von Wörtern, Auslösern, Annotationen und Beispielen, samt Oberbegriffen, Eigenschaften und Begründung.",
       "input_labels": {
         "annotations": "Annotationen",
         "examples": "Beispiele",
@@ -52,7 +52,7 @@
       "name": "Den Ontologieausschnitt wählen"
     },
     "en": {
-      "description": "Select the part of the bound model these entries need, from their raw text: the terms its words, trigger forms, reviewed annotations and similar examples name, their parents and the properties around them, each with why.",
+      "description": "Select the part of the bound model the entries need, from their raw text: the terms their words, triggers, annotations and examples name, with parents, nearby properties and why.",
       "input_labels": {
         "annotations": "Annotations",
         "examples": "Examples",
