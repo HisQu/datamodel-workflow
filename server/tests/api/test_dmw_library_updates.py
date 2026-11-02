@@ -376,13 +376,13 @@ def _offer_as_before(client: TestClient, project_id: str, library_id: str) -> st
     async def offer() -> str:
         installation = await resources.accounts.installation.principal()
         content = resources.content
-        edit = await content.project_starts.pin_edit(project, library)
-        assert edit is not None
+        pinning = await content.project_starts.pin_edit(project, library)
+        assert pinning is not None
         latest = await content.project_content.latest_version(library)
         view = await content.project_change_sets.propose(
             project_id=project,
             title="Pin the DMW library",
-            edits=[edit],
+            edits=[pinning.edit],
             actor=installation.user_id,
             client_key=f"{_KEY_PREFIX}{latest.commit}",
             admit_pins=await installation_admission(resources.accounts, project),
