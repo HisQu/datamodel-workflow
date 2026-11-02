@@ -1,6 +1,7 @@
-"""The acceptance script's project and plumbing (`acceptance_script.py`): the seeded example of
-the v1 workflow as processes (`seed/processes`) in a new project, Runs on its entry, the fake
-connector's turns and the Run's entries, over the API. Fictional seed, people and texts only."""
+"""The acceptance script's project and plumbing (`acceptance_script.py`, and the seeded
+Workflows' runs in `test_seeded_workflows.py`): the seeded example of the v1 workflow as
+processes (`seed/processes`) in a new project, Runs on its entry, the fake connector's turns,
+a person's answers and the Run's entries, over the API. Fictional seed, people and texts only."""
 
 from __future__ import annotations
 
@@ -114,10 +115,46 @@ def start_run(demo: Demo, workflow: str, title: str) -> str:
     return str(started["thread_id"])
 
 
+def go_live(demo: Demo, thread_id: str) -> None:
+    """The host puts the Run live on her PC."""
+    demo.post(f"/threads/{thread_id}/attach", {"connector_id": demo.world.connector_id}, status=200)
+
+
 def attach(demo: Demo, thread_id: str, connector: WebSocketTestSession) -> dict[str, JsonValue]:
     """The host puts the Run live on her PC; its first turn's start."""
-    demo.post(f"/threads/{thread_id}/attach", {"connector_id": demo.world.connector_id}, status=200)
+    go_live(demo, thread_id)
     return demo.next_start(connector)
+
+
+def run_step(demo: Demo, thread_id: str, step_key: str) -> None:
+    """The host starts a step that starts only when asked (`start: on_request`, or a due step
+    in a fork, T-10)."""
+    demo.post(
+        f"/threads/{thread_id}/turns",
+        {"kind": "step", "step_key": step_key, "client_request_id": f"{step_key}-{thread_id}"},
+    )
+
+
+def answer(demo: Demo, thread_id: str, step_key: str, **response: JsonValue) -> int:
+    """A participant answers the person step `step_key` once it waits, with what its response
+    asks (`comment`, `choice` or `result`); the answer's entry. The runner asks a person step
+    after it has acknowledged the turn before, so it may open just after the ack."""
+
+    def waiting() -> list[dict[str, JsonValue]]:
+        step = at(demo.get(f"/threads/{thread_id}"), "facts", "projection", "open_human_step")
+        return [] if step is None else [as_object(step)]
+
+    (step,) = eventually(waiting, demo, thread_id)
+    assert at(step, "step_key") == step_key, step
+    answered = demo.post(
+        f"/threads/{thread_id}/human-inputs",
+        {
+            "answers_entry": step["request_entry"],
+            **response,
+            "client_request_id": f"{step_key}-{thread_id}",
+        },
+    )
+    return int(str(answered["number"]))
 
 
 def call(
@@ -170,6 +207,63 @@ def proposed_change_set(demo: Demo, thread_id: str) -> str:
         if isinstance(output := payload["output"], dict) and "change_set_id" in output
     ]
     return str(change_sets[-1]["change_set_id"])
+
+
+def step_outputs(demo: Demo, thread_id: str, step_key: str) -> dict[str, dict[str, JsonValue]]:
+    """What the last turn of step `step_key` made, by output part (`result`, or a tool's
+    output names), once it has recorded any."""
+
+    def made() -> list[dict[str, dict[str, JsonValue]]]:
+        found = [as_object(entry["payload"]) for entry in entries(demo, thread_id)]
+        turns = [
+            payload["turn_id"]
+            for payload in found
+            if payload["kind"] in {"turn_requested", "tool_turn_requested"}
+            and payload.get("step_key") == step_key
+        ]
+        parts = {
+            str(payload["part"]): as_object(payload["output"])
+            for payload in found
+            if payload["kind"] == "step_output" and turns and payload["turn_id"] == turns[-1]
+        }
+        return [parts] if parts else []
+
+    return eventually(made, demo, thread_id)[-1]
+
+
+def requested(demo: Demo, thread_id: str, kind: str, step_key: str) -> dict[str, JsonValue]:
+    """The last request of one kind (`turn_requested`, `tool_turn_requested`,
+    `human_step_requested`) for step `step_key`."""
+    return [p for p in payloads(demo, thread_id, kind) if p.get("step_key") == step_key][-1]
+
+
+def proposed_from(demo: Demo, thread_id: str, entry: int) -> list[dict[str, JsonValue]]:
+    """The open change sets saved from the Run's entry `entry` (their origin, R-8), as their
+    reviews show them, once there are any."""
+
+    def found() -> list[dict[str, JsonValue]]:
+        views = (
+            demo.get(f"/content/change-sets/{change_set.change_set_id}")
+            for change_set in demo.api.change_sets(demo.project_id, state="open")
+        )
+        origin = f"{thread_id}#{entry}"
+        return [
+            view for view in views if each(view, "change_set", "origin_thread_entries") == [origin]
+        ]
+
+    return eventually(found, demo, thread_id)
+
+
+def completed(demo: Demo, thread_id: str) -> dict[str, JsonValue]:
+    """The Run's completion, which the runner records once every step is done or skipped
+    (T-7)."""
+
+    def events() -> list[dict[str, JsonValue]]:
+        found = payloads(demo, thread_id, "workflow_event")
+        return [event for event in found if event["event"] == "completed"]
+
+    (event,) = eventually(events, demo, thread_id)
+    return event
 
 
 def eventually[T](read: Callable[[], list[T]], demo: Demo, thread_id: str) -> list[T]:
