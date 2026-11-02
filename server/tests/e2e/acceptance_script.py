@@ -106,18 +106,12 @@ def render_guideline(connector: WebSocketTestSession, start: dict[str, JsonValue
     receive_until(connector, "turn.finished.ack")
 
 
-def annotate(
-    demo: Demo,
-    connector: WebSocketTestSession,
-    start: dict[str, JsonValue],
-    step_key: str = "annotate",
-) -> None:
+def annotate(demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue]) -> None:
     """Script step 4, first half: the connector writes out the entry's abbreviations (a tool
-    turn), then the agent marks the petitioner and the parish church and finishes; in
-    extraction mode the same marks are the `extract` step's."""
+    turn), then the agent marks the petitioner and the parish church and finishes."""
     prepare(connector, start)
     start = demo.next_start(connector)
-    assert at(start, "step_key") == step_key
+    assert at(start, "step_key") == "annotate"
     accept_turn(connector, start)
     marks = (
         ("head", "Ortwin Fabelmann", "person"),

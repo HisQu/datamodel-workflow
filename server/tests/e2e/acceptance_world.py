@@ -12,7 +12,9 @@ Stages, through every real module and the acceptance script's own steps
   `blocked-review` cannot be merged;
 - `modelling`: a modelling Run whose model change was corrected, so `model-review` is clean;
   in it the process assistant then proposed to mark offices in the annotate step
-  (`process-review`).
+  (`process-review`);
+- `extraction`: an extraction Run whose agent stated the entry's facts as instance data
+  (`extraction_script.py`), waiting for a participant's review and then a curator's acceptance.
 Ada Fictional administers the project and hosts every Run; Konrad Quellenfeld contributes, so a
 host can hand a Run to him. Fictional people and texts only.
 """
@@ -25,9 +27,15 @@ from typing import TYPE_CHECKING
 from dmw.accounts import ProjectRole
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import DmwApiClient
-from tests.api.library_extraction import connected_connector
+from tests.api.library_extraction import connected_connector, prepare
 from tests.api.threads_setup import build_api_world
-from tests.e2e.acceptance_demo import attach, proposed_change_set, seed_demo, start_run
+from tests.e2e.acceptance_demo import (
+    attach,
+    proposed_change_set,
+    seed_demo,
+    start_run,
+    waiting_step,
+)
 from tests.e2e.acceptance_script import (
     GUIDELINE_WORKFLOW,
     MODELLING_WORKFLOW,
@@ -39,6 +47,7 @@ from tests.e2e.acceptance_script import (
     render_guideline,
     revise_model_change,
 )
+from tests.e2e.extraction_script import EXTRACTION_WORKFLOW, extract_instance_data
 from tests.e2e.sandbox_seed import (
     KONRAD,
     Membership,
@@ -49,6 +58,7 @@ from tests.e2e.sandbox_seed import (
     staged_in_process,
 )
 from tests.seeding.in_process import TestClientTransport
+from tests.support import at
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -86,7 +96,11 @@ def _stage(client: TestClient) -> Seed:
         revise_model_change(demo, model_review)
         ask_to_change_the_process(demo, connector, modelling)
         process_review = proposed_change_set(demo, modelling)
-    for thread in (guideline, blocked, modelling):
+        extraction = start_run(demo, demo.reference(EXTRACTION_WORKFLOW), "Extract Ortwin's entry")
+        prepare(connector, attach(demo, extraction, connector))
+        extract_instance_data(demo, connector, demo.next_start(connector))
+        assert at(waiting_step(demo, extraction), "step_key") == "review_extraction"
+    for thread in (guideline, blocked, modelling, extraction):
         demo.post(f"/threads/{thread}/detach", None, status=200)
     pages = {
         "guideline": f"/threads/{guideline}",
@@ -97,6 +111,7 @@ def _stage(client: TestClient) -> Seed:
         "model-review": f"/reviews/{model_review}",
         "process-review": f"/reviews/{process_review}",
         "modelling-workflow": f"/workflows/{demo.reference(MODELLING_WORKFLOW)}",
+        "extraction": f"/threads/{extraction}",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Runs and reviews
     return Seed({"administrator": ada, "contributor": konrad}, pages)
