@@ -50,6 +50,30 @@ The input sub-Workflow **Select similar examples**, used below, has four steps:
 - **Inputs:** `pool` and `count`.
 - **Output:** examples as **raw** entries with their accepted results. If the pool holds fewer, it returns fewer and says why.
 
+**Superseded at 19:46 by Johannes's correction:** expansion and embedding are done once, in bulk, per corpus
+version, never inside a Run:
+> "i would have expected the expanded abbreviations and emebdding workflows to be done already and in bulk and marked as completed as that is the same as it was in v1 because only that way a vector database search can be efficient right? Or at least we wouldn't trash the cpu for every entry again and again"
+
+This matches WI-4.3 ("we can precompute (or have precomputed) the whole vector database") and v1's S4. v1 built one
+persistent FAISS index over the corpus. Retrieval only looked vectors up in it (`legacy/deps/Embedding/src/embedding/lemma_embedding.py:95-189`;
+`legacy/pipelines/NER/src/ner/scripts/example_retrieval.py:39-89`). Today's `embed_units` keeps only a per-PC cache of
+the example pool (`server/seed/library/items/tools/embed-units.py:181-185`). Every new host encodes again, and the
+corpus itself is never embedded.
+
+- **New corpus-level Workflow "Embed the corpus"** (tools only, no agent):
+  1. `expand` (Expand abbreviations, the one table);
+  2. `index` (`embed_units` over the pinned HisQu/Embedding package, encoding header and subentries separately);
+  3. `publish`: the index becomes versioned derived data of that corpus version, marked complete.
+  - It runs once at import and again on each corpus update, re-encoding only changed documents (FR-CORPUS-3).
+  - It runs as a heavy job on the fleet or a PC, never on the server.
+  - Every Run and every PC reuses the published index; none encodes it again.
+- **Select similar examples, per Run,** has two steps:
+  1. `eligible`;
+  2. `rank`: it looks up the entry's and the candidates' vectors in the published index for the Run's pinned corpus version.
+  - No expansion and no encoding happen in a Run.
+  - An entry that isn't in the index yet (not expected after import) is encoded alone and reported.
+- **Owner questions for the orchestrator:** where the published index is stored and how a PC receives it (download, not recompute). The embedding package owns its file format.
+
 The sub-Workflow **Draft the questions** (new, a composition of existing steps) is used by Modelling mode and by Competency questions:
 
 | Step | Kind | What it does |

@@ -1942,6 +1942,10 @@ On the companion's estimate (not this evening, probably not all in one night):
 
 > also make sure when you hand it over that you combine the list for the snet items to the orchestrator heree so there is not a big queue here in t3 code, i trust you to deliver, i ll be off fo r now
 
+On the example sub-Workflow expanding and embedding inside every Run (19:46):
+
+> For example because of efficiency i would have expected the expanded abbreviations and emebdding workflows to be done already and in bulk and marked as completed as that is the same as it was in v1 because only that way a vector database search can be efficient right? Or at least we wouldn't trash the cpu for every entry again and again
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
