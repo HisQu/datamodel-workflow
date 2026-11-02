@@ -3424,7 +3424,7 @@ and functional integrateable".
 
 ## F135 to F138 · The Documents sidebar, on the deployed `eddfbcf34` (2 Nov)
 
-**Not passed on yet** (batch, after his sign-off).
+**Passed on 2 Nov, about 10:25 Berlin**, on his sign-off "give this feedback to the DMW orchestrator".
 [His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-the-deployed-eddfbcf34-the-documents-sidebar-f135-to-f138-2-nov)
 Code read at HEAD `e3483c899`; the screen is his screenshot of the deployed build.
 
@@ -3468,7 +3468,7 @@ resizes its groups.
 
 ## F139 to F141 · Search results, opening a hit, and the filter, on `eddfbcf34` (2 Nov)
 
-**Not passed on yet** (batch, after his sign-off).
+**Passed on 2 Nov, about 10:25 Berlin**, on his sign-off "give this feedback to the DMW orchestrator".
 [His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-search-results-opening-a-hit-the-filter-f139-to-f141-2-nov)
 His overall verdict: "the search is not up to par with industry standards, and we can do better for user focus".
 
