@@ -209,7 +209,11 @@ def beside_state_sites(path: Path) -> Iterator[int]:
 
 
 def _python_service_sites(path: Path) -> Iterator[int]:
-    for node in ast.walk(ast.parse(path.read_bytes(), filename=str(path))):
+    try:
+        tree = ast.parse(path.read_bytes(), filename=str(path))
+    except SyntaxError:
+        return  # No guard in a file Python can't read; the server's lint owns its syntax.
+    for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             if node.value == "SERVICE":  # a keyword list; lower case is ordinary text
                 yield node.lineno

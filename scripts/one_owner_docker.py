@@ -64,8 +64,12 @@ def _python_sites(path: Path) -> Iterator[int]:
     text = path.read_text(encoding="utf-8")
     if _DOCKER not in text and "compose" not in text:
         return
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return  # No command in a file Python can't read; the server's lint owns its syntax.
     commands = _Commands()
-    commands.visit(ast.parse(text))
+    commands.visit(tree)
     yield from sorted(set(commands.sites))
 
 
