@@ -175,7 +175,12 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   run to sub-run; unblocking is easy ([F130](decisions-frontend.md#f130--parallel-steps-as-sub-runs-as-t3-code-shows-subagents), 30 Oct).
 - **Waiting:** "communicate clearly what things are waiting for" ([F133](decisions-frontend.md#f133--say-what-is-waiting-permissions-that-dont-block-a-better-permissions-page), 30 Oct).
 - **The run graph and the Workflow graph** are distinct, so it is obvious which one you are in; the run graph can
-  show earlier runs ([F131](decisions-frontend.md#f131--the-run-graph-and-the-workflow-graph-are-told-apart), 30 Oct, VA-06).
+  show earlier runs ([F131](decisions-frontend.md#f131--the-run-graph-and-the-workflow-graph-are-told-apart), 30 Oct, VA-06). The Run's graph is findable from the Run and named as the Run's, not a
+  small "Graph" button ([F149](decisions-frontend.md#f149--the-run-graph-is-found-and-named-as-the-runs), 2 Nov).
+- **The modelling Workflows** follow `docs/workflow-intent.md` and the agreed `docs/workflow-design-proposal.md`
+  section 0 (2 Nov): agents read raw text, and expanded abbreviations serve only the embedding ([F146](decisions-frontend.md#f146--expanded-abbreviations-serve-the-embedding-only)); annotation gets
+  few-shot retrieval through the same example sub-Workflow as modelling ([F147](decisions-frontend.md#f147--annotation-gets-few-shot-retrieval-through-the-same-example-sub-workflow-as-modelling)); the seed holds no old recorded runs
+  ([F150](decisions-frontend.md#f150--the-seed-holds-no-old-recorded-runs)).
 - **Inputs:**
   - inputs are asked at the step that needs them; a person may give a required input there (W-7 option B, [F99](decisions-frontend.md#f99--inputs-not-always-documents-and-asked-where-the-step-needs-them));
   - Start never looks possible while an input the first step needs is missing, and says what to do ([F101](decisions-frontend.md#f101--the-step-reads-the-threads-subject-but-the-thread-binds-none-start-without-a-required-input)).
@@ -191,6 +196,10 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **A review is a step of its Run** and opens there, never as a separate page (ADR-0031 D4). It says why it exists,
   what changes in readable terms, and what is asked of the person. It fits the change: a small one shows the obvious
   first, not the whole review apparatus ("the page overkill for this step … it hide the obvious", [F143](decisions-frontend.md#f143--a-review-opens-as-a-separate-page-without-its-run-or-its-reason-2-nov), 2 Nov).
+  It opens on what is reviewed; each word has one meaning ("Prüfung" is not both review and checks); each fact is said
+  once; empty sections go; only the checks that bear on the change show ([F145](decisions-frontend.md#f145--the-review-page-content-first-one-meaning-per-word-nothing-repeated-no-empty-boxes), 2 Nov).
+- **Every part a prompt fills itself** (corpus description, guideline, label list, entries, examples) is an
+  expandable input before the step runs, changeable for this Run, and visible in the run graph ([F148](decisions-frontend.md#f148--the-filled-prompt-and-its-parts-are-visible-and-changeable-before-a-step-runs), 2 Nov).
 - **What the Run shows:**
   - the Workflow instance with every input it runs with, the guideline included ([F103](decisions-frontend.md#f103--the-thread-as-a-workflow-instance-which-inputs-it-runs-with-including-the-guideline)). The guideline is one of
     the Run's inputs, prefilled from the project's binding with that source named (ADR-0032 D4), and changeable
