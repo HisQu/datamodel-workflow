@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
+from dmw.kernel.checks import CheckStatus
 from tests.api.library_extraction import connected_connector
 from tests.api.routes.threads.test_threads_routes import _rpc
 from tests.api.threads_setup import SERVER_ORIGIN, build_api_world
@@ -122,10 +123,11 @@ def test_run_a_the_v1_workflow_is_seeded_shown_and_run_as_processes(api_world: A
         confirm_annotations(demo, modelling)
         assert at(next_start(connector), "step_key") == "propose"
 
+    (tool_turn,) = payloads(demo, modelling, "tool_turn_requested")
+    assert str(at(tool_turn, "step_key")).endswith("expand"), "the entry's preparation ran first"
     turns = payloads(demo, modelling, "turn_requested")
-    assert [at(turn, "step_key") for turn in turns] == ["expand", "annotate", "propose"]
-    annotate_turn = turns[1]
-    assert at(annotate_turn, "versions_used", "prompt") == demo.reference(ANNOTATE_PROMPT)
+    assert [at(turn, "step_key") for turn in turns] == ["annotate", "propose"]
+    assert at(turns[0], "versions_used", "prompt") == demo.reference(ANNOTATE_PROMPT)
 
 
 def test_run_b_a_model_change_is_diffed_checked_blocked_and_merged_once_clean(
@@ -138,7 +140,7 @@ def test_run_b_a_model_change_is_diffed_checked_blocked_and_merged_once_clean(
         report = check_report(demo, thread)
     change_set = proposed_change_set(demo, thread)
     assert at(report, "change_set_id") == change_set
-    assert {statuses(report)[kind] for kind in ("consistency", "shapes")} == {"failed"}
+    assert {statuses(report)[kind] for kind in ("consistency", "shapes")} == {CheckStatus.FAILED}
 
     proposed = demo.get(f"/content/change-sets/{change_set}")
     (module,) = (item for item in each(proposed, "items") if at(item, "kind") == "ontology_module")
@@ -162,7 +164,7 @@ def test_run_b_a_model_change_is_diffed_checked_blocked_and_merged_once_clean(
     clean = demo.get(f"/content/change-sets/{change_set}/review")
     assert at(clean, "merge_blocks", "blocked") is False
     checks = statuses(demo.get(f"/content/change-sets/{change_set}")["checks"])
-    assert {checks[kind] for kind in ("consistency", "shapes")} == {"passed"}
+    assert {checks[kind] for kind in ("consistency", "shapes")} == {CheckStatus.PASSED}
     merge(demo, change_set, "Clean now: Ortwin is a person and the church has its diocese.")
     assert demo.reference(ONTOLOGY) != ontology_before
 

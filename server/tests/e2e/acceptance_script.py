@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.checks import CheckStatus
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from tests.api.library_extraction import prepare
 from tests.api.threads_setup import _new, accept_turn, message, receive_until
@@ -44,6 +45,8 @@ ANNOTATE_PROMPT: Final = "01a153ae-35c1-736a-b530-cd8808789824"
 ONTOLOGY: Final = "01a153ae-35c1-736a-b530-cd9f52b4c984"
 OFFICES: Final = "Also mark every office a person holds, such as canon or notary."
 """What the process change adds to the annotate prompt (script step 5)."""
+ASK: Final = "The annotate step should also mark offices; change the process."
+ANSWER: Final = "The annotate step marks people, places and benefices, not offices yet."
 PARISH_CHURCH: Final = (
     "pet:ParishChurch a owl:Class ; rdfs:subClassOf pet:Benefice ; "
     'rdfs:label "Parish church"@en .\n'
@@ -205,7 +208,7 @@ def statuses(report: dict[str, JsonValue]) -> dict[str, str]:
     found: dict[str, str] = {}
     for result in each(report, "results"):
         kind, status = str(at(result, "kind")), str(at(result, "status"))
-        found[kind] = status if found.get(kind) in (None, "passed") else found[kind]
+        found[kind] = status if found.get(kind) in (None, CheckStatus.PASSED) else found[kind]
     return found
 
 
@@ -224,16 +227,19 @@ def revise_model_change(demo: Demo, change_set_id: str) -> None:
 
 
 def ask_to_change_the_process(demo: Demo, connector: WebSocketTestSession, thread_id: str) -> None:
-    """Script step 5: in the Run, a person asks for the change and starts the Workflow's
-    process assistant; it reads the Workflow, step and prompt, validates its edits, and proposes
-    them as one change set, each commit pinning the one before."""
+    """Script step 5: in the Run, a person asks for the change and the agent answers; a Run's
+    replies read and change no process items (`ThreadStarts.default_settings`), so the person
+    then starts the Workflow's process assistant. It reads the Workflow, step and prompt,
+    validates its edits, and proposes them as one change set, each commit pinning the one
+    before."""
     demo.post(
         f"/threads/{thread_id}/messages",
-        {
-            "text": "The annotate step should also mark offices; change the process.",
-            "client_message_id": f"ask-{thread_id}",
-        },
+        {"text": ASK, "client_message_id": f"ask-{thread_id}"},
     )
+    reply = next_start(connector)
+    assert at(reply, "step_key") is None, "a message gets a reply turn"
+    accept_turn(connector, reply)
+    finish_agent(connector, reply, ANSWER)
     demo.post(
         f"/threads/{thread_id}/turns",
         {"kind": "step", "step_key": "assistant", "client_request_id": f"assist-{thread_id}"},
