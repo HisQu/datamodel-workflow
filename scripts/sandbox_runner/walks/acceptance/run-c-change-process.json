@@ -11,6 +11,7 @@
           "wait": 5000
         },
         {"hover": "The annotate step should also mark offices; change the process."},
+        {"hover": "The annotate step marks people, places and benefices, not offices yet."},
         {"hover": "Proposed the prompt, step and Workflow edits."},
         {
           "dump": true,
@@ -33,6 +34,24 @@
           "wait": 6000
         },
         {"hover": "Findings below are as they were at the merge."},
+        {"goto": "/workflows", "wait": 4000},
+        {"click": "Modelling mode: annotate and model", "nth": 0, "role": "link", "wait": 5000},
+        {
+          "click": "Show the settings of Annotate the entry for modelling",
+          "nth": 0,
+          "role": "button",
+          "wait": 2000
+        },
+        {
+          "click": "/^Open the prompt/",
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "role": "link",
+          "shot": "c-03b-new-prompt",
+          "wait": 4000
+        },
+        {"hover": "Also mark every office a person holds"},
         {"goto": "@modelling", "wait": 5000},
         {"click": "/^Fork/", "nth": 0, "role": "button", "wait": 3000},
         {

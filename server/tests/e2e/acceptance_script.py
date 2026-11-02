@@ -42,6 +42,8 @@ MODELLING_WORKFLOW: Final = "01a153ae-35c1-736a-b530-cd9b75a3865e"
 ANNOTATE_STEP: Final = "01a153ae-35c1-736a-b530-cd909e4d4621"
 ANNOTATE_PROMPT: Final = "01a153ae-35c1-736a-b530-cd8808789824"
 ONTOLOGY: Final = "01a153ae-35c1-736a-b530-cd9f52b4c984"
+GUIDELINE_TEXT: Final = "Mark every petitioner as a person, with the name as the entry writes it."
+"""What the guideline tool's fake run writes (script step 3), for annotate to read."""
 OFFICES: Final = "Also mark every office a person holds, such as canon or notary."
 """What the process change adds to the annotate prompt (script step 5)."""
 ASK: Final = "The annotate step should also mark offices; change the process."
@@ -66,7 +68,7 @@ def render_guideline(connector: WebSocketTestSession, start: dict[str, JsonValue
             "media_type": "text/markdown",
             "schema": "markdown",
             "derived_from": [],
-            "content": "# Annotation guideline\n\nMark every petitioner as a person.\n",
+            "content": f"# Annotation guideline\n\n{GUIDELINE_TEXT}\n",
         },
     }
     turn: dict[str, JsonValue] = {"turn_id": start["turn_id"], "attempt": start["attempt"]}

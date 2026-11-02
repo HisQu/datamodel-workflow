@@ -14,12 +14,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
-from dmw.kernel.checks import CheckStatus
+from dmw.kernel.checks import CheckKind, CheckStatus
 from tests.api.library_extraction import connected_connector
 from tests.api.routes.threads.test_threads_routes import _rpc
 from tests.api.threads_setup import SERVER_ORIGIN, build_api_world
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.e2e.acceptance_demo import (
+    as_object,
     attach,
     entries,
     eventually,
@@ -31,6 +32,7 @@ from tests.e2e.acceptance_demo import (
 )
 from tests.e2e.acceptance_script import (
     ANNOTATE_PROMPT,
+    GUIDELINE_TEXT,
     GUIDELINE_WORKFLOW,
     MODELLING_WORKFLOW,
     OFFICES,
@@ -47,13 +49,14 @@ from tests.e2e.acceptance_script import (
     start_unreviewed_tool,
     statuses,
 )
-from tests.seed.seed_files import GUIDELINE_ITEM_ID, PETITIONS
+from tests.seed.seed_files import GUIDELINE_ITEM_ID, PETITIONS, SEED_DIRECTORY
 from tests.support import at, each
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
+    from pydantic import JsonValue
     from starlette.testclient import WebSocketTestSession
 
     from tests.api.threads_setup import ApiWorld
@@ -62,6 +65,16 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 MAIN_ROW = ["annotate", "review_annotations", "propose", "check", "assistant"]
+QUESTIONS = len(list((SEED_DIRECTORY / "items" / "competency-questions").glob("*.json")))
+
+
+def _questions(report: dict[str, JsonValue]) -> list[str]:
+    """The statuses of a check report's competency questions."""
+    return [
+        str(at(result, "status"))
+        for result in each(report, "results")
+        if at(result, "kind") == CheckKind.COMPETENCY_QUESTION
+    ]
 
 
 @pytest.fixture
@@ -128,6 +141,7 @@ def test_run_a_the_v1_workflow_is_seeded_shown_and_run_as_processes(api_world: A
     turns = payloads(demo, modelling, "turn_requested")
     assert [at(turn, "step_key") for turn in turns] == ["annotate", "propose"]
     assert at(turns[0], "versions_used", "prompt") == demo.reference(ANNOTATE_PROMPT)
+    assert GUIDELINE_TEXT in str(at(turns[0], "input")), "annotate reads the merged guideline"
 
 
 def test_run_b_a_model_change_is_diffed_checked_blocked_and_merged_once_clean(
@@ -141,6 +155,7 @@ def test_run_b_a_model_change_is_diffed_checked_blocked_and_merged_once_clean(
     change_set = proposed_change_set(demo, thread)
     assert at(report, "change_set_id") == change_set
     assert {statuses(report)[kind] for kind in ("consistency", "shapes")} == {CheckStatus.FAILED}
+    assert len(_questions(report)) == QUESTIONS, "every seeded competency question is checked"
 
     proposed = demo.get(f"/content/change-sets/{change_set}")
     (module,) = (item for item in each(proposed, "items") if at(item, "kind") == "ontology_module")
@@ -163,8 +178,10 @@ def test_run_b_a_model_change_is_diffed_checked_blocked_and_merged_once_clean(
     revise_model_change(demo, change_set)
     clean = demo.get(f"/content/change-sets/{change_set}/review")
     assert at(clean, "merge_blocks", "blocked") is False
-    checks = statuses(demo.get(f"/content/change-sets/{change_set}")["checks"])
+    checked = as_object(demo.get(f"/content/change-sets/{change_set}")["checks"])
+    checks = statuses(checked)
     assert {checks[kind] for kind in ("consistency", "shapes")} == {CheckStatus.PASSED}
+    assert _questions(checked) == [CheckStatus.PASSED] * QUESTIONS
     merge(demo, change_set, "Clean now: Ortwin is a person and the church has its diocese.")
     assert demo.reference(ONTOLOGY) != ontology_before
 
@@ -204,4 +221,5 @@ def test_run_c_the_agent_changes_the_process_and_the_next_run_uses_it(
     assert OFFICES in str(at(turn, "input"))
     assert len(entries(demo, thread)) == original, "the original Run is unchanged"
     assert [at(problem, "problem", "code") for problem in problems] == ["tool_not_reviewed"]
-    assert payloads(demo, unreviewed, "turn_requested") == [], "nothing ran"
+    for requested in ("tool_turn_requested", "turn_requested"):
+        assert payloads(demo, unreviewed, requested) == [], "nothing ran"
