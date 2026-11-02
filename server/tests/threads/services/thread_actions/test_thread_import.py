@@ -24,7 +24,7 @@ from dmw.kernel.ids import ItemId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import ImportedExample, RecordedThread, RecordingProvenance, ThreadImportRequest
 from dmw.threads.domain.entries import ThreadEntry, user_author
-from dmw.threads.domain.recording_mapping import require_recorded_digests
+from dmw.threads.domain.recording_mapping import entries_as_recorded, require_recorded_digests
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
 from tests.content.fictional_definitions import new_reference
 from tests.content.process.test_project_libraries import AUTHOR, bindings_artifact, merged
@@ -324,3 +324,45 @@ async def test_a_value_whose_digest_does_not_match_is_refused() -> None:
         require_recorded_digests((entry,))
 
     assert refused.value.details["entry_numbers"] == [4]
+
+
+async def test_a_digest_in_the_old_form_is_refused_as_an_invalid_entry() -> None:
+    """Q-133: recorded JSON digests are `sha256-jcs:`. One written before the migration
+    (`sha256:`, even over the same bytes) is refused as an invalid entry, never compared."""
+    thread_id, user_id = ThreadId.generate(), UserId.generate()
+
+    def recording(digest: str) -> RecordedThread:
+        output = {"output_kind": "value", "value_kind": "text", "value": "Ortwin", "digest": digest}
+        return RecordedThread.model_validate(
+            {
+                "format": "dmw-thread-recording/1",
+                "title": "A fictional run",
+                "recorded": {
+                    "project_id": str(ProjectId.generate()),
+                    "thread_id": str(thread_id),
+                    "user_ids": [str(user_id)],
+                    "content_collection_id": str(ItemId.generate()),
+                    "corpus_collection_id": None,
+                },
+                "documents": [],
+                "change_set_ids": [],
+                "entries": [
+                    {
+                        "number": 1,
+                        "at": "2026-10-20T09:00:00Z",
+                        "author": {"kind": "user", "user_id": str(user_id)},
+                        "payload": {
+                            "kind": "step_output",
+                            "turn_id": str(TurnId.generate()),
+                            "part": "result",
+                            "output": output,
+                        },
+                    }
+                ],
+            }
+        )
+
+    assert entries_as_recorded(recording("sha256-jcs:" + "0" * 64))
+    with pytest.raises(DmwError) as refused:
+        entries_as_recorded(recording("sha256:" + "0" * 64))
+    assert refused.value.details["rule"] == "valid entry"
