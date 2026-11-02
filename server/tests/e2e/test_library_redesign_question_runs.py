@@ -1,9 +1,10 @@
 """The redesigned competency-question Workflows run end to end in a project that pins the library
 (`library_project.py`; docs/workflow-design-proposal.md section 0.4, agreed by Johannes on 2 Nov
 2026): "Draft the questions" alone, and "Competency questions (new)", which nests it and merges.
-The project's data model asks one question already. A person describes the request, the fake
-agent proposes plain-language candidates, the checks run on the change set and on the bound
-data model version, the library's consolidation tool runs as shipped on what the checks
+The project's data model asks one question already. The root asks the person for the research
+intent; the fake agent reads it from the Run (a nested step can't bind its parent's outputs
+until E1) and proposes plain-language candidates; the checks run on the change set and on the
+bound data model version, the library's consolidation tool runs as shipped on what the checks
 reported, and the curator answers the review. Loop L-C: a duplicate candidate is flagged, not
 merged. Fictional data only."""
 
@@ -76,7 +77,6 @@ def test_draft_the_questions_flags_a_repeated_question_and_merges_nothing(
     with current_connector(library_world) as connector:
         thread = project.start(DRAFT_THE_QUESTIONS, "Questions about the register's persons")
         go_live(demo, thread)
-        answer(demo, thread, "intent", comment=REQUEST)
         change_set = _draft(project, connector, "draft", [PERSONS, BENEFICE])
         consolidated = _consolidate(project, connector, thread, "", tmp_path)
         proposed_head = str(at(step_outputs(demo, thread, "draft")["result"], "head"))
@@ -84,8 +84,7 @@ def test_draft_the_questions_flags_a_repeated_question_and_merges_nothing(
         done = completed(demo, thread)
 
     given = input_text(requested(demo, thread, "turn_requested", "draft"))
-    assert REQUEST in given, "the agent reads the person's request"
-    assert ENTRY.splitlines()[0] in given, "and the entry as written"
+    assert ENTRY.splitlines()[0] in given, "the agent reads the entry as written"
     assert ABBREVIATION[1] not in given, "never the text with its abbreviations written out"
     assert asked in given, "and the questions the data model has, each by its version"
     repeated = consolidated.question(PERSONS)
@@ -113,18 +112,21 @@ def test_draft_the_questions_flags_a_repeated_question_and_merges_nothing(
 def test_competency_questions_merges_the_reviewed_questions_as_not_checked(
     library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
 ) -> None:
-    """0.4, Competency questions: the request, the nested Draft the questions, then the merge.
-    A candidate worded like the data model's question is flagged as a possible duplicate and
-    never merged into it: the curator keeps both, and the merge saves two questions of their
-    own beside it, each in plain language and not checked."""
+    """0.4, Competency questions: the research intent, the nested Draft the questions, then
+    the merge. The agent reads the intent from the Run. A candidate worded like the data
+    model's question is flagged as a possible duplicate and never merged into it: the curator
+    keeps both, and the merge saves two questions of their own beside it, each in plain
+    language and not checked."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     asked = _ask_persons(library_world, project)
     demo = project.demo
     with current_connector(library_world) as connector:
         thread = project.start(COMPETENCY_QUESTIONS, "Questions about the register's persons")
         go_live(demo, thread)
-        answer(demo, thread, "questions.intent", comment=REQUEST)
-        change_set = _draft(project, connector, "questions.draft", [REWORDED, BENEFICE])
+        answer(demo, thread, "intent", comment=REQUEST)
+        change_set = _draft(
+            project, connector, "questions.draft", [REWORDED, BENEFICE], request=REQUEST
+        )
         consolidated = _consolidate(project, connector, thread, "questions.", tmp_path)
         reason = "Named and asked are two questions."
         merge_in_review(demo, thread, change_set, reason, step_key="questions.review")
@@ -169,14 +171,24 @@ def _ask_persons(world: ApiWorld, project: PinnedProject) -> str:
 
 
 def _draft(
-    project: PinnedProject, connector: WebSocketTestSession, step_key: str, questions: list[str]
+    project: PinnedProject,
+    connector: WebSocketTestSession,
+    step_key: str,
+    questions: list[str],
+    *,
+    request: str | None = None,
 ) -> str:
-    """The agent step `step_key` proposes `questions` in plain language, with no query and no
-    expected answer, as one change set; its ID."""
+    """The agent step `step_key` reads the Run's first entries as its prompt says, finding
+    `request` there if the Run has one, then proposes `questions` in plain language, with no
+    query and no expected answer, as one change set; its ID."""
     demo = project.demo
     start = demo.next_start(connector)
     assert at(start, "step_key") == step_key
     accept_turn(connector, start)
+    read = call(demo, start, "read_thread_entries", {"entry": "#1", "after": 20})
+    texts = [str(at(entry, "text")) for entry in each(read, "entries")]
+    if request is not None:
+        assert request in texts, "the agent reads the research intent the Run recorded"
     edits: list[JsonValue] = [
         {
             "operation": "create",
