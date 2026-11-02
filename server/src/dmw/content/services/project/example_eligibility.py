@@ -6,14 +6,19 @@ An example does not count when it is test data that must fail (X-05: its output 
 purpose), when its output uses a term the version marks `owl:deprecated`, or when the
 project's bindings set an `example_cut_off` and the example was last changed before the
 merge of that labelled module version (ADR-0033 labels; v1's `min_example_version`).
+
+An accepted annotation set (`dmw-annotation-set/1`, the annotation pool of
+workflow-design-proposal.md 0.4) counts when it was made with the label list version the
+content version holds, under the same cut-off.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.project_libraries import bindings_at
+from dmw.content.services.process.project_libraries import bindings_at, searched_modules
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 
@@ -24,7 +29,7 @@ if TYPE_CHECKING:
     from dmw.content.services.project.ontology import OntologyService
     from dmw.content.services.versions.version_labels import VersionLabelService
     from dmw.content.versions.label_history import LabelIndex
-    from dmw.kernel.refs import CollectionVersionRef, GitObjectId
+    from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
 
 @final
@@ -48,12 +53,34 @@ class ExampleEligibility:
             return False
         if await self._ontology.retired_terms_in(content_version, example.content.output_turtle):
             return False
+        return await self._renewed(content_version, example.reference.item_id)
+
+    async def annotation_set_eligible(
+        self,
+        content_version: CollectionVersionRef,
+        annotation_set: VersionRef,
+        label_list: VersionRef,
+    ) -> bool:
+        """An accepted annotation set counts when it was made with the label list version the
+        content version holds (Q-43: examples are bound to the exact versions) and its last
+        change is not older than the cut-off. Built provisionally, awaiting acceptance (G3)."""
+        bound = await in_worker_thread(
+            lambda: searched_modules(self._context, content_version).stored_item(
+                (ProjectItemKind.LABEL_LIST,), label_list.item_id
+            )
+        )
+        if bound != label_list:
+            return False
+        return await self._renewed(content_version, annotation_set.item_id)
+
+    async def _renewed(self, content_version: CollectionVersionRef, item_id: ItemId) -> bool:
+        """Whether the example's last change is at or after the project's cut-off, if any."""
         found = await in_worker_thread(lambda: bindings_at(self._context, content_version))
         cut_off = None if found is None else found.bindings.example_cut_off
         if cut_off is None:
             return True
         index = await self._labels.index(content_version.collection_id)
-        changed = last_change(index, example.reference.item_id, content_version.commit)
+        changed = last_change(index, item_id, content_version.commit)
         if changed is None:
             return True  # not this project's example (a library's): its own project decides
         return _position(index, changed) >= _position(index, _cut_off_commit(index, cut_off))
