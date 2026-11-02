@@ -1,4 +1,5 @@
-"""`builtin:run_plan_units@1`: a reviewed plan's units as sub-Runs of one Workflow step (E4).
+"""`builtin:run_plan_units@1`: a reviewed plan's units as sub-Runs of one Workflow step (E4),
+the batch owner's side of the tool turns' `BatchSteps` port.
 
 The step runs the plan a review step of its own Run confirmed. It starts, or finds again,
 the one batch of its Run, unit Workflow and plan digest (`parent_creation_key`), through
@@ -57,6 +58,7 @@ from dmw.threads.preparation.step_catalogue.batch_catalogue import (
     RUN_PLAN_UNITS_WORKFLOW,
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
+from dmw.threads.services.tool_turns.batch_steps import DEFERRED, Deferred, UnitParts
 from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaim, ClaimLost
 
 if TYPE_CHECKING:
@@ -75,14 +77,6 @@ LARGE_BATCH_VITAE: Final = 5
 """Provisional (R10): more plannable vitae than this make a large batch, which needs a
 released model and a pilot. Smaller batches are the pilots."""
 _PILOT_SEARCH: Final = 200
-
-
-@final
-class Deferred:
-    """The batch holds the turn's claim now and records its result; record nothing."""
-
-
-DEFERRED: Final = Deferred()
 
 
 @final
@@ -222,6 +216,13 @@ class PlanUnitRuns:
         """Let the Run go on once its step's result is recorded."""
         _, context = self._connected()
         await context.runner.advance(thread_id)
+
+    async def run_units(
+        self, run_thread: ThreadId, plan_digest: str, unit_threads: set[ThreadId]
+    ) -> UnitParts:
+        """The units of the batch a step of `run_thread` ran for the plan, as they are now."""
+        batches, _ = self._connected()
+        return await batches.execution.run_units(run_thread, plan_digest, unit_threads)
 
     async def outputs(self, batch: BatchRecord) -> dict[str, ToolValue]:
         """A completed batch's result: each unit's final output, labelled with the unit."""

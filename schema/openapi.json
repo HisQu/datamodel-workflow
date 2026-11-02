@@ -40,6 +40,12 @@
             "title": "Required Units",
             "type": "array"
           },
+          "stale_units": {
+            "default": [],
+            "items": {"type": "string"},
+            "title": "Stale Units",
+            "type": "array"
+          },
           "vita": {"title": "Vita", "type": "string"}
         },
         "required": [
@@ -5501,7 +5507,7 @@
       },
       "DecideResultsResponse": {
         "additionalProperties": false,
-        "description": "Curators accept the knowledge-data result the input `input` names, or reject it with\na reason (ADR-0026 slice 3a, D2), through module D's curation rules: the part `choice`\nis `accept` or `reject`. The input is the reviewed result the step before produced\n(`annotations` or `instance_data`), or the result's key as text in a run started for\nit. The answer settles the step; only a curator of the result answers.",
+        "description": "Curators accept the knowledge-data result the input `input` names, or reject it with\na reason (ADR-0026 slice 3a, D2), through module D's curation rules: the part `choice`\nis `accept` or `reject`. The input is the reviewed result the step before produced\n(`annotations` or `instance_data`), the result's key as text in a run started for it,\nor an assembled vita's `dmw-abox-batch/1` manifest (`item`), whose parts it decides\ntogether (E4). The answer settles the step; only a curator of the result answers.",
         "properties": {
           "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
           "kind": {"const": "decide_results", "title": "Kind", "type": "string"},
@@ -17406,6 +17412,20 @@
         "title": "SegmentsScope",
         "type": "object"
       },
+      "SelectionScope": {
+        "additionalProperties": false,
+        "properties": {
+          "selection": {
+            "const": "bound",
+            "description": "The whole documents of the entries the Run was started on, once each: its selected\nentries, or its subject when it selected none (E4). Like every scope, its units are in\nreference order, not in the order they were chosen. Only a Run has them, so a batch's\nown scope cannot use it.",
+            "title": "Selection",
+            "type": "string"
+          }
+        },
+        "required": ["selection"],
+        "title": "SelectionScope",
+        "type": "object"
+      },
       "Selector": {
         "discriminator": {
           "mapping": {
@@ -18048,6 +18068,7 @@
       "SourceScope": {
         "anyOf": [
           {"$ref": "#/components/schemas/CorpusScope"},
+          {"$ref": "#/components/schemas/SelectionScope"},
           {"$ref": "#/components/schemas/DocumentsScope"},
           {"$ref": "#/components/schemas/MetadataScope"},
           {"$ref": "#/components/schemas/SegmentsScope"},

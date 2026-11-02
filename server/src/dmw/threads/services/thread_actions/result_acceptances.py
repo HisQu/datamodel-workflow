@@ -35,10 +35,10 @@ from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet, Tool
 if TYPE_CHECKING:
     from dmw.data import AcceptanceSubject, ExtractionRecord
     from dmw.kernel.ids import UserId
-    from dmw.threads.batches.services.plan_execution import PlanExecution
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.ports import ResultCuration, ResultDecisions
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.tool_turns.batch_steps import BatchSteps
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 DECISIONS: Final = {
@@ -97,7 +97,7 @@ def decided_result(loaded: LoadedThread, request: HumanStepRequestedPayload) -> 
 
 @final
 class ResultAcceptances:
-    __slots__ = ("_context", "_curation", "_execution", "_knowledge")
+    __slots__ = ("_context", "_curation", "_knowledge", "_steps")
 
     def __init__(
         self,
@@ -108,11 +108,11 @@ class ResultAcceptances:
         self._context = context
         self._knowledge = knowledge
         self._curation = curation
-        self._execution: PlanExecution | None = None
+        self._steps: BatchSteps | None = None
 
-    def connect_batches(self, execution: PlanExecution) -> None:
+    def connect_batches(self, steps: BatchSteps) -> None:
         """Connected once the batch runs are built: they say which vita parts are current."""
-        self._execution = execution
+        self._steps = steps
 
     async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
         """An acceptance step asked for a result of its project claims it, unless another
@@ -267,9 +267,9 @@ class ResultAcceptances:
         } - {loaded.thread.thread_id}
         if not unit_threads:
             return
-        if self._execution is None:
+        if self._steps is None:
             raise DmwError(ErrorCode.TOOL_RUNTIME_UNAVAILABLE, "Batch runs are not connected.")
-        run = await self._execution.run_units(
+        run = await self._steps.run_units(
             loaded.thread.thread_id, assembly.plan_digest, unit_threads
         )
         stale = run.stale(named)

@@ -4970,6 +4970,11 @@ export interface components {
             plan_digest: string;
             /** Required Units */
             required_units: string[];
+            /**
+             * Stale Units
+             * @default []
+             */
+            stale_units: string[];
             /** Vita */
             vita: string;
         };
@@ -8300,8 +8305,9 @@ export interface components {
          * @description Curators accept the knowledge-data result the input `input` names, or reject it with
          *     a reason (ADR-0026 slice 3a, D2), through module D's curation rules: the part `choice`
          *     is `accept` or `reject`. The input is the reviewed result the step before produced
-         *     (`annotations` or `instance_data`), or the result's key as text in a run started for
-         *     it. The answer settles the step; only a curator of the result answers.
+         *     (`annotations` or `instance_data`), the result's key as text in a run started for it,
+         *     or an assembled vita's `dmw-abox-batch/1` manifest (`item`), whose parts it decides
+         *     together (E4). The answer settles the step; only a curator of the result answers.
          */
         DecideResultsResponse: {
             /** Input */
@@ -15796,6 +15802,18 @@ export interface components {
              */
             segments: components["schemas"]["SegmentsOf"];
         };
+        /** SelectionScope */
+        SelectionScope: {
+            /**
+             * Selection
+             * @description The whole documents of the entries the Run was started on, once each: its selected
+             *     entries, or its subject when it selected none (E4). Like every scope, its units are in
+             *     reference order, not in the order they were chosen. Only a Run has them, so a batch's
+             *     own scope cannot use it.
+             * @constant
+             */
+            selection: "bound";
+        };
         Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"] | components["schemas"]["ReferenceVocabulariesSelector"];
         /**
          * SelectorKind
@@ -16185,7 +16203,7 @@ export interface components {
              */
             status: "verified" | "unverified";
         };
-        SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"] | components["schemas"]["ItemsScope"] | components["schemas"]["TermsScope"];
+        SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["SelectionScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"] | components["schemas"]["ItemsScope"] | components["schemas"]["TermsScope"];
         /**
          * SourceScopeSelector
          * @description Frozen, lazily read text units for a tool input (V-1).

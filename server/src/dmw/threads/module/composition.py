@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.events import ChangeSetOutcomeRecorded, ConnectorRevoked, ProjectLifecycleChanged
 from dmw.threads.batches import build_batch_runs
+from dmw.threads.batches.services.step_runs import PlanUnitRuns
 from dmw.threads.capabilities.overrides import load_installation_rules
 from dmw.threads.capabilities.route_check import CapabilityChecker
 from dmw.threads.connector_hub.dispatch import TurnSender
@@ -221,6 +222,12 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         maximum_output_bytes=settings.tools.maximum_inline_output_bytes,
     )
     results.connect_tool_entries(tool_results)
+    builtin_claims = BuiltinTurnClaims(
+        storage,
+        events,
+        lease=timedelta(seconds=settings.tools.builtin_lease_seconds),
+        now=now,
+    )
     builtin_tools = BuiltinToolRunner(
         storage=storage,
         source_inputs=source_inputs,
@@ -229,12 +236,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         turn_results=results,
         log=log,
         curation=change_set_curation,
-        claims=BuiltinTurnClaims(
-            storage,
-            events,
-            lease=timedelta(seconds=settings.tools.builtin_lease_seconds),
-            now=now,
-        ),
+        claims=builtin_claims,
         releases=releases,
         release_permission=release_permission,
         release_publisher=release_publisher,
@@ -388,8 +390,10 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     review_outcomes = ReviewOutcomes(context, change_set_reviews)
     events.subscribe(ChangeSetOutcomeRecorded, review_outcomes.on_outcome_recorded)
     events.subscribe(ThreadEntryAppended, batches.scheduler.on_entry_appended)
-    builtin_tools.connect_batches(batches, context, knowledge)
-    recording.acceptances.connect_batches(batches.execution)
+    batch_steps = PlanUnitRuns(builtin_claims)
+    batch_steps.connect(batches, context, knowledge)
+    builtin_tools.connect_batches(batch_steps)
+    recording.acceptances.connect_batches(batch_steps)
     batches.scheduler.connect_parent(builtin_tools)
     return ThreadsModule(
         settings=settings,
