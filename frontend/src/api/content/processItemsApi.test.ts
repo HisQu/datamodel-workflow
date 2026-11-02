@@ -78,7 +78,7 @@ describe("decodeProcessItem", () => {
       }),
     );
     expect(item.kind === "workflow" ? item.workflow.steps : null).toEqual([
-      { kind: "workflow", key: "prepare", role: "input", workflow: "0192f0e2-aaaa-7000-8000-000000000002@c0ffee2" },
+      { kind: "workflow", key: "prepare", role: "input", workflow: "0192f0e2-aaaa-7000-8000-000000000002@c0ffee2", inputBindings: {}, definitions: {} },
       { kind: "step", key: "annotate", role: "main", step: STEP_REFERENCE, start: "on_request", inputBindings: { text: { fromStep: "prepare", part: "expanded" } } },
     ]);
     expect(item.kind === "workflow" ? item.workflow.exports : null).toEqual({ result: { fromStep: "annotate", part: "result" } });

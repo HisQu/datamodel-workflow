@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { StepPorts } from "../../../api/content/processDefinitions";
 import { workflowChanges, workflowGraphDiff } from "./workflowChanges";
-import { keyFromName, workflowDraft, type Binding, type WorkflowDraftAction } from "./workflowDraft";
+import { keyFromName, referenceOf, workflowDraft, type Binding, type WorkflowDraftAction } from "./workflowDraft";
 import { connectionAllowed } from "../graph/canvasEditing";
 import { portHandle } from "./graphPorts";
 import { bindableSources, bindRefusal, inputsAccepting, subWorkflowPorts, type PortCatalogue } from "./workflowPorts";
@@ -116,7 +116,7 @@ describe("workflowDraft", () => {
     // B's cascade gives all placements of the source in a Workflow one copy; the editor's draft follows it.
     const twice = apply(BASE, { type: "add", use: { kind: "step", reference: GATHER }, role: "main", name: "Gather links" });
     const repinned = apply(twice, { type: "repin", from: GATHER, to: GATHER_NEXT });
-    expect(repinned.steps.map((step) => ("step" in step ? step.step : step.workflow))).toEqual([GATHER_NEXT, DECIDE, GATHER_NEXT]);
+    expect(repinned.steps.map(referenceOf)).toEqual([GATHER_NEXT, DECIDE, GATHER_NEXT]);
   });
 
   it("derives unique keys from names", () => {
@@ -172,12 +172,24 @@ describe("workflowChanges", () => {
 
   it("lists what a draft changes in the Workflow's own words", () => {
     expect(workflowChanges(BASE, draft)).toEqual([
-      { kind: "stepAdded", key: "find", reference: FIND, role: "main", subWorkflow: true },
+      { kind: "stepAdded", key: "find", use: { kind: "workflow", reference: FIND }, role: "main" },
       { kind: "bindingAdded", key: "gather_links", slot: "annotations", from: { from_step: "find", part: "annotations" } },
       { kind: "startChanged", key: "decide_links", before: "on_request", after: "automatic" },
       { kind: "exportAdded", name: "links", from: { from_step: "decide_links", part: "comment" } },
     ]);
     expect(workflowChanges(BASE, BASE)).toEqual([]);
+  });
+
+  // Spec: AU-8, a review shows what a change set changes; ADR-0043 D9, a binding changes only by a new Workflow version, so a rebinding is a change of its use.
+  it("lists what a sub-workflow use binds to an abstract step as a change of that use", () => {
+    const use = (definitions: Readonly<Record<string, { definition: string }>>): WorkflowContent => ({ ...BASE, steps: [...BASE.steps, { key: "develop", role: "main", workflow: FIND, definitions }] });
+    const before = use({ produce: { definition: GATHER } });
+    const after = use({ produce: { definition: GATHER_NEXT }, review: { definition: DECIDE } });
+    expect(workflowChanges(before, after)).toEqual([
+      { kind: "definitionBound", key: "develop", abstractStep: "produce", before: GATHER, after: GATHER_NEXT },
+      { kind: "definitionBound", key: "develop", abstractStep: "review", before: null, after: DECIDE },
+    ]);
+    expect(workflowGraphDiff(before, after).nodes.map((node) => `${node.status} ${node.key}`)).toContain("changed develop");
   });
 
   // WD-1+3 D-9: the Workflow's own name or description, in either language, is a change worth saving.

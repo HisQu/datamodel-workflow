@@ -398,6 +398,7 @@
     "title": "Decisions"
   },
   "graphDiff": {
+    "abstractStep": "abstract step",
     "binding": "link {{target}} ← {{source}}",
     "bindings": "Links",
     "inputs": "Inputs",

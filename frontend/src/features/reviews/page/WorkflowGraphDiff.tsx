@@ -2,8 +2,8 @@ import { Fragment, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import { classNames } from "../../../ui/styles/classNames";
-import ItemReferenceName from "../../items/ItemReferenceName";
 import { workflowGraphDiff, type DiffStatus, type GraphDiffNode } from "../../workflows/model/workflowChanges";
+import { PlacedUseName } from "../../workflows/edit/WorkflowChangeList";
 import ChangeRow, { ChangeMark } from "../../../ui/content/ChangeRow";
 import { changeToneClass, type ChangeKind } from "../../../ui/styles/changeStyles";
 
@@ -60,8 +60,8 @@ function DiffNode({ node }: { node: GraphDiffNode }) {
   return (
     <li className={classNames("rounded border px-2 py-1", node.status === "same" ? "app-surface-muted" : changeToneClass(KIND[node.status]), node.status === "removed" && "line-through", node.status === "changed" ? "border-current" : "border-transparent")}>
       <ChangeMark kind={KIND[node.status]} />
-      <ItemReferenceName reference={node.reference} link={false} />
-      {node.subWorkflow ? <span className="app-text-muted"> · {t("reviews.graphDiff.subWorkflow")}</span> : null}
+      <PlacedUseName use={node.use} link={false} />
+      {node.use.kind === "step" ? null : <span className="app-text-muted"> · {t(node.use.kind === "workflow" ? "reviews.graphDiff.subWorkflow" : "reviews.graphDiff.abstractStep")}</span>}
     </li>
   );
 }

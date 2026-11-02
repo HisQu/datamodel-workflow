@@ -153,19 +153,43 @@ function decodeOutcomeCondition(value: unknown): ApiSchema<"OutcomeCondition"> {
     case "change_set_merged":
       return { kind: condition["kind"], step, part: readString(condition, "part") };
     case "choice_made":
-      return { kind: "choice_made", step, choice: readString(condition, "choice") };
+      // `part`: the export holding the choice, where `step` names a sub-workflow use (ADR-0043 D7).
+      return { kind: "choice_made", step, choice: readString(condition, "choice"), ...keptMembers(condition, { part: (part) => readString({ part }, "part") }) };
     default:
       throw new JsonContractError("Unknown outcome condition kind.");
   }
 }
 
-function decodeWorkflowStep(value: unknown): ApiSchema<"WorkflowStep"> {
+/** A sub-workflow use's parent wiring and the definitions it binds (ADR-0043 D2), each left out when unset. */
+const SUB_WORKFLOW_KEPT_READERS = {
+  input_bindings: (bindings: unknown) => decodeRecord(bindings, "input bindings", decodeBinding),
+  definitions: (definitions: unknown) => decodeRecord(definitions, "definitions", decodeDefinitionBinding),
+} satisfies { readonly [K in Exclude<keyof ApiSchema<"SubWorkflowUse">, "key" | "role" | "workflow">]-?: (value: unknown) => NonNullable<ApiSchema<"SubWorkflowUse">[K]> };
+
+/**
+ * A placement of a Workflow (P-13, ADR-0043 D1): a pinned step, a pinned sub-workflow or an
+ * abstract step, told apart by `step`, `workflow` or `accepts`. Members left out of the file
+ * stay left out, so saving writes back what was read (ADR-0032 D8).
+ */
+export function decodeWorkflowStep(value: unknown): ApiSchema<"WorkflowStep"> {
   const step = readObject(value, "Workflow step");
   const key = readString(step, "key");
   // `dmw-workflow/1` has no roles: all its steps are the pipeline.
   const role = step["role"] === undefined ? "main" : readOneOf(step, "role", ROLES);
-  if (typeof step["workflow"] === "string") {
-    return { key, role, workflow: step["workflow"] };
+  if (step["workflow"] !== undefined) {
+    return { key, role, workflow: readString(step, "workflow"), ...keptMembers(step, SUB_WORKFLOW_KEPT_READERS) };
+  }
+  if (step["accepts"] !== undefined) {
+    return {
+      key,
+      role,
+      accepts: readStrings(step["accepts"], "accepted definitions"),
+      required: readBoolean(step, "required"),
+      start: readOneOf(step, "start", STARTS),
+      input_bindings: decodeRecord(step["input_bindings"], "input bindings", decodeBinding),
+      label: readString(step, "label"),
+      description: readString(step, "description"),
+    };
   }
   return {
     key,
@@ -173,6 +197,14 @@ function decodeWorkflowStep(value: unknown): ApiSchema<"WorkflowStep"> {
     step: readString(step, "step"),
     start: readOneOf(step, "start", STARTS),
     input_bindings: decodeRecord(step["input_bindings"], "input bindings", decodeBinding),
+  };
+}
+
+function decodeDefinitionBinding(value: unknown): ApiSchema<"DefinitionBinding"> {
+  const binding = readObject(value, "definition binding");
+  return {
+    definition: readString(binding, "definition"),
+    ...keptMembers(binding, { input_bindings: (bindings: unknown) => decodeRecord(bindings, "input bindings", decodeBinding) }),
   };
 }
 

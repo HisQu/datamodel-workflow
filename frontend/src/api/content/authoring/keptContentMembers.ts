@@ -17,11 +17,25 @@ export const PROCESS_MEMBERS = {
   kind_of: (value: unknown) => readString({ kind_of: value }, "kind_of"),
 };
 
+type Translation = ApiSchema<"Translation">;
+
+/** Every optional member of a translation, read so that saving keeps it (ADR-0032 D8); a new one fails the typecheck here. */
+const TRANSLATION_KEPT_READERS = {
+  instructions: (instructions: unknown) => readString({ instructions }, "instructions"),
+  choice_labels: (choice_labels: unknown) => readStringRecord({ choice_labels }, "choice_labels"),
+  input_labels: (input_labels: unknown) => readStringRecord({ input_labels }, "input_labels"),
+  // A Workflow's abstract steps' label and description (ADR-0043 D1).
+  abstract_steps: (steps: unknown) => Object.fromEntries(Object.entries(readObject(steps, "abstract steps")).map(([key, text]) => {
+    const words = readObject(text, "abstract step text");
+    return [key, { label: readString(words, "label"), description: readString(words, "description") }];
+  })),
+} satisfies { readonly [K in Exclude<keyof Translation, "name" | "description">]-?: (value: unknown) => NonNullable<Translation[K]> };
+
 /** P-21: the same optional, lossless translation shape on Workflows and steps. */
-export function decodeTranslations(value: unknown): Record<string, { name: string; description: string; instructions?: string | null; choice_labels?: Readonly<Record<string, string>> | null; input_labels?: Readonly<Record<string, string>> | null }> {
+export function decodeTranslations(value: unknown): Record<string, Translation> {
   return Object.fromEntries(Object.entries(readObject(value, "translations")).map(([language, translated]) => {
     const translation = readObject(translated, "translation");
-    return [language, { name: readString(translation, "name"), description: readString(translation, "description"), ...keptMembers(translation, { instructions: (instructions) => readString({ instructions }, "instructions"), choice_labels: (choice_labels) => readStringRecord({ choice_labels }, "choice_labels"), input_labels: (input_labels) => readStringRecord({ input_labels }, "input_labels") }) }];
+    return [language, { name: readString(translation, "name"), description: readString(translation, "description"), ...keptMembers(translation, TRANSLATION_KEPT_READERS) }];
   }));
 }
 
