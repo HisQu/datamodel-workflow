@@ -41,7 +41,6 @@ from dmw.content.services.context import (
 from dmw.content.services.corpus.corpora import CorpusService
 from dmw.content.services.corpus.corpus_change_sets import CorpusChangeSetService
 from dmw.content.services.corpus.corpus_search import CorpusSearchService
-from dmw.content.services.corpus.derived_records import DerivedRecordService
 from dmw.content.services.corpus.document_attachments import DocumentAttachmentsService
 from dmw.content.services.corpus.impact import FewShotDependents, ImpactReportService
 from dmw.content.services.corpus.seed_sources import SeedSourceService
@@ -144,8 +143,6 @@ class ContentModule:
     item_usage: ItemUsageService
     document_annotations: DocumentAnnotationSets
     document_attachments: DocumentAttachmentsService
-    derived_records: DerivedRecordService
-    """Derived records a tool made per document version, such as the corpus's vectors."""
     """What is attached to documents, for the search's and the lists' filters (F88)."""
     ontology: OntologyService
     ontology_releases: OntologyReleaseService
@@ -442,7 +439,6 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         item_usage=ItemUsageService(context, project_content, process_items),
         document_annotations=document_annotations,
         document_attachments=document_attachments,
-        derived_records=DerivedRecordService(context, corpora),
         ontology=ontology,
         ontology_releases=OntologyReleaseService(
             context, project_content, project_change_sets, process_items

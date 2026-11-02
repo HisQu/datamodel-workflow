@@ -11,7 +11,7 @@ there, so a stop in between is finished from it (ADR-0026, option A). Each outpu
 `tool-output:<turn id>:<output>`; a proposing step's output is then proposed as a change
 set, recorded as part `result`. An `html_page` output's uploaded page is kept with its
 entry (`persistence/html_pages.py`); a `derived_records` output's records go to module B
-(`content.derived_records`), read line by line from their upload. The
+(`content.corpora.derived_records`), read line by line from their upload. The
 `tool_turn_finished` entry is the commit point, under the same key as an agent turn's
 result, so a result delivered twice is recorded once. It also records the runtime that
 ran the tool (with a Python tool's environment) and the workspace files the run read.
@@ -412,7 +412,7 @@ class ToolTurnResults:
                 details={"output": output},
             )
         records = DerivedRecordsValue.model_validate(value)
-        await self._content.derived_records.store_upload(
+        await self._content.corpora.derived_records.store_upload(
             CollectionVersionRef.parse(corpus_version),
             records,
             self._uploads.lines(turn.turn_id, output, records.records.sha256),

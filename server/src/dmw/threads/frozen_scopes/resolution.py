@@ -113,7 +113,7 @@ class ScopeResolver:
                     "Documents without records needs a scope of documents.",
                 )
             documents.append(VersionRef.parse(unit.unit))
-        missing = await self.content.derived_records.without_records(
+        missing = await self.content.corpora.derived_records.without_records(
             self.corpus().collection_id, without.kind, documents
         )
         return self.manifest.keep(within, sorted(str(document) for document in missing))

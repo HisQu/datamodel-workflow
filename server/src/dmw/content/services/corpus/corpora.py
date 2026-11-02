@@ -30,6 +30,7 @@ from dmw.content.domain.documents import SegmentVersion
 from dmw.content.domain.segmentation import SegmentationConfiguration, check_segmentation_limits
 from dmw.content.search.ports import EntryOrder
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.corpus.derived_records import DerivedRecordService
 from dmw.content.services.corpus.entry_index import prepare_entry_index
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -76,10 +77,12 @@ class _PlannedImport:
 
 @final
 class CorpusService:
-    __slots__ = ("_context",)
+    __slots__ = ("_context", "derived_records")
 
     def __init__(self, context: ContentContext) -> None:
         self._context = context
+        # What tools derived from each document version, such as the corpus's vectors.
+        self.derived_records: Final = DerivedRecordService(context, self)
 
     async def create_corpus(
         self,

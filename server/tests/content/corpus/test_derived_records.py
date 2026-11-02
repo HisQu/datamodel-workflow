@@ -83,7 +83,7 @@ async def test_a_set_is_complete_only_when_every_document_has_a_record(
     encoded; until then a Run finds no complete set."""
     version = await _register(content_module)
     first, second, third = await _documents(content_module, version)
-    records = content_module.derived_records
+    records = content_module.corpora.derived_records
     await records.store(version, IDENTITY, _records([first, second]))
 
     partial = await records.publish(version, IDENTITY, PUBLISHER)
@@ -115,7 +115,7 @@ async def test_after_a_corpus_update_only_the_changed_document_lacks_a_record(
     Unchanged documents keep their version, so their records count for the new corpus
     version; the changed one is all that is left to encode."""
     version = await _register(content_module)
-    records = content_module.derived_records
+    records = content_module.corpora.derived_records
     await records.store(version, IDENTITY, _records(await _documents(content_module, version)))
     changed = tuple(
         record.model_copy(update={"text": record.text + " Changed."})
@@ -147,7 +147,7 @@ async def test_records_of_documents_outside_the_corpus_version_are_refused(
     stranger = VersionRef.parse(f"{first.item_id}@{'1' * 40}")
 
     with pytest.raises(DmwError) as raised:
-        await content_module.derived_records.store(version, IDENTITY, _records([stranger]))
+        await content_module.corpora.derived_records.store(version, IDENTITY, _records([stranger]))
 
     assert raised.value.code is ErrorCode.INVALID_VALUE
 
@@ -185,7 +185,7 @@ async def test_without_a_complete_set_a_rank_step_gets_no_record_and_is_told_non
     freezes no record, so nothing is encoded, and its value says so for the rank tool."""
     version = await _register(content_module)
     first, second, _ = await _documents(content_module, version)
-    await content_module.derived_records.store(version, IDENTITY, _records([first, second]))
+    await content_module.corpora.derived_records.store(version, IDENTITY, _records([first, second]))
 
     scope, units = await _frozen(content_module, tmp_path, version, [str(second)], first)
 
@@ -203,7 +203,7 @@ async def test_a_complete_set_freezes_the_entry_and_each_candidate_document_once
     the query itself), and each record goes by reference, named by the hash of its text."""
     version = await _register(content_module)
     first, second, third = await _documents(content_module, version)
-    records = content_module.derived_records
+    records = content_module.corpora.derived_records
     await records.store(version, IDENTITY, _records([first, second, third]))
     await records.publish(version, IDENTITY, PUBLISHER)
 
@@ -235,7 +235,7 @@ async def test_a_changed_encoder_or_table_reencodes_every_document_by_the_next_r
     `without_records` gives, encoded, stored, published."""
     version = await _register(content_module)
     documents = await _documents(content_module, version)
-    records = content_module.derived_records
+    records = content_module.corpora.derived_records
 
     async def run(identity: RecordIdentity) -> PublishOutcome:
         left = await records.without_records(version.collection_id, KIND, documents)
