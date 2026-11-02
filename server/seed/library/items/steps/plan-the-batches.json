@@ -6,7 +6,7 @@
     "units": {
       "selector": {
         "kind": "source_scope",
-        "scope": {"corpus": "bound"},
+        "scope": {"selection": "bound"},
         "version": 1
       },
       "source": "selector"
