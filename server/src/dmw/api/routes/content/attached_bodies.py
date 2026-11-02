@@ -99,6 +99,10 @@ class AttachedLabelCountBody(BaseModel):
     )
     key: str
     documents: int
+    segments: dict[str, int] = Field(
+        description="Documents with the label per kind of segment it lies in, for a search "
+        "limited to one."
+    )
 
 
 class AttachedTermCountBody(BaseModel):
@@ -132,6 +136,7 @@ class AttachedChoicesBody(BaseModel):
                     label_list=str(choices.label_lists[label.label_list]),
                     key=label.key,
                     documents=count,
+                    segments=dict(choices.label_segments.get(label, {})),
                 )
                 for label, count in choices.labels.items()
             ],

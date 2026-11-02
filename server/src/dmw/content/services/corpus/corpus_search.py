@@ -19,7 +19,7 @@ from dmw.content.corpus.corpus_repository import (
     read_document_version,
 )
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.domain.document_keys import keys_written
+from dmw.content.domain.document_keys import keys_written, short_key
 from dmw.content.domain.documents import CorpusSearchHit, CorpusSearchResult
 from dmw.content.search.attached import OnlyDocuments
 from dmw.content.search.matching import locate_hit
@@ -30,8 +30,9 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
+    from dmw.content.domain.document_keys import KeyForm
     from dmw.content.search.attached import AttachedFilter, DocumentRestriction
     from dmw.content.search.ports import SearchEngineDescription
     from dmw.content.services.context import ContentContext
@@ -82,13 +83,20 @@ class CorpusSearchService:
             ).project_id
             for version in versions
         }
-        restriction, attachments = await self._attachments.across(projects, attached)
+        restriction, attachments = await self._attachments.across(
+            projects, attached, segment_type=segment_type
+        )
         if isinstance(restriction, OnlyDocuments) and not restriction.item_ids:
             if refusal is not None:
                 raise refusal
             return CorpusSearchResult(corpus_versions=versions, hits=(), attachments={})
         corpora = await in_worker_thread(lambda: [self._searched(version) for version in versions])
-        keyed = await in_worker_thread(lambda: self._key_matches(corpora, query, restriction))
+        forms = await in_worker_thread(
+            lambda: {corpus.version: self._key_forms(corpus) for corpus in corpora}
+        )
+        keyed = await in_worker_thread(
+            lambda: self._key_matches(corpora, forms, query, restriction)
+        )
         if parsed is None:
             if refusal is not None and not keyed:
                 raise refusal
@@ -104,6 +112,7 @@ class CorpusSearchService:
                 replace(
                     self._hit(match, parsed or _key_query(match.document_key), segment_type),
                     by_key=match.document in named,
+                    short_key=short_key(match.document_key, forms[match.corpus_version]),
                 )
                 for match in found[:page_size]
             ]
@@ -118,9 +127,15 @@ class CorpusSearchService:
             },
         )
 
+    def _key_forms(self, corpus: SearchedCorpus) -> tuple[KeyForm, ...]:
+        """The other ways the corpus version writes its keys (`document_keys.py`)."""
+        store = self._context.open_store(corpus.version.collection_id)
+        return read_corpus_manifest(store, corpus.version.commit).segmentation.key_forms
+
     def _key_matches(
         self,
         corpora: Sequence[SearchedCorpus],
+        forms: Mapping[CollectionVersionRef, Sequence[KeyForm]],
         query: str,
         restriction: DocumentRestriction | None,
     ) -> list[DocumentMatch]:
@@ -128,9 +143,7 @@ class CorpusSearchService:
         declares (`document_keys.py`; TR-B5-02, TR-B4-03): they come first."""
         found: list[DocumentMatch] = []
         for corpus in corpora:
-            store = self._context.open_store(corpus.version.collection_id)
-            forms = read_corpus_manifest(store, corpus.version.commit).segmentation.key_forms
-            for key in keys_written(query, forms):
+            for key in keys_written(query, forms[corpus.version]):
                 listing = self._context.corpus_entry_index.search_entries(
                     corpus.version,
                     corpus.documents,

@@ -21,6 +21,7 @@ from dmw.content.public.corpus import (
     EntryOrder,
     ImportMode,
     KeyForm,
+    LabelPlace,
     LabelRef,
     NothingAttached,
 )
@@ -363,6 +364,59 @@ async def test_the_search_and_the_lists_filter_by_the_data_attached(
     assert [entry.key for entry in raw.listing.documents] == ["1/2", "1/3"]
 
 
+async def test_a_search_in_one_kind_of_segment_takes_its_labels_from_that_kind_too(
+    search_module: ContentModule, recorded: Recorded, register: CollectionVersionRef
+) -> None:
+    """F141 (Johannes, 2 Nov: "an option for segements to be searched for, so if we for example
+    wnat to search in head") with Simeon's header and subentry labels (CO-12, amended 2 Nov): a
+    search limited to a kind of segment matches its words there and keeps only the documents
+    whose named labels lie in that kind of segment; the lists take the same scope, and the
+    choices count each label's documents per kind of segment. Without a scope, a label counts
+    wherever it lies."""
+    listed = await search_module.corpora.list_documents(register, offset=0, limit=10)
+    ids = {entry.key: entry.reference.item_id for entry in listed.documents}
+    person = LabelRef(ItemId.generate(), "person")
+    recorded.data = [
+        _data(
+            ids["1/1"],
+            AttachedKind.ANNOTATION,
+            AttachedState.ACCEPTED,
+            {person},
+            in_segments={(person, "head")},
+        ),
+        _data(
+            ids["1/2"],
+            AttachedKind.ANNOTATION,
+            AttachedState.ACCEPTED,
+            {person},
+            in_segments={(person, "subentry")},
+        ),
+    ]
+
+    async def keys(query: str, segment_type: str | None) -> list[str]:
+        result = await search_module.corpus_search.search(
+            [register], query, segment_type=segment_type, limit=10, attached=_with(labels={person})
+        )
+        return sorted(hit.document_key for hit in result.hits)
+
+    assert await keys("Asks", None) == ["1/1", "1/2"]
+    assert await keys("Asks", "subentry") == ["1/2"]
+    assert await keys("cleric OR abbess", "head") == ["1/1"]
+    page = await search_module.document_attachments.list_documents(
+        register,
+        query="",
+        attached=_with(labels={person}),
+        segment_type="head",
+        order=EntryOrder.KEY,
+        offset=0,
+        limit=10,
+    )
+    assert [entry.key for entry in page.listing.documents] == ["1/1"]
+    choices = await search_module.document_attachments.choices(ProjectId.generate())
+    assert choices.labels == {person: 2}
+    assert choices.label_segments == {person: {"head": 1, "subentry": 1}}
+
+
 def _data(
     document: ItemId,
     kind: AttachedKind,
@@ -370,6 +424,7 @@ def _data(
     labels: set[LabelRef] | None = None,
     *,
     terms: set[str] | None = None,
+    in_segments: set[tuple[LabelRef, str]] | None = None,
 ) -> AttachedData:
     label_lists = {label.label_list for label in labels or ()}
     return AttachedData(
@@ -381,6 +436,9 @@ def _data(
         ),
         labels=frozenset(labels or ()),
         terms=frozenset(f"{_MODEL}{term}" for term in terms or ()),
+        label_places=frozenset(
+            LabelPlace(label, segment_type) for label, segment_type in in_segments or ()
+        ),
     )
 
 
@@ -434,3 +492,31 @@ async def test_a_document_is_found_by_its_key_in_full_or_in_its_corpus_short_for
     assert await first("benefice") == ("10300058", False)
     # A key is found even where it is no search syntax, on either engine (Sol S3).
     assert await first("Letter~1") == ("Letter~1", True)
+
+
+async def test_hits_and_lists_carry_each_key_in_its_corpus_short_form(
+    search_module: ContentModule, register: CollectionVersionRef
+) -> None:
+    """F136 (Johannes, 2 Nov: "the short form and long form toggle ... for viewing the numbers of
+    any corpus"): each hit and each listed document carries its key as its corpus version's first
+    key form writes it, read when asked, so a corpus that declares a form shows it without any
+    stored change; a key no form writes, or a corpus without forms, has none."""
+    keyed = REGISTER_SEGMENTATION.model_copy(
+        update={"key_forms": (KeyForm(short="{volume}/{entry}", key="1{volume:2}{entry:5}"),)}
+    )
+    numbered = await _corpus(search_module, _KEYED_RECORDS, keyed)
+    for query, written in (("benefice", ("10300058", "3/58")), ("3/59", ("10300059", "3/59"))):
+        found = await search_module.corpus_search.search(
+            [numbered], query, segment_type=None, limit=10
+        )
+        assert (found.hits[0].document_key, found.hits[0].short_key) == written
+    expected = {("10300058", "3/58"), ("10300059", "3/59"), ("Letter~1", None)}
+    for order in (EntryOrder.CREATION, EntryOrder.KEY):
+        page = await search_module.document_attachments.list_documents(
+            numbered, query="", attached=None, order=order, offset=0, limit=10
+        )
+        assert {(entry.key, entry.short_key) for entry in page.listing.documents} == expected
+    plain = await search_module.document_attachments.list_documents(
+        register, query="", attached=None, order=EntryOrder.KEY, offset=0, limit=10
+    )
+    assert {entry.short_key for entry in plain.listing.documents} == {None}
