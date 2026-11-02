@@ -23,11 +23,9 @@ if TYPE_CHECKING:
     from dmw.api.resources import ApplicationResources
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.public.services import PinAdmission
+    from dmw.content.services.reviews.system_changes import StandingOf
     from dmw.content.upgrades.process_ontology_1.preflight import ProjectPreflight
-    from dmw.content.upgrades.process_ontology_1.upgrade import (
-        ProcessOntologyUpgrade,
-        StandingOf,
-    )
+    from dmw.content.upgrades.process_ontology_1.upgrade import ProcessOntologyUpgrade
     from dmw.seeding import DmwApiClient
 
 
