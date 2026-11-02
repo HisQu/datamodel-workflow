@@ -482,7 +482,9 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Deleting a project:** for administrators, in a danger zone of its settings. The button is red, and the
   administrator types the project's name once more before deleting. The DMW core can't be deleted ([F121](decisions-frontend.md#f121--deleting-a-project-a-danger-zone-for-administrators-29-oct), 29 Oct).
 - **Backup and write-back** ([F6](decisions-frontend.md#f6--backing-up-a-project-to-the-owners-git-account), [F8](decisions-frontend.md#f8--writing-corrections-back-to-a-cloud-source); J-02 (a), 29 Oct, `sources/johannes-intent-2026-10-26.md:1421`):
-  - the project checkpoint download and the backup to the owner's own account are in the MVP;
+  - the MVP builds the download only: anyone who reads a project downloads its whole Git as one bundle, Settings ›
+    General › Export › "The whole project" ("Download only (Recommended)", 2 Nov, `sources/johannes-intent-2026-10-26.md:2349`);
+  - the push-only copy to the owner's own account is designed in and built after the MVP;
   - writing corrections back to a cloud source follows after the MVP.
 - **Namespaces** are a project setting (M-1, M-2).
 
