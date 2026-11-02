@@ -4,20 +4,17 @@ its own commit (the job's checkout) and tests the app at the walk's commit: the 
 installed packages in the host's snapshot slot (the gate's), the stack, its seed restored or
 built. A walk job then drives its walk headless and writes `summary.json`, shots and logs into
 the job's results (held.py holds a stack instead). A walk with `connectors` runs them with a
-real agent around its walks (paired), and its `exports` go into the results' `saved-runs/`.
-Fleet hosts are Linux; a step stops itself at its deadline and on `fleet cancel` (SIGTERM), and
-its `with` blocks tear down."""
+real agent around its walks (paired). Fleet hosts are Linux; a step stops itself at its
+deadline and on `fleet cancel` (SIGTERM), and its `with` blocks tear down."""
 
 from __future__ import annotations
 
 import contextlib
 import json
 import os
-import re
 import shutil
 import signal
 import socket
-import subprocess
 import sys
 import tempfile
 import time
@@ -32,15 +29,12 @@ from gate_runner.local_run import prepare_snapshot
 from gate_runner.snapshot import claimed_snapshot, install_node_packages
 
 from . import SandboxError, connectors, keychain, seeds
-from .accounts import api, session_token, text_at
 from .stack import Service, Stack
-from .walks import Export, Walk, digest
+from .walks import Walk, digest
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from types import FrameType
-
-    from .accounts import Account
 
 # Relative to frontend/, where its playwright-core is installed.
 DRIVER: Final = "scripts/sandbox/drive.ts"
@@ -49,11 +43,8 @@ DRIVER: Final = "scripts/sandbox/drive.ts"
 DRIVER_FILES: Final = (DRIVER, "scripts/networkChange.mjs", "scripts/disposableTarget.mjs")
 SUMMARY_FILE: Final = "summary.json"
 WALK_RESULT_FILE: Final = "walk.json"
-# Where a walk's exported Runs go in the job's results.
-SAVED_RUNS: Final = "saved-runs"
 # The connector built from the app's commit (`npm run build` in connector/).
 CONNECTOR_ENTRY: Final = "connector/dist/cli/main.js"
-EXPORT_SECONDS: Final = 300
 # A step's outcomes that end it with exit 0.
 SUCCEEDED: Final = frozenset({"passed", "up", "held"})
 
@@ -199,14 +190,7 @@ def walks_on_stack(
         summary["walks"] = walked
         people = tuple(dict.fromkeys(person for walk in job.walks for person in walk.connectors))
         with paired(stack, seed_files / seeds.ACCOUNTS_FILE, people, Path(folder)):
-            for walk in job.walks:
-                record = walk_once(stack, seed_files, results, walk)
-                if record["outcome"] == "passed" and walk.exports:
-                    saved = exported(stack, seed_files, results, walk.exports)
-                    record["exports"] = saved
-                    if not all(each.get("file") for each in saved):
-                        record["outcome"] = "failed"
-                walked.append(record)
+            walked.extend(walk_once(stack, seed_files, results, walk) for walk in job.walks)
         return [str(each["name"]) for each in walked if each["outcome"] != "passed"]
 
 
@@ -253,79 +237,6 @@ def paired(
             # Evidence that the walks left the host's sign-in where it was (presence only).
             kept = all((home / "auth.json").is_file() for home in logins.values())
             print(f"The host's Codex sign-in is {'still' if kept else 'NO LONGER'} in its home.")
-
-
-def exported(
-    stack: Stack, seed_files: Path, results: Path, exports: tuple[Export, ...]
-) -> list[dict[str, str]]:
-    """Each Run a walk recorded, detached and saved as a seed's example run into the results'
-    saved-runs/ by `dmw-saved-run-export`, signed in as the seed's administrator; each one's
-    file, or why it has none."""
-    administrator = connectors.accounts_in(seed_files / seeds.ACCOUNTS_FILE)["administrator"]
-    token = session_token(stack.origin, administrator)
-    out = results / SAVED_RUNS
-    out.mkdir(exist_ok=True)
-    done: list[dict[str, str]] = []
-    for export in exports:
-        try:
-            thread_id = export_one(stack, administrator, token, export, out)
-            done.append({"title": export.title, "thread": thread_id, "file": export.file})
-        except (SandboxError, subprocess.TimeoutExpired) as error:
-            done.append({"title": export.title, "error": str(error)})
-    return done
-
-
-def export_one(stack: Stack, administrator: Account, token: str, export: Export, out: Path) -> str:
-    """The export's Run detached and written to `out`; its thread ID."""
-    thread_id = recorded_run(stack.origin, token, export)
-    thread = api(stack.origin, "GET", f"/threads/{thread_id}", None, token)
-    if text_at(thread, "facts", "state") == "live":
-        api(stack.origin, "POST", f"/threads/{thread_id}/detach", {}, token)
-    argv = [
-        tool("uv"), "run", "--directory", "server", "dmw-saved-run-export",
-        "--thread", thread_id, "--to", str(out / export.file),
-        "--email", administrator.email, "--server", stack.origin, "--password-stdin",
-    ]  # fmt: skip
-    answer = subprocess.run(  # noqa: S603 - the app's own export command
-        argv,
-        cwd=stack.files,
-        input=f"{administrator.password}\n",
-        capture_output=True,
-        text=True,
-        timeout=EXPORT_SECONDS,
-        check=False,
-    )
-    log = stack.logs / f"export-{export.file}.log"
-    log.write_text(answer.stdout + answer.stderr, encoding="utf-8")
-    if answer.returncode != 0:
-        message = f"dmw-saved-run-export exited {answer.returncode}; see {log.name}"
-        raise SandboxError(message)
-    return thread_id
-
-
-def recorded_run(origin: str, token: str, export: Export) -> str:
-    """The newest Run of the export's project whose title matches it (ProjectBody and
-    ThreadListing in schema/openapi.json)."""
-    projects = listing(api(origin, "GET", "/projects", None, token))
-    found = [project for project in projects if project.get("name") == export.project]
-    if len(found) != 1:
-        message = f"no one project named {export.project}"
-        raise SandboxError(message)
-    path = f"/projects/{found[0]['id']}/threads?limit=500"
-    threads = listing(api(origin, "GET", path, None, token))
-    matching = [each for each in threads if re.search(export.title, str(each.get("title") or ""))]
-    if not matching:
-        message = f"no Run in {export.project} has a title matching {export.title}"
-        raise SandboxError(message)
-    return str(max(matching, key=lambda thread: str(thread.get("created_at")))["thread_id"])
-
-
-def listing(answer: object) -> list[dict[str, object]]:
-    """An API answer that lists objects."""
-    if not isinstance(answer, list):
-        message = "the API's answer is not a list"
-        raise SandboxError(message)
-    return [each for each in answer if isinstance(each, dict)]
 
 
 def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walk) -> dict[str, object]:

@@ -71,8 +71,7 @@ with Playwright's call log, `server.log`,
 ## A walk with a real agent
 
 ```json
-{"seed": "rg-texts", "connectors": ["administrator"], "minutes": 40,
- "exports": [{"project": "RG", "title": "^Modelling mode: .*10300058", "file": "03-modelling-rg3-10300058.json"}],
+{"seed": "staged:tests.e2e.acceptance_world", "connectors": ["administrator"], "minutes": 40,
  "segments": [...]}
 ```
 
@@ -81,7 +80,8 @@ with Playwright's call log, `server.log`,
   `just sandbox walk <walk.json> --on <host>` pins the job there, and its first step
   ([codex_sign_in.sh](codex_sign_in.sh)) checks the sign-in by stat, `codex login status` and one
   tiny real call, never printing the credential or Codex's output; without it the job fails at
-  once and says why. The job then builds the connector from the app's commit, pairs it for each
+  once and says why. The job holds its host between the two steps. It then builds the connector
+  from the app's commit, pairs it for each
   person through the app's own approval, runs it during the walks, then makes it forget the
   stack. The host's Codex home is linked in, never copied, and checked to be still there at the
   end. The connector keeps its pairing key in a keychain of the job's own
@@ -92,9 +92,6 @@ with Playwright's call log, `server.log`,
   6.1 Sol.
 - **`minutes`:** how long the walk may take, for its agent's turns (default 10). The job's
   deadline grows by it, up to a held stack's two hours.
-- **`exports`:** once the walk has passed, the newest Run of `project` whose title matches
-  `title` is detached and saved with `dmw-saved-run-export` as the administrator, into the
-  results' `saved-runs/<file>`. A failed export fails the walk.
 
 ## A world of the app's own
 

@@ -1,11 +1,10 @@
-"""Walks with a real agent (scripts/sandbox_runner/walks.py `connectors`, `minutes`, `exports`):
-their job runs where the fleet account's Codex is signed in, waits as long as the agent's turns
-take, and saves the Runs it recorded through API fields the server publishes."""
+"""Walks with a real agent (scripts/sandbox_runner/walks.py `connectors`, `minutes`): their job
+runs where the fleet account's Codex is signed in, checks that first, and waits as long as the
+agent's turns take."""
 
 from __future__ import annotations
 
 import importlib
-import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -18,7 +17,6 @@ sandbox_runner: ModuleType = importlib.import_module("sandbox_runner")
 job: ModuleType = importlib.import_module("sandbox_runner.job")
 walks: ModuleType = importlib.import_module("sandbox_runner.walks")
 
-SCHEMA: Final = Path(__file__).resolve().parents[3] / "schema" / "openapi.json"
 SOURCES: Final = job.Sources(Path(), "a" * 40, "a" * 40, None)
 SEGMENTS: Final = [{"as": "administrator", "actions": [{"goto": "/threads"}]}]
 
@@ -29,8 +27,9 @@ def walk(**fields: object) -> object:
 
 # Spec: the orchestrator, 2 Nov 2026, after Johannes ("the setup jobs themselves should take care
 # of that"): a real-agent job is pinned to the host where the fleet account's Codex sign-in lives,
-# says so as its pin's reason, and checks the sign-in there as its first step; without a host
-# named it is refused before anything is submitted. Other walks go wherever their kind fits.
+# says so as its pin's reason, checks the sign-in there as its first step and keeps the host for
+# its walks right after; without a host named it is refused before anything is submitted. Other
+# walks go wherever their kind fits.
 def test_a_walk_with_a_real_agent_runs_where_codex_is_signed_in_and_checks_first() -> None:
     with_agent = job.spec([walk(connectors=("administrator",))], SOURCES, None, "signed-in-host")
     without = job.spec([walk()], SOURCES, None, "signed-in-host")
@@ -39,6 +38,7 @@ def test_a_walk_with_a_real_agent_runs_where_codex_is_signed_in_and_checks_first
     assert "Codex sign-in" in with_agent["pin_reason"]
     assert with_agent["steps"][0] == job.SIGN_IN_PROBE
     assert len(with_agent["steps"]) == len(without["steps"]) + 1
+    assert with_agent["hold_between_steps"] is True
     assert "hosts" not in without["requires"]
     assert "pin_reason" not in without
     with pytest.raises(sandbox_runner.SandboxError, match="--on"):
@@ -61,37 +61,16 @@ def test_the_job_waits_as_long_as_its_walks_may_take() -> None:
     assert deadline(too_long) == job.MOST_HELD_MINUTES
 
 
-# Spec: walks.py `exports`: a recording needs an agent, and each recording is a seed's saved
-# run by its file name; a walk that breaks either is refused before any job is submitted.
-def test_a_recording_names_its_agent_and_its_saved_run() -> None:
-    export = {"project": "RG", "title": "^Modelling", "file": "03-modelling-rg3-10300058.json"}
-
+# Spec: walks.py: `connectors` lists the seed's people and `minutes` is a whole number within the
+# longest walk; a walk that breaks either is refused before any job is submitted.
+def test_a_real_agent_walk_names_its_people_and_its_minutes() -> None:
     def problems(**fields: object) -> list[str]:
         walk = {"seed": "rg-texts", "segments": SEGMENTS, **fields}
         found: list[str] = walks.shape_problems(walk)
         return found
 
-    assert problems(connectors=["administrator"], exports=[export]) == []
-    assert problems(exports=[export]) != []
-    assert problems(connectors=["administrator"], exports=[{**export, "file": "run.json"}]) != []
-    assert problems(connectors=["administrator"], exports=[{**export, "title": "("}]) != []
-
-
-# Spec: the sandbox seed's lesson (test_sandbox_accounts_contract.py): a caller outside the
-# server breaks silently when a route changes. The export finds its Run and detaches it through
-# these routes and reads only these fields of their answers (job_body.export_one, recorded_run).
-def test_the_export_reads_only_what_the_api_publishes() -> None:
-    schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
-    paths, models = schema["paths"], schema["components"]["schemas"]
-
-    for path, method in (
-        ("/api/projects", "get"),
-        ("/api/projects/{project_id}/threads", "get"),
-        ("/api/threads/{thread_id}", "get"),
-        ("/api/threads/{thread_id}/detach", "post"),
-    ):
-        assert method in paths[path], f"{method.upper()} {path}"
-    assert {"id", "name"} <= set(models["ProjectBody"]["properties"])
-    assert {"thread_id", "title", "created_at"} <= set(models["ThreadListing"]["properties"])
-    assert "facts" in models["ThreadBody"]["properties"]
-    assert "state" in models["ThreadFacts"]["properties"]
+    assert problems(connectors=["administrator"], minutes=40) == []
+    assert problems(connectors="administrator") != []
+    assert problems(connectors=[""]) != []
+    assert problems(minutes=0) != []
+    assert problems(minutes=walks.MOST_WALK_MINUTES + 1) != []

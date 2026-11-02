@@ -14,10 +14,7 @@ person the seed didn't make before its browser starts.
 A walk with a real agent adds, beside `seed` and `segments`:
 - `connectors`: the people whose PC runs DMW's connector, paired on the job's host with the
   host's own Codex sign-in (job_body.py), such as `["administrator"]`;
-- `minutes`: how long the walk may take, when its agent's turns need more than WALK_MIN;
-- `exports`: Runs the walk recorded, each saved as a seed's example run once the walk has passed,
-  `{"project": "RG", "title": "<a regular expression its title matches>", "file": "<name>.json"}`;
-  the newest Run whose title matches is detached and exported (`dmw-saved-run-export`)."""
+- `minutes`: how long the walk may take, when its agent's turns need more than WALK_MIN."""
 
 from __future__ import annotations
 
@@ -34,33 +31,21 @@ if TYPE_CHECKING:
 
 # Names a walk's fleet job and its results, so it stays a plain word.
 WALK_NAME: Final = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
-# A recording's file name in a seed's saved runs.
-EXPORT_FILE: Final = re.compile(r"[0-9]{2}-[a-z0-9-]{1,60}\.json")
 # How long a walk may take on its own; `minutes` gives a walk with an agent's turns more.
 WALK_MIN: Final = 10
 MOST_WALK_MINUTES: Final = 110
 
 
 @dataclass(frozen=True, slots=True)
-class Export:
-    """A Run a walk recorded, to be saved as one of a seed's example runs."""
-
-    project: str
-    title: str
-    file: str
-
-
-@dataclass(frozen=True, slots=True)
 class Walk:
     """A checked walk file: its name, its seed, its text as the job carries it, and what its
-    job needs for it (connectors, minutes) and keeps of it (exports)."""
+    job needs for it (connectors, minutes)."""
 
     name: str
     seed: str
     text: str
     connectors: tuple[str, ...] = ()
     minutes: int = WALK_MIN
-    exports: tuple[Export, ...] = ()
 
 
 def digest(text: str) -> str:
@@ -100,7 +85,6 @@ def checked(name: str, walk: object, where: str) -> Walk:
         text=text,
         connectors=tuple(walk.get("connectors", ())),
         minutes=walk.get("minutes", WALK_MIN),
-        exports=tuple(Export(**each) for each in walk.get("exports", ())),
     )
 
 
@@ -132,7 +116,7 @@ def shape_problems(walk: object) -> list[str]:
 
 
 def agent_problems(walk: dict[str, object]) -> list[str]:
-    """What is wrong with a real-agent walk's `connectors`, `minutes` and `exports`."""
+    """What is wrong with a real-agent walk's `connectors` and `minutes`."""
     problems = []
     people = walk.get("connectors", [])
     if not isinstance(people, list) or not all(isinstance(p, str) and p for p in people):
@@ -140,23 +124,4 @@ def agent_problems(walk: dict[str, object]) -> list[str]:
     minutes = walk.get("minutes", WALK_MIN)
     if not isinstance(minutes, int) or not 1 <= minutes <= MOST_WALK_MINUTES:
         problems.append(f"`minutes` is a whole number from 1 to {MOST_WALK_MINUTES}")
-    exports = walk.get("exports", [])
-    if not isinstance(exports, list):
-        return [*problems, "`exports` is a list"]
-    for number, export in enumerate(exports, start=1):
-        if (
-            not isinstance(export, dict)
-            or set(export) != {"project", "title", "file"}
-            or not all(isinstance(value, str) and value for value in export.values())
-        ):
-            problems.append(f"export {number} names its `project`, `title` and `file`")
-        elif EXPORT_FILE.fullmatch(export["file"]) is None:
-            problems.append(f"export {number}: `file` is a saved run's name, such as 03-name.json")
-        else:
-            try:
-                re.compile(export["title"])
-            except re.error as error:
-                problems.append(f"export {number}: `title` is a regular expression ({error})")
-    if exports and not people:
-        problems.append("a walk that exports Runs has `connectors`: a recording needs an agent")
     return problems

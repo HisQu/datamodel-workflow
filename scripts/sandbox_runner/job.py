@@ -105,7 +105,13 @@ def spec(
         "steps": [step(argv)],
     }
     if with_agent:
-        job |= {"pin_reason": PIN_REASON, "steps": [SIGN_IN_PROBE, step(argv)]}
+        # The walks follow the probe on that host at once, not after the host's whole queue
+        # (dmw-sandbox-real-agent-run-a-and-1-2a21d489-95df waited 36th of 37 for its step 2).
+        job |= {
+            "pin_reason": PIN_REASON,
+            "hold_between_steps": True,
+            "steps": [SIGN_IN_PROBE, step(argv)],
+        }
     return job
 
 
