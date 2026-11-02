@@ -1,4 +1,4 @@
-import { searchCorpora, type AttachedFilter, type CorpusSearchHit, type CorpusSearchScope } from "../../../api/content/searchApi";
+import { searchCorpora, WHOLE_TEXT, type AttachedFilter, type CorpusSearchHit, type CorpusSearchScope } from "../../../api/content/searchApi";
 import { findLatestDocumentVersion, readSourceDocument } from "../../../api/content/sourcesApi";
 import { isProblemWithCode, toUiError } from "../../../errors/uiError";
 import { parseContentAddress, SEGMENT_SEPARATOR, VERSION_SEPARATOR, type ContentAddress, type DocumentAddress } from "../../../shared/references/contentReferences";
@@ -58,7 +58,7 @@ export async function findNamedAddress(projectId: string, written: string, searc
  */
 async function findDocumentByKey(projectId: string, written: string, searched: SearchedDocuments, signal?: AbortSignal): Promise<CorpusSearchHit | null> {
   try {
-    const result = await searchCorpora(projectId, { query: written, scope: searched.scope, segmentType: null, attached: searched.attached, limit: 1 }, signal);
+    const result = await searchCorpora(projectId, { query: written, scope: searched.scope, searchIn: WHOLE_TEXT, attached: searched.attached, limit: 1 }, signal);
     const [first] = result.hits;
     return first?.byKey === true ? first : null;
   } catch (caught) {

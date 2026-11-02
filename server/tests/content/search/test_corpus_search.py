@@ -270,6 +270,55 @@ async def test_a_search_in_one_kind_of_segment_takes_its_labels_from_that_kind_t
     assert choices.label_segments == {person: {"head": 1, "subentry": 1}}
 
 
+async def test_a_search_in_attached_statements_finds_documents_by_what_their_statements_say(
+    search_module: ContentModule, recorded: Recorded, register: CollectionVersionRef
+) -> None:
+    """F141 (Johannes, 2 Nov: "Compared to what simeon has in the branch we are far behind")
+    with Simeon's "Search T-/A-boxes" (CO-12, amended 2 Nov): searched in attached statements,
+    the words are matched in the texts the documents' statements say, not in the documents'
+    own text, the best matching first; each hit's snippet is the statement that matches, and
+    the filters still apply, and a key still finds its document first. The choices count the
+    documents there is such a text for, so the search is offered only where it can find one."""
+    listed = await search_module.corpora.list_documents(register, offset=0, limit=10)
+    ids = {entry.key: entry.reference.item_id for entry in listed.documents}
+    recorded.data = [
+        _data(
+            ids["1/2"],
+            AttachedKind.EXTRACTION_RESULT,
+            AttachedState.ACCEPTED,
+            texts={"Imma Erfunden", "abbess of a convent in Sonstwo"},
+        ),
+        _data(
+            ids["1/3"],
+            AttachedKind.EXTRACTION_RESULT,
+            AttachedState.PROPOSED,
+            texts={"Konrad, a layman of Sonstwo near Nirgendwo"},
+        ),
+    ]
+
+    async def found(query: str, *, accepted_only: bool = False) -> list[tuple[str, str]]:
+        result = await search_module.corpus_search.search(
+            [register],
+            query,
+            segment_type=None,
+            limit=10,
+            attached=_with(accepted_only=accepted_only),
+            in_statements=True,
+        )
+        return [(hit.document_key, hit.snippet) for hit in result.hits]
+
+    # The document's own text holds "Sonstwo" in 1/1 only; the statements hold it for 1/2 and 1/3.
+    assert await _keys(search_module, [register], "Sonstwo") == ["1/1"]
+    assert await found("Sonstwo Nirgendwo") == [("1/3", "…a layman of [Sonstwo] near [Nirgendwo]")]
+    assert [key for key, _ in await found("Sonstwo OR Nirgendwo")] == ["1/3", "1/2"]
+    assert await found("abbess") == [("1/2", "[abbess] of a convent in Sonstwo")]
+    assert [key for key, _ in await found("Sonstwo", accepted_only=True)] == ["1/2"]
+    # F135: a key finds its document wherever the words are matched; no statement says "1/3".
+    assert [key for key, _ in await found("1/3")] == ["1/3"]
+    choices = await search_module.document_attachments.choices(ProjectId.generate())
+    assert choices.stated_documents == 2
+
+
 def _data(
     document: ItemId,
     kind: AttachedKind,
@@ -278,6 +327,7 @@ def _data(
     *,
     terms: set[str] | None = None,
     in_segments: set[tuple[LabelRef, str]] | None = None,
+    texts: set[str] | None = None,
 ) -> AttachedData:
     label_lists = {label.label_list for label in labels or ()}
     return AttachedData(
@@ -292,6 +342,7 @@ def _data(
         label_places=frozenset(
             LabelPlace(label, segment_type) for label, segment_type in in_segments or ()
         ),
+        texts=frozenset(texts or ()),
     )
 
 

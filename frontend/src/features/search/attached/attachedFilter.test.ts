@@ -8,6 +8,7 @@ const ABBOT = "https://dmw.example.org/model#Abbot";
 const CHOICES: AttachedChoices = {
   kinds: [{ kind: ANNOTATION, documents: 2 }],
   labels: [{ label: "list-1#person", labelList: `list-1@${"1".repeat(40)}`, key: "person", documents: 2, segments: { head: 2 } }],
+  statedDocuments: 0,
   terms: [{ term: ABBOT, documents: 1 }],
   termsNamedAt: null,
 };
@@ -42,7 +43,7 @@ describe("the attached-data filter", () => {
   // through the one term-name owner, as ontology browsers do; its local name still finds it.
   it("names a model term by its label and finds it by label or local name", () => {
     const issuer = "https://dmw.example.org/model#issuer";
-    const choices: AttachedChoices = { kinds: [], labels: [], terms: [{ term: issuer, documents: 3 }], termsNamedAt: null };
+    const choices: AttachedChoices = { kinds: [], labels: [], statedDocuments: 0, terms: [{ term: issuer, documents: 3 }], termsNamedAt: null };
     const cards: TermCards = new Map([[issuer, {
       iri: issuer, kind: "object_property", labels: [{ text: "issuer", language: "en" }, { text: "Aussteller", language: "de" }],
       definition: null, parents: [], domain: [], range: [], module: `module-1@${"1".repeat(40)}`,

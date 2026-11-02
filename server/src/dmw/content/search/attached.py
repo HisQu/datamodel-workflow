@@ -129,6 +129,9 @@ class AttachedData:
     """IRIs of the model terms it uses."""
     label_places: frozenset[LabelPlace] = frozenset()
     """The kinds of segment its labels lie in; none for statements, which lie in no segment."""
+    texts: frozenset[str] = frozenset()
+    """The literal texts its statements say on the document (module D's; F141), for a search in
+    attached statements; none for annotations, whose quotes are the document's own text."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,6 +143,7 @@ class DocumentAttachments:
     labels: frozenset[LabelRef]
     terms: frozenset[str]
     label_places: frozenset[LabelPlace] = frozenset()
+    texts: frozenset[str] = frozenset()
 
     @property
     def forms(self) -> tuple[tuple[AttachedKind, AttachedState], ...]:
@@ -161,6 +165,7 @@ def attachments_by_document(attached: Iterable[AttachedData]) -> dict[ItemId, Do
     labels: dict[ItemId, set[LabelRef]] = {}
     places: dict[ItemId, set[LabelPlace]] = {}
     terms: dict[ItemId, set[str]] = {}
+    texts: dict[ItemId, set[str]] = {}
     for data in attached:
         held = states.setdefault(data.document, {})
         if held.get(data.kind) is not AttachedState.ACCEPTED:
@@ -168,12 +173,14 @@ def attachments_by_document(attached: Iterable[AttachedData]) -> dict[ItemId, Do
         labels.setdefault(data.document, set()).update(data.labels)
         places.setdefault(data.document, set()).update(data.label_places)
         terms.setdefault(data.document, set()).update(data.terms)
+        texts.setdefault(data.document, set()).update(data.texts)
     return {
         document: DocumentAttachments(
             states=kinds,
             labels=frozenset(labels[document]),
             terms=frozenset(terms[document]),
             label_places=frozenset(places[document]),
+            texts=frozenset(texts[document]),
         )
         for document, kinds in states.items()
     }
@@ -253,6 +260,8 @@ class AttachedChoices:
     to one."""
     label_lists: Mapping[ItemId, VersionRef]
     """A version of each label list the labels are in, to name them by."""
+    stated_documents: int
+    """Documents whose attached statements say a text (F141), for a search in them."""
     terms: Mapping[str, int]
     terms_named_at: CollectionVersionRef | None
     """The model version to name the terms by (PC-5): the project's latest; `None` without
@@ -287,6 +296,7 @@ def choices_of(
             label: dict(sorted(counts.items())) for label, counts in sorted(label_segments.items())
         },
         label_lists=label_lists,
+        stated_documents=sum(1 for attachments in by_document if attachments.texts),
         terms=dict(sorted(terms.items())),
         terms_named_at=terms_named_at,
     )

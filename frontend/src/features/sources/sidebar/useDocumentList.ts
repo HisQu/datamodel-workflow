@@ -8,7 +8,7 @@ import {
 import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
 import type { CollectionVersionRef } from "../../../shared/references/contentReferences";
-import type { SearchFilters } from "../../search";
+import { labelSegmentType, type SearchFilters } from "../../search";
 
 export interface DocumentListHandle {
   readonly firstPage: LoadState<SourceDocumentListPage>;
@@ -30,7 +30,8 @@ const PAGE_SIZE = 100;
  */
 export function useDocumentList(corpusVersion: CollectionVersionRef, filters: SearchFilters, order: DocumentOrder): DocumentListHandle {
   const { collectionId, commit } = corpusVersion;
-  const { attached, segmentType } = filters;
+  const { attached } = filters;
+  const segmentType = labelSegmentType(filters);
   const loadFirstPage = useCallback(
     (signal: AbortSignal) =>
       listSourceDocuments({ corpusVersion: { collectionId, commit }, attached, segmentType, order, offset: 0, limit: PAGE_SIZE }, signal),

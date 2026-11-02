@@ -52,6 +52,7 @@ def _attached(record: ExtractionRecord) -> list[AttachedData]:
                 else frozenset(LabelRef(label_list.item_id, key) for key in use.labels)
             ),
             terms=frozenset(term.value for term in use.terms),
+            texts=use.texts,
         )
         for document, use in uses_by_document(facts).items()
     ]

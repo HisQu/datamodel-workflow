@@ -5,7 +5,7 @@ The Workflow and step listings are in `project_content/process_contracts.py`.
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
-from typing import Annotated, Final, Self
+from typing import Annotated, Final, Literal, Self
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -47,6 +47,11 @@ class CorpusSearchQuery(AttachedFilterFields):
         default_factory=list, description="Exact corpus versions (`<corpus>@<commit>`) to search."
     )
     segment_type: str | None = Field(default=None, description="Only segments of this type.")
+    search_in: Literal["text", "statements"] = Field(
+        default="text",
+        description="Where the words are matched: the documents' `text`, or the `statements` "
+        "attached to them (what their extraction results say); `segment_type` is for the text.",
+    )
     limit: int = Field(default=DEFAULT_SEARCH_RESULTS, ge=1)
 
 
@@ -131,6 +136,7 @@ async def search_corpora(
         segment_type=search.segment_type,
         limit=search.limit,
         attached=search.attached_filter(),
+        in_statements=search.search_in == "statements",
     )
     return CorpusSearchResultBody.of(result, search_service.engine)
 

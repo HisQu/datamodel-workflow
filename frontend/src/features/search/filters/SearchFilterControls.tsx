@@ -2,7 +2,7 @@ import { ChevronUpDownIcon, FunnelIcon, XMarkIcon } from "@heroicons/react/24/ou
 import { useId, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { termLabel } from "../../../api/content/processTermWords";
-import type { AttachedFilter } from "../../../api/content/searchApi";
+import type { AttachedFilter, SearchIn } from "../../../api/content/searchApi";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import AppButton from "../../../ui/buttons/AppButton";
 import Chip from "../../../ui/feedback/Chip";
@@ -25,11 +25,13 @@ import {
   type KindChoice,
 } from "../attached/attachedFilter";
 import { useAttachedChoices, type AttachedFilterChoices } from "../attached/useAttachedChoices";
-import { filterCount, NO_SEARCH_FILTERS, type SearchFilters } from "./searchFilters";
+import { filterCount, labelSegmentType, NO_SEARCH_FILTERS, type SearchFilters } from "./searchFilters";
 
 const ANY = "any";
 const NOTHING = "nothing";
+/** "Search in": a kind of segment is its name; neither value fits a name's pattern (`segmentation.py`). */
 const WHOLE_DOCUMENT = "";
+const STATEMENTS = ":statements";
 
 interface SearchFilterControlsProps {
   projectId: string;
@@ -73,10 +75,12 @@ function FilterPanel({ id, projectId, filters, segmentTypes, onFiltersChange }: 
   const { t } = useTranslation();
   const { state, reload } = useAttachedChoices(projectId);
   const changeAttached = (attached: AttachedFilter) => { onFiltersChange({ ...filters, attached }); };
+  // Statements are offered only where documents have some to search, or while they are searched.
+  const offersStatements = filters.searchIn.kind === "statements" || (state.status === "loaded" && state.value.statedDocuments > 0);
   return (
     <div id={id} role="group" aria-label={t("search.attached.filters")} className="app-surface space-y-3 rounded border p-2">
-      {segmentTypes.length === 0 ? null : (
-        <SegmentScopeField segmentTypes={segmentTypes} segmentType={filters.segmentType} onChange={(segmentType) => { onFiltersChange({ ...filters, segmentType }); }} />
+      {segmentTypes.length === 0 && !offersStatements ? null : (
+        <SearchInField segmentTypes={segmentTypes} offersStatements={offersStatements} searchIn={filters.searchIn} onChange={(searchIn) => { onFiltersChange({ ...filters, searchIn }); }} />
       )}
       {state.status !== "loaded" ? (
         <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />
@@ -88,7 +92,7 @@ function FilterPanel({ id, projectId, filters, segmentTypes, onFiltersChange }: 
             {t("search.attached.acceptedOnly")}
           </OptionLabel>
           {filters.attached.kind === "nothing" ? null : (
-            <FacetChooser facets={facetsIn(state.value.facets, filters.segmentType)} filter={filters.attached} onFilterChange={changeAttached} />
+            <FacetChooser facets={facetsIn(state.value.facets, labelSegmentType(filters))} filter={filters.attached} onFilterChange={changeAttached} />
           )}
         </>
       )}
@@ -96,21 +100,30 @@ function FilterPanel({ id, projectId, filters, segmentTypes, onFiltersChange }: 
   );
 }
 
-/** Where the words are searched (F141): the whole document, or one kind of segment, such as the head. */
-function SegmentScopeField({ segmentTypes, segmentType, onChange }: { segmentTypes: readonly string[]; segmentType: string | null; onChange: (segmentType: string | null) => void }) {
+interface SearchInFieldProps {
+  segmentTypes: readonly string[];
+  offersStatements: boolean;
+  searchIn: SearchIn;
+  onChange: (searchIn: SearchIn) => void;
+}
+
+/**
+ * Where the words are searched (F141): the whole document, one kind of segment such as the head,
+ * or what the statements attached to the documents say (Simeon's "Search T-/A-boxes").
+ */
+function SearchInField({ segmentTypes, offersStatements, searchIn, onChange }: SearchInFieldProps) {
   const { t } = useTranslation();
+  const chosen = searchIn.kind === "statements" ? STATEMENTS : (searchIn.segmentType ?? WHOLE_DOCUMENT);
+  const choose = (value: string) => {
+    onChange(value === STATEMENTS ? { kind: "statements" } : { kind: "text", segmentType: value === WHOLE_DOCUMENT ? null : value });
+  };
   return (
     <Field label={t("search.filters.segment")}>
       {(control) => (
-        <select
-          {...control}
-          data-filter="segment"
-          value={segmentType ?? WHOLE_DOCUMENT}
-          className={FORM_COMPACT_CONTROL_CLASS}
-          onChange={(event) => { onChange(event.target.value === WHOLE_DOCUMENT ? null : event.target.value); }}
-        >
+        <select {...control} data-filter="segment" value={chosen} className={FORM_COMPACT_CONTROL_CLASS} onChange={(event) => { choose(event.target.value); }}>
           <option value={WHOLE_DOCUMENT}>{t("search.filters.wholeDocument")}</option>
           {segmentTypes.map((each) => <option key={each} value={each}>{each}</option>)}
+          {offersStatements ? <option value={STATEMENTS}>{t("search.filters.statements")}</option> : null}
         </select>
       )}
     </Field>

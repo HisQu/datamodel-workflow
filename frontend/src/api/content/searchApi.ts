@@ -76,6 +76,8 @@ export interface AttachedChoices {
   /** Documents with each data class attached, the most developed class first. */
   readonly kinds: readonly { readonly kind: string; readonly documents: number }[];
   readonly labels: readonly AttachedLabelChoice[];
+  /** Documents whose attached statements say a text, for a search in them (F141). */
+  readonly statedDocuments: number;
   readonly terms: readonly { readonly term: string; readonly documents: number }[];
   /** The model version to name the terms by (PC-5): the project's latest; `null` without project content. */
   readonly termsNamedAt: CollectionVersionRef | null;
@@ -122,6 +124,7 @@ export function readAttachedChoices(projectId: string, signal?: AbortSignal): Pr
             segments: readIntegerRecord(label, "segments"),
           };
         }),
+        statedDocuments: readInteger(choices, "stated_documents"),
         terms: readArray(choices["terms"], "terms", (value) => {
           const term = readObject(value, "term");
           return { term: readString(term, "term"), documents: readInteger(term, "documents") };
@@ -132,11 +135,20 @@ export function readAttachedChoices(projectId: string, signal?: AbortSignal): Pr
   });
 }
 
+/**
+ * Where a search matches its words (F141): the documents' text, in one kind of segment or the
+ * whole document, or what the statements attached to them say (`search_in=statements`).
+ */
+export type SearchIn =
+  | { readonly kind: "text"; /** `null`: the whole document. */ readonly segmentType: string | null }
+  | { readonly kind: "statements" };
+
+export const WHOLE_TEXT: SearchIn = { kind: "text", segmentType: null };
+
 export interface CorpusSearchRequest {
   readonly query: string;
   readonly scope: CorpusSearchScope;
-  /** Only segments of this type; `null` for every segment. */
-  readonly segmentType: string | null;
+  readonly searchIn: SearchIn;
   readonly attached: AttachedFilter;
   readonly limit: number;
 }
@@ -200,7 +212,8 @@ export function searchCorpora(projectId: string, request: CorpusSearchRequest, s
       query: request.query,
       corpus: request.scope.corpusIds,
       version: request.scope.versions.map(formatCollectionVersionRef),
-      segment_type: request.segmentType,
+      segment_type: request.searchIn.kind === "text" ? request.searchIn.segmentType : null,
+      search_in: request.searchIn.kind === "text" ? null : request.searchIn.kind,
       limit: request.limit,
       ...attachedFilterQuery(request.attached),
     }),

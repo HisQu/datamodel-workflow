@@ -5905,6 +5905,11 @@ export interface components {
             kinds: components["schemas"]["AttachedKindCountBody"][];
             /** Labels */
             labels: components["schemas"]["AttachedLabelCountBody"][];
+            /**
+             * Stated Documents
+             * @description Documents whose attached statements say a text, for a search in them (`search_in=statements`).
+             */
+            stated_documents: number;
             /** Terms */
             terms: components["schemas"]["AttachedTermCountBody"][];
             /**
@@ -39075,6 +39080,8 @@ export interface operations {
                 version?: string[];
                 /** @description Only segments of this type. */
                 segment_type?: string | null;
+                /** @description Where the words are matched: the documents' `text`, or the `statements` attached to them (what their extraction results say); `segment_type` is for the text. */
+                search_in?: "text" | "statements";
                 limit?: number;
             };
             header?: never;

@@ -230,9 +230,14 @@ def test_project_search_needs_read_permission_and_the_projects_own_corpora(
         headers=administrator,
     )
     denied = client.get(search, params={"query": "benefice"}, headers=outsider)
+    # F141: in attached statements, of which this document has none, its own words aren't found.
+    stated = client.get(
+        search, params={"query": "benefice", "search_in": "statements"}, headers=administrator
+    )
 
     assert found.status_code == 200, found.text
     assert [hit["document_key"] for hit in found.json()["hits"]] == ["1/1"]
+    assert (stated.status_code, stated.json()["hits"]) == (200, [])
     assert found.json()["engine"]["engine"] == "mongodb_search"
     assert chosen.json()["hits"] == found.json()["hits"]
     assert (foreign.status_code, foreign.json()["code"]) == (404, "resource_not_found")

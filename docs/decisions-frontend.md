@@ -3568,7 +3568,7 @@ search (`legacy/dmw/datamodel-workflow` at `7d072dff`: `frontend/src/components/
 | One field: a regest ID, full or `3/57`, opens it; else full text | One field (F135): a key in full or short, also with `@version` or `#segment`; else text |
 | Regest type: all, raw, annotated, ontology | "Data attached": any, nothing attached, or a DMW process ontology kind; and "accepted data only" |
 | Header labels and subentry labels, two lists that open on click | "Search in": the whole document or any kind of segment the corpora declare. One chooser for labels and terms lists them on focus and narrows while typing. Within a kind of segment it offers the labels that lie there, with their count there. Every label chosen is required. |
-| "Search T-/A-boxes": full text over a regest's ontology | Filter by model term: the classes and properties its statements use, or the terms its labels stand for, chosen by name. Not built: full text over statement literals; the document's own text holds the same names. |
+| "Search T-/A-boxes": full text over a regest's ontology | "Search in: Attached statements": the words are matched in what the documents' statements say, offered where any say something. Also a filter by model term: the classes and properties its statements use, or the terms its labels stand for, chosen by name. |
 | Sort by ID, creation, version | Order "as imported" or "by key". Versions belong to the corpus in v2, so there is no per-document version order. |
 | Short-ID format | F136 |
 | More hits by "Load more" | "Show more", 20 at a time |
@@ -3579,6 +3579,14 @@ search (`legacy/dmw/datamodel-workflow` at `7d072dff`: `frontend/src/components/
   search limited to a kind of segment matches its words there, and its labels only where they lie: in that segment or
   inside it, read from each annotation's segment path. The sidebar's lists and Random follow the same scope.
   Kinds and terms still count over the whole document.
+- **Attached statements** are one more choice of "Search in". The words are matched in the literal texts of the
+  proposed and accepted statements whose evidence is on the document (module D gives them through its
+  `RecordedResults` port). A phrase must lie in one statement; the words of a query may lie in different statements.
+  Each hit shows the statement that matches best. The filters still apply, the labels counted over the whole document.
+  Keys are the text search's. **Matched, not indexed:** a project's statements are few and are read with every search
+  anyway, for the filters. An index in both engines would need refreshing whenever curators accept or reject a
+  statement. Artifact search matches a model version's few items the same way. Built provisionally at the
+  orchestrator's word of 2 Nov (option 2).
 - **The chooser** follows the select-with-filter pattern (GitHub's label menu, WAI-ARIA's combobox with a list
   popup): a chevron marks it as a dropdown, and the list opens with the focus.
 - **Segment types** show as the corpus names them (`head`, `subentry`); the document page already shows them so.

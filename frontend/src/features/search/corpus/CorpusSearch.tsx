@@ -155,7 +155,7 @@ function SearchBody({ projectId, hitAction, corpora: hosted, version, filters: h
       if (searched === "" || scope === null) return null;
       const named = opensResults ? await findNamedAddress(projectId, searched, { scope, attached: filters.attached }, signal) : null;
       if (named !== null) return { kind: "named", named };
-      const request = { query: searched, scope, segmentType: filters.segmentType, attached: filters.attached, limit };
+      const request = { query: searched, scope, searchIn: filters.searchIn, attached: filters.attached, limit };
       return { kind: "hits", result: await searchCorpora(projectId, request, signal) };
     },
     [projectId, searched, scope, filters, limit, opensResults],

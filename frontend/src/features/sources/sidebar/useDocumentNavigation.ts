@@ -4,7 +4,7 @@ import { pickRandomDocument, type SourceDocumentSummary } from "../../../api/con
 import { appPaths } from "../../../shared/routing/appPaths";
 import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
 import type { CollectionVersionRef } from "../../../shared/references/contentReferences";
-import type { SearchFilters } from "../../search";
+import { labelSegmentType, type SearchFilters } from "../../search";
 
 export interface DocumentNavigation {
   readonly previousDocument: SourceDocumentSummary | null;
@@ -45,7 +45,7 @@ export function useDocumentNavigation(
   const openRandomDocument = useCallback(() => {
     setRandomBusy(true);
     setRandomError(null);
-    pickRandomDocument(corpusVersion, totalDocumentCount, filters).then(
+    pickRandomDocument(corpusVersion, totalDocumentCount, { attached: filters.attached, segmentType: labelSegmentType(filters) }).then(
       (document) => {
         setRandomBusy(false);
         if (document !== null) {

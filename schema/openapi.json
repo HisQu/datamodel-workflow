@@ -1628,6 +1628,11 @@
             "title": "Labels",
             "type": "array"
           },
+          "stated_documents": {
+            "description": "Documents whose attached statements say a text, for a search in them (`search_in=statements`).",
+            "title": "Stated Documents",
+            "type": "integer"
+          },
           "terms": {
             "items": {"$ref": "#/components/schemas/AttachedTermCountBody"},
             "title": "Terms",
@@ -1642,7 +1647,7 @@
             "title": "Terms Named At"
           }
         },
-        "required": ["kinds", "labels", "terms", "terms_named_at"],
+        "required": ["kinds", "labels", "stated_documents", "terms", "terms_named_at"],
         "title": "AttachedChoicesBody",
         "type": "object"
       },
@@ -44258,6 +44263,19 @@
               ],
               "description": "Only segments of this type.",
               "title": "Segment Type"
+            }
+          },
+          {
+            "description": "Where the words are matched: the documents' `text`, or the `statements` attached to them (what their extraction results say); `segment_type` is for the text.",
+            "in": "query",
+            "name": "search_in",
+            "required": false,
+            "schema": {
+              "default": "text",
+              "description": "Where the words are matched: the documents' `text`, or the `statements` attached to them (what their extraction results say); `segment_type` is for the text.",
+              "enum": ["text", "statements"],
+              "title": "Search In",
+              "type": "string"
             }
           },
           {

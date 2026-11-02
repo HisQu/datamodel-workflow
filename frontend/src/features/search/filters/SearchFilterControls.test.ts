@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
-import { ANY_ATTACHED, readAttachedChoices } from "../../../api/content/searchApi";
+import { ANY_ATTACHED, readAttachedChoices, type AttachedChoices } from "../../../api/content/searchApi";
 import i18n from "../../../i18n";
 import { NO_SEARCH_FILTERS, type SearchFilters } from "./searchFilters";
 import SearchFilterControls from "./SearchFilterControls";
@@ -14,6 +14,13 @@ vi.mock("../../../api/content/authoring/processAuthoringApi", () => ({ readAutho
 const ANNOTATION = "https://w3id.org/hisqu/dmw/process#Annotation";
 const LIST = `labels@${"1".repeat(40)}`;
 const label = (key: string, documents: number, segments: Record<string, number>) => ({ label: `labels#${key}`, labelList: LIST, key, documents, segments });
+const CHOICES: AttachedChoices = {
+  kinds: [{ kind: ANNOTATION, documents: 3 }],
+  labels: [label("person", 3, { head: 2, subentry: 1 }), label("place", 1, { subentry: 1 })],
+  statedDocuments: 0,
+  terms: [{ term: "https://dmw.example.org/model#issuer", documents: 1 }],
+  termsNamedAt: null,
+};
 let host: HTMLDivElement;
 let root: Root;
 let shown: SearchFilters = NO_SEARCH_FILTERS;
@@ -41,12 +48,7 @@ beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   vi.mocked(readAuthoredItem).mockRejectedValue(new Error("no label names here"));
-  vi.mocked(readAttachedChoices).mockResolvedValue({
-    kinds: [{ kind: ANNOTATION, documents: 3 }],
-    labels: [label("person", 3, { head: 2, subentry: 1 }), label("place", 1, { subentry: 1 })],
-    terms: [{ term: "https://dmw.example.org/model#issuer", documents: 1 }],
-    termsNamedAt: null,
-  });
+  vi.mocked(readAttachedChoices).mockResolvedValue(CHOICES);
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -65,9 +67,31 @@ it("limits the search to a kind of segment the corpora declare, and counts it", 
     if (scope !== null) { scope.value = "head"; scope.dispatchEvent(new Event("change", { bubbles: true })); }
     await Promise.resolve();
   });
-  expect(shown).toEqual({ attached: ANY_ATTACHED, segmentType: "head" });
+  expect(shown).toEqual({ attached: ANY_ATTACHED, searchIn: { kind: "text", segmentType: "head" } });
   await render(shown);
   expect([...host.querySelectorAll("button")].find((each) => each.textContent.startsWith("Filter"))?.textContent).toBe("Filters1");
+});
+
+// Spec: F141 (Johannes, 2 Nov: "Compared to what simeon has in the branch we are far behind") with
+// Simeon's "Search T-/A-boxes" (CO-12, amended 2 Nov): where documents have attached statements, the
+// same field offers to search in what they say, last; choosing it counts as a filter, and the labels
+// offered are then counted over the whole document.
+it("offers a search in attached statements where the project has them, and counts it", async () => {
+  vi.mocked(readAttachedChoices).mockResolvedValue({ ...CHOICES, statedDocuments: 2 });
+  await render(NO_SEARCH_FILTERS);
+  await openPanel();
+  const scope = host.querySelector<HTMLSelectElement>("select[data-filter=segment]");
+  expect([...(scope?.options ?? [])].map((option) => option.textContent)).toEqual(["Whole document", "head", "subentry", "Attached statements"]);
+  await act(async () => {
+    const statements = [...(scope?.options ?? [])].find((option) => option.textContent === "Attached statements");
+    if (scope !== null && statements !== undefined) { scope.value = statements.value; scope.dispatchEvent(new Event("change", { bubbles: true })); }
+    await Promise.resolve();
+  });
+  expect(shown).toEqual({ attached: ANY_ATTACHED, searchIn: { kind: "statements" } });
+  await render(shown);
+  expect([...host.querySelectorAll("button")].find((each) => each.textContent.startsWith("Filter"))?.textContent).toBe("Filters1");
+  await act(async () => { finder().dispatchEvent(new FocusEvent("focus")); finder().dispatchEvent(new FocusEvent("focusin", { bubbles: true })); await Promise.resolve(); });
+  expect(offered()).toEqual(["personlabel3", "placelabel1", "issuerterm1"]);
 });
 
 // Spec: F141 (Johannes: "why is there another searc bar, inside the filter ... we would probably have a
@@ -94,7 +118,7 @@ it("lists the labels and terms on focus, before anything is typed, and narrows t
 // Spec: F141 with Simeon's header and subentry labels (CO-12, amended 2 Nov): limited to a kind of
 // segment, the chooser offers only the labels that lie in it, each with its documents there; terms stay.
 it("offers, in a search limited to a kind of segment, the labels that lie in it with their count there", async () => {
-  await render({ attached: ANY_ATTACHED, segmentType: "head" });
+  await render({ attached: ANY_ATTACHED, searchIn: { kind: "text", segmentType: "head" } });
   await openPanel();
   await act(async () => { finder().dispatchEvent(new FocusEvent("focus")); finder().dispatchEvent(new FocusEvent("focusin", { bubbles: true })); await Promise.resolve(); });
   expect(offered()).toEqual(["personlabel2", "issuerterm1"]);
