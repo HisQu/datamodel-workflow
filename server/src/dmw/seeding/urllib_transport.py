@@ -1,7 +1,14 @@
-"""The HTTP transport of the seed command, on the standard library."""
+"""The HTTP transport of the seed command, on the standard library.
+
+It writes to a DMW on this PC: a sandbox's, the dev server, Docker's, or a deploy rehearsal reached
+through `fleet forward`. A server elsewhere, production among them, only when a deploy recipe
+names exactly it (`just deploy-load`, docs/deploy.md D-7): agent and sandbox runs never write
+there by mistake (F144, Johannes, 2 Nov 2026)."""
 
 from __future__ import annotations
 
+import ipaddress
+import os
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -17,6 +24,24 @@ if TYPE_CHECKING:
 _ALLOWED_SCHEMES: Final = frozenset({"http", "https"})
 REQUEST_TIMEOUT_SECONDS: Final = 120.0
 """Proposing the seed runs every check on the new model version; that takes a while."""
+DEPLOY_ORIGIN_VARIABLE: Final = "DEPLOY_ORIGIN"
+"""Set only by `just deploy-load`: the one server elsewhere a loader may write to in that run."""
+
+
+def _on_this_pc(host: str | None) -> bool:
+    if host is None:
+        return False
+    if host.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _same_origin(first: str, second: str) -> bool:
+    one, other = urllib.parse.urlsplit(first), urllib.parse.urlsplit(second)
+    return (one.scheme, one.netloc.lower()) == (other.scheme, other.netloc.lower())
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +61,16 @@ class UrllibTransport:
             or parsed.path not in {"", "/"}
         ):
             message = f"Name the server as an http(s) origin without a path, not {self.origin!r}."
+            raise SeedingFailedError(message)
+        named_by_deploy = os.environ.get(DEPLOY_ORIGIN_VARIABLE, "")
+        if not _on_this_pc(parsed.hostname) and not (
+            named_by_deploy and _same_origin(self.origin, named_by_deploy)
+        ):
+            message = (
+                f"Refusing {self.origin}: loaders and staged worlds write to a DMW on this PC. "
+                "Load a deployed server with `just deploy-load <origin> <recipe> …` "
+                "(docs/deploy.md D-7, F144)."
+            )
             raise SeedingFailedError(message)
 
     def send(self, request: HttpRequest) -> HttpResponse:

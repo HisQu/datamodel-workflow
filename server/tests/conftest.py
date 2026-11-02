@@ -14,7 +14,12 @@ import pytest
 
 from dmw.kernel.config import TEST_MONGO_URL_ENVIRONMENT_VARIABLE
 from dmw.kernel.structured_logging import JsonLogFormatter
-from tests.mongo_databases import TEST_MONGO_URL, drop_leased_databases
+from tests.mongo_databases import (
+    TEST_MONGO_CONFIGURED,
+    NotDisposableError,
+    disposable_mongo_url,
+    drop_leased_databases,
+)
 from tests.support import (
     LIBRARY_INSTALL_MARKER,
     MONGO_INTEGRATION_MARKER,
@@ -64,7 +69,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
         if SEEDED_LIBRARY_FIXTURE in getattr(item, "fixturenames", ()):
             _join_library_seed_group(item)
     _library_installs_first(items)
-    if TEST_MONGO_URL is not None:
+    if TEST_MONGO_CONFIGURED:
         return
     skip_without_mongo = pytest.mark.skip(
         reason=f"{TEST_MONGO_URL_ENVIRONMENT_VARIABLE} is not set; this test needs the gate's "
@@ -73,6 +78,16 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
         if item.get_closest_marker(MONGO_INTEGRATION_MARKER) is not None:
             item.add_marker(skip_without_mongo)
+
+
+def pytest_sessionstart() -> None:
+    """A run given a MongoDB that no disposable test stack started stops before its first test,
+    with the rule's name, not with one refusal per test (F144, tests/mongo_databases.py)."""
+    if TEST_MONGO_CONFIGURED:
+        try:
+            disposable_mongo_url()
+        except NotDisposableError as refused:
+            pytest.exit(str(refused), returncode=pytest.ExitCode.USAGE_ERROR)
 
 
 def pytest_sessionfinish() -> None:
@@ -121,13 +136,13 @@ def unreachable_mongo_settings(tmp_path: Path) -> DmwSettings:
 @pytest.fixture
 def reachable_mongo_settings(tmp_path: Path) -> DmwSettings:
     """Settings for the real test MongoDB. Only for tests marked `mongo_integration`."""
-    if TEST_MONGO_URL is None:
+    if not TEST_MONGO_CONFIGURED:
         pytest.fail(f"Use this fixture only in tests marked {MONGO_INTEGRATION_MARKER}.")
     return settings_with_local_configuration(
         tmp_path,
         f"""
         [mongo]
-        connection_url = "{TEST_MONGO_URL}"
+        connection_url = "{disposable_mongo_url()}"
         database_name = "dmw_test"
         """,
     )

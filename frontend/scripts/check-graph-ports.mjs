@@ -20,8 +20,8 @@
 // A `fixture:` Workflow is served by the check itself (`graph-fixtures.mjs`): a fictional
 // version built from the demo seed's steps, for cases no seed has, such as 32 dense steps.
 //
-// Needs a running app (DMW_CHECK_ORIGIN, default http://127.0.0.1:5173) and an account with
-// fictional data: DMW_CHECK_EMAIL and DMW_CHECK_PASSWORD, read from the environment and never
+// Needs a running app on this PC (DMW_CHECK_ORIGIN, default http://127.0.0.1:5173; never a
+// deployed server, F144) and an account with fictional data: DMW_CHECK_EMAIL and DMW_CHECK_PASSWORD, read from the environment and never
 // printed. It runs Playwright's own headless Chromium (`npx playwright install chromium`
 // once, or PLAYWRIGHT_CHROMIUM_EXECUTABLE), never a browser of the user's.
 /* global document, window -- `measure` and the page callbacks run in the browser. */
@@ -29,6 +29,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
+import { originOrExit } from "./disposableTarget.mjs";
 import { fixtureItem, GRAPH_FIXTURES } from "./graph-fixtures.mjs";
 
 const [target, projectId = null] = process.argv.slice(2);
@@ -40,7 +41,7 @@ if (target === undefined || fixture === undefined || (fixture === null && !targe
   process.exit(2);
 }
 const workflowPath = fixture === null ? target : `/workflows/${fixture.reference}${editor ? "?mode=edit" : ""}`;
-const origin = process.env.DMW_CHECK_ORIGIN ?? "http://127.0.0.1:5173";
+const origin = originOrExit(process.env.DMW_CHECK_ORIGIN ?? "http://127.0.0.1:5173");
 const email = process.env.DMW_CHECK_EMAIL;
 const password = process.env.DMW_CHECK_PASSWORD;
 if (email === undefined || password === undefined) {
