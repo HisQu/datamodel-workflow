@@ -307,8 +307,9 @@ discrepancy items").** These win over O1 to O5 above.
   fixed fields, such as a table row, an authored recipe maps each field straight to a property, with no LLM
   (`legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/corpus/mapping.py:1-40`,
   `steps/mapping.py:77`). His recorded words never ask for it; their only "rule based" is the label list
-  (`sources/johannes-intent-2026-10-20.md:93`). *Default: nothing built, no slot work; listed as not carried. It comes
-  back only if structured sources arrive.*
+  (`sources/johannes-intent-2026-10-20.md:93`). *Decided (00:50): nothing built, no slot work, not carried. "the
+  researcher can use the DMW to build exactly that themselves as a tool": a mapping is a library tool item a
+  researcher writes, used as a tool step, like any other.*
 - **O4 · Decided, A, with pull execution.**
   - Nothing runs by itself. He picks a step: Run, or "Run to here" (exists:
     `frontend/src/features/threads/page/steps/StepRow.tsx`, `runReach.ts`). Its dependencies run on their own only if

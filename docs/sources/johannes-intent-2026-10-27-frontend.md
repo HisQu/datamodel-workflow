@@ -1965,6 +1965,10 @@ On the companion's answer to 1 (Talk is an option; change-set reviews lack it ye
 
 > Well review steps share a common class right? A common step for reviews that is built out for the sepcific review step that we put then in the actual workflow. Like i jsut want to majke sure thigns are modular abuild and not throw away
 
+On the companion's answer to 3 (rule-based mapping not carried; "It comes back only if structured sources ever arrive") (00:50):
+
+> Well then the researcher can use the DMW to build exactly that themselves as a tool. I don't see the point?
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
