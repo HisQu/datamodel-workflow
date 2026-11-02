@@ -93,6 +93,7 @@ class Session:
     minutes: int
     connector_version: str
     browser_checkout: Path
+    decides: str | None = None
 
 
 def releases() -> Path:
@@ -153,7 +154,9 @@ def held(cli: str, session: Session, queue_deadline: float) -> int:
     port = free_port()
     started = Started(origin=f"http://127.0.0.1:{port}")
     try:
-        spec = job.held_spec(session.seed, session.sources, port, session.minutes)
+        spec = job.held_spec(
+            session.seed, session.sources, port, session.minutes, session.decides
+        )
         # The spec names the job, so a stop while it is submitted, or an answer that can't be
         # read, still cancels it.
         started.job_id = str(spec["id"])

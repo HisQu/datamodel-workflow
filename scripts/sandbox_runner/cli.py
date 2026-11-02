@@ -102,6 +102,12 @@ def parser() -> argparse.ArgumentParser:
         default=ROOT,
         help="a checkout whose frontend packages the walk helpers load (default: this one)",
     )
+    up.add_argument(
+        "--decides",
+        type=decision,
+        metavar="TEXT",
+        help="the deploy that waits on the review held on this stack: it ranks as a deploy check",
+    )
     for asking in (walk, up):
         asking.add_argument(
             "--commit",
@@ -184,6 +190,7 @@ def up(options: argparse.Namespace) -> int:
         minutes=options.minutes,
         connector_version=session.current_release(),
         browser_checkout=options.browser_checkout.resolve(),
+        decides=options.decides,
     )
     return session.up(fleet_cli(), held_session, options.deadline)
 
