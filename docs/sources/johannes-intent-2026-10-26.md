@@ -2332,3 +2332,16 @@ counts as the whole source; NRESE, confirm the November goal with a 2-day probe 
 > 4. what is seede review history. Seed shouldn't have that no, or am i mistaken
 > 5. yes also seems like it is just following from what we discussed already
 > 6. yes also already discussed i thought
+
+To the orchestrator, 2 Nov, about 09:03, on its five morning items:
+1. deploy `eddfbcf34`;
+2. the project checkpoint and backup design: one Git repository per checkpoint, a bundle download, an
+   administrator's push mirror to their own private GitHub repository, with his two GitHub App settings;
+3. the four RG example runs that no longer match the updated texts: keep the old corpus version or re-record;
+4. when to run the real-agent versions of acceptance runs A and C;
+5. a Run's agent reading processes.
+
+> Yes deploy
+> 2. Why? Is that required, i thought we had our own git included and we can set the mirror up ourselves when needed or what is that why i need to do that. Projects automatically get checkpointed due to the git connection no?
+> 3. Re record fresh start
+> 4. Yes i will do some walks myself but did you not setup the automation already on office and phuoc yu?
