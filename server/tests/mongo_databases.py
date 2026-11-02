@@ -38,9 +38,11 @@ _SEARCH_INDEX_COMMAND: Final = "createSearchIndexes"
 
 
 class _Slots:
-    """This worker's databases: the leased ones, the free ones, and how many it named."""
+    """This worker's databases on the MongoDB at `url`: the leased ones, the free ones, and how
+    many it named."""
 
-    def __init__(self) -> None:
+    def __init__(self, url: str | None) -> None:
+        self._url = url
         self._lock = threading.Lock()
         self._leased: dict[str, int | None] = {}
         """Each leased slot, with the server's search index count when it was leased."""
@@ -91,16 +93,16 @@ class _Slots:
         return None if total is None else int(total)
 
     def _connected(self) -> MongoClient[dict[str, object]]:
-        if TEST_MONGO_URL is None:
+        if self._url is None:
             message = "Test databases need DMW_TEST_MONGO_URL; mark the test mongo_integration."
             raise RuntimeError(message)
         with self._lock:
             if self._client is None:
-                self._client = MongoClient(TEST_MONGO_URL)
+                self._client = MongoClient(self._url)
             return self._client
 
 
-_SLOTS: Final = _Slots()
+_SLOTS: Final = _Slots(TEST_MONGO_URL)
 
 
 def lease_database() -> str:
