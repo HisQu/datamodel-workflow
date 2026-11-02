@@ -66,7 +66,10 @@ export default function ResizeHandle({ label, value, min, max, step, valueAt, on
       title={label}
       tabIndex={0}
       onPointerDown={(event) => {
+        // No text selection while dragging; that also withholds the focus, so it is given here,
+        // and the arrow keys go on where the pointer left off.
         event.preventDefault();
+        event.currentTarget.focus();
         // Captured, the pointer's moves reach this page even over a frame in the other pane.
         event.currentTarget.setPointerCapture(event.pointerId);
         setDragging(true);
