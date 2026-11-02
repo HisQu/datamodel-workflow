@@ -347,21 +347,14 @@ class _TreeRules:
         )
 
     def export_problems(self) -> Iterator[DefinitionProblem]:
-        """Each export names an existing part of a placed step; a sub-workflow's export is
-        checked as its use is flattened."""
-        placed = {use.key for use in self.workflow.steps if isinstance(use, StepUse)}
-        for name, export in self.workflow.exports.items():
-            exported = self.tree.exports.get(name)
-            source = self.tree.step(exported[0]) if exported is not None else None
-            if export.from_step not in placed or source is None:
-                continue
-            declarations = self.declarations(source)
-            if declarations is not None and all(
-                o.name != export.part for o in declarations.outputs
-            ):
-                yield DefinitionProblem(
-                    f"{self.path}.exports.{name}.part",
-                    f"Step '{export.from_step}' has no part '{export.part}'.",
+        """Each export of each Workflow of the tree names an existing part of the step it
+        resolves to, a bound definition's included (ADR-0043 D4; Sol r1 S2)."""
+        for site, (step_key, part) in self.tree.export_sources:
+            source = self.tree.step(step_key)
+            declarations = self.declarations(source) if source is not None else None
+            if declarations is not None and all(o.name != part for o in declarations.outputs):
+                yield _at_site(
+                    self.workflow, self.path, site, f"Step '{step_key}' has no part '{part}'."
                 )
 
     def outcome_problems(self) -> Iterator[DefinitionProblem]:

@@ -138,6 +138,9 @@ class FlatTree:
     resolved_outcomes: tuple[ResolvedOutcome, ...] | None
     """What a run must show (W-22), each with the flat step it reads. `None`: the Workflow
     declares none."""
+    export_sources: tuple[tuple[BindingSite, FlatSource], ...] = field(default=(), kw_only=True)
+    """Every present export of every Workflow of the tree, where it is written and the flat
+    step and part it reads, so its validation checks that part exists (ADR-0043 D4)."""
 
     def step(self, key: str) -> FlatStep | None:
         return next((step for step in self.steps if step.key == key), None)
@@ -170,6 +173,7 @@ def flatten_workflow(
         exports=tree.exports,
         sub_workflows=tree.sub_workflows,
         resolved_outcomes=tree.resolved_outcomes,
+        export_sources=tree.export_sources,
     )
 
 
@@ -247,6 +251,7 @@ class _Walk:
     absent: list[str] = field(default_factory=list)
     nested: list[tuple[str, WorkflowContent]] = field(default_factory=list)
     """Each Workflow of the tree with its prefix, for its declared inputs."""
+    export_sources: list[tuple[BindingSite, FlatSource]] = field(default_factory=list)
 
     def add_incoming(self, destination: str, wire: _Wire) -> None:
         earlier = self.incoming.get(destination)
@@ -278,6 +283,7 @@ def _flatten(
         ),
         sub_workflows=MappingProxyType(walk.sub_workflows),
         resolved_outcomes=level.outcomes(),
+        export_sources=tuple(walk.export_sources),
     )
 
 
@@ -334,10 +340,12 @@ class _Level:
                     self.produced[use.key] = self._sub_workflow(use, place)
                 case AbstractStepUse():
                     self.produced[use.key] = self._abstract(use, place, bound.get(use.key))
-        return {
-            name: self._resolve(export, self.site(f"exports.{name}"))
-            for name, export in self.workflow.exports.items()
-        }
+        exports: dict[str, _Source] = {}
+        for name, export in self.workflow.exports.items():
+            exports[name] = source = self._resolve(export, self.site(f"exports.{name}"))
+            if not isinstance(source, Absent):
+                self.walk.export_sources.append((self.site(f"exports.{name}.part"), source))
+        return exports
 
     def outcomes(self) -> tuple[ResolvedOutcome, ...] | None:
         """The flattened Workflow's outcome conditions, each read at its flat step."""

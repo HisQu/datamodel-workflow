@@ -28,6 +28,7 @@ from dmw.content.process.flattening import (
     tool_interface,
 )
 from dmw.content.process.tool_steps import ToolStepDefinition
+from dmw.content.process.vocabulary_types import STEP_CLASS
 from dmw.content.process.workflows import WorkflowContent
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.content.process.abstract_step_fixtures import (
@@ -45,7 +46,6 @@ from tests.content.process.abstract_step_fixtures import (
 from tests.content.process.item_checks import support
 
 if TYPE_CHECKING:
-
     from dmw.content.process.declarations.step_declarations import StepDeclarations
     from dmw.content.process.flattening import FlatWorkflow
     from dmw.kernel.refs import VersionRef
@@ -547,6 +547,30 @@ def test_a_tool_step_that_maps_by_rules_fits_the_extraction_unit(items: Fixture)
 
 
 # 13 · Versions
+
+
+def test_an_export_of_a_part_the_bound_definition_lacks_is_refused(items: Fixture) -> None:
+    """D4 (Sol r1 S2): a skeleton exports `produce.result`; bound to a person step that gives
+    only `comment`, the export reads nothing, so the binding Workflow is refused."""
+    exporting = items.add(
+        171,
+        workflow(
+            "Exports the product",
+            [abstract("produce", [STEP_CLASS])],
+            {"result": ("produce", "result")},
+        ),
+    )
+    commenting = workflow(
+        "Binds a comment", [nest("develop", exporting, {"produce": items.intent})]
+    )
+    annotating = workflow(
+        "Binds annotations", [nest("develop", exporting, {"produce": items.annotate})]
+    )
+
+    problems = _problems(items, commenting)
+
+    assert "has no part 'result'" in problems["content.steps.0.workflow"]
+    assert _problems(items, annotating) == {}
 
 
 def test_a_new_skeleton_version_leaves_the_pinned_one_unchanged(items: Fixture) -> None:
