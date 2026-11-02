@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.kernel.checks import ClaimKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.turn_entries import InstanceEvidence, InstanceStatement
 from dmw.threads.services.output_checks.span_anchoring import anchor_span
@@ -39,6 +40,9 @@ class StatementDraft:
     turtle: str
     evidence: tuple[EvidenceDraft, ...]
     note: str
+    claim: ClaimKind = ClaimKind.EXPLICIT
+    """What it claims about the passage (R6); recorded as given, refused at acceptance if
+    interpretive."""
 
 
 def anchored_evidence(
@@ -98,7 +102,7 @@ def recorded_statements(
     checked: CheckedInstanceData,
 ) -> tuple[InstanceStatement, ...]:
     return tuple(
-        InstanceStatement(triples=triples, evidence=spans, note=draft.note)
+        InstanceStatement(triples=triples, evidence=spans, note=draft.note, claim=draft.claim)
         for draft, spans, triples in zip(drafts, evidence, checked.statements, strict=True)
     )
 

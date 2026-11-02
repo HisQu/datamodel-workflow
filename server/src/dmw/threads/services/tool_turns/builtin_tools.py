@@ -10,6 +10,8 @@ records the result like a connector's if it still holds the claim.
 check run (SHACL shapes, competency questions, consistency and unsatisfiable classes,
 through D's check contract), and outputs the report as a `check_report`. Without a change
 set it checks the merged model version the Thread is bound to, as a release's gate (V14).
+Given instance data instead, it runs the check that data's acceptance runs (E3): the terms,
+the reasoning, then the shapes, at the data's own model version.
 
 `builtin:merge_change_set@1` merges what a curator asked to merge in a review step
 (`ChangeSetMerges`, ADR-0026-D2).
@@ -41,7 +43,10 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Final, final
 
+from pydantic import ValidationError
+
 from dmw.content.public.process import BuiltinToolRef, ValueKind
+from dmw.kernel.checks import ReasoningProfile
 from dmw.kernel.errors import DmwError, ErrorCode, to_dmw_error
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import CollectionVersionRef
@@ -52,12 +57,14 @@ from dmw.threads.domain.tool_turn_entries import (
     ToolRuntimeUsed,
     ToolTurnRequestedPayload,
 )
-from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
+from dmw.threads.domain.turn_entries import InstanceDataSet, StepOutputPayload, ToolValueOutput
 from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_TOOLS
 from dmw.threads.preparation.step_catalogue.catalogue import (
     CHECK_REPORT_OUTPUT,
     CHECKED_CHANGE_SET_INPUT,
+    CHECKED_INSTANCE_DATA_INPUT,
     MERGE_CHANGE_SET,
+    REASONING_PROFILE_PARAMETER,
     RUN_CHECKS,
 )
 from dmw.threads.preparation.step_catalogue.ontology_release_catalogue import (
@@ -321,9 +328,30 @@ class BuiltinToolRunner:
         return await self._check_outputs(request)
 
     async def _check_outputs(self, request: ToolTurnRequestedPayload) -> dict[str, ToolValue]:
-        """`run_checks`: a change set's head, or without one the bound model version."""
+        """`run_checks`: a change set's head, instance data as its acceptance checks it (E3),
+        or without either the bound model version."""
         checked = request.run.inputs.get(CHECKED_CHANGE_SET_INPUT)
-        if checked is None:
+        instance_data = request.run.inputs.get(CHECKED_INSTANCE_DATA_INPUT)
+        profile = request.run.parameters.get(REASONING_PROFILE_PARAMETER)
+        if checked is not None and instance_data is not None:
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "run_checks checks a change set or instance data, not both.",
+                details={"input": CHECKED_INSTANCE_DATA_INPUT},
+            )
+        if profile is not None and instance_data is None:
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "run_checks reasons in a chosen profile for instance data only, so far.",
+                details={"parameter": REASONING_PROFILE_PARAMETER},
+            )
+        if instance_data is not None:
+            report = await instance_data_report_value(
+                self._content,
+                instance_data.value,
+                None if profile is None else ReasoningProfile(str(profile)),
+            )
+        elif checked is None:
             version = CollectionVersionRef.parse(request.versions_used.content_version)
             checks = await self._content.project_change_sets.model_version_checks(version)
             report = version_check_report_value(version, checks)
@@ -387,6 +415,45 @@ def version_check_report_value(version: CollectionVersionRef, checks: VersionChe
         "inferred_triple_count": model.inferred_triple_count,
         "results": [_result_value(result) for result in model.results],
         "process_results": [_result_value(result) for result in checks.process.results],
+    }
+
+
+async def instance_data_report_value(
+    content: ContentModule, value: JsonValue, reasoning_profile: ReasoningProfile | None
+) -> JsonValue:
+    """Instance data's checks as a `check_report` value (E3): module B's check, the one its
+    acceptance runs, at its own data model version, with each statement's claim (R6) and in
+    `reasoning_profile` (R8). `status` is the acceptance gate's verdict, so a report without
+    the reasoning reads `cannot_run`; the problems are what keeps it from passing, the terms
+    gate's and interpretive claims among them."""
+    try:
+        data = InstanceDataSet.model_validate(value)
+    except ValidationError as error:
+        raise DmwError(
+            ErrorCode.OUTPUT_INVALID,
+            "run_checks reads instance data from its input.",
+            details={"input": CHECKED_INSTANCE_DATA_INPUT},
+        ) from error
+    version = CollectionVersionRef.parse(data.model)
+    checked = await content.instance_data.check(
+        version,
+        prefixes="",
+        statements=["\n".join(statement.triples) for statement in data.statements],
+        claims=[statement.claim for statement in data.statements],
+        reasoning_profile=reasoning_profile,
+    )
+    report = checked.report
+    return {
+        "status": checked.status.value,
+        "version": str(version),
+        "reasoning_profile": None if reasoning_profile is None else reasoning_profile.value,
+        "engine": report.engine if report is not None else None,
+        "asserted_triple_count": report.asserted_triple_count if report is not None else 0,
+        "inferred_triple_count": report.inferred_triple_count if report is not None else None,
+        "results": [] if report is None else [_result_value(result) for result in report.results],
+        "problems": [
+            {"index": problem.index, "reason": problem.reason} for problem in checked.problems
+        ],
     }
 
 

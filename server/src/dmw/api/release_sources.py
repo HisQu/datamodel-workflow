@@ -1,14 +1,21 @@
 """Adapter from project content (module B) to the port knowledge data (module D) declares
 for a release's model and source graphs (knowledge-data.md K-10) and its checks (D4), so D
 imports nothing of B (architecture §4.3). The checks are B's own instance-data checker, the
-one every submission passes: no second checker."""
+one every submission passes, for a release and before an acceptance alike: no second
+checker."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
 from dmw.content.public.project import BlankNode, RdfLiteral, RdfTriple
-from dmw.data import MemberProblem, ModelModule, SourceDocument, SourceSegment
+from dmw.data import (
+    InstanceDataCheck,
+    MemberProblem,
+    ModelModule,
+    SourceDocument,
+    SourceSegment,
+)
 from dmw.kernel import rdf
 
 if TYPE_CHECKING:
@@ -16,7 +23,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.corpus import Segment
-    from dmw.kernel.checks import CheckReport
+    from dmw.kernel.checks import CheckReport, ClaimKind, ReasoningProfile
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
@@ -57,6 +64,30 @@ class ContentReleaseSources:
         self, content_version: CollectionVersionRef, graph: bytes
     ) -> CheckReport:
         return await self._content.instance_data.check_published(content_version, graph)
+
+    async def check_instance_data(
+        self,
+        content_version: CollectionVersionRef,
+        statements: Sequence[str],
+        *,
+        claims: Sequence[ClaimKind],
+        reasoning_profile: ReasoningProfile | None,
+    ) -> InstanceDataCheck:
+        checked = await self._content.instance_data.check(
+            content_version,
+            prefixes="",
+            statements=statements,
+            claims=claims,
+            reasoning_profile=reasoning_profile,
+        )
+        return InstanceDataCheck(
+            status=checked.status,
+            problems=tuple(
+                MemberProblem(statement=problem.index, reason=problem.reason)
+                for problem in checked.problems
+            ),
+            report=checked.report,
+        )
 
     async def model_modules(
         self,
