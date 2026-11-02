@@ -480,8 +480,8 @@ dmwp:ReviewMemoriesWorkflow a owl:Class ;
 dmwp:DraftQuestionsWorkflow a owl:Class ;
     rdfs:subClassOf dmwp:Workflow ;
     rdfs:label "question drafting Workflow"@en , "Workflow zum Entwerfen von Kompetenzfragen"@de ;
-    obo:IAO_0000115 "A Workflow that drafts competency questions from reviewed annotations a run was forked at."@en ,
-        "Ein Workflow, der Kompetenzfragen aus geprüften Annotationen entwirft, an denen ein Durchlauf abgezweigt wurde."@de ;
+    obo:IAO_0000115 "A Workflow that drafts competency questions from a person's recorded research intent and the entries' raw text, with the reviewed annotations where a run has them or was forked at, and consolidates them, with the questions a modelling step suggests, into the project's one question set."@en ,
+        "Ein Workflow, der Kompetenzfragen aus dem festgehaltenen Forschungsanliegen einer Person und dem Originaltext der Einträge entwirft, mit den geprüften Annotationen, wo ein Durchlauf sie hat oder an ihnen abgezweigt wurde, und sie mit den Fragen, die ein Modellierungsschritt vorschlägt, in den einen Fragenbestand des Projekts zusammenführt."@de ;
     obo:IAO_0000112 "ex:items/wf-draft-questions/v2 a dmwp:DraftQuestionsWorkflow . \"Draft competency questions\"."@en ,
         "ex:items/wf-draft-questions/v2 a dmwp:DraftQuestionsWorkflow . „Kompetenzfragen entwerfen“."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
