@@ -54,6 +54,7 @@ from dmw.kernel.ids import CollectionId, ProjectId, UserId
 from dmw.kernel.instance_iris import InstanceIris
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from dmw.seeding import read_process_seed
+from dmw.seeding.process_seed import git_blob_id
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.content.conftest import settings_for
 from tests.seed.annual_reports_files import loaded_items
@@ -161,6 +162,30 @@ def test_the_library_holds_generic_items_and_declares_itself_a_library() -> None
     assert {item.kind for item in items} <= GENERIC_KINDS
     assert [binding.module for binding in _library_bindings(items)] == [ModuleKind.LIBRARY]
     assert seed.history, "the versions saved runs of other projects name"
+
+
+def test_the_history_builds_every_definition_version_items_holds() -> None:
+    # Spec: a fresh install builds every library version a release shipped, so a saved run
+    # recorded on any earlier release imports (PG-5; README `history/`). The history builds
+    # each version `items/` holds before an edit moves `items/` past it, so no version
+    # leaves the seed with its edit: `dmw-seed-history` records an edit.
+    seed = read_process_seed(LIBRARY)
+    built = {
+        (item.item_id, git_blob_id(item.file.encode()))
+        for history in seed.history
+        for change_set in history.change_sets
+        for items in (change_set.items, *(revision.items for revision in change_set.revisions))
+        for item in items
+        if item.file is not None
+    }
+
+    unrecorded = sorted(
+        item.path.relative_to(LIBRARY).as_posix()
+        for item in seed.items
+        if item.stored_as_written and (str(item.file.item_id), item.blob) not in built
+    )
+
+    assert unrecorded == [], "run `uv run dmw-seed-history --seed seed/library` (from server/)"
 
 
 def test_every_version_carries_the_basics_and_nothing_of_one_domain() -> None:
