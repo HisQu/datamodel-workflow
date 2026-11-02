@@ -76,7 +76,8 @@ def connected_connector(
                 },
             )
         )
-        assert socket.receive_json()["type"] == "connector.hello.ack"
+        # With `workspaces/1`, the server tells it of the host's workspaces first.
+        receive_until(socket, "connector.hello.ack")
         yield socket
 
 

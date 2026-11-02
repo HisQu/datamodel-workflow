@@ -102,7 +102,8 @@ def test_ingest_text_documents_proposes_the_uploaded_documents_as_an_import(
     proposal = outputs["result"]
     assert at(proposal, "collection") == "corpus", "an import into the Thread's corpus"
     shown = [at(given, "value") for given in each(asked, "inputs")]
-    assert findings in shown, "the person checks the findings"
+    assert outputs["findings"] in shown, "the person checks the findings"
+    assert at(outputs["findings"], "value") == findings
     assert proposal in shown, "and the proposed import"
     assert at(done, "workflow") == project.library_reference(INGEST)
 
@@ -148,7 +149,7 @@ def test_keep_a_memory_keeps_the_persons_passages_at_once(
         KEEP, "Keep the calendar", passages=passages, origin=demo.world.thread_id
     )
     asked = payload_of(demo, thread, waiting_step(demo, thread, "keep")["request_entry"])
-    assert passages in [at(given, "value") for given in each(asked, "inputs")]
+    assert passages in [at(given, "value", "value") for given in each(asked, "inputs")]
     memory: JsonValue = {
         "title": "Julian dates",
         "note": "Convert only on export.",
@@ -197,7 +198,10 @@ def test_review_memories_confirms_the_memory_an_agent_proposed(
     memory_id = str(at(saved, "structuredContent", "memory_id"))
     thread = _run_of(project, REVIEW)
     asked = payload_of(demo, thread, waiting_step(demo, thread, "review")["request_entry"])
-    assert [at(given, "value") for given in each(asked, "inputs")] == [memory_id]
+    shown = [at(given, "value") for given in each(asked, "inputs")]
+    assert [(at(value, "value_kind"), at(value, "value")) for value in shown] == [
+        ("memory", memory_id)
+    ], "the proposed memory"
     decision = answer(demo, thread, "review", choice="confirm", comment="Right.")
     done = completed(demo, thread)
 
@@ -215,9 +219,9 @@ def test_clean_up_memories_runs_the_four_cleanup_tools_and_asks_the_owners(
     thread = project.start(CLEANUP, "Clean up memories")
     flagged = step_outputs(demo, thread, "flag")
     asked = payload_of(demo, thread, waiting_step(demo, thread, "ask")["request_entry"])
-    assert [at(given, "value") for given in each(asked, "inputs")] == [
-        at(flagged["report"], "value")
-    ], "the owners see what was flagged"
+    assert [at(given, "value") for given in each(asked, "inputs")] == [flagged["report"]], (
+        "the owners see what was flagged"
+    )
     answer(demo, thread, "ask", choice="done")
     done = completed(demo, thread)
 
