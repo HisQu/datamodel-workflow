@@ -81,8 +81,10 @@ from dmw.content.process.tools import ToolContent
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.workflows import (
     FORK_POINT_STEP,
+    AbstractStepUse,
     StepStart,
     StepUse,
+    SubWorkflowUse,
     WorkflowContent,
     WorkflowRole,
 )
@@ -112,6 +114,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.steps import OutputContract
+    from dmw.content.process.workflows import InputBinding
     from dmw.kernel.instance_iris import InstanceIris
 
 _TRUE: Final = Literal("true", XSD_BOOLEAN)
@@ -321,20 +324,17 @@ def _workflow(
             triples.add(step_use, P_PLAN["isPreceededBy"], previous)
         previous = step_use
         triples.add(step_use, DMWP.term("stepRole"), STEP_ROLES[use.role])
-        if isinstance(use, StepUse):
-            triples.add(step_use, DMWP.term("startMode"), START_MODES[use.start])
-            _pin(triples, step_use, DMWP.term("usesDefinition"), use.step, iris)
-            for slot, binding in sorted(use.input_bindings.items()):
-                sink = _parameter(triples, step_use.child("inputs", slot), slot)
-                triples.add(step_use, P_PLAN["hasInputVar"], sink)
-                if binding.from_step == FORK_POINT_STEP:
-                    continue  # bound to the fork point: no step of this Workflow produces it
-                producer = workflow_step_of(subject, binding.from_step)
-                source = producer.child("outputs", binding.part)
-                _data_link(triples, sink.child("link"), source, sink, binding.part)
-                triples.add(source, P_PLAN["isOutputVarOf"], producer)
-        else:
-            _pin(triples, step_use, DMWP.term("usesDefinition"), use.workflow, iris)
+        match use:
+            case StepUse():
+                triples.add(step_use, DMWP.term("startMode"), START_MODES[use.start])
+                _pin(triples, step_use, DMWP.term("usesDefinition"), use.step, iris)
+                _wires(triples, subject, step_use, use.input_bindings, input_vars=True)
+            case SubWorkflowUse():
+                _pin(triples, step_use, DMWP.term("usesDefinition"), use.workflow, iris)
+                _wires(triples, subject, step_use, use.input_bindings or {}, input_vars=True)
+                _definition_bindings(triples, subject, step_use, use, iris)
+            case AbstractStepUse():
+                _abstract_step(triples, subject, step_use, use)
     for statement in declaration_statements(subject, workflow.declared_inputs or (), ()):
         triples.add(*statement)
     for statement in outcome_statements(subject, workflow.outcome_conditions or ()):
@@ -359,6 +359,65 @@ def _derived_from(
         target = iris.item_version(reference)
         triples.add(subject, PROV["wasDerivedFrom"], target)
         triples.add(target, DMWP.term("versionOf"), iris.item(reference.item_id))
+
+
+def _wires(
+    triples: VersionTriples,
+    workflow: Iri,
+    holder: Iri,
+    bindings: Mapping[str, InputBinding],
+    *,
+    input_vars: bool,
+) -> None:
+    """Each wire a placement or a definition binding holds: a `wfdesc:DataLink` into
+    `<holder>/inputs/<name>` from the earlier step's output. A workflow step also has the
+    sink as its `p-plan:hasInputVar`; a definition binding is no step, so it has none."""
+    for name, binding in sorted(bindings.items()):
+        sink = _parameter(triples, holder.child("inputs", name), name)
+        if input_vars:
+            triples.add(holder, P_PLAN["hasInputVar"], sink)
+        if binding.from_step == FORK_POINT_STEP:
+            continue  # bound to the fork point: no step of this Workflow produces it
+        producer = workflow_step_of(workflow, binding.from_step)
+        source = producer.child("outputs", binding.part)
+        _data_link(triples, sink.child("link"), source, sink, binding.part)
+        triples.add(source, P_PLAN["isOutputVarOf"], producer)
+
+
+def _abstract_step(
+    triples: VersionTriples, workflow: Iri, step_use: Iri, use: AbstractStepUse
+) -> None:
+    """An abstract step: what may fill it, its contract and its own wires, but no definition
+    (ADR-0043 D8)."""
+    triples.types(step_use, DMWP.term("AbstractStep"))
+    triples.add(step_use, DMWP.term("startMode"), START_MODES[use.start])
+    for accepted in use.accepts:
+        triples.add(step_use, DMWP.term("acceptsDefinition"), Iri(accepted))
+    triples.add(step_use, SCHEMA["valueRequired"], _TRUE if use.required else _FALSE)
+    triples.add(step_use, SCHEMA["name"], Literal(use.label))
+    if use.description:
+        triples.add(step_use, SCHEMA["description"], Literal(use.description))
+    _wires(triples, workflow, step_use, use.input_bindings, input_vars=True)
+
+
+def _definition_bindings(
+    triples: VersionTriples,
+    workflow: Iri,
+    step_use: Iri,
+    use: SubWorkflowUse,
+    iris: InstanceIris,
+) -> None:
+    """What a sub-workflow use fills the nested version's abstract steps with: a node per
+    binding, so its own wires have a subject (ADR-0043 D8)."""
+    nested = iris.item_version(VersionRef.parse(use.workflow))
+    for key, binding in sorted((use.definitions or {}).items()):
+        node = step_use.child("definitions", key)
+        triples.types(node, DMWP.term("DefinitionBinding"))
+        triples.add(node, DMWP.term("key"), Literal(key))
+        triples.add(step_use, DMWP.term("hasDefinitionBinding"), node)
+        triples.add(node, DMWP.term("bindsAbstractStep"), workflow_step_of(nested, key))
+        _pin(triples, node, DMWP.term("bindsDefinition"), binding.definition, iris)
+        _wires(triples, workflow, node, binding.input_bindings or {}, input_vars=False)
 
 
 def _data_link(triples: VersionTriples, link: Iri, source: Iri, sink: Iri, part: str) -> None:

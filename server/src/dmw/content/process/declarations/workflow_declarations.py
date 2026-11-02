@@ -173,8 +173,14 @@ def _sub_workflow_inputs(
 ) -> list[WorkflowInputDeclaration]:
     """The stored inputs of each sub-workflow, with destinations below its flat key, so a
     Workflow that nests one takes what it declares. For one destination, the outermost
-    sub-workflow's input is kept. Defaults are left out: which one applies is
+    sub-workflow's input is kept. One a Workflow around it wires is not exposed, so a Run
+    asks for it once (ADR-0043 D3). Defaults are left out: which one applies is
     `fitting.workflow_defaults_at`'s answer, for `prepare` and a run alike."""
+    wired = {
+        f"{step.key}{DESTINATION_SEPARATOR}{name}"
+        for step in flat.steps
+        for name in step.input_bindings
+    }
     found: dict[str, WorkflowInputDeclaration] = {}
     for key, reference in sorted(flat.sub_workflows.items(), key=lambda item: item[0].count(".")):
         workflow = read(reference)
@@ -182,6 +188,8 @@ def _sub_workflow_inputs(
             continue
         for declaration in workflow.declared_inputs or ():
             destination = f"{key}{DESTINATION_SEPARATOR}{declaration.destination}"
+            if destination in wired:
+                continue
             exposed = {"destination": destination, "default": None}
             found.setdefault(destination, declaration.model_copy(update=exposed))
     return list(found.values())

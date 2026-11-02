@@ -185,9 +185,7 @@ def folded_status(
                 active=view.workflow_active,
                 completed=view.workflow_completed,
                 completed_entry=view.completed_entry,
-                outcome=workflow_outcome(
-                    outline.outcome_conditions if outline is not None else None, view
-                ),
+                outcome=workflow_outcome(outline.outcomes if outline is not None else None, view),
             )
             if view.workflow is not None
             else None

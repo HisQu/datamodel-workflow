@@ -194,6 +194,12 @@ class WorkflowListingEntryBody(Body):
         description="What it is for: the IRI of the work area it serves (a `dmwp:WorkArea`), "
         "by which Workflow lists group it (processes.md P-20); none for none.",
     )
+    abstract: bool = Field(
+        default=False,
+        description="It leaves a required step abstract, which a Workflow nesting it binds: it "
+        "never starts a run, so no entry point offers it; a list shows it under the Workflows "
+        "that use it (`part_of`; ADR-0043 D1, built provisionally).",
+    )
 
     @classmethod
     def of(cls, entry: WorkflowListingEntry, basis: ProjectId | None, language: str | None) -> Self:
@@ -245,6 +251,7 @@ class WorkflowListingEntryBody(Body):
                 )
             ),
             theme=entry.theme,
+            abstract=entry.abstract,
             search_text="\n".join(search_texts(entry)),
         )
 

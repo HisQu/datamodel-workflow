@@ -15,6 +15,7 @@ from dmw.content.public.process import (
     ChoiceMade,
     OutcomeCondition,
     OutputPartName,
+    ResolvedOutcome,
     ValueKind,
 )
 from dmw.content.public.reviews import ReviewDecisionKind
@@ -49,10 +50,19 @@ DRAFT, CHECKER, REVIEWER = (
 
 
 def _outline(*conditions: OutcomeCondition) -> WorkflowOutline:
+    """Conditions on top-level steps, each read at its own step (module B's flattening)."""
     return WorkflowOutline(
         workflow=WORKFLOW,
         steps=(DRAFT, CHECKER, REVIEWER),
-        outcome_conditions=conditions or None,
+        outcomes=tuple(
+            ResolvedOutcome(
+                condition=condition,
+                step=condition.step,
+                part=condition.part or OutputPartName.CHOICE.value,
+            )
+            for condition in conditions
+        )
+        or None,
     )
 
 
@@ -121,7 +131,7 @@ def _view(log: LogBuilder, outline: WorkflowOutline) -> PathView:
 
 
 def _outcome(log: LogBuilder, outline: WorkflowOutline) -> WorkflowOutcome:
-    return workflow_outcome(outline.outcome_conditions, _view(log, outline))
+    return workflow_outcome(outline.outcomes, _view(log, outline))
 
 
 def test_a_run_whose_workflow_declares_nothing_shows_its_completion_never_success() -> None:

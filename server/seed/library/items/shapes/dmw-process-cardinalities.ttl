@@ -96,9 +96,9 @@ dmwpc:ModuleDependencies a sh:NodeShape ;
 
 dmwpc:WorkflowStepCardinality a sh:NodeShape ;
     sh:targetClass dmwp:WorkflowStep ;
-    sh:property [ sh:path dmwp:usesDefinition ; sh:minCount 1 ; sh:maxCount 1 ;
-            sh:message "A workflow step places exactly one step definition or Workflow version." ] ,
-        [ sh:path p-plan:isStepOfPlan ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dmwp:Workflow ] ,
+    sh:xone ( dmwpc:ConcreteWorkflowStep dmwpc:AbstractWorkflowStep ) ;
+    sh:message "A workflow step places exactly one step definition or Workflow version, or is an abstract step that accepts at least one class of definitions and places none (ADR-0043 D8)." ;
+    sh:property [ sh:path p-plan:isStepOfPlan ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dmwp:Workflow ] ,
         [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
         [ sh:path dmwp:stepRole ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( dmwp:MainStep dmwp:InputStep ) ;
             sh:message "A workflow step is a main step or an input step." ] ,
@@ -121,6 +121,31 @@ dmwpc:WorkflowStepCardinality a sh:NodeShape ;
         sh:select """
             SELECT $this ?value WHERE {
                 $this dmwp:usesDefinition ?value .
+                ?value dmwp:contentDigest ?digest .
+                FILTER NOT EXISTS { ?value a dmwp:StepDefinition }
+                FILTER NOT EXISTS { ?value a dmwp:Workflow }
+            }""" ] .
+
+dmwpc:ConcreteWorkflowStep a sh:NodeShape ;
+    sh:property [ sh:path dmwp:usesDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:not [ sh:class dmwp:AbstractStep ] .
+
+dmwpc:AbstractWorkflowStep a sh:NodeShape ;
+    sh:class dmwp:AbstractStep ;
+    sh:property [ sh:path dmwp:acceptsDefinition ; sh:minCount 1 ] ,
+        [ sh:path dmwp:usesDefinition ; sh:maxCount 0 ] .
+
+dmwpc:DefinitionBindingCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:DefinitionBinding ;
+    sh:property [ sh:path dmwp:bindsAbstractStep ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path dmwp:bindsDefinition ; sh:minCount 1 ; sh:maxCount 1 ;
+            sh:message "A definition binding fills one abstract step with exactly one step or Workflow version (ADR-0043 D8)." ] ;
+    sh:sparql [
+        sh:message "A definition binding binds a step definition or a Workflow version." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:bindsDefinition ?value .
                 ?value dmwp:contentDigest ?digest .
                 FILTER NOT EXISTS { ?value a dmwp:StepDefinition }
                 FILTER NOT EXISTS { ?value a dmwp:Workflow }

@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.graph.item_classes import STEP_KIND_CLASSES
-from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.tools import parse_tool
+from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.vocabulary_types import STEP_CLASS, WORKFLOW_CLASS
 from dmw.content.process.workflows import WorkflowContent
 from tests.content.process.item_checks import support

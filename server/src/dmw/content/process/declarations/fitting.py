@@ -110,6 +110,9 @@ class DisabledCode(StrEnum):
     NOT_A_VALUE_INPUT = "not_a_value_input"
     """A step run's value names an input no value fills: a Thread binding, or a slot only
     a ranking reads."""
+    ABSTRACT_WORKFLOW = "abstract_workflow"
+    """The Workflow leaves a required step abstract: only a Workflow that nests it and binds
+    that step runs (ADR-0043 D1)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,6 +217,18 @@ def gives(outputs: Iterable[OutputDeclaration], wanted: TypeRef, types: TypeMode
             ):
                 return True
     return False
+
+
+def definition_fits(
+    content: StepContent | WorkflowContent, accepts: Iterable[str], types: TypeModel
+) -> bool:
+    """Whether a step or Workflow version may fill an abstract step that accepts these
+    classes (ADR-0043 B-2): one of its classes, its kind's or its P-18 types, is one of them
+    or extends it (D7's item fit)."""
+    wanted = tuple(accepts)
+    return any(
+        types.is_a(given, accepted) for given in version_classes(content) for accepted in wanted
+    )
 
 
 def step_fits(

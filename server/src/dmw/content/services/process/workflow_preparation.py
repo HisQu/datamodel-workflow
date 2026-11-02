@@ -212,7 +212,7 @@ def prepared_workflow(
     )
     asked = _asked_at_start(plans, frozenset(item.destination for item in exposed), types)
     reasons = (
-        *(() if entry.declarations.resolved else (unresolved(),)),
+        *_unstartable(entry),
         *prepared.reasons,
         *unfit,
         *_unknown_destinations(by_destination, plans),
@@ -226,6 +226,14 @@ def prepared_workflow(
         form_schema=form_schema(prepared.inputs, types, asked),
         carried=carried,
     )
+
+
+def _unstartable(entry: WorkflowListingEntry) -> tuple[DisabledReason, ...]:
+    """Why the Workflow can't start whatever is given: it leaves a required step abstract,
+    which only a Workflow nesting it binds (ADR-0043 D1), or its pins do not resolve."""
+    if entry.abstract:
+        return (DisabledReason(DisabledCode.ABSTRACT_WORKFLOW, None, ()),)
+    return () if entry.declarations.resolved else (unresolved(),)
 
 
 def by_name_and_destination(

@@ -276,6 +276,29 @@ dmwp:WorkflowStep a owl:Class ;
         "Genau P-Plans Step und CWLs WorkflowStep. Keine Ausführung: Die Provenienz der Wissensdaten hält den Lauf eines Agentenzugs davon als p-plan:Activity fest, die mit p-plan:correspondsToStep darauf zeigt, wo die festgehaltene Workflow-Version ihn selbst platziert (V6, W-13). Der Lauf eines Schritts in einem Unter-Workflow nennt noch keinen Workflow-Schritt, weil die Version seines Unter-Workflows nicht festgehalten ist."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:AbstractStep a owl:Class ;
+    rdfs:subClassOf dmwp:WorkflowStep ;
+    rdfs:label "abstract step"@en , "abstrakter Schritt"@de ;
+    obo:IAO_0000115 "A workflow step with no definition of its own, typed by the classes of definition that may fill it; a Workflow that nests its Workflow binds it to an exact step or Workflow version."@en ,
+        "Ein Workflow-Schritt ohne eigene Definition, typisiert durch die Klassen von Definitionen, die ihn füllen dürfen; ein Workflow, der seinen Workflow verschachtelt, bindet ihn an eine genaue Schritt- oder Workflow-Version."@de ;
+    obo:IAO_0000112 "ex:items/wf-develop/v1/steps/produce a dmwp:AbstractStep ; dmwp:acceptsDefinition dmwp:StepDefinition , dmwp:Workflow . Produce the result."@en ,
+        "ex:items/wf-develop/v1/steps/produce a dmwp:AbstractStep ; dmwp:acceptsDefinition dmwp:StepDefinition , dmwp:Workflow . Das Ergebnis erzeugen."@de ;
+    skos:scopeNote "Wings' abstract component: a template step typed by a component class, specialised to a concrete one. Not the annotation dmwp:abstract, which marks a class without direct instances. It has no dmwp:usesDefinition; a Workflow with a required one never starts a run (ADR-0043, built provisionally)."@en ,
+        "Wings' abstrakte Komponente: ein Vorlagenschritt, typisiert durch eine Komponentenklasse und zu einer konkreten spezialisiert. Nicht die Annotation dmwp:abstract, die eine Klasse ohne direkte Instanzen markiert. Er hat kein dmwp:usesDefinition; ein Workflow mit einem erforderlichen startet nie einen Lauf (ADR-0043, vorläufig gebaut)."@de ;
+    rdfs:comment "ADR-0043 D1, D8."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:DefinitionBinding a owl:Class ;
+    rdfs:label "definition binding"@en , "Definitionsbindung"@de ;
+    obo:IAO_0000115 "What a sub-workflow's workflow step fills one abstract step of the nested Workflow with: an exact step or Workflow version, and the wires to its open inputs."@en ,
+        "Womit der Workflow-Schritt eines Unter-Workflows einen abstrakten Schritt des verschachtelten Workflows füllt: eine genaue Schritt- oder Workflow-Version und die Verdrahtung ihrer offenen Eingaben."@de ;
+    obo:IAO_0000112 "ex:items/wf-annotate/v1/steps/develop dmwp:hasDefinitionBinding ex:items/wf-annotate/v1/steps/develop/definitions/produce ."@en ,
+        "ex:items/wf-annotate/v1/steps/develop dmwp:hasDefinitionBinding ex:items/wf-annotate/v1/steps/develop/definitions/produce ."@de ;
+    skos:scopeNote "A node, so its own wiring has a subject for its wfdesc:DataLinks. Only a Workflow version binds; no run, value or agent answer does (ADR-0032 D11)."@en ,
+        "Ein Knoten, damit seine eigene Verdrahtung ein Subjekt für ihre wfdesc:DataLinks hat. Nur eine Workflow-Version bindet; kein Lauf, Wert oder Agentenantwort (ADR-0032 D11)."@de ;
+    rdfs:comment "ADR-0043 D2, D8."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
 dmwp:OutcomeCondition a owl:Class ;
     rdfs:label "outcome condition"@en , "Ergebnisbedingung"@de ;
     obo:IAO_0000115 "What a run of a Workflow must show for the Workflow to have done what it promises: a condition on the recorded output of one of its workflow steps. A run keeps the promise when it meets every condition."@en ,
@@ -1206,6 +1229,47 @@ dmwp:usesDefinition a owl:ObjectProperty ;
         "ex:items/wf-tag-places/v2/steps/tag dmwp:usesDefinition ex:items/step-tag/v4 . „tag“ platziert Schrittdefinition v4."@de ;
     skos:scopeNote "The range is dmwp:ItemVersion because a step definition and a Workflow share no narrower class; SHACL allows only those two. CWL calls it run, but DMW keeps run words for runs."@en ,
         "Der Wertebereich ist dmwp:ItemVersion, weil Schrittdefinition und Workflow keine engere gemeinsame Klasse haben; SHACL erlaubt nur diese beiden. CWL nennt es run, DMW behält Laufwörter aber für Läufe."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:acceptsDefinition a owl:ObjectProperty ;
+    rdfs:domain dmwp:AbstractStep ;
+    rdfs:label "accepts definition"@en , "akzeptiert Definition"@de ;
+    obo:IAO_0000115 "Links an abstract step to a class of definitions that may fill it: a bound version must be of one of them."@en ,
+        "Verknüpft einen abstrakten Schritt mit einer Klasse von Definitionen, die ihn füllen dürfen: Eine gebundene Version muss zu einer davon gehören."@de ;
+    obo:IAO_0000112 "ex:items/wf-develop/v1/steps/review dmwp:acceptsDefinition dmwp:HumanStepDefinition . Only a person step reviews."@en ,
+        "ex:items/wf-develop/v1/steps/review dmwp:acceptsDefinition dmwp:HumanStepDefinition . Nur ein Personenschritt prüft."@de ;
+    skos:scopeNote "Its values are classes, named as individuals (OWL 2 punning), as dmwp:valueType names data types; but for definitions, never data. Each reaches dmwp:StepDefinition or dmwp:Workflow."@en ,
+        "Seine Werte sind Klassen, als Individuen benannt (OWL-2-Punning), wie dmwp:valueType Datentypen nennt; aber für Definitionen, nie für Daten. Jede erreicht dmwp:StepDefinition oder dmwp:Workflow."@de ;
+    rdfs:comment "ADR-0043 D1, D8."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:hasDefinitionBinding a owl:ObjectProperty ;
+    rdfs:domain dmwp:WorkflowStep ;
+    rdfs:range dmwp:DefinitionBinding ;
+    rdfs:label "has definition binding"@en , "hat Definitionsbindung"@de ;
+    obo:IAO_0000115 "Links a sub-workflow's workflow step to a definition binding it makes for the nested Workflow."@en ,
+        "Verknüpft den Workflow-Schritt eines Unter-Workflows mit einer Definitionsbindung, die er für den verschachtelten Workflow vornimmt."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:bindsAbstractStep a owl:ObjectProperty ;
+    rdfs:domain dmwp:DefinitionBinding ;
+    rdfs:range dmwp:AbstractStep ;
+    rdfs:label "binds abstract step"@en , "bindet abstrakten Schritt"@de ;
+    obo:IAO_0000115 "Links a definition binding to the abstract step of the nested Workflow version that it fills."@en ,
+        "Verknüpft eine Definitionsbindung mit dem abstrakten Schritt der verschachtelten Workflow-Version, den sie füllt."@de ;
+    skos:scopeNote "Read backwards, it finds every specialisation of a skeleton."@en ,
+        "Rückwärts gelesen, findet es jede Spezialisierung eines Gerüsts."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:bindsDefinition a owl:ObjectProperty ;
+    rdfs:subPropertyOf dmwp:pins ;
+    rdfs:domain dmwp:DefinitionBinding ;
+    rdfs:range dmwp:ItemVersion ;
+    rdfs:label "binds definition"@en , "bindet Definition"@de ;
+    obo:IAO_0000115 "Links a definition binding to the exact step or Workflow version that fills its abstract step."@en ,
+        "Verknüpft eine Definitionsbindung mit der genauen Schritt- oder Workflow-Version, die ihren abstrakten Schritt füllt."@de ;
+    skos:scopeNote "Not dmwp:usesDefinition, whose domain dmwp:WorkflowStep would type the binding as a workflow step. SHACL allows only a step or a Workflow version."@en ,
+        "Nicht dmwp:usesDefinition, dessen Definitionsbereich dmwp:WorkflowStep die Bindung zum Workflow-Schritt machte. SHACL erlaubt nur eine Schritt- oder Workflow-Version."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:usesPrompt a owl:ObjectProperty ;

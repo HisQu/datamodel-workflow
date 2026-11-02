@@ -14,9 +14,9 @@ fits its slot needs the pinned items and is checked in `definition_checks.py`.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Final, Literal, Self
+from typing import Annotated, Final, Literal, Self
 
-from pydantic import Field, ValidationError, model_validator
+from pydantic import AfterValidator, Field, ValidationError, model_validator
 from pydantic_core import InitErrorDetails
 
 from dmw.content.process.declarations.model import DeclaredWorkflowInputs
@@ -31,9 +31,13 @@ from dmw.content.process.definition_values import (
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.process.translations import Translations
-from dmw.content.process.vocabulary_types import DerivationSources, KindOf, ProjectTypes
+from dmw.content.process.vocabulary_types import DerivationSources, KindOf, ProjectTypes, TypeIri
 from dmw.content.process.work_areas import WorkArea
-from dmw.content.process.workflow_outcomes import MAXIMUM_OUTCOME_CONDITIONS, OutcomeCondition
+from dmw.content.process.workflow_outcomes import (
+    MAXIMUM_OUTCOME_CONDITIONS,
+    ChoiceMade,
+    OutcomeCondition,
+)
 from dmw.content.process.workflow_purposes import WorkflowPurpose
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
@@ -86,18 +90,125 @@ class StepUse(DefinitionModel):
     input_bindings: dict[KeyName, InputBinding]
 
 
+MAXIMUM_ACCEPTED_CLASSES: Final = 10
+
+WiredInputs = Annotated[
+    Annotated[dict[KeyName, InputBinding], Field(min_length=1)] | None,
+    Field(exclude_if=is_unset),
+]
+"""Inputs of a part, by name, wired from steps of the Workflow that holds them, which fill
+only what the part leaves open (ADR-0043 D2, B-4 to B-7). `None` is left out of the file."""
+
+
+class DefinitionBinding(DefinitionModel):
+    """What fills one abstract step of a nested Workflow (ADR-0043 D2)."""
+
+    definition: VersionRefText
+    """The exact step or Workflow version that fills it (W-5)."""
+    input_bindings: WiredInputs = None
+    """Slots of the bound step, or stored declared inputs of the bound Workflow, that the
+    abstract step leaves unwired, wired from this Workflow's steps before the use."""
+
+
+DefinitionBindings = Annotated[
+    Annotated[dict[KeyName, DefinitionBinding], Field(min_length=1)] | None,
+    Field(exclude_if=is_unset),
+]
+"""A use's `definitions`, by the nested version's abstract step key; `None` is left out."""
+
+
 class SubWorkflowUse(DefinitionModel):
     """Runs every step of a pinned Workflow version, in its place. Its steps take their
-    inputs from their own selectors and bindings; its exports are its parts here."""
+    inputs from their own selectors and bindings, and from what this Workflow wires into its
+    stored declared inputs; its exports are its parts here."""
 
     key: KeyName
     workflow: VersionRefText
     """The Workflow version, pinned (W-5)."""
     role: WorkflowRole
+    input_bindings: WiredInputs = None
+    """The nested Workflow's stored declared inputs, by name, wired from this Workflow's
+    steps before the use (ADR-0043 D3)."""
+    definitions: DefinitionBindings = None
+    """The nested Workflow's abstract steps, by key, and what fills each (ADR-0043 D2)."""
 
 
-type WorkflowStep = StepUse | SubWorkflowUse
-"""Told apart by `step` or `workflow`."""
+def _distinct_classes(classes: tuple[str, ...]) -> tuple[str, ...]:
+    if len(set(classes)) != len(classes):
+        message = "a class is listed twice"
+        raise ValueError(message)
+    return classes
+
+
+DefinitionClasses = Annotated[
+    tuple[TypeIri, ...],
+    Field(min_length=1, max_length=MAXIMUM_ACCEPTED_CLASSES),
+    AfterValidator(_distinct_classes),
+]
+"""Classes of the pinned closure, each reaching `dmwp:StepDefinition` or `dmwp:Workflow`."""
+
+
+class AbstractStepUse(DefinitionModel):
+    """A place in this Workflow whose definition the Workflow that nests it binds (ADR-0043
+    E1, D1; built provisionally, awaiting acceptance)."""
+
+    key: KeyName
+    accepts: DefinitionClasses
+    """A bound version must be of one of these classes: its kind's class or its P-18 types."""
+    required: bool
+    """An optional one may stay unbound: then it is absent from the flat plan (D5)."""
+    role: WorkflowRole
+    start: StepStart
+    """Used when a step is bound; a bound Workflow's steps start as they say."""
+    input_bindings: dict[KeyName, InputBinding]
+    """Inputs of the bound definition this Workflow wires (D2, B-4)."""
+    label: ItemName
+    description: DefinitionText
+    """What the bound definition does here ("Produce the result")."""
+
+
+type WorkflowStep = StepUse | SubWorkflowUse | AbstractStepUse
+"""Told apart by `step`, `workflow` or `accepts`."""
+
+
+def placed_version(use: WorkflowStep) -> str | None:
+    """The exact version a placement runs itself: its step or its Workflow; `None` for an
+    abstract step, which the Workflow nesting it binds."""
+    match use:
+        case StepUse():
+            return use.step
+        case SubWorkflowUse():
+            return use.workflow
+        case AbstractStepUse():
+            return None
+
+
+def pinned_versions(use: WorkflowStep) -> tuple[str, ...]:
+    """Every exact version a placement pins: its own, and what a sub-workflow use's bindings
+    fill its abstract steps with (ADR-0043 D2)."""
+    own = placed_version(use)
+    bound = (
+        tuple(binding.definition for binding in (use.definitions or {}).values())
+        if isinstance(use, SubWorkflowUse)
+        else ()
+    )
+    return (*((own,) if own is not None else ()), *bound)
+
+
+def wired_inputs(use: WorkflowStep) -> tuple[tuple[tuple[str | int, ...], str, InputBinding], ...]:
+    """Every wire a placement holds, with where in the step entry it is written: its own
+    `input_bindings`, then each definition binding's, by abstract step key."""
+    own = tuple(
+        (("input_bindings", name), name, binding)
+        for name, binding in (use.input_bindings or {}).items()
+    )
+    if not isinstance(use, SubWorkflowUse):
+        return own
+    return own + tuple(
+        (("definitions", key, "input_bindings", name), name, binding)
+        for key, bound in (use.definitions or {}).items()
+        for name, binding in (bound.input_bindings or {}).items()
+    )
 
 
 class WorkflowContent(DefinitionModel):
@@ -141,8 +252,7 @@ class WorkflowContent(DefinitionModel):
             if step.key in earlier:
                 message = f"step key '{step.key}' is used twice"
                 raise ValueError(message)
-            bindings = step.input_bindings if isinstance(step, StepUse) else {}
-            for slot, binding in bindings.items():
+            for location, slot, binding in wired_inputs(step):
                 if binding.from_step not in earlier and binding.from_step != FORK_POINT_STEP:
                     message = (
                         f"step '{step.key}' binds input '{slot}' to '{binding.from_step}', "
@@ -151,7 +261,7 @@ class WorkflowContent(DefinitionModel):
                     # At the binding, so an editor marks the step that holds it (AU-6).
                     details = InitErrorDetails(
                         type="value_error",
-                        loc=("steps", index, "input_bindings", slot),
+                        loc=("steps", index, *location),
                         input=binding.from_step,
                         ctx={"error": ValueError(message)},
                     )
@@ -161,12 +271,33 @@ class WorkflowContent(DefinitionModel):
             if export.from_step not in earlier:
                 message = f"export '{name}' reads step '{export.from_step}', which is no step"
                 raise ValueError(message)
-        steps = {step.key for step in self.steps if isinstance(step, StepUse)}
+        self._outcomes_read_concrete_placements()
+        return self
+
+    def _outcomes_read_concrete_placements(self) -> None:
+        """An outcome reads a placed step or a sub-workflow use's export (ADR-0043 D7); a
+        choice of a sub-workflow names the export holding it, a step's is its own."""
+        uses = {step.key: step for step in self.steps if isinstance(step, StepUse | SubWorkflowUse)}
         for condition in self.outcome_conditions or ():
-            if condition.step not in steps:
+            use = uses.get(condition.step)
+            if use is None:
                 message = f"an outcome condition reads '{condition.step}', which is no step"
                 raise ValueError(message)
-        return self
+            if isinstance(condition, ChoiceMade) and (condition.part is None) is isinstance(
+                use, SubWorkflowUse
+            ):
+                message = (
+                    f"a choice of sub-workflow '{condition.step}' names the export holding it"
+                    if condition.part is None
+                    else f"a choice of step '{condition.step}' names no part"
+                )
+                raise ValueError(message)
+
+    @property
+    def is_abstract(self) -> bool:
+        """It places a required abstract step of its own, so it never starts a Run; a
+        Workflow that nests it binds that step (ADR-0043 D1)."""
+        return any(isinstance(step, AbstractStepUse) and step.required for step in self.steps)
 
     @property
     def item_kind(self) -> ProjectItemKind:

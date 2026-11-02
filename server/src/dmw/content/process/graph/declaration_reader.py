@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.datatypes.type_refs import TypeRef
@@ -58,6 +58,8 @@ if TYPE_CHECKING:
     from dmw.kernel.rdf import Quad, Term
 
 _KEY: Final = DMWP.term("key")
+_ACCEPTS: Final = DMWP.term("acceptsDefinition")
+_ABSTRACT_STEP: Final = DMWP.term("AbstractStep")
 _POSITION: Final = SCHEMA["position"]
 _STARTS: Final[Mapping[Iri, StepStart]] = {iri: start for start, iri in START_MODES.items()}
 _ROLES: Final[Mapping[Iri, WorkflowRole]] = {iri: role for role, iri in STEP_ROLES.items()}
@@ -71,15 +73,48 @@ class GraphDeclarations:
     outputs: tuple[OutputDeclaration, ...]
 
 
+type Wires = Mapping[str, tuple[str, str]]
+"""Input name → (the earlier step's key, its part); a wire from the fork point names no step
+of the Workflow, so the graph links it to none and it is not read back."""
+
+
+@dataclass(frozen=True, slots=True)
+class PlacedBinding:
+    """What a sub-workflow use fills one abstract step of the nested version with (ADR-0043)."""
+
+    key: str
+    """The abstract step's key in the nested version."""
+    definition: Iri
+    wires: Wires
+
+
 @dataclass(frozen=True, slots=True)
 class PlacedStep:
     """A workflow step: its key, the version it places, its start mode (`None` for a
-    sub-workflow) and its step role."""
+    sub-workflow), its step role, its wires and, for a sub-workflow, its bindings."""
 
     key: str
     definition: Iri
     role: WorkflowRole
     start: StepStart | None
+    wires: Wires = field(default_factory=dict)
+    bindings: tuple[PlacedBinding, ...] = ()
+    """By abstract step key."""
+
+
+@dataclass(frozen=True, slots=True)
+class PlacedAbstractStep:
+    """An abstract step: what may fill it and its contract, no definition (ADR-0043 D8)."""
+
+    key: str
+    accepts: tuple[str, ...]
+    """Sorted: a graph has no order for repeated objects."""
+    required: bool
+    role: WorkflowRole
+    start: StepStart
+    label: str
+    description: str
+    wires: Wires
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,26 +164,73 @@ class DeclarationReader:
             ),
         )
 
-    def workflow_steps(self, version: Iri) -> tuple[PlacedStep, ...]:
+    def workflow_steps(self, version: Iri) -> tuple[PlacedStep | PlacedAbstractStep, ...]:
         """The Workflow's steps, in order: each follows the one it is preceded by."""
         following: dict[Iri | None, Iri] = {
             self._optional_iri(step, P_PLAN["isPreceededBy"]): step
             for step in self._subjects.get((P_PLAN["isStepOfPlan"], version), ())
         }
-        ordered: list[PlacedStep] = []
+        ordered: list[PlacedStep | PlacedAbstractStep] = []
         step = following.get(None)
         while step is not None:
-            start = self._optional_iri(step, DMWP.term("startMode"))
-            ordered.append(
-                PlacedStep(
-                    key=self._text(step, _KEY),
-                    definition=self._iri(step, DMWP.term("usesDefinition")),
-                    role=_ROLES[self._iri(step, DMWP.term("stepRole"))],
-                    start=None if start is None else _STARTS[start],
-                )
-            )
+            ordered.append(self._placed(step))
             step = following.get(step)
         return tuple(ordered)
+
+    def _placed(self, step: Iri) -> PlacedStep | PlacedAbstractStep:
+        start = self._optional_iri(step, DMWP.term("startMode"))
+        role = _ROLES[self._iri(step, DMWP.term("stepRole"))]
+        wires = self._wires(self._iris(step, P_PLAN["hasInputVar"]))
+        if _ABSTRACT_STEP in self._objects.get((step, RDF["type"]), set()):
+            return PlacedAbstractStep(
+                key=self._text(step, _KEY),
+                accepts=tuple(sorted(accepted.value for accepted in self._iris(step, _ACCEPTS))),
+                required=self._boolean(step, SCHEMA["valueRequired"]),
+                role=role,
+                start=_STARTS[self._iri(step, DMWP.term("startMode"))],
+                label=self._text(step, SCHEMA["name"]),
+                description=self._optional_text(step, SCHEMA["description"]) or "",
+                wires=wires,
+            )
+        return PlacedStep(
+            key=self._text(step, _KEY),
+            definition=self._iri(step, DMWP.term("usesDefinition")),
+            role=role,
+            start=None if start is None else _STARTS[start],
+            wires=wires,
+            bindings=tuple(
+                PlacedBinding(
+                    key=self._text(node, _KEY),
+                    definition=self._iri(node, DMWP.term("bindsDefinition")),
+                    wires=self._wires(self._sinks_below(node)),
+                )
+                for node in self._iris(step, DMWP.term("hasDefinitionBinding"))
+            ),
+        )
+
+    def _wires(self, sinks: Iterable[Iri]) -> Wires:
+        """Each sink's wire from an earlier step's output, by the sink's key."""
+        wires: dict[str, tuple[str, str]] = {}
+        for sink in sinks:
+            links = self._subjects.get((WFDESC["hasSink"], sink), set())
+            if not links:
+                continue  # wired to the fork point: no step of the Workflow produces it
+            source = self._iri(next(iter(links)), WFDESC["hasSource"])
+            producer = self._iri(source, P_PLAN["isOutputVarOf"])
+            wires[self._text(sink, _KEY)] = (self._text(producer, _KEY), self._text(source, _KEY))
+        return wires
+
+    def _sinks_below(self, node: Iri) -> list[Iri]:
+        """A definition binding's wire sinks, `<binding>/inputs/<name>`: a binding is no step,
+        so it has no `p-plan:hasInputVar` to list them."""
+        below = f"{node.value}/inputs/"
+        return sorted(
+            sink
+            for (subject, predicate), sinks in self._objects.items()
+            if predicate == WFDESC["hasSink"]
+            for sink in sinks
+            if isinstance(sink, Iri) and sink.value.startswith(below)
+        )
 
     def tool(self, tool: Iri) -> GraphTool:
         return GraphTool(

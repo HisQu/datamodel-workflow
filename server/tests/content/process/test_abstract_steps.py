@@ -10,8 +10,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.declarations.fitting import (
     DisabledCode,
+    ValueSource,
     readiness,
     workflow_defaults_at,
 )
@@ -19,22 +21,20 @@ from dmw.content.process.declarations.input_sources import NOTHING_RAN, step_pla
 from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.declarations.workflow_declarations import workflow_declarations
 from dmw.content.process.definition_rules import definition_problems
-from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.flattening import (
     AbstractOrigin,
     flatten_draft,
     flatten_workflow,
     tool_interface,
 )
-from dmw.content.process.declarations.fitting import ValueSource
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.workflows import WorkflowContent
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.content.process.abstract_step_fixtures import (
     HUMAN_STEP_CLASS,
     SKELETON_EXPORTS,
-    TOOL_STEP_CLASS,
     SKELETON_STEPS,
+    TOOL_STEP_CLASS,
     Fixture,
     abstract,
     declared,
@@ -45,7 +45,6 @@ from tests.content.process.abstract_step_fixtures import (
 from tests.content.process.item_checks import support
 
 if TYPE_CHECKING:
-    from pydantic import JsonValue
 
     from dmw.content.process.declarations.step_declarations import StepDeclarations
     from dmw.content.process.flattening import FlatWorkflow
