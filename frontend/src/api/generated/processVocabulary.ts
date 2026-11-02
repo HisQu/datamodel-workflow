@@ -143,6 +143,7 @@ export const processVocabulary = {
     "pins",
     "proposes",
     "proposesOutput",
+    "proven",
     "readsOutput",
     "requiresCapability",
     "reservedFor",

@@ -9,6 +9,7 @@
   "format": "dmw-workflow/2",
   "item_id": "01a19d9d-f145-73fd-a634-17761e41772b",
   "name": "Annotation mode: annotate the entry (new)",
+  "proven": false,
   "steps": [
     {
       "input_bindings": {},

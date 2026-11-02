@@ -133,6 +133,10 @@ class WorkflowContent(DefinitionModel):
     )
     """What a run must show to have done what the Workflow promises (W-22): every condition
     met. `None`, left out of the file, declares none: a run then shows its completion only."""
+    proven: bool | None = Field(default=None, exclude_if=is_unset)
+    """Whether it is proven working (WI-2.7); `None`, left out of the file, while nobody has
+    said. A Run of one not yet proven (`False`) starts with "Stop before agent steps" on (O4 of
+    the workflow design proposal, section 0.8; built provisionally, awaiting acceptance)."""
 
     @model_validator(mode="after")
     def _keys_are_unique_and_bindings_point_back(self) -> Self:

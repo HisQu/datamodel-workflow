@@ -82,6 +82,26 @@ class ThreadStarts:
             history_preamble=policy.default_history_preamble,
         )
 
+    async def _agent_step_stop(
+        self, settings: ThreadSettings, workflow: VersionRef | None, *, continuing_job: bool
+    ) -> ThreadSettings:
+        """ "Stop before agent steps" as a start sets it (O4, built provisionally, awaiting
+        acceptance): a batch item never stops, as its batch runs on its own; a start that
+        says keeps its word; otherwise a Run of a Workflow not yet proven (`proven: false`,
+        WI-2.7) stops, and one whose Workflow nobody has said it of starts as today (5A)."""
+        if continuing_job:
+            stops = False
+        elif "stop_before_agent_steps" in settings.model_fields_set:
+            return settings
+        else:
+            opened = (
+                await self._context.content.process_items.open_workflow(workflow)
+                if workflow is not None
+                else None
+            )
+            stops = opened is not None and opened.proven is False
+        return settings.model_copy(update={"stop_before_agent_steps": stops})
+
     async def purpose_of(self, workflow: VersionRef) -> WorkflowPurpose | None:
         """The job a Workflow version does for the web app's entry points (ADR-0031 D3)."""
         return (await self._context.content.process_items.open_workflow(workflow)).purpose
@@ -120,6 +140,7 @@ class ThreadStarts:
             chosen = chosen.model_copy(
                 update={"route": routes.route, "step_routes": dict(routes.step_routes)}
             )
+        chosen = await self._agent_step_stop(chosen, workflow, continuing_job=continuing_job)
         check_preamble_method(chosen.history_preamble)
         await self.check_bindings(project_id, bindings)
         await self.check_references(project_id, workflow, settings=chosen)

@@ -4624,6 +4624,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/prompt-parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Each part an agent step's prompt fills itself, and the prompt, as its run would fill them now, with a run's values for it if given (F148); writes nothing */
+        post: operations["read_prompt_parts_api_threads__thread_id__prompt_parts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/reopen": {
         parameters: {
             query?: never;
@@ -8286,6 +8303,8 @@ export interface components {
              * @enum {string}
              */
             kind: "decide_results";
+            /** Talk */
+            talk?: string | null;
         };
         /** DecisionBody */
         DecisionBody: {
@@ -13884,6 +13903,50 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** PromptPartBody */
+        PromptPartBody: {
+            /**
+             * Input
+             * @description The step input an `input` placeholder reads; `null` for a selector.
+             */
+            input: string | null;
+            /** @description Why it can't be filled, as its run would fail; `null` while it only waits for its input's value or an earlier step's output. */
+            problem: components["schemas"]["RecordedProblem"] | null;
+            /**
+             * Text
+             * @description Its text as the prompt would hold it; `null` while it can't be filled.
+             */
+            text: string | null;
+            use: components["schemas"]["PlaceholderUse"];
+        };
+        /**
+         * PromptPartsBody
+         * @description What an agent step's prompt fills itself, as its run would fill it now (F148).
+         */
+        PromptPartsBody: {
+            /**
+             * Parts
+             * @description In the step's placeholder order.
+             */
+            parts: components["schemas"]["PromptPartBody"][];
+            /**
+             * Prompt
+             * @description The prompt as its turn would send it; `null` while a part can't be filled.
+             */
+            prompt: string | null;
+        };
+        /** PromptPartsRequestBody */
+        PromptPartsRequestBody: {
+            /**
+             * Input Values
+             * @description A run's values for the step's inputs, by name, as its run would send them; none: the Run's own values for it.
+             */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Step Key */
+            step_key: string;
+        };
         /**
          * ProposalTarget
          * @description An item of project content: a new one, or a new version of a named one.
@@ -15065,6 +15128,8 @@ export interface components {
              * @enum {string}
              */
             kind: "review_change_set";
+            /** Talk */
+            talk?: string | null;
         };
         /**
          * ReviewDecisionKind
@@ -17676,6 +17741,15 @@ export interface components {
             step_routes: {
                 [key: string]: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
             };
+            /**
+             * Stop Before Agent Steps
+             * @description "Stop before agent steps": an agent step that would start by itself waits until a
+             *     person runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow
+             *     design proposal, section 0.8; built provisionally, awaiting acceptance). Tool and person
+             *     steps start as before. A start that doesn't say takes it from its Workflow (`proven`).
+             * @default false
+             */
+            stop_before_agent_steps: boolean;
         };
         /**
          * ThreadStartedPayload
@@ -19314,6 +19388,8 @@ export interface components {
             name: components["schemas"]["ItemName"];
             /** Outcome Conditions */
             outcome_conditions?: components["schemas"]["OutcomeCondition"][] | null;
+            /** Proven */
+            proven?: boolean | null;
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /** Steps */
             steps: components["schemas"]["WorkflowStep"][];
@@ -43531,7 +43607,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. A release's `where` answer that sends it to ResearchSpace: `researchspace_not_configured`, or `researchspace_not_enabled` (the project rule `publish_to_researchspace` is off). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -43751,6 +43827,81 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_prompt_parts_api_threads__thread_id__prompt_parts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromptPartsRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptPartsBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

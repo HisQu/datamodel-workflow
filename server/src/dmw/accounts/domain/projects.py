@@ -49,17 +49,6 @@ class Project:
         return not self.installation_owned
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Membership:
-    """A user's place in a project. It has no status: it exists or it does not."""
-
-    project_id: ProjectId
-    user_id: UserId
-    role: ProjectRole
-    added_by: UserId
-    added_at: datetime
-
-
 @dataclass(frozen=True, slots=True)
 class CurationScope:
     """What a curator reviews: every item of a kind (`item_id` None), or one item."""
