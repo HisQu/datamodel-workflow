@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
@@ -41,6 +41,20 @@ class Demo:
     project_id: str
     corpus_version: str
     entry: str
+    sessions: dict[str, str] = field(default_factory=dict)
+    """The MCP token of each agent session the fake connector holds, by session key: only the
+    turn that opens a session carries it (`TurnSender._session_access`)."""
+
+    def next_start(self, connector: WebSocketTestSession) -> dict[str, JsonValue]:
+        """The connector's next turn, whose session's MCP token it keeps."""
+        start = as_object(receive_until(connector, "turn.start")["payload"])
+        if (access := start.get("mcp")) is not None:
+            self.sessions[str(at(start, "agent_session", "key"))] = str(at(access, "token"))
+        return start
+
+    def token(self, start: dict[str, JsonValue]) -> str:
+        """The MCP token of the turn's agent session."""
+        return self.sessions[str(at(start, "agent_session", "key"))]
 
     def reference(self, item_id: str) -> str:
         """An item's version in the project's latest model version."""
@@ -103,18 +117,14 @@ def start_run(demo: Demo, workflow: str, title: str) -> str:
 def attach(demo: Demo, thread_id: str, connector: WebSocketTestSession) -> dict[str, JsonValue]:
     """The host puts the Run live on her PC; its first turn's start."""
     demo.post(f"/threads/{thread_id}/attach", {"connector_id": demo.world.connector_id}, status=200)
-    return next_start(connector)
-
-
-def next_start(connector: WebSocketTestSession) -> dict[str, JsonValue]:
-    return as_object(receive_until(connector, "turn.start")["payload"])
+    return demo.next_start(connector)
 
 
 def call(
     demo: Demo, start: dict[str, JsonValue], tool: str, arguments: dict[str, JsonValue]
 ) -> dict[str, JsonValue]:
-    """One MCP tool call of the turn's agent, with the turn's own token; its result."""
-    result = _tool(demo.world, str(at(start, "mcp", "token")), tool, arguments)
+    """One MCP tool call of the turn's agent, with its session's token; its result."""
+    result = _tool(demo.world, demo.token(start), tool, arguments)
     assert result["isError"] is False, result
     return as_object(result["structuredContent"])
 

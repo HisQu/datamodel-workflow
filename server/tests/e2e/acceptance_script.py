@@ -22,7 +22,6 @@ from tests.e2e.acceptance_demo import (
     eventually,
     finish_agent,
     last_result,
-    next_start,
     payloads,
     start_run,
 )
@@ -104,7 +103,7 @@ def annotate(demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonV
     """Script step 4, first half: the connector writes out the entry's abbreviations (a tool
     turn), then the agent marks the petitioner and the parish church and finishes."""
     prepare(connector, start)
-    start = next_start(connector)
+    start = demo.next_start(connector)
     assert at(start, "step_key") == "annotate"
     accept_turn(connector, start)
     marks = (
@@ -236,7 +235,7 @@ def ask_to_change_the_process(demo: Demo, connector: WebSocketTestSession, threa
         f"/threads/{thread_id}/messages",
         {"text": ASK, "client_message_id": f"ask-{thread_id}"},
     )
-    reply = next_start(connector)
+    reply = demo.next_start(connector)
     assert at(reply, "step_key") is None, "a message gets a reply turn"
     accept_turn(connector, reply)
     finish_agent(connector, reply, ANSWER)
@@ -244,7 +243,7 @@ def ask_to_change_the_process(demo: Demo, connector: WebSocketTestSession, threa
         f"/threads/{thread_id}/turns",
         {"kind": "step", "step_key": "assistant", "client_request_id": f"assist-{thread_id}"},
     )
-    start = next_start(connector)
+    start = demo.next_start(connector)
     assert at(start, "step_key") == "assistant"
     accept_turn(connector, start)
     listed = call(demo, start, "list_process_items", {"kinds": ["workflow"]})

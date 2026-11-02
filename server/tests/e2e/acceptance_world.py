@@ -27,7 +27,7 @@ from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import DmwApiClient
 from tests.api.library_extraction import connected_connector
 from tests.api.threads_setup import build_api_world
-from tests.e2e.acceptance_demo import attach, next_start, proposed_change_set, seed_demo, start_run
+from tests.e2e.acceptance_demo import attach, proposed_change_set, seed_demo, start_run
 from tests.e2e.acceptance_script import (
     GUIDELINE_WORKFLOW,
     MODELLING_WORKFLOW,
@@ -62,7 +62,7 @@ def _modelled(demo: Demo, connector: WebSocketTestSession, title: str) -> tuple[
     thread = start_run(demo, demo.reference(MODELLING_WORKFLOW), title)
     annotate(demo, connector, attach(demo, thread, connector))
     confirm_annotations(demo, thread)
-    propose_model_change(demo, connector, next_start(connector))
+    propose_model_change(demo, connector, demo.next_start(connector))
     check_report(demo, thread)
     return thread, proposed_change_set(demo, thread)
 

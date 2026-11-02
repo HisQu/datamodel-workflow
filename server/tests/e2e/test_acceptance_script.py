@@ -24,7 +24,6 @@ from tests.e2e.acceptance_demo import (
     entries,
     eventually,
     merge,
-    next_start,
     payloads,
     proposed_change_set,
     seed_demo,
@@ -84,8 +83,8 @@ def _modelled(demo: Demo, connector: WebSocketTestSession) -> str:
     thread = start_run(demo, demo.reference(MODELLING_WORKFLOW), "Model Ortwin's entry")
     annotate(demo, connector, attach(demo, thread, connector))
     confirm_annotations(demo, thread)
-    propose = next_start(connector)
-    tools = _rpc(demo.world, str(at(propose, "mcp", "token")), "tools/list")
+    propose = demo.next_start(connector)
+    tools = _rpc(demo.world, demo.token(propose), "tools/list")
     offered = {str(at(tool, "name")) for tool in each(tools, "result", "tools")}
     assert {"read_term_cards", "find_term_usage", "search_ontology_terms"} <= offered
     propose_model_change(demo, connector, propose)
@@ -121,7 +120,7 @@ def test_run_a_the_v1_workflow_is_seeded_shown_and_run_as_processes(api_world: A
         modelling = start_run(demo, demo.reference(MODELLING_WORKFLOW), "Annotate Ortwin's entry")
         annotate(demo, connector, attach(demo, modelling, connector))
         confirm_annotations(demo, modelling)
-        assert at(next_start(connector), "step_key") == "propose"
+        assert at(demo.next_start(connector), "step_key") == "propose"
 
     (tool_turn,) = payloads(demo, modelling, "tool_turn_requested")
     assert str(at(tool_turn, "step_key")).endswith("expand"), "the entry's preparation ran first"
@@ -150,7 +149,7 @@ def test_run_b_a_model_change_is_diffed_checked_blocked_and_merged_once_clean(
     assert at(blocked, "merge_blocks", "blocked") is True
     assert each(blocked, "merge_blocks", "inconsistency_check_ids")
     (violation,) = each(blocked, "merge_blocks", "shape_violations", "introduced")
-    assert "sonstwo-petri" in str(at(violation, "focus"))
+    assert "sonstwo-petri" in str(at(violation, "finding", "focus"))
     refused = demo.world.client.post(
         f"/api/content/change-sets/{change_set}/merge",
         json={"reviewed_head": at(blocked, "review", "head"), "reason": "Merge anyway."},
