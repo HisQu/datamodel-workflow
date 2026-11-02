@@ -20,6 +20,7 @@
         },
         {"hover": "Describe the research intent"},
         {"hover": "Draft the questions"},
+        {"hover": "Review the change"},
         {"hover": "Merge the change"},
         {
           "click": "Run this Workflow…",
@@ -43,7 +44,7 @@
         {"hover": "Draft competency questions"},
         {"hover": "Run the checks"},
         {"hover": "Consolidate competency questions"},
-        {"hover": "Review the change"}
+        {"hover": "Review the questions"}
       ],
       "as": "historian",
       "locale": "en-GB"
