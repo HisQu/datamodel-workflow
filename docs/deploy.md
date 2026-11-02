@@ -187,6 +187,9 @@ a local server; over the internet expect longer. `seed-rg` loads the 40-per-volu
 instead. Other projects load the same way (`seed-text-corpus`, `seed-dmw-process-ontology`, or
 `just load-project` from a source package).
 
+A load also removes the Runs imported from recordings the seed retired (`retired_runs` in its
+`seed.json`), unless people built on them, and prints `Retired Runs: <n> removed, <n> kept`.
+
 After RG is loaded, give it its provenance mapping (docs/distribution.md, "Load RG
 separately"): copy `server/seed/rg/provenance-mapping.toml` to the installation's
 `project-files/rg/`, uncomment the table at the end of `dmw.toml` with the project ID the

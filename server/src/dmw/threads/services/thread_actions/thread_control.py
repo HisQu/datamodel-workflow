@@ -169,11 +169,20 @@ class Hosting:
         return await self._after(thread_id)
 
     async def close(
-        self, thread_id: ThreadId, actor: UserId, *, actor_administers_project: bool
+        self,
+        thread_id: ThreadId,
+        actor: UserId,
+        *,
+        actor_administers_project: bool,
+        expected_last_entry: int | None = None,
     ) -> LoadedThread:
-        """The host or a project administrator closes; no turn may be open."""
+        """The host or a project administrator closes; no turn may be open. With
+        `expected_last_entry`, only if nothing was appended after that entry
+        (`thread_log_conflict` otherwise), as a conditional append."""
 
         def closes(view: PathView) -> HostingChangedPayload:
+            if expected_last_entry is not None and view.last_number != expected_last_entry:
+                raise log_conflict(view.last_number)
             if not actor_administers_project:
                 require_host(view, actor)
             require_no_open_turn(view)

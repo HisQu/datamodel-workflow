@@ -20,6 +20,8 @@ from dmw.threads import RecordedThread, RecordingProvenance, ThreadImportRequest
 imports_router = APIRouter(tags=["threads"])
 
 ShortText = Annotated[str, StringConstraints(min_length=1, max_length=200)]
+MAXIMUM_RETIRED = 100
+"""Recordings one retirement names."""
 
 
 class _Body(BaseModel):
@@ -85,3 +87,66 @@ async def import_thread(project_id: str, body: ThreadImportBody, caller: Caller)
         )
     )
     return await overview_body(caller, loaded.thread.thread_id)
+
+
+class ImportRetirementBody(_Body):
+    recordings: list[RecordingProvenanceBody] = Field(
+        max_length=MAXIMUM_RETIRED,
+        description="The recordings a seed retired, by the provenance their import recorded.",
+    )
+
+
+class RetirementCountsBody(_Body):
+    forks: int
+    added_entries: int
+    memories: int
+    pins: int
+    references: int
+    discussions: int
+    knowledge_data: int
+
+
+class ImportRetirementResultBody(_Body):
+    retired: int = Field(description="Runs imported from these recordings that were removed.")
+    kept: int = Field(description="Runs people or agents built on: kept, with all they hold.")
+    built_on: RetirementCountsBody = Field(description="What was added on top of the kept Runs.")
+
+
+@imports_router.post(
+    "/projects/{project_id}/threads/imports/retirements",
+    summary="Remove the Runs imported from recordings a seed retired, unless built on",
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def retire_imports(
+    project_id: str, body: ImportRetirementBody, caller: Caller
+) -> ImportRetirementResultBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.PROPOSE_CHANGE, project)
+    # As for an import: only who runs the project may.
+    await caller.require(Action.MANAGE_MEMBERS, project)
+    report = await caller.threads.import_retirements.retire(
+        project,
+        [
+            RecordingProvenance(
+                recorded_at=recording.recorded_at,
+                model=recording.model,
+                connector_version=recording.connector_version,
+            )
+            for recording in body.recordings
+        ],
+        actor=caller.principal.user_id,
+    )
+    built_on = report.built_on
+    return ImportRetirementResultBody(
+        retired=report.retired,
+        kept=report.kept,
+        built_on=RetirementCountsBody(
+            forks=built_on.forks,
+            added_entries=built_on.added_entries,
+            memories=built_on.memories,
+            pins=built_on.pins,
+            references=built_on.references,
+            discussions=built_on.discussions,
+            knowledge_data=built_on.knowledge_data,
+        ),
+    )

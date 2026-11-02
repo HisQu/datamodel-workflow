@@ -3960,6 +3960,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/threads/imports/retirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove the Runs imported from recordings a seed retired, unless built on */
+        post: operations["retire_imports_api_projects__project_id__threads_imports_retirements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/threads/recent-workflows": {
         parameters: {
             query?: never;
@@ -10374,6 +10391,29 @@ export interface components {
          * @enum {string}
          */
         ImportMode: "replace_all" | "upsert";
+        /** ImportRetirementBody */
+        ImportRetirementBody: {
+            /**
+             * Recordings
+             * @description The recordings a seed retired, by the provenance their import recorded.
+             */
+            recordings: components["schemas"]["RecordingProvenanceBody"][];
+        };
+        /** ImportRetirementResultBody */
+        ImportRetirementResultBody: {
+            /** @description What was added on top of the kept Runs. */
+            built_on: components["schemas"]["RetirementCountsBody"];
+            /**
+             * Kept
+             * @description Runs people or agents built on: kept, with all they hold.
+             */
+            kept: number;
+            /**
+             * Retired
+             * @description Runs imported from these recordings that were removed.
+             */
+            retired: number;
+        };
         /** ImportedActorBody */
         ImportedActorBody: {
             /**
@@ -15005,6 +15045,23 @@ export interface components {
             state: "done" | "skipped";
             /** Step Key */
             step_key: string;
+        };
+        /** RetirementCountsBody */
+        RetirementCountsBody: {
+            /** Added Entries */
+            added_entries: number;
+            /** Discussions */
+            discussions: number;
+            /** Forks */
+            forks: number;
+            /** Knowledge Data */
+            knowledge_data: number;
+            /** Memories */
+            memories: number;
+            /** Pins */
+            pins: number;
+            /** References */
+            references: number;
         };
         /**
          * ReviewAction
@@ -40137,6 +40194,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    retire_imports_api_projects__project_id__threads_imports_retirements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportRetirementBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRetirementResultBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */
