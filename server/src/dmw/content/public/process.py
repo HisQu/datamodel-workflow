@@ -96,13 +96,8 @@ from dmw.content.process.definition_values import (
 )
 from dmw.content.process.discovery.index import ProcessUsage
 from dmw.content.process.discovery.ranking import DiscoverableItem, RankedItem
-from dmw.content.process.flattening import (
-    KEY_SEPARATOR,
-    FlatStep,
-    FlatStepKey,
-    FlatWorkflow,
-    ResolvedOutcome,
-)
+from dmw.content.process.flattening import KEY_SEPARATOR, FlatStep, FlatStepKey, FlatWorkflow
+from dmw.content.process.flattening.plan import ResolvedOutcome
 from dmw.content.process.graph.dmw_vocabularies import (
     DmwVocabularySummary,
     dmw_vocabulary_summaries,
