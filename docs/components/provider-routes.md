@@ -127,7 +127,9 @@ revision 3 (accepted by Johannes on 1 Nov 2026; [ADR-0023's amendment](../adr/00
   which only the installation's Administrators hold at its first start ([accounts.md GS-2](accounts.md#gs-2--permissions)).
 - **Giving key use:** "Run agents on the server's API keys" is one of a group's permissions,
   installation group or project group. Only holders of "Manage server keys and budgets" give
-  or take it, with a reason. Spending stays with administrators (Q-SK-1; Johannes,
+  or take it, with a reason. As built, giving is held to that (GS-4's check and a required
+  reason); taking it away is not yet: whoever may set the group's grants removes it, with no
+  reason required (open, 2 Nov 2026). Spending stays with administrators (Q-SK-1; Johannes,
   2026-10-28: "Just follow industry leading standards"), as organisations' administrators
   control spending at OpenAI (projects), GitHub (spending controls) and Azure (resource
   grants). Once they put it on a group, that group's managers choose who is in it (Johannes,
