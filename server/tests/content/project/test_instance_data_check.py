@@ -100,6 +100,20 @@ async def test_the_shapes_gate_a_person_without_a_name(content_module: ContentMo
     assert any("A person needs a name." in problem for problem in problems)
 
 
+async def test_the_shapes_check_the_closure_whatever_their_item_says(
+    content_module: ContentModule,
+) -> None:
+    """WI-8.2, R8: SHACL runs on the reasoning's closure. Ortwin lives somewhere, so the
+    domain of `livesIn` makes him a person, and he has no name. The shapes item reads the
+    data as written (`inference: none`), yet the check of instance data finds him."""
+    _, problems = await _check(
+        content_module,
+        "entity:ortwin ex:livesIn entity:sonstwo . entity:sonstwo a ex:Monastery .",
+    )
+
+    assert any("A person needs a name." in problem for problem in problems), problems
+
+
 async def test_the_reasoning_refuses_a_contradiction_no_shape_catches(
     content_module: ContentModule,
 ) -> None:
