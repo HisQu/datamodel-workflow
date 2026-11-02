@@ -27,7 +27,7 @@
   "parameters": {},
   "propose": null,
   "requirements": [],
-  "tool": "01a19d9d-f145-73fd-a634-177d459e6a1c@cdbafc9ccb85491ab506c8d3067fecc11fb56c77",
+  "tool": "01a19d9d-f145-73fd-a634-177d459e6a1c@daf1f73ed5956d9b334edf5cdd3944f6736fdc07",
   "translations": {
     "de": {
       "description": "Ordnet jede vorgeschlagene Kompetenzfrage den Fragen des Datenmodells zu, markiert Wiederholungen und mögliche Dubletten für die Prüfung und führt nichts zusammen.",

@@ -13,7 +13,7 @@
 # [inputs.coverage]
 # accepts = ["text"]
 # required = false
-# description = "A coverage record that names each question it covers by its item ID."
+# description = "An answer that ends with the question coverage record, one fenced json block."
 #
 # [inputs.current]
 # accepts = ["check_report"]
@@ -37,7 +37,7 @@
 #
 # [outputs.report]
 # kind = "check_report"
-# description = "One result per proposed question: how it relates to the questions the data model has."
+# description = "One result per changed or suggested question: how it relates to the questions the data model has."
 #
 # [limits]
 # timeout_seconds = 60
@@ -54,18 +54,23 @@
 # Consolidation of competency questions (workflow-design-proposal.md 0.4, WI-8.1), with no
 # model call. A check report lists every question of the version it checked, each under its
 # item version reference (`<item id>@<version>`) with its text (content/project/
-# check_requests.py), so the two reports tell what a change set proposes:
+# check_requests.py), so the two reports tell what a change set does:
 # - a reference the current report lacks, of an item it has: an update, which keeps its ID;
-# - of an item it lacks: a candidate. Its normalised text equal to a current question's is
-#   the same question, which should be an update of that question instead; text at least
-#   `similarity` alike (Dice over character trigrams) to a current question or to another
-#   candidate is a possible duplicate; any other is a new question, with the status its check
-#   gave it ("not_checked" while it has no query or expected answer);
+# - of an item it lacks: a candidate;
 # - an item of the current report the proposed one lacks: a dropped question.
-# Wording alone never decides that two questions mean the same, so nothing is merged or
-# changed here: the report flags, and the curator, or the agent asked in Talk with the agent,
-# decides. With a coverage record, each proposed question it does not name by item ID fails.
+# A candidate, and a question the coverage record suggests (no item yet), is compared with
+# the current questions and the other candidates: the same normalised text is the same
+# question, which should be a change of that one instead; text at least `similarity` alike
+# (Dice over character trigrams) is a possible duplicate; any other is new.
+# The coverage record (Modelling mode, step 8) is the last fenced json block of the answer
+# given as `coverage`: `{"entries": [...], "questions": [{"question": <item ID> | null,
+# "text", "origin", "answer", "by", "argument", "evidence", "check"}]}`. Each changed question
+# it does not name fails, as does a row naming a question the change set lacks, a row whose
+# `check` claims a pass its check did not give, and a record that is missing or not JSON.
+# Wording alone never decides that two questions mean the same, so nothing is merged, staged
+# or changed here: the report flags, and the reviewer decides.
 
+import json
 import re
 import unicodedata
 
@@ -73,8 +78,11 @@ from dmw_tool_sdk import read_request, write_result
 
 QUESTION = "competency_question"
 RUN = "run"
+COVERAGE = "coverage"
+SUGGESTED = "suggested_by_agent"
 MAXIMUM_LABEL = 500
 MAXIMUM_SNIPPET = 2000
+FENCED_JSON = re.compile(r"```json[ \t]*\r?\n(.*?)\r?\n```", re.DOTALL)
 
 
 def normalised(text):
@@ -121,64 +129,86 @@ def refused(report):
     return None
 
 
+def coverage_rows(answer):
+    """The rows of the last fenced json block of `answer`, or None if there is no record."""
+    blocks = FENCED_JSON.findall(answer)
+    if not blocks:
+        return None
+    try:
+        record = json.loads(blocks[-1])
+    except json.JSONDecodeError:
+        return None
+    rows = record.get("questions") if isinstance(record, dict) else None
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        return None
+    return rows
+
+
+def relation(title, own, existing, candidates, similarity):
+    """How a question's text relates to the current questions and the other candidates: its
+    kind, findings and links."""
+    kind, findings, links = "new", [], []
+    for other in existing:
+        score = alike(title, other["title"])
+        if normalised(title) == normalised(other["title"]):
+            kind, rule, score = "same_question", "same_question", 1.0
+            message = (
+                f"The data model asks this already as {other['check_id']}: change that question "
+                "instead of adding a new one."
+            )
+        elif score >= similarity:
+            kind = kind if kind == "same_question" else "possible_duplicate"
+            rule, message = "possible_duplicate", f"May ask what {other['check_id']} asks ({score:.2f} alike)."
+        else:
+            continue
+        findings.append(finding(message, other["check_id"], rule))
+        links.append(link(other, score, rule, title))
+    for other in candidates:
+        if other["check_id"] == own:
+            continue
+        score = alike(title, other["title"])
+        if score >= similarity:
+            kind = kind if kind == "same_question" else "possible_duplicate"
+            message = f"May ask what the proposed {other['check_id']} asks ({score:.2f} alike)."
+            findings.append(finding(message, other["check_id"], "possible_duplicate"))
+            links.append(link(other, score, "possible_duplicate", title))
+    return kind, findings, links
+
+
 def consolidate(proposed, current, coverage, similarity):
     reason = refused(proposed) or refused(current)
     if reason is not None:
-        report = {"status": "cannot_run", "summary": reason, "results": []}
-        return report, []
+        return {"status": "cannot_run", "summary": reason, "results": []}, []
     existing = questions(current, "current")
     known = {result["check_id"] for result in existing}
     existing_items = {item_of(result["check_id"]): result for result in existing}
     asked = questions(proposed, "proposed")
+    asked_items = {item_of(result["check_id"]): result for result in asked}
     changed = [result for result in asked if result["check_id"] not in known]
-    kept = {item_of(result["check_id"]) for result in asked}
+    candidates = [result for result in changed if item_of(result["check_id"]) not in existing_items]
+    rows = coverage_rows(coverage) if coverage is not None else None
+    named = {row.get("question") for row in rows or []}
     results, matches = [], []
     for dropped in existing:
-        if item_of(dropped["check_id"]) not in kept:
+        if item_of(dropped["check_id"]) not in asked_items:
             message = "The change set drops this question: keep it open, or say why it goes."
             results.append(result_of(dropped, "dropped", [finding(message, None, "dropped")], message))
-    for candidate in changed:
-        reference, title = candidate["check_id"], candidate["title"]
-        findings = []
-        updated = existing_items.get(item_of(reference))
+    for question in changed:
+        updated = existing_items.get(item_of(question["check_id"]))
         if updated is not None:
-            kind, summary = "update", f"Updates {updated['check_id']}; it keeps its ID."
+            kind, findings, links = "update", [], []
+            summary = f"Changes {updated['check_id']}; it keeps its ID."
         else:
-            kind, summary = "new", "A new question."
-            for other in existing:
-                score = alike(title, other["title"])
-                if normalised(title) == normalised(other["title"]):
-                    kind, rule = "same_question", "same_question"
-                    message = (
-                        f"The data model asks this already as {other['check_id']}: propose a "
-                        "change to that question instead of a new one."
-                    )
-                elif score >= similarity:
-                    if kind == "new":
-                        kind = "possible_duplicate"
-                    rule = "possible_duplicate"
-                    message = f"May ask what {other['check_id']} asks ({score:.2f} alike)."
-                else:
-                    continue
-                findings.append(finding(message, other["check_id"], rule))
-                matches.append(match(other, 1.0 if rule == "same_question" else score, rule, title))
-            for other in changed:
-                if other is candidate or item_of(other["check_id"]) in existing_items:
-                    continue
-                score = alike(title, other["title"])
-                if score >= similarity:
-                    if kind == "new":
-                        kind = "possible_duplicate"
-                    message = f"May ask what the proposed {other['check_id']} asks ({score:.2f} alike)."
-                    findings.append(finding(message, other["check_id"], "possible_duplicate"))
-                    matches.append(match(other, score, "possible_duplicate", title))
-        if coverage is not None and item_of(reference) not in coverage:
-            findings.append(
-                finding("The coverage record does not name this question.", None, "not_covered")
+            kind, findings, links = relation(
+                question["title"], question["check_id"], existing, candidates, similarity
             )
-        if kind not in {"new", "update"}:
-            summary = next(found["message"] for found in findings if found["rule"] == kind)
-        results.append(result_of(candidate, kind, findings, summary))
+            summary = "A new question." if kind == "new" else first_message(findings, kind)
+        if rows is not None and item_of(question["check_id"]) not in named:
+            findings.append(finding("The coverage record does not name this question.", None, "not_covered"))
+        results.append(result_of(question, kind, findings, summary))
+        matches.extend(links)
+    if coverage is not None:
+        results.extend(coverage_results(rows, asked_items, existing, candidates, similarity, matches))
     counts = {}
     for result in results:
         counts[result["consolidation"]] = counts.get(result["consolidation"], 0) + 1
@@ -188,13 +218,10 @@ def consolidate(proposed, current, coverage, similarity):
         "same_question": "asked already",
         "possible_duplicate": "possible duplicates",
         "dropped": "dropped",
+        COVERAGE: "coverage record",
     }
-    parts = [f"{counts[kind]} {words[kind]}" for kind in words if kind in counts]
-    summary = (
-        f"{len(results)} questions changed: {', '.join(parts)}. Nothing was merged."
-        if results
-        else "The change set changes no question."
-    )
+    parts = [f"{words[kind]}: {counts[kind]}" for kind in words if kind in counts]
+    summary = f"{'; '.join(parts)}. Nothing was merged." if results else "No question changed."
     report = {
         "status": "fail" if any(result["status"] == "fail" for result in results) else "pass",
         "summary": summary,
@@ -207,7 +234,57 @@ def consolidate(proposed, current, coverage, similarity):
     return report, matches
 
 
-def result_of(question, kind, findings, summary):
+def coverage_results(rows, asked_items, existing, candidates, similarity, matches):
+    """The coverage record's own result, and one result per question it suggests."""
+    if rows is None:
+        message = "The answer ends with no coverage record a json block holds."
+        return [coverage_result([finding(message, None, "no_record")], message)]
+    findings, suggested = [], []
+    for index, row in enumerate(rows, start=1):
+        item = row.get("question")
+        if item is None:
+            text = row.get("text")
+            if not isinstance(text, str) or not text.strip():
+                findings.append(finding(f"Row {index} suggests a question without its text.", None, "no_text"))
+                continue
+            own = f"suggested-{len(suggested) + 1}"
+            kind, found, links = relation(text, own, existing, candidates, similarity)
+            summary = "Suggested by the agent; the reviewer adds it if it belongs." if kind == "new" \
+                else first_message(found, kind)
+            question = {"check_id": own, "title": text, "status": "not_checked"}
+            suggested.append(result_of(question, kind, found, summary, origin=SUGGESTED))
+            matches.extend(links)
+            continue
+        checked = asked_items.get(item)
+        if checked is None:
+            findings.append(finding("The record names a question the change set does not have.", item, "unknown_question"))
+        elif row.get("check") == "pass" and checked.get("status") != "pass":
+            message = f"The record says pass; the check says {checked.get('status')}."
+            findings.append(finding(message, checked["check_id"], "check_claim"))
+    summary = f"{len(rows)} rows, {len(suggested)} suggested by the agent."
+    return [coverage_result(findings, summary), *suggested]
+
+
+def coverage_result(findings, summary):
+    return {
+        "check_id": COVERAGE,
+        "kind": COVERAGE,
+        "status": "fail" if findings else "pass",
+        "title": "Question coverage record",
+        "consolidation": COVERAGE,
+        "summary": summary,
+        "cannot_run_reason": None,
+        "finding_count": len(findings),
+        "findings": findings,
+        "rule_set": None,
+    }
+
+
+def first_message(findings, rule):
+    return next(found["message"] for found in findings if found["rule"] == rule)
+
+
+def result_of(question, kind, findings, summary, origin="change_set"):
     """One question's result: how it relates to the data model's questions, and its check."""
     check_status = str(question.get("status"))
     return {
@@ -216,6 +293,7 @@ def result_of(question, kind, findings, summary):
         "status": "fail" if findings else "pass",
         "title": question["title"],
         "consolidation": kind,
+        "origin": origin,
         "check_status": check_status,
         "summary": f"{summary} Its check: {check_status}.",
         "cannot_run_reason": None,
@@ -226,18 +304,18 @@ def result_of(question, kind, findings, summary):
 
 
 def finding(message, focus, rule):
-    severity = "violation" if rule == "same_question" else "warning"
+    severity = "violation" if rule in {"same_question", "check_claim", "no_record"} else "warning"
     return {"message": message, "severity": severity, "focus": focus, "rule": rule}
 
 
-def match(other, score, rule, candidate_title):
+def link(other, score, rule, title):
     words = "Asked already by" if rule == "same_question" else "May be duplicated by"
     return {
         "ref": other["check_id"],
         "score": round(score, 4),
         "refers_to": "item",
         "label": other["title"][:MAXIMUM_LABEL],
-        "snippet": f"{words}: {candidate_title}"[:MAXIMUM_SNIPPET],
+        "snippet": f"{words}: {title}"[:MAXIMUM_SNIPPET],
     }
 
 

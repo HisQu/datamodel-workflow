@@ -3,7 +3,7 @@
   "inputs": {
     "coverage": {
       "kind": "text",
-      "value": "0192f0e2-0000-7000-8000-000000000042: not answered yet; the data model has no benefices."
+      "value": "Added nothing for benefices yet.\n\n```json\n{\"entries\": [\"0192f0e2-0000-7000-8000-000000000045@6666666666666666666666666666666666666666\"], \"questions\": [{\"question\": \"0192f0e2-0000-7000-8000-000000000042\", \"text\": \"Which benefice did a cleric ask for?\", \"origin\": \"reviewed\", \"answer\": \"open\", \"by\": [], \"argument\": \"The data model has no benefices.\", \"evidence\": [], \"check\": \"not_checked\"}, {\"question\": null, \"text\": \"Which office did a cleric hold?\", \"origin\": \"suggested_by_agent\", \"answer\": \"open\", \"by\": [], \"argument\": \"The entry names an office.\", \"evidence\": [], \"check\": \"not_checked\"}]}\n```\n"
     },
     "current": {
       "kind": "check_report",
