@@ -207,6 +207,68 @@ Each loop runs its Runs on its own disposable stack, with fictional accounts and
 
 All three must also find: the old roots still run unchanged; the new roots show "(neu)"; every step starts as 0.3 says.
 
+### 0.8 Discrepancy check against v1, the v1-era notes and his words (2 Nov, 20:05)
+
+Three Sol checks compared section 0 with v1's code and branches (A), the v1-era design notes (B) and his collected
+words (C). Their reports, with every citation:
+`carry-over/workflow-discrepancies-2026-11-02-{A,B,C}.md`. They made 46 findings, which merge into the items below.
+The companion checked the blockers' v1 evidence in the code. **Resolved** items follow v1 or his recorded words, so
+nothing is re-asked. **Open** items wait for his answer before the final deployment; the recommendation is built
+provisionally meanwhile.
+
+**Resolved, tonight if at all possible** (these change what gets built now):
+- **R1 · Edits are rechecked** (B1, blocker). An edit or term mapping in a review makes a new revision. Checks run again on it, and approval names that exact revision. Stale results never authorise changed content. (WI-8.3; v1 acceptance rechecked, trace S10.)
+- **R2 · Each subentry vector includes its vita header** (A6). This is v1's encoding (`legacy/deps/Embedding/src/embedding/lemma_embedding.py:177-182`). It is recorded in the index identity, and it applies tonight because the index is built tonight.
+- **R3 · Two ranking policies on the one ranker** (A5). Annotation uses mean pooling, as v1's NER did. Modelling and extraction use per-subentry selection, as v1's OPA did through `selection_logic`. The policy is a parameter of `rank`, not a second retrieval path.
+- **R4 · The research intent reaches annotation and extraction too** (A9). It is a visible, editable input, as in v1's refactor recipes. It counts as instruction; the sources stay the evidence.
+- **R5 · The modelling ABox carries source anchors like extraction's,** and they survive merge (C1, B11; WI-6.2).
+- **R6 · Extraction asserts only what the passage states** (A12; WI-9.4). Claims are typed explicit, interpretive or unresolved, and interpretive ones are refused before acceptance.
+- **R7 · The example cut-off is the policy he accepted on 27 Oct** (A4, B2, C6). "Renewed" means last changed at a model version. The cut-off is named by version label, as a project setting with no cut-off by default. Examples that use retired terms drop out. Among several accepted versions of one source, the newest compatible version is used.
+- **R8 · The checks' profile is an input** (C2). Today only OWL 2 RL is available, and the page says so. SHACL and the questions run on its closure. An unavailable profile reports "cannot run", never "pass".
+- **R9 · New terms carry their raw trigger forms** (A10). This includes `stringInRG`-style word forms, the definition and examples, so the guideline can render them. v1's rule stays that a label without its own trigger gets no inherited examples.
+- **R10 · Extraction pins a released model, a vetted extraction Workflow and pilot evidence** before a large batch (B4; decision 3A).
+
+**Resolved, after tonight** (views or follow-ups for the orchestrator to schedule):
+- **R11 · Release regenerates the guideline.** The release Workflow runs the deterministic renderer for changed ontology or label inputs and publishes the guideline with the module set, as v1 did (A3, B9).
+- **R12 · Merge review keeps v1's choices:**
+  - after each proposal revision, the matcher shows type-compatible, scored targets for each new term;
+  - per field, the reviewer chooses what to keep when merging;
+  - this follows his "at least the same amount of choices" (A7; WI-10.3).
+- **R13 · The review shows what is needed to decide:**
+  - the snippet alone, and merged;
+  - the Turtle;
+  - a regest view with raw passages, ABox assertions and anchors;
+  - ontology terms opening beside it;
+  - the guideline beside the annotations.
+
+  (A11, C5; WI-9.5, WI-10.6, WI-6.7.)
+- **R14 · Starter examples.** After the deploy, fresh Runs on chosen entries produce starter proposals. These are marked unapproved and are for his and the historians' audit. This corrects 0.5's "No examples are invented", which misread WI-5.4: he asked for starter examples to audit, never for a gold set (C4).
+- **R15 · Question review.** The tool stays conservative. The person may merge, split or defer questions, and sees an added/revised/dropped diff with reasons (B12).
+- **R16 · Batch auto-accept.** A per-batch setting accepts fully valid results without a person, for review steps marked automatable. It is off by default (B5; WI-2.7).
+- **R17 · Versions follow his semantic-version policy:** 1.0.0 at a project's first start, small increments, and suggested bumps by diff. The existing versioning owner handles it (B6, C20).
+- **R18 · Rerun from any output** reuses completed frozen results (B8; WI-12.4). This uses the existing fork and attempt contract.
+- **R19 · The intent spec gains his settled words that it had left out:**
+  - release and library publishing as Workflows;
+  - skills;
+  - memories (personal only);
+  - the two edit paths;
+  - Run lifecycle controls;
+  - the source graph;
+  - library inheritance;
+  - one owner for annotation validation;
+  - the embedding evaluation and licence check;
+  - LLM route and cache;
+  - retire versus withdraw;
+  - the language of stored agent text.
+
+  (C7 to C19; added to `workflow-intent.md` as WI-14.)
+
+**Open, for Johannes** (numbered as put to him on 2 Nov):
+- **O1 · "Talk with the agent" on change-set reviews (E2), even if the landing is later.** His words require it on every review, and loop L-A tests it, but section 0 listed E2 as "if it fits" (A2, B13, C3). *Recommend: must land, even if the landing moves later.*
+- **O2 · Overlapping annotations.** v1 allowed them: "allowing overlaps but preventing re-matching" (`legacy/pipelines/NER/src/ner/scripts/llm_and_validation.py:77`). Section 0 and today's annotate prompt forbid them (A1, blocker). *Recommend: allow them, as v1 did.* The check refuses only exact duplicates of the same label and span.
+- **O3 · Rule-based mapping as an alternative to extraction by an agent.** v1's refactor had it: `steps/kinds/map.py`, `map_recipe.yaml` (A8, B10). *Recommend: keep the producer slot typed so a mapping tool can fill it later, and don't build it tonight.*
+- **O4 · Inspecting before agent steps, with 5A.** He wants to review filled inputs "beofre the step goes", and to run like a notebook. 5A starts steps on their own (B7, C7, C21). *Recommend: a per-Run switch, "Stop before agent steps".* While it is on, an agent step waits, shows every filled input and the prompt, and runs when he presses Run. It defaults to on for a Workflow not yet proven, and to off for a finished one (WI-2.7). Tool steps still start on their own.
+
 ## Check against Johannes's intent (DMW Grilling, 2 Nov)
 
 **Meets his intent:**
