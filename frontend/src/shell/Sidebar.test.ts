@@ -70,3 +70,15 @@ it("resizes the sidebar by keyboard and by dragging its edge, within bounds, and
   await render("threads");
   expect(width()).toBe(target);
 });
+
+// Spec: F138 with Sol S1 (2 Nov): the sidebar never takes more than half its pane, and the handle holds the
+// width it shows, so End in an 800 px pane stops at 400 px and the next arrow key moves it at once.
+it("stops at half its pane, and the arrow keys move it from the width it shows", async () => {
+  host.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 800, height: 600 });
+  await render();
+  await press("End");
+  expect(width()).toBe(400);
+  expect(shownWidth()).toBe("400px");
+  await press("ArrowLeft");
+  expect(width()).toBeLessThan(400);
+});

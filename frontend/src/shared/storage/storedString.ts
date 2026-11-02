@@ -27,9 +27,12 @@ export function writeStoredString(storageKey: string, value: string | null): voi
 
 /** The views of this window that read each key with `useStoredString`. */
 const readers = new Map<string, Set<() => void>>();
+/** Each key's latest value in this page, so a choice holds even where storage refuses it. */
+const latest = new Map<string, string | null>();
 
 /** Store `value`, as `writeStoredString` does, and tell every view reading `storageKey` here. */
 export function setStoredString(storageKey: string, value: string | null): void {
+  latest.set(storageKey, value);
   writeStoredString(storageKey, value);
   for (const reader of readers.get(storageKey) ?? []) reader();
 }
@@ -43,9 +46,14 @@ export function useStoredString(storageKey: string): string | null {
     const own = readers.get(storageKey) ?? new Set<() => void>();
     readers.set(storageKey, own);
     own.add(reader);
-    const onStorage = (event: StorageEvent) => { if (event.key === storageKey || event.key === null) reader(); };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== storageKey && event.key !== null) return;
+      latest.delete(storageKey);
+      reader();
+    };
     window.addEventListener("storage", onStorage);
     return () => { own.delete(reader); window.removeEventListener("storage", onStorage); };
   }, [storageKey]);
-  return useSyncExternalStore(subscribe, () => readStoredString(storageKey), () => null);
+  const read = () => (latest.has(storageKey) ? (latest.get(storageKey) ?? null) : readStoredString(storageKey));
+  return useSyncExternalStore(subscribe, read, () => null);
 }
