@@ -107,8 +107,12 @@ explicitly. `accepted: true` (kind `artifact`, no tags; as built 2 Nov, provisio
 the annotation pool: the `dmw-annotation-set/1` artifacts merged into `main` at the bound
 content version that `content.examples` lets count (the set's label list must be the
 version the content holds, and the cut-off applies), each unit the set's version with its
-documents' raw text. A draft is never accepted. Not built yet: R7's newest version per
-source, and retired terms for a set's labels.
+documents' raw text. A draft is never accepted. Among compatible versions of one source
+(the same documents; for a few-shot example the document, and segment, of its `source`),
+only the one last changed latest in the label history counts (R7, as built 2 Nov); an
+example without a source is its own, and a library's example, with no label history here,
+is kept (provisional). `content.examples` applies this for the frozen scope and the tagged
+`few_shot_examples@1` source alike. Not built yet: retired terms for a set's labels.
 
 Resolution retains one document body at a time and uses a disk-backed SQLite reference
 set for ordering, deduplication and set algebra. New public corpus/item iterators walk

@@ -158,17 +158,19 @@ class ScopeResolver:
                 text = await item_text(self.content, reference)
                 self.manifest.add(table, str(reference), "item", text)
             return table
+        tags = frozenset(scope.items.filter.tags)
+        if scope.items.kind is ProjectItemKind.FEW_SHOT_EXAMPLE:
+            # The examples the eligibility owner lets count (V-7, Q-OS-5, R7).
+            for reference in await self.content.examples.eligible_examples(version, tags):
+                self.manifest.add(
+                    table, str(reference), "item", await item_text(self.content, reference)
+                )
+            return table
+        if tags:
+            return table  # only few-shot examples carry tags
         async for reference in self.content.project_content.iter_item_references(
             version, scope.items.kind
         ):
-            opened = await self.content.project_content.open_item(reference)
-            tags = opened.content.tags if isinstance(opened, FewShotExampleVersion) else ()
-            if not set(scope.items.filter.tags) <= set(tags):
-                continue
-            if isinstance(
-                opened, FewShotExampleVersion
-            ) and not await self.content.examples.eligible(version, opened):
-                continue  # a retired term, or older than the cut-off (V-7, Q-OS-5)
             text = await item_text(self.content, reference)
             self.manifest.add(table, str(reference), "item", text)
         return table

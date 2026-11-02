@@ -11,23 +11,29 @@ The annotation pool (workflow-design-proposal.md 0.4, vector-search.md V-1) is t
 `dmw-annotation-set/1` artifacts merged into `main` at the content version that count: made
 with the label list version the content version holds, under the same cut-off. A draft in an
 open change set never counts. Built provisionally, awaiting acceptance (G3).
+
+Among several compatible versions of one source, only the newest counts (R7,
+workflow-design-proposal.md 0.8): the one whose last change is latest in the label history.
+Both listings, `eligible_examples` and `accepted_annotation_sets`, apply it, so no reader of
+examples decides it again.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from dmw.content.domain.project_items import FewShotExampleVersion
 from dmw.content.process.artifacts import annotation_set_basis
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import bindings_at, searched_modules
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import SegmentRef, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
-    from dmw.content.domain.project_items import FewShotExampleVersion
     from dmw.content.process.bindings import ExampleCutOff
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.process_items import ProcessItemService
@@ -35,7 +41,7 @@ if TYPE_CHECKING:
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.services.versions.version_labels import VersionLabelService
     from dmw.content.versions.label_history import LabelIndex
-    from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
+    from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
 
 @final
@@ -57,10 +63,29 @@ class ExampleEligibility:
         self._project_content = project_content
         self._process_items = process_items
 
+    async def eligible_examples(
+        self, content_version: CollectionVersionRef, tags: frozenset[str]
+    ) -> list[VersionRef]:
+        """The project's own few-shot examples at the content version that carry every one
+        of `tags` and count, in listing order (examples of pinned libraries are not listed)."""
+        found: list[tuple[VersionRef, _Source]] = []
+        async for item in self._project_content.iter_items(content_version):
+            if item.kind is not ProjectItemKind.FEW_SHOT_EXAMPLE:
+                continue
+            opened = await self._project_content.open_item(item.reference)
+            if (
+                isinstance(opened, FewShotExampleVersion)
+                and tags <= set(opened.content.tags)
+                and await self.eligible(content_version, opened)
+            ):
+                found.append((item.reference, _example_source(opened.content.source)))
+        return await self._newest_per_source(content_version, found)
+
     async def accepted_annotation_sets(
         self, content_version: CollectionVersionRef
     ) -> AsyncIterator[VersionRef]:
         """The annotation pool at the content version, in item order."""
+        found: list[tuple[VersionRef, _Source]] = []
         async for reference in self._project_content.iter_item_references(
             content_version, ProjectItemKind.ARTIFACT
         ):
@@ -70,7 +95,38 @@ class ExampleEligibility:
             if not await self._process_items.is_reviewed(reference, ProjectItemKind.ARTIFACT):
                 continue  # a draft in an open change set is never accepted
             if await self.annotation_set_eligible(content_version, reference, basis.label_list):
-                yield reference
+                documents = sorted({str(document.item_id) for document in basis.documents})
+                found.append((reference, tuple(documents)))
+        for reference in await self._newest_per_source(content_version, found):
+            yield reference
+
+    async def _newest_per_source(
+        self, content_version: CollectionVersionRef, found: list[tuple[VersionRef, _Source]]
+    ) -> list[VersionRef]:
+        """Of compatible examples made from one source, only the one last changed latest
+        (R7); the rest in order. One without a source is its own. One without label history
+        here, a library's, is kept: its own project decides (built provisionally)."""
+        sources = [source for _, source in found if source is not None]
+        if len(sources) == len(set(sources)):
+            return [reference for reference, _ in found]
+        index = await self._labels.index(content_version.collection_id)
+        positions: dict[VersionRef, int] = {}
+        for reference, _ in found:
+            changed = last_change(index, reference.item_id, content_version.commit)
+            if changed is not None:
+                positions[reference] = _position(index, changed)
+        newest: dict[tuple[str, ...], VersionRef] = {}
+        for reference, source in found:
+            if source is None or reference not in positions:
+                continue
+            best = newest.get(source)
+            if best is None or positions[reference] >= positions[best]:
+                newest[source] = reference
+        return [
+            reference
+            for reference, source in found
+            if source is None or reference not in positions or newest[source] == reference
+        ]
 
     async def eligible(
         self, content_version: CollectionVersionRef, example: FewShotExampleVersion
@@ -110,6 +166,20 @@ class ExampleEligibility:
         if changed is None:
             return True  # not this project's example (a library's): its own project decides
         return _position(index, changed) >= _position(index, _cut_off_commit(index, cut_off))
+
+
+type _Source = tuple[str, ...] | None
+"""What an example was made from: its document items (and segment path); `None` for none."""
+
+
+def _example_source(source: str | None) -> _Source:
+    """A few-shot example's `source`, a `SegmentRef` or a `VersionRef`, by document item."""
+    if source is None:
+        return None
+    if "#" in source:
+        segment = SegmentRef.parse(source)
+        return (str(segment.document.item_id), str(segment.segment_path))
+    return (str(VersionRef.parse(source).item_id),)
 
 
 def last_change(index: LabelIndex, item_id: ItemId, at: GitObjectId) -> GitObjectId | None:
