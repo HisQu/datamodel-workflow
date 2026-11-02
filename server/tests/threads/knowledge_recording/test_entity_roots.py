@@ -17,6 +17,8 @@ from dmw.threads.knowledge_recording.service import KnowledgeHandoff
 from tests.threads.log_builder import LogBuilder
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.data import (
         AcceptanceSubject,
         CurationDecisionKind,
@@ -26,6 +28,7 @@ if TYPE_CHECKING:
         RecordedExtraction,
         ResultReference,
     )
+    from dmw.kernel.checks import ReasoningProfile
     from dmw.kernel.ids import ThreadId, UserId
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_reads.reads import ThreadReads
@@ -41,6 +44,15 @@ class _UnrecordedResults:
     async def claim_acceptance(
         self, source: ResultReference, *, thread_id: ThreadId, step_key: str
     ) -> AcceptanceSubject:
+        raise NotImplementedError
+
+    async def require_checks_pass(
+        self,
+        sources: Sequence[ResultReference],
+        *,
+        answer_key: str | None = None,
+        reasoning_profile: ReasoningProfile | None = None,
+    ) -> None:
         raise NotImplementedError
 
     async def decide(

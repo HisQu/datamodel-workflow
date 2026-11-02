@@ -34,8 +34,10 @@ from dmw.content.public.process import (
     BatchPlanContent,
     BatchRunContent,
     BatchRunUnit,
+    ItemValue,
     ValueKind,
 )
+from dmw.content.public.project import ProjectItemKind
 from dmw.data import CurationState, ResultKey
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -50,7 +52,10 @@ from dmw.threads.batches.services.planning import BatchRequest
 from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.turn_entries import ToolValueOutput
-from dmw.threads.preparation.step_catalogue.batch_catalogue import RUN_PLAN_UNITS_WORKFLOW
+from dmw.threads.preparation.step_catalogue.batch_catalogue import (
+    RUN_PLAN_UNITS_INTENT,
+    RUN_PLAN_UNITS_WORKFLOW,
+)
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
 from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaim, ClaimLost
 
@@ -103,14 +108,13 @@ class PlanUnitRuns:
     ) -> dict[str, ToolValue] | Deferred:
         batches, context = self._connected()
         turn = claim.turn
-        try:
-            workflow = VersionRef.parse(str(request.run.parameters.get(RUN_PLAN_UNITS_WORKFLOW)))
-        except (DmwError, ValueError) as error:
-            msg = "The step names no exact unit Workflow version."
-            raise _invalid(msg) from error
+        workflow = _unit_workflow(request)
+        child_inputs = _child_inputs(request)
         loaded = await context.runner.load(turn.thread_id)
         entry, plan = _reviewed_plan(loaded.path, request)
-        key = parent_creation_key(str(turn.thread_id), str(workflow), plan.plan_digest)
+        key = parent_creation_key(
+            str(turn.thread_id), str(workflow), plan.plan_digest, child_inputs
+        )
         batch = await batches.storage.batches.find_by_creation_key(key)
         previous = batch.parent if batch is not None else None
         if batch is None:
@@ -136,6 +140,7 @@ class PlanUnitRuns:
                     actor=loaded.thread.host,
                     client_key=key,
                     pilot=pilot,
+                    child_inputs=child_inputs,
                 )
             )
         linked = await batches.storage.batches.link_parent(
@@ -327,6 +332,32 @@ class PlanUnitRuns:
         if self._batches is None or self._context is None:
             raise DmwError(ErrorCode.TOOL_RUNTIME_UNAVAILABLE, "Batch runs are not connected.")
         return self._batches, self._context
+
+
+def _unit_workflow(request: ToolTurnRequestedPayload) -> VersionRef:
+    """The exact Workflow each unit runs: the pinned item the step's `workflow` input
+    names, a pin the definition's references read (ADR-0032 D8)."""
+    bound = request.run.inputs.get(RUN_PLAN_UNITS_WORKFLOW)
+    value = bound.value if bound is not None else None
+    msg = "The step's workflow input names no exact Workflow version."
+    try:
+        item = ItemValue.model_validate(value)
+    except ValidationError as error:
+        raise DmwError(
+            ErrorCode.OUTPUT_INVALID, msg, details={"input": RUN_PLAN_UNITS_WORKFLOW}
+        ) from error
+    if item.ref is None or item.kind is not ProjectItemKind.WORKFLOW:
+        raise DmwError(ErrorCode.OUTPUT_INVALID, msg, details={"input": RUN_PLAN_UNITS_WORKFLOW})
+    return VersionRef.parse(item.ref)
+
+
+def _child_inputs(request: ToolTurnRequestedPayload) -> dict[str, JsonValue]:
+    """What every unit's Run starts with as its Workflow inputs: the research intent, if
+    the step reads one (R4)."""
+    intent = request.run.inputs.get(RUN_PLAN_UNITS_INTENT)
+    if intent is None or intent.value in {None, ""}:
+        return {}
+    return {RUN_PLAN_UNITS_INTENT: intent.value}
 
 
 def _reviewed_plan(

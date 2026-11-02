@@ -8,6 +8,7 @@ real checker and module D's real engine; fictional data model and people only.""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -29,6 +30,8 @@ from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.content import ContentModule
     from dmw.data import ExtractionFacts, KnowledgeData, ResultKey
     from dmw.kernel.refs import CollectionVersionRef
@@ -139,17 +142,39 @@ class _World:
         return made.key
 
 
+@dataclass(frozen=True, slots=True)
+class _Refusal:
+    """The details of an `acceptance_blocked_by_checks` refusal."""
+
+    status: str
+    extractions: list[str]
+    problems: list[dict[str, JsonValue]]
+
+
 async def _refusal(
     knowledge: KnowledgeData,
     *sources: ResultKey,
     reasoning_profile: ReasoningProfile | None = None,
-) -> DmwError:
+) -> _Refusal:
     with pytest.raises(DmwError) as refused:
         await knowledge.extractions.require_checks_pass(
             sources, reasoning_profile=reasoning_profile
         )
     assert refused.value.code is ErrorCode.ACCEPTANCE_BLOCKED_BY_CHECKS, refused.value
-    return refused.value
+    details = refused.value.details
+    status, extractions, problems = (
+        details.get("status"),
+        details.get("extractions"),
+        details.get("problems"),
+    )
+    assert isinstance(status, str), details
+    assert isinstance(extractions, list), details
+    assert isinstance(problems, list), details
+    return _Refusal(
+        status=status,
+        extractions=[key for key in extractions if isinstance(key, str)],
+        problems=[problem for problem in problems if isinstance(problem, dict)],
+    )
 
 
 async def test_an_interpretive_claim_is_blocked_and_an_unresolved_one_passes(
@@ -165,9 +190,9 @@ async def test_an_interpretive_claim_is_blocked_and_an_unresolved_one_passes(
 
     refused = await _refusal(knowledge, interpretive)
 
-    assert refused.details["status"] == "fail"
-    assert [problem["index"] for problem in refused.details["problems"]] == [0]
-    assert "interpretive" in str(refused.details["problems"])
+    assert refused.status == "fail"
+    assert [problem["index"] for problem in refused.problems] == [0]
+    assert "interpretive" in str(refused.problems)
     await knowledge.extractions.require_checks_pass([unresolved])
 
 
@@ -181,8 +206,8 @@ async def test_a_profile_no_engine_here_reasons_in_cannot_run(
 
     refused = await _refusal(knowledge, source, reasoning_profile=ReasoningProfile.OWL_2_DL)
 
-    assert refused.details["status"] == "cannot_run"
-    assert "OWL 2 DL" in str(refused.details["problems"])
+    assert refused.status == "cannot_run"
+    assert "OWL 2 DL" in str(refused.problems)
     await knowledge.extractions.require_checks_pass(
         [source], reasoning_profile=ReasoningProfile.OWL_2_RL
     )
@@ -201,12 +226,12 @@ async def test_an_inconsistent_unit_is_blocked_and_a_consistent_one_passes(
 
     refused = await _refusal(knowledge, inconsistent)
 
-    assert refused.details["status"] == "fail"
-    assert refused.details["extractions"] == [str(inconsistent)]
+    assert refused.status == "fail"
+    assert refused.extractions == [str(inconsistent)]
     assert any(
         "Contradiction" in str(problem) and "disjoint" in str(problem)
-        for problem in refused.details["problems"]
-    ), refused.details
+        for problem in refused.problems
+    ), refused
     await knowledge.extractions.require_checks_pass([consistent])
 
 
@@ -227,7 +252,7 @@ async def test_a_persons_result_passes_the_same_gate(
 
     refused = await _refusal(knowledge, edited)
 
-    assert any("Contradiction" in str(problem) for problem in refused.details["problems"])
+    assert any("Contradiction" in str(problem) for problem in refused.problems)
 
 
 async def test_parts_consistent_alone_are_blocked_together(
@@ -246,8 +271,8 @@ async def test_parts_consistent_alone_are_blocked_together(
 
     refused = await _refusal(knowledge, first, second)
 
-    assert refused.details["extractions"] == [str(first), str(second)]
-    assert any("Contradiction" in str(problem) for problem in refused.details["problems"])
+    assert refused.extractions == [str(first), str(second)]
+    assert any("Contradiction" in str(problem) for problem in refused.problems)
 
 
 async def test_a_terms_problem_names_its_result_and_statement(
@@ -260,12 +285,12 @@ async def test_a_terms_problem_names_its_result_and_statement(
 
     refused = await _refusal(knowledge, fine, invented)
 
-    assert refused.details["status"] == "fail"
+    assert refused.status == "fail"
     assert {
         "extraction": str(invented),
         "index": 0,
         "reason": f"<{EX}invented> is no property of the bound data model.",
-    } in refused.details["problems"]
+    } in refused.problems
 
 
 async def test_without_a_checker_nothing_is_accepted(
@@ -278,7 +303,7 @@ async def test_without_a_checker_nothing_is_accepted(
 
     refused = await _refusal(knowledge, source)
 
-    assert refused.details["status"] == "cannot_run"
+    assert refused.status == "cannot_run"
 
 
 async def test_results_against_different_model_versions_are_not_checked_together(

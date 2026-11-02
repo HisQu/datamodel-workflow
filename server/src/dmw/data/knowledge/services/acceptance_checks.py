@@ -59,7 +59,7 @@ async def require_checks_pass(
         raise DmwError(
             ErrorCode.INVALID_VALUE,
             "Results written against different data model versions are not checked together.",
-            details={"models": sorted(models)},
+            details={"models": ", ".join(sorted(models))},
         )
     owners = [(key, index) for key, data in instance for index in range(len(data.statements))]
     statements = [statement for _, data in instance for statement in data.statements]
@@ -106,12 +106,14 @@ def _blocked(
         if status is CheckStatus.CANNOT_RUN
         else "This result fails its checks: correct it, or reject it."
     )
+    extraction_values: list[JsonValue] = list(extractions)
+    problem_values: list[JsonValue] = list(problems)
     return DmwError(
         ErrorCode.ACCEPTANCE_BLOCKED_BY_CHECKS,
         message,
         details={
             "status": status.value,
-            "extractions": list(extractions),
-            "problems": list(problems),
+            "extractions": extraction_values,
+            "problems": problem_values,
         },
     )

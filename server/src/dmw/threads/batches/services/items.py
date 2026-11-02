@@ -298,6 +298,7 @@ class BatchItems:
             actor=batch.created_by,
             client_key=key,
             continuing_job=True,
+            input_values=batch.child_inputs or None,
         )
         return loaded.thread.thread_id
 

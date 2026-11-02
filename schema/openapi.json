@@ -2466,7 +2466,8 @@
           "invalid_expected_result",
           "engine_failed",
           "too_many_checks",
-          "report_too_large"
+          "report_too_large",
+          "profile_unavailable"
         ],
         "title": "CannotRunReason",
         "type": "string"
@@ -3698,6 +3699,12 @@
         "required": ["mode", "items_per_change_set"],
         "title": "ChunkedChangeSets",
         "type": "object"
+      },
+      "ClaimKind": {
+        "description": "What a statement of instance data claims about its passage (R6, WI-9.4: extraction is\nnot interpretation). Module B's instance-data check refuses an interpretive statement\nbefore acceptance.",
+        "enum": ["explicit", "interpretive", "unresolved"],
+        "title": "ClaimKind",
+        "type": "string"
       },
       "CleanupReportBody": {
         "additionalProperties": false,
@@ -9423,6 +9430,11 @@
         "additionalProperties": false,
         "description": "One statement of instance data: the triples the agent wrote (canonical N-Triples\nlines, individuals as `urn:dmw:entity:<local name>`), the spans that say them, and a\nnote. A statement without evidence cannot be recorded (K-9).",
         "properties": {
+          "claim": {
+            "$ref": "#/components/schemas/ClaimKind",
+            "default": "explicit",
+            "description": "What it claims about the passage (R6); an interpretive statement is never accepted."
+          },
           "evidence": {
             "items": {"$ref": "#/components/schemas/InstanceEvidence"},
             "minItems": 1,
@@ -13495,6 +13507,7 @@
               "tool_not_allowed",
               "tool_call_limit_exceeded",
               "rate_limited",
+              "acceptance_blocked_by_checks",
               "dataset_version_conflict",
               "dataset_member_invalid",
               "dataset_checks_failed",
@@ -15031,6 +15044,11 @@
         "additionalProperties": false,
         "description": "One statement of instance data: canonical N-Triples lines whose individuals are\n`urn:dmw:entity:<local name>`, the spans that say them, and a note.",
         "properties": {
+          "claim": {
+            "$ref": "#/components/schemas/ClaimKind",
+            "default": "explicit",
+            "description": "What it claims about the passage (R6). Left out when explicit, so a record stored\nbefore R6 reads, and dumps, as it did."
+          },
           "evidence": {
             "items": {"$ref": "#/components/schemas/RecordedEvidence"},
             "minItems": 1,

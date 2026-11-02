@@ -15,10 +15,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.json_forms import jcs_digest
 from dmw.threads.domain.values import ThreadIdText, ThreadsModel, TurnIdText
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+
+    from pydantic import JsonValue
 
 PARENT_KEY_PREFIX: Final = "run_plan_units:"
 
@@ -31,10 +34,14 @@ class ParentStep(ThreadsModel):
     """The fencing token of the claim the batch holds on the turn."""
 
 
-def parent_creation_key(thread_id: str, workflow: str, plan_digest: str) -> str:
-    """One batch per Run, unit Workflow and reviewed plan: a rerun, a resume or a take-over
-    finds it, so no completed call is made again; a revised plan is a new batch."""
-    return f"{PARENT_KEY_PREFIX}{thread_id}:{workflow}:{plan_digest}"
+def parent_creation_key(
+    thread_id: str, workflow: str, plan_digest: str, child_inputs: Mapping[str, JsonValue]
+) -> str:
+    """One batch per Run, unit Workflow, reviewed plan and the inputs every unit starts
+    with: a rerun, a resume or a take-over finds it, so no completed call is made again; a
+    revised plan or another research intent is a new batch."""
+    key = f"{PARENT_KEY_PREFIX}{thread_id}:{workflow}:{plan_digest}"
+    return f"{key}:{jcs_digest(dict(child_inputs))}" if child_inputs else key
 
 
 def stale_units(

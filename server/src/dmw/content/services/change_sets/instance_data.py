@@ -44,6 +44,7 @@ from dmw.kernel.checks import (
     CheckStatus,
     ClaimKind,
     FindingSeverity,
+    InferenceMode,
     RdfGraphSource,
     acceptance_gate,
 )
@@ -186,7 +187,11 @@ class InstanceDataService:
         reasoning_profile: ReasoningProfile | None,
     ) -> CheckReport:
         return await self._run(
-            content_version, graph, kind="instance-data", reasoning_profile=reasoning_profile
+            content_version,
+            graph,
+            kind="instance-data",
+            reasoning_profile=reasoning_profile,
+            shapes_on_closure=True,
         )
 
     async def _run(
@@ -196,12 +201,16 @@ class InstanceDataService:
         *,
         kind: str,
         reasoning_profile: ReasoningProfile | None = None,
+        shapes_on_closure: bool = False,
     ) -> CheckReport:
         """The version's model with `graph` as its only data: the consistency checks, then
-        its shapes (and its libraries'), in the engine's order. No competency question is
-        declared over instance data yet: every question is asked over its own test data or
-        the model's examples, whose fixed answers no extraction's data must give (proposal
-        section 9), and test data is about the model too."""
+        its shapes (and its libraries'), in the engine's order. With `shapes_on_closure`,
+        every shape validates the closure the reasoning built, whatever its item says, so
+        data typed only by inference is checked too (WI-8.2, R8); the stored shapes stay as
+        they are. No competency question is declared over instance data yet: every question
+        is asked over its own test data or the model's examples, whose fixed answers no
+        extraction's data must give (proposal section 9), and test data is about the model
+        too."""
         context = self._context
 
         def build() -> tuple[CheckRequest, tuple[str, ...]]:
@@ -212,10 +221,14 @@ class InstanceDataService:
                 content_version.commit,
                 library_checks=library_checks(context, libraries, CheckedGraph.MODEL),
             )
+            shapes = request.shapes_checks
+            if shapes_on_closure:
+                shapes = tuple(replace(check, inference=InferenceMode.OWL_2_RL) for check in shapes)
             return (
                 replace(
                     request,
                     data=(RdfGraphSource(name="instance data", turtle=graph),),
+                    shapes_checks=shapes,
                     competency_question_checks=(),
                     test_data_checks=(),
                     run_consistency_checks=True,

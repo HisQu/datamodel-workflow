@@ -19,7 +19,10 @@ PLAN_BATCHES: Final = BuiltinToolRef(name="plan_batches", version=1)
 ASSEMBLE_VITA: Final = BuiltinToolRef(name="assemble_vita_abox", version=1)
 RUN_PLAN_UNITS: Final = BuiltinToolRef(name="run_plan_units", version=1)
 RUN_PLAN_UNITS_WORKFLOW: Final = "workflow"
-"""The parameter naming the exact Workflow version each unit runs as a sub-Run."""
+"""The input naming the exact Workflow version each unit runs as a sub-Run: a pinned item,
+so the definition's references read it (ADR-0032 D8)."""
+RUN_PLAN_UNITS_INTENT: Final = "intent"
+"""The optional input every unit's Run starts with as its Workflow input of that name (R4)."""
 _PARAMETER = TypeAdapter(ToolParameter)
 
 
@@ -107,19 +110,20 @@ BATCH_TOOLS: Final = {
                     accepts=(ValueKind.ITEM,),
                     required=True,
                     description="The plan as a review step of this Run confirmed it.",
-                )
+                ),
+                RUN_PLAN_UNITS_WORKFLOW: ToolInput(
+                    accepts=(ValueKind.ITEM,),
+                    required=True,
+                    description="The exact Workflow each unit runs, as a pinned item.",
+                ),
+                RUN_PLAN_UNITS_INTENT: ToolInput(
+                    accepts=(ValueKind.TEXT,),
+                    required=False,
+                    description="The research intent each unit's Run starts with.",
+                ),
             }
         ),
-        parameters=MappingProxyType(
-            {
-                RUN_PLAN_UNITS_WORKFLOW: _PARAMETER.validate_python(
-                    {
-                        "type": "string",
-                        "description": "Exact version of the Workflow each unit runs.",
-                    }
-                )
-            }
-        ),
+        parameters=MappingProxyType({}),
         outputs=MappingProxyType({"units": ValueKind.ITEM_REFS, "run": ValueKind.ITEM}),
         model_use=ModelUse.NONE,
         limits=None,

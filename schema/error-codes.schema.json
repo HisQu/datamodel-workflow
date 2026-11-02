@@ -3,6 +3,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "acceptance_blocked_by_checks": {
+      "const": {"status": 409, "title": "Acceptance blocked by checks"}
+    },
     "account_disabled": {
       "const": {"status": 403, "title": "Account disabled"}
     },
@@ -445,6 +448,7 @@
     "tool_not_allowed",
     "tool_call_limit_exceeded",
     "rate_limited",
+    "acceptance_blocked_by_checks",
     "dataset_version_conflict",
     "dataset_member_invalid",
     "dataset_checks_failed",
