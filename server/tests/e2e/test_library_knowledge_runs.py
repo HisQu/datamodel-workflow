@@ -59,8 +59,6 @@ EXTRACTION: Final = "01a15e6f-3a8e-702a-97f7-3ac811a95a50"
 ACCEPT: Final = "01a1813d-96f0-7556-9642-44e6c320707a"
 CORRECT: Final = "01a15ec0-9928-7280-ba3b-cedf2aabee48"
 RELEASE: Final = "01a17c97-5fc0-75e7-8343-9a4e5785ee6b"
-RUNS: Final = {EXTRACTION, ACCEPT, CORRECT, RELEASE}
-"""The library Workflows the tests below run, one each."""
 ORTWIN: Final = 'entity:ortwin a ex:Person ; ex:name "Ortwin Fabelmann" .'
 CORRECTED_NAME: Final = "Ortwin Fabelmann der Ältere"
 METADATA: Final[dict[str, JsonValue]] = {
@@ -260,3 +258,12 @@ def _renamed(statement: object) -> JsonValue:
         for triple in each(statement, "triples")
     ]
     return {**as_object(statement), "triples": triples}
+
+
+RUNS: Final = {
+    EXTRACTION: test_extraction_extracts_reviews_and_accepts_instance_data,
+    ACCEPT: test_accept_the_knowledge_data_decides_a_result_no_review_decided,
+    CORRECT: test_correct_knowledge_data_corrects_a_result_and_keeps_its_individuals,
+    RELEASE: test_release_the_knowledge_data_releases_the_confirmed_request,
+}
+"""Each library Workflow the tests here run, with the test that runs it."""

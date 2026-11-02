@@ -50,8 +50,6 @@ RECORDS: Final = "01a158ba-bbf0-767c-a4e1-ec33b3e319bf"
 KEEP: Final = "01a17d13-e68d-74dd-9105-661253d469cb"
 REVIEW: Final = "01a17d13-e68d-74dd-9105-661365e150cf"
 CLEANUP: Final = "01a15e24-f3b2-7638-abb1-6ef55805c9a1"
-RUNS: Final = {INGEST, RECORDS, KEEP, REVIEW, CLEANUP}
-"""The library Workflows the tests below run, one each."""
 LETTER: Final = "Ortwin Fabelmann, cleric, asks again.\n1. For a benefice in Nirgendwo."
 PASSAGE: Final = "Dates before 1582 follow the Julian calendar in this fictional register."
 QUOTE: Final = "follow the Julian calendar"
@@ -99,6 +97,11 @@ def test_ingest_text_documents_proposes_the_uploaded_documents_as_an_import(
     }
     proposal = outputs["result"]
     assert at(proposal, "collection") == "corpus", "an import into the Thread's corpus"
+    view = demo.get(f"/content/corpus-change-sets/{at(proposal, 'change_set_id')}")
+    assert _changes(view) == {("added", "letters/ortwin-2.txt", len(LETTER))}, "the letter"
+    assert (at(view, "counts", "removed"), at(view, "counts", "unchanged")) == (0, 1), (
+        "an upsert keeps the corpus's entry"
+    )
     shown = [at(given, "value") for given in each(asked, "inputs")]
     assert outputs["findings"] in shown, "the person checks the findings"
     assert at(outputs["findings"], "value") == findings
@@ -112,7 +115,8 @@ def test_update_the_corpus_from_document_records_proposes_a_replacement(
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     report = "2 records read; 2 documents."
-    records = [("1/1", "Ortwin Fabelmann, cleric."), ("1/2", "Hiltrud Erdacht, nun.")]
+    # Neither is the corpus's entry 1/1, which a replacement therefore removes.
+    records = [("2/1", "Ortwin Fabelmann, cleric."), ("2/2", "Hiltrud Erdacht, nun.")]
     with current_connector(library_world) as connector:
         thread = project.start(RECORDS, "Replace the corpus from records")
         go_live(demo, thread)
@@ -134,6 +138,13 @@ def test_update_the_corpus_from_document_records_proposes_a_replacement(
     view = demo.get(f"/content/corpus-change-sets/{at(outputs['result'], 'change_set_id')}")
     title = f"Replace the corpus with document records ({len(records)} documents)"
     assert at(view, "change_set", "title") == title, "the step's proposal, with its count"
+    changes = _changes(view)
+    assert {(change, key) for change, key, _ in changes} == {
+        ("removed", "1/1"),
+        *(("added", key) for key, _ in records),
+    }, "a replacement removes the entry the records lack and adds theirs"
+    added = {(key, characters) for change, key, characters in changes if change == "added"}
+    assert added == {(key, len(text)) for key, text in records}, "with their texts"
     assert at(done, "workflow") == project.library_reference(RECORDS)
 
 
@@ -242,6 +253,18 @@ def _corpus_import(
     return {"documents": uploaded, "document_count": len(documents), "segmentation": None}
 
 
+def _changes(view: dict[str, JsonValue]) -> set[tuple[str, str, int]]:
+    """A corpus change set's document changes: change, key and characters."""
+    return {
+        (
+            str(at(document, "change")),
+            str(at(document, "key")),
+            int(str(at(document, "characters"))),
+        )
+        for document in each(view, "documents")
+    }
+
+
 def _tar(files: dict[str, bytes]) -> bytes:
     """A folder of local files as the upload takes it."""
     buffer = io.BytesIO()
@@ -287,3 +310,13 @@ def _run_of(project: PinnedProject, workflow_item: str) -> str:
         if workflow_of(demo.get(f"/threads/{at(line, 'thread_id')}")) == reference
     )
     return thread
+
+
+RUNS: Final = {
+    INGEST: test_ingest_text_documents_proposes_the_uploaded_documents_as_an_import,
+    RECORDS: test_update_the_corpus_from_document_records_proposes_a_replacement,
+    KEEP: test_keep_a_memory_keeps_the_persons_passages_at_once,
+    REVIEW: test_review_memories_confirms_the_memory_an_agent_proposed,
+    CLEANUP: test_clean_up_memories_runs_the_four_cleanup_tools_and_asks_the_owners,
+}
+"""Each library Workflow the tests here run, with the test that runs it."""

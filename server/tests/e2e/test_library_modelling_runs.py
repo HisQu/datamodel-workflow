@@ -52,6 +52,7 @@ from tests.e2e.library_project import (
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.support import at, each
+from tests.threads.fictional_threads import LABELS
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -71,10 +72,13 @@ EQUIVALENT: Final = "01a15be9-5843-739a-a993-1f42b251e033"
 COVERAGE: Final = "01a15bda-5b8a-72f2-92e0-c51d3b1382e0"
 GUIDELINE: Final = "01a15806-d722-75c5-a78e-28bb2699dcbe"
 MODELLING: Final = "01a15806-d722-75c5-a78e-28ba8305c95a"
-RUNS: Final = {PREPARE, SIMILAR, EQUIVALENT, COVERAGE, GUIDELINE, MODELLING}
-"""The library Workflows the tests below run, one each."""
 PERSON: Final = f"{FICTIONAL_NAMESPACE}Person"
 MONASTERY: Final = f"{FICTIONAL_NAMESPACE}Monastery"
+MODEL_TERMS: Final = {
+    f"{FICTIONAL_NAMESPACE}{name}"
+    for name in ("Person", "Monastery", "livesIn", "name", "Benefice")
+}
+"""The classes and properties of the project's two modules."""
 MARKS: Final = (("head", "Ortwin Fabelmann", "person"), ("subentry.1", "Sonstwo", "place"))
 """What the modelling agent marks in the entry: segment path, quote and label."""
 COMMENT: Final = "Sonstwo is where he asks for the benefice."
@@ -242,8 +246,16 @@ def test_build_the_annotation_guideline_merges_the_rendered_guideline(
     (item,) = each(view, "items")
     guideline = project.roles["annotation_guideline"]
     assert (at(item, "item_id"), at(item, "change")) == (guideline, "modified")
-    saved = at(item_made(demo, item), "definition", "content")
+    made = item_made(demo, item)
+    saved = str(at(made, "definition", "content"))
     assert saved == at(written["guideline"], "content", "content"), "as the tool wrote it"
+    for label in LABELS.labels:
+        for part in (label.name, label.description, label.guidelines, *label.examples):
+            assert part in saved, f"label {label.key}'s {part!r}, from the bound label list"
+    derived = each(made, "definition", "derived_from")
+    assert derived == [project.own("label_list"), project.own("term_properties")], (
+        "the exact label list and term properties it was made from (the labels name no terms)"
+    )
     assert demo.reference(guideline) == at(item, "new"), "merged into the latest model version"
     assert (at(report, "change_set_id"), at(report, "status")) == (proposed, CheckStatus.PASSED)
     merged = step_outputs(demo, thread, "merge")
@@ -301,8 +313,13 @@ def test_modelling_mode_runs_every_step_and_merges_the_proposed_model(
     assert saved == reviewed, "the reviewed annotations go to project content as reviewed"
     slice_outputs = step_outputs(demo, thread, "slice")
     assert recorded_kinds(slice_outputs) == declared_outputs(MODELLING, "slice")
+    selected = str(at(slice_outputs["slice"], "value"))
+    cards = {str(at(card, "iri")) for card in each(slice_outputs["terms"], "value")}
+    assert cards <= MODEL_TERMS, "the slice selects terms of the bound model only"
+    planning = input_text(requested(demo, thread, "turn_requested", "plan"))
     proposing = input_text(requested(demo, thread, "turn_requested", "propose"))
-    for passed in (COMMENT, CANDIDATES, PLAN, *(quote for _, quote, _ in MARKS)):
+    assert selected in planning, "the plan reads the slice"
+    for passed in (COMMENT, CANDIDATES, PLAN, selected, *(quote for _, quote, _ in MARKS)):
         assert passed in proposing, f"propose reads {passed!r}"
     view = demo.get(f"/content/change-sets/{proposed}")
     (made,) = each(view, "items")
@@ -369,3 +386,14 @@ def _index(keys: list[str]) -> dict[str, JsonValue]:
     }
     digest = "sha256:" + hashlib.sha256(jcs_text(manifest).encode()).hexdigest()
     return {"kind": "embedding-index/1", "digest": digest, "manifest": manifest}
+
+
+RUNS: Final = {
+    PREPARE: test_prepare_the_entry_writes_out_its_abbreviations,
+    SIMILAR: test_select_similar_examples_ranks_the_accepted_examples,
+    EQUIVALENT: test_match_equivalent_terms_fuses_the_dense_and_lexical_rankings,
+    COVERAGE: test_check_trigger_coverage_reports_the_triggers_the_corpus_misses,
+    GUIDELINE: test_build_the_annotation_guideline_merges_the_rendered_guideline,
+    MODELLING: test_modelling_mode_runs_every_step_and_merges_the_proposed_model,
+}
+"""Each library Workflow the tests here run, with the test that runs it."""

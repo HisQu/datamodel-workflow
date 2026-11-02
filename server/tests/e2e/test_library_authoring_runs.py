@@ -62,13 +62,13 @@ IMPROVE: Final = "01a15806-d722-75c5-a78e-28bea5f6905b"
 EDIT: Final = "01a17d13-e68d-74dd-9105-66113a0dc4c8"
 IMPORT: Final = "01a15b43-5293-75c7-aaba-5d84084f72a8"
 RELEASE: Final = "01a1838a-3aba-7b53-92a2-410ec1cd53f6"
-RUNS: Final = {QUESTIONS, SHAPES, IMPROVE, EDIT, IMPORT, RELEASE}
-"""The library Workflows the tests below run, one each."""
 EX: Final = FICTIONAL_NAMESPACE
 QUESTION: Final = "Which persons does the register name?"
 COMMIT: Final = "0123456789abcdef0123456789abcdef01234567"
 UPSTREAM: Final = "019a0000-0000-7000-8000-000000000201"
 """The upstream module's item ID, as the pin manifest gives it."""
+PINS: Final = "019a0000-0000-7000-8000-000000000202"
+"""The pins artifact the agent proposes."""
 
 
 def test_draft_competency_questions_merges_a_question_that_passes(
@@ -251,7 +251,8 @@ def test_import_pinned_ontology_modules_merges_the_files_and_their_pins(
         start = demo.next_start(connector)
         assert at(start, "step_key") == "propose_modules"
         given = input_text(requested(demo, thread, "turn_requested", "propose_modules"))
-        assert all(text in given for text in (upstream, report)), "the files and what was checked"
+        for text, name in ((upstream, "files"), (pins, "pins"), (report, "report")):
+            assert text in given, f"the agent reads the {name} the files step wrote"
         proposed = _propose_pinned(project, connector, start, upstream, pinned)
         report_value = check_report(demo, thread)
         merge_in_review(demo, thread, proposed, "The files are the upstream team's, unchanged.")
@@ -264,6 +265,9 @@ def test_import_pinned_ontology_modules_merges_the_files_and_their_pins(
     module = demo.get(f"/content/items/{demo.reference(UPSTREAM)}")
     stored = str(at(module, "rdf", "turtle"))
     assert rdf_triples(stored) == rdf_triples(upstream), "the file's triples, unchanged"
+    saved_pins = demo.get(f"/content/items/{demo.reference(PINS)}")
+    assert at(saved_pins, "definition", "content") == pinned, "the pins, unchanged"
+    assert _bound(project, "upstream_modules") == PINS, "and bound to upstream_modules"
     assert (at(report_value, "change_set_id"), at(report_value, "status")) == (
         proposed,
         CheckStatus.PASSED,
@@ -386,8 +390,7 @@ def _propose_pinned(
     bindings = as_object(
         call(demo, start, "read_process_item", {"item": demo.reference(bindings_item)})["content"]
     )
-    pins_artifact = "019a0000-0000-7000-8000-000000000202"
-    roles = {**as_object(at(bindings, "content", "roles")), "upstream_modules": pins_artifact}
+    roles = {**as_object(at(bindings, "content", "roles")), "upstream_modules": PINS}
     edits: list[JsonValue] = [
         {
             "operation": "create",
@@ -396,7 +399,7 @@ def _propose_pinned(
         },
         {
             "operation": "create",
-            "item_id": pins_artifact,
+            "item_id": PINS,
             "content": {
                 "kind": "artifact",
                 "name": "Upstream ontology modules",
@@ -418,3 +421,26 @@ def _propose_pinned(
     assert proposed["outcome"] == "proposed", proposed
     finish_agent(connector, start, "Proposed the module and its pins.")
     return str(proposed["change_set_id"])
+
+
+def _bound(project: PinnedProject, role: str) -> str:
+    """The item the project's bindings, at its latest model version, give `role`."""
+    demo = project.demo
+    listed = demo.get(f"/projects/{demo.project_id}/content/items")
+    (bindings,) = (
+        str(at(item, "reference"))
+        for item in each(listed, "items")
+        if at(item, "name") == "Fictional bindings"
+    )
+    return str(at(demo.get(f"/content/items/{bindings}"), "definition", "content", "roles", role))
+
+
+RUNS: Final = {
+    QUESTIONS: test_draft_competency_questions_merges_a_question_that_passes,
+    SHAPES: test_draft_shapes_merges_the_drafted_shapes,
+    IMPROVE: test_improve_this_process_merges_the_described_label_list_change,
+    EDIT: test_edit_an_item_merges_the_persons_edit,
+    IMPORT: test_import_pinned_ontology_modules_merges_the_files_and_their_pins,
+    RELEASE: test_release_an_ontology_module_publishes_the_confirmed_page_as_a_dry_run,
+}
+"""Each library Workflow the tests here run, with the test that runs it."""

@@ -266,11 +266,13 @@ def declared_outputs(workflow_item: str, step_key: str) -> dict[str, str]:
 def run_shipped_tool(
     connector: WebSocketTestSession, start: dict[str, JsonValue], tool_file: str, folder: Path
 ) -> dict[str, JsonValue]:
-    """The connector runs the library's own tool on the inputs and parameters the server sent,
-    and finishes the turn with what it wrote, each output of the kind the turn declares; what
-    it wrote."""
+    """The connector runs the tool the server sent, which is the library's shipped `tool_file`
+    byte for byte, on the inputs and parameters the server sent, and finishes the turn with
+    what it wrote, each output of the kind the turn declares; what it wrote."""
     tool = at(start, "tool")
     assert isinstance(tool, dict)
+    shipped = (LIBRARY_ITEMS / "tools" / tool_file).read_text(encoding="utf-8")
+    assert at(tool, "tool", "text") == shipped, "the pinned library tool, unchanged"
     inputs = tool["inputs"]
     outputs = tool["outputs"]
     assert isinstance(inputs, dict)
