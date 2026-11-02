@@ -15,10 +15,12 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.public.project import OntologyModuleContent
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.json_forms import jcs_text
-from tests.api.library_extraction import extractions, finish_tool
+from tests.api.library_extraction import extractions, finish_tool, merge_reviewed
 from tests.api.routes.data.test_instance_data_routes import PREFIX_LINES, _statement
+from tests.api.routes.threads.test_threads_routes import _tool
 from tests.api.threads_setup import accept_turn
 from tests.e2e.acceptance_demo import (
     answer,
@@ -47,7 +49,7 @@ from tests.e2e.library_project import (
     run_shipped_tool,
     step_definition,
 )
-from tests.fictional_ontologies import FICTIONAL_NAMESPACE
+from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import at, each, workflow_of
 
 if TYPE_CHECKING:
@@ -80,6 +82,15 @@ COVERAGE_REPORT: Final[dict[str, JsonValue]] = {
 MISSES: Final[list[JsonValue]] = [
     {"ref": PERSON, "refers_to": "term", "label": "petitioner", "score": 0}
 ]
+_DISJOINT: Final[JsonValue] = {
+    "operation": "create",
+    "content": OntologyModuleContent(
+        kind="ontology_module",
+        name="Fictional disjointness",
+        turtle=PREFIXES + "ex:Monastery owl:disjointWith ex:Person .\n",
+    ).model_dump(mode="json"),
+}
+"""A module that makes a person who is also a monastery a contradiction (loop L-B)."""
 
 
 def test_guideline_new_checks_raw_coverage_and_merges_without_an_agent(
@@ -174,8 +185,11 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
 ) -> None:
     """0.4 Extraction: the plan is reviewed, its units run on request as Runs of the unit
     Workflow the step pins, the vita is assembled, checked and accepted. A vita in one unit is
-    decided once: the unit's own review is skipped and the vita review is the decision."""
+    decided once: the unit's own review is skipped and the vita review is the decision. Loop
+    L-B: a deliberately inconsistent ABox (a person who is also a monastery, which the data
+    model declares disjoint) is blocked before acceptance (WI-8.3); the agent corrects it."""
     project = pinned_project(library_world, seeded_library.library_project_id)
+    merge_reviewed(library_world, "Persons are not monasteries", [_DISJOINT])
     demo = project.demo
     example = demo.reference(EXAMPLE.item_id)
     ranking: list[JsonValue] = [{"ref": example, "score": 0.91, "refers_to": "item"}]
@@ -188,12 +202,32 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
         extract = _examples_ranked(demo, connector, demo.next_start(connector), ranking)
         assert at(extract, "step_key") == "extract"
         unit_run = str(at(extract, "thread_id"))
-        _submit(demo, connector, extract, [_statement(ORTWIN, "head", "Ortwin Fabelmann")])
+        accept_turn(connector, extract)
+        inconsistent = [_statement(f"{ORTWIN} entity:ortwin a ex:Monastery .", "head", "Ortwin")]
+        refused = _tool(
+            demo.world,
+            demo.token(extract),
+            "submit_instance_data",
+            {"prefixes": PREFIX_LINES, "statements": inconsistent},
+        )
+        call(
+            demo,
+            extract,
+            "submit_instance_data",
+            {
+                "prefixes": PREFIX_LINES,
+                "statements": [_statement(ORTWIN, "head", "Ortwin Fabelmann")],
+            },
+        )
+        finish_agent(connector, extract, "Submitted the statements.")
         assembly = as_object(at(step_outputs(demo, thread, "assemble")["assembly"], "value"))
         report = as_object(at(step_outputs(demo, thread, "check_vita")["report"], "value"))
         answer(demo, thread, "review_vita", choice="accept", comment="The vita is complete.")
         done = completed(demo, thread)
 
+    assert refused["isError"] is True, "the inconsistent ABox is refused, never recorded"
+    problems = str(at(refused, "structuredContent", "problem", "details", "problems"))
+    assert "Contradiction" in problems, problems
     planned = step_outputs(demo, thread, "plan")
     assert recorded_kinds(planned) == declared_outputs(EXTRACTION, "plan")
     ran = step_outputs(demo, thread, "run_units")
