@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ListedConnector } from "../../../api/connectorsApi";
+import type { RouteUnavailability } from "../../../api/connectorStatus";
 import type { ThreadSettings } from "../../../api/threads/liveMessages";
 import type { RouteOption, RouteOptionListing } from "../../../api/threads/routeOptions";
 import { isStarred, llmOptionsOf, matchesSearch, offeredOn, withEffort, withoutEffort } from "./llmOptions";
@@ -94,7 +95,7 @@ describe("what the LLM picker offers (F106, Design C)", () => {
     // The agent lists no models: the server runs any one named (`route_unavailability`), so the browser mustn't refuse it.
     const listsNone = { connectorId: "pc-a", state: "active", name: "Anna's PC", device: { label: "Anna's PC" }, status: { online: true, agents: [{ agentId: "codex", status: "ready", unavailableBecause: null, title: "Codex", models: [], reasoningEfforts: [] }], apiRoutes: [] } } as unknown as ListedConnector;
     const explicit = { kind: "agent", agent_id: "codex", model_id: "fictional-explicit" } as const;
-    const served = (unavailableReason: string | null) => ({ connector: listsNone, listing: listing([{ ...SMALL_SHORT, route: explicit, available: unavailableReason === null, unavailableReason }]) });
+    const served = (unavailableReason: RouteUnavailability | null) => ({ connector: listsNone, listing: listing([{ ...SMALL_SHORT, route: explicit, available: unavailableReason === null, unavailableReason }]) });
 
     expect(offeredOn(explicit, served(null))).toBe(true);
     expect(offeredOn(withEffort(explicit, "high"), served(null))).toBe(true);
