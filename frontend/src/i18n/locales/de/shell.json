@@ -5,6 +5,7 @@
   "closeSidebar": "Seitenleiste schließen",
   "column": {"hide": "{{column}} ausblenden", "show": "{{column}} einblenden"},
   "openSidebar": "Seitenleiste öffnen",
+  "resizeSidebar": "Breite der Seitenleiste ändern",
   "sectionsNavigation": "Bereiche",
   "sidebar": "Seitenleiste",
   "tabs": {
