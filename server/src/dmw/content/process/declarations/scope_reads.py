@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from dmw.content.corpus.source_scopes import SourceScope
 
 
-def reads_selection(scope: SourceScope) -> bool:
+def reads_selection(scope: SourceScope) -> bool:  # noqa: PLR0911 - one closed scope form per branch
     """Whether the scope reads the entries the Run was started on, at any depth."""
     match scope:
         case SelectionScope():
@@ -37,6 +37,8 @@ def reads_selection(scope: SourceScope) -> bool:
             return any(reads_selection(part) for part in scope.intersection)
         case ExceptScope():
             return any(reads_selection(part) for part in scope.except_)
+        case WithoutRecordsScope():
+            return reads_selection(scope.without_records.within)
         case _:
             return False
 
