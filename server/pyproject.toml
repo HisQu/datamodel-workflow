@@ -377,7 +377,6 @@ ignore_imports = [
     "dmw.api.mcp.tools.change_sets -> dmw.api.routes.content.change_sets.change_set_bodies",
     "dmw.api.mcp.tools.change_set_proposals -> dmw.api.routes.content.change_sets.change_set_bodies",
     "dmw.api.mcp.tools.change_set_proposals -> dmw.api.routes.content.dependencies",
-    "dmw.api.mcp.tools.change_set_proposals -> dmw.api.routes.content.project_content.project_bodies",
 ]
 
 [[tool.importlinter.contracts]]
@@ -407,7 +406,6 @@ ignore_imports = [
     "dmw.api.mcp.tools.change_sets -> dmw.api.routes.content.change_sets.change_set_bodies",
     "dmw.api.mcp.tools.change_set_proposals -> dmw.api.routes.content.change_sets.change_set_bodies",
     "dmw.api.mcp.tools.change_set_proposals -> dmw.api.routes.content.dependencies",
-    "dmw.api.mcp.tools.change_set_proposals -> dmw.api.routes.content.project_content.project_bodies",
 ]
 
 [[tool.importlinter.contracts]]
