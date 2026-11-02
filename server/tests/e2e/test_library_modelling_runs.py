@@ -315,14 +315,9 @@ def test_modelling_mode_runs_every_step_and_merges_the_proposed_model(
     assert (at(artifact, "kind"), at(artifact, "change")) == ("artifact", "added")
     saved = as_object(at(item_made(demo, artifact), "definition", "content"))
     assert saved == reviewed, "the reviewed annotations go to project content as reviewed"
-    slice_outputs = step_outputs(demo, thread, "slice")
-    assert recorded_kinds(slice_outputs) == declared_outputs(MODELLING, "slice")
-    selected = str(at(slice_outputs["slice"], "value"))
-    cards = {str(at(card, "iri")) for card in each(slice_outputs["terms"], "value")}
-    assert cards <= MODEL_TERMS, "the slice selects terms of the bound model only"
-    planning = input_text(requested(demo, thread, "turn_requested", "plan"))
+    selected = _selected_slice(demo, thread)
+    assert selected in input_text(requested(demo, thread, "turn_requested", "plan")), "plan"
     proposing = input_text(requested(demo, thread, "turn_requested", "propose"))
-    assert selected in planning, "the plan reads the slice"
     for passed in (COMMENT, CANDIDATES, PLAN, selected, *(quote for _, quote, _ in MARKS)):
         assert passed in proposing, f"propose reads {passed!r}"
     view = demo.get(f"/content/change-sets/{proposed}")
@@ -335,6 +330,22 @@ def test_modelling_mode_runs_every_step_and_merges_the_proposed_model(
         MODELLING, "merge"
     )
     assert at(done, "workflow") == project.library_reference(MODELLING)
+
+
+def _selected_slice(demo: Demo, thread: str) -> str:
+    """The modelling Run's ontology slice, its text, checked against its step: of the kinds
+    it declares, only the bound model's terms, and the terms the similar examples name (the
+    step's description, content D-19): the ranked example states a person with a name."""
+    outputs = step_outputs(demo, thread, "slice")
+    assert recorded_kinds(outputs) == declared_outputs(MODELLING, "slice")
+    selected = str(at(outputs["slice"], "value"))
+    cards = {str(at(card, "iri")) for card in each(outputs["terms"], "value")}
+    assert cards <= MODEL_TERMS, "the slice selects terms of the bound model only"
+    named = {"Person", "name"}
+    assert {f"{FICTIONAL_NAMESPACE}{term}" for term in named} <= cards, "the example's terms"
+    for term in named:  # as prefixed names, the model declaring `ex:` (slice/render.py)
+        assert f"ex:{term}" in selected, f"the slice's text names ex:{term}"
+    return selected
 
 
 def _propose_example(
