@@ -82,9 +82,10 @@ class AttachedState(StrEnum):
         return DMWP.term(self.value)
 
 
-@dataclass(frozen=True, slots=True, order=True)
+@dataclass(frozen=True, slots=True)
 class LabelRef:
-    """A label of a label list item, whichever version of the list a set used."""
+    """A label of a label list item, whichever version of the list a set used. Not ordered:
+    item IDs have no order, so a listing orders labels by their text."""
 
     label_list: ItemId
     key: str
@@ -105,7 +106,7 @@ class LabelRef:
         return cls(ItemId.parse(label_list), key)
 
 
-@dataclass(frozen=True, slots=True, order=True)
+@dataclass(frozen=True, slots=True)
 class LabelPlace:
     """A kind of segment a label's annotation lies in, a segment's parents included (F141;
     Simeon's header and subentry labels, generic): from the annotation's segment path."""
@@ -302,12 +303,17 @@ def choices_of(
             terms[term] = terms.get(term, 0) + 1
     return AttachedChoices(
         kinds={kind: kinds[kind] for kind in DEVELOPMENT_ORDER if kind in kinds},
-        labels=dict(sorted(labels.items())),
+        labels=dict(sorted(labels.items(), key=_by_label_text)),
         label_segments={
-            label: dict(sorted(counts.items())) for label, counts in sorted(label_segments.items())
+            label: dict(sorted(counts.items()))
+            for label, counts in sorted(label_segments.items(), key=_by_label_text)
         },
         label_lists=label_lists,
         stated_documents=sum(1 for attachments in by_document if attachments.texts),
         terms=dict(sorted(terms.items())),
         terms_named_at=terms_named_at,
     )
+
+
+def _by_label_text(entry: tuple[LabelRef, object]) -> str:
+    return str(entry[0])
