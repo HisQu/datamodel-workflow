@@ -1857,6 +1857,10 @@ together; …":
 >
 > can you explain, why the explanation underneith the annotation is only for a few labels, when you get the explanation i would think from hover over. Or does it mean sth different?
 
+On the companion's answer (the lines are the annotator's notes on those spans):
+
+> ok but the lines under the annotatated text, how would the Label alone there really relate to where it is mant for, is that free form, how does the annotation step work in detail
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
