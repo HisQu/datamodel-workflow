@@ -21,6 +21,9 @@ provider was contacted, is requested once more (T-5); the session record is clos
 the new turn is `fresh`. A talk whose resume found no session is requested once more,
 rebuilt (F105).
 
+While the Run stops before agent steps (O4, built provisionally), an `automatic` agent step
+waits like one on request, until a person runs it or a run to a step reaches it.
+
 A tool step (processes.md P-1) is a turn too: an `automatic` one is requested like an agent
 step, with no messages handed over. A built-in tool runs on the server and needs no
 connector; an item tool runs on the host's connector and waits for it.
@@ -243,7 +246,9 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
             if starts and connector_ready:
                 return RequestToolTurn(step_key=step.key, candidate=candidate)
             return None
-        if starts and view.attached_connector is not None:
+        # "Stop before agent steps" (O4): one that would start by itself waits to be run.
+        stops = view.settings.stop_before_agent_steps and not run_to
+        if starts and not stops and view.attached_connector is not None:
             return RequestAgentTurn(
                 turn_kind=TurnKind.STEP,
                 step_key=step.key,

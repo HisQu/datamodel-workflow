@@ -17737,6 +17737,15 @@ export interface components {
             step_routes: {
                 [key: string]: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
             };
+            /**
+             * Stop Before Agent Steps
+             * @description "Stop before agent steps": an agent step that would start by itself waits until a
+             *     person runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow
+             *     design proposal, section 0.8; built provisionally, awaiting acceptance). Tool and person
+             *     steps start as before. A start that doesn't say takes it from its Workflow (`proven`).
+             * @default false
+             */
+            stop_before_agent_steps: boolean;
         };
         /**
          * ThreadStartedPayload
@@ -19375,6 +19384,8 @@ export interface components {
             name: components["schemas"]["ItemName"];
             /** Outcome Conditions */
             outcome_conditions?: components["schemas"]["OutcomeCondition"][] | null;
+            /** Proven */
+            proven?: boolean | null;
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /** Steps */
             steps: components["schemas"]["WorkflowStep"][];
