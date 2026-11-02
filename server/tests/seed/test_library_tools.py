@@ -187,15 +187,16 @@ def _question(reference: str, title: str, status: str) -> dict[str, JsonValue]:
 def _consolidated(
     tmp_path: Path, coverage: str | None = None
 ) -> tuple[dict[str, dict[str, JsonValue]], list[JsonValue]]:
-    """The model asks PERSONS (`…31`) and of a monastery (`…32`). The change set changes `…32`,
-    asks PERSONS again as `…41`, asks it in other words as `…42` and asks a new question
-    `…43` that has no expected answer yet."""
+    """The model asks PERSONS (`…31`), of a monastery (`…32`) and of a date (`…33`). The change
+    set changes `…32`, drops `…33`, asks PERSONS again as `…41`, asks it in other words as `…42`
+    and asks a new question `…43` that has no expected answer yet."""
     existing = _question(ASKED, PERSONS, "pass")
     monastery = _question(f"{QUESTION_ITEM}32@{'2' * 40}", "Where does a person live?", "pass")
+    dated = _question(f"{QUESTION_ITEM}33@{'7' * 40}", "When was the petition dated?", "pass")
     current: dict[str, JsonValue] = {
         "status": "pass",
         "version": "fictional@1",
-        "results": [existing, monastery],
+        "results": [existing, monastery, dated],
     }
     proposed: dict[str, JsonValue] = {
         "status": "pass",
@@ -249,11 +250,13 @@ def test_consolidation_flags_a_repeated_question_and_merges_nothing(tmp_path: Pa
     """Spec: workflow-design-proposal.md 0.4, `consolidate`: a candidate that matches a
     question the data model has is given that question's ID (here: named, for the curator); a
     possible duplicate is flagged and never merged; the rest are new questions, "not checked";
-    a changed question keeps its ID. L-C: a duplicate candidate is flagged, not merged."""
+    a changed question keeps its ID; a dropped one is shown with its reason to decide (0.8 R15:
+    added, revised and dropped). L-C: a duplicate candidate is flagged, not merged."""
     by_item, matches = _consolidated(tmp_path)
 
-    assert sorted(by_item) == ["32", "41", "42", "43"], "only what the change set proposes"
+    assert sorted(by_item) == ["32", "33", "41", "42", "43"], "only what the change set changes"
     assert at(by_item["32"], "consolidation") == "update"
+    assert (at(by_item["33"], "consolidation"), at(by_item["33"], "status")) == ("dropped", "fail")
     repeated = by_item["41"]
     assert (at(repeated, "consolidation"), at(repeated, "status")) == ("same_question", "fail")
     assert _focus(repeated)[0] == ASKED, "it names the question the data model asks already"

@@ -1,0 +1,53 @@
+{
+  "description": "Tell each proposed competency question apart from the data model's questions, flag repeats and possible duplicates for the review, and merge nothing.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "coverage": {
+      "accepts": ["text"],
+      "required": false
+    },
+    "current": {
+      "accepts": ["check_report"],
+      "required": true
+    },
+    "proposed": {
+      "accepts": ["check_report"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "coverage": {"input": "coverage", "source": "input"},
+    "current": {"input": "current", "source": "input"},
+    "proposed": {"input": "proposed", "source": "input"}
+  },
+  "item_id": "01a19d9d-f145-73fd-a634-177e58df9da6",
+  "kind": "tool",
+  "limits": null,
+  "name": "Consolidate competency questions",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "01a19d9d-f145-73fd-a634-177d459e6a1c@cdbafc9ccb85491ab506c8d3067fecc11fb56c77",
+  "translations": {
+    "de": {
+      "description": "Ordnet jede vorgeschlagene Kompetenzfrage den Fragen des Datenmodells zu, markiert Wiederholungen und mögliche Dubletten für die Prüfung und führt nichts zusammen.",
+      "input_labels": {
+        "coverage": "Abdeckung",
+        "current": "Prüfung des aktuellen Datenmodells",
+        "proposed": "Prüfung der vorgeschlagenen Änderungen",
+        "similarity": "Ähnlichkeit"
+      },
+      "name": "Kompetenzfragen abgleichen"
+    },
+    "en": {
+      "description": "Tell each proposed competency question apart from the data model's questions, flag repeats and possible duplicates for the review, and merge nothing.",
+      "input_labels": {
+        "coverage": "Coverage",
+        "current": "Checks of the current data model",
+        "proposed": "Checks of the proposed changes",
+        "similarity": "Similarity"
+      },
+      "name": "Consolidate competency questions"
+    }
+  }
+}
