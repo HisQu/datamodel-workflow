@@ -307,6 +307,7 @@ def _content(
                             for span in statement.evidence
                         ),
                         note=statement.note,
+                        claim=statement.claim,
                     )
                     for statement in data.statements
                 ),

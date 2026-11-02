@@ -109,6 +109,7 @@ from dmw.data.knowledge.services.extractions import (
     RecordedExtraction,
     TermUse,
 )
+from dmw.data.knowledge.services.release_sources import InstanceDataCheck
 from dmw.data.knowledge.services.releases import ReleaseView
 from dmw.data.knowledge.store.ports import SolutionTable
 from dmw.data.module import DataModule, build_check_engine, open_data_module
@@ -159,6 +160,7 @@ __all__ = [
     "GraphDigests",
     "GraphReceipt",
     "HumanGeneration",
+    "InstanceDataCheck",
     "InstanceDataFacts",
     "ItemVersionIri",
     "KnowledgeData",

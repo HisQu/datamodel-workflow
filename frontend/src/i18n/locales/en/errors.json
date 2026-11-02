@@ -23,6 +23,10 @@
     "title": "Nothing to open at this address"
   },
   "problem": {
+    "acceptance_blocked_by_checks": {
+      "message": "This result fails its checks, or they could not run, so it cannot be accepted yet. The details name the statement and why. Correct it, try again later, or reject it.",
+      "title": "Its checks block acceptance"
+    },
     "account_disabled": {
       "message": "An administrator has disabled this account. Ask them if you need access again.",
       "title": "This account is disabled"
