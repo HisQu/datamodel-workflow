@@ -213,8 +213,10 @@ class CorpusChangeSetService:
                 plan.changes, CommitDescription(message="\n".join(message), author=actor)
             )
 
-        if (head := await commit_initial(self._context, record, commit)) is not None:
-            await complete_proposal(self._context, record, head=head)
+        head = await commit_initial(self._context, record, commit)
+        if head is None:  # Closed meanwhile: its recovery ends at the head it was closed on.
+            head = await in_worker_thread(lambda: displayed_head_of(store, record))
+        await complete_proposal(self._context, record, head=head)
         return await self.view(record.change_set_id)
 
     async def corpus_change_set(
