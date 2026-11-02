@@ -178,12 +178,19 @@ async def _kill(process: asyncio.subprocess.Process, *tasks: asyncio.Task[object
             await task
 
 
-def _environment(request: BackendRequest) -> dict[str, str]:
+def git_process_environment() -> dict[str, str]:
+    """What a `git` child process of the server gets: the few variables it needs to run, and
+    no system configuration."""
     environment = {name: os.environ[name] for name in _INHERITED_ENVIRONMENT if name in os.environ}
+    environment["GIT_CONFIG_NOSYSTEM"] = "1"
+    return environment
+
+
+def _environment(request: BackendRequest) -> dict[str, str]:
+    environment = git_process_environment()
     environment |= {
         "GIT_PROJECT_ROOT": str(request.projects_root),
         "GIT_HTTP_EXPORT_ALL": "1",
-        "GIT_CONFIG_NOSYSTEM": "1",
         "REQUEST_METHOD": request.method,
         "PATH_INFO": request.path_info,
         "QUERY_STRING": request.query_string,

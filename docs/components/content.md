@@ -1177,6 +1177,29 @@ provisionally, awaiting acceptance. Code: `server/src/dmw/content/git_host/`, ro
   limits on failed authentication, forged-author tests (SC-27: the pusher is the token's
   user, never commit text), operational checkpoints (SC-24).
 
+## As built: the project checkpoint download (F6, 2026-11-02)
+
+Rests on [ADR-0042](../adr/0042-project-checkpoint-is-one-git-bundle.md), built
+provisionally, awaiting acceptance; Johannes chose "Download only" on 2 Nov (requirements §11).
+
+- **What it is.** The project's own Git as one repository, `dmw-checkpoint/1`: every
+  repository of the project, archived ones included, its branches at
+  `refs/heads/<kind>/<collection id>/<branch>`, its other refs as tags at
+  `refs/tags/<kind>/<collection id>/<ref without refs/>`, pull-mirror tracking refs and the
+  push intake left out, and `checkpoint.json` on `refs/heads/dmw-checkpoint`, which HEAD names
+  (`git_host/checkpoints/layout.py`, pure).
+- **How it is written** (`git_host/checkpoints/staging.py`, `service.py`). A staging repository
+  under `<repositories root>/.checkpoints/` borrows the project's objects (alternates,
+  `git_host/scratch_repositories.py`, shared with the mirror quarantine), gets the manifest
+  commit, then `git update-ref --stdin` and `git bundle create --all`, both with long paths
+  allowed and under `[content.hosting] request_timeout_seconds`. One checkpoint at a time; the
+  folder goes on failure, after sending, or with the next checkpoint once a day old.
+- **Route.** `GET /api/projects/{id}/checkpoint` (`read_repository`), streamed as
+  `<project>-checkpoint-<date>.bundle`. Web: Settings › General › Export, "The whole project",
+  "Git bundle".
+- **Not built:** the push-only copy to the owner's account (after the MVP), a size cap beyond
+  the deadline.
+
 ## As built: hosted workspaces (M3-11, 2026-10-21)
 
 Rests on [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), accepted by Johannes on 2026-10-21. Who may change a workspace's mounts

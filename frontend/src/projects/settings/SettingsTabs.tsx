@@ -37,7 +37,11 @@ export function GeneralTab() {
   const { project } = overview;
   return (
     <div className="max-w-4xl space-y-8">
-      <ExportSection projectId={project.projectId} releasing={overviewDecision(overview, RELEASE_ACTION)} />
+      <ExportSection
+        projectId={project.projectId}
+        releasing={overviewDecision(overview, RELEASE_ACTION)}
+        downloading={overviewDecision(overview, "read_repository")}
+      />
       {isAllowed(overviewDecision(overview, "delete_project")) ? (
         <DangerZoneSection projectId={project.projectId} projectName={project.name} restoreDays={settings.installation.deletedProjectRestoreDays} />
       ) : null}
