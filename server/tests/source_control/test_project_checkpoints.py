@@ -8,7 +8,6 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import select
 import shutil
 import sys
 from dataclasses import dataclass
@@ -24,6 +23,11 @@ from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from tests.content.support import TEST_COMMITTER
+from tests.source_control.git_children import (
+    fake_git_with_a_child,
+    fifo_reader,
+    writer_gone_within,
+)
 from tests.source_control.git_harness import GitHostHarness
 from tests.source_control.live_git import GIT, git
 
@@ -201,15 +205,9 @@ async def test_at_the_deadline_git_dies_with_what_it_started(tmp_path: Path) -> 
     # deadline both stop. A fake `git` stands in, whose child would otherwise sleep on while
     # holding a FIFO open; the FIFO's reader sees its end only once the child is gone.
     child_output = tmp_path / "child.fifo"
-    reader = _fifo_reader(child_output)
+    reader = fifo_reader(child_output)
     try:
-        fake_git = tmp_path / "fake-git"
-        fake_git.write_text(
-            '#!/bin/sh\ncase "$*" in *update-ref*) cat >/dev/null; exit 0;; esac\n'
-            f'{{ printf started; exec sleep 60; }} > "{child_output}" &\nwait\n',
-            encoding="utf-8",
-        )
-        fake_git.chmod(0o755)
+        fake_git = fake_git_with_a_child(tmp_path, child_output)
 
         # With only `git` killed, the child keeps its stderr pipe open and waiting for `git`
         # never ends: the bound turns that into a failure.
@@ -224,32 +222,9 @@ async def test_at_the_deadline_git_dies_with_what_it_started(tmp_path: Path) -> 
                 )
 
         assert raised.value.details["rule"] == "timeout"
-        assert await asyncio.to_thread(_writer_gone_within, reader, 5.0)
+        assert await asyncio.to_thread(writer_gone_within, reader, 5.0)
     finally:
         os.close(reader)
-
-
-def _fifo_reader(path: Path) -> int:
-    """A FIFO at `path`, opened for reading without waiting for its writer."""
-    if sys.platform != "win32":
-        os.mkfifo(path)
-        return os.open(path, os.O_RDONLY | os.O_NONBLOCK)
-    else:  # noqa: RET505 - spelled out, mypy checks each platform's branch without "unreachable"
-        raise NotImplementedError
-
-
-def _writer_gone_within(reader: int, seconds: float) -> bool:
-    """Whether the child wrote `started` and then closed its end within `seconds`: the end of
-    the FIFO comes when its last writer is gone. Waits for those events, never by sleeping."""
-    received = b""
-    while True:
-        readable, _, _ = select.select([reader], [], [], seconds)
-        if not readable:
-            return False
-        chunk = os.read(reader, 64)
-        if not chunk:
-            return received == b"started"
-        received += chunk
 
 
 async def test_a_failed_checkpoint_leaves_nothing_behind(tmp_path: Path) -> None:

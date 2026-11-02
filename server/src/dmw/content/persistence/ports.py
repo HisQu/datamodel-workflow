@@ -83,9 +83,16 @@ class ChangeSetRecords(Protocol):
     async def find(self, change_set_id: ChangeSetId) -> ChangeSetRecord | None: ...
 
     async def list_for_collection(
-        self, collection_id: CollectionId, state: ChangeSetState | None, limit: int
+        self,
+        collection_id: CollectionId,
+        state: ChangeSetState | None,
+        limit: int,
+        *,
+        with_pending_proposals: bool = False,
     ) -> list[ChangeSetRecord]:
-        """The collection's change sets (in `state`, if given), newest first."""
+        """The collection's change sets (in `state`, if given), newest first, without those
+        whose proposal is pending (`ChangeSetRecord.proposal_pending`) unless
+        `with_pending_proposals`; `limit` counts the change sets returned."""
         ...
 
     async def find_merged_at(

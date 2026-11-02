@@ -8,6 +8,8 @@ the list only shrinks.
 
 Run from the repository root (`just check-json-layout`); `--root` checks another Git
 checkout, which the check's own test uses. `--fix` rewrites each failing file in the layout.
+It runs on bare Python, the layout's writer read from the server's source: the gate's quick
+checks run it on the builder's PC before anything is submitted.
 """
 
 from __future__ import annotations
@@ -20,11 +22,14 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Final
 
-from dmw.kernel.json_forms import readable_json_bytes
-from tracked_files import GATE_TRACKED_FILES as GATE_TRACKED_FILES, tracked_files
-
 ROOT: Final = Path(__file__).resolve().parent.parent
 RULES_FILE: Final = Path(__file__).with_name("json_layout.toml")
+
+if str(ROOT / "server" / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "server" / "src"))
+
+from dmw.kernel.json_forms.readable import readable_json_bytes  # noqa: E402 - from the source above
+from tracked_files import GATE_TRACKED_FILES as GATE_TRACKED_FILES, tracked_files  # noqa: E402
 
 
 @dataclass(frozen=True, slots=True)

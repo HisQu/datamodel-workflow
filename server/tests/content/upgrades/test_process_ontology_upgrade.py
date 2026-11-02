@@ -62,6 +62,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.api.resources import ApplicationResources
+    from dmw.content.public.versioning import ChangeSetRecord
 
 pytestmark = pytest.mark.mongo_integration
 
@@ -193,19 +194,34 @@ def test_the_move_skips_a_proposal_not_ready_and_moves_the_others(
         with pytest.raises(SeedingFailedError, match="500 internal_error"):
             propose("Fictional pending edit", client_key="fictional pending")
     after = propose("Fictional edit after")
-    (pending,) = (
-        change
-        for change in api.change_sets(project_id, state="open")
-        if change.title == "Fictional pending edit"
-    )
+    listed = {change.title for change in api.change_sets(project_id, state="open")}
+    assert "Fictional pending edit" not in listed, "a pending proposal is its retry's alone"
+    pending = _open_keyed(client, project_id, "fictional pending")
     assert pending.last_keyed_commit is None, "a keyed proposal keys its commit once ready"
-    pending_head = api.review(pending.change_set_id).review.head
+    pending_head = api.review(str(pending.change_set_id)).review.head
 
     run(client, project_id, user.id)
 
-    assert api.review(pending.change_set_id).review.head == pending_head
+    assert api.review(str(pending.change_set_id)).review.head == pending_head
     for opened in (before, after):
         assert api.review(opened.change_set.change_set_id).review.head != opened.head
+
+
+def _open_keyed(client: TestClient, project_id: str, client_key: str) -> ChangeSetRecord:
+    """The open change set proposed under `client_key`, found by its key as its retry finds
+    it (D-11): no list offers a proposal that isn't ready."""
+    resources: ApplicationResources = client.app_state["application_resources"]
+    content = resources.content
+
+    async def found() -> ChangeSetRecord:
+        change_set_id = await content.project_change_sets.open_keyed_change_set(
+            ProjectId.parse(project_id), client_key
+        )
+        assert change_set_id is not None
+        return await content.change_sets.change_set(change_set_id)
+
+    assert client.portal is not None
+    return client.portal.call(found)
 
 
 def _decisions(api: DmwApiClient, change_set_id: str) -> list[dict[str, JsonValue]]:

@@ -3683,6 +3683,74 @@ skip the review. This narrows ADR-0037 D3 ("Updates stay reviewed") to changes m
 the orchestrator's to write and his to accept. Open for the orchestrator: what happens where a project has replaced a library item with its own, and how
 the update stays recorded for provenance.
 
+## F145 to F150 · The review page, the modelling Workflow, the run graph and the seed (2 Nov)
+
+**Passed on 2 Nov, at 19:34 Berlin**, on his word "i trust you to deliver", together with the agreed Workflow
+redesign. F146, F147, F148 and F150 are part of `docs/workflow-design-proposal.md` section 0 and are built there. F145
+and F149 are views. [His words](sources/johannes-intent-2026-10-27-frontend.md), sections of 2 Nov from "an annotation change
+set's review page" onward.
+
+### F145 · The review page: content first, one meaning per word, nothing repeated, no empty boxes
+
+**His questions (2 Nov, about 14:20):** "First explain to me how this screen works, where focus is, and how the
+information presented helps me in actually doing my job … Where coudl reduce redundancies in the interfacing texts and
+propositions".
+
+**What the build does,** on an annotation change set at `/reviews/…`:
+- It opens on the "Gespräch" overview (`ReviewWorkspace.tsx:132`), not on the content under review, while the green "Freigeben" invites approval.
+- The same fact, that one item still needs his yes, is said six times: the bar's sentence, "1 offene Entscheidung", "1 Einheit als OK markieren", the unit's OK, "Wartet auf Prüfung", and "Noch hat niemand das markiert".
+- Words carry several meanings:
+  - "Prüfung" is both the review and the checks;
+  - "Entscheidung" has three meanings;
+  - "Element" and "Einheit" sit side by side;
+  - "Gespräch" is no conversation;
+  - "OK" and "Freigeben" both read as yes.
+- Checks repeat. Konsistenz and Unerfüllbare Klassen appear twice. The rule IDs and the line "Bestanden heißt nur…" repeat on every line. Seven "Nicht geprüft" process questions have nothing to do with annotations.
+- Boxes stay on screen when empty: Entscheidungen, Konflikte, Markierungen, Um Durchsicht gebeten.
+- English check texts and the English title sit on a German page. Three tabs are all called "Prüfung".
+
+**What it asks:**
+- The review opens on what is reviewed.
+- Each word has one meaning.
+- Each fact is said once.
+- Empty sections go.
+- Only the checks that bear on the change are shown.
+
+This adds to F143: the review sits in its Run, and its size fits the change. The design is the orchestrator's.
+
+### F146 · Expanded abbreviations serve the embedding only
+
+His words (2 Nov, 18:19): "in the v1 this was only done for the few shot example extraction, never for the actual
+annotation". v1's code confirms it (`legacy/deps/Embedding/src/embedding/text_selection.py:10-11`;
+`legacy/pipelines/NER/src/ner/scripts/prompt_creation.py:163`). It is built as WI-4.2 in the proposal, section 0.4.
+
+### F147 · Annotation gets few-shot retrieval through the same example sub-Workflow as modelling
+
+His words (2 Nov, 18:38): "The annotation step and the modellingstep were to be setup based on the same underlying
+schema". Built as Select similar examples, with 5 annotation examples and 3 modelling examples (proposal 0.4).
+
+### F148 · The filled prompt and its parts are visible and changeable before a step runs
+
+His words (2 Nov, 18:19): "i would expect in the instatiatedgraph to be able to see what things were exactly filledi n
+with inputs that i coudl expand, or in th thread view have those also listed and being reviewable. Same as reviwing them
+beofre the step goes".
+- **Today:** the template shows, with `{guideline}` and `{labels}` still unfilled (`StepRow.tsx:112-131`). The text as sent shows only after the turn (`TurnEntries.tsx:62-80`).
+- **What it asks:** every part the prompt fills itself (corpus description, guideline, label list, entries, examples) shown as an expandable input before the step runs and in the run graph, and changeable for this Run.
+
+### F149 · The run graph is found, and named as the Run's
+
+His words (2 Nov, 18:19): "i would like to see the instantiated graph view, where do i find that? … I am not seeing
+any button for that anywhere?". The button is a small "Graph" beside the Workflow's name (`WorkflowSteps.tsx:147-150`).
+It needs to be findable, and its name needs to say it is this Run's graph, not the Workflow's (F131).
+
+### F150 · The seed holds no old recorded runs
+
+His words (2 Nov, 18:20): "the seed should not have failed old runs in it". He took decision 4A:
+- the six recorded runs and the four annotation sets leave the seed;
+- a migration removes them from the server, proven on a disposable copy.
+
+Built as proposal section 0.5.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

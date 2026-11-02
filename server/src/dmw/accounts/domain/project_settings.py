@@ -73,12 +73,14 @@ class ProjectSettings:
     """If this project is a library, the projects that may pin it (JD-2); `None`, the
     default: every project, by whoever can read the library."""
     release_roles: frozenset[ProjectRole]
-    """Retired (permissions revision 3): the roles that could make releases before groups
-    did (F17). Kept as stored; nothing reads it, nobody changes it."""
+    """Dead (permissions revision 3, slice 4 of 2 Nov): the roles that could make releases
+    before groups did (F17). Still written, copied forward unchanged (`with_retired_from`);
+    nothing decides by it. Stopping the writes changes the store format: Johannes's call."""
     server_key_groups: frozenset[GroupId]
-    """Retired (permissions revision 3): the groups that ran agent turns here on the server's
-    keys before a group's own grant did (MA-C4). Kept as stored; nothing reads it, nobody
-    changes it."""
+    """Dead (permissions revision 3, slice 4 of 2 Nov): the groups that ran agent turns here
+    on the server's keys before a group's own grant did (MA-C4). Still written, copied
+    forward unchanged (`with_retired_from`); nothing decides by it. Stopping the writes
+    changes the store format: Johannes's call."""
     installation_merges_system_changes: bool
     """The installation merges the system change it proposes here, such as a move to a new
     DMW process ontology release, without a second curator (MA-C1; Johannes, 2026-10-28:
@@ -120,8 +122,8 @@ class ProjectSettings:
 
     def with_retired_from(self, current: ProjectSettings) -> ProjectSettings:
         """These rules with the retired ones as `current` holds them: groups decide releases
-        and the server's keys now (permissions revision 3), so nobody changes those rules; the
-        stored values stay for the migration's proof only."""
+        and the server's keys now (permissions revision 3), so nobody changes those rules.
+        The dead values are still written with every record (see the fields)."""
         return replace(
             self,
             new_member_role=current.new_member_role,

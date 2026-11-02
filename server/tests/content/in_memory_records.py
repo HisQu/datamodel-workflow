@@ -134,12 +134,19 @@ class InMemoryChangeSetRecords:
         )
 
     async def list_for_collection(
-        self, collection_id: CollectionId, state: ChangeSetState | None, limit: int
+        self,
+        collection_id: CollectionId,
+        state: ChangeSetState | None,
+        limit: int,
+        *,
+        with_pending_proposals: bool = False,
     ) -> list[ChangeSetRecord]:
         matching = [
             record
             for record in self.records.values()
-            if record.collection_id == collection_id and (state is None or record.state is state)
+            if record.collection_id == collection_id
+            and (state is None or record.state is state)
+            and (with_pending_proposals or not record.proposal_pending)
         ]
         return sorted(matching, key=lambda record: record.opened_at, reverse=True)[:limit]
 
