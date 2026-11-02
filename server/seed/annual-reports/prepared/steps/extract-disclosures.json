@@ -3,11 +3,11 @@
     "method": "fit_to_budget",
     "parameters": {
       "maximum_input_tokens": 32000,
-      "reduce_in_order": ["labels"]
+      "reduce_in_order": ["terms"]
     },
     "version": 1
   },
-  "description": "Mark every disclosure of the chapter's candidate passages that a released model version can express, completely and exactly, as knowledge data with provenance down to the passage and its page.",
+  "description": "Write the disclosures a chapter's candidate passages state, with the released data model's terms only, each statement with the passages that say it, down to the page.",
   "format": "dmw-step/2",
   "inputs": {
     "candidates": {
@@ -19,12 +19,7 @@
   "kind": "agent",
   "limits": {"maximum_tool_rounds": 16, "maximum_tool_runs": 0, "timeout_seconds": 1200},
   "name": "Extract disclosures from the chapter",
-  "output": {
-    "destination": "knowledge_data",
-    "kind": "annotations",
-    "label_list_placeholder": "labels",
-    "required": true
-  },
+  "output": {"kind": "instance_data", "required": true},
   "placeholders": {
     "candidates": {"input": "candidates", "source": "input"},
     "guideline": {
@@ -35,18 +30,20 @@
       },
       "source": "selector"
     },
-    "labels": {
+    "terms": {
       "selector": {
-        "include_examples": "all",
-        "include_guidelines": true,
-        "kind": "label_list",
-        "label_list": {"item": "01a15428-d258-7f1f-82d9-fe68c25c7312"},
-        "version": 1
+        "annotation_properties": [],
+        "filter": "all",
+        "kind": "ontology_terms",
+        "modules": [],
+        "render": "term_cards",
+        "term_kinds": ["class", "object_property", "datatype_property", "individual"],
+        "version": 3
       },
       "source": "selector"
     }
   },
-  "prompt": "01a15428-d27a-7e7e-9666-14c3801bc4f8@d7afb27d2b929b9e53705608c6a68241254fff78",
+  "prompt": "01a15428-d27a-7e7e-9666-14c3801bc4f8@6af2ac0783f57743e2133332ba28a7f42ef8ee83",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "tools", "equals": true},
@@ -60,7 +57,7 @@
     }
   ],
   "tools": {
-    "dmw": ["read_source_text", "read_term_cards", "search_ontology_terms", "submit_annotations"],
+    "dmw": ["read_source_text", "read_term_cards", "search_ontology_terms", "submit_instance_data"],
     "item_tools": [],
     "skill_servers": []
   }
