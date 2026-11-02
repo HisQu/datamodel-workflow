@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.corpus import AttachedKind, AttachedState, LabelRef
+from dmw.content.public.corpus import AttachedKind, AttachedState, LabelPlace, LabelRef
 from dmw.content.public.process import ArtifactContent
 from dmw.content.public.project import CreateItem
 from dmw.content.public.services import AnnotationSetState
@@ -142,3 +142,41 @@ async def test_a_project_without_content_has_no_annotation_sets(
     )
     choices = await content_module.document_attachments.choices(ProjectId.generate())
     assert choices.terms_named_at is None
+
+
+@pytest.mark.asyncio
+async def test_a_label_lies_in_every_kind_of_segment_on_its_annotations_path(
+    content_module: ContentModule,
+) -> None:
+    """F141 with Simeon's header and subentry labels (CO-12, amended 2 Nov): each label is
+    attached with the kinds of segment its annotations lie in, read from their segment paths, a
+    segment's parents included, so a search limited to a kind of segment keeps it there."""
+    project_id = ProjectId.generate()
+    document = f"{DOCUMENT_ID}@{'1' * 40}"
+    content = _annotation_set(document, "Ada")
+    assert isinstance(content.content, dict)
+    placed = {"start": 0, "end": 3, "quote": "Ada", "note": ""}
+    content = content.model_copy(
+        update={
+            "content": {
+                **content.content,
+                "annotations": [
+                    {**placed, "segment": f"{document}#head", "label": "person"},
+                    {**placed, "segment": f"{document}#subentry.2/clause.1", "label": "place"},
+                    {**placed, "segment": f"{document}#subentry.1", "label": "place"},
+                ],
+            }
+        }
+    )
+    await _propose(content_module, project_id, content)
+
+    [attached] = await content_module.document_attachments.attached(project_id)
+
+    labels = VersionRef.parse(LABEL_LIST).item_id
+    person, place = LabelRef(labels, "person"), LabelRef(labels, "place")
+    assert attached.labels == {person, place}
+    assert attached.label_places == {
+        LabelPlace(person, "head"),
+        LabelPlace(place, "subentry"),
+        LabelPlace(place, "clause"),
+    }

@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from "react";
+import type { MouseEvent, ReactNode, Ref } from "react";
 import { useWorkspace } from "./useWorkspace";
 import type { AppPath, Placement } from "./workspaceTypes";
 
@@ -10,6 +10,8 @@ interface WorkspaceLinkProps {
   readonly title?: string;
   /** Its accessible name where its text alone doesn't say what it opens. */
   readonly ariaLabel?: string;
+  /** The link itself, for a host that activates it, such as a search on Enter (F135). */
+  readonly ref?: Ref<HTMLAnchorElement>;
   readonly children: ReactNode;
 }
 
@@ -19,7 +21,7 @@ interface WorkspaceLinkProps {
  * tab and Alt+click beside, as every link does (F90 Q2, TR-B4-02); the workspace handles those
  * before this click.
  */
-export default function WorkspaceLink({ route, placement, className, title, ariaLabel, children }: WorkspaceLinkProps) {
+export default function WorkspaceLink({ route, placement, className, title, ariaLabel, ref, children }: WorkspaceLinkProps) {
   const workspace = useWorkspace();
   const openPlain = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -27,7 +29,7 @@ export default function WorkspaceLink({ route, placement, className, title, aria
     workspace.open(route, { placement });
   };
   return (
-    <a href={route} className={className} title={title} aria-label={ariaLabel} onClick={openPlain}>
+    <a ref={ref} href={route} className={className} title={title} aria-label={ariaLabel} onClick={openPlain}>
       {children}
     </a>
   );

@@ -3,3 +3,4 @@
  * outside the folder imports only what is exported here (DR-A-08).
  */
 export { itemKindText } from "./inputCards/typeWords";
+export { default as WorkflowsSidebar } from "./library/WorkflowsSidebar";

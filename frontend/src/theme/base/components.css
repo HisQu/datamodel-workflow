@@ -292,12 +292,20 @@
   transition: width var(--app-transition);
 }
 
+/* The one resize handle (ResizeHandle.tsx): a bar between two panes, or, as an edge, unseen over
+   a border such as the sidebar's (F138) until hovered, focused or dragged. */
 .app-resize-handle {
   background: color-mix(in srgb, var(--app-border-strong) 70%, transparent);
   transition: background var(--app-transition);
 }
 
-.app-resize-handle:hover {
+.app-resize-handle[data-look="edge"] {
+  background: transparent;
+}
+
+.app-resize-handle:hover,
+.app-resize-handle:focus-visible,
+.app-resize-handle[data-dragging] {
   background: var(--app-accent);
 }
 

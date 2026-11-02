@@ -9,14 +9,18 @@ version is read once: a version never changes.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, final
 
+from dmw.content.corpus.corpus_repository import read_corpus_manifest
 from dmw.content.domain.collections import CollectionKind
+from dmw.content.domain.document_keys import short_key
 from dmw.content.domain.documents import AttachedListing, DocumentListing
 from dmw.content.search.attached import (
     AttachedData,
     AttachedKind,
     AttachedState,
+    LabelPlace,
     LabelRef,
     OnlyDocuments,
     attachments_by_document,
@@ -24,6 +28,7 @@ from dmw.content.search.attached import (
     restriction_of,
 )
 from dmw.content.search.ports import EntryOrder
+from dmw.content.services.context import in_worker_thread
 from dmw.content.services.project.document_annotations import (
     AnnotationSetState,
     annotated_documents,
@@ -88,12 +93,19 @@ class DocumentAttachmentsService:
         return [*content, *recorded]
 
     async def across(
-        self, projects: Iterable[ProjectId], wanted: AttachedFilter | None
+        self,
+        projects: Iterable[ProjectId],
+        wanted: AttachedFilter | None,
+        *,
+        segment_type: str | None = None,
     ) -> tuple[DocumentRestriction | None, dict[ItemId, DocumentAttachments]]:
-        """The documents `wanted` leaves (`None` without a filter), and what is attached to
-        the projects' documents: what a search or a list over their corpora shows."""
+        """The documents `wanted` leaves (`None` without a filter), its labels taken from
+        `segment_type` alone if one is named (F141), and what is attached to the projects'
+        documents: what a search or a list over their corpora shows."""
         attached = [data for project in projects for data in await self.attached(project)]
-        restriction = None if wanted is None else restriction_of(attached, wanted)
+        restriction = (
+            None if wanted is None else restriction_of(attached, wanted, segment_type=segment_type)
+        )
         return restriction, attachments_by_document(attached)
 
     async def choices(self, project_id: ProjectId) -> AttachedChoices:
@@ -113,12 +125,17 @@ class DocumentAttachmentsService:
         order: EntryOrder,
         offset: int,
         limit: int,
+        segment_type: str | None = None,
     ) -> AttachedListing:
-        """A page of the version's documents, with what is attached to each: those whose
-        key or title holds `query` and that `attached` leaves, in `order`. Without any of
-        them, the page is read from the version itself, in creation order."""
+        """A page of the version's documents, with what is attached to each and each key as
+        the version's key forms write it short (F136): those whose key or title holds `query`
+        and that `attached` leaves, its labels taken from `segment_type` alone if the search
+        is limited to it (F141), in `order`. Without any of them, the page is read from the
+        version itself, in creation order."""
         record = await self._context.collection(corpus_version.collection_id, CollectionKind.CORPUS)
-        restriction, attachments = await self.across((record.project_id,), attached)
+        restriction, attachments = await self.across(
+            (record.project_id,), attached, segment_type=segment_type
+        )
         corpora = self._corpora
         if isinstance(restriction, OnlyDocuments) and not restriction.item_ids:
             listing = DocumentListing(corpus_version, (), 0)
@@ -135,15 +152,31 @@ class DocumentAttachmentsService:
             )
         listed = {entry.reference.item_id for entry in listing.documents}
         return AttachedListing(
-            listing=listing,
+            listing=await in_worker_thread(lambda: self._with_short_keys(listing)),
             attachments={
                 document: found for document, found in attachments.items() if document in listed
             },
         )
 
+    def _with_short_keys(self, listing: DocumentListing) -> DocumentListing:
+        """The page with each key as its version's key forms write it short, read when listed,
+        so a corpus shows them as soon as its version declares them."""
+        if not listing.documents:
+            return listing
+        store = self._context.open_store(listing.corpus_version.collection_id)
+        forms = read_corpus_manifest(store, listing.corpus_version.commit).segmentation.key_forms
+        if not forms:
+            return listing
+        return replace(
+            listing,
+            documents=tuple(
+                replace(entry, short_key=short_key(entry.key, forms)) for entry in listing.documents
+            ),
+        )
+
     async def _content_data(self, found: DocumentAnnotationSet) -> list[AttachedData]:
         """One per document the set annotates, with the labels of its spans on that document
-        alone and the model terms those labels stand for."""
+        alone, the kinds of segment each lies in, and the model terms those labels stand for."""
         annotated = annotated_documents(found.content)
         label_list = annotated.label_list
         by_label = {} if label_list is None else await self._terms_of_labels(label_list)
@@ -162,6 +195,13 @@ class DocumentAttachmentsService:
                 if label_list is None
                 else frozenset(LabelRef(label_list.item_id, key) for key in keys),
                 terms=frozenset(term for key in keys for term in by_label.get(key, frozenset())),
+                label_places=frozenset()
+                if label_list is None
+                else frozenset(
+                    LabelPlace(LabelRef(label_list.item_id, key), segment_type)
+                    for key, segment_types in keys.items()
+                    for segment_type in segment_types
+                ),
             )
             for document, keys in annotated.labels.items()
         ]

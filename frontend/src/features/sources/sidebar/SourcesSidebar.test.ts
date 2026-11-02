@@ -19,7 +19,8 @@ vi.mock("../../../projects/projectContext", () => ({
   chosenProjectDecision: () => ({ refusal: "missing_permission", concern: "viewer", remedy: null, projectId: null }),
 }));
 vi.mock("../import/useImportPreparation", () => ({ useImportPreparation: () => null }));
-vi.mock("../../../shell/workspace/useWorkspace", () => ({ useWorkspace: () => ({ open: vi.fn() }) }));
+const workspaceOpen = vi.hoisted(() => vi.fn());
+vi.mock("../../../shell/workspace/useWorkspace", () => ({ useWorkspace: () => ({ open: workspaceOpen }) }));
 vi.mock("../../../api/content/corporaApi", () => ({
   listCorpora: vi.fn(() => Promise.resolve([corpusOf("letters", "Fictional letters"), corpusOf("plays", "Fictional plays")])),
 }));
@@ -55,6 +56,11 @@ async function render(start = "/documents") {
 }
 const ANNOTATED = { kind: "https://w3id.org/hisqu/dmw/process#Annotation", state: "https://w3id.org/hisqu/dmw/process#Accepted" };
 const loadedCorpora = () => vi.mocked(sourcesApi.listSourceDocuments).mock.calls.map(([query]) => query.corpusVersion.collectionId);
+const corpusSection = (name: string) => host.querySelector<HTMLElement>(`section[aria-label="${name}"]`);
+async function unfoldCorpus(name: string) {
+  const arrow = corpusSection(name)?.querySelector<HTMLButtonElement>("button[aria-expanded]");
+  await act(async () => { arrow?.click(); await Promise.resolve(); });
+}
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -155,7 +161,8 @@ describe("Documents sidebar with several corpora", () => {
     expect([...host.querySelectorAll("li")].find((item) => item.textContent.includes("plays 1"))?.textContent).toBe("plays 1");
     expect(vi.mocked(sourcesApi.listSourceDocuments).mock.calls.every(([query]) => query.order === "creation" && query.attached?.kind === "with" && query.attached.kinds.length === 0)).toBe(true);
 
-    const order = host.querySelector<HTMLSelectElement>("select");
+    await unfoldCorpus("Fictional letters");
+    const order = corpusSection("Fictional letters")?.querySelector<HTMLSelectElement>("select") ?? null;
     await act(async () => {
       if (order !== null) { order.value = "key"; order.dispatchEvent(new Event("change", { bubbles: true })); }
       await Promise.resolve();
@@ -177,10 +184,43 @@ describe("Documents sidebar with several corpora", () => {
       await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
     });
     expect(vi.mocked(searchApi.searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "charter", scope: { corpusIds: ["letters"] } });
-    // A hit is a link (F90 Q2): a plain click opens it in this tab.
+    // F140: a plain click opens the whole document beside, and this pane stays where it is.
     const row = [...host.querySelectorAll<HTMLAnchorElement>("li a")].find((link) => link.textContent.includes("charter"));
     await act(async () => { row?.click(); await Promise.resolve(); });
-    expect(shownPath).toBe("/documents/letters-1@d1");
+    expect(workspaceOpen.mock.lastCall).toEqual(["/documents/letters-1@d1", { placement: "beside" }]);
+    expect(shownPath).toBe("/documents");
+  });
+
+  // Spec: F135 (Johannes, 2 Nov: "the two search fields should be one combined smart search field"):
+  // keys, references and text go in one field; no second field opens documents by reference.
+  it("has one field for keys, references and text", async () => {
+    await render();
+    expect(host.querySelectorAll("input:not([type=checkbox]):not([type=radio])")).toHaveLength(1);
+    expect(host.querySelectorAll("form")).toHaveLength(0);
+  });
+
+  // Spec: F137 (Johannes, 2 Nov: the card "takes too much space"; meta information "collapsed under a
+  // small arrow right of the name of the corpus"): the card shows the corpus's name and the arrow; its
+  // latest version, document count and the lists' order are behind it, the order with its label whole.
+  it("folds a corpus's version, count and order behind the small arrow beside its name", async () => {
+    await render();
+    const letters = corpusSection("Fictional letters");
+    const arrow = letters?.querySelector<HTMLButtonElement>("button[aria-expanded]");
+    expect(arrow?.getAttribute("aria-expanded")).toBe("false");
+    expect(arrow?.previousElementSibling?.textContent).toBe("Fictional letters");
+    expect(letters?.textContent).not.toContain("Latest version");
+    expect(letters?.textContent).not.toContain("1 document");
+    expect(letters?.querySelector("select")).toBeNull();
+
+    await unfoldCorpus("Fictional letters");
+    expect(arrow?.getAttribute("aria-expanded")).toBe("true");
+    expect(letters?.textContent).toContain("Latest version");
+    expect(letters?.textContent).toContain("1 document");
+    const order = letters?.querySelector<HTMLSelectElement>("select");
+    expect(order?.labels[0]?.textContent).toBe("Order");
+    expect(order?.labels[0]?.classList.contains("sr-only")).toBe(false);
+    // The other corpus stays folded.
+    expect(corpusSection("Fictional plays")?.querySelector("select")).toBeNull();
   });
 
   // Spec: F20 with WA-12: the search follows the sidebar's corpora, also one an import in the other pane just made.

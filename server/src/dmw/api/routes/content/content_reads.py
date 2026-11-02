@@ -55,6 +55,10 @@ class CorpusSearchHitBody(_Body):
     document: str
     segment: str | None
     document_key: str
+    short_key: str | None = Field(
+        description="The key as the corpus version's first key form writes it short, such as "
+        "`3/58` for `10300058` (`key_forms`); null if no form writes it."
+    )
     snippet: str
     score: float
     attached: list[AttachedFormBody] = Field(
@@ -94,6 +98,7 @@ class CorpusSearchResultBody(_Body):
                     document=str(hit.document),
                     segment=str(hit.segment) if hit.segment is not None else None,
                     document_key=hit.document_key,
+                    short_key=hit.short_key,
                     snippet=hit.snippet,
                     score=hit.score,
                     attached=attached_forms(result.attachments.get(hit.document.item_id)),
