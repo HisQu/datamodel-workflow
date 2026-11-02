@@ -10,8 +10,9 @@
           "shot": "e-01-extraction-review",
           "wait": 6000
         },
+        {"hover": "/^3 statements about/"},
+        {"hover": "petri a Benefice"},
         {"hover": "/Confirm the result of/"},
-        {"hover": "/Benefice/"},
         {
           "click": "Confirm",
           "dump": true,
