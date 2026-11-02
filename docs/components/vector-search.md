@@ -102,9 +102,13 @@ The documents, metadata, segments-within, explicit segment references, union,
 intersection and except forms resolve at the Thread's bound corpus version. Item scopes
 select every matching few-shot example (all requested tags), with no 20-example display
 cap, or text artifacts. Terms select by kind and bound ontology modules; text rendering
-version 1 is `labels · definition · parents`. Unsupported item text fields and
-`accepted: true` fail explicitly: annotation-set items do not yet exist in project
-content. They must not be silently treated as accepted examples.
+version 1 is `labels · definition · parents`. Unsupported item text fields fail
+explicitly. `accepted: true` (kind `artifact`, no tags; as built 2 Nov, provisionally) is
+the annotation pool: the `dmw-annotation-set/1` artifacts merged into `main` at the bound
+content version that `content.examples` lets count (the set's label list must be the
+version the content holds, and the cut-off applies), each unit the set's version with its
+documents' raw text. A draft is never accepted. Not built yet: R7's newest version per
+source, and retired terms for a set's labels.
 
 Resolution retains one document body at a time and uses a disk-backed SQLite reference
 set for ordering, deduplication and set algebra. New public corpus/item iterators walk
