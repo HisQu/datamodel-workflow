@@ -34,9 +34,9 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
   /** An agent step's prewritten prompt: shown as the first card (F56). */
   prompt?: string | null;
   /**
-   * What the step's prompt fills itself, as its run would fill it now (F148): the prompt card shows the prompt filled,
-   * each part a selector fills is a card of its own, and an input part's text opens under its input's card; `null`
-   * while unread, or for a step without a prompt.
+   * What the step's prompt fills itself, as its run would fill it now (F148): where the list shows the prompt
+   * (`prompt`), it shows it filled, with a card for each part a selector fills; an input part's text opens under its
+   * input's card, an editor's too. `null` while unread, or for a step without a prompt.
    */
   parts?: PromptParts | null;
   /**
@@ -70,7 +70,8 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
     const held = values?.[keyOf(input)] ?? prefilledOf(input);
     return input.takesItem && typeof held === "string" ? held : null;
   };
-  const selectorParts = (parts?.parts ?? []).filter((part) => part.source === "selector");
+  // The parts a selector fills go with the prompt, in the list that shows it.
+  const selectorParts = prompt === null ? [] : (parts?.parts ?? []).filter((part) => part.source === "selector");
   const items = useItemFacts(pickItemsIn, [...inputs.flatMap((input) => itemReferenceOf(input) ?? []), ...selectorParts.flatMap((part) => partItemReference(part) ?? [])]);
   // The text an input part puts in the prompt, by the input it reads.
   const filledOf = (input: Input): string | null => parts?.parts.find((part) => part.input === input.name)?.text ?? null;
@@ -79,7 +80,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
   const filledPrompt = parts?.prompt ?? null;
   return (
     <ul className="grid gap-2 sm:grid-cols-2">
-      {prompt === null && filledPrompt === null ? null : (
+      {prompt === null ? null : (
         <InputCard title={t("threads.plan.prompt.label")} facts={{ type: itemTypeText({ kind: "prompt", many: false }, t), version: null, origin: null, edit: null }} onEdit={null} className="sm:col-span-2">
           <p className={`${VALUE_PREVIEW_CLASS} max-h-48`}>{filledPrompt ?? prompt}</p>
           {filledPrompt === null ? <p className="app-text-muted text-xs">{t("threads.plan.prompt.source")}</p> : null}
@@ -114,13 +115,17 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
             onEdit={onEditItem}
           >
             {editable ? (
-              <PlannedValueField
-                input={input}
-                value={given ?? prefilled}
-                onChange={(value) => { onChange({ ...values, [key]: value }); }}
-                pickedIn={{ items: pickItemsIn, results: pickResultsIn }}
-                itemName={item?.name ?? null}
-              />
+              <>
+                <PlannedValueField
+                  input={input}
+                  value={given ?? prefilled}
+                  onChange={(value) => { onChange({ ...values, [key]: value }); }}
+                  pickedIn={{ items: pickItemsIn, results: pickResultsIn }}
+                  itemName={item?.name ?? null}
+                />
+                {/* What the prompt reads of the value given here, where that is more than the field shows: a picked item's text. */}
+                {filledOf(input) === (given ?? prefilled) ? null : filledText(filledOf(input))}
+              </>
             ) : input.made !== null ? (
               // An earlier step's output, read-only, as module C sums it up (WD-4): never an editor's value; it opens to
               // the text the prompt reads from it (F148).

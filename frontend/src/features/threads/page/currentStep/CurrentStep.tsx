@@ -154,7 +154,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
                   <EntryQuestion input={inputs.entry} />
                 </ul>
               )}
-              <PlannedInputsList inputs={inputs.asked} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editItem} />
+              <PlannedInputsList inputs={inputs.asked} parts={parts} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editItem} />
               {inputs.otherReasons.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{inputs.otherReasons.map((reason) => reasonText(reason, t, labelOf)).join(". ")}.</p>}
               {plan.waitsFor.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("threads.plan.waitsFor", { steps: namesText(plan.waitsFor.map((key) => stepName(key)), t) })}</p>}
               {inputs.folded.length === 0 && plan.prompt === null && parts === null ? null : (

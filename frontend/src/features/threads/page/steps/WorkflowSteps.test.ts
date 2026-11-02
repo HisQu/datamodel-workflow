@@ -29,6 +29,14 @@ vi.mock("../currentStep/useRunDraft", () => ({
   useRunDraft: (_thread: string, current: unknown) => ({ current, values: typed.values, plan: null, pending: false, change: () => undefined }),
 }));
 
+// What each opened row asks the prompt parts read with (F148): its step, values and entry.
+const promptParts = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+vi.mock("../../stepPlans/usePromptParts", () => ({
+  usePromptParts: (...args: unknown[]) => {
+    promptParts.calls.push(args);
+    return null;
+  },
+}));
 // The owner of settings writes the Run's settings (O4).
 const settingsChanges = vi.hoisted(() => ({ changeThreadSettings: vi.fn(() => Promise.resolve()) }));
 vi.mock("../../data/settingsChanges", () => settingsChanges);
@@ -289,4 +297,20 @@ it("keeps no graph button of its own: the Run's graph opens from the Run's heade
   await show({ slice: "due" }, { stepKey: "slice", position: 1, state: "ready", shown: "ready" });
   expect(button("threads.steps.graph")).toHaveLength(0);
   expect(button("threads.runGraph.label")).toHaveLength(0);
+});
+
+// Spec: Sol r1 S1 (F148: what is reviewed before the step goes is what it sends): a skipped step's opened row reads its
+// prompt parts with the values typed in that row, the ones its Run sends.
+it("fills a skipped step's prompt in its row with the values typed there, the ones its Run sends", async () => {
+  typed.values = { note: "Fictional note" };
+  await show({ assess: "skipped", review: "in_progress" }, { stepKey: "review", position: 2, state: "waitingForYou", shown: "input" });
+  const row = [...container.querySelectorAll("li > details")].find((details) => details.textContent.includes("name of assess"));
+  await act(async () => {
+    if (row instanceof HTMLDetailsElement) {
+      row.open = true;
+      row.dispatchEvent(new Event("toggle"));
+    }
+    await Promise.resolve();
+  });
+  expect(promptParts.calls.at(-1)).toEqual(["thread-1", "assess", { note: "Fictional note" }, 9]);
 });
