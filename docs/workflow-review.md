@@ -75,6 +75,10 @@ Each item is ranked by how far it moves the Workflow from the intent: **A** brea
 
 ## 4 · Not checked here
 
-- **v1's actual stages.** Left to the v1 map (`v1-map.md`, being written by a Sol helper from `legacy/`). It settles what Haiu read, how NER and modelling shared code, and where v1 used expanded text.
+- **v1's actual stages** are traced in [carry-over/v1-workflow-traced.md](carry-over/v1-workflow-traced.md) (a Sol helper, 2 Nov, 251 citations; spot-checked by the companion). It confirms:
+  - v1 annotation read raw text only: "Do not normalize abbreviations" (`legacy/pipelines/NER/src/ner/scripts/prompt_creation.py:163`).
+  - Annotation and modelling each retrieved their own similar examples: NER five by default, OPA three.
+  - v1's later refactor ran both on one recipe schema and runner.
+  - `v1-workflow-as-processes.md` has five factual errors about v1 (M1 to M5).
 - **Inside each tool.** Whether `run-the-checks` runs reasoning before SHACL on the configured profile was read from the review page's order, not from the tool.
 - **Live Runs.** This review read the definitions, not live Runs.
