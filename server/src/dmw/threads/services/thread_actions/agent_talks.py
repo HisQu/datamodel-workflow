@@ -1,10 +1,12 @@
-"""A person's talk with the agent of a reviewed step (F105): what is checked before the talk
-is requested as a run of that step (`Conversation.request_turn`).
+"""A person's talk with the agent of a reviewed step (F105, E2): what is checked before the
+talk is requested as a run of that step (`Conversation.request_turn`).
 
-The review must wait and offer a talk step, and its reviewed input must be an agent step's
-output. The request is a message to the agent, screened like one; the person's edited
-result is checked like a review answer, and recorded with the talk. The turn itself is
-prepared by `preparation/talk_turns.py`.
+The review must wait and offer a talk step, and its reviewed input must derive from one agent
+turn, directly or through tool steps (`talk_turns.reviewed_agent_turn`). The request is a
+message to the agent, screened like one. The person's edits are recorded with the talk: an
+edited result is checked like a review answer; a change set's edits are the commits module B
+saved on it, so the talk names the change set at its current head, and a head the person no
+longer sees is refused. The turn itself is prepared by `preparation/talk_turns.py`.
 """
 
 from __future__ import annotations
@@ -14,8 +16,10 @@ from typing import TYPE_CHECKING
 
 from dmw.content.public.process import TalkStepDefinition
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import HumanStepRequestedPayload
+from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.preparation.talk_turns import TalkPlan, earlier_turn, reviewed_agent_turn
 from dmw.threads.services.output_checks.human import check_human_output
 
@@ -78,11 +82,14 @@ async def checked_talk(
     await context.content.process_lifecycles.require_step_runnable(
         talk_step, definition, workflow=None
     )
-    reviewed = (
-        await check_human_output(context.content, talk.reviewed, maximum_items=maximum_items)
-        if talk.reviewed is not None
-        else None
-    )
+    shown = review.reviewed_input()
+    reviewed: StructuredOutput | None = None
+    if shown is not None and isinstance(shown.value, ChangeSetResult):
+        reviewed = await _saved_change_set(context, shown.value, talk.reviewed)
+    elif talk.reviewed is not None:
+        reviewed = await check_human_output(
+            context.content, talk.reviewed, maximum_items=maximum_items
+        )
     return CheckedTalk(
         step_key=step_key,
         plan=TalkPlan(
@@ -93,6 +100,30 @@ async def checked_talk(
             request=request,
         ),
     )
+
+
+async def _saved_change_set(
+    context: ServiceContext, shown: ChangeSetResult, sent: StructuredOutput | None
+) -> ChangeSetResult | None:
+    """The reviewed change set as saved now: its edits are commits module B made and checked,
+    so the talk names its current head; `None` when nothing was saved since the review
+    showed it. A result naming another change set or an older head is refused: the person
+    talks about what they see."""
+    head = await context.content.change_sets.change_set_head(ChangeSetId.parse(shown.change_set_id))
+    if head is None:
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "The reviewed change set takes no more changes.",
+            details={"change_set_id": shown.change_set_id},
+        )
+    saved = shown.model_copy(update={"head": str(head)})
+    if sent is not None and sent != saved:
+        raise DmwError(
+            ErrorCode.CONTENT_VERSION_CONFLICT,
+            "The change set has a newer head than the one sent; read it again.",
+            details={"change_set_id": shown.change_set_id, "current_head": str(head)},
+        )
+    return None if saved == shown else saved
 
 
 def _waiting_review(loaded: LoadedThread, review_entry: int) -> HumanStepRequestedPayload:

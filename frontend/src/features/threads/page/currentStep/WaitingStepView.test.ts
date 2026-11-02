@@ -14,6 +14,10 @@ vi.mock("../../entries/HumanStepEntries", () => ({ HumanStepAnswer: () => "answe
 vi.mock("../../../memories/steps/KeepMemoryStep", () => ({ default: () => "keep form" }));
 vi.mock("../../../memories/steps/ReviewMemoryStep", () => ({ default: () => "memory review" }));
 vi.mock("./EditStepView", () => ({ default: () => "edit form" }));
+vi.mock("../../../knowledgeData/results/AcceptResultStep", () => ({ default: () => "result decision" }));
+vi.mock("../../talk/TalkWithAgent", () => ({
+  default: ({ reviewEntry, reviewed }: { reviewEntry: number; reviewed: string | null }) => ` talk about ${reviewed ?? "?"} at ${String(reviewEntry)}`,
+}));
 
 const entry = { number: 7 } as ThreadEntry;
 
@@ -57,6 +61,17 @@ afterEach(async () => {
 it("shows a review step as the change set's review in this Thread, also to a curator who may not write (ADR-0031 D4)", async () => {
   await show(request({ kind: "review_change_set", input: "change_set" }, [changeSetInput]), null);
   expect(container.textContent).toBe("review of cs-fictional in step thread-1");
+});
+
+// E2 (2 Nov): every review of an agent's work offers Talk with the agent; the server decides whether the request offers it.
+it("offers Talk with the agent below a change set's review and a result's decision whose request offers it", async () => {
+  await show(request({ kind: "review_change_set", input: "change_set", talk: "talk-step@1" }, [changeSetInput]), null);
+  expect(container.textContent).toBe("review of cs-fictional in step thread-1 talk about change_set at 7");
+  const resultInput = { slot: "result", from_entry: 5, text: "", value: { output_kind: "annotations" } } as unknown as HumanStepRequestedPayload["inputs"][number];
+  await show(request({ kind: "decide_results", input: "result", talk: "talk-step@1" }, [resultInput]), null);
+  expect(container.textContent).toBe("result decision talk about annotations at 7");
+  await show(request({ kind: "decide_results", input: "result" }, [resultInput]), null);
+  expect(container.textContent).toBe("result decision");
 });
 
 it("shows any other person step as its answer form, only to someone who may write; to others its inputs, to read (F104)", async () => {

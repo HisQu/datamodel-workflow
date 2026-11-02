@@ -8286,6 +8286,8 @@ export interface components {
              * @enum {string}
              */
             kind: "decide_results";
+            /** Talk */
+            talk?: string | null;
         };
         /** DecisionBody */
         DecisionBody: {
@@ -15065,6 +15067,8 @@ export interface components {
              * @enum {string}
              */
             kind: "review_change_set";
+            /** Talk */
+            talk?: string | null;
         };
         /**
          * ReviewDecisionKind

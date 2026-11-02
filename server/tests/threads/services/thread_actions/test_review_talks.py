@@ -435,7 +435,11 @@ async def test_a_change_set_no_agent_made_offers_no_talk(processes_world: World)
     )
     review = await proposal.add(
         _review_step(
-            {"kind": "review_change_set", "input": "change_set", "talk": await _talk_step(proposal)},
+            {
+                "kind": "review_change_set",
+                "input": "change_set",
+                "talk": await _talk_step(proposal),
+            },
             {"change_set": {"accepts": ["change_set"], "required": True}},
         )
     )

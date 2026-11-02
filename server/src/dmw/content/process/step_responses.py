@@ -5,7 +5,7 @@ step itself is `HumanStepDefinition` in `steps.py`."""
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, Literal, Self
+from typing import Annotated, Final, Literal, Self
 
 from pydantic import Field, StringConstraints, model_validator
 
@@ -45,16 +45,19 @@ class CommentRule(StrEnum):
     REQUIRED = "required"
 
 
+OfferedTalk = Annotated[VersionRefText | None, Field(exclude_if=is_unset)]
+"""A talk step (`talk_steps.py`), pinned: while a review waits, the person may send their
+saved edits and a request to the agent turn the reviewed input derives from, in its own
+session, also through tool steps between them (F105, E2). `None` offers no talk."""
+
+
 class ReviewOutputResponse(DefinitionModel):
     """The participant confirms or edits the structured input `input`."""
 
     kind: Literal["review_output"]
     input: KeyName
     comment: CommentRule
-    talk: Annotated[VersionRefText | None, Field(exclude_if=is_unset)] = None
-    """A talk step (`talk_steps.py`), pinned: while the review waits, the person may send
-    their changes and a request to the agent that made the reviewed output, in its own
-    session (F105). `None` offers no talk."""
+    talk: OfferedTalk = None
 
 
 FileSuffix = Annotated[str, StringConstraints(pattern=r"^\.[a-z0-9]{1,10}$")]
@@ -79,6 +82,7 @@ class ReviewChangeSetResponse(DefinitionModel):
 
     kind: Literal["review_change_set"]
     input: KeyName
+    talk: OfferedTalk = None
 
 
 class DecideResultsResponse(DefinitionModel):
@@ -90,6 +94,7 @@ class DecideResultsResponse(DefinitionModel):
 
     kind: Literal["decide_results"]
     input: KeyName
+    talk: OfferedTalk = None
 
 
 class ProposeChangeResponse(DefinitionModel):
@@ -141,6 +146,19 @@ class ReviewMemoryResponse(DefinitionModel):
 
     kind: Literal["review_memory"]
     input: KeyName
+
+
+TALK_OFFERING_RESPONSES: Final = (
+    ReviewOutputResponse,
+    ReviewChangeSetResponse,
+    DecideResultsResponse,
+)
+"""The reviews of an agent's work, each of which may offer a talk (E2)."""
+
+
+def offered_talk(response: object) -> str | None:
+    """The talk step a review offers; `None` for no talk or a response of another kind."""
+    return response.talk if isinstance(response, TALK_OFFERING_RESPONSES) else None
 
 
 type HumanResponse = Annotated[
