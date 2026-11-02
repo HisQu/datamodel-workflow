@@ -98,16 +98,21 @@ it("explains a refused fuzzy query plainly", async () => {
   expect(host.textContent).toContain("Remove the ~ and search again.");
 });
 
-it("searches the ticked corpora and hands a hit to the host", async () => {
+// Spec: F20 (search the corpora ticked) and the shot critique of 2 Nov (C2, rule.mem-less-is-more-ui: no
+// repeated text): a hit names its corpus only while the search covers several; over one corpus the
+// name would repeat on every hit.
+it("searches the ticked corpora, names a hit's corpus only while several are searched, and hands it to the host", async () => {
   const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: "b".repeat(40) }, segmentPath: "part.1", documentKey: "Letter 1", shortKey: null, snippet: "the [charter]", attached: [], byKey: false };
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, hits: [hit] });
   await render("mongodb_search", ["fuzzy"]);
+  await type("charter");
+  expect([...host.querySelectorAll("li button")][0]?.textContent).toContain("Fictional letters");
   const charters = [...host.querySelectorAll("label")].find((label) => label.textContent === "Fictional charters")?.querySelector("input");
   await act(async () => { await Promise.resolve(); charters?.click(); });
-  await type("charter");
+  await act(async () => { await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS); });
   expect(vi.mocked(searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "charter", scope: { corpusIds: ["letters"], versions: [] } });
   const row = [...host.querySelectorAll("li button")][0];
-  expect(row?.textContent).toContain("Fictional letters");
+  expect(row?.textContent).not.toContain("Fictional letters");
   expect(row?.querySelector("mark")?.textContent).toBe("charter");
   await act(async () => { await Promise.resolve(); (row as HTMLButtonElement | undefined)?.click(); });
   expect(onSelectHit).toHaveBeenCalledWith(hit);

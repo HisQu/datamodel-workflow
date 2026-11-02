@@ -63,6 +63,11 @@ export interface CorpusSearchProps {
    * same data attached and kind of segment (F88, F141). Without them, the search keeps its own.
    */
   filters?: { readonly value: SearchFilters; readonly onChange: (filters: SearchFilters) => void };
+  /**
+   * The field's text as a host that follows it gives it: the Documents sidebar sets its lists aside
+   * while there is a query. Without it, the search keeps its own.
+   */
+  query?: { readonly value: string; readonly onChange: (query: string) => void };
 }
 
 /** What the search found: the documents its text matches, or the one document, version or segment its text names (F135). */
@@ -118,10 +123,11 @@ function OpeningSearch(props: CorpusSearchProps & { action: OpenHitAction }) {
 }
 
 /** The search itself; `activate` does what a result does, for a click and for Enter alike. */
-function SearchBody({ projectId, hitAction, corpora: hosted, version, filters: hostedFilters, activate }: CorpusSearchProps & { activate: (row: ResultRow) => void }) {
+function SearchBody({ projectId, hitAction, corpora: hosted, version, filters: hostedFilters, query: hostedQuery, activate }: CorpusSearchProps & { activate: (row: ResultRow) => void }) {
   const { t } = useTranslation();
   const keyForm = useKeyForm();
-  const [query, setQuery] = useState("");
+  const [ownQuery, setOwnQuery] = useState("");
+  const query = hostedQuery?.value ?? ownQuery;
   const [ownExcluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
   const excluded = hosted?.excluded ?? ownExcluded;
   const [ownFilters, setOwnFilters] = useState<SearchFilters>(NO_SEARCH_FILTERS);
@@ -176,8 +182,11 @@ function SearchBody({ projectId, hitAction, corpora: hosted, version, filters: h
     else enterPressedFor.current = typed;
   };
   const fuzzy: FuzzySupport = engine.status !== "loaded" ? "unknown" : engine.value.features.includes(FUZZY_FEATURE) ? "available" : "unavailable";
+  // A hit names its corpus only while several are searched; over one the name would repeat (C2).
+  const namesCorpora = searchedCorpora.length > 1;
   const corpusName = new Map(corpusList.map((corpus) => [corpus.corpusId, corpus.name]));
-  const changeQuery = (next: string) => { setQuery(next); setLimit(HITS_PER_STEP); enterPressedFor.current = null; };
+  const corpusOf = (row: ResultRow) => row.hit === null || !namesCorpora ? null : (corpusName.get(row.hit.corpusVersion.collectionId) ?? row.hit.corpusVersion.collectionId);
+  const changeQuery = (next: string) => { (hostedQuery?.onChange ?? setOwnQuery)(next); setLimit(HITS_PER_STEP); enterPressedFor.current = null; };
   const changeExcluded = (next: ReadonlySet<string>) => { setExcluded(next); setLimit(HITS_PER_STEP); };
   const changeFilters = (next: SearchFilters) => { (hostedFilters?.onChange ?? setOwnFilters)(next); setLimit(HITS_PER_STEP); };
 
@@ -200,7 +209,7 @@ function SearchBody({ projectId, hitAction, corpora: hosted, version, filters: h
             {rows.map((row) => (
               <li key={row.id}>
                 <ResultRowControl row={row} action={hitAction} onActivate={() => { activate(row); }}>
-                  <ResultRowContent row={row} shown={shownKey(row, keyForm)} corpusName={row.hit === null ? null : (corpusName.get(row.hit.corpusVersion.collectionId) ?? row.hit.corpusVersion.collectionId)} />
+                  <ResultRowContent row={row} shown={shownKey(row, keyForm)} corpusName={corpusOf(row)} />
                 </ResultRowControl>
               </li>
             ))}
@@ -216,8 +225,8 @@ function SearchBody({ projectId, hitAction, corpora: hosted, version, filters: h
 
 /**
  * A result: the document's whole key on a line of its own (F139), in the form chosen (F136),
- * with the segment it opens at, if named; then its most developed form, its corpus and where
- * it matches.
+ * with the segment it opens at, if named; then its most developed form, its corpus where
+ * several are searched, and where it matches.
  */
 function ResultRowContent({ row, shown, corpusName }: { row: ResultRow; shown: string; corpusName: string | null }) {
   return (
@@ -228,10 +237,12 @@ function ResultRowContent({ row, shown, corpusName }: { row: ResultRow; shown: s
       </span>
       {row.hit === null ? null : (
         <>
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <AttachedStatus forms={row.hit.attached} />
-            <span className="app-text-muted text-xs">{corpusName}</span>
-          </span>
+          {row.hit.attached.length === 0 && corpusName === null ? null : (
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <AttachedStatus forms={row.hit.attached} />
+              {corpusName === null ? null : <span className="app-text-muted text-xs">{corpusName}</span>}
+            </span>
+          )}
           <HighlightedSnippet snippet={row.hit.snippet} />
         </>
       )}
