@@ -17,6 +17,8 @@ import pytest
 
 from dmw.kernel.checks import CheckKind, CheckStatus
 from tests.api.library_extraction import connected_connector, prepare
+from tests.api.routes.data.test_instance_data_routes import _problems, _statement
+from tests.api.routes.threads.test_threads_routes import _rpc, _tool
 from tests.api.threads_setup import accept_turn
 from tests.e2e.acceptance_demo import (
     answer,
@@ -85,6 +87,22 @@ MARKS: Final = [("person", "Ortwin Fabelmann"), ("church", "par. eccl. s. Petri"
 REQUEST: Final = "We need to know which persons the register names."
 QUESTION: Final = "Which persons does the register name?"
 ASSISTANT_ANSWER: Final = "Nothing to change in the process for this entry."
+PREFIXES: Final = (
+    f"@prefix pet: <{PETITIONS}> .\n"
+    "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+    "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
+)
+EXTRACTED: Final = (
+    ("head", "Ortwin Fabelmann", 'entity:ortwin a pet:Person ; rdfs:label "Ortwin Fabelmann" .'),
+    (
+        "petition.1",
+        "par. eccl. s. Petri",
+        "entity:petri a pet:Benefice ; pet:inDiocese entity:nirg .",
+    ),
+    ("petition.1", "Nirg. dioc.", "entity:nirg a pet:Diocese ."),
+)
+"""What the fake extraction agent states about the entry with the seeded data model's terms:
+each statement's segment, the quote that says it, and its Turtle."""
 
 
 def test_every_seeded_workflow_runs_here() -> None:
@@ -206,27 +224,47 @@ def test_drafting_questions_runs_from_the_request_to_their_checks(api_world: Api
     assert at(done, "workflow") == workflow
 
 
-def test_extraction_mode_records_the_reviewed_extraction_as_knowledge_data(
+def test_extraction_mode_records_the_reviewed_instance_data_as_knowledge_data(
     api_world: ApiWorld,
 ) -> None:
+    """E2 (v1-workflow-as-processes.md, W-13, K-9): the extraction step writes instance data
+    against the Run's data model through `submit_instance_data` alone, each statement with the
+    passage that says it; a participant reviews it and a curator accepts it (ADR-0026, 3a)."""
     demo = seed_demo(api_world)
     workflow = demo.reference(EXTRACTION_WORKFLOW)
     with connected_connector(api_world) as connector:
         thread = start_run(demo, workflow, "Extract Ortwin's entry")
-        annotate(demo, connector, attach(demo, thread, connector), step_key="extract")
+        prepare(connector, attach(demo, thread, connector))
+        tools = _extract_instance_data(demo, connector, demo.next_start(connector))
         extracted = last_result(demo, thread)
         review = answer(demo, thread, "review_extraction", result=extracted, comment="Exact.")
+        answer(demo, thread, "accept", choice="accept")
         _answer_without_change(demo, connector, thread)
         done = completed(demo, thread)
 
-    reviewed = _reviewed(demo, thread, review)
+    assert "submit_instance_data" in tools
+    assert not tools & {"submit_annotations", "propose_change_set"}, "it states, never edits"
+    assert (at(extracted, "output_kind"), at(extracted, "model")) == (
+        "instance_data",
+        demo.latest(),
+    )
     recorded = demo.get(f"/knowledge-data/extractions/{thread}/{review}")
     assert (at(recorded, "state"), at(recorded, "facts", "generation", "kind")) == (
-        "proposed",
+        "accepted",
         "human_review",
     )
-    facts = as_object(recorded["facts"])
-    assert {key: facts[key] for key in reviewed} == reviewed, "spans and versions as reviewed"
+    assert at(recorded, "review") == {"thread_id": thread, "step_key": "accept"}
+    statements = each(recorded, "instance_statements")
+    evidence = [
+        (at(span, "segment"), at(span, "quote"))
+        for statement in statements
+        for span in each(statement, "evidence")
+    ]
+    assert evidence == [(f"{demo.entry}#{path}", quote) for path, quote, _ in EXTRACTED]
+    ortwin = [str(triple) for triple in each(statements, 0, "triples")]
+    assert any(
+        "/entities/ortwin> " in triple and f"<{PETITIONS}Person>" in triple for triple in ortwin
+    )
     assert at(done, "workflow") == workflow
 
 
@@ -268,6 +306,31 @@ def _draft_question(
     proposed = call(demo, start, "propose_change_set", {"title": QUESTION, "edits": edits})
     assert proposed["outcome"] == "proposed", proposed
     finish_agent(connector, start, "Drafted one question.")
+
+
+def _extract_instance_data(
+    demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue]
+) -> set[str]:
+    """The extraction agent tries to declare a term of its own, which is refused, then states
+    the entry's facts (`EXTRACTED`) and finishes; the tools its turn was offered."""
+    assert at(start, "step_key") == "extract"
+    accept_turn(connector, start)
+    listed = _rpc(demo.world, demo.token(start), "tools/list")
+    tools = {str(at(tool, "name")) for tool in each(listed, "result", "tools")}
+    new_term = [_statement("pet:Cleric a owl:Class .", "head", "cler.")]
+    refused = _tool(
+        demo.world,
+        demo.token(start),
+        "submit_instance_data",
+        {"prefixes": PREFIXES, "statements": new_term},
+    )
+    assert "never data model terms" in _problems(refused)
+    statements: list[JsonValue] = [
+        _statement(turtle, path, quote) for path, quote, turtle in EXTRACTED
+    ]
+    call(demo, start, "submit_instance_data", {"prefixes": PREFIXES, "statements": statements})
+    finish_agent(connector, start, "Stated Ortwin, his benefice and its diocese.")
+    return tools
 
 
 def _answer_without_change(demo: Demo, connector: WebSocketTestSession, thread: str) -> None:
