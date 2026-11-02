@@ -12,6 +12,10 @@ from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
+from dmw.content.process.datatypes.base_types import BaseType
+from dmw.content.process.datatypes.type_model import core_types, item_class
+from dmw.content.process.declarations.input_types import held_item_kinds
+from dmw.content.process.declarations.model import InputDeclaration
 from dmw.content.public.process import (
     CompetencyQuestionsSelector,
     ItemValue,
@@ -49,6 +53,13 @@ CONTENT_VERSION: Final = CollectionVersionRef(
 )
 ADDED: Final = VersionRef(item_id=ItemId.generate(), version=GitObjectId("d" * 40))
 REMOVED_ID: Final = ItemId.generate()
+REMOVED_BEFORE: Final = VersionRef(item_id=REMOVED_ID, version=GitObjectId("f" * 40))
+MODULE: Final = VersionRef(item_id=ItemId.generate(), version=GitObjectId("a" * 40))
+MODULE_CONTENT: Final[dict[str, JsonValue]] = {
+    "kind": "ontology_module",
+    "name": "Fictional module",
+    "turtle": "<urn:fictional:Petition> a <http://www.w3.org/2002/07/owl#Class> .",
+}
 
 
 def _question(text: str) -> CompetencyQuestionContent:
@@ -65,36 +76,48 @@ def _question(text: str) -> CompetencyQuestionContent:
 
 
 def _diff(
-    kind: ProjectItemKind, item_id: ItemId, change: FileChangeKind, new: VersionRef | None
+    kind: ProjectItemKind,
+    item_id: ItemId,
+    change: FileChangeKind,
+    *,
+    old: VersionRef | None = None,
+    new: VersionRef | None = None,
 ) -> ItemDiff:
     return ItemDiff(
         kind=kind,
         item_id=item_id,
         change=change,
-        name="A fictional question",
-        old=None,
+        name="A fictional item",
+        old=old,
         new=new,
         content=FieldDiff(changed_fields=()),
     )
 
 
 def _content(head: GitObjectId = HEAD) -> ContentModule:
+    question = ProjectItemKind.COMPETENCY_QUESTION
+    values: dict[str, tuple[ProjectItemKind, JsonValue]] = {
+        str(ADDED): (question, _question("Who petitions?").model_dump(mode="json")),
+        str(REMOVED_BEFORE): (question, _question("Which canon?").model_dump(mode="json")),
+        str(MODULE): (ProjectItemKind.ONTOLOGY_MODULE, MODULE_CONTENT),
+    }
+
     async def change_set_view(change_set_id: ChangeSetId) -> SimpleNamespace:
         assert change_set_id == CHANGE_SET
         items = (
-            _diff(ProjectItemKind.COMPETENCY_QUESTION, ADDED.item_id, FileChangeKind.ADDED, ADDED),
-            _diff(ProjectItemKind.COMPETENCY_QUESTION, REMOVED_ID, FileChangeKind.REMOVED, None),
+            _diff(question, ADDED.item_id, FileChangeKind.ADDED, new=ADDED),
+            _diff(question, REMOVED_ID, FileChangeKind.REMOVED, old=REMOVED_BEFORE),
+            _diff(
+                ProjectItemKind.ONTOLOGY_MODULE, MODULE.item_id, FileChangeKind.MODIFIED, new=MODULE
+            ),
         )
         return SimpleNamespace(diff=SimpleNamespace(head=head, items=items))
 
     async def item_value(version: CollectionVersionRef, selector: ItemSelector) -> ItemValue:
         assert version == CONTENT_VERSION
-        assert getattr(selector, "version", None) == str(ADDED)
-        return ItemValue(
-            ref=str(ADDED),
-            kind=ProjectItemKind.COMPETENCY_QUESTION,
-            content=_question("Who petitions?").model_dump(mode="json"),
-        )
+        reference = str(getattr(selector, "version", ""))
+        kind, content = values[reference]
+        return ItemValue(ref=reference, kind=kind, content=content)
 
     return cast(
         "ContentModule",
@@ -109,26 +132,39 @@ def _given() -> dict[str, JsonValue]:
     return {"change_set_id": str(CHANGE_SET), "head": str(HEAD), "collection": "project_content"}
 
 
+ADDED_ITEM: Final[dict[str, JsonValue]] = {
+    "item_id": str(ADDED.item_id),
+    "kind": "competency_question",
+    "change": "added",
+    "ref": str(ADDED),
+    "content": _question("Who petitions?").model_dump(mode="json"),
+}
+REMOVED_ITEM: Final[dict[str, JsonValue]] = {
+    "item_id": str(REMOVED_ID),
+    "kind": "competency_question",
+    "change": "removed",
+    "ref": None,
+    "content": _question("Which canon?").model_dump(mode="json"),
+}
+
+
 @pytest.mark.asyncio
 async def test_a_given_change_set_carries_its_items_at_the_recorded_head() -> None:
-    value = await change_set_with_items(_content(), CONTENT_VERSION, _given())
+    """Spec: helper C, 2 Nov: a removed item keeps the content it had before it was removed,
+    so a report can say which question was dropped."""
+    value = await change_set_with_items(_content(), CONTENT_VERSION, _given(), kinds=None)
 
     expected: dict[str, JsonValue] = {
         **_given(),
         "items": [
+            ADDED_ITEM,
+            REMOVED_ITEM,
             {
-                "item_id": str(ADDED.item_id),
-                "kind": "competency_question",
-                "change": "added",
-                "ref": str(ADDED),
-                "content": _question("Who petitions?").model_dump(mode="json"),
-            },
-            {
-                "item_id": str(REMOVED_ID),
-                "kind": "competency_question",
-                "change": "removed",
-                "ref": None,
-                "content": None,
+                "item_id": str(MODULE.item_id),
+                "kind": "ontology_module",
+                "change": "modified",
+                "ref": str(MODULE),
+                "content": MODULE_CONTENT,
             },
         ],
     }
@@ -136,9 +172,48 @@ async def test_a_given_change_set_carries_its_items_at_the_recorded_head() -> No
 
 
 @pytest.mark.asyncio
+async def test_only_the_kinds_the_input_holds_are_sent() -> None:
+    """Spec: helper C, 2 Nov: a Modelling change set also holds whole ontology modules, which
+    would pass the inline input bound; an input that holds questions gets only those."""
+    value = await change_set_with_items(
+        _content(),
+        CONTENT_VERSION,
+        _given(),
+        kinds=frozenset({ProjectItemKind.COMPETENCY_QUESTION}),
+    )
+
+    assert isinstance(value, dict)
+    assert value["items"] == [ADDED_ITEM, REMOVED_ITEM]
+
+
+def test_a_change_set_input_names_the_kinds_it_holds_by_their_classes() -> None:
+    def declaration(holds: list[str]) -> InputDeclaration:
+        accepted: dict[str, JsonValue] = {"type": BaseType.CHANGE_SET.value}
+        if holds:
+            accepted["holds"] = list(holds)
+        return InputDeclaration.model_validate(
+            {
+                "name": "candidates",
+                "accepts": [accepted],
+                "required": True,
+                "label": "Candidates",
+                "description": "The drafted questions.",
+            }
+        )
+
+    questions = item_class(ProjectItemKind.COMPETENCY_QUESTION)
+    assert held_item_kinds(declaration([questions]), core_types()) == frozenset(
+        {ProjectItemKind.COMPETENCY_QUESTION}
+    )
+    assert held_item_kinds(declaration([]), core_types()) is None
+
+
+@pytest.mark.asyncio
 async def test_a_change_set_that_moved_on_is_refused() -> None:
     with pytest.raises(DmwError) as refused:
-        await change_set_with_items(_content(head=GitObjectId("e" * 40)), CONTENT_VERSION, _given())
+        await change_set_with_items(
+            _content(head=GitObjectId("e" * 40)), CONTENT_VERSION, _given(), kinds=None
+        )
 
     assert refused.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
 

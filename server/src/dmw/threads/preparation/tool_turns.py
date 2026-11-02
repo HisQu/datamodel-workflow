@@ -37,6 +37,7 @@ from dmw.content.public.process import (
     SelectorSource,
     ToolStepDefinition,
     ValueKind,
+    held_item_kinds,
     step_declarations,
 )
 from dmw.content.public.project import ProjectItemKind
@@ -80,7 +81,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
-    from dmw.content.public.process import ToolInterface, ToolStepLimits
+    from dmw.content.public.process import InputDeclaration, ToolInterface, ToolStepLimits
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
@@ -135,13 +136,9 @@ class ToolTurnBuilder:
                 details={"field": "step_key"},
             )
         interface, tool_text, tool_name, route = await self._tool(step)
+        declarations = step_declarations(step, interface).inputs
         values = await fitted_values(
-            self._content,
-            step,
-            step_declarations(step, interface).inputs,
-            plan,
-            view=view,
-            outline=outline,
+            self._content, step, declarations, plan, view=view, outline=outline
         )
         if (
             isinstance(step.propose, ProposeOutput)
@@ -162,7 +159,9 @@ class ToolTurnBuilder:
             plan=replace(plan, input_values=values),
             step=step,
             interface=interface,
-            on_connector=isinstance(route, ToolRuntimeRoute),
+            held=await self._held_kinds(view, declarations)
+            if isinstance(route, ToolRuntimeRoute)
+            else None,
         )
         self._check_inline_size(inputs)
         parameters: dict[str, JsonValue] = {
@@ -341,10 +340,11 @@ class ToolTurnBuilder:
         plan: TurnPlan,
         step: ToolStepDefinition,
         interface: ToolInterface,
-        on_connector: bool,
+        held: Mapping[str, frozenset[ProjectItemKind] | None] | None,
     ) -> dict[str, _Input]:
-        """`on_connector`: an item tool, which reads a given change set's items from its
-        value (`change_set_inputs.py`); a built-in reads module B itself."""
+        """`held`, for an item tool, the item kinds each slot's change set holds (`None`:
+        any): it reads a given change set's items from its value (`change_set_inputs.py`);
+        `None` for a built-in, which reads module B itself."""
         subject = await self._selectors.subject(view.bindings)
         inputs: dict[str, _Input] = {}
         for name, source in sorted(step.inputs.items()):
@@ -391,11 +391,12 @@ class ToolTurnBuilder:
                         f"Input '{name}' got a '{kind}' value, which the tool does not accept.",
                         details={"input": name, "value_kind": kind.value},
                     )
-                if kind is ValueKind.CHANGE_SET and on_connector:
+                if kind is ValueKind.CHANGE_SET and held is not None:
                     value = await change_set_with_items(
                         self._content,
                         CollectionVersionRef.parse(view.bindings.content_version),
                         value,
+                        kinds=held.get(source.input),
                     )
                 inputs[name] = _Input(
                     value=tool_value(kind, value),
@@ -409,6 +410,18 @@ class ToolTurnBuilder:
                     ),
                 )
         return inputs
+
+    async def _held_kinds(
+        self, view: PathView, declarations: Sequence[InputDeclaration]
+    ) -> dict[str, frozenset[ProjectItemKind] | None]:
+        """Each slot's held item kinds, by the project's type model; read only when a slot
+        names any."""
+        if not any(reference.holds for each in declarations for reference in each.accepts):
+            return {}
+        types = await self._content.process_contracts.type_model(
+            CollectionVersionRef.parse(view.bindings.content_version)
+        )
+        return {each.name: held_item_kinds(each, types) for each in declarations}
 
     def _limits(
         self, interface: ToolInterface, overrides: ToolStepLimits | None
