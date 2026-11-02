@@ -6,6 +6,7 @@
   "column": {"hide": "Hide {{column}}", "show": "Show {{column}}"},
   "openSidebar": "Open sidebar",
   "sectionsNavigation": "Sections",
+  "resizeSidebar": "Resize the sidebar",
   "sidebar": "Sidebar",
   "tabs": {
     "activeGroup": "The group you work in",

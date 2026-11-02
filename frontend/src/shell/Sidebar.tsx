@@ -1,14 +1,22 @@
 import { Bars3Icon, ChevronLeftIcon } from "@heroicons/react/24/outline";
+import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import SourcesSidebar from "../features/sources/sidebar/SourcesSidebar";
-import ThreadsSidebar from "../features/threads/list/ThreadsSidebar";
-import WorkflowsSidebar from "../features/workflows/library/WorkflowsSidebar";
+import { SourcesSidebar } from "../features/sources";
+import { ThreadsSidebar } from "../features/threads";
+import { WorkflowsSidebar } from "../features/workflows";
 import IconButton from "../ui/buttons/IconButton";
+import ResizeHandle from "../ui/layout/ResizeHandle";
+import { useStoredSize } from "../ui/layout/useStoredSize";
 import { classNames } from "../ui/styles/classNames";
 import type { SidebarSectionId } from "./appSections";
 
-/** The sidebar's one width (UX-3). */
-const SIDEBAR_WIDTH_CLASS = "w-[240px]";
+/**
+ * Every sidebar's one width (UX-3), in pixels: 240 until the user drags its edge (F138), then
+ * theirs, for every section and pane. It never takes more than half its pane.
+ */
+const SIDEBAR_WIDTH = { initial: 240, min: 200, max: 640 } as const;
+const SIDEBAR_WIDTH_STEP = 16;
+const SIDEBAR_WIDTH_STORAGE_KEY = "dmw.sidebarWidth";
 
 interface SidebarProps {
   open: boolean;
@@ -19,10 +27,13 @@ interface SidebarProps {
 /**
  * A tab's sidebar, at the left of the tab's pane (WA-10): its content follows the tab's section
  * (UX review §4.2), so two panes side by side show two sidebars. Closed, a narrow rail with a
- * button opens it again.
+ * button opens it again. Its right edge resizes it (F138).
  */
 export default function Sidebar({ open, section, onOpenChange }: SidebarProps) {
   const { t } = useTranslation();
+  const aside = useRef<HTMLElement>(null);
+  const [width, setWidth] = useStoredSize(SIDEBAR_WIDTH_STORAGE_KEY, SIDEBAR_WIDTH);
+  const widthAt = useCallback((clientX: number) => clientX - (aside.current?.getBoundingClientRect().left ?? 0), []);
 
   // Closed, the content stays mounted, so a list keeps its place and filter.
   return (
@@ -35,7 +46,9 @@ export default function Sidebar({ open, section, onOpenChange }: SidebarProps) {
         </div>
       )}
       <aside
-        className={classNames("app-sidebar flex shrink-0 flex-col border-r", SIDEBAR_WIDTH_CLASS, !open && "hidden")}
+        ref={aside}
+        className={classNames("app-sidebar relative flex max-w-[50%] shrink-0 flex-col border-r", !open && "hidden")}
+        style={{ width: `${String(width)}px` }}
         aria-label={t("shell.sidebar")}
         aria-hidden={!open}
         inert={!open}
@@ -51,6 +64,17 @@ export default function Sidebar({ open, section, onOpenChange }: SidebarProps) {
           {section === "threads" ? <ThreadsSidebar /> : null}
           {section === "workflows" ? <WorkflowsSidebar /> : null}
         </div>
+        <ResizeHandle
+          label={t("shell.resizeSidebar")}
+          value={width}
+          min={SIDEBAR_WIDTH.min}
+          max={SIDEBAR_WIDTH.max}
+          step={SIDEBAR_WIDTH_STEP}
+          valueAt={widthAt}
+          onChange={setWidth}
+          look="edge"
+          className="absolute inset-y-0 -right-[3px] z-10 w-[5px]"
+        />
       </aside>
     </>
   );

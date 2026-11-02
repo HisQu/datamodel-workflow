@@ -28,6 +28,7 @@
   },
   "corpus": {
     "allHidden": "Alle Korpora sind ausgeblendet. Haken Sie eines an, um seine Dokumente aufzulisten.",
+    "details": "Details zu {{corpus}}",
     "latest": "Neueste Version",
     "latestLabelled": "Neueste Version {{version}}",
     "shown": "Korpora in der Liste"
@@ -204,12 +205,6 @@
     "previous": "Vorheriges Dokument",
     "random": "Zufällig",
     "randomTitle": "Ein zufälliges Dokument öffnen"
-  },
-  "open": {
-    "invalid": "Geben Sie einen Dokumentschlüssel ein, wie ihn die Liste zeigt, oder einen Verweis: ID, ID@Version oder ID@Version#Abschnitt.",
-    "label": "Ein Dokument oder Segment über seine Referenz öffnen",
-    "placeholder": "Dokumentschlüssel oder Verweis",
-    "syntax": "Ein Schlüssel wie in der Liste, vollständig oder kurz, oder ID, ID@Version oder ID@Version#Abschnitt"
   },
   "pages": {
     "openPdf": "PDF bei {{pages}} öffnen (neuer Tab)",
