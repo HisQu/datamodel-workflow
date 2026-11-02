@@ -32,15 +32,18 @@ timeout 30 "$codex" login status > /dev/null 2>&1
 status=$?
 echo "codex login status: exit $status (output discarded)" >> "$out"
 [ "$status" -eq 0 ] || absent "codex login status exited $status"
-# The tiny real call: its answer is kept in this variable only, read for a refusal, then dropped.
+# The tiny real call: its answer is kept in this variable only, then dropped. Its exit code
+# decides; a failed call's answer only names the reason (a refused sign-in fails the call).
 answer=$(DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/no-bus" timeout 120 "$codex" exec \
     --skip-git-repo-check --sandbox read-only -m gpt-6.1-sol "Reply with the single word OK." \
     < /dev/null 2>&1)
 called=$?
-case $answer in
-    *401* | *[Uu]nauthorized*) refused=yes ;;
-    *) refused=no ;;
-esac
+refused=no
+if [ "$called" -ne 0 ]; then
+    case $answer in
+        *401* | *[Uu]nauthorized*) refused=yes ;;
+    esac
+fi
 answer=
 echo "codex exec: exit $called, refused: $refused (output discarded)" >> "$out"
 [ "$refused" = no ] || absent "the service refused the sign-in (401): it needs signing in again"
