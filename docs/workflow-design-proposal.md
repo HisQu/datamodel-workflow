@@ -1,9 +1,177 @@
 # DMW v2: one skeleton for knowledge work
 
-Design proposal, 2 November 2026. For Johannes and the DMW orchestrator. Not an accepted design or an implementation report.
+Design proposal, 2 November 2026. For Johannes and the DMW orchestrator. **Agreed by Johannes on 2 Nov at about
+19:30**; section 0 is the version to build.
 
 Drafted by Astra (gpt-6-astra) from [workflow-intent.md](workflow-intent.md), [workflow-review.md](workflow-review.md)
 and [carry-over/v1-workflow-traced.md](carry-over/v1-workflow-traced.md). Checked against the intent by DMW Grilling.
+
+## 0 · As agreed, with every ambiguity resolved (DMW Grilling, 2 Nov, about 19:40)
+
+**Where this section and the sections after it differ, this section wins.** Resolutions marked *(provisional)* are
+the companion's reading of his intent, made because he is away tonight ("it ust work without me"). He can change any of
+them in the morning.
+
+### 0.1 Who decides what tonight
+
+- Johannes took all five decisions: 1A, 2A, 3A, 4A and 5A (see the check below).
+- **E1's ADR** is written as *proposed*. E1 is built **provisionally, awaiting acceptance** (AGENTS.md, provisional-builds). He took decision 1A, but has not yet accepted the ADR text.
+- **Nothing is approved or merged in his name inside the app.** Library and RG changes land the way seed and library content land today: through the repository's gate and the library-history export, each as a change set with its provenance. His first in-app reviews happen on the new Workflows themselves.
+- **Terra may use the real app tonight:** he is away from the PC. The desktop rules still hold: its own virtual desktop, fictional accounts, nothing personal on screen.
+
+### 0.2 Side by side in RG, with reuse
+
+- **Steps, prompts and tools are revised in place:** new versions of the same item IDs. That is the reuse ledger below.
+- **The five root Workflows are new items,** each with `derived_from` its current counterpart. The current roots keep pinning their old step versions and keep running unchanged. So both sets appear in RG side by side.
+- **Names:** each new root carries its current name plus " (neu)" in German and " (new)" in English *(provisional)*. When he has reviewed them, the old roots retire (CS-10) and the marker goes.
+
+### 0.3 Start modes (decision 5A)
+
+- **Every step starts on its own once its inputs are complete.** That includes agent steps.
+- **Person steps** open and wait for a person.
+- **On request only:**
+  - Talk with the agent;
+  - Plan the model change;
+  - Assess the result;
+  - starting an extraction batch (`run_units`);
+  - the process assistant, a Run action through "Improve this process", not a step.
+
+### 0.4 The five Workflows, step by step (canonical)
+
+The input sub-Workflow **Select similar examples**, used below, has four steps:
+
+| Step | Kind | What it does |
+|---|---|---|
+| `eligible` | tool | accepted results of the given pool. Drops the current entry, deprecated examples and examples from incompatible model versions |
+| `expand` | tool | raw text through the one abbreviation table, giving embedding-only text |
+| `index` | tool | encodes that text with the pinned HisQu/Embedding package. Header and subentries are encoded separately; unchanged vectors are reused |
+| `rank` | tool | top `count` |
+
+- **Inputs:** `pool` and `count`.
+- **Output:** examples as **raw** entries with their accepted results. If the pool holds fewer, it returns fewer and says why.
+
+The sub-Workflow **Draft the questions** (new, a composition of existing steps) is used by Modelling mode and by Competency questions:
+
+| Step | Kind | What it does |
+|---|---|---|
+| `draft` | agent | the existing "Draft competency questions" step. Reads the intent, the raw entries, the reviewed annotations if any, and the existing questions. Writes candidates in plain language with their evidence and no invented expected answers |
+| `consolidate` | tool | **new**, no LLM. Gives a candidate that matches an existing question that question's ID; flags possible duplicates and never merges them; makes the rest new questions, "not checked" |
+| `check` | tool | Run the checks, questions phase, against the *current* model. It shows which questions the model already answers and which are model gaps |
+| `review` | person | Review the change, with Talk with the agent (E2), looping back to `consolidate` |
+
+**Annotation mode (new root; nested unchanged in Modelling mode)**
+
+1. `examples`: Select similar examples, with the pool of accepted annotation sets and a count of 5.
+2. `annotate` (agent): reads the raw entries, the full label list, the guideline, the corpus description and the examples. No expanded text. Writes annotations and its short answer.
+3. `check_annotations` (tool, a new definition over the existing validators): exact spans, valid labels, no overlaps.
+4. `review_annotations` (person): edit, save, send to the agent, or scrap. Talk with the agent loops back to 3.
+5. `save_annotations` (tool, Merge the change): a new version of the annotation set.
+
+**Competency questions (new root; replaces "Draft competency questions" as the entry point)**
+
+1. `intent` (person): Describe the request.
+2. `questions`: Draft the questions.
+3. `merge` (tool): Merge the change.
+
+**Modelling mode (new root)**
+
+1. `intent` (person): Describe the request. What should the model express, and which questions should it answer?
+2. `annotation`: Annotation mode.
+3. `questions`: Draft the questions. It has no merge of its own: the questions merge in step 12.
+4. `term_candidates` (tool): Find term candidates.
+5. `equivalent_terms`: Match equivalent terms.
+6. `slice` (tool): Select the ontology slice, from the raw entries, the reviewed annotations and the pinned model. No expanded text.
+7. `examples`: Select similar examples, with the pool of accepted modelling examples and a count of 3.
+8. `propose` (agent): reads steps 1 to 7, plus the plan if one was requested. Writes the change set (patches in RG's namespace, plus the entry's ABox as a modelling example) and the **coverage record**: for each reviewed question, what answers it and why, or why not.
+   - It drafts no questions of its own.
+   - If it finds a question missing, it lists that in the coverage record as "suggested by the agent". Step 9 stages it as a candidate, and step 11 reviews it *(provisional; his 30 Oct "Yes" to the modelling step adding questions shown as "not checked")*.
+9. `coverage` (tool): the consolidate step again, now updating coverage and staging any suggested questions.
+10. `check` (tool), in this order:
+    - syntax and evidence;
+    - the graph of the model plus the proposal, and whether the affected examples still fit;
+    - reasoning on today's engine profile (OWL 2 RL, with its limits shown); an inconsistency blocks;
+    - SHACL; a blocking violation needs a fix;
+    - the questions.
+11. `review` (person): per term, add, merge into an existing term, or reject. For the whole change: edit, approve, scrap, or Talk with the agent, which loops back to 9.
+12. `merge` (tool): the model change and the question set together.
+
+Beside the main line: `plan` (agent, on request, feeds step 8) and `assess` (agent, on request after step 10; advice only).
+
+**Extraction (new root, `derived_from` the new Modelling mode)**
+
+1. `plan` (tool): Plan the batches.
+2. `review_plan` (person).
+3. `run_units` (tool, on request), for each unit:
+   - context (tool): the raw unit, earlier results and the slice;
+   - examples: Select similar examples, with the pool of accepted ABox examples and a count of 3;
+   - `extract` (agent): ABox only, raw text, no schema-edit tools;
+   - check (tool): as step 10 of Modelling mode;
+   - unit review (person), with Talk with the agent.
+4. `assemble` (tool).
+5. `check_vita` (tool).
+6. `review_vita` (person): one accept decision.
+
+Notes:
+- **A vita in one unit:** steps 3's unit review and 6 are one decision, not two.
+- **No annotation pass and no question drafting.** Statement evidence anchors are mandatory.
+- **If E4 doesn't land tonight:** extraction runs one entry as one unit, with no plan, and says so *(provisional)*.
+
+**Build the annotation guideline (new root)**
+
+1. `render` (tool).
+2. `coverage` (tool): Check trigger coverage, on raw text.
+3. `check` (tool).
+4. `review` (person).
+5. `merge` (tool).
+
+There are no examples and no agent.
+
+**Retired from active use once the new roots are reviewed** (history stays readable):
+- Prepare the entry, as an input for agents;
+- Check trigger coverage, as a separate Workflow;
+- Correct knowledge data;
+- Accept the knowledge data, for new extractions;
+- `plan`, `assess` and `assistant` as main-line steps.
+
+### 0.5 Pools and the seed (decision 4A)
+
+- **Annotation pool:** empty at first, once the four seeded annotation sets go. Annotation runs with no examples and says so, until reviewed annotations are saved.
+- **Modelling pool:** RG's audited few-shot examples (`server/seed/rg/items/few-shot-examples/`).
+- **Seed changes:**
+  - the six recorded runs in `server/seed/rg/rg-derived/saved-runs/` leave the seed;
+  - so do the four annotation sets in `server/seed/rg/rg-derived/items/artifacts/annotations-of-*.json`.
+- **On the server,** a migration removes these seeded Runs and annotation sets. It is proven on a disposable copy first (D-7). Anything people added on top (forks, comments) stays, and the migration reports it *(provisional)*.
+
+### 0.6 What lands tonight, and what follows
+
+- **Must land:**
+  - raw text for every agent;
+  - Select similar examples with pool and count, for annotation and modelling;
+  - Draft the questions, nested in Modelling mode and Competency questions;
+  - the propose prompt reading questions, with the coverage record;
+  - the ordered checks before extraction acceptance (E3);
+  - the five new roots in RG, side by side;
+  - the seed migration;
+  - the four `check-one-owner` rules;
+  - the vocabulary edits in the same commits.
+- **Lands if it fits:** E1 (provisional), E2, E4, E6.
+- **Follows:**
+  - E5;
+  - the slice-against-Haiu comparison;
+  - the example-count measurement;
+  - the library-tool slice option.
+
+### 0.7 The three review loops (Sol plus Terra, each in its own sandbox)
+
+Each loop runs its Runs on its own disposable stack, with fictional accounts and RG's seed, and never on the server database. Sol reads the definitions and the logs; Terra drives the app.
+
+| Loop | What it runs | It passes when |
+|---|---|---|
+| **L-A** | Modelling mode on one RG regest, end to end: annotation, one Talk-with-the-agent round, questions, proposal, checks, review and merge | the agents' recorded inputs contain no expanded text; the 5 and 3 examples are raw; the coverage record names every reviewed question; merge saves the model and the questions together |
+| **L-B** | Annotation mode alone, then Extraction of one vita, including a deliberately inconsistent ABox | the inconsistency is blocked before acceptance; one accept decision for one vita |
+| **L-C** | Competency questions alone, then Build the annotation guideline | a duplicate candidate is flagged, not merged; the guideline is merged without any agent call |
+
+All three must also find: the old roots still run unchanged; the new roots show "(neu)"; every step starts as 0.3 says.
 
 ## Check against Johannes's intent (DMW Grilling, 2 Nov)
 
