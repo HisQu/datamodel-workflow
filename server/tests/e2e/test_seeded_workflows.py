@@ -26,6 +26,8 @@ from tests.e2e.acceptance_demo import (
     completed,
     finish_agent,
     go_live,
+    inputs_read,
+    item_made,
     last_result,
     payload_of,
     proposed_change_set,
@@ -35,6 +37,7 @@ from tests.e2e.acceptance_demo import (
     seed_demo,
     start_run,
     step_outputs,
+    text_at,
 )
 from tests.e2e.acceptance_script import (
     ASK,
@@ -112,7 +115,7 @@ def test_prepare_the_entry_writes_out_its_text_for_the_steps_that_read_it(
         prepare(connector, start, written)
         done = completed(demo, thread)
 
-    read = _read(requested(demo, thread, "tool_turn_requested", "expand"))
+    read = inputs_read(requested(demo, thread, "tool_turn_requested", "expand"))
     assert read == {"table": [demo.reference(ABBREVIATIONS)], "units": [demo.entry]}
     expanded = step_outputs(demo, thread, "expand")["expanded"]
     assert (at(expanded, "value_kind"), at(expanded, "value")) == ("text_units", written)
@@ -120,7 +123,7 @@ def test_prepare_the_entry_writes_out_its_text_for_the_steps_that_read_it(
     text, original = str(at(unit, "text")), str(at(sent, "units", "value", 0, "text"))
     assert text.startswith("Ortwin Fabelmann clericus Nirgendensis diocesis")
     mapped = [
-        (_text_at(original, span, "original_"), _text_at(text, span, ""))
+        (text_at(original, span, "original_"), text_at(text, span, ""))
         for span in each(unit, "source_map")
     ]
     assert ("cler.", "clericus") in mapped, "a map back to the original text"
@@ -135,7 +138,7 @@ def test_building_the_guideline_proposes_the_rendered_guideline(api_world: ApiWo
         render_guideline(connector, attach(demo, thread, connector))
         done = completed(demo, thread)
 
-    read = _read(requested(demo, thread, "tool_turn_requested", "render"))
+    read = inputs_read(requested(demo, thread, "tool_turn_requested", "render"))
     assert read["label_list"] == [demo.reference(LABELS)]
     assert demo.reference(ONTOLOGY) in read["terms"], "the term cards come from the ontology"
     outputs = step_outputs(demo, thread, "render")
@@ -145,7 +148,7 @@ def test_building_the_guideline_proposes_the_rendered_guideline(api_world: ApiWo
     assert (at(view, "change_set", "title"), at(view, "change_set", "state")) == (title, "open")
     (item,) = each(view, "items")
     assert (at(item, "item_id"), at(item, "change")) == (GUIDELINE_ITEM_ID, "modified")
-    assert GUIDELINE_TEXT in str(at(_item(demo, item), "definition", "content"))
+    assert GUIDELINE_TEXT in str(at(item_made(demo, item), "definition", "content"))
     assert at(done, "workflow") == workflow
 
 
@@ -165,7 +168,7 @@ def test_modelling_mode_runs_from_the_entry_to_the_assistant(api_world: ApiWorld
     (proposal,) = proposed_from(demo, thread, review)
     (artifact,) = each(proposal, "items")
     assert (at(artifact, "kind"), at(artifact, "change")) == ("artifact", "added")
-    saved = as_object(at(_item(demo, artifact), "definition", "content"))
+    saved = as_object(at(item_made(demo, artifact), "definition", "content"))
     assert saved == reviewed, "the reviewed set, spans and versions as the review confirmed"
     propose = str(at(requested(demo, thread, "turn_requested", "propose"), "input"))
     assert REVIEW_COMMENT in propose, "the review's comment reaches the modelling step"
@@ -190,7 +193,7 @@ def test_drafting_questions_runs_from_the_request_to_their_checks(api_world: Api
     change_set = str(at(step_outputs(demo, thread, "draft")["result"], "change_set_id"))
     (item,) = each(demo.get(f"/content/change-sets/{change_set}"), "items")
     assert (at(item, "kind"), at(item, "change")) == ("competency_question", "added")
-    assert at(_item(demo, item), "competency_question", "question") == QUESTION
+    assert at(item_made(demo, item), "competency_question", "question") == QUESTION
     decided = payload_of(demo, thread, decision)
     asked = payload_of(demo, thread, decided["answers_entry"])
     assert (decided["choice"], asked["step_key"]) == ("keep", "decide")
@@ -265,7 +268,7 @@ def test_improve_this_process_proposes_the_described_change(api_world: ApiWorld)
     view = demo.get(f"/content/change-sets/{change_set}")
     assert at(view, "change_set", "state") == "open", "it waits for the curators"
     (prompt,) = (item for item in each(view, "items") if at(item, "kind") == "prompt")
-    assert OFFICES in str(at(_item(demo, prompt), "definition", "text"))
+    assert OFFICES in str(at(item_made(demo, prompt), "definition", "text"))
     assert at(done, "workflow") == workflow
 
 
@@ -310,25 +313,3 @@ def _reviewed(demo: Demo, thread: str, review: int) -> dict[str, JsonValue]:
     versions = (reviewed["document"], reviewed["label_list"])
     assert (marks, versions) == (MARKS, (demo.entry, demo.reference(LABELS))), reviewed
     return reviewed
-
-
-def _text_at(text: str, span: object, side: str) -> str:
-    """The text a source map span covers: its `start`/`end` (`side` "") in the written-out
-    text, or its `original_start`/`original_end` in the original."""
-    start, end = at(span, f"{side}start"), at(span, f"{side}end")
-    assert isinstance(start, int)
-    assert isinstance(end, int)
-    return text[start:end]
-
-
-def _read(request: dict[str, JsonValue]) -> dict[str, list[object]]:
-    """What a tool turn's inputs read, by input (invariant 2, NFR-16)."""
-    return {
-        str(at(use, "input")): each(use, "references_read")
-        for use in each(request, "versions_used", "inputs")
-    }
-
-
-def _item(demo: Demo, change: object) -> dict[str, JsonValue]:
-    """The item version a change set's change made."""
-    return demo.get(f"/content/items/{at(change, 'new')}")
