@@ -49,7 +49,7 @@ def extract_instance_data(
     accept_turn(connector, start)
     listed = _rpc(demo.world, demo.token(start), "tools/list")
     tools = {str(at(tool, "name")) for tool in each(listed, "result", "tools")}
-    new_term = [_statement("pet:Cleric a owl:Class .", "head", "cler.")]
+    new_term: list[JsonValue] = [_statement("pet:Cleric a owl:Class .", "head", "cler.")]
     refused = _tool(
         demo.world,
         demo.token(start),
