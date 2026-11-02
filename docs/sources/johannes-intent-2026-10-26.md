@@ -2332,3 +2332,37 @@ counts as the whole source; NRESE, confirm the November goal with a 2-day probe 
 > 4. what is seede review history. Seed shouldn't have that no, or am i mistaken
 > 5. yes also seems like it is just following from what we discussed already
 > 6. yes also already discussed i thought
+
+To the orchestrator, 2 Nov, about 09:03, on its five morning items:
+1. deploy `eddfbcf34`;
+2. the project checkpoint and backup design: one Git repository per checkpoint, a bundle download, an
+   administrator's push mirror to their own private GitHub repository, with his two GitHub App settings;
+3. the four RG example runs that no longer match the updated texts: keep the old corpus version or re-record;
+4. when to run the real-agent versions of acceptance runs A and C;
+5. a Run's agent reading processes.
+
+> Yes deploy
+> 2. Why? Is that required, i thought we had our own git included and we can set the mirror up ourselves when needed or what is that why i need to do that. Projects automatically get checkpointed due to the git connection no?
+> 3. Re record fresh start
+> 4. Yes i will do some walks myself but did you not setup the automation already on office and phuoc yu?
+
+About 09:10, his answers in the orchestrator's two-question dialog:
+
+- On the project backup ("Project backup: each project's Git is built into DMW, but it lives only on DMW's server.
+  The server backup taken before every deploy covers it. The GitHub connection today only reads sources in and opens
+  a release's draft pull request; nothing copies a project's Git anywhere else. The MVP row you agreed on 29 Oct
+  (J-02 (a)) asks for a download plus a push-only copy to the owner's own account. Your two GitHub App settings are
+  needed only for that push to a person's own GitHub account; the download needs nothing from you. What should the
+  MVP build?"): **"Download only (Recommended)"**, whose description read "Anyone who reads a project downloads its
+  whole Git as one bundle file, and can mirror it to their own Git when needed. Nothing for you to set up. The
+  automatic push mirror comes later, when someone needs it."
+- On a Run's agent and processes ("Inside an ordinary Run, the agent can't read or change Workflows, steps or
+  skills. Process changes go through the Workflow's own process assistant step, which proposes them for review.
+  Acceptance run C passes this way. Keep that for the MVP?"): **"Keep as is (Recommended)"**, whose description read
+  "Process changes stay with the process assistant, reviewed like any change. An ordinary Run's agent only uses its
+  memory tools."
+
+About 09:35, quoting the orchestrator's line "A Run's agent and processes: kept as is. Process changes go through
+the process assistant.":
+
+> Ok but only if the processes that are up now already proofed to work
