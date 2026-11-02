@@ -289,6 +289,12 @@ async def test_a_search_in_attached_statements_finds_documents_by_what_their_sta
             texts={"Imma Erfunden", "abbess of a convent in Sonstwo"},
         ),
         _data(
+            ids["1/2"],
+            AttachedKind.EXTRACTION_RESULT,
+            AttachedState.PROPOSED,
+            texts={"Fridolin Ausgedacht, her brother"},
+        ),
+        _data(
             ids["1/3"],
             AttachedKind.EXTRACTION_RESULT,
             AttachedState.PROPOSED,
@@ -313,6 +319,10 @@ async def test_a_search_in_attached_statements_finds_documents_by_what_their_sta
     assert [key for key, _ in await found("Sonstwo OR Nirgendwo")] == ["1/3", "1/2"]
     assert await found("abbess") == [("1/2", "[abbess] of a convent in Sonstwo")]
     assert [key for key, _ in await found("Sonstwo", accepted_only=True)] == ["1/2"]
+    # Sol r1 S2: accepted data only matches what accepted statements say, even on a document
+    # that has accepted ones too.
+    assert [key for key, _ in await found("Fridolin")] == ["1/2"]
+    assert await found("Fridolin", accepted_only=True) == []
     # F135: a key finds its document wherever the words are matched; no statement says "1/3".
     assert [key for key, _ in await found("1/3")] == ["1/3"]
     choices = await search_module.document_attachments.choices(ProjectId.generate())

@@ -144,6 +144,13 @@ class DocumentAttachments:
     terms: frozenset[str]
     label_places: frozenset[LabelPlace] = frozenset()
     texts: frozenset[str] = frozenset()
+    """What its statements say, proposed or accepted (F141)."""
+    accepted_texts: frozenset[str] = frozenset()
+    """What its accepted statements say: all "accepted data only" lets a search match."""
+
+    def texts_counted(self, *, accepted_only: bool) -> frozenset[str]:
+        """What its statements say that a search in them matches, by the filter's states."""
+        return self.accepted_texts if accepted_only else self.texts
 
     @property
     def forms(self) -> tuple[tuple[AttachedKind, AttachedState], ...]:
@@ -166,6 +173,7 @@ def attachments_by_document(attached: Iterable[AttachedData]) -> dict[ItemId, Do
     places: dict[ItemId, set[LabelPlace]] = {}
     terms: dict[ItemId, set[str]] = {}
     texts: dict[ItemId, set[str]] = {}
+    accepted_texts: dict[ItemId, set[str]] = {}
     for data in attached:
         held = states.setdefault(data.document, {})
         if held.get(data.kind) is not AttachedState.ACCEPTED:
@@ -174,6 +182,8 @@ def attachments_by_document(attached: Iterable[AttachedData]) -> dict[ItemId, Do
         places.setdefault(data.document, set()).update(data.label_places)
         terms.setdefault(data.document, set()).update(data.terms)
         texts.setdefault(data.document, set()).update(data.texts)
+        if data.state is AttachedState.ACCEPTED:
+            accepted_texts.setdefault(data.document, set()).update(data.texts)
     return {
         document: DocumentAttachments(
             states=kinds,
@@ -181,6 +191,7 @@ def attachments_by_document(attached: Iterable[AttachedData]) -> dict[ItemId, Do
             terms=frozenset(terms[document]),
             label_places=frozenset(places[document]),
             texts=frozenset(texts[document]),
+            accepted_texts=frozenset(accepted_texts.get(document, ())),
         )
         for document, kinds in states.items()
     }

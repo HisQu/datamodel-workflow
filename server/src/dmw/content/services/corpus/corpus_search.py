@@ -113,8 +113,11 @@ class CorpusSearchService:
         stated: list[CorpusSearchHit] = []
         if parsed is not None and in_statements:
             said = parsed
+            accepted_only = attached is not None and attached.accepted_only
             stated = await in_worker_thread(
-                lambda: self._statement_hits(corpora, forms, said, attachments, restriction)
+                lambda: self._statement_hits(
+                    corpora, forms, said, attachments, restriction, accepted_only=accepted_only
+                )
             )
         elif parsed is not None:
             matches = await self._context.corpus_search.search(
@@ -135,22 +138,25 @@ class CorpusSearchService:
         hits += [hit for hit in stated if hit.document not in named]
         return _result(versions, hits[:page_size], attachments)
 
-    def _statement_hits(
+    def _statement_hits(  # noqa: PLR0913 - the corpora, their key forms, the query and its filter
         self,
         corpora: Sequence[SearchedCorpus],
         forms: Mapping[CollectionVersionRef, Sequence[KeyForm]],
         query: SearchQuery,
         attachments: Mapping[ItemId, DocumentAttachments],
         restriction: DocumentRestriction | None,
+        *,
+        accepted_only: bool,
     ) -> list[CorpusSearchHit]:
         """The documents whose attached statements say the query's words (F141; Simeon's
         T-/A-box search), the best matching first: a phrase within one statement, the words
-        across the document's statements. Each hit's snippet is its statement that matches
-        most. A project's statements are few and read with every search anyway, so they are
-        matched here, as artifact search matches a model version's few items, not indexed."""
+        across the document's statements; with `accepted_only`, accepted statements alone.
+        Each hit's snippet is its statement that matches most. A project's statements are few
+        and read with every search anyway, so they are matched here, as artifact search
+        matches a model version's few items, not indexed."""
         best: dict[ItemId, tuple[int, str]] = {}
         for document, attached in attachments.items():
-            texts = sorted(attached.texts)
+            texts = sorted(attached.texts_counted(accepted_only=accepted_only))
             if texts and text_matches(query, texts):
                 text = max(texts, key=lambda each: matched_terms(query, each))
                 best[document] = (matched_terms(query, text), text)
