@@ -59,12 +59,12 @@ async def freeze_record_units(  # noqa: PLR0913 - the content, the set, then the
             candidates.append(RecordedCandidate(item=item, document=str(current)))
     if record_set is None:
         return _scope(record_kind, None, subject_document, candidates, left_out)
-    documents = {candidate.document for candidate in candidates}
+    frozen = {candidate.document for candidate in candidates}
     if subject_document is not None:
-        documents.add(str(subject_document))
-    for document in sorted(documents):
-        record = await content.derived_records.read(record_set, VersionRef.parse(document))
-        manifest.add(table, document, "record", record.text())
+        frozen.add(str(subject_document))
+    for reference in sorted(frozen):
+        record = await content.derived_records.read(record_set, VersionRef.parse(reference))
+        manifest.add(table, reference, "record", record.text())
     return _scope(record_kind, record_set, subject_document, candidates, left_out)
 
 

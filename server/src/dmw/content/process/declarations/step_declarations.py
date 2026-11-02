@@ -48,6 +48,7 @@ from dmw.content.corpus.source_scopes import (
     SegmentsScope,
     SelectionScope,
     UnionScope,
+    WithoutRecordsScope,
 )
 from dmw.content.process.datatypes.base_types import (
     REPRESENTATIONS,
@@ -61,6 +62,7 @@ from dmw.content.process.declarations.step_axes import uses_llm
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.selectors import (
     AcceptedInstanceDataSelector,
+    DerivedRecordsSelector,
     SegmentTypeScope,
     SourceScopeSelector,
     SourceVersionSelector,
@@ -335,7 +337,8 @@ def _binding_inputs(definition: StepDefinition, taken: set[str]) -> list[InputDe
         and isinstance(definition.propose.target, CorpusProposalTarget)
     )
     if proposes_into_corpus or any(
-        isinstance(selector, SourceScopeSelector) and _reads_corpus(selector.scope)
+        (isinstance(selector, SourceScopeSelector) and _reads_corpus(selector.scope))
+        or isinstance(selector, DerivedRecordsSelector)
         for selector in selectors
     ):
         inputs.append(
@@ -413,6 +416,8 @@ def _reads_corpus(scope: SourceScope) -> bool:
             return any(_reads_corpus(part) for part in scope.intersection)
         case ExceptScope():
             return any(_reads_corpus(part) for part in scope.except_)
+        case WithoutRecordsScope():
+            return _reads_corpus(scope.without_records.within)
         case _:
             return False
 

@@ -22,9 +22,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.public.corpus import DerivedRecordsValue
 from dmw.content.public.process import (
     PROPOSED_CHANGE_SET_PART,
-    DerivedRecordsValue,
     HtmlPageValue,
     ToolStepDefinition,
     ValueKind,

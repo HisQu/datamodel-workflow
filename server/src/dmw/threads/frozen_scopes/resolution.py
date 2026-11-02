@@ -16,7 +16,7 @@ from dmw.content.public.corpus import (
     SelectionScope,
     TermsScope,
     UnionScope,
-    WithoutRecordsScope,
+    is_without_records,
 )
 from dmw.content.public.process import OntologyTermKind, annotation_set_basis
 from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from dmw.content import ContentModule
-    from dmw.content.public.corpus import Segment, SourceScope
+    from dmw.content.public.corpus import Segment, SourceScope, WithoutRecordsOf
     from dmw.kernel.refs import SegmentStep
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.frozen_scopes.manifests import ManifestBuilder
@@ -42,6 +42,8 @@ class ScopeResolver:
         self.manifest = manifest
 
     async def resolve(self, scope: SourceScope) -> str:  # noqa: PLR0911 - one closed scope form per branch
+        if is_without_records(scope):  # B tells its own variant (CP-13)
+            return await self._without_records(scope.without_records)
         match scope:
             case UnionScope():
                 return self.manifest.combine(
@@ -65,8 +67,6 @@ class ScopeResolver:
                 return await self._named_segments(scope)
             case SelectionScope():
                 return await self._selection()
-            case WithoutRecordsScope():
-                return await self._without_records(scope)
             case _:
                 return await self._documents(scope)
 
@@ -130,9 +130,9 @@ class ScopeResolver:
             self.manifest.add(table, str(reference), "document", opened.document.text)
         return table
 
-    async def _without_records(self, scope: WithoutRecordsScope) -> str:
+    async def _without_records(self, without: WithoutRecordsOf) -> str:
         """The documents of `within` that module B says still lack a record of the kind."""
-        within = await self.resolve(scope.without_records.within)
+        within = await self.resolve(without.within)
         documents: list[VersionRef] = []
         for unit in self.manifest.units(within):
             if unit.kind != "document":
@@ -142,7 +142,7 @@ class ScopeResolver:
                 )
             documents.append(VersionRef.parse(unit.unit))
         missing = await self.content.derived_records.without_records(
-            self.corpus().collection_id, scope.without_records.kind, documents
+            self.corpus().collection_id, without.kind, documents
         )
         return self.manifest.keep(within, sorted(str(document) for document in missing))
 

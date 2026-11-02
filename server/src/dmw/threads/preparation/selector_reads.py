@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
+from dmw.content.public.corpus import DerivedRecordsSelector
 from dmw.content.public.process import (
     AcceptedInstanceDataSelector,
     CompetencyQuestionsSelector,
@@ -144,6 +145,7 @@ class SelectorReader:
                 | SourceVersionSelector()
                 | AcceptedInstanceDataSelector()
                 | ReferenceVocabulariesSelector()
+                | DerivedRecordsSelector()
             ):
                 raise DmwError(
                     ErrorCode.DEFINITION_INVALID,

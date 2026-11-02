@@ -54,7 +54,9 @@ def _record(vectors: list[list[float]], lengths: list[int]) -> str:
     return base64.b64encode(data).decode("ascii")
 
 
-def _scope(candidates: dict[str, str], *, status: str = "complete", subject: str | None = ENTRY) -> dict[str, object]:
+def _scope(
+    candidates: dict[str, str], *, status: str = "complete", subject: str | None = ENTRY
+) -> dict[str, object]:
     return {
         "kind": "derived_records",
         "record_kind": "corpus-vectors/1",
@@ -63,7 +65,9 @@ def _scope(candidates: dict[str, str], *, status: str = "complete", subject: str
         "identity": {"encoder": "fictional"} if status == "complete" else None,
         "published_by": None,
         "subject": subject,
-        "candidates": [{"item": item, "document": document} for item, document in candidates.items()],
+        "candidates": [
+            {"item": item, "document": document} for item, document in candidates.items()
+        ],
         "left_out": [],
     }
 
@@ -104,7 +108,9 @@ def test_a_record_holds_one_normalised_vector_per_unit_and_their_lengths() -> No
         RANK.vectors_of(data[:-1])
 
 
-def test_a_corpus_version_without_a_complete_index_returns_nothing_and_names_embed_the_corpus() -> None:
+def test_a_corpus_version_without_a_complete_index_returns_nothing_and_names_embed_the_corpus() -> (
+    None
+):
     """Spec: the brief: no expansion and no encoding in a Run; with no complete index, return
     nothing, say why and name "Embed the corpus"."""
     examples, note = RANK.ranked(_scope({}, status="none"), {}, 5, "mean_pooling")

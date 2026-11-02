@@ -32,7 +32,9 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 
 _STORE_BATCH: Final = 200
-"""Records written per database call: at most this many records' bytes are held at once."""
+"""Records written per database call, at most."""
+_STORE_BATCH_BYTES: Final = 8 * 1024 * 1024
+"""And at most about this many bytes of records held before they are written."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,12 +59,16 @@ class DerivedRecordService:
         """Store a tool's records for `corpus_version`, in batches as they arrive. Each must
         name a document version of that corpus version, once. A failure part way leaves the
         batches before it stored; they are valid records, and no set is complete until
-        `publish` finds every document."""
+        `publish` finds every document. The identity becomes the corpus's latest of its kind
+        even with no record at all, so a changed encoder or table that found nothing to do
+        under the old identity makes every document missing for the next run
+        (`without_records`), and the set converges."""
         await self._context.records.ensure_ready()
         documents = await self._corpora.document_references(corpus_version)
         store = self._context.records.derived_records
         seen: set[VersionRef] = set()
         batch: list[DerivedRecord] = []
+        held = 0
         async for record in records:
             if record.document not in documents:
                 raise DmwError(
@@ -78,12 +84,13 @@ class DerivedRecordService:
                 )
             seen.add(record.document)
             batch.append(record)
-            if len(batch) >= _STORE_BATCH:
+            held += len(record.data)
+            if len(batch) >= _STORE_BATCH or held >= _STORE_BATCH_BYTES:
                 await store.put_many(
                     corpus_version.collection_id, identity, batch, self._context.now()
                 )
-                batch = []
-        if batch:
+                batch, held = [], 0
+        if batch or not seen:
             await store.put_many(corpus_version.collection_id, identity, batch, self._context.now())
         return StoredRecords(count=len(seen))
 
