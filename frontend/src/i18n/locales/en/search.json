@@ -21,7 +21,11 @@
     "legend": "Corpora",
     "noneTicked": "Tick at least one corpus to search."
   },
-  "filters": {"segment": "Search in", "statements": "Attached statements", "wholeDocument": "Whole document"},
+  "filters": {
+    "segment": "Search in",
+    "statements": "Attached statements",
+    "wholeDocument": "Whole document"
+  },
   "fuzzyRefused": "Fuzzy words such as word~1 need the full search. This installation runs the light search. Remove the ~ and search again.",
   "library": {
     "artifactTypes": "Artifact types",

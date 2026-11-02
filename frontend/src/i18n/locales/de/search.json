@@ -21,7 +21,11 @@
     "legend": "Korpora",
     "noneTicked": "Wählen Sie mindestens ein Korpus zum Suchen."
   },
-  "filters": {"segment": "Suchen in", "statements": "Angehängte Aussagen", "wholeDocument": "Ganzes Dokument"},
+  "filters": {
+    "segment": "Suchen in",
+    "statements": "Angehängte Aussagen",
+    "wholeDocument": "Ganzes Dokument"
+  },
   "fuzzyRefused": "Unscharfe Wörter wie wort~1 brauchen die volle Suche. Diese Installation nutzt die leichte Suche. Entfernen Sie das ~ und suchen Sie noch einmal.",
   "library": {
     "artifactTypes": "Artefakttypen",
