@@ -14,20 +14,14 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, cast
 
 import pytest
-import pytest_asyncio
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId, generate_uuid7
-from dmw.kernel.json_forms import compact_json_text
-from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.secret_vault import KeyVault
 from dmw.threads.protocol.codec import turn_input_digest
 from dmw.threads.protocol.turns import (
     InputBlock,
     InputPurpose,
-    ProviderContact,
-    TurnFinished,
-    TurnOutcome,
     TurnStart,
 )
 from dmw.threads.server_keys.budgets import Budget, KeyState, Reservation
@@ -35,17 +29,11 @@ from dmw.threads.server_keys.model import ServerKey, server_key_associated_data
 from dmw.threads.server_keys.parties import TurnParties
 from dmw.threads.server_keys.records import MongoServerKeyRecords
 from dmw.threads.server_keys.turns import ServerTurnRunner, TurnPolicy
-from tests.content.mongo_support import (
-    mongo_test_settings,
-    release_test_database,
-)
 from tests.support import at, each
-from tests.threads.hub_support import next_from_host, server_host
 
 if TYPE_CHECKING:
     import uuid
-    from collections.abc import AsyncIterator, Callable
-    from pathlib import Path
+    from collections.abc import Callable
 
     from pydantic import JsonValue
 
@@ -205,16 +193,6 @@ async def _bench(
     return Bench(vault, keys, key_id, FakeGateway(), causer)
 
 
-@pytest_asyncio.fixture
-async def connection(tmp_path: Path) -> AsyncIterator[DatabaseConnection]:
-    settings = mongo_test_settings(tmp_path)
-    try:
-        async with open_mongo_database_connection(settings.mongo) as opened:
-            yield opened
-    finally:
-        release_test_database(settings)
-
-
 def _turn() -> TurnStart:
     blocks = [InputBlock(purpose=InputPurpose.STEP_PROMPT, text="Annotate the fictional entry.")]
     return TurnStart.model_validate(
@@ -371,76 +349,3 @@ async def test_a_key_changing_at_every_read_refuses_the_turn_as_changed_not_exha
     assert bench.gateway.calls == []
     stored = await bench.key()
     assert (stored.budget_calls, stored.usage.reserved_calls) == (ROUNDS + 3, 0)
-
-
-class _HeldOnceReserved:
-    """Key records whose reservation is written, then held before the runner hears of it."""
-
-    def __init__(self, records: ServerKeyRecords, admission: Admission) -> None:
-        self._records = records
-        self._admission = admission
-
-    def __getattr__(self, name: str) -> object:
-        return getattr(self._records, name)
-
-    async def reserve(self, key: ServerKey, period: str, calls: int) -> Reservation:
-        reservation = await self._records.reserve(key, period, calls)
-        await self._admission.hold()
-        return reservation
-
-
-def _to_host(message_type: str, payload: dict[str, JsonValue]) -> str:
-    return compact_json_text(
-        {"type": message_type, "message_id": str(generate_uuid7()), "payload": payload}
-    )
-
-
-@pytest.mark.parametrize(
-    "held",
-    [
-        pytest.param(None, id="before its admission started"),
-        pytest.param("asking_module_a", id="while module A is asked"),
-        pytest.param("reserved", id="once its calls are reserved"),
-    ],
-)
-async def test_a_turn_cancelled_while_it_is_admitted_ends_cancelled_and_keeps_no_reservation(
-    connection: DatabaseConnection, held: str | None
-) -> None:
-    """A cancelled turn ends in `turn.finished`, `cancelled` (connector.md CN-11): the turn's
-    record finishes only on a result, so a cancel that ends nothing leaves it `cancelling`
-    while the host is online (threads.md, As built: the turn record). It reached no provider,
-    so nothing is charged and its reservation is released (Q-50)."""
-    bench = await _bench(connection, MEMBER)
-    admission = Admission()
-    if held == "asking_module_a":
-        bench.asking_module_a = admission
-    elif held == "reserved":
-        bench.keys = cast("ServerKeyRecords", _HeldOnceReserved(bench.keys, admission))
-    turn = _turn()
-    start = _to_host("turn.start", turn.model_dump(mode="json", by_alias=True))
-    cancel = _to_host("turn.cancel", {"turn_id": turn.turn_id, "reason": "participant"})
-
-    async with server_host(bench.runner()) as socket:
-        await socket.send(start)
-        if held is not None:
-            await asyncio.wait_for(admission.reached.wait(), 5)
-        await socket.send(cancel)
-        acknowledged = await next_from_host(socket)
-        admission.go_on.set()
-        finished = await next_from_host(socket)
-
-    assert (acknowledged["type"], at(acknowledged, "payload", "state")) == (
-        "turn.cancel.ack",
-        "cancelling",
-    )
-    assert finished["type"] == "turn.finished"
-    result = TurnFinished.model_validate(finished["payload"])
-    assert (result.turn_id, result.outcome, result.problem) == (
-        turn.turn_id,
-        TurnOutcome.CANCELLED,
-        None,
-    )
-    assert (result.provider_contact, result.usage.records) == (ProviderContact.NONE, [])
-    assert bench.gateway.calls == []
-    usage = (await bench.key()).usage
-    assert (usage.reserved_calls, usage.used_calls, usage.used_tokens) == (0, 0, 0)

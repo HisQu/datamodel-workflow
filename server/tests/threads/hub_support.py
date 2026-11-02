@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 async def server_host_features() -> list[str]:
     """The features the server's own host (server keys) announces in its handshake: the real
     host answers a challenge on its socket, whose hub end the test holds."""
-    async with server_host(cast("ServerTurnRunner", object())) as socket:
+    async with server_host(cast("ServerTurnRunner", object())) as (_, socket):
         await socket.send(
             compact_json_text({"type": "auth.challenge", "payload": {"nonce": "fictional-nonce"}})
         )
@@ -45,9 +45,11 @@ async def server_host_features() -> list[str]:
 
 
 @asynccontextmanager
-async def server_host(runner: ServerTurnRunner) -> AsyncIterator[InProcessSocket]:
-    """A started server host whose turns `runner` runs; the test speaks as its hub through the
-    socket it yields."""
+async def server_host(
+    runner: ServerTurnRunner,
+) -> AsyncIterator[tuple[ServerHost, InProcessSocket]]:
+    """A started server host whose turns `runner` runs, and the socket through which the test
+    speaks as its hub."""
     hub = _HubEnd()
     host = ServerHost(
         connector_id=ConnectorId.generate(),
@@ -63,7 +65,7 @@ async def server_host(runner: ServerTurnRunner) -> AsyncIterator[InProcessSocket
     try:
         await asyncio.wait_for(hub.served.wait(), 5)
         assert hub.socket is not None
-        yield hub.socket
+        yield host, hub.socket
     finally:
         await host.stop()
 
