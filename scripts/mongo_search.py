@@ -205,6 +205,8 @@ DISPOSABLE_MARKER: Final = ("local", "dmw_disposable", "disposable")
 the proof that tests may write there and empty what they lease (F144). Nothing else writes it.
 `local` is never replicated, dumped or restored, and production's DMW user can't read it.
 server/tests/mongo_databases.py, which reads it, keeps a literal copy that its test compares."""
+LOCAL_WRITES: Final = "mongodb://127.0.0.1:27017/?directConnection=true&retryWrites=false"
+"""mongod from inside its container, for a write to `local`."""
 
 
 def mark_disposable(docker: str, stack: SearchStack) -> None:
@@ -216,7 +218,8 @@ def mark_disposable(docker: str, stack: SearchStack) -> None:
         f'db.getSiblingDB("{database}").getCollection("{collection}")'
         f'.replaceOne({{_id: "{identifier}"}}, {marker}, {{upsert: true}})'
     )
-    _checked([docker, "exec", stack.mongo, "mongosh", "--quiet", "--eval", write])
+    # A replica set member refuses a retryable write to `local`, mongosh's default.
+    _checked([docker, "exec", stack.mongo, "mongosh", "--quiet", LOCAL_WRITES, "--eval", write])
 
 
 def start_mongot(  # noqa: PLR0913
