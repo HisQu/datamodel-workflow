@@ -39,6 +39,7 @@ from tests.threads.services.mcp_calls.run_tool_support import (
     tool_thread,
     units,
 )
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -288,12 +289,16 @@ async def test_every_follower_gets_a_threads_states_in_the_order_they_were_read(
     gate.set()
     await asyncio.gather(older, newer)
 
+    def states(browser: Browser) -> list[ThreadStateMessage]:
+        return [message for message in browser.messages if isinstance(message, ThreadStateMessage)]
+
+    async def both_delivered() -> bool | None:
+        # The handlers only queue each state; the held browser's writer sends both once released.
+        return True if all(len(states(browser)) == 2 for browser in browsers) else None
+
+    await wait_until(both_delivered, "both states to reach every follower")
     for browser in browsers:
-        projections = [
-            message.facts.projection
-            for message in browser.messages
-            if isinstance(message, ThreadStateMessage)
-        ]
+        projections = [message.facts.projection for message in states(browser)]
         numbers = [projection.through_entry for projection in projections]
         assert numbers == sorted(numbers)
         assert len(numbers) == 2
