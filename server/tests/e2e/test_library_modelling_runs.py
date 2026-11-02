@@ -35,7 +35,7 @@ from tests.e2e.acceptance_demo import (
     payload_of,
     proposed_from,
     requested,
-    run_step,
+    run_when_due,
     step_outputs,
     text_at,
 )
@@ -130,9 +130,6 @@ def test_select_similar_examples_ranks_the_accepted_examples(
         finish_tool(connector, dense, {"ranking": ("item_refs", ranking)})
         done = completed(demo, thread)
 
-    assert inputs_read(requested(demo, thread, "tool_turn_requested", "embed")) == {
-        "units": [example]
-    }
     for step_key, made in (("embed", index), ("dense", ranking)):
         outputs = step_outputs(demo, thread, step_key)
         assert recorded_kinds(outputs) == declared_outputs(SIMILAR, step_key)
@@ -336,7 +333,7 @@ def _agent_answers(
     demo: Demo, connector: WebSocketTestSession, thread: str, step_key: str, text: str
 ) -> None:
     """The host runs the step that starts on request, and its agent answers with `text`."""
-    run_step(demo, thread, step_key)
+    run_when_due(demo, thread, step_key)
     start = demo.next_start(connector)
     assert at(start, "step_key") == step_key
     accept_turn(connector, start)

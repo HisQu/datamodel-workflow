@@ -26,7 +26,6 @@ from tests.e2e.acceptance_demo import (
     payload_of,
     step_outputs,
     waiting_step,
-    workflow_of,
 )
 from tests.e2e.library_project import (
     current_connector,
@@ -34,7 +33,7 @@ from tests.e2e.library_project import (
     pinned_project,
     recorded_kinds,
 )
-from tests.support import at, each
+from tests.support import at, each, workflow_of
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -135,7 +134,8 @@ def test_update_the_corpus_from_document_records_proposes_a_replacement(
     }
     assert at(outputs["result"], "collection") == "corpus"
     view = demo.get(f"/content/corpus-change-sets/{at(outputs['result'], 'change_set_id')}")
-    assert at(view, "change_set", "title") == "Replace the corpus with document records"
+    title = f"Replace the corpus with document records ({len(records)} documents)"
+    assert at(view, "change_set", "title") == title, "the step's proposal, with its count"
     assert at(done, "workflow") == project.library_reference(RECORDS)
 
 
@@ -286,6 +286,6 @@ def _run_of(project: PinnedProject, workflow_item: str) -> str:
     (thread,) = (
         str(at(line, "thread_id"))
         for line in listed.json()
-        if workflow_of(demo, str(at(line, "thread_id"))) == reference
+        if workflow_of(demo.get(f"/threads/{at(line, 'thread_id')}")) == reference
     )
     return thread

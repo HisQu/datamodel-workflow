@@ -32,7 +32,6 @@ from tests.e2e.acceptance_demo import (
     run_step,
     step_outputs,
     waiting_step,
-    workflow_of,
 )
 from tests.e2e.library_project import (
     current_connector,
@@ -41,7 +40,7 @@ from tests.e2e.library_project import (
     recorded_kinds,
     run_shipped_tool,
 )
-from tests.support import at, each
+from tests.support import at, each, workflow_of
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -112,7 +111,8 @@ def test_accept_the_knowledge_data_decides_a_result_no_review_decided(
         source = _own_extraction(library_world, connector, project)
     run = _accepted(project, source)
 
-    assert workflow_of(demo, run) == project.library_reference(ACCEPT), "the library's acceptance"
+    accepting = workflow_of(demo.get(f"/threads/{run}"))
+    assert accepting == project.library_reference(ACCEPT), "the library's acceptance"
     (record,) = (record for record in extractions(library_world) if at(record, "source") == source)
     assert at(record, "state") == "accepted"
 
