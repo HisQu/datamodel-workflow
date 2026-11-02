@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES, lifecycle_field
 from dmw.content.process.lifecycle import lifecycle_transition_problem
+from dmw.kernel.checks import CheckStatus
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.threads.protocol.tool_turns import TOOL_RUNS_FEATURE
@@ -330,9 +331,26 @@ def merge_reviewed(world: ApiWorld, title: str, edits: Sequence[JsonValue]) -> s
     )
     change_set_id = str(at(view, "change_set", "change_set_id"))
     review = api.review(change_set_id)
-    assert not review.open_findings.needs_acknowledgement, review.open_findings
+    if review.open_findings.needs_acknowledgement:
+        checked = _ok(
+            world.client.get(f"/api/content/change-sets/{change_set_id}", headers=world.headers)
+        )
+        raise AssertionError(review.open_findings, _failing_findings(checked["checks"]))
     api.merge(change_set_id, review.review.head, f"Reviewed: {title}.")
     return str(view["head"])
+
+
+def _failing_findings(checks: JsonValue) -> list[str]:
+    """What each failing check of a change set's check run found, model and process alike."""
+    reports = [checks, at(checks, "process")] if isinstance(checks, dict) else []
+    return [
+        f"{at(result, 'title')}: {at(finding, 'message')} ({at(finding, 'focus')})"
+        for report in reports
+        if isinstance(report, dict)
+        for result in each(report, "results")
+        if at(result, "status") == CheckStatus.FAILED
+        for finding in each(result, "findings")
+    ]
 
 
 def extractions(world: ApiWorld) -> list[dict[str, JsonValue]]:

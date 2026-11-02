@@ -20,7 +20,9 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 PREPARE_THE_ENTRY: Final = "Prepare the entry"
-PARENTS: Final = {"Modelling mode: annotate and model", "Extraction mode: extract knowledge"}
+PARENTS: Final = {"Modelling mode: annotate and model", "Extraction: extract instance data"}
+"""The library's Workflows that run "Prepare the entry"; the annotation-based extraction that
+also ran it is retired (spec row E2, v1-workflow-as-processes.md)."""
 
 
 def test_a_sub_workflow_names_the_workflows_that_run_it(
@@ -45,12 +47,12 @@ def test_a_sub_workflow_names_the_workflows_that_run_it(
     prepare = everything[PREPARE_THE_ENTRY]
     assert prepare["library"] == library
     assert prepare["from_basis"] is False
-    assert _parent_names(prepare) >= PARENTS
+    assert _parent_names(prepare) == PARENTS
     assert _parent_names(everything["Modelling mode: annotate and model"]) == set()
     # Filtered to the part alone, it still names the Workflows that run it.
     filtered = listed("Prepare the entry")
     assert set(filtered) == {PREPARE_THE_ENTRY}
-    assert _parent_names(filtered[PREPARE_THE_ENTRY]) >= PARENTS
+    assert _parent_names(filtered[PREPARE_THE_ENTRY]) == PARENTS
 
 
 def _parent_names(entry: dict[str, JsonValue]) -> set[str]:

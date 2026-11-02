@@ -60,6 +60,11 @@ class KnowledgeReleases(Protocol):
 
     async def version(self, dataset_id: DatasetId, number: int) -> DatasetVersion: ...
 
+    async def require_publishing(self, project_id: ProjectId) -> None:
+        """`researchspace_not_configured` or `researchspace_not_enabled` unless the project's
+        releases may go to ResearchSpace."""
+        ...
+
     async def export_release(self, version: DatasetVersion, actor: UserId) -> Publication: ...
 
 

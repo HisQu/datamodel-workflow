@@ -53,6 +53,8 @@ class LibraryStart:
     started: CollectionVersionRef | None
     latest: str
     content_versions: list[str]
+    items: dict[str, str]
+    """Each item at the latest version, its reference by item ID."""
     item_versions: set[str]
     open_change_sets: list[str]
     merged_change_sets: list[str]
@@ -130,40 +132,50 @@ def _recorded(client: TestClient, headers: dict[str, str]) -> LibraryStart:
     preflight = client.portal.call(
         resources.content.process_ontology.preflight, ProjectId.parse(library)
     )
+    items = _items(client, headers, library)
     return LibraryStart(
         library=library,
         started=started_at(client, library),
         latest=_latest(client, headers, library),
         content_versions=_content_versions(client, headers, library),
-        item_versions=_item_versions(client, headers, library),
+        items=items,
+        item_versions=_item_versions(client, headers, library, list(items.values())),
         open_change_sets=_change_sets(client, headers, library, "open"),
         merged_change_sets=_change_sets(client, headers, library, "merged"),
         process_ontology=None if preflight is None else preflight.state,
     )
 
 
-def _item_versions(client: TestClient, headers: dict[str, str], project_id: str) -> set[str]:
-    """The labels of every item at the project's latest version."""
-    versions: set[str] = set()
-    offset = 0
+def _items(client: TestClient, headers: dict[str, str], project_id: str) -> dict[str, str]:
+    """Each item's reference at the project's latest version, by item ID."""
+    references: dict[str, str] = {}
     while True:
         listing = client.get(
             f"/api/projects/{project_id}/content/items",
-            params={"offset": offset, "limit": _PAGE},
+            params={"offset": len(references), "limit": _PAGE},
             headers=headers,
         )
         assert listing.status_code == 200, listing.text
-        references = [str(at(item, "reference")) for item in each(listing.json(), "items")]
+        page = [str(at(item, "reference")) for item in each(listing.json(), "items")]
+        references.update((reference.split("@")[0], reference) for reference in page)
+        if not page or len(references) >= int(str(at(listing.json(), "total_item_count"))):
+            return references
+
+
+def _item_versions(
+    client: TestClient, headers: dict[str, str], project_id: str, references: list[str]
+) -> set[str]:
+    """The labels of these item versions."""
+    versions: set[str] = set()
+    for first in range(0, len(references), _PAGE):
         labelled = client.get(
             f"/api/projects/{project_id}/version-labels",
-            params={"item_version": references},
+            params={"item_version": references[first : first + _PAGE]},
             headers=headers,
         )
         assert labelled.status_code == 200, labelled.text
         versions.update(str(at(entry, "label", "version")) for entry in labelled.json())
-        offset += len(references)
-        if offset >= int(str(at(listing.json(), "total_item_count"))):
-            return versions
+    return versions
 
 
 def _change_sets(
