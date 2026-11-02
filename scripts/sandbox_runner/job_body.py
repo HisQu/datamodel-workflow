@@ -3,8 +3,9 @@
 its own commit (the job's checkout) and tests the app at the walk's commit: the app's files and
 installed packages in the host's snapshot slot (the gate's), the stack, its seed restored or
 built. A walk job then drives its walk headless and writes `summary.json`, shots and logs into
-the job's results (held.py holds a stack instead). Fleet hosts are Linux; a step stops itself at
-its deadline and on `fleet cancel` (SIGTERM), and its `with` blocks tear down, which no later
+the job's results (held.py holds a stack instead). A walk with `connectors` runs them with a
+real agent around its walks (paired). Fleet hosts are Linux; a step stops itself at its
+deadline and on `fleet cancel` (SIGTERM), and its `with` blocks tear down, which no later
 signal cuts."""
 
 from __future__ import annotations
@@ -28,9 +29,9 @@ from gate_runner.common import ROOT, GateError, head, run, tool
 from gate_runner.local_run import prepare_snapshot
 from gate_runner.snapshot import claimed_snapshot, install_node_packages
 
-from . import SandboxError, seeds
+from . import SandboxError, connectors, keychain, seeds
 from .stack import Service, Stack
-from .walks import digest
+from .walks import Walk, digest
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -43,16 +44,10 @@ DRIVER: Final = "scripts/sandbox/drive.ts"
 DRIVER_FILES: Final = (DRIVER, "scripts/networkChange.mjs", "scripts/disposableTarget.mjs")
 SUMMARY_FILE: Final = "summary.json"
 WALK_RESULT_FILE: Final = "walk.json"
+# The connector built from the app's commit (`npm run build` in connector/).
+CONNECTOR_ENTRY: Final = "connector/dist/cli/main.js"
 # A step's outcomes that end it with exit 0.
 SUCCEEDED: Final = frozenset({"passed", "up", "held"})
-
-
-@dataclass(frozen=True, slots=True)
-class Walked:
-    """One walk of a batch, by its name and its text."""
-
-    name: str
-    text: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,7 +55,7 @@ class WalkJob:
     """What a walk job's step was given: its walks, run in turn on one stack with one seed,
     and the app's commit."""
 
-    walks: tuple[Walked, ...]
+    walks: tuple[Walk, ...]
     recipe: seeds.SeedRecipe
     app_commit: str
 
@@ -206,11 +201,58 @@ def walks_on_stack(
         # In the summary from the start, each walk added as it ends, so a stop keeps the earlier.
         walked: list[dict[str, object]] = []
         summary["walks"] = walked
-        walked.extend(walk_once(stack, seed_files, results, walk) for walk in job.walks)
+        people = tuple(dict.fromkeys(person for walk in job.walks for person in walk.connectors))
+        with paired(stack, seed_files / seeds.ACCOUNTS_FILE, people, Path(folder)):
+            walked.extend(walk_once(stack, seed_files, results, walk) for walk in job.walks)
         return [str(each["name"]) for each in walked if each["outcome"] != "passed"]
 
 
-def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walked) -> dict[str, object]:
+@contextlib.contextmanager
+def paired(
+    stack: Stack, accounts_file: Path, people: tuple[str, ...], folder: Path
+) -> Iterator[None]:
+    """Each person's connector, built from the app's commit, paired and running on this host with
+    the host's own Codex sign-in in the job's own keychain, while the walks run; then stopped,
+    made to forget the stack, and its login link removed. No people: nothing."""
+    if not people:
+        yield
+        return
+    shutil.rmtree(stack.files / "connector" / "dist", ignore_errors=True)
+    run([tool("npm"), "--prefix", "connector", "run", "build"], stack.files)
+    command = [tool("node"), str(stack.files / CONNECTOR_ENTRY)]
+    accounts = connectors.accounts_in(accounts_file)
+    if unknown := [person for person in people if person not in accounts]:
+        message = f"`connectors`: the seed made no {', '.join(unknown)}"
+        raise SandboxError(message)
+    logins = connectors.host_logins()
+    attempted: list[connectors.Connector] = []
+    running: list[Service] = []
+    with keychain.private_keychain(folder / "keychain", stack.logs / "keychain.log") as variables:
+        try:
+            for person in people:
+                account = accounts[person]
+                log = stack.logs / f"connector-{person}.log"
+                connector = connectors.Connector(
+                    connectors.label_of(account), folder / "connectors" / person, log, variables
+                )
+                attempted.append(connector)
+                connectors.prepared(connector, logins, connectors.HOST_CONFIGURATION)
+                connectors.pair(command, connector, stack.origin, account)
+                running.append(connectors.started(command, connector, stack.origin))
+            yield
+        finally:
+            for service in running:
+                service.stop()
+            for connector in attempted:
+                answer = connectors.forget(command, connector, stack.origin)
+                print(f"{connector.label} forgot {stack.origin}: {answer}", flush=True)
+                connectors.unlinked(connector.data, logins)
+            # Evidence that the walks left the host's sign-in where it was (presence only).
+            kept = all((home / "auth.json").is_file() for home in logins.values())
+            print(f"The host's Codex sign-in is {'still' if kept else 'NO LONGER'} in its home.")
+
+
+def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walk) -> dict[str, object]:
     """One walk's driver run, into `results/<walk>/`; what the summary says about it, with the
     host's load as it starts (D2b's evidence)."""
     out = results / walk.name
