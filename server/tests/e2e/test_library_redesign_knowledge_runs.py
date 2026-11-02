@@ -29,6 +29,7 @@ from tests.e2e.acceptance_demo import (
     call,
     completed,
     finish_agent,
+    go_live,
     input_text,
     inputs_read,
     merge_in_review,
@@ -50,7 +51,7 @@ from tests.e2e.library_project import (
     step_definition,
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
-from tests.support import at, each, workflow_of
+from tests.support import at, each, step_progress, workflow_of
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -197,10 +198,10 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
     ranking: list[JsonValue] = [{"ref": example, "score": 0.91, "refers_to": "item"}]
     with current_connector(library_world) as connector:
         thread = project.start(EXTRACTION, "Extract Ortwin's vita")
+        go_live(demo, thread)  # its units run on the Run's PC (plan_unit_runs.py, _connector)
         answer(demo, thread, "intent", comment=INTENT)
-        asked = person_request(demo, thread, "review_plan")
-        (plan,) = (at(given, "value") for given in each(asked, "inputs"))
-        answer(demo, thread, "review_plan", result=plan, comment="One unit.")
+        planned = step_outputs(demo, thread, "plan")
+        answer(demo, thread, "review_plan", result=planned["plan"], comment="One unit.")
         run_when_due(demo, thread, "run_units")
         extract = _examples_ranked(demo, connector, demo.next_start(connector), ranking)
         assert at(extract, "step_key") == "extract"
@@ -232,7 +233,6 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
     problems = str(at(refused, "structuredContent", "problem", "details", "problems"))
     assert "Contradiction" in problems, problems
     assert "disjoint" in problems, problems
-    planned = step_outputs(demo, thread, "plan")
     assert recorded_kinds(planned) == declared_outputs(EXTRACTION, "plan")
     ran = step_outputs(demo, thread, "run_units")
     assert recorded_kinds(ran) == declared_outputs(EXTRACTION, "run_units")
@@ -242,9 +242,8 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
     given = input_text(requested(demo, unit_run, "turn_requested", "extract"))
     assert ABBREVIATION[1] not in given, "the unit's agent reads the raw text"
     assert INTENT in given, "the research intent reaches each unit's agent (R4)"
-    asked_there = payloads(demo, unit_run, "human_step_requested")
-    reviews = [request for request in asked_there if request.get("step_key") == "unit_review"]
-    assert reviews == [], "a vita in one unit: the vita review is the one decision"
+    unit_steps = step_progress(demo.get(f"/threads/{unit_run}"))
+    assert unit_steps["unit_review"] == "skipped", "a vita in one unit: one decision, the vita's"
     assert at(assembly, "content", "content", "complete") is True
     assert at(report, "status") == CheckStatus.PASSED, "the assembled vita, checked"
     records = extractions(library_world)
