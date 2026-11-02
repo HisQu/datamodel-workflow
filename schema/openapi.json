@@ -5497,7 +5497,14 @@
         "description": "Curators accept the knowledge-data result the input `input` names, or reject it with\na reason (ADR-0026 slice 3a, D2), through module D's curation rules: the part `choice`\nis `accept` or `reject`. The input is the reviewed result the step before produced\n(`annotations` or `instance_data`), or the result's key as text in a run started for\nit. The answer settles the step; only a curator of the result answers.",
         "properties": {
           "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
-          "kind": {"const": "decide_results", "title": "Kind", "type": "string"}
+          "kind": {"const": "decide_results", "title": "Kind", "type": "string"},
+          "talk": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Talk"
+          }
         },
         "required": ["kind", "input"],
         "title": "DecideResultsResponse",
@@ -16243,7 +16250,14 @@
         "description": "Curators review the change set the input `input` names (ADR-0026-D2): each answers\napprove, request changes, scrap or merge on its exact head, through module B's review\nrules. The step settles on a merge, a send-back or a scrap; a send-back makes the step\nthat produced the change set due again.",
         "properties": {
           "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
-          "kind": {"const": "review_change_set", "title": "Kind", "type": "string"}
+          "kind": {"const": "review_change_set", "title": "Kind", "type": "string"},
+          "talk": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Talk"
+          }
         },
         "required": ["kind", "input"],
         "title": "ReviewChangeSetResponse",
@@ -48853,7 +48867,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. A release's `where` answer that sends it to ResearchSpace: `researchspace_not_configured`, or `researchspace_not_enabled` (the project rule `publish_to_researchspace` is off)."
           },
           "413": {
             "content": {

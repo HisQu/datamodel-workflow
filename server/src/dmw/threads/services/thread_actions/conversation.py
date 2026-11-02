@@ -368,11 +368,16 @@ class Conversation:
         open_step = loaded.view.open_human_step
         request = next((entry for entry in loaded.path if entry.number == answers_entry), None)
         # A superseded request may still get its one answer: it stays in the history and
-        # settles nothing (RF-03).
-        late = answers_entry in loaded.view.superseded_requests and not any(
-            isinstance(entry.payload, HumanInputPayload)
-            and entry.payload.answers_entry == answers_entry
-            for entry in loaded.path
+        # settles nothing (RF-03). A result decision's never does: its answer would decide a
+        # result the rerun replaced, which nobody checked since (E2).
+        late = (
+            answers_entry in loaded.view.superseded_requests
+            and not _decides_result(request)
+            and not any(
+                isinstance(entry.payload, HumanInputPayload)
+                and entry.payload.answers_entry == answers_entry
+                for entry in loaded.path
+            )
         )
         if (
             (not late and (open_step is None or open_step.request_entry != answers_entry))
@@ -473,3 +478,12 @@ class Conversation:
                 context.content, result, maximum_items=self._maximum_output_items
             )
         return result, False
+
+
+def _decides_result(request: ThreadEntry | None) -> bool:
+    """Whether the entry asks curators to accept or reject a result (`decide_results`)."""
+    return (
+        request is not None
+        and isinstance(request.payload, HumanStepRequestedPayload)
+        and request.payload.response.get("kind") == DECIDE_RESULTS_RESPONSE
+    )

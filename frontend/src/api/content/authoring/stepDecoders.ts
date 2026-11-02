@@ -185,7 +185,9 @@ function decodeHumanStep(step: JsonObject): HumanStepDefinition {
   } else if (kind === "workspace_file") {
     decoded = { kind, suffixes: readStrings(response["suffixes"], "file suffixes") };
   } else if (kind === "review_change_set" || kind === "decide_results") {
-    decoded = { kind, input: readString(response, "input") };
+    // E2: these reviews offer a talk as `review_output` does; an edit keeps it.
+    const talk = response["talk"];
+    decoded = { kind, input: readString(response, "input"), ...(talk === null || talk === undefined ? {} : { talk: readString(response, "talk") }) };
   } else if (kind === "propose_change") {
     decoded = { kind };
   } else if (kind === "release_part") {

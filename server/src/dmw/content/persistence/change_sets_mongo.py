@@ -12,6 +12,7 @@ from pydantic import Field
 from dmw.content.corpus.import_input import ImportMode
 from dmw.content.corpus.seed_source import SeedSource
 from dmw.content.domain.change_sets import (
+    STATES_THAT_TAKE_COMMITS,
     ChangeSetEvent,
     ChangeSetHistoryEntry,
     ChangeSetMergeFacts,
@@ -128,6 +129,13 @@ _OUTBOX_QUERY: Final[Document] = {
 }
 """Records with decisions to copy or Thread notices to deliver. Each part has its index, and
 an empty list matches none of them."""
+_NOT_PENDING_QUERY: Final[Document] = {
+    "$or": [
+        {"proposal_ready": {"$ne": False}},
+        {"state": {"$nin": sorted(state.value for state in STATES_THAT_TAKE_COMMITS)}},
+    ]
+}
+"""Records whose proposal is not pending (`ChangeSetRecord.proposal_pending`)."""
 
 
 @final
@@ -198,11 +206,18 @@ class MongoChangeSetRecords:
         return None if document is None else _change_set_record(document)
 
     async def list_for_collection(
-        self, collection_id: CollectionId, state: ChangeSetState | None, limit: int
+        self,
+        collection_id: CollectionId,
+        state: ChangeSetState | None,
+        limit: int,
+        *,
+        with_pending_proposals: bool = False,
     ) -> list[ChangeSetRecord]:
         query: Document = {"collection_id": collection_id.value}
         if state is not None:
             query["state"] = state.value
+        if not with_pending_proposals:
+            query |= _NOT_PENDING_QUERY
         documents = await self._collection.find_many(
             query, sort=[("opened_at", SortDirection.DESCENDING)], limit=limit
         )
