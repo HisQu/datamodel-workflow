@@ -3466,6 +3466,50 @@ status chips are also cut off ("101000…", "Annotation, vorgesc…").
 layout parts. One resize mechanism for every sidebar fits P-A (one part per job); the docking layout (ADR-0039) already
 resizes its groups.
 
+## F139 to F141 · Search results, opening a hit, and the filter, on `eddfbcf34` (2 Nov)
+
+**Not passed on yet** (batch, after his sign-off).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-search-results-opening-a-hit-the-filter-f139-to-f141-2-nov)
+His overall verdict: "the search is not up to par with industry standards, and we can do better for user focus".
+
+### F139 · A hit shows the document's full key
+
+**His request.** "The full name of the docuemnt is important we can'T just hide it away." In his screenshot every hit
+reads "1..".
+**What the code does.** The key shares a row with the corpus name and is cut with `truncate`
+(`frontend/src/features/search/corpus/CorpusSearch.tsx:122`). Also F138 (a resizable sidebar) and F136 (the short form).
+
+### F140 · A hit opens the whole document, in a new tab
+
+**His request.** Clicking a result opens the whole document, "not … the head only", and "always open in new tab"; the
+split icon's behaviour "should be the default".
+**What the code does.** In the sidebar a hit links to the document at its best-matching segment:
+`appPaths.sourceDocument(hit.document, hit.segmentPath)` (`frontend/src/features/sources/sidebar/SourcesSidebar.tsx:71`).
+So document 10407905 opened as "Segment head", with "Ganzes Dokument" to get back.
+**Open for the orchestrator's design:** whether the matched segment is still marked or scrolled to inside the whole
+document; his words ask only that the whole document opens.
+
+### F141 · The filter: as capable as Simeon's, a segment scope, and a label chooser that shows its options
+
+**His request.**
+- "the filter thign is pretty narrow"; "Compared to what simeon has in the branch we are far behind."
+- An option to search only in a kind of segment, "so if we for example wnat to search in head".
+- "why is there another searc bar, inside the filter, what does that mean": labels should be a combined search and
+  dropdown that lists its options before anything is typed, so it's clear what it is for.
+
+**What exists.**
+- Simeon's branch (PR #177, `docs/carry-over/v1-branches.md:38`): a query syntax (phrases, `AND`/`OR`, fuzzy `~n`),
+  paged full text, an expert search by annotation label, a TBox/ABox search, each hit's most developed form. CO-12 took
+  the syntax, the attached-data and label filters and the most developed form; "Not taken: summed full-text and label
+  scores …, the per-part label lists" (`docs/carry-over/carry-over-matrix.md:24`).
+- A segment scope exists in the API but the UI never sets it: `segmentType: null`
+  (`frontend/src/features/search/corpus/CorpusSearch.tsx:92`).
+- The label field lists suggestions only once something is typed: nothing is shown while `text === ""`
+  (`frontend/src/features/search/attached/AttachedFilterControls.tsx:151`).
+
+**What it asks.** A filter at least as capable as Simeon's, with segment scope and a label chooser that shows its
+options on focus. Comparing against Simeon's branch item by item is the orchestrator's first step.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

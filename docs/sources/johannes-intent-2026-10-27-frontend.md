@@ -1757,6 +1757,26 @@ close-up of that card:
 > 3. [the card close-up] takes too much space, thigns that are irrelevant here we can have meta information collapsed udner a small error right of the name of the corpus, that would make this smaller too
 > 4. next i would like to be able to resize the sidebar horizontally to see more o the description
 
+## Review of `eddfbcf34`: search results, opening a hit, the filter (F139 to F141, 2 Nov)
+
+With a screenshot of the sidebar search for "Razeburg" (each hit: "1.." with the key cut off, "Repertorium
+Germanicum", a text excerpt, and two icons, open in a new tab and a split icon), a screenshot of document 10407905
+opened at "Segment head" with "Ganzes Dokument", and a screenshot of the open Filter ("Angehängte Daten: Beliebig",
+"Nur angenommene Daten", "Labels und Begriffe" with the field "Label oder Begriff finden"):
+
+> And after searching documents:
+> The full name of the docuemnt is important we can'T just hide it away
+>
+> clickingthe [ | | ] symbol should be the default and it should NOT open the head only, it should not lead here
+>
+> After all we searched for documents, so i would expect the whole document
+> Overall the search is not up to par with industry standards, and we can do better for user focus so it should always open in new tab when you click on the result and as full document
+>
+> And the filter thign is pretty narrow too
+>
+> Compared to what simeon has in the branch we are far behind.
+> -> and it would be nice if we can for example also have that filter have an option for segements to be searched for, so if we for example wnat to search in head. And why is there another searc bar, inside the filter, what does that mean. If we search for labels, we would probably have a combiend search/dropdown, so if we don'T type anything would also put a dropdown already not only when typing the first character then its clear what this is for
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
