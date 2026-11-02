@@ -118,7 +118,10 @@ export function useHostOfferInbox(): HostOfferInbox {
   return useSyncExternalStore(subscribe, () => inbox);
 }
 
-/** The one offer whose panel shows (OW-09): the link's, else the inbox's once Take over is pressed. Pure. */
-export function shownHostOffer(addressed: string | null, confirming: boolean, inbox: string | null): string | null {
-  return addressed ?? (confirming ? inbox : null);
+/**
+ * The one offer whose card shows (OW-09): the link's, else the one waiting in the inbox, at once. The card's Take
+ * over accepts it, so a Run shows one Take over with one effect (UI wording brief, item 1). Pure.
+ */
+export function shownHostOffer(addressed: string | null, inbox: string | null): string | null {
+  return addressed ?? inbox;
 }

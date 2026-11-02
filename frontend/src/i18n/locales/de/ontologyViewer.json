@@ -33,19 +33,19 @@
   },
   "entityTypeChoice": "Art der Entität",
   "entityTypeHints": {
-    "annotationProperties": "Angaben zu Begriffen, etwa Bezeichnungen und Definitionen (OWL-Annotationseigenschaften)",
-    "classes": "Arten von Dingen, vom Allgemeinen zum Besonderen (OWL-Klassen)",
-    "dataProperties": "Werte, die ein Ding hat, etwa ein Datum oder ein Name (OWL-Dateneigenschaften)",
-    "individuals": "Einzelne benannte Dinge, die das Datenmodell selbst festlegt, etwa feste Werte (OWL-Individuen)",
-    "objectProperties": "Wie ein Ding mit einem anderen zusammenhängt (OWL-Objekteigenschaften)",
-    "relations": "Welche Klassen die Beziehungen verbinden"
+    "annotationProperties": "Angaben zu Begriffen, etwa Bezeichnungen und Definitionen",
+    "classes": "Arten von Dingen, vom Allgemeinen zum Besonderen",
+    "dataProperties": "Werte, die ein Ding hat, etwa ein Datum oder ein Name",
+    "individuals": "Einzelne benannte Dinge, die das Datenmodell selbst festlegt, etwa feste Werte",
+    "objectProperties": "Wie ein Ding mit einem anderen zusammenhängt",
+    "relations": "Welche Klassen die Objekteigenschaften verbinden"
   },
   "entityTypes": {
-    "annotationProperties": "Annotationen",
+    "annotationProperties": "Annotationseigenschaften",
     "classes": "Klassen",
-    "dataProperties": "Attribute",
-    "individuals": "Individuen",
-    "objectProperties": "Beziehungen",
+    "dataProperties": "Dateneigenschaften",
+    "individuals": "Benannte Individuen",
+    "objectProperties": "Objekteigenschaften",
     "relations": "Relationsübersicht"
   },
   "exactReference": "Genaue Referenz dieser Version kopieren",
@@ -177,11 +177,11 @@
   },
   "structured": "Strukturiert",
   "termKinds": {
-    "annotation_property": "Hinweis (Annotation Property)",
+    "annotation_property": "Annotationseigenschaft",
     "class": "Klasse",
-    "datatype_property": "Wert (Data Property)",
-    "individual": "Individuum",
-    "object_property": "Beziehung (Object Property)"
+    "datatype_property": "Dateneigenschaft",
+    "individual": "Benanntes Individuum",
+    "object_property": "Objekteigenschaft"
   },
   "termTurtle": "Turtle dieses Begriffs",
   "title": "Datenmodell",

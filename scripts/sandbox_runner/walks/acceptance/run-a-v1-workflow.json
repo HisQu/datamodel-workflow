@@ -41,7 +41,7 @@
           "wait": 3000
         },
         {
-          "click": "Skill 1",
+          "click": "ontology-lookup",
           "dump": true,
           "full": true,
           "nth": 0,
@@ -143,7 +143,6 @@
           "shot": "a-11-offer-for-konrad",
           "wait": 5000
         },
-        {"click": "Take over", "exact": true, "nth": 0, "role": "button", "wait": 2000},
         {"hover": "Decline", "role": "button"},
         {
           "click": "Take over",

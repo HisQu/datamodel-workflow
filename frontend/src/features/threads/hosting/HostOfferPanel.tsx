@@ -18,8 +18,8 @@ import type { HostingChoice } from "./routeChoices";
 interface HostOfferPanelProps {
   offerId: string;
   lastEntryNumber: number;
-  /** Closes the panel without deciding; without it the panel leaves the offer's address. */
-  onClose?: () => void;
+  /** Opened by the offer's link: deciding leaves its address. From the inbox, the decided offer leaves on its own. */
+  leavesAddress: boolean;
 }
 
 /**
@@ -28,18 +28,14 @@ interface HostOfferPanelProps {
  * on your last-used or only ready connector; when that needs your choice, the hosting form
  * asks. Opened from the hosting line, the inbox (Q-60) or the link the host sent.
  */
-export default function HostOfferPanel({ offerId, lastEntryNumber, onClose }: HostOfferPanelProps) {
+export default function HostOfferPanel({ offerId, lastEntryNumber, leavesAddress }: HostOfferPanelProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { threadId, overview, nameOf, currentUserId } = useThreadContext();
   const [choosing, setChoosing] = useState(false);
   const { state, submit } = useSubmission();
   const leave = () => {
-    if (onClose === undefined) {
-      void navigate(appPaths.thread(threadId), { replace: true });
-    } else {
-      onClose();
-    }
+    if (leavesAddress) void navigate(appPaths.thread(threadId), { replace: true });
   };
 
   if (overview.host === currentUserId) {

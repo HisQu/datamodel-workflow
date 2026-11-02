@@ -1,0 +1,8 @@
+/**
+ * Project items at one exact version (NFR-16): their page, and an item named as people read it
+ * (authoring-ui.md AU-8), from the session's one name cache. Other features name an item with
+ * `ItemReferenceName` under the shell's `ItemNameProvider`.
+ */
+export { default as ItemReferenceName } from "./ItemReferenceName";
+export type { ItemNameCache } from "./itemNameCache";
+export { ItemNameContext } from "./itemNameContext";
