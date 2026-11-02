@@ -117,7 +117,7 @@ class ProjectCheckpoints:
             try:
                 checkpoint = await self.take(project_id, project_name=project_name)
                 staging = folder / "checkpoint.git"
-                await finish_despite_cancellation(
+                references = await finish_despite_cancellation(
                     asyncio.to_thread(
                         stage_checkpoint,
                         staging,
@@ -132,6 +132,7 @@ class ProjectCheckpoints:
                 output = folder / checkpoint_file_name(project_name, checkpoint.taken_at)
                 await write_bundle(
                     staging,
+                    references,
                     output,
                     git_executable=self._git_executable,
                     timeout_seconds=self._timeout_seconds,

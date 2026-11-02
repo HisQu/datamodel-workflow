@@ -50,6 +50,7 @@ Owner: DMW server.
     - **`discussions/`** Comments and issues on any item (reviews.md R-7, FR-VERSION-6).
     - **`domain/`** Module B's typed domain values: collections, corpus documents and segments, segmentation, project items and change sets. Not the data model (a project's ontology modules and catalogues).
     - **`git_host/`** DMW's Git host: smart HTTP, push policy, pull mirrors and the `RepositoryHost` port.
+      - **`checkpoints/`** A project checkpoint: the project's own Git as one repository, downloaded as a Git bundle (ADR-0042, built provisionally, awaiting acceptance).
     - **`impact/`** Impact classifications, recorded decisions and module-owned revisions.
     - **`ontology/`** Reads over the model graph: ontology terms, their cards and details.
       - **`slice/`** The ontology slice for one entry (content D-19): the small, connected part of the model a modelling step needs, with a reason for every term. Method adapted from haiu (HisQu AI Utilities) by Martin Kuric, MIT licence; see carry-over CO-13.

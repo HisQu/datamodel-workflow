@@ -2,9 +2,10 @@
 D4; built provisionally, awaiting acceptance).
 
 The staging repository borrows the objects of the project's repositories (alternates) and
-writes only the manifest commit of its own. Its refs go straight into `packed-refs`, so no
-ref becomes a file whose path Windows finds too long. `git bundle create --all` then writes
-every ref, HEAD and the objects they reach into one file; libgit2 cannot write bundles.
+writes only the manifest commit of its own. `git update-ref --stdin` then sets every ref in
+one transaction and `git bundle create --all` writes every ref, HEAD and the objects they
+reach into one file; libgit2 cannot write bundles. Both run with long paths allowed, since a
+checkpoint's ref names are long, and share one deadline.
 """
 
 from __future__ import annotations
@@ -31,14 +32,13 @@ from dmw.kernel.refs import GitObjectId
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Sequence
     from pathlib import Path
 
     from dmw.content.git_host.checkpoints.layout import ProjectCheckpoint
     from dmw.content.versioning.ports import ReferenceName
     from dmw.content.versioning.pygit2_store import CommitterIdentity
 
-_PACKED_REFS_HEADER: Final = "# pack-refs with: sorted \n"
 _STDERR_LOGGED_CHARACTERS: Final = 2000
 _logger: Final = logging.getLogger(__name__)
 
@@ -49,38 +49,60 @@ def stage_checkpoint(
     *,
     repositories: Sequence[Path],
     committer: CommitterIdentity,
-) -> None:
-    """Make the checkpoint's repository at `directory`, borrowing the objects of
-    `repositories` (the project's repository folders). HEAD names the manifest branch."""
+) -> tuple[tuple[ReferenceName, GitObjectId], ...]:
+    """Make the checkpoint's bare repository at `directory`, borrowing the objects of
+    `repositories` (the project's repository folders), with its manifest commit. HEAD names
+    the manifest branch. No ref is set yet: this returns every ref `write_bundle` sets, the
+    manifest branch included."""
     repository = pygit2.init_repository(str(directory), bare=True, initial_head=MANIFEST_BRANCH)
     try:
         borrow_objects(directory, repositories)
         manifest = _manifest_commit(repository, checkpoint, committer)
     finally:
         repository.free()
-    _write_packed_refs(
-        directory,
-        [
-            *((reference.checkpoint, reference.target) for reference in checkpoint.references),
-            (MANIFEST_REFERENCE, manifest),
-        ],
+    return (
+        *((reference.checkpoint, reference.target) for reference in checkpoint.references),
+        (MANIFEST_REFERENCE, manifest),
     )
 
 
 async def write_bundle(
-    directory: Path, output: Path, *, git_executable: str, timeout_seconds: float
+    directory: Path,
+    references: Sequence[tuple[ReferenceName, GitObjectId]],
+    output: Path,
+    *,
+    git_executable: str,
+    timeout_seconds: float,
 ) -> None:
-    """Write every ref of the repository at `directory`, with HEAD and all objects they
-    reach, to the Git bundle `output`. The `git` process is killed at the deadline."""
+    """Set `references` in the staged repository in one transaction, then write it to the
+    Git bundle `output`. A `git` still running at the deadline is killed."""
+    creations = "".join(f"create {name} {target}\n" for name, target in references)
+    try:
+        async with asyncio.timeout(timeout_seconds):
+            await _git(git_executable, directory, ("update-ref", "--stdin"), creations)
+            await _git(git_executable, directory, ("bundle", "create", str(output), "--all"), None)
+    except TimeoutError as error:
+        raise DmwError(
+            ErrorCode.CONTENT_STORE_FAILED,
+            "Writing the project's checkpoint took longer than this server allows.",
+            details={"rule": "timeout", "limit_seconds": timeout_seconds},
+            cause=error,
+        ) from error
+
+
+async def _git(
+    git_executable: str, directory: Path, arguments: Sequence[str], given: str | None
+) -> None:
+    """Run one `git` command on the repository at `directory`, fed `given`; killed if the
+    caller stops waiting. `CONTENT_STORE_FAILED` if it cannot start or fails."""
     try:
         process = await asyncio.create_subprocess_exec(
             git_executable,
+            "-c",
+            "core.longpaths=true",
             f"--git-dir={directory}",
-            "bundle",
-            "create",
-            str(output),
-            "--all",
-            stdin=asyncio.subprocess.DEVNULL,
+            *arguments,
+            stdin=asyncio.subprocess.DEVNULL if given is None else asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.DEVNULL,
             stderr=asyncio.subprocess.PIPE,
             env=git_process_environment(),
@@ -89,23 +111,19 @@ async def write_bundle(
         _logger.warning("git could not be started for a checkpoint", exc_info=error)
         raise _not_written(error) from error
     try:
-        async with asyncio.timeout(timeout_seconds):
-            _, stderr = await process.communicate()
-    except TimeoutError as error:
-        await _kill(process)
-        raise DmwError(
-            ErrorCode.CONTENT_STORE_FAILED,
-            "Writing the project's checkpoint took longer than this server allows.",
-            details={"rule": "timeout", "limit_seconds": timeout_seconds},
-            cause=error,
-        ) from error
+        _, stderr = await process.communicate(None if given is None else given.encode())
     except BaseException:
-        await _kill(process)
+        if process.returncode is None:
+            with contextlib.suppress(ProcessLookupError):
+                process.kill()
+        with contextlib.suppress(Exception):
+            await process.wait()
         raise
     if process.returncode != 0:
         _logger.warning(
-            "git bundle create failed",
+            "git failed for a checkpoint",
             extra=log_fields(
+                command=arguments[0],
                 returncode=process.returncode,
                 stderr=stderr.decode("utf-8", "replace")[-_STDERR_LOGGED_CHARACTERS:],
             ),
@@ -139,23 +157,3 @@ def _manifest_commit(
     )
     commit = repository.create_commit(None, signature, signature, message, builder.write(), [])
     return GitObjectId.parse(str(commit))
-
-
-def _write_packed_refs(
-    directory: Path, references: Iterable[tuple[ReferenceName, GitObjectId]]
-) -> None:
-    """Git's `packed-refs` file: one `<object> <ref>` line per ref, sorted by the ref's
-    bytes, as the header's `sorted` promises."""
-    lines = sorted(
-        (f"{target} {name}\n" for name, target in references),
-        key=lambda line: line.split(" ", 1)[1].encode(),
-    )
-    (directory / "packed-refs").write_bytes(f"{_PACKED_REFS_HEADER}{''.join(lines)}".encode())
-
-
-async def _kill(process: asyncio.subprocess.Process) -> None:
-    if process.returncode is None:
-        with contextlib.suppress(ProcessLookupError):
-            process.kill()
-    with contextlib.suppress(Exception):
-        await process.wait()
