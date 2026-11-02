@@ -1,0 +1,33 @@
+{
+  "description": "Run DMW's checks on instance data, in order: the terms of the data model, the reasoning on its OWL 2 RL closure (an inconsistency fails), then its SHACL shapes.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "instance_data": {
+      "accepts": ["instance_data"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "instance_data": {"input": "instance_data", "source": "input"}
+  },
+  "item_id": "01a19dae-aa47-7165-93c9-60814dffdc31",
+  "kind": "tool",
+  "limits": null,
+  "name": "Check the instance data",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:run_checks@1",
+  "translations": {
+    "de": {
+      "description": "Führt die DMW-Prüfungen an Instanzdaten der Reihe nach aus: die Begriffe des Datenmodells, das Schließen über seinen OWL-2-RL-Abschluss (ein Widerspruch schlägt fehl), dann seine SHACL-Shapes.",
+      "input_labels": {"instance_data": "Aussagen"},
+      "name": "Die Prüfungen an den Instanzdaten ausführen"
+    },
+    "en": {
+      "description": "Run DMW's checks on instance data, in order: the terms of the data model, the reasoning on its OWL 2 RL closure (an inconsistency fails), then its SHACL shapes.",
+      "input_labels": {"instance_data": "Statements"},
+      "name": "Check the instance data"
+    }
+  }
+}
