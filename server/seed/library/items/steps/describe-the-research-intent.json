@@ -1,0 +1,17 @@
+{
+  "description": "A participant says in their own words what the work on these entries should serve.",
+  "format": "dmw-step/2",
+  "inputs": {},
+  "instructions": "Say what the work on these entries should show: what the model should be able to express, and which questions it should answer. The agents read this as your instruction, never as evidence about the entries.",
+  "item_id": "01a19dab-0fba-766e-8fb2-e0a46f2f37ea",
+  "kind": "human",
+  "name": "Describe the research intent",
+  "response": {"kind": "text"},
+  "translations": {
+    "de": {
+      "description": "Eine beteiligte Person beschreibt mit eigenen Worten, wozu die Arbeit an diesen Einträgen dienen soll.",
+      "instructions": "Beschreiben Sie, was die Arbeit an diesen Einträgen zeigen soll: was das Modell ausdrücken können soll und welche Fragen es beantworten soll. Die Agenten lesen das als Ihre Anweisung, nie als Beleg über die Einträge.",
+      "name": "Das Forschungsanliegen beschreiben"
+    }
+  }
+}
