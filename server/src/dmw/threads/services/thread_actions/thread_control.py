@@ -196,12 +196,18 @@ class Hosting:
         return await self._after(thread_id)
 
     async def reopen(self, thread_id: ThreadId, actor: UserId) -> LoadedThread:
+        """The host reopens a closed Thread. Decided and written under the Thread's own lock,
+        released before the runner takes it: the one change a closed Thread allows, so an
+        imported Run's retirement, which closes it and then decides under that lock
+        (import_retirements), sees the reopening or comes before it."""
+
         def reopens(view: PathView) -> HostingChangedPayload:
             require_host(view, actor)
             THREAD_STATE_MACHINE.apply(view.state, ThreadEvent.REOPEN)
             return _hosting_change(HostingChange.REOPENED, HostingReason.REOPENED_BY_HOST)
 
-        await self._hosting_entry(thread_id, actor, reopens)
+        async with self._context.runner.locks.held(thread_id):
+            await self._hosting_entry(thread_id, actor, reopens)
         return await self._after(thread_id)
 
     async def change_settings(

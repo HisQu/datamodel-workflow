@@ -21,6 +21,7 @@ import pytest
 
 from dmw.content.public.reviews import DiscussionSubject, SubjectKind
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads import MemoryDraft, SourceDraft
 from dmw.threads.domain.entries import HumanInputPayload
@@ -35,6 +36,9 @@ from tests.threads.services.thread_actions.test_thread_import import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Hashable
+    from contextlib import AbstractAsyncContextManager
+
     from dmw.kernel.ids import ThreadId
     from dmw.threads import LoadedThread, RetirementReport
     from tests.threads.support import World
@@ -210,34 +214,71 @@ async def test_the_close_is_conditional_on_the_entry_its_check_read(world: World
     assert (await world.threads.runner.load(imported)).view.state is not ThreadState.CLOSED
 
 
-async def _yield_until_blocked() -> None:
-    """Let a task started just now run until it waits on a lock."""
-    for _turn in range(20):
-        await asyncio.sleep(0)
+def _asking_for(monkeypatch: pytest.MonkeyPatch, thread_id: ThreadId) -> asyncio.Event:
+    """Set once anything asks for the Run's own lock from now on (`KeyedLocks.held`)."""
+    asked = asyncio.Event()
+    original = KeyedLocks.held
+
+    def held(locks: KeyedLocks, key: Hashable) -> AbstractAsyncContextManager[None]:
+        if key == thread_id:
+            asked.set()
+        return original(locks, key)
+
+    monkeypatch.setattr(KeyedLocks, "held", held)
+    return asked
 
 
-async def test_a_message_is_checked_and_written_under_the_runs_lock(world: World) -> None:
+async def test_a_message_is_checked_and_written_under_the_runs_lock(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Sol R1 S1: a retirement decides under the Run's lock, so a message checked before the
     retirement's look and written after it would be lost. The message's check and append
-    wait for that lock: it lands before the retirement looks, or meets a Run that is gone."""
+    wait for that lock: nothing is written before it has it."""
     imported = await _imported(world, await _finished_thread(world))
     before = await _stored(world, imported)
 
     async with world.threads.runner.locks.held(imported):
+        asked = _asking_for(monkeypatch, imported)
         message = asyncio.create_task(
             world.threads.conversation.append_message(
                 imported, text="A note.", mentions=(), client_key="waits", actor=world.host
             )
         )
-        await _yield_until_blocked()
-        assert not message.done()
-        assert await _stored(world, imported) == before
+        await asked.wait()
+        assert await _stored(world, imported) == before, "written before it had the lock"
     await message
 
     assert (await _stored(world, imported))["entries"] > before["entries"]
 
 
-async def test_a_pin_waiting_on_a_removed_run_fails(world: World) -> None:
+async def test_a_reopening_is_decided_and_written_under_the_runs_lock(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol R2 S2: reopening is the one change a closed Run allows. A retirement closes the Run,
+    then checks and removes it under its lock; a reopening that waited for that lock meets a
+    Run that is gone, and nothing is left of it."""
+    imported = await _imported(world, await _finished_thread(world))
+    last = (await world.threads.runner.load(imported)).view.last_number
+    await world.threads.hosting.close(
+        imported, world.host, actor_administers_project=True, expected_last_entry=last
+    )
+    closed = await _stored(world, imported)
+
+    async with world.threads.runner.locks.held(imported):
+        asked = _asking_for(monkeypatch, imported)
+        reopening = asyncio.create_task(world.threads.hosting.reopen(imported, world.host))
+        await asked.wait()
+        assert await _stored(world, imported) == closed, "written before it had the lock"
+        await ImportedRunRecords(world.connection).remove(imported)
+    with pytest.raises(DmwError):
+        await reopening
+
+    assert await _stored(world, imported) == GONE
+
+
+async def test_a_pin_waiting_on_a_removed_run_fails(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Sol R1 S3: a pin that waited for the Run's lock while a retirement removed the Run
     reads it again and is refused; no placement is left for a Run that is gone."""
     imported = await _imported(world, await _finished_thread(world))
@@ -245,12 +286,13 @@ async def test_a_pin_waiting_on_a_removed_run_fails(world: World) -> None:
     assert thread is not None
 
     async with world.threads.runner.locks.held(imported):
+        asked = _asking_for(monkeypatch, imported)
         pin = asyncio.create_task(
             world.threads.placements.place(
                 world.host, thread, PlacementEvent.PIN, snoozed_until=None
             )
         )
-        await _yield_until_blocked()
+        await asked.wait()
         await ImportedRunRecords(world.connection).remove(imported)
     with pytest.raises(DmwError):
         await pin
