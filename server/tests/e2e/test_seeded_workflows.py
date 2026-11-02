@@ -120,7 +120,7 @@ def test_prepare_the_entry_writes_out_its_text_for_the_steps_that_read_it(
     text, original = str(at(unit, "text")), str(at(sent, "units", "value", 0, "text"))
     assert text.startswith("Ortwin Fabelmann clericus Nirgendensis diocesis")
     mapped = [
-        (original[_span(span, "original_")], text[_span(span, "")])
+        (_text_at(original, span, "original_"), _text_at(text, span, ""))
         for span in each(unit, "source_map")
     ]
     assert ("cler.", "clericus") in mapped, "a map back to the original text"
@@ -292,12 +292,13 @@ def _reviewed(demo: Demo, thread: str, review: int) -> dict[str, JsonValue]:
     return reviewed
 
 
-def _span(span: object, side: str) -> slice:
-    """A source map span's `start`/`end` (`side` "") or `original_start`/`original_end`."""
+def _text_at(text: str, span: object, side: str) -> str:
+    """The text a source map span covers: its `start`/`end` (`side` "") in the written-out
+    text, or its `original_start`/`original_end` in the original."""
     start, end = at(span, f"{side}start"), at(span, f"{side}end")
     assert isinstance(start, int)
     assert isinstance(end, int)
-    return slice(start, end)
+    return text[start:end]
 
 
 def _read(request: dict[str, JsonValue]) -> dict[str, list[object]]:
