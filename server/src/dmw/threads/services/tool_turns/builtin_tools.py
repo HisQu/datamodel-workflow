@@ -11,6 +11,10 @@ records the result like a connector's if it still holds the claim.
 `builtin:run_plan_units@1` runs a reviewed plan's units as sub-Runs and waits for its batch,
 which holds the turn's claim (`PlanUnitRuns`, E4).
 
+`builtin:check_annotations@1` checks the annotation set its input holds with the validator
+every submission passes, and outputs that as a `check_report` (`annotation_check_tool.py`);
+it reads only, so it is run again after a stop.
+
 `builtin:merge_change_set@1` merges what a curator asked to merge in a review step
 (`ChangeSetMerges`, ADR-0026-D2).
 
@@ -53,6 +57,7 @@ from dmw.threads.domain.tool_turn_entries import (
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
 from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_TOOLS, RUN_PLAN_UNITS
 from dmw.threads.preparation.step_catalogue.catalogue import (
+    CHECK_ANNOTATIONS,
     MERGE_CHANGE_SET,
     RUN_CHECKS,
 )
@@ -64,6 +69,7 @@ from dmw.threads.preparation.step_catalogue.release_catalogue import RELEASE_TOO
 from dmw.threads.protocol.tool_turns import ToolValue
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.protocol.values import format_timestamp
+from dmw.threads.services.tool_turns.annotation_check_tool import annotation_check_outputs
 from dmw.threads.services.tool_turns.batch_tools import BatchTools
 from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaim, ClaimLost
 from dmw.threads.services.tool_turns.change_set_merges import ChangeSetMerges
@@ -107,6 +113,7 @@ _logger: Final = logging.getLogger(__name__)
 _RECONCILED_BY_OWNER: Final = frozenset(
     {
         RUN_CHECKS,
+        CHECK_ANNOTATIONS,
         MERGE_CHANGE_SET,
         SELECT_ONTOLOGY_SLICE,
         RUN_PLAN_UNITS,
@@ -347,6 +354,8 @@ class BuiltinToolRunner:
             return await self._ontology_releases.run(claim.turn, request)
         if tool == SELECT_ONTOLOGY_SLICE:
             return await ontology_slice_outputs(self._content, request)
+        if tool == CHECK_ANNOTATIONS:
+            return await annotation_check_outputs(self._content, request)
         if tool != RUN_CHECKS:
             raise DmwError(
                 ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
