@@ -29,9 +29,27 @@ export function writeStoredString(storageKey: string, value: string | null): voi
 const readers = new Map<string, Set<() => void>>();
 /** Each key's latest value in this page, so a choice holds even where storage refuses it. */
 const latest = new Map<string, string | null>();
+let followsOtherWindows = false;
+
+/**
+ * Another window's change makes storage the truth again, whether or not a view here reads the key
+ * now (Sol S3): one listener for the page's lifetime, as long-lived as `latest`.
+ */
+function followOtherWindows(): void {
+  if (followsOtherWindows) return;
+  followsOtherWindows = true;
+  window.addEventListener("storage", (event) => {
+    const changed = event.key === null ? new Set([...latest.keys(), ...readers.keys()]) : [event.key];
+    for (const storageKey of changed) {
+      latest.delete(storageKey);
+      for (const reader of readers.get(storageKey) ?? []) reader();
+    }
+  });
+}
 
 /** Store `value`, as `writeStoredString` does, and tell every view reading `storageKey` here. */
 export function setStoredString(storageKey: string, value: string | null): void {
+  followOtherWindows();
   latest.set(storageKey, value);
   writeStoredString(storageKey, value);
   for (const reader of readers.get(storageKey) ?? []) reader();
@@ -43,16 +61,11 @@ export function setStoredString(storageKey: string, value: string | null): void 
  */
 export function useStoredString(storageKey: string): string | null {
   const subscribe = useCallback((reader: () => void) => {
+    followOtherWindows();
     const own = readers.get(storageKey) ?? new Set<() => void>();
     readers.set(storageKey, own);
     own.add(reader);
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== storageKey && event.key !== null) return;
-      latest.delete(storageKey);
-      reader();
-    };
-    window.addEventListener("storage", onStorage);
-    return () => { own.delete(reader); window.removeEventListener("storage", onStorage); };
+    return () => { own.delete(reader); };
   }, [storageKey]);
   const read = () => (latest.has(storageKey) ? (latest.get(storageKey) ?? null) : readStoredString(storageKey));
   return useSyncExternalStore(subscribe, read, () => null);

@@ -34,3 +34,17 @@ it("passes a choice to every view even when the browser refuses to store it, and
   await act(async () => { window.dispatchEvent(new StorageEvent("storage", { key: KEY, newValue: "480" })); await Promise.resolve(); });
   expect([...host.querySelectorAll("p")].map((reader) => reader.textContent)).toEqual(["480", "480"]);
 });
+
+// Spec: Sol S3 (2 Nov): another window's change counts even while no view here reads the key, so a
+// sidebar opened again shows that window's width, not the one this page set before it closed.
+it("follows another window's change made while no view here reads the key", async () => {
+  await act(async () => { root.render(createElement(Reader)); await Promise.resolve(); });
+  await act(async () => { setStoredString(KEY, "320"); await Promise.resolve(); });
+  act(() => { root.unmount(); });
+
+  window.localStorage.setItem(KEY, "480");
+  window.dispatchEvent(new StorageEvent("storage", { key: KEY, newValue: "480" }));
+  root = createRoot(host);
+  await act(async () => { root.render(createElement(Reader)); await Promise.resolve(); });
+  expect(host.querySelector("p")?.textContent).toBe("480");
+});
