@@ -113,7 +113,23 @@
           "shot": "a-10-host-role-offered",
           "wait": 3000
         },
-        {"hover": "Offer sent"}
+        {"hover": "Offer sent"},
+        {"press": "Escape", "wait": 500},
+        {"goto": "@blocked", "wait": 4000},
+        {"click": "Hand off…", "nth": 0, "role": "button", "wait": 2000},
+        {"label": "/^To$/", "select": "Konrad Quellenfeld"},
+        {"click": "/^Offer a fork at/", "nth": 0, "wait": 500},
+        {
+          "click": "Offer",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "a-10b-fork-offered",
+          "wait": 3000
+        },
+        {"hover": "Fork offered"}
       ],
       "as": "administrator",
       "locale": "en-GB"
@@ -136,10 +152,22 @@
           "full": true,
           "nth": 0,
           "role": "button",
-          "shot": "a-12-konrad-hosts",
+          "shot": "a-12-host-role-needs-a-pc",
           "wait": 5000
         },
-        {"hover": "Host role passed from Ada Fictional to Konrad Quellenfeld."}
+        {"hover": "No connector paired"},
+        {"goto": "@blocked", "wait": 5000},
+        {
+          "click": "Fork here",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "a-13-konrad-forked",
+          "wait": 6000
+        },
+        {"hover": "Forked by Konrad Quellenfeld from"}
       ],
       "as": "contributor",
       "locale": "en-GB"

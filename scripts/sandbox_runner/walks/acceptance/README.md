@@ -14,12 +14,13 @@ non-blocking regression list. Each run has two halves:
 
 | Run | Criterion | Walk | What a person does in it |
 |---|---|---|---|
-| A | The whole v1 development workflow is modelled as processes | `run-a-v1-workflow.json` | Sees the Workflows and the modelling Workflow's steps, tool and skill. Merges the guideline the tool proposed. Starts a Run. Hands the host role to Konrad, who takes it over. |
+| A | The whole v1 development workflow is modelled as processes | `run-a-v1-workflow.json` | Sees the Workflows and the modelling Workflow's steps, tool and skill. Merges the guideline the tool proposed. Starts a Run. Hands Konrad the host role, which asks him to pair his PC, and a fork, which he takes. |
 | B | The SHACL and consistency layers work | `run-b-checks.json` | Sees the first model change blocked by its consistency and shapes checks, with its triple diff. Merges the corrected one. Sees the new class in the data model. |
 | C | You can talk with the LLM about the processes, and the processes are data that can be changed | `run-c-change-process.json` | Sees the request, the agent's answer and its process change. Merges it. Sees the annotate step's new prompt. Forks the Run onto the new version, whose plan reruns annotate. Saves the Run as a Workflow. |
 
 No connector runs during a walk, so a fork's turn never runs there; a fork's next step waits
-for its host (T-10). That the rerun annotate turn uses the new prompt version is shown by the
+for its host (T-10). Taking over the host role runs the Run's agent on the new host's PC, so
+in a walk it stops at "pair your PC"; the real-agent variants pair Ada's PC only. That the rerun annotate turn uses the new prompt version is shown by the
 WP8b test (Run C) and, in the browser, only by the real-agent variant.
 
 ## Run them
