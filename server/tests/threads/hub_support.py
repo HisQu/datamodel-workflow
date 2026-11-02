@@ -31,12 +31,29 @@ if TYPE_CHECKING:
 async def server_host_features() -> list[str]:
     """The features the server's own host (server keys) announces in its handshake: the real
     host answers a challenge on its socket, whose hub end the test holds."""
+    async with server_host(cast("ServerTurnRunner", object())) as socket:
+        await socket.send(
+            compact_json_text({"type": "auth.challenge", "payload": {"nonce": "fictional-nonce"}})
+        )
+        response = await next_from_host(socket)
+    assert response["type"] == "auth.response"
+    payload = response["payload"]
+    assert isinstance(payload, dict)
+    features = payload["features"]
+    assert isinstance(features, list)
+    return [str(feature) for feature in features]
+
+
+@asynccontextmanager
+async def server_host(runner: ServerTurnRunner) -> AsyncIterator[InProcessSocket]:
+    """A started server host whose turns `runner` runs; the test speaks as its hub through the
+    socket it yields."""
     hub = _HubEnd()
     host = ServerHost(
         connector_id=ConnectorId.generate(),
         device_key=DeviceKey.generate(),
         hub=cast("ConnectorHub", hub),
-        runner=cast("ServerTurnRunner", object()),
+        runner=runner,
         report=_no_report,
         authentication_message=lambda _connector, nonce: nonce.encode(),
         version="0.0.1-fictional",
@@ -46,16 +63,20 @@ async def server_host_features() -> list[str]:
     try:
         await asyncio.wait_for(hub.served.wait(), 5)
         assert hub.socket is not None
-        await hub.socket.send(
-            compact_json_text({"type": "auth.challenge", "payload": {"nonce": "fictional-nonce"}})
-        )
-        frame = await asyncio.wait_for(hub.socket.receive(), 5)
+        yield hub.socket
     finally:
         await host.stop()
+
+
+async def next_from_host(
+    socket: InProcessSocket, *, within_seconds: float = 5
+) -> dict[str, JsonValue]:
+    """The next message the server host sends its hub."""
+    frame = await asyncio.wait_for(socket.receive(), within_seconds)
     assert isinstance(frame, TextFrame)
-    response = json.loads(frame.text)
-    assert response["type"] == "auth.response"
-    return [str(feature) for feature in response["payload"]["features"]]
+    message = json.loads(frame.text)
+    assert isinstance(message, dict)
+    return cast("dict[str, JsonValue]", message)
 
 
 class _HubEnd:
