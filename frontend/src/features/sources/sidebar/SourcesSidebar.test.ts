@@ -13,19 +13,27 @@ import { READ_THROUGH } from "../document/sourceDocumentCache";
 import { SourceDocumentContext } from "../document/useSourceDocument";
 import SourcesSidebar from "./SourcesSidebar";
 
-const corpusOf = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: "v1" }, segmentation: {} });
+// The letters declare a short form for their keys (`key_forms`), the plays none.
+const corpusOf = (corpusId: string, name: string) => ({
+  corpusId, name, latestVersion: { collectionId: corpusId, commit: "v1" }, segmentation: {},
+  segmentTypes: ["head", "subentry"], writesShortKeys: corpusId === "letters",
+});
 vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({ selectedProjectId: "project" }),
   chosenProjectDecision: () => ({ refusal: "missing_permission", concern: "viewer", remedy: null, projectId: null }),
 }));
 vi.mock("../import/useImportPreparation", () => ({ useImportPreparation: () => null }));
-vi.mock("../../../shell/workspace/useWorkspace", () => ({ useWorkspace: () => ({ open: vi.fn() }) }));
+const workspaceOpen = vi.hoisted(() => vi.fn());
+vi.mock("../../../shell/workspace/useWorkspace", () => ({ useWorkspace: () => ({ open: workspaceOpen }) }));
 vi.mock("../../../api/content/corporaApi", () => ({
   listCorpora: vi.fn(() => Promise.resolve([corpusOf("letters", "Fictional letters"), corpusOf("plays", "Fictional plays")])),
 }));
 vi.mock("../../../api/content/sourcesApi", () => ({
   listSourceDocuments: vi.fn(({ corpusVersion }: { corpusVersion: { collectionId: string; commit: string } }) => Promise.resolve({
-    corpusVersion, totalDocumentCount: 1, documents: [{ ref: { documentId: `${corpusVersion.collectionId}-1`, version: "d1" }, key: `${corpusVersion.collectionId} 1`, attached: corpusVersion.collectionId === "letters" ? [ANNOTATED] : [] }],
+    corpusVersion, totalDocumentCount: 1, documents: [{
+      ref: { documentId: `${corpusVersion.collectionId}-1`, version: "d1" }, key: `${corpusVersion.collectionId} 1`,
+      shortKey: corpusVersion.collectionId === "letters" ? "L/1" : null, attached: corpusVersion.collectionId === "letters" ? [ANNOTATED] : [],
+    }],
   })),
   pickRandomDocument: vi.fn(),
   // The open document's read names its corpus: "plays-77" lies in "plays" (E11).
@@ -55,6 +63,11 @@ async function render(start = "/documents") {
 }
 const ANNOTATED = { kind: "https://w3id.org/hisqu/dmw/process#Annotation", state: "https://w3id.org/hisqu/dmw/process#Accepted" };
 const loadedCorpora = () => vi.mocked(sourcesApi.listSourceDocuments).mock.calls.map(([query]) => query.corpusVersion.collectionId);
+const corpusSection = (name: string) => host.querySelector<HTMLElement>(`section[aria-label="${name}"]`);
+async function unfoldCorpus(name: string) {
+  const arrow = corpusSection(name)?.querySelector<HTMLButtonElement>("button[aria-expanded]");
+  await act(async () => { arrow?.click(); await Promise.resolve(); });
+}
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -110,9 +123,9 @@ describe("Documents sidebar with several corpora", () => {
     const random = [...host.querySelectorAll("button")].find((button) => button.textContent === "Random");
     await act(async () => { random?.click(); await Promise.resolve(); });
     expect(vi.mocked(sourcesApi.pickRandomDocument).mock.lastCall?.[0]).toEqual({ collectionId: "plays", commit: "v1" });
-    // F88 (Sol S3): Random draws from the documents the list keeps, the population its count is of.
-    const listedWith = vi.mocked(sourcesApi.listSourceDocuments).mock.calls.find(([query]) => query.corpusVersion.collectionId === "plays")?.[0].attached;
-    expect(vi.mocked(sourcesApi.pickRandomDocument).mock.lastCall?.[2]).toEqual(listedWith);
+    // F88 (Sol S3), F141: Random draws from the documents the list keeps, the population its count is of.
+    const listedWith = vi.mocked(sourcesApi.listSourceDocuments).mock.calls.find(([query]) => query.corpusVersion.collectionId === "plays")?.[0];
+    expect(vi.mocked(sourcesApi.pickRandomDocument).mock.lastCall?.[2]).toEqual({ attached: listedWith?.attached, segmentType: listedWith?.segmentType });
   });
 
   // Spec: F41 with start-corpus' E11: a document opened by reference that lies beyond its corpus's
@@ -155,7 +168,8 @@ describe("Documents sidebar with several corpora", () => {
     expect([...host.querySelectorAll("li")].find((item) => item.textContent.includes("plays 1"))?.textContent).toBe("plays 1");
     expect(vi.mocked(sourcesApi.listSourceDocuments).mock.calls.every(([query]) => query.order === "creation" && query.attached?.kind === "with" && query.attached.kinds.length === 0)).toBe(true);
 
-    const order = host.querySelector<HTMLSelectElement>("select");
+    await unfoldCorpus("Fictional letters");
+    const order = corpusSection("Fictional letters")?.querySelector<HTMLSelectElement>("select") ?? null;
     await act(async () => {
       if (order !== null) { order.value = "key"; order.dispatchEvent(new Event("change", { bubbles: true })); }
       await Promise.resolve();
@@ -165,22 +179,73 @@ describe("Documents sidebar with several corpora", () => {
 
   // Spec: F20, F31: the one search sits in the Documents sidebar, over the corpora switched on, and a hit opens its document.
   it("searches the shown corpora from the sidebar and opens a hit", async () => {
-    const hit = { corpusVersion: { collectionId: "letters", commit: "v1" }, document: { documentId: "letters-1", version: "d1" }, segmentPath: null, documentKey: "letters 1", snippet: "a [charter]", attached: [], byKey: false };
-    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, hits: [hit] });
+    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [LETTER_HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, hits: [LETTER_HIT] });
     window.localStorage.setItem("dmw.hiddenCorpora.project", JSON.stringify(["plays"]));
     await render();
+    await search("charter");
+    expect(vi.mocked(searchApi.searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "charter", scope: { corpusIds: ["letters"] } });
+    // F140: a plain click opens the whole document beside, and this pane stays where it is.
+    const row = [...host.querySelectorAll<HTMLAnchorElement>("li a")].find((link) => link.textContent.includes("charter"));
+    await act(async () => { row?.click(); await Promise.resolve(); });
+    expect(workspaceOpen.mock.lastCall).toEqual(["/documents/letters-1@d1", { placement: "beside" }]);
+    expect(shownPath).toBe("/documents");
+  });
+
+  // Spec: Johannes, 2 Nov ("we can do better for user focus") with the shot critique (C1): while the
+  // field holds a query, the corpora's lists step aside, so nothing but the results is there to pick;
+  // cleared, the lists are back as they were. Previous, random and next stay at the top.
+  it("sets the corpora's lists aside while the field holds a query", async () => {
+    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [], engine: { engine: "sqlite_fts5", features: [] }, hits: [] });
+    await render();
+    const lists = () => [...host.querySelectorAll<HTMLElement>("section[aria-label]")];
+    expect(lists().every((section) => section.closest("[hidden]") === null)).toBe(true);
     const field = host.querySelector<HTMLInputElement>("input[type=search]");
-    vi.useFakeTimers();
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "charter");
       field?.dispatchEvent(new Event("input", { bubbles: true }));
-      await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
+      await Promise.resolve();
     });
-    expect(vi.mocked(searchApi.searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "charter", scope: { corpusIds: ["letters"] } });
-    // A hit is a link (F90 Q2): a plain click opens it in this tab.
-    const row = [...host.querySelectorAll<HTMLAnchorElement>("li a")].find((link) => link.textContent.includes("charter"));
-    await act(async () => { row?.click(); await Promise.resolve(); });
-    expect(shownPath).toBe("/documents/letters-1@d1");
+    expect(lists()).toHaveLength(2);
+    expect(lists().every((section) => section.closest("[hidden]") !== null)).toBe(true);
+    expect([...host.querySelectorAll("button")].some((button) => button.textContent === "Random")).toBe(true);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "  ");
+      field?.dispatchEvent(new Event("input", { bubbles: true }));
+      await Promise.resolve();
+    });
+    expect(lists().every((section) => section.closest("[hidden]") === null)).toBe(true);
+  });
+
+  // Spec: F135 (Johannes, 2 Nov: "the two search fields should be one combined smart search field"):
+  // keys, references and text go in one field; no second field opens documents by reference.
+  it("has one field for keys, references and text", async () => {
+    await render();
+    expect(host.querySelectorAll("input:not([type=checkbox]):not([type=radio])")).toHaveLength(1);
+    expect(host.querySelectorAll("form")).toHaveLength(0);
+  });
+
+  // Spec: F137 (Johannes, 2 Nov: the card "takes too much space"; meta information "collapsed under a
+  // small arrow right of the name of the corpus"): the card shows the corpus's name and the arrow; its
+  // latest version, document count and the lists' order are behind it, the order with its label whole.
+  it("folds a corpus's version, count and order behind the small arrow beside its name", async () => {
+    await render();
+    const letters = corpusSection("Fictional letters");
+    const arrow = letters?.querySelector<HTMLButtonElement>("button[aria-expanded]");
+    expect(arrow?.getAttribute("aria-expanded")).toBe("false");
+    expect(arrow?.previousElementSibling?.textContent).toBe("Fictional letters");
+    expect(letters?.textContent).not.toContain("Latest version");
+    expect(letters?.textContent).not.toContain("1 document");
+    expect(letters?.querySelector("select")).toBeNull();
+
+    await unfoldCorpus("Fictional letters");
+    expect(arrow?.getAttribute("aria-expanded")).toBe("true");
+    expect(letters?.textContent).toContain("Latest version");
+    expect(letters?.textContent).toContain("1 document");
+    const order = letters?.querySelector<HTMLSelectElement>("select");
+    expect(order?.labels[0]?.textContent).toBe("Order");
+    expect(order?.labels[0]?.classList.contains("sr-only")).toBe(false);
+    // The other corpus stays folded.
+    expect(corpusSection("Fictional plays")?.querySelector("select")).toBeNull();
   });
 
   // Spec: F20 with WA-12: the search follows the sidebar's corpora, also one an import in the other pane just made.
@@ -199,4 +264,61 @@ describe("Documents sidebar with several corpora", () => {
     });
     expect(vi.mocked(searchApi.searchCorpora).mock.lastCall?.[1]).toMatchObject({ scope: { corpusIds: ["charters"] } });
   });
+
+  // Spec: F136 (Johannes, 2 Nov: "the short form and long form toggle for viewing the numbers of any
+  // corpus by any different styles that might be defined at import"; v1 showed "3/134" for 10300134): a
+  // corpus that declares a short form offers it behind its card's arrow; chosen, the listed keys and the
+  // search's hits show in that form, as the server writes it, and the choice stays. A corpus without a
+  // short form offers no such choice.
+  it("shows keys in their corpus's short form once chosen, in the lists and the hits, and keeps the choice", async () => {
+    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [LETTER_HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, hits: [LETTER_HIT] });
+    await render();
+    await unfoldCorpus("Fictional plays");
+    expect(corpusSection("Fictional plays")?.querySelector("input[type=checkbox]")).toBeNull();
+    await unfoldCorpus("Fictional letters");
+    const short = corpusSection("Fictional letters")?.querySelector<HTMLInputElement>("input[type=checkbox]");
+    expect(short?.labels?.[0]?.textContent).toBe("Short form");
+    expect(corpusSection("Fictional letters")?.querySelector("nav")?.textContent).toContain("letters 1");
+    await act(async () => { short?.click(); await Promise.resolve(); });
+    expect(corpusSection("Fictional letters")?.querySelector("nav")?.textContent).toContain("L/1");
+    expect(corpusSection("Fictional letters")?.querySelector("nav")?.textContent).not.toContain("letters 1");
+    expect(corpusSection("Fictional plays")?.querySelector("nav")?.textContent).toContain("plays 1");
+    await search("charter");
+    const hitKeys = [...host.querySelectorAll<HTMLAnchorElement>("li a")].filter((link) => link.textContent.includes("charter")).map((link) => link.firstElementChild?.textContent);
+    expect(hitKeys).toEqual(["L/1"]);
+
+    act(() => { root.unmount(); });
+    root = createRoot(host);
+    await render();
+    expect(corpusSection("Fictional letters")?.querySelector("nav")?.textContent).toContain("L/1");
+  });
+
+  // Spec: F141 with F88: the lists follow the search's filter, its kind of segment included, so a label
+  // limited to the head keeps the same documents in the list as in the search.
+  it("asks for the lists with the search's kind of segment", async () => {
+    await render();
+    const filter = [...host.querySelectorAll("button")].find((button) => button.textContent.startsWith("Filter"));
+    await act(async () => { filter?.click(); await Promise.resolve(); });
+    const scope = host.querySelector<HTMLSelectElement>("select[data-filter=segment]");
+    await act(async () => {
+      if (scope !== null) { scope.value = "head"; scope.dispatchEvent(new Event("change", { bubbles: true })); }
+      await Promise.resolve();
+    });
+    const asked = vi.mocked(sourcesApi.listSourceDocuments).mock.calls.filter(([query]) => query.segmentType === "head");
+    expect(asked.map(([query]) => query.corpusVersion.collectionId).sort()).toEqual(["letters", "plays"]);
+  });
 });
+
+const LETTER_HIT = {
+  corpusVersion: { collectionId: "letters", commit: "v1" }, document: { documentId: "letters-1", version: "d1" }, segmentPath: null,
+  documentKey: "letters 1", shortKey: "L/1", snippet: "a [charter]", attached: [], byKey: false,
+};
+async function search(text: string) {
+  const field = host.querySelector<HTMLInputElement>("input[type=search]");
+  vi.useFakeTimers();
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, text);
+    field?.dispatchEvent(new Event("input", { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MILLISECONDS);
+  });
+}

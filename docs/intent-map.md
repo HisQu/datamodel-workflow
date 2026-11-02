@@ -121,6 +121,9 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Organising.** Organisation and filtering live in the sidebar, by category: pinned, active, working, snoozed,
   settled ([F44](decisions-frontend.md#f44--settle-and-snooze-threads-as-in-t3-code), [F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar) 29 Oct).
 - **Shared** is a category in the sidebar, as Settled is ([F109](decisions-frontend.md#f109--shared-is-a-filter-it-could-be-a-sidebar-category-like-settled), 29 Oct).
+- **Only what still matters waits.** The inbox never fills with out-of-date offers ([F142](decisions-frontend.md#f142--every-dmw-library-release-leaves-another-pin-the-dmw-library-waiting-2-nov), 2 Nov). A newer DMW library
+  is applied with the redeployment, with no approval waiting: "that should have been done with the redeployment
+  automatically" ([F144](decisions-frontend.md#f144--tests-and-checks-never-touch-the-production-server-enforced-2-nov), 2 Nov). A change a person makes in the app stays reviewed: "that should be obvious".
 - **Settle, snooze and wake** as in T3 Code ([F44](decisions-frontend.md#f44--settle-and-snooze-threads-as-in-t3-code), [F69](decisions-frontend.md#f69--the-more-menu-go-offline-agent-answers-every-message-and-close-go)):
   - settling replaces Close;
   - a snoozed Run shows a "Woke" badge when it wakes;
@@ -185,6 +188,9 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - comes first, open, with prefilled input cards; the other steps are collapsed ([F33](decisions-frontend.md#f33--the-thread-view-of-a-running-workflow-the-current-step-first), [F56](decisions-frontend.md#f56--the-current-step-generated-input-cards-prefilled), [F100](decisions-frontend.md#f100--the-steps-the-current-one-open-the-rest-collapsed-run-step-by-step-like-a-notebook));
   - you can run one step, run to here, or run all ([F100](decisions-frontend.md#f100--the-steps-the-current-one-open-the-rest-collapsed-run-step-by-step-like-a-notebook)).
 - **The header:** one level, with nothing crucial under More ([F67](decisions-frontend.md#f67--the-thread-view-round-3)).
+- **A review is a step of its Run** and opens there, never as a separate page (ADR-0031 D4). It says why it exists,
+  what changes in readable terms, and what is asked of the person. It fits the change: a small one shows the obvious
+  first, not the whole review apparatus ("the page overkill for this step … it hide the obvious", [F143](decisions-frontend.md#f143--a-review-opens-as-a-separate-page-without-its-run-or-its-reason-2-nov), 2 Nov).
 - **What the Run shows:**
   - the Workflow instance with every input it runs with, the guideline included ([F103](decisions-frontend.md#f103--the-thread-as-a-workflow-instance-which-inputs-it-runs-with-including-the-guideline)). The guideline is one of
     the Run's inputs, prefilled from the project's binding with that source named (ADR-0032 D4), and changeable
@@ -296,7 +302,11 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Name and corpora:** the section is called Documents ([F3](decisions-frontend.md#f3--the-name-of-the-quellen-section)). Several corpora can be deselected ([F20](decisions-frontend.md#f20--several-corpora-on-the-documents-page)).
 - **Start page and sidebar** ([F24](decisions-frontend.md#f24--the-documents-start-page-and-the-source-card), [F35](decisions-frontend.md#f35--v1s-random-previous-and-next-buttons), [F41](decisions-frontend.md#f41--previous-random-and-next-at-the-very-top-of-the-documents-sidebar)):
   - the source card shows the repository as a link;
-  - previous, random and next sit at the very top of the sidebar.
+  - previous, random and next sit at the very top of the sidebar;
+  - the corpus card is compact: its metadata folds behind a small arrow right of the corpus name ([F137](decisions-frontend.md#f137--the-corpus-card-is-too-big-metadata-folded-behind-a-small-arrow), 2 Nov);
+  - the sidebar can be resized horizontally ([F138](decisions-frontend.md#f138--a-resizable-sidebar), 2 Nov);
+  - keys show in the corpus's short or long form, by a toggle, from the forms the corpus declares; RG's "3/134" for
+    10300134, also for corpora already imported ([F136](decisions-frontend.md#f136--show-keys-in-a-corpuss-short-or-long-form-with-a-toggle), 2 Nov).
 - **Navigation inside a document:**
   - no breadcrumb for now ([F25](decisions-frontend.md#f25--a-way-back-to-the-documents-overview-left-out-for-now));
   - no second split inside the document ([F26](decisions-frontend.md#f26--no-second-split-inside-the-document-use-the-split-view));
@@ -304,6 +314,12 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 
 **Search**
 - One search, MongoDB Search by default ([ADR-0034](adr/0034-one-search-mongodb-search-by-default.md), [F31](decisions-frontend.md#f31--starting-work-opens-the-thread-view-not-a-modal-form)).
+  One smart field in the sidebar, for keys, references and text; not two ([F135](decisions-frontend.md#f135--one-smart-search-field-instead-of-two), 2 Nov).
+- "Up to par with industry standards", focused on the user (2 Nov):
+  - a hit shows the document's full key ([F139](decisions-frontend.md#f139--a-hit-shows-the-documents-full-key));
+  - clicking a hit opens the whole document, always in a new tab ([F140](decisions-frontend.md#f140--a-hit-opens-the-whole-document-in-a-new-tab));
+  - the filter is at least as capable as Simeon's branch, can limit the search to a kind of segment such as the head,
+    and its label chooser lists the options before anything is typed ([F141](decisions-frontend.md#f141--the-filter-as-capable-as-simeons-a-segment-scope-and-a-label-chooser-that-shows-its-options)).
 - It runs over all corpora or a selection ([F20](decisions-frontend.md#f20--several-corpora-on-the-documents-page)).
 - It carries filters: status (raw, annotated, modelled), type and corpus ([F91](decisions-frontend.md#f91--the-demo-runs-the-light-search-the-search-should-carry-the-filters)).
 
@@ -466,7 +482,9 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Deleting a project:** for administrators, in a danger zone of its settings. The button is red, and the
   administrator types the project's name once more before deleting. The DMW core can't be deleted ([F121](decisions-frontend.md#f121--deleting-a-project-a-danger-zone-for-administrators-29-oct), 29 Oct).
 - **Backup and write-back** ([F6](decisions-frontend.md#f6--backing-up-a-project-to-the-owners-git-account), [F8](decisions-frontend.md#f8--writing-corrections-back-to-a-cloud-source); J-02 (a), 29 Oct, `sources/johannes-intent-2026-10-26.md:1421`):
-  - the project checkpoint download and the backup to the owner's own account are in the MVP;
+  - the MVP builds the download only: anyone who reads a project downloads its whole Git as one bundle, Settings ›
+    General › Export › "The whole project" ("Download only (Recommended)", 2 Nov, `sources/johannes-intent-2026-10-26.md:2349`);
+  - the push-only copy to the owner's own account is designed in and built after the MVP;
   - writing corrections back to a cloud source follows after the MVP.
 - **Namespaces** are a project setting (M-1, M-2).
 
@@ -493,6 +511,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - checks run on the deployed build, its CSP included ([F114](decisions-frontend.md#f114--setting-a-profile-picture-fails-on-the-server-for-any-picture));
   - acceptance includes loading the projects (runbook D-7);
   - a journey walk on the deployed build.
+- **Production stays clean, enforced:** no test, check or agent run writes to the production server or its database,
+  and acceptance walks leave no clutter there ([F144](decisions-frontend.md#f144--tests-and-checks-never-touch-the-production-server-enforced-2-nov), 2 Nov).
   - every service a feature needs runs on the server: adding a server key failed because the server's GTA could
     not start ([F125](decisions-frontend.md#f125--adding-a-server-key-fails-the-servers-gta-could-not-be-started-29-oct), 29 Oct, his priority before the next update).
 

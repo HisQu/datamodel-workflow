@@ -249,6 +249,13 @@ awaiting acceptance. The project backup to an outside account and F8's write-bac
 wait on scope; they are re-opened on ADR-0035's connection. Until then the save checkpoint to
 disk stays the backup.
 
+**Revised (2 Nov, about 09:10).** For the MVP he chose **"Download only (Recommended)"**: "Anyone who reads a project
+downloads its whole Git as one bundle file, and can mirror it to their own Git when needed. Nothing for you to set up.
+The automatic push mirror comes later, when someone needs it." This replaces J-02 (a)'s push-only copy to the owner's
+own account in the MVP: that copy is designed in and built after the MVP (requirements §11).
+[His words](sources/johannes-intent-2026-10-26.md) (the 2 Nov, about 09:10 entry, line 2349).
+Built: Settings › General › Export › "The whole project", a Git bundle (batch 49).
+
 **Passed on.** Yes, 26 Oct, evening.
 
 ## F7 · Help inside the app
@@ -3421,6 +3428,250 @@ nonredundant … one that can be reused also in other areas of the app where sim
 and functional integrateable".
 - O-1's "two blocks linked both ways" stays the starting proposal, not a decision.
 - The result is a reusable component for similar views elsewhere.
+
+## F135 to F138 · The Documents sidebar, on the deployed `eddfbcf34` (2 Nov)
+
+**Passed on 2 Nov, about 10:25 Berlin**, on his sign-off "give this feedback to the DMW orchestrator".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-the-deployed-eddfbcf34-the-documents-sidebar-f135-to-f138-2-nov)
+Code read at HEAD `e3483c899`; the screen is his screenshot of the deployed build.
+
+### F135 · One smart search field instead of two
+
+**His request.** "the two search fields should be one combined smart search field instead".
+**What the code does.** The sidebar has two fields: "Dokumentschlüssel oder Verweis" (`OpenDocumentForm`, a key with
+`@version` and `#segment`) and "Dokumente durchsuchen" (`CorpusSearch`), both in
+`frontend/src/features/sources/sidebar/SourcesSidebar.tsx`. The search already finds a document first when the whole
+query is its key, in full or short (`corpus_search.py`, `by_key`; CO-14). So one field can serve both; how it handles a
+reference with `@version` or `#segment` is the orchestrator's design.
+**Earlier intent.** "One search" (F31, ADR-0034).
+**Built provisionally (2 Nov, the package lead's design, awaiting his look).** One field, as GitHub's "Search or
+jump to…" and a browser's address bar do it: what names a document goes to it; anything else is searched as text.
+- The field reads "Search text or key". A document's key, in full or short, finds that document first (`by_key`, as
+  before), among the corpora shown and under the filter.
+- Text with `@` or `#` may name an address. The field looks up, in order:
+  - the whole text as a key, since a key may hold `#` or `@`;
+  - the part before the first `@` or `#` as a key (`3 / 58 #head`);
+  - the text as a reference (`ID@version`, `ID#segment`), once that document is read.
+  What it finds is the one result, shown by the document's key and the segment it opens at, never by its ID (P-F).
+  Text that names no document is searched as text: search syntax uses neither sign.
+- Enter takes the first result, also when pressed before the search has answered. The help under the field ("How to
+  search") gives both rules.
+- `OpenDocumentForm` and its tests went; their cases are now `CorpusSearch`'s. `documentByKey.ts` folded into
+  `features/search/corpus/documentAddress.ts`.
+- Not taken: opening a bare document ID without `@` or `#`. Every reference the app copies carries its version.
+
+### F136 · Show keys in a corpus's short or long form, with a toggle
+
+**His request.** "the short form and long form toggle for viewing the numbers of any corpus by any different styles
+that might be defined at import is missing, we need to retrospectively do that now". For RG, v1 showed "3/134" for
+10300134.
+**What exists.** Key forms are corpus data: `key_forms` in `dmw-segmentation/1`
+(`server/src/dmw/content/domain/document_keys.py`); RG's seed declares `{volume}/{entry}` for `1{volume:2}{entry:5}`
+(`server/seed/rg/corpus/segmentation.json`). The search accepts them. Showing them was explicitly not taken over: CO-14
+lists "Not taken: showing the short form in place of the key (v1's `useShortRegestIds`)" (`docs/carry-over/carry-over-matrix.md:26`).
+**What it asks.** A toggle that shows keys in any form the corpus declares, generic for every corpus (FR-CORPUS-1: no
+RG code), and "retrospectively" for corpora already imported, RG included. Where the toggle lives (per view, or a
+preference) is the orchestrator's design.
+**Built provisionally (2 Nov, the package lead's design, awaiting his look).**
+- **The choice.** "Kurzform" ("Short form") in a corpus card's details, under the arrow (F137), offered only by a
+  corpus that declares a key form. It is one choice for every corpus, kept in this browser, with full keys at first,
+  as v1's "Kurz-ID Format" was.
+- **What it changes.** The sidebar's lists and the search's hits show the key in the corpus's first form that writes
+  it; a key no form writes stays in full.
+- **One owner.** The server writes the short form (`KeyForm.short_of`, `short_key` in `document_keys.py`) when it
+  lists or searches, from the corpus version's `key_forms`. The web app never reads the templates. No stored data
+  changes.
+- **Corpora already imported.** Such a corpus shows the choice as soon as its latest version declares `key_forms`.
+  One imported before it declared them gets them through the import's own way to change a segmentation: an import of
+  no documents, with the segmentation and its key forms. That makes one new version and leaves the documents
+  unchanged (tested). For the live RG: if its latest version lacks `key_forms` (prepared data gained them only at
+  `5bb7172f9`, 29 Oct 23:48), that import with `server/seed/rg/corpus/segmentation.json` is the data step; no code
+  or migration is needed.
+
+### F137 · The corpus card is too big: metadata folded behind a small arrow
+
+**His request.** The card "takes too much space"; what is irrelevant here goes "collapsed udner a small error [arrow]
+right of the name of the corpus".
+**What the screen shows.** The card holds the name, "Neueste Version 1.37.0" with a copy button, "72070 Dokumente" and
+the order choice, whose label is cut off ("Wie importie…", `sources.json:197` "Wie importiert"). The list's keys and
+status chips are also cut off ("101000…", "Annotation, vorgesc…").
+**Built provisionally (2 Nov).** The card is the corpus's name and a small arrow right of it (a disclosure button,
+folded at first). Behind it: the latest version with its copy button, the number of documents the list keeps, and the
+lists' order, now labelled ("Reihenfolge: Wie importiert") on a line of its own. Keys and status chips in the list
+are never cut off: a chip that doesn't fit beside its key goes beneath it. The list no longer shows a document's raw
+ID on hover (P-F).
+
+### F138 · A resizable sidebar
+
+**His request.** "resize the sidebar horizontally to see more o the description".
+**What the code does.** The Documents sidebar has a fixed width; no resize handle was found in the sidebar or the shared
+layout parts. One resize mechanism for every sidebar fits P-A (one part per job); the docking layout (ADR-0039) already
+resizes its groups.
+**Built provisionally (2 Nov).** Every sidebar resizes by its right edge, as an editor's side bar does: drag it, or
+focus it and use the arrow keys, Home and End. The edge is unseen until hovered or focused. The width runs from 200 to
+640 px, at most half its pane; it starts at UX-3's 240 px and stays as the user left it, one width for every section.
+There is one mechanism, `ui/layout/ResizeHandle.tsx` with `useStoredSize.ts`, and `ResizableSplitPane` now uses it too.
+The docking layout keeps flexlayout's own splitter between groups.
+
+## F139 to F141 · Search results, opening a hit, and the filter, on `eddfbcf34` (2 Nov)
+
+**Passed on 2 Nov, about 10:25 Berlin**, on his sign-off "give this feedback to the DMW orchestrator".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-search-results-opening-a-hit-the-filter-f139-to-f141-2-nov)
+His overall verdict: "the search is not up to par with industry standards, and we can do better for user focus".
+
+### F139 · A hit shows the document's full key
+
+**His request.** "The full name of the docuemnt is important we can'T just hide it away." In his screenshot every hit
+reads "1..".
+**What the code does.** The key shares a row with the corpus name and is cut with `truncate`
+(`frontend/src/features/search/corpus/CorpusSearch.tsx:122`). Also F138 (a resizable sidebar) and F136 (the short form).
+**Built provisionally (2 Nov).** A hit's key stands whole on a line of its own, wrapping if it must; beneath it are the
+document's most developed form, its corpus and the snippet.
+**Built provisionally (2 Nov, from a Sol critique of the walk's shots, against his "user focus" and the less-is-more
+rule).**
+- While the field holds a query, the corpora's cards and lists step aside. Only the results are there to pick, and
+  clearing the field brings the lists back as they were.
+- A hit names its corpus only while several corpora are searched. Over RG alone, the name repeated on every hit.
+
+### F140 · A hit opens the whole document, in a new tab
+
+**His request.** Clicking a result opens the whole document, "not … the head only", and "always open in new tab"; the
+split icon's behaviour "should be the default".
+**What the code does.** In the sidebar a hit links to the document at its best-matching segment:
+`appPaths.sourceDocument(hit.document, hit.segmentPath)` (`frontend/src/features/sources/sidebar/SourcesSidebar.tsx:71`).
+So document 10407905 opened as "Segment head", with "Ganzes Dokument" to get back.
+**Open for the orchestrator's design:** whether the matched segment is still marked or scrolled to inside the whole
+document; his words ask only that the whole document opens.
+**Built provisionally (2 Nov; the reading confirmed by the orchestrator).** A plain click, and Enter in the field, open
+the hit's whole document, at the version found, beside: a new tab in the neighbouring group, which is what the split
+icon did. The results stay in view. "Open in new tab" stays beside each hit for a tab in the same group; the split
+icon went, since it would repeat the click. Ctrl+click and a middle click still open a new tab (F90 Q2). The matched
+segment is not marked inside the whole document: the document page has no address for "whole document at this
+segment". Marking the matches in the opened document is noted for later, not built.
+
+### F141 · The filter: as capable as Simeon's, a segment scope, and a label chooser that shows its options
+
+**His request.**
+- "the filter thign is pretty narrow"; "Compared to what simeon has in the branch we are far behind."
+- An option to search only in a kind of segment, "so if we for example wnat to search in head".
+- "why is there another searc bar, inside the filter, what does that mean": labels should be a combined search and
+  dropdown that lists its options before anything is typed, so it's clear what it is for.
+
+**What exists.**
+- Simeon's branch (PR #177, `docs/carry-over/v1-branches.md:38`): a query syntax (phrases, `AND`/`OR`, fuzzy `~n`),
+  paged full text, an expert search by annotation label, a TBox/ABox search, each hit's most developed form. CO-12 took
+  the syntax, the attached-data and label filters and the most developed form; "Not taken: summed full-text and label
+  scores …, the per-part label lists" (`docs/carry-over/carry-over-matrix.md:24`).
+- A segment scope exists in the API but the UI never sets it: `segmentType: null`
+  (`frontend/src/features/search/corpus/CorpusSearch.tsx:92`).
+- The label field lists suggestions only once something is typed: nothing is shown while `text === ""`
+  (`frontend/src/features/search/attached/AttachedFilterControls.tsx:151`).
+
+**What it asks.** A filter at least as capable as Simeon's, with segment scope and a label chooser that shows its
+options on focus. Comparing against Simeon's branch item by item is the orchestrator's first step.
+
+**Built provisionally (2 Nov, the package lead's design, awaiting his look).** Item by item against Simeon's expert
+search (`legacy/dmw/datamodel-workflow` at `7d072dff`: `frontend/src/components/drawer/ExpertSearch.tsx`,
+`src/datamodel_workflow/routes/regests.py`):
+
+| Simeon's branch | DMW v2 now |
+|---|---|
+| Words, `"phrase"`, `AND`/`OR`, `word~n` | The same (CO-12), explained under the field |
+| One field: a regest ID, full or `3/57`, opens it; else full text | One field (F135): a key in full or short, also with `@version` or `#segment`; else text |
+| Regest type: all, raw, annotated, ontology | "Data attached": any, nothing attached, or a DMW process ontology kind; and "accepted data only" |
+| Header labels and subentry labels, two lists that open on click | "Search in": the whole document or any kind of segment the corpora declare. One chooser for labels and terms lists them on focus and narrows while typing. Within a kind of segment it offers the labels that lie there, with their count there. Every label chosen is required. |
+| "Search T-/A-boxes": full text over a regest's ontology | "Search in: Attached statements": the words are matched in what the documents' statements say, offered where any say something. Also a filter by model term: the classes and properties its statements use, or the terms its labels stand for, chosen by name. |
+| Sort by ID, creation, version | Order "as imported" or "by key". Versions belong to the corpus in v2, so there is no per-document version order. |
+| Short-ID format | F136 |
+| More hits by "Load more" | "Show more", 20 at a time |
+| Each hit's most developed form | The same (F88) |
+| Text and label scores summed | Not taken: filters narrow and the text ranks, as faceted search does (Elasticsearch's filter context, Algolia's facet filters) |
+
+- **The scope** follows "where my words occur" in Google Scholar's advanced search and Zotero's search modes. A
+  search limited to a kind of segment matches its words there, and its labels only where they lie: in that segment or
+  inside it, read from each annotation's segment path. The sidebar's lists and Random follow the same scope.
+  Kinds and terms still count over the whole document.
+- **Attached statements** are one more choice of "Search in". The words are matched in the literal texts of the
+  proposed and accepted statements whose evidence is on the document (module D gives them through its
+  `RecordedResults` port). A phrase must lie in one statement; the words of a query may lie in different statements.
+  Each hit shows the statement that matches best. The filters still apply, the labels counted over the whole document.
+  Keys are the text search's. **Matched, not indexed:** a project's statements are few and are read with every search
+  anyway, for the filters. An index in both engines would need refreshing whenever curators accept or reject a
+  statement. Artifact search matches a model version's few items the same way. Built provisionally at the
+  orchestrator's word of 2 Nov (option 2).
+- **The chooser** follows the select-with-filter pattern (GitHub's label menu, WAI-ARIA's combobox with a list
+  popup): a chevron marks it as a dropdown, and the list opens with the focus.
+- **Segment types** show as the corpus names them (`head`, `subentry`); the document page already shows them so.
+- **No stored data changes.** The places come from the annotations' segment paths when the filters are read.
+
+## F142 · Every DMW library release leaves another "Pin the DMW library" waiting (2 Nov)
+
+**Passed on 2 Nov, about 10:45 Berlin**, on his word "get it doen".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-the-pin-the-dmw-library-runs-and-their-review-page-f142-f143-2-nov)
+**His finding.** "a lot of Durchläufe at the moment waiting ihre freigabe": his inbox's "Eingabe" group is a column of
+"Pin the DMW library", from 11 hours to 3 days old.
+**What the code does.** At every server start, a project that pins an older DMW library is offered the latest as a
+change set for its curators, "once per version" (ADR-0037 D3; `server/src/dmw/api/dmw_library.py:338-400`, keyed by
+the library's commit). Nothing withdraws the older offers, so each release that changed the library adds one more,
+and they all wait on him. Only the newest can matter: merging it makes the others pointless.
+**The intent it serves.** "nothing writes into a project's namespace without that project's review" (27 Oct, ADR-0037
+D2/D3). What breaks is P-I: the inbox should lead the focus, not fill with offers that are already out of date.
+**Superseded in part by his answer in F144:** library updates apply with the redeployment, so no offer waits at all.
+
+## F143 · A review opens as a separate page, without its run or its reason (2 Nov)
+
+**Passed on 2 Nov, about 10:45 Berlin**, on his word "get it doen".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-the-pin-the-dmw-library-runs-and-their-review-page-f142-f143-2-nov)
+**His finding.** Opening one: "i have no clue why its there not what went on, it seems like i have no actual thread
+overview, what is the thing that we are suppossed to do here on this screen like my focus is scattered".
+**What was decided.** ADR-0031 D4 (from his "Reviews sit in threads … I am not sure why they are a separate page"):
+the Runs list is the inbox; the review detail renders in the Run's current-step area; "The Reviews page goes.
+`/reviews/<change set>` redirects to the owning Thread and step."
+**What the build does.** `/reviews/<change set>` still renders the standalone review page as a detour
+(`frontend/src/app/appRoutes.tsx:160`, `ReviewPage`), in a "Prüfung" tab with "Zurück". Only the list route
+`/reviews` redirects (`:159`). So he lands outside any Run, with no run history, and the page doesn't say:
+- why it exists (a new DMW release offers RG its newer DMW basis);
+- what changes, in readable terms (the outline says only "RG bindings geändert");
+- what he is asked to decide, and what each of the five buttons (Nächste offene, Zurücksenden, Freigeben, Diese
+  Version übernehmen, Verwerfen) does to it.
+
+**His verdict (2 Nov, 10:44).** "this was very unclear here, and the page overkill for this step. Review usually needs a
+good set up but here it hide the obvious". A review page fits the size of the change: a small change shows the obvious
+first (what, why, the one decision), and the full review apparatus only where the change needs it.
+
+**Companion's observations, against IM-RULES:** eyebrow labels ("GESPRÄCH" over "Gespräch"); explanatory sentences in
+the checks ("Bestanden heißt nur, dass diese Regeln nichts gefunden haben."); English check results on the German page;
+"Um Durchsicht gebeten" wrapping into a three-line label.
+
+## F144 · Tests and checks never touch the production server: enforced (2 Nov)
+
+**Passed on 2 Nov, about 10:45 Berlin**, on his word "get it doen".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-the-pin-the-dmw-library-runs-and-their-review-page-f142-f143-2-nov)
+**His request.** "the autoamted sandbox tests need to make sure they don't actuallyconnect to the productio ndatabase or
+clutter anything. i would like that neforced please". He also asks why he must approve these offers at all, having
+started fresh from the RG seed.
+**Who made the "Pin the DMW library" items.** The server itself, as the installation ("Vorgeschlagen von DMW"), at each
+start after a deploy that changed the DMW library (`server/src/dmw/api/dmw_library.py:338-400`, `OFFER_TITLE` `:55`).
+Not a test and not an agent. The fresh RG load of 29 Oct pinned the library of that day; every later release offers the
+next. They reach his inbox because he can approve RG's change sets (ADR-0031 D4).
+**What protects production today, from the code.**
+- Server tests reach MongoDB only through `DMW_TEST_MONGO_URL` and lease their own databases
+  (`server/tests/mongo_databases.py`); nothing in the repository addresses datamodel.hisqu.de.
+- Nothing refuses a non-disposable target: the lease takes whatever URL it is given and deletes the documents of the
+  databases it leases. That is a convention, not an enforcement.
+- Deploy acceptance includes "a journey walk on the deployed build" with fictional accounts (IM-DEPLOY, F114), which
+  writes to the production database by design.
+- Not checked: whether anything else wrote to production. The companion has no access to the server database.
+**What it asks.** A mechanical guard, at the strongest level available, that no test, check or agent run can write to
+the production server or its database, and that acceptance walks leave no clutter there. How is the orchestrator's
+design.
+**His answer (2 Nov, about 10:43).** On why the offers wait for him: "OK tht should have been done with the
+redeployment automatically". A newer DMW library pin that a deploy ships is applied with the redeployment, without an
+approval waiting in anyone's inbox. His clarification (10:44): "updates stay review if the human did them in the app
+man that should be obvious": a change a person makes in the app is still reviewed. Only deploy-shipped library updates
+skip the review. This narrows ADR-0037 D3 ("Updates stay reviewed") to changes made in the app; the ADR amendment is
+the orchestrator's to write and his to accept. Open for the orchestrator: what happens where a project has replaced a library item with its own, and how
+the update stays recorded for provenance.
 
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 

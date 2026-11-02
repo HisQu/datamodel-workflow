@@ -28,8 +28,10 @@
   },
   "corpus": {
     "allHidden": "All corpora are hidden. Tick one to list its documents.",
+    "details": "Details of {{corpus}}",
     "latest": "Latest version",
     "latestLabelled": "Latest version {{version}}",
+    "shortKeys": "Short form",
     "shown": "Corpora in the list"
   },
   "document": {
@@ -204,12 +206,6 @@
     "previous": "Previous document",
     "random": "Random",
     "randomTitle": "Open a random document"
-  },
-  "open": {
-    "invalid": "Enter a document key, such as the one the list shows, or a reference: ID, ID@version or ID@version#segment.",
-    "label": "Open a document or segment by its reference",
-    "placeholder": "Document key or reference",
-    "syntax": "A key as the list shows it, in full or short, or ID, ID@version or ID@version#segment"
   },
   "pages": {
     "openPdf": "Open the PDF at {{pages}} (new tab)",

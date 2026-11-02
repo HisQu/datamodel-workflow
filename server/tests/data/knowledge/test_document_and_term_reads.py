@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING, Final
 import pytest
 import pytest_asyncio
 
+from dmw.api.recorded_results import KnowledgeRecordedResults
+from dmw.content.public.corpus import AttachedKind
 from dmw.data import (
     CurationDecisionKind,
     CurationState,
@@ -193,6 +195,64 @@ async def test_what_is_attached_is_the_live_results_with_the_terms_they_use(
     assert Iri(fictional.PERSON_TERM) in by_document[DOCUMENT_ID].terms
     assert by_document[DOCUMENT_ID].labels
     assert by_document[other] == DocumentUse(labels=frozenset(), terms=frozenset())
+
+
+async def test_the_port_gives_each_document_the_texts_its_statements_say(
+    knowledge: KnowledgeData,
+) -> None:
+    """F141 (Johannes, 2 Nov: "Compared to what simeon has in the branch we are far behind";
+    Simeon's "Search T-/A-boxes"): the literal values of a result's statements are its texts on
+    the document their evidence is on, module D's to give (`uses_by_document`), and the port to
+    module B carries them (`KnowledgeRecordedResults`) for a search in attached statements.
+    IRIs give no text, and an annotation set gives none: its quotes are the document's own."""
+    typed = _instance_data(
+        5,
+        fictional.DOCUMENT,
+        (
+            f"<urn:dmw:entity:ada> <{RDF_TYPE}> <{PERSON}> .",
+            f'<urn:dmw:entity:ada> <{NAME}> "Ada" .',
+            f'<urn:dmw:entity:ada> <{NAME}> "Ada Fabel, abbess"@en .',
+        ),
+    )
+    annotations = fictional.agent_facts(output_entry=3)
+    for facts in (typed, annotations):
+        await knowledge.extractions.record(facts)
+
+    assert uses_by_document(typed)[DOCUMENT_ID].texts == {"Ada", "Ada Fabel, abbess"}
+    assert uses_by_document(annotations)[DOCUMENT_ID].texts == frozenset()
+    attached = await KnowledgeRecordedResults(knowledge).attached_to_documents(PROJECT)
+    assert {(data.kind, data.texts) for data in attached if data.document == DOCUMENT_ID} == {
+        (AttachedKind.EXTRACTION_RESULT, frozenset({"Ada", "Ada Fabel, abbess"})),
+        (AttachedKind.ANNOTATION, frozenset()),
+    }
+
+
+async def test_the_port_gives_each_label_the_kinds_of_segment_it_lies_in(
+    knowledge: KnowledgeData,
+) -> None:
+    """F141 with Simeon's header and subentry labels (CO-12, amended 2 Nov; Sol r1 S1): an
+    annotation result recorded in knowledge data says, for each label, the kinds of segment
+    its annotations lie in, a segment's parents included, as an annotation set does; so a
+    search limited to one kind of segment keeps the document there."""
+    head, place = fictional.ANNOTATIONS
+    annotations = fictional.agent_facts(output_entry=3).model_copy(
+        update={
+            "annotations": (
+                head.model_copy(update={"segment": f"{fictional.DOCUMENT}#head"}),
+                place.model_copy(update={"segment": f"{fictional.DOCUMENT}#subentry.1/part.2"}),
+            )
+        }
+    )
+    await knowledge.extractions.record(annotations)
+
+    attached = await KnowledgeRecordedResults(knowledge).attached_to_documents(PROJECT)
+
+    [data] = [data for data in attached if data.document == DOCUMENT_ID]
+    assert {(place.label.key, place.segment_type) for place in data.label_places} == {
+        ("person", "head"),
+        ("place", "subentry"),
+        ("place", "part"),
+    }
 
 
 async def test_one_documents_accepted_data_is_what_was_accepted_on_that_version(

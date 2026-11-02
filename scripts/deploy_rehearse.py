@@ -5,12 +5,14 @@ declares its containers (deploy_rehearsal_stack.REHEARSAL_CAPS, the fleet's F61)
 `hold`, writes an installation for `localhost` with Caddy's own CA on the host's loopback, with
 the first stack's own `deploy_setup.py`. With `--from OLD` it proves the deploy on a disposable
 copy of the deployed shape: OLD's stack starts, a world is staged on it (`--stage MODULE`, OLD's
-own `staged-over-api:` world, else deploy_rehearsal_world's people and Runs), and it stops with
-its volumes kept; the commit's own `deploy_setup.py check` passes on OLD's installation, and its
-stack starts on those volumes. Its `recover` must then have written in its shape every Thread
-and turn record OLD stored in an older one (deploy_rehearsal_world.STORED_KINDS), none may be
-left in an older one, each staged Run's list line must equal its overview, and every person
-staged must sign in (logs/check.log). Then it holds
+own `staged-over-api:` world, else deploy_rehearsal_world's people and Runs, and
+deploy_rehearsal_library's projects, which OLD's restart offers the DMW library), and it stops
+with its volumes kept; the commit's own `deploy_setup.py check` passes on OLD's installation, and
+its stack starts on those volumes. Its `recover` must then have written in its shape every
+Thread and turn record OLD stored in an older one (deploy_rehearsal_world.STORED_KINDS), none
+may be left in an older one, each staged Run's list line must equal its overview, every person
+staged must sign in, and each library project must pin the latest DMW library with no offer
+waiting and the update recorded (logs/check.log). Then it holds
 the stack for `--hours` or until `fleet cancel`, sampling each container's memory, and takes it
 down with its volumes and built images on every way out. Its results: summary.json, ready.json,
 Caddy's root certificate, the staged people and Runs (seed/) and the logs.
@@ -30,6 +32,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import deploy_installation
+import deploy_rehearsal_library as library
 import deploy_rehearsal_world as world
 import deploy_setup
 from deploy_rehearsal_stack import CERTIFICATE_FILE, RehearsalStack, declared, sample, tree
@@ -197,6 +200,8 @@ def _rehearse(
         summary["old"] = stack.up(old)
         certificate = stack.trust_caddy(results)
         _stage(installation, arguments.stage, old, results, certificate)
+        if arguments.stage is None:
+            summary["old_restart"] = _offered_on_restart(stack, old, arguments, results)
         stored_before = {}
         for kind in world.STORED_KINDS:
             stored_before[kind.label] = stored = world.stored_shapes(stack.compose, kind)
@@ -270,12 +275,30 @@ def _stage(
         raise SandboxError(message)
 
 
+def _offered_on_restart(
+    stack: RehearsalStack, old: Path, arguments: argparse.Namespace, results: Path
+) -> object:
+    """The DMW library's projects staged on OLD, and OLD's next start, which leaves its offers
+    in them as its release does (deploy_rehearsal_library)."""
+    seed_files = results / "seed"
+    library.stage(stack.installation.origin(), seed_files)
+    if stack.down("old-restart-down", volumes=False) != 0:
+        message = "the old stack didn't stop for its restart; see logs/old-restart-down.log"
+        raise SandboxError(message)
+    restarted = stack.up(old)
+    stack.trust_caddy(results)
+    for line in library.offered(stack.installation.origin(), seed_files):
+        _checked(results, f"{arguments.from_commit[:12]} library {line}")
+    return restarted
+
+
 def _upgraded(
     stack: RehearsalStack, commit: str, stored_before: dict[str, dict[int, int]], results: Path
 ) -> dict[str, object]:
     """The commit's stack on OLD's data: its `recover` wrote in its shape every Thread and turn
     record OLD stored in an older one and left none there, each staged Run's list line equals
-    its overview, and every person staged signs in."""
+    its overview, every person staged signs in, and each project staged for the DMW library
+    pins its latest version with no offer waiting (deploy_rehearsal_library)."""
     upgrades = {
         kind.label: _written(stack, commit, kind, stored_before[kind.label], results)
         for kind in world.STORED_KINDS
@@ -287,7 +310,12 @@ def _upgraded(
     _checked(results, f"each Run's list line equals its overview: {listed}")
     signed_in = _signed_in(stack.installation, seed_files)
     _checked(results, f"signed in: {', '.join(signed_in)}")
-    return {**upgrades, "runs": runs, "signed_in": signed_in}
+    updates: list[str] = []
+    if library.staged(seed_files):
+        updates = library.applied(stack.installation.origin(), seed_files)
+        for line in updates:
+            _checked(results, f"{commit[:12]} library {line}")
+    return {**upgrades, "runs": runs, "signed_in": signed_in, "library": updates}
 
 
 def _written(

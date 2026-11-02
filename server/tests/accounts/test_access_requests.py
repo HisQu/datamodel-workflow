@@ -34,7 +34,7 @@ from tests.accounts.support import (
     project_group,
     set_up_administrator,
 )
-from tests.mongo_databases import TEST_MONGO_URL
+from tests.mongo_databases import disposable_mongo_url
 
 if TYPE_CHECKING:
     from dmw.accounts import AccountsModule, Principal
@@ -141,7 +141,7 @@ async def test_installation_settings_from_before_the_switch_read_as_on(
         admin, replace(current, access_requests=False), reason="Fictional: off for a while."
     )
     database = mongo_accounts_settings.mongo.database_name
-    with MongoClient[dict[str, object]](TEST_MONGO_URL) as client:
+    with MongoClient[dict[str, object]](disposable_mongo_url()) as client:
         client[database][PERMISSION_EVENTS_COLLECTION_NAME].update_many(
             {"change": "installation_settings_changed"},
             {"$unset": {"settings.access_requests": ""}},

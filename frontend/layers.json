@@ -1192,11 +1192,6 @@
         "reason": "import { useThreadPreparation } from \"../../threads/prepare\"; export these bindings from features/threads/index.ts."
       },
       {
-        "file": "features/sources/sidebar/SourcesSidebar.tsx",
-        "imports": "features/versions",
-        "reason": "import { labelOf, useVersionLabels } from \"../../versions/labels/useVersionLabels\"; export these bindings from features/versions/index.ts."
-      },
-      {
         "file": "features/threads/composer/Composer.test.ts",
         "imports": "features/chatReferences",
         "reason": "import { sendToChat } from \"../../chatReferences/referenceTray\"; export these bindings from features/chatReferences/index.ts."
@@ -2165,21 +2160,6 @@
         "file": "shell/AppShell.tsx",
         "imports": "features/threads",
         "reason": "import ThreadLiveProvider from \"../features/threads/live/ThreadLiveProvider\"; export these bindings from features/threads/index.ts."
-      },
-      {
-        "file": "shell/Sidebar.tsx",
-        "imports": "features/sources",
-        "reason": "import SourcesSidebar from \"../features/sources/sidebar/SourcesSidebar\"; export these bindings from features/sources/index.ts."
-      },
-      {
-        "file": "shell/Sidebar.tsx",
-        "imports": "features/threads",
-        "reason": "import ThreadsSidebar from \"../features/threads/list/ThreadsSidebar\"; export these bindings from features/threads/index.ts."
-      },
-      {
-        "file": "shell/Sidebar.tsx",
-        "imports": "features/workflows",
-        "reason": "import WorkflowsSidebar from \"../features/workflows/library/WorkflowsSidebar\"; export these bindings from features/workflows/index.ts."
       },
       {
         "file": "shell/TopBar.tsx",

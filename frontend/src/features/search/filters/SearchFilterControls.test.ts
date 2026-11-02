@@ -1,0 +1,136 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
+import { ANY_ATTACHED, readAttachedChoices, type AttachedChoices } from "../../../api/content/searchApi";
+import i18n from "../../../i18n";
+import { NO_SEARCH_FILTERS, type SearchFilters } from "./searchFilters";
+import SearchFilterControls from "./SearchFilterControls";
+
+vi.mock("../../../api/content/searchApi", async (original) => ({ ...await original(), readAttachedChoices: vi.fn() }));
+vi.mock("../../../api/content/authoring/processAuthoringApi", () => ({ readAuthoredItem: vi.fn() }));
+
+const ANNOTATION = "https://w3id.org/hisqu/dmw/process#Annotation";
+const LIST = `labels@${"1".repeat(40)}`;
+const label = (key: string, documents: number, segments: Record<string, number>) => ({ label: `labels#${key}`, labelList: LIST, key, documents, segments });
+const CHOICES: AttachedChoices = {
+  kinds: [{ kind: ANNOTATION, documents: 3 }],
+  labels: [label("person", 3, { head: 2, subentry: 1 }), label("place", 1, { subentry: 1 })],
+  statedDocuments: 0,
+  terms: [{ term: "https://dmw.example.org/model#issuer", documents: 1 }],
+  termsNamedAt: null,
+};
+let host: HTMLDivElement;
+let root: Root;
+let shown: SearchFilters = NO_SEARCH_FILTERS;
+const onFiltersChange = vi.fn((next: SearchFilters) => { shown = next; });
+
+async function render(filters: SearchFilters) {
+  shown = filters;
+  await act(async () => {
+    root.render(createElement(SearchFilterControls, { projectId: "project", filters, segmentTypes: ["head", "subentry"], onFiltersChange }));
+    await Promise.resolve();
+  });
+}
+async function openPanel() {
+  const button = [...host.querySelectorAll("button")].find((each) => each.textContent.startsWith("Filter"));
+  await act(async () => { button?.click(); await Promise.resolve(); await Promise.resolve(); });
+}
+const finder = () => {
+  const field = host.querySelector<HTMLInputElement>("input[role=combobox]");
+  if (field === null) throw new Error("Missing the label and term chooser");
+  return field;
+};
+const offered = () => [...host.querySelectorAll("[role=listbox] [role=option]")].map((option) => option.textContent);
+
+beforeEach(async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  vi.mocked(readAuthoredItem).mockRejectedValue(new Error("no label names here"));
+  vi.mocked(readAttachedChoices).mockResolvedValue(CHOICES);
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(() => { act(() => { root.unmount(); }); host.remove(); onFiltersChange.mockClear(); });
+
+// Spec: F141 (Johannes, 2 Nov: "an option for segements to be searched for, so if we for example wnat
+// to search in head"): the filter offers the kinds of segment the corpora shown declare, the whole
+// document first; choosing one limits the search to it and counts as a filter on the button.
+it("limits the search to a kind of segment the corpora declare, and counts it", async () => {
+  await render(NO_SEARCH_FILTERS);
+  await openPanel();
+  const scope = host.querySelector<HTMLSelectElement>("select[data-filter=segment]");
+  expect([...(scope?.options ?? [])].map((option) => option.textContent)).toEqual(["Whole document", "head", "subentry"]);
+  await act(async () => {
+    if (scope !== null) { scope.value = "head"; scope.dispatchEvent(new Event("change", { bubbles: true })); }
+    await Promise.resolve();
+  });
+  expect(shown).toEqual({ attached: ANY_ATTACHED, searchIn: { kind: "text", segmentType: "head" } });
+  await render(shown);
+  expect([...host.querySelectorAll("button")].find((each) => each.textContent.startsWith("Filter"))?.textContent).toBe("Filters1");
+});
+
+// Spec: F141 (Johannes, 2 Nov: "Compared to what simeon has in the branch we are far behind") with
+// Simeon's "Search T-/A-boxes" (CO-12, amended 2 Nov): where documents have attached statements, the
+// same field offers to search in what they say, last; choosing it counts as a filter, and the labels
+// offered are then counted over the whole document.
+it("offers a search in attached statements where the project has them, and counts it", async () => {
+  vi.mocked(readAttachedChoices).mockResolvedValue({ ...CHOICES, statedDocuments: 2 });
+  await render(NO_SEARCH_FILTERS);
+  await openPanel();
+  const scope = host.querySelector<HTMLSelectElement>("select[data-filter=segment]");
+  expect([...(scope?.options ?? [])].map((option) => option.textContent)).toEqual(["Whole document", "head", "subentry", "Attached statements"]);
+  await act(async () => {
+    const statements = [...(scope?.options ?? [])].find((option) => option.textContent === "Attached statements");
+    if (scope !== null && statements !== undefined) { scope.value = statements.value; scope.dispatchEvent(new Event("change", { bubbles: true })); }
+    await Promise.resolve();
+  });
+  expect(shown).toEqual({ attached: ANY_ATTACHED, searchIn: { kind: "statements" } });
+  await render(shown);
+  expect([...host.querySelectorAll("button")].find((each) => each.textContent.startsWith("Filter"))?.textContent).toBe("Filters1");
+  await act(async () => { finder().dispatchEvent(new FocusEvent("focus")); finder().dispatchEvent(new FocusEvent("focusin", { bubbles: true })); await Promise.resolve(); });
+  expect(offered()).toEqual(["personlabel3", "placelabel1", "issuerterm1"]);
+});
+
+// Spec: F141 (Johannes: "why is there another searc bar, inside the filter ... we would probably have a
+// combiend search/dropdown, so if we don'T type anything would also put a dropdown already not only when
+// typing the first character then its clear what this is for"): the label and term chooser lists its
+// options as soon as it has the focus, narrows them while typing, and takes the one chosen.
+it("lists the labels and terms on focus, before anything is typed, and narrows them while typing", async () => {
+  await render(NO_SEARCH_FILTERS);
+  await openPanel();
+  expect(host.querySelector("[role=listbox]")).toBeNull();
+  await act(async () => { finder().dispatchEvent(new FocusEvent("focus")); finder().dispatchEvent(new FocusEvent("focusin", { bubbles: true })); await Promise.resolve(); });
+  expect(finder().getAttribute("aria-expanded")).toBe("true");
+  expect(offered().map((text) => text.replace(/\d+$/, ""))).toEqual(["personlabel", "placelabel", "issuerterm"]);
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(finder(), "pl");
+    finder().dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+  expect(offered().map((text) => text.replace(/\d+$/, ""))).toEqual(["placelabel"]);
+  await act(async () => { finder().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await Promise.resolve(); });
+  expect(shown.attached).toMatchObject({ kind: "with", labels: ["labels#place"] });
+});
+
+// Spec: F141 with Simeon's header and subentry labels (CO-12, amended 2 Nov): limited to a kind of
+// segment, the chooser offers only the labels that lie in it, each with its documents there; terms stay.
+it("offers, in a search limited to a kind of segment, the labels that lie in it with their count there", async () => {
+  await render({ attached: ANY_ATTACHED, searchIn: { kind: "text", segmentType: "head" } });
+  await openPanel();
+  await act(async () => { finder().dispatchEvent(new FocusEvent("focus")); finder().dispatchEvent(new FocusEvent("focusin", { bubbles: true })); await Promise.resolve(); });
+  expect(offered()).toEqual(["personlabel2", "issuerterm1"]);
+});
+
+// Spec: Sol r1 S3 (2 Nov): a label chosen before the search was limited to a kind of segment it
+// doesn't lie in still filters, so it stays shown with its remove button; only the offer is limited.
+it("keeps showing a chosen label the kind of segment searched doesn't hold, removable", async () => {
+  await render({ attached: { kind: "with", kinds: [], labels: ["labels#place"], terms: [], acceptedOnly: false }, searchIn: { kind: "text", segmentType: "head" } });
+  await openPanel();
+  const chosen = host.querySelector("ul[aria-label='Chosen labels and terms']");
+  expect(chosen?.textContent).toBe("place");
+  await act(async () => { chosen?.querySelector<HTMLButtonElement>("button[aria-label='Remove place']")?.click(); await Promise.resolve(); });
+  expect(shown.attached).toMatchObject({ labels: [] });
+});

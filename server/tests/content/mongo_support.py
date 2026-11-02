@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
-from tests.mongo_databases import TEST_MONGO_URL, give_back_database, lease_database
+from tests.mongo_databases import disposable_mongo_url, give_back_database, lease_database
 from tests.support import settings_with_local_configuration
 
 if TYPE_CHECKING:
@@ -32,7 +32,7 @@ def mongo_test_settings(tmp_path: Path, *, extra_configuration: str = "") -> Dmw
         tmp_path,
         f"""
         [mongo]
-        connection_url = "{TEST_MONGO_URL}"
+        connection_url = "{disposable_mongo_url()}"
         database_name = "{lease_database()}"
 
         [accounts]

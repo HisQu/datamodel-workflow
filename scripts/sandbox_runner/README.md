@@ -57,7 +57,8 @@ with Playwright's call log, `server.log`,
 - **A segment** runs as its person (`as`, a name in the seed's accounts) or signed out without
   one. Its person, `locale` (default `de-DE`) and window (`width` 1280, `height` 1000) pick its
   browser context; later segments with the same go on where it left off.
-- **Actions:** `goto` (a path, or `@name` from the seed's pages), `click` and `hover` (a text, or
+- **Actions:** `goto` (a path from `/`, or `@name` from the seed's pages; it stays on the
+  stack's origin, and the driver takes no origin but one on this PC: F144), `click` and `hover` (a text, or
   `true` with a `selector`), `fill`, `select` (an option of a `<select>`, by its text), `press`,
   `wait`, and `until` (a text shows, or with `gone` no longer shows, within `within` ms; with
   `clicking`, each such button that shows meanwhile is clicked, as a tool's **Approve**). One per

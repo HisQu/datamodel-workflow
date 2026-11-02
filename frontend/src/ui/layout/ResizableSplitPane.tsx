@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useRef } from "react";
 import { classNames } from "../styles/classNames";
+import ResizeHandle from "./ResizeHandle";
+import { useStoredSize } from "./useStoredSize";
 
 interface ResizableSplitPaneProps {
   left: React.ReactNode;
@@ -23,27 +25,7 @@ const DEFAULT_MIN_LEFT_WIDTH = 24;
 const DEFAULT_MAX_LEFT_WIDTH = 70;
 const DEFAULT_KEYBOARD_STEP = 4;
 
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
-}
-
-function readStoredWidth(
-  storageKey: string,
-  defaultLeftWidth: number,
-  minLeftWidth: number,
-  maxLeftWidth: number
-) {
-  try {
-    const value = window.localStorage.getItem(storageKey);
-    const parsed = value ? Number(value) : NaN;
-    return Number.isFinite(parsed)
-      ? clamp(parsed, minLeftWidth, maxLeftWidth)
-      : defaultLeftWidth;
-  } catch {
-    return defaultLeftWidth;
-  }
-}
-
+/** Two panes side by side, the left one's width in percent, set by the one resize handle and kept per `storageKey`. */
 export default function ResizableSplitPane({
   left,
   right,
@@ -60,73 +42,12 @@ export default function ResizableSplitPane({
   rightPaneClassName,
 }: ResizableSplitPaneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [leftWidth, setLeftWidth] = useState(() =>
-    readStoredWidth(storageKey, defaultLeftWidth, minLeftWidth, maxLeftWidth)
-  );
-  const [isResizing, setIsResizing] = useState(false);
+  const [leftWidth, setLeftWidth] = useStoredSize(storageKey, { initial: defaultLeftWidth, min: minLeftWidth, max: maxLeftWidth });
   const single = !rightShown;
-  const widthInputs = `${storageKey}|${defaultLeftWidth}|${minLeftWidth}|${maxLeftWidth}`;
-  const [readWidthInputs, setReadWidthInputs] = useState(widthInputs);
-  if (readWidthInputs !== widthInputs) {
-    setReadWidthInputs(widthInputs);
-    setLeftWidth(readStoredWidth(storageKey, defaultLeftWidth, minLeftWidth, maxLeftWidth));
-  }
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(storageKey, String(leftWidth));
-    } catch {
-      // Local storage is a convenience only.
-    }
-  }, [leftWidth, storageKey]);
-
-  useEffect(() => {
-    if (!isResizing) {
-      return;
-    }
-
-    const previousCursor = document.body.style.cursor;
-    const previousUserSelect = document.body.style.userSelect;
-    document.body.style.cursor = "col-resize";
-    document.body.style.userSelect = "none";
-
-    const handlePointerMove = (event: PointerEvent) => {
-      const container = containerRef.current;
-      if (!container) {
-        return;
-      }
-
-      const rect = container.getBoundingClientRect();
-      const nextWidth = ((event.clientX - rect.left) / rect.width) * 100;
-      setLeftWidth(clamp(nextWidth, minLeftWidth, maxLeftWidth));
-    };
-    const handlePointerUp = () => { setIsResizing(false); };
-
-    window.addEventListener("pointermove", handlePointerMove);
-    window.addEventListener("pointerup", handlePointerUp);
-    return () => {
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerup", handlePointerUp);
-      document.body.style.cursor = previousCursor;
-      document.body.style.userSelect = previousUserSelect;
-    };
-  }, [isResizing, maxLeftWidth, minLeftWidth]);
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      setLeftWidth((previous) => clamp(previous - keyboardStep, minLeftWidth, maxLeftWidth));
-    } else if (event.key === "ArrowRight") {
-      event.preventDefault();
-      setLeftWidth((previous) => clamp(previous + keyboardStep, minLeftWidth, maxLeftWidth));
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      setLeftWidth(minLeftWidth);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      setLeftWidth(maxLeftWidth);
-    }
-  };
+  const widthAt = useCallback((clientX: number) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    return rect === undefined || rect.width === 0 ? leftWidth : ((clientX - rect.left) / rect.width) * 100;
+  }, [leftWidth]);
 
   return (
     <div
@@ -134,12 +55,11 @@ export default function ResizableSplitPane({
       className={classNames(
         "grid",
         !single && "gap-4 lg:grid-cols-[minmax(var(--split-left-min),var(--split-left-width))_12px_minmax(0,1fr)] lg:gap-0",
-        isResizing && "select-none",
         className
       )}
       style={
         {
-          "--split-left-width": `${leftWidth}%`,
+          "--split-left-width": `${String(leftWidth)}%`,
           "--split-left-min": minLeftPaneSize,
         } as React.CSSProperties
       }
@@ -147,26 +67,16 @@ export default function ResizableSplitPane({
       <div className={classNames("min-w-0", leftPaneClassName)}>{left}</div>
       {single ? null : (
         <>
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-valuemin={minLeftWidth}
-            aria-valuemax={maxLeftWidth}
-            aria-valuenow={Math.round(leftWidth)}
-            aria-label={ariaLabel}
-            tabIndex={0}
-            title={ariaLabel}
-            onPointerDown={(event) => {
-              event.preventDefault();
-              // Captured, the pointer's moves reach this page even over a frame in the other pane.
-              event.currentTarget.setPointerCapture(event.pointerId);
-              setIsResizing(true);
-            }}
-            onKeyDown={handleKeyDown}
-            className={classNames(
-              "app-resize-handle hidden w-1 cursor-col-resize select-none rounded-full focus:outline-none focus:ring-2 lg:block lg:justify-self-center",
-              isResizing && "bg-[var(--app-accent)]"
-            )}
+          <ResizeHandle
+            label={ariaLabel}
+            value={leftWidth}
+            min={minLeftWidth}
+            max={maxLeftWidth}
+            step={keyboardStep}
+            valueAt={widthAt}
+            onChange={setLeftWidth}
+            look="bar"
+            className="hidden w-1 rounded-full lg:block lg:justify-self-center"
           />
           <div className={classNames("min-w-0", rightPaneClassName)}>{right}</div>
         </>

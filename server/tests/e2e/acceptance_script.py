@@ -16,17 +16,20 @@ from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from tests.api.library_extraction import prepare
 from tests.api.threads_setup import _new, accept_turn, message, receive_until
 from tests.e2e.acceptance_demo import (
+    answer,
     as_object,
     call,
     entries,
     eventually,
     finish_agent,
+    go_live,
     last_result,
     payloads,
+    run_step,
     start_run,
 )
 from tests.seed.seed_files import PETITIONS
-from tests.support import at, each, waiting_request
+from tests.support import at, each
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.process_support import expand_tool, tool_step, use, workflow
 
@@ -44,6 +47,8 @@ ANNOTATE_PROMPT: Final = "01a153ae-35c1-736a-b530-cd8808789824"
 ONTOLOGY: Final = "01a153ae-35c1-736a-b530-cd9f52b4c984"
 GUIDELINE_TEXT: Final = "Mark every petitioner as a person, with the name as the entry writes it."
 """What the guideline tool's fake run writes (script step 3), for annotate to read."""
+REVIEW_COMMENT: Final = "Checked against the entry."
+"""What the reviewer tells the modelling step (script step 4)."""
 OFFICES: Final = "Also mark every office a person holds, such as canon or notary."
 """What the process change adds to the annotate prompt (script step 5)."""
 ASK: Final = "The annotate step should also mark offices; change the process."
@@ -119,23 +124,11 @@ def annotate(demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonV
     finish_agent(connector, start, "Marked the petitioner and the parish church.")
 
 
-def confirm_annotations(demo: Demo, thread_id: str) -> None:
-    """Script step 4: a participant confirms the agent's annotations in the review step."""
-
-    def waiting() -> list[int]:
-        request = waiting_request(demo.get(f"/threads/{thread_id}"))
-        return [] if request is None else [request]
-
-    (request,) = eventually(waiting, demo, thread_id)
-    demo.post(
-        f"/threads/{thread_id}/human-inputs",
-        {
-            "answers_entry": request,
-            "result": last_result(demo, thread_id),
-            "comment": "Checked against the entry.",
-            "client_request_id": f"confirm-{thread_id}",
-        },
-    )
+def confirm_annotations(demo: Demo, thread_id: str) -> int:
+    """Script step 4: a participant confirms the agent's annotations in the review step; the
+    answer's entry."""
+    result = last_result(demo, thread_id)
+    return answer(demo, thread_id, "review_annotations", result=result, comment=REVIEW_COMMENT)
 
 
 def example(*, consistent: bool) -> JsonValue:
@@ -230,9 +223,7 @@ def revise_model_change(demo: Demo, change_set_id: str) -> None:
 def ask_to_change_the_process(demo: Demo, connector: WebSocketTestSession, thread_id: str) -> None:
     """Script step 5: in the Run, a person asks for the change and the agent answers; a Run's
     replies read and change no process items (`ThreadStarts.default_settings`), so the person
-    then starts the Workflow's process assistant. It reads the Workflow, step and prompt,
-    validates its edits, and proposes them as one change set, each commit pinning the one
-    before."""
+    then starts the Workflow's process assistant (`propose_offices`)."""
     demo.post(
         f"/threads/{thread_id}/messages",
         {"text": ASK, "client_message_id": f"ask-{thread_id}"},
@@ -241,11 +232,16 @@ def ask_to_change_the_process(demo: Demo, connector: WebSocketTestSession, threa
     assert at(reply, "step_key") is None, "a message gets a reply turn"
     accept_turn(connector, reply)
     finish_agent(connector, reply, ANSWER)
-    demo.post(
-        f"/threads/{thread_id}/turns",
-        {"kind": "step", "step_key": "assistant", "client_request_id": f"assist-{thread_id}"},
-    )
-    start = demo.next_start(connector)
+    run_step(demo, thread_id, "assistant")
+    propose_offices(demo, connector, demo.next_start(connector))
+
+
+def propose_offices(
+    demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue]
+) -> None:
+    """The process assistant's turn on the ask to mark offices: it reads the modelling
+    Workflow, its annotate step and prompt, validates its edits, and proposes them as one
+    change set, each commit pinning the one before."""
     assert at(start, "step_key") == "assistant"
     accept_turn(connector, start)
     listed = call(demo, start, "list_process_items", {"kinds": ["workflow"]})
@@ -332,11 +328,8 @@ def fork_onto_newest(demo: Demo, thread_id: str, workflow_item: str) -> str:
 def rerun_annotate(demo: Demo, connector: WebSocketTestSession, fork: str) -> dict[str, JsonValue]:
     """Script step 6, in the fork: its host puts it live and runs annotate, which is due but,
     in a fork, starts only when asked (`StepProgress.automatic_eligible`, T-10); its start."""
-    demo.post(f"/threads/{fork}/attach", {"connector_id": demo.world.connector_id}, status=200)
-    demo.post(
-        f"/threads/{fork}/turns",
-        {"kind": "step", "step_key": "annotate", "client_request_id": f"rerun-{fork}"},
-    )
+    go_live(demo, fork)
+    run_step(demo, fork, "annotate")
     return demo.next_start(connector)
 
 

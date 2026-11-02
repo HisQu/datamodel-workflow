@@ -151,7 +151,11 @@ deploy-backup:
 deploy-restore folder:
     {{deploy}} restore {{quote(folder)}}
 
-# Rehearse a deploy of a commit (default HEAD) as a fleet job on a sandbox host (FLEET_OWNER = your thread; docs/deploy.md, D-12): the production stack with Caddy's own CA on https://localhost:18443, held `--hours 2` for `fleet forward` (0: not at all) until `fleet cancel`, then taken down with its volumes. `--from <deployed commit>` first starts that commit's stack, stages a world on it (`--stage <module>`, else Ada, Konrad and fictional Runs), starts the commit's stack on its volumes and checks the stored data it rewrote, the Runs list and every sign-in; `--decides "<the deploy that waits on it>"` ranks it with merge gates.
+# Load a project onto a server you deploy (docs/deploy.md D-7): `just deploy-load https://<domain> seed-rg-full <administrator's email>`. The one way a loader writes to a server that isn't on this PC (F144): it names that server to the loaders for this run only, and runs only a seed-* recipe.
+deploy-load $DEPLOY_ORIGIN recipe *arguments:
+    just origin={{quote(DEPLOY_ORIGIN)}} {{ if recipe =~ '^seed-[a-z0-9-]+$' { recipe } else { error("deploy-load runs a loader, a seed-* recipe, not " + recipe) } }} {{arguments}}
+
+# Rehearse a deploy of a commit (default HEAD) as a fleet job on a sandbox host (FLEET_OWNER = your thread; docs/deploy.md, D-12): the production stack with Caddy's own CA on https://localhost:18443, held `--hours 2` for `fleet forward` (0: not at all) until `fleet cancel`, then taken down with its volumes. `--from <deployed commit>` first starts that commit's stack, stages a world on it (`--stage <module>`, else Ada, Konrad, fictional Runs and two projects the restarted old stack offers the DMW library), starts the commit's stack on its volumes and checks the stored data it rewrote, the Runs list, every sign-in and that the DMW library's offers were applied; `--decides "<the deploy that waits on it>"` ranks it with merge gates.
 [windows]
 [positional-arguments]
 deploy-rehearse *options:
@@ -311,7 +315,7 @@ check: check-leaves
 
 # The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. A builder's `just gate` runs them all in its static lane; a full gate leaves the server-test leaf to its server shards; everything else runs them through `just check-leaves`. `check-generated` runs first: the web's and the connector's typechecks read what it generates, so a stale generated file is named first, with its patch, not hidden behind their errors. The leaves in `[group('quick')]` take seconds and need no installed packages: a builder's `just gate` runs them on this PC before it submits anything (scripts/gate_runner/cli.py).
 [private]
-_static-checks: check-generated check-core-boundary check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-scripts-types check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
+_static-checks: check-generated check-core-boundary check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-production-host check-scripts-types check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -423,6 +427,11 @@ check-test-waits:
 [group('quick')]
 check-fleet-scripts:
     python scripts/check_fleet_scripts.py
+
+# Fail if a tracked file names the production server outside the one allowlist, scripts/production_host.toml (documentation, project data and the list itself): tests, scripts and walks run against a DMW on this PC, and a deploy recipe takes the server as an argument (F144).
+[group('quick')]
+check-production-host:
+    python scripts/check_production_host.py
 
 # Type-check scripts/ with the server's mypy settings, once as Windows and once as Linux, so each `sys.platform` branch is checked where it runs (BV-13). The demo's own scripts (scripts/demo/) are left out.
 check-scripts-types:

@@ -1,10 +1,10 @@
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
-import type { AttachedFilter } from "../../../api/content/searchApi";
 import { pickRandomDocument, type SourceDocumentSummary } from "../../../api/content/sourcesApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
 import type { CollectionVersionRef } from "../../../shared/references/contentReferences";
+import { labelSegmentType, type SearchFilters } from "../../search";
 
 export interface DocumentNavigation {
   readonly previousDocument: SourceDocumentSummary | null;
@@ -18,14 +18,14 @@ export interface DocumentNavigation {
 /**
  * Previous, next and random document, for working through a corpus one by one. Previous and
  * next follow the listed documents; a random one is drawn from the documents the list keeps
- * (`attached`, F88), of which there are `totalDocumentCount`.
+ * (the search's `filters`, F88, F141), of which there are `totalDocumentCount`.
  */
 export function useDocumentNavigation(
   corpusVersion: CollectionVersionRef,
   totalDocumentCount: number,
   listedDocuments: readonly SourceDocumentSummary[],
   currentDocumentId: string | null,
-  attached: AttachedFilter,
+  filters: SearchFilters,
 ): DocumentNavigation {
   const navigate = useNavigate();
   const [randomBusy, setRandomBusy] = useState(false);
@@ -45,7 +45,7 @@ export function useDocumentNavigation(
   const openRandomDocument = useCallback(() => {
     setRandomBusy(true);
     setRandomError(null);
-    pickRandomDocument(corpusVersion, totalDocumentCount, attached).then(
+    pickRandomDocument(corpusVersion, totalDocumentCount, { attached: filters.attached, segmentType: labelSegmentType(filters) }).then(
       (document) => {
         setRandomBusy(false);
         if (document !== null) {
@@ -59,7 +59,7 @@ export function useDocumentNavigation(
         setRandomBusy(false);
       },
     );
-  }, [corpusVersion, openDocument, totalDocumentCount, attached]);
+  }, [corpusVersion, openDocument, totalDocumentCount, filters]);
 
   return { previousDocument, nextDocument, randomBusy, navigationError: randomError, openDocument, openRandomDocument };
 }

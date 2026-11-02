@@ -3,7 +3,7 @@
     "core": "Protected basis",
     "coreHint": "DMW's own basis tooling, which every project inherits. It changes only with DMW's releases; only administrators open it.",
     "inherited": "Inherits the DMW basis",
-    "inheritedHint": "Set up with the project. A newer DMW basis arrives as a review that swaps it in; the project's own items extend it.",
+    "inheritedHint": "Set up with the project and moved to each newer DMW basis with DMW's releases; the project's own items extend it.",
     "inheritedRelease": "DMW basis {{release}}",
     "update": "Update available"
   },
@@ -58,18 +58,13 @@
       "title": "Danger zone"
     },
     "export": {
-      "hint": "Download what this project publishes. Releases are made here or on the Data model page.",
+      "gitBundle": "Git bundle",
+      "hint": "Download what this project publishes, or the whole project. Releases are made here or on the Data model page.",
       "latestRelease": "Latest release",
-      "title": "Export"
+      "title": "Export",
+      "wholeProject": "The whole project"
     },
     "members": {"person": "Person", "throughGroup": "through {{group}}"},
-    "planned": {
-      "notYet": "Not available yet",
-      "wholeProject": {
-        "reason": "Needs the project's save checkpoint, which DMW cannot make yet. Until then, the latest release is the download.",
-        "title": "Download the whole project"
-      }
-    },
     "rules": {
       "fromDefaults": "The installation's defaults when the project was created ({{at}}): {{rules}}",
       "history": "Rule history",

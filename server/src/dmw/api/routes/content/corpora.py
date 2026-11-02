@@ -50,6 +50,11 @@ class EntryListingQuery(AttachedFilterFields):
     order: EntryOrder = Field(
         default=EntryOrder.CREATION, description="`creation` (the corpus's order) or `key`."
     )
+    segment_type: str | None = Field(
+        default=None,
+        description="The kind of segment the search is limited to: the labels named count "
+        "only where they lie in it, as in the search.",
+    )
 
 
 @corpora_router.post(
@@ -185,6 +190,7 @@ async def list_documents(
         order=search.order,
         offset=search.offset,
         limit=search.limit,
+        segment_type=search.segment_type,
     )
     return DocumentListingBody.of(listing)
 

@@ -8,9 +8,6 @@ folder itself is never served.
 
 from __future__ import annotations
 
-import logging
-import shutil
-import stat
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -18,15 +15,15 @@ from typing import TYPE_CHECKING, Final
 import pygit2
 
 from dmw.content.git_host.mirror import MIRROR_TRACKING_PREFIX, fetch_tracking_refs
+from dmw.content.git_host.scratch_repositories import borrow_objects, remove_scratch
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Sequence
 
     from dmw.content.git_host.model import UpstreamLease
 
 _PREFIX: Final = "dmw-quarantine-"
-_logger: Final = logging.getLogger(__name__)
 
 
 def new_quarantine(directory: Path) -> Path:
@@ -45,10 +42,7 @@ def fill_quarantine(
     source: pygit2.Repository | None = None
     try:
         held = pygit2.init_repository(str(quarantine), bare=True)
-        objects = (directory / "objects").resolve().as_posix()
-        (quarantine / "objects" / "info" / "alternates").write_text(
-            f"{objects}\n", encoding="utf-8"
-        )
+        borrow_objects(quarantine, [directory])
         source = pygit2.Repository(str(directory))
         for name in source.references:
             if name.startswith(("refs/heads/", MIRROR_TRACKING_PREFIX)):
@@ -82,15 +76,5 @@ def admit_quarantine(directory: Path, quarantine: Path, branches: Sequence[str])
 
 def discard_quarantine(quarantine: Path) -> None:
     """Delete a quarantine; never raises, so it cannot hide the error that ended a fetch.
-    Git writes pack files read-only, which Windows will not delete, so they are made
-    writable first. One that cannot be deleted now goes with the source's next fetch."""
-
-    def writable_and_again(function: Callable[[str], object], path: str, _: BaseException) -> None:
-        Path(path).chmod(stat.S_IWRITE | stat.S_IREAD)
-        function(path)
-
-    try:
-        if quarantine.exists():
-            shutil.rmtree(quarantine, onexc=writable_and_again)
-    except OSError:
-        _logger.warning("A mirror quarantine could not be deleted yet; the next fetch will")
+    One that cannot be deleted now goes with the source's next fetch."""
+    remove_scratch(quarantine)

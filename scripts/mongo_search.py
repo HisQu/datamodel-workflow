@@ -3,7 +3,9 @@ disposable test stack, which the gate, cloud CI and the verify database start (c
 docs/decisions-frontend.md F31). mongod runs as a single-node replica set that names mongot;
 mongot syncs from it on the stack's own network. compose.yaml (Path B) cannot import this, so it
 keeps literal copies of MONGOD_COMMAND and MONGOT_START, and
-server/tests/setup/test_mongo_search.py checks them. Standard library only.
+server/tests/setup/test_mongo_search.py checks them. Only the disposable stack's mongod carries
+DISPOSABLE_MARKER, which the server's tests require of any MongoDB they write to (F144).
+Standard library only.
 
 As a script it starts and removes a disposable stack (`just verify`; cloud CI):
   python scripts/mongo_search.py run --owner <task> <name> <command>
@@ -198,6 +200,28 @@ def prepare_replica_set(docker: str, stack: SearchStack, password: str, root: Pa
     _checked([*exec_argv, "mongosh", "--quiet", "--eval", script], password)
 
 
+DISPOSABLE_MARKER: Final = ("local", "dmw_disposable", "disposable")
+"""Where a disposable stack's start marks its mongod (database, collection, the document's _id):
+the proof that tests may write there and empty what they lease (F144). Nothing else writes it.
+`local` is never replicated, dumped or restored, and production's DMW user can't read it.
+server/tests/mongo_databases.py, which reads it, keeps a literal copy that its test compares."""
+LOCAL_WRITES: Final = "mongodb://127.0.0.1:27017/?directConnection=true&retryWrites=false"
+"""mongod from inside its container, for a write to `local`."""
+
+
+def mark_disposable(docker: str, stack: SearchStack) -> None:
+    """Mark the stack's mongod as one this module started for tests or a sandbox (F144)."""
+    database, collection, identifier = DISPOSABLE_MARKER
+    # Docker's container names hold letters, digits, `_`, `.` and `-`: safe in a string literal.
+    marker = f'{{_id: "{identifier}", stack: "{stack.mongo}"}}'
+    write = (
+        f'db.getSiblingDB("{database}").getCollection("{collection}")'
+        f'.replaceOne({{_id: "{identifier}"}}, {marker}, {{upsert: true}})'
+    )
+    # A replica set member refuses a retryable write to `local`, mongosh's default.
+    _checked([docker, "exec", stack.mongo, "mongosh", "--quiet", LOCAL_WRITES, "--eval", write])
+
+
 def start_mongot(  # noqa: PLR0913
     docker: str,
     stack: SearchStack,
@@ -285,6 +309,7 @@ def start_disposable(
     _wait_until(docker, stack.mongo, lambda: _docker(ping).stdout.strip() == "1")
     password = new_password()
     prepare_replica_set(docker, stack, password, root)
+    mark_disposable(docker, stack)
     start_mongot(
         docker,
         stack,

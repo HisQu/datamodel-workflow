@@ -1,0 +1,131 @@
+"""The one search and the document lists by documents' keys (TR-B5-02, TR-B4-03, F136; CO-14),
+the same cases for both engines (`conftest.py`). All data is fictional."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content.public.corpus import (
+    CorpusImportRecord,
+    CorpusImportRequest,
+    EntryOrder,
+    ImportMode,
+    KeyForm,
+)
+from dmw.kernel.ids import ProjectId
+from tests.content.fictional_corpora import REGISTER_SEGMENTATION
+from tests.content.search.corpus_search_support import ACTOR, make_corpus
+
+if TYPE_CHECKING:
+    from dmw.content import ContentModule
+    from dmw.kernel.refs import CollectionVersionRef
+
+pytestmark = [pytest.mark.asyncio(loop_scope="module"), pytest.mark.xdist_group("corpus_search")]
+
+_KEYED_RECORDS: Final = (
+    CorpusImportRecord(key="10300058", text="Hiltrud Ausgedacht, nun.\n1. Asks for a benefice."),
+    CorpusImportRecord(
+        key="10300059", text="Gerold Erdacht, cleric. Mentions 10300058 in passing."
+    ),
+    CorpusImportRecord(key="Letter~1", text="A fictional letter whose key is no search syntax."),
+)
+_KEYED: Final = REGISTER_SEGMENTATION.model_copy(
+    update={"key_forms": (KeyForm(short="{volume}/{entry}", key="1{volume:2}{entry:5}"),)}
+)
+
+
+async def test_a_document_is_found_by_its_key_in_full_or_in_its_corpus_short_form(
+    search_module: ContentModule,
+) -> None:
+    """TR-B5-02, TR-B4-03; v1 accepted both (`regestIdFormatter.ts`): the whole query names a
+    document's key, in full or in a short form its corpus declares, and that document comes first;
+    a key the corpus lacks finds no document by key."""
+    register = await make_corpus(search_module, _KEYED_RECORDS, _KEYED)
+
+    async def first(query: str) -> tuple[str, bool] | None:
+        result = await search_module.corpus_search.search(
+            [register], query, segment_type=None, limit=10
+        )
+        return None if not result.hits else (result.hits[0].document_key, result.hits[0].by_key)
+
+    assert await first("10300058") == ("10300058", True)
+    assert await first("3/58") == ("10300058", True)
+    assert await first(" 3 / 59 ") == ("10300059", True)
+    assert await first("10399999") is None
+    assert await first("3/99999") is None
+    # A word that is no key is searched as text only.
+    assert await first("benefice") == ("10300058", False)
+    # A key is found even where it is no search syntax, on either engine (Sol S3).
+    assert await first("Letter~1") == ("Letter~1", True)
+
+
+async def test_hits_and_lists_carry_each_key_in_its_corpus_short_form(
+    search_module: ContentModule, register: CollectionVersionRef
+) -> None:
+    """F136 (Johannes, 2 Nov: "the short form and long form toggle ... for viewing the numbers of
+    any corpus"): each hit and each listed document carries its key as its corpus version's first
+    key form writes it, read when asked, so a corpus that declares a form shows it without any
+    stored change; a key no form writes, or a corpus without forms, has none."""
+    numbered = await make_corpus(search_module, _KEYED_RECORDS, _KEYED)
+    for query, written in (("benefice", ("10300058", "3/58")), ("3/59", ("10300059", "3/59"))):
+        found = await search_module.corpus_search.search(
+            [numbered], query, segment_type=None, limit=10
+        )
+        assert (found.hits[0].document_key, found.hits[0].short_key) == written
+    expected = {("10300058", "3/58"), ("10300059", "3/59"), ("Letter~1", None)}
+    for order in (EntryOrder.CREATION, EntryOrder.KEY):
+        page = await search_module.document_attachments.list_documents(
+            numbered, query="", attached=None, order=order, offset=0, limit=10
+        )
+        assert {(entry.key, entry.short_key) for entry in page.listing.documents} == expected
+    plain = await search_module.document_attachments.list_documents(
+        register, query="", attached=None, order=EntryOrder.KEY, offset=0, limit=10
+    )
+    assert {entry.short_key for entry in plain.listing.documents} == {None}
+
+
+async def test_a_corpus_imported_without_key_forms_shows_them_once_an_import_declares_them(
+    search_module: ContentModule,
+) -> None:
+    """F136 (Johannes, 2 Nov: "we need to retrospectively do that now", "styles that might be
+    defined at import"): a corpus imported before it declared its key forms gets them by an
+    import with no documents and the new segmentation, the import's own way to change it. Its
+    documents stay as they were, and its new version shows their keys short."""
+    corpus = await search_module.corpora.create_corpus(
+        project_id=ProjectId.generate(),
+        name="Fictional",
+        segmentation=REGISTER_SEGMENTATION,
+        actor=ACTOR,
+    )
+    corpus_id = corpus.record.collection_id
+    before = await search_module.corpora.import_documents(
+        corpus_id=corpus_id,
+        request=CorpusImportRequest(
+            records=_KEYED_RECORDS, mode=ImportMode.REPLACE_ALL, segmentation=None
+        ),
+        expected_version=None,
+        actor=ACTOR,
+    )
+    after = await search_module.corpora.import_documents(
+        corpus_id=corpus_id,
+        request=CorpusImportRequest(records=(), mode=ImportMode.UPSERT, segmentation=_KEYED),
+        expected_version=before.version.commit,
+        actor=ACTOR,
+    )
+    assert after.created_version
+    assert len(after.unchanged_item_ids) == len(_KEYED_RECORDS)
+
+    async def written(version: CollectionVersionRef) -> set[tuple[str, str | None]]:
+        page = await search_module.document_attachments.list_documents(
+            version, query="", attached=None, order=EntryOrder.KEY, offset=0, limit=10
+        )
+        return {(entry.key, entry.short_key) for entry in page.listing.documents}
+
+    assert {short for _, short in await written(before.version)} == {None}
+    assert await written(after.version) == {
+        ("10300058", "3/58"),
+        ("10300059", "3/59"),
+        ("Letter~1", None),
+    }

@@ -21,7 +21,7 @@ from dmw.threads.domain.tool_turn_entries import ToolRunOutcome
 from dmw.threads.persistence.turns import TURNS_COLLECTION_NAME
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.services.turns.turn_results import EMPTY_USAGE, turn_finished_key
-from tests.mongo_databases import TEST_MONGO_URL
+from tests.mongo_databases import disposable_mongo_url
 from tests.support import at
 from tests.threads.connector_hub.test_agent_slot_wait import _ask, _free_thread, _run
 from tests.threads.hub_support import connected
@@ -198,7 +198,7 @@ async def test_the_upgrade_keeps_a_tool_result_and_gives_every_old_claim_a_lease
 
 async def test_recovery_reads_unfinished_turns_by_their_partial_index(world: World) -> None:
     await world.threads.storage.ensure_ready()
-    with MongoClient[dict[str, object]](TEST_MONGO_URL) as client:
+    with MongoClient[dict[str, object]](disposable_mongo_url()) as client:
         turns = client[world.dmw_settings.mongo.database_name][TURNS_COLLECTION_NAME]
         indexes = {index["name"]: index for index in turns.list_indexes()}
         plan = (

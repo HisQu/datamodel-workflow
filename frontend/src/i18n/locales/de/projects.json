@@ -3,7 +3,7 @@
     "core": "Geschützte Basis",
     "coreHint": "DMWs eigene Basiswerkzeuge, die jedes Projekt erbt. Sie ändern sich nur mit DMWs Releases; nur Administratoren öffnen sie.",
     "inherited": "Erbt die DMW-Basis",
-    "inheritedHint": "Mit dem Projekt eingerichtet. Eine neuere DMW-Basis kommt als Prüfung, die sie austauscht; die eigenen Elemente des Projekts erweitern sie.",
+    "inheritedHint": "Mit dem Projekt eingerichtet und mit DMWs Releases auf jede neuere DMW-Basis gebracht; die eigenen Elemente des Projekts erweitern sie.",
     "inheritedRelease": "DMW-Basis {{release}}",
     "update": "Aktualisierung verfügbar"
   },
@@ -58,18 +58,13 @@
       "title": "Gefahrenbereich"
     },
     "export": {
-      "hint": "Laden Sie herunter, was dieses Projekt veröffentlicht. Veröffentlichungen entstehen hier oder auf der Seite Datenmodell.",
+      "gitBundle": "Git-Bundle",
+      "hint": "Laden Sie herunter, was dieses Projekt veröffentlicht, oder das ganze Projekt. Veröffentlichungen entstehen hier oder auf der Seite Datenmodell.",
       "latestRelease": "Neueste Veröffentlichung",
-      "title": "Exportieren"
+      "title": "Exportieren",
+      "wholeProject": "Das ganze Projekt"
     },
     "members": {"person": "Person", "throughGroup": "über {{group}}"},
-    "planned": {
-      "notYet": "Noch nicht verfügbar",
-      "wholeProject": {
-        "reason": "Dafür braucht es den Sicherungspunkt des Projekts, den DMW noch nicht anlegen kann. Bis dahin ist die neueste Veröffentlichung der Download.",
-        "title": "Das ganze Projekt herunterladen"
-      }
-    },
     "rules": {
       "fromDefaults": "Vorgaben der Installation beim Anlegen des Projekts ({{at}}): {{rules}}",
       "history": "Regelverlauf",

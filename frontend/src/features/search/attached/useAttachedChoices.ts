@@ -10,6 +10,8 @@ export interface AttachedFilterChoices {
   /** The data classes attached to the project's documents, the most developed first. */
   readonly kinds: readonly string[];
   readonly facets: readonly AttachedFacet[];
+  /** Documents whose attached statements say a text, for a search in them (F141). */
+  readonly statedDocuments: number;
 }
 
 interface ReadChoices {
@@ -45,7 +47,11 @@ export function useAttachedChoices(projectId: string): { readonly state: LoadSta
     const { choices, labelNames } = state.value;
     return {
       status: "loaded",
-      value: { kinds: choices.kinds.map((kind) => kind.kind), facets: facetsOf(choices, labelNames, (iri) => termName(iri, cards, language)) },
+      value: {
+        kinds: choices.kinds.map((kind) => kind.kind),
+        facets: facetsOf(choices, labelNames, (iri) => termName(iri, cards, language)),
+        statedDocuments: choices.statedDocuments,
+      },
     };
   }, [state, cards, language]);
   return { state: named, reload };

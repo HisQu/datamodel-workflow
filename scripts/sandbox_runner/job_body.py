@@ -46,7 +46,7 @@ if TYPE_CHECKING:
 DRIVER: Final = "scripts/sandbox/drive.ts"
 # This tool's driver and every file of its own it imports: a walk lays them over an app's files
 # at another commit, which may lack them (Sol r1, 1 Nov 2026; test_sandbox_driver.py).
-DRIVER_FILES: Final = (DRIVER, "scripts/networkChange.mjs")
+DRIVER_FILES: Final = (DRIVER, "scripts/networkChange.mjs", "scripts/disposableTarget.mjs")
 SUMMARY_FILE: Final = "summary.json"
 WALK_RESULT_FILE: Final = "walk.json"
 # Where a walk's exported Runs go in the job's results.

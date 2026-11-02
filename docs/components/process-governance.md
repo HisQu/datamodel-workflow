@@ -1069,8 +1069,7 @@ setting `new_project_libraries`.
   After each load, every project without the pin gets it: an empty one whose creator asked
   for it (`Project.starts_with_dmw_library`, kept by module A) starts the same way, and
   other empty ones, such as a seed's, are left empty (its own bindings pin the library); one
-  with items that has started is offered it for review, as a newer version is (below;
-  Johannes, 2026-10-27: nothing writes into a project's namespace without its review). A
+  with items that has started gets it as a newer version does (below). A
   project made empty starts when its creator says its load has ended
   (`POST /projects/{id}/start`, `start_with_own_content`; the seeder does at the end of a
   seed); until then no offer reaches it, so a seed that runs while the library loads or
@@ -1082,10 +1081,15 @@ setting `new_project_libraries`.
   `required_library`; content.md). Every project may pin it, whatever `pinning_projects`
   says (JD-2). A seed's project starts empty (`start_with_dmw_library: false`), because the
   seed brings its own bindings; seeds name the library as `"DMW library"` without a folder.
-- **Updates are reviewed.** A project with items that pins an older version, or none, gets a
+- **Updates apply with the release** (ADR-0037 Amendment 3, 2 Nov; built provisionally,
+  awaiting acceptance). A project with items that pins an older version, or none, gets a
   change set from the installation, "Pin the DMW library", which replaces or adds the pin
-  (`pin_edit`). It is keyed by version, so a restart opens none twice. Curators review and
-  merge it as any other.
+  (`pin_edit`), and the installation merges it with its standing (`LibraryUpdates`). It is
+  keyed by version, so a restart opens none twice. Where the project's rules keep system
+  changes for its curators (MA-C1), it waits for them, the one offer; the offers left for
+  other versions are scrapped as superseded. The project's own copies of library items stay
+  its own, and the change set names those whose source changed. What a person changes is
+  reviewed as before.
 - **The core is read-only** (decided by Johannes 2026-10-27). The project "DMW" changes only
   through releases; people may only read it (accounts.md). Contributing to the core is a pull
   request to the DMW repository's `server/seed/library`; projects extend their own

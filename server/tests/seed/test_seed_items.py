@@ -135,10 +135,26 @@ def test_every_workflow_flattens_with_its_inputs_first() -> None:
         "prepare_subject.expand",
         "extract",
         "review_extraction",
+        "accept",
         "assistant",
     ]
     assert modelling.steps[0].role is WorkflowRole.INPUT
     assert modelling.steps[1].input_bindings == {"expanded": ("prepare_subject.expand", "expanded")}
+
+
+def test_extraction_is_derived_from_the_modelling_workflow_it_shares_its_preparation_with() -> None:
+    """W-13, P-16: extraction records the exact build-out version it was derived from, and runs
+    that version's own preparation sub-Workflow."""
+    workflows = {
+        content.name: (reference, content)
+        for reference, content in definitions().items()
+        if isinstance(content, WorkflowContent)
+    }
+    modelling_version, modelling = workflows["Modelling mode: annotate and model"]
+    _, extraction = workflows["Extraction mode: extract knowledge"]
+
+    assert extraction.derived_from_workflows == (modelling_version,)
+    assert extraction.steps[0] == modelling.steps[0], "the same pinned preparation"
 
 
 def test_data_selectors_name_seed_items() -> None:
