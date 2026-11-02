@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 MODELLING_MODE: Final = "01a15806-d722-75c5-a78e-28ba8305c95a"
+ANNOTATION_MODE: Final = "01a19cb5-642f-75be-9be3-20a90ebb1882"
 PREPARE_THE_ENTRY: Final = "01a15806-d722-75c5-a78e-28bfc594d292"
 SELECT_SIMILAR_EXAMPLES: Final = "01a159eb-e1b1-76d3-b59a-d054324eba18"
 MATCH_EQUIVALENT_TERMS: Final = "01a15be9-5843-739a-a993-1f42b251e033"
@@ -69,6 +70,8 @@ def test_modelling_mode_waits_for_the_entry_and_is_ready_with_one(
     offered_workflows = offered["workflows"]
     assert isinstance(offered_workflows, list)
     assert workflow in offered_workflows
+    annotation = api.item_reference(library, ANNOTATION_MODE)
+    assert annotation in offered_workflows, "its first part prepares the entry too"
     # These embed examples or terms first and read the entry only in a later step (Sol F123 S1).
     for later in (SELECT_SIMILAR_EXAMPLES, MATCH_EQUIVALENT_TERMS):
         assert api.item_reference(library, later) not in offered_workflows
@@ -90,15 +93,21 @@ def test_modelling_mode_waits_for_the_entry_and_is_ready_with_one(
     assert modelling["theme"] == "https://w3id.org/hisqu/dmw/process#OntologyWork"
     assert modelling["name"] == "Modelling mode: annotate and model"
     _assert_named_in_german(
-        world, library, api.item_reference(library, PREPARE_THE_ENTRY), workflow
+        world, library, api.item_reference(library, PREPARE_THE_ENTRY), annotation, workflow
     )
 
 
 def _assert_named_in_german(
-    world: ApiWorld, library: str, prepare: str | None, workflow: str | None
+    world: ApiWorld,
+    library: str,
+    prepare: str | None,
+    annotation: str | None,
+    workflow: str | None,
 ) -> None:
     # Asked in German (Accept-Language), it names Modelling mode in German, and so its parts
     # name it; a German search finds a German name; its own read names it in German too (P-21).
+    # A part names the Workflow that runs it: "Prepare the entry" is Annotation mode's first
+    # part, and Annotation mode Modelling mode's (P-13, F97).
     in_german = {**world.headers, "Accept-Language": "de-DE,de;q=0.9,en;q=0.5"}
 
     def german_listing(query: str | None = None) -> list[JsonValue]:
@@ -115,11 +124,13 @@ def _assert_named_in_german(
 
     by_reference = {item["reference"]: item for item in german_listing() if isinstance(item, dict)}
     assert by_reference[workflow]["name"] == "Modellierungsmodus: annotieren und modellieren"
-    parents = by_reference[prepare]["part_of"]
-    assert isinstance(parents, list)
-    assert "Modellierungsmodus: annotieren und modellieren" in [
-        parent["name"] for parent in parents if isinstance(parent, dict)
-    ]
+    for part, whole in (
+        (prepare, "Annotationsmodus: den Eintrag annotieren"),
+        (annotation, "Modellierungsmodus: annotieren und modellieren"),
+    ):
+        parents = by_reference[part]["part_of"]
+        assert isinstance(parents, list)
+        assert whole in [parent["name"] for parent in parents if isinstance(parent, dict)]
     found = [item["reference"] for item in german_listing("vorbereiten") if isinstance(item, dict)]
     assert prepare in found
     # Its own words find it too, in a German list (Sol S3).
