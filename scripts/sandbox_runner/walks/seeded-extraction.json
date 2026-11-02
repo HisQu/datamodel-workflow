@@ -37,8 +37,7 @@
           "role": "button",
           "shot": "e-03-accepted",
           "wait": 5000
-        },
-        {"hover": "/^Accepted/"}
+        }
       ],
       "as": "administrator",
       "locale": "en-GB"

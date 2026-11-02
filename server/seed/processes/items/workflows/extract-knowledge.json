@@ -30,7 +30,7 @@
       "key": "review_extraction",
       "role": "main",
       "start": "automatic",
-      "step": "01a153bc-62c0-7702-84d4-97cae36f6858@9abaa8027260a1bd6c345f42f08b884577352938"
+      "step": "01a153bc-62c0-7702-84d4-97cae36f6858@04ce1a028162a6118cbc9942de68a1eca05a0786"
     },
     {
       "input_bindings": {
