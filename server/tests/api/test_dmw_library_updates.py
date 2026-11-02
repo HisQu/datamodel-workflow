@@ -30,17 +30,19 @@ from dmw.kernel.ids import ProjectId
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from tests.api.test_dmw_library import (
     _RULES,
+    _TOOL_NAME,
     _bindings,
+    _dmw_project,
     _installing,
     _item_file,
     _items,
     _latest,
+    _library_change_sets,
     _library_seed,
     _log_in_headers,
     _older_project,
     _open_offers,
     _pins,
-    _pins_latest,
     _prompt,
     _reconcile,
     _wait_for,
@@ -50,10 +52,11 @@ from tests.content.mongo_support import mongo_test_settings, release_test_databa
 from tests.content.versioning.test_change_set_routes import (
     ADMINISTRATOR_EMAIL,
     PASSWORD,
+    _assert_problem,
     _project_with_reader,
 )
 from tests.seeding.in_process import TestClientTransport
-from tests.support import at
+from tests.support import at, each
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -66,6 +69,69 @@ _KEY_PREFIX: Final = "dmw-library-update:"
 """How releases before 2 Nov keyed their offers, as stored."""
 _CHANGED_RULES: Final[dict[str, JsonValue]] = {"split": "lines"}
 _OWN_COPY: Final = "Fictional own rules"
+
+
+def test_an_older_installation_adopts_its_library_and_applies_its_updates(tmp_path: Path) -> None:
+    """The release's start applies the version it ships, in a project that pins an older one
+    and as the first pin of one with items that pins none."""
+    settings = mongo_test_settings(tmp_path)
+    loaded = _library_seed(tmp_path / "loaded", with_tool=True)
+    shipped = _library_seed(tmp_path / "shipped")
+    try:
+        # Before ADR-0037: a person loads the library, with a tool; a project pins it; it
+        # moves on. The release ships it without the tool, which it retires.
+        with TestClient(application.create_app(settings)) as client:
+            _, administrator, administrator_id, _ = _project_with_reader(client)
+            api = DmwApiClient(TestClientTransport(client))
+            user = api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
+            library_id = seed_processes(
+                api, read_process_seed(loaded), project_name="DMW library", user=user
+            ).project_id
+            pinning = _older_project(client, administrator, "Fictional pinning")
+            pinned = _latest(client, administrator, library_id)
+            bindings: list[dict[str, JsonValue]] = [
+                {"operation": "create", "content": _bindings({library_id: pinned})}
+            ]
+            _merged(client, administrator, pinning, administrator_id, bindings)
+            later = [_prompt("Fictional later")]
+            _merged(client, administrator, library_id, administrator_id, later)
+            without = _older_project(client, administrator, "Fictional notes")
+            _merged(client, administrator, without, administrator_id, [_prompt("Fictional note")])
+
+        for _ in range(2):  # a second start applies nothing twice
+            with _installing(settings, tmp_path, shipped) as client:
+                administrator = _log_in_headers(client)
+                applied = partial(_pins_latest, client, administrator, library_id)
+                latest = _wait_for(partial(applied, pinning))
+                library = _dmw_project(client, administrator)
+                assert library is not None
+                assert (library["id"], library["name"]) == (library_id, "DMW")
+                access = client.get(f"/api/projects/{library_id}/access", headers=administrator)
+                assert {
+                    str(at(person, "display_name"))
+                    for person in each(access.json(), "named_people")
+                } == {"Ada Fictional", "DMW"}
+                # Its own load merges the retired tool's removal, though two members now
+                # hold the project (four eyes are for people).
+                assert _TOOL_NAME not in _items(client, administrator, library_id)
+                # Applied as it shipped: one change set of the installation, merged, and no
+                # offer waits for anyone.
+                assert latest != pinned
+                assert len(_library_change_sets(client, administrator, pinning, "merged")) == 1
+                assert _open_offers(client, administrator, pinning) == []
+                # A project with items but no library has its first pin applied alike.
+                assert _wait_for(partial(applied, without)) == latest
+                assert len(_library_change_sets(client, administrator, without, "merged")) == 1
+                assert _open_offers(client, administrator, without) == []
+                # The person who loaded it may now only read it: only releases change it.
+                refused = client.post(
+                    f"/api/projects/{library_id}/content/change-sets",
+                    headers=administrator,
+                    json={"title": "Fictional change", "edits": [_prompt("Fictional own")]},
+                )
+                _assert_problem(refused, 403, "permission_denied")
+    finally:
+        release_test_database(settings)
 
 
 def test_a_start_applies_the_shipped_library_and_clears_the_offers_left_waiting(
@@ -217,6 +283,14 @@ def _installations_in(
 def _only_offer(client: TestClient, headers: dict[str, str], project_id: str) -> str:
     (offer,) = _open_offers(client, headers, project_id)
     return str(offer["change_set_id"])
+
+
+def _pins_latest(
+    client: TestClient, headers: dict[str, str], library_id: str, project_id: str
+) -> str | None:
+    """The library's latest version, once the project pins it."""
+    latest = _latest(client, headers, library_id)
+    return latest if _pins(client, headers, project_id) == {library_id: latest} else None
 
 
 def _own_copy(rules: object) -> dict[str, JsonValue]:
