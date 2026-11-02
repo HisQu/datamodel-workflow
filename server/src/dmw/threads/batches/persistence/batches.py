@@ -8,7 +8,7 @@ once, one writes and the other reloads.
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING, Final, final
 
@@ -32,6 +32,8 @@ from dmw.threads.batches.domain.states import (
 from dmw.threads.domain.settings import ThreadSettings
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from dmw.kernel.persistence.documents import DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
 
@@ -59,6 +61,8 @@ class StoredBatch(StoredDocument):
     """The Workflow step that runs this batch and waits for it (E4); absent otherwise."""
     pilot: uuid.UUID | None = None
     """The earlier batch that vetted a large batch's Workflow and model (R10)."""
+    child_inputs: dict[str, JsonValue] = Field(default_factory=dict)
+    """What every child Run starts with as its Workflow inputs, by name (R4)."""
     scope_digest: str
     unit_count: int
     settings: dict[str, JsonValue]
@@ -104,6 +108,7 @@ class BatchRecord:
     assemblies: tuple[AboxBatchContent, ...] = ()
     parent: ParentStep | None = None
     pilot: BatchId | None = None
+    child_inputs: Mapping[str, JsonValue] = field(default_factory=dict)
 
     @property
     def plan_digest(self) -> str | None:
@@ -128,6 +133,7 @@ class BatchRecord:
             assemblies=stored.assemblies,
             parent=stored.parent,
             pilot=BatchId(stored.pilot) if stored.pilot is not None else None,
+            child_inputs=stored.child_inputs,
             scope_digest=stored.scope_digest,
             unit_count=stored.unit_count,
             settings=BatchSettings.model_validate(stored.settings),

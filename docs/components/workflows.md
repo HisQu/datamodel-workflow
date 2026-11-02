@@ -1256,9 +1256,13 @@ runs `plan` → `review_plan` → `run_units` → `assemble` → `check_vita` �
 ordinary steps. No second scheduler: the batch runner above runs the units.
 
 - **`builtin:run_plan_units@1`** (on request). It reads the plan a `review_output` step of
-  the same Run confirmed (the frozen plan, E-1). Parameter `workflow`: the exact unit
-  Workflow version. It starts, or finds again, the one batch keyed by Run, unit Workflow
-  and plan digest (`batches/domain/parent.py`), each unit a child Thread (sub-Run).
+  the same Run confirmed (the frozen plan, E-1). Input `workflow`: the exact unit Workflow,
+  as a pinned `item` selector, so repinning, the process graph and lifecycle checks read
+  it (a tool parameter is no reference, ADR-0032 D8). Optional input `intent` (text): every
+  unit's Run starts with it as its Workflow input `intent` (R4), stored once on the batch
+  as `child_inputs`. It starts, or finds again, the one batch keyed by Run, unit Workflow,
+  plan digest and those inputs (`batches/domain/parent.py`), each unit a child Thread
+  (sub-Run).
   Outputs: `units` (item_refs: each unit's final output entry, labelled with its unit) and
   `run` (`dmw-batch-run/1`: the batch, each unit's sub-Run and output, the pilot).
 - **Waiting.** The step's turn stays open while its batch runs. The tool hands the turn's

@@ -123,9 +123,14 @@ async def _extraction(world: World) -> tuple[str, CollectionVersionRef]:
     run_units = await proposal.add(
         tool_step(
             str(RUN_PLAN_UNITS),
-            inputs={"plan": {"source": "input", "input": "plan"}},
+            inputs={
+                "plan": {"source": "input", "input": "plan"},
+                "workflow": {
+                    "source": "selector",
+                    "selector": {"kind": "item", "version": 1, "item": {"version": units}},
+                },
+            },
             input_slots={"plan": _ITEM_SLOT},
-            parameters={"workflow": units},
         )
     )
     assemble = await proposal.add(

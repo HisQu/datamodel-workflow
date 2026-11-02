@@ -9,7 +9,7 @@ from typing import Final
 import pytest
 
 from dmw.content.public.process import BatchUnit, BatchUnitVita
-from dmw.threads.batches.domain.parent import stale_units
+from dmw.threads.batches.domain.parent import parent_creation_key, stale_units
 from dmw.threads.batches.domain.settings import HumanStepHandling, skips_human_steps
 
 _SPLIT: Final = {"u1": (), "u2": ("u1",), "u3": ()}
@@ -47,6 +47,17 @@ def test_staleness_passes_through_an_unnamed_middle_part() -> None:
     current = {"u0": _REVISED, "u1": _FIRST, "u2": _SECOND}
     made_from = {"u1": ("old-u0#1",), "u2": (_FIRST,)}
     assert stale_units(chain, {"u2": _SECOND}, current, made_from) == {"u1", "u2"}
+
+
+def test_one_batch_per_run_unit_workflow_plan_and_intent() -> None:
+    """A rerun with the same plan, Workflow and intent finds the same batch, so no
+    completed call is made again; another research intent is other work (R4)."""
+    run, workflow, plan = "run", "unit@1", "sha256-jcs:" + "0" * 64
+    same = parent_creation_key(run, workflow, plan, {})
+    assert same == parent_creation_key(run, workflow, plan, {})
+    intent = parent_creation_key(run, workflow, plan, {"intent": "Offices"})
+    assert intent == parent_creation_key(run, workflow, plan, {"intent": "Offices"})
+    assert len({same, intent, parent_creation_key(run, workflow, plan, {"intent": "Places"})}) == 3
 
 
 def _unit(parts: int) -> BatchUnit:
