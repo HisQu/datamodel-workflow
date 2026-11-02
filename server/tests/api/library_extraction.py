@@ -306,23 +306,32 @@ def pin_library(
             },
         },
     }
+    # PCQ-5 checks only the project's own Workflows and those its bindings name.
+    head = merge_reviewed(world, "Bind the fictional project", [*edits, *created, pins])
+    content = _ok(client.get(f"/api/projects/{world.project_id}/content", headers=world.headers))
+    bindings = facts_of(world.thread_body)["bindings"]
+    assert isinstance(bindings, dict)
+    return {**bindings, "content_version": f"{content['collection_id']}@{head}"}
+
+
+def merge_reviewed(world: ApiWorld, title: str, edits: Sequence[JsonValue]) -> str:
+    """A curator proposes `edits` in the world's project and merges them once the review shows
+    no open finding to acknowledge; the head merged."""
+    api = DmwApiClient(TestClientTransport(world.client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
     view = _ok(
-        client.post(
+        world.client.post(
             f"/api/projects/{world.project_id}/content/change-sets",
             headers=world.headers,
-            json={"title": "Bind the fictional project", "edits": [*edits, *created, pins]},
+            json={"title": title, "edits": list(edits)},
         ),
         201,
     )
     change_set_id = str(at(view, "change_set", "change_set_id"))
     review = api.review(change_set_id)
-    # PCQ-5 checks only the project's own Workflows and those its bindings name.
     assert not review.open_findings.needs_acknowledgement, review.open_findings
-    api.merge(change_set_id, review.review.head, "Reviewed fictional model and bindings.")
-    content = _ok(client.get(f"/api/projects/{world.project_id}/content", headers=world.headers))
-    bindings = facts_of(world.thread_body)["bindings"]
-    assert isinstance(bindings, dict)
-    return {**bindings, "content_version": f"{content['collection_id']}@{view['head']}"}
+    api.merge(change_set_id, review.review.head, f"Reviewed: {title}.")
+    return str(view["head"])
 
 
 def extractions(world: ApiWorld) -> list[dict[str, JsonValue]]:

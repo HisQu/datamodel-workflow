@@ -27,6 +27,7 @@ from tests.api.library_extraction import (
     OwnItem,
     connected_connector,
     finish_tool,
+    merge_reviewed,
     pin_library,
     prompt_item,
 )
@@ -314,16 +315,19 @@ class PinnedProject:
 
 
 def pinned_project(world: ApiWorld, library_id: str) -> PinnedProject:
-    """Bind the world's project to the seeded library in one reviewed change set: the
-    fictional model and the project's own items for the roles, and every library Workflow
-    but those `EXCLUDED`. The world's own Workflow and its model stay in their open change set
-    (`publish_workflow`), so the model is merged here, as `bind_library` does."""
+    """The world's project with its fictional model, then bound to the seeded library: its own
+    items for the roles, and every library Workflow but those `EXCLUDED`. The world's own
+    Workflow and its model stay in their open change set (`publish_workflow`), so the model
+    is merged first, as a project holds its model before it binds the library's roles: in
+    the binding change set it would be new terms, which the alignment shapes ask to map to
+    the reference vocabularies bound there (AL-1)."""
     api = DmwApiClient(TestClientTransport(world.client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
-    unbound: list[JsonValue] = [
+    model: list[JsonValue] = [
         {"operation": "create", "content": item.model_dump(mode="json")} for item in MODEL
     ]
-    unbound += [
+    merge_reviewed(world, "The fictional register's model", model)
+    unbound: list[JsonValue] = [
         {"operation": "create", "item_id": item.item_id, "content": item.content}
         for item in (VOCABULARY, EXAMPLE)
     ]
