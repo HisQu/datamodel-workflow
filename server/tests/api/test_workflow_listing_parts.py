@@ -20,9 +20,11 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 PREPARE_THE_ENTRY: Final = "Prepare the entry"
-PARENTS: Final = {"Modelling mode: annotate and model", "Extraction: extract instance data"}
-"""The library's Workflows that run "Prepare the entry"; the annotation-based extraction that
-also ran it is retired (spec row E2, v1-workflow-as-processes.md)."""
+ANNOTATION_MODE: Final = "Annotation mode: annotate the entry"
+PARENTS: Final = {ANNOTATION_MODE, "Extraction: extract instance data"}
+"""The library's Workflows that run "Prepare the entry" as their own part: Annotation mode, which
+Modelling mode runs in turn (Johannes, 2 Nov), and Extraction; the annotation-based extraction
+that also ran it is retired (spec row E2, v1-workflow-as-processes.md)."""
 
 
 def test_a_sub_workflow_names_the_workflows_that_run_it(
@@ -48,7 +50,9 @@ def test_a_sub_workflow_names_the_workflows_that_run_it(
     assert prepare["library"] == library
     assert prepare["from_basis"] is False
     assert _parent_names(prepare) == PARENTS
-    assert _parent_names(everything["Modelling mode: annotate and model"]) == set()
+    modelling = "Modelling mode: annotate and model"
+    assert _parent_names(everything[ANNOTATION_MODE]) == {modelling}, "a part of a part"
+    assert _parent_names(everything[modelling]) == set()
     # Filtered to the part alone, it still names the Workflows that run it.
     filtered = listed("Prepare the entry")
     assert set(filtered) == {PREPARE_THE_ENTRY}

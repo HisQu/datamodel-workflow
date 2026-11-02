@@ -38,6 +38,22 @@ Read the Workflow and Step sections of `references/process-formats.md` and the s
 8. **Propose one change set.** Give the change set a title that names the Workflow. Read the process check findings in the result and fix them in a commit to the same change set.
 9. **Answer**, as the change set's record, since this turn is its origin: the purpose, the original's name and item ID, the step map from step 4, what is reused and shared, what curators should check, and that the Workflow runs only after a merge, in a new Thread or a fork.
 
+## Worked example: a nested Workflow
+
+"Annotation mode: annotate the entry" is a Workflow of its own and the first part of "Modelling mode: annotate and model" (step 3, case 4). It holds "Prepare the entry", itself a sub-Workflow, then the steps `annotate` and `review_annotations`, with the same pins and bindings Modelling mode had for them. It exports what later steps read:
+
+```json
+"exports": {
+  "annotations": {"from_step": "review_annotations", "part": "result"},
+  "comment": {"from_step": "review_annotations", "part": "comment"},
+  "expanded": {"from_step": "prepare_subject", "part": "expanded"}
+}
+```
+
+The new version of Modelling mode replaces those steps with one use, `{"key": "annotation", "role": "main", "workflow": "<item id>@<version>"}`. Its later steps bind the exports like parts: `{"from_step": "annotation", "part": "annotations"}`. Use `role: "main"` for a sub-Workflow whose steps are the pipeline's, and `"input"` for one that only prepares an input.
+
+A run flattens the tree, so the inner keys become `annotation.annotate` and `annotation.prepare_subject.expand`. The Workflow view numbers them within their part: `1` Annotation mode, `1.1` Prepare the entry, `1.1.1` its step, `1.2`, `1.3`, then `2`. A review still proposes its annotations to content inside a sub-Workflow. Keys change with the nesting, so a fork of an earlier Run onto the new version keeps none of its steps; say so in the change set's record.
+
 ## Limits today
 
 - A Workflow, and a step, records the exact version it was derived from in `derived_from`; the step map is still the link reviewers and later agents read, so write it.
