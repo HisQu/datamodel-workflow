@@ -40,7 +40,7 @@ Each entry starts with its heading, each line with its real segment path. This i
 1. Read each whole entry first, then go label by label through the guideline. Annotate every entry.
 2. Mark only what an entry's own words state. If a label fits a span, mark it, also for spellings and forms the examples do not show.
 3. Keep the source's abbreviations, punctuation and spacing in every quote. Never write an abbreviation out, in a quote or a span.
-4. Spans may overlap when the words support more than one label. Never mark the same span with the same label twice.
+4. Spans may overlap, but rarely: only where the words really support two labels, as a span nested in a longer one or a genuinely double reading. Most spans have one label. Never mark the same span with the same label twice.
 5. If something in an entry matters for the model but no label fits, do not force a label: name it in your answer. These are the hints the modelling step needs most.
 6. Submit all annotations with one call of `submit_annotations`. For each, give the segment path, the exact quote from its entry (with abbreviation stops), the occurrence number if the quote appears more than once in that segment, and the label key. Never give character offsets. If the tool rejects an annotation, correct it and submit again in this turn.
 7. Then answer in two or three sentences per entry: what you marked, what had no label, and any span you were unsure about and why.

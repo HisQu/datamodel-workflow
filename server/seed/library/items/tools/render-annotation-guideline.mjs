@@ -70,7 +70,7 @@ import { readRequest, writeResult } from "./dmw-tool-sdk.mjs";
 const PRINCIPLES = [
   "Annotate only what the text states explicitly. Leave implied things untagged.",
   "Prefer recall with fidelity to the text: tag every span a label fits, including spelling variants, inflections and abbreviations, not only the examples shown.",
-  "Spans of different labels never overlap. In doubt, choose the label the text's own words support best.",
+  "Spans may overlap, but rarely: only where the words really support two labels, as a span nested in a longer one or a genuinely double reading. Most spans have one label; in doubt, choose the one the text's own words support best.",
   "Abbreviation stops belong to the span.",
   "The examples are illustrations, not a closed list. The text to tag is in **bold**.",
 ];
