@@ -385,6 +385,9 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     review_outcomes = ReviewOutcomes(context, change_set_reviews)
     events.subscribe(ChangeSetOutcomeRecorded, review_outcomes.on_outcome_recorded)
     events.subscribe(ThreadEntryAppended, batches.scheduler.on_entry_appended)
+    builtin_tools.connect_batches(batches, context, knowledge)
+    recording.acceptances.connect_batches(batches.execution)
+    batches.scheduler.connect_parent(builtin_tools)
     return ThreadsModule(
         settings=settings,
         storage=storage,

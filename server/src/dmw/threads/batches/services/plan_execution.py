@@ -1,12 +1,15 @@
-"""Plan-unit dependencies, frozen context and deterministic vita manifests (W-15)."""
+"""Plan-unit dependencies, frozen context and deterministic vita manifests (W-15), and
+which unit outputs are current (E4)."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.content.public.process import AboxBatchContent
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef, ThreadEntryRef
+from dmw.threads.batches.domain.parent import stale_units
 from dmw.threads.batches.domain.states import BatchItemEvent, BatchItemState
 from dmw.threads.batches.persistence.items import StoredProblem
 from dmw.threads.domain.settings import ThreadBindings
@@ -17,10 +20,31 @@ from dmw.threads.preparation.earlier_results import read_context
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.kernel.ids import BatchId, ThreadId
     from dmw.threads.batches.persistence.batches import BatchRecord
     from dmw.threads.batches.persistence.items import BatchItemRecord
     from dmw.threads.batches.persistence.storage import BatchStorage
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.turns.runner_parts import LoadedThread
+
+
+@dataclass(frozen=True, slots=True)
+class UnitOutputs:
+    """A batch's units as they are now: each unit's final output, and the earlier-part
+    outputs frozen into its run (E-4)."""
+
+    batch: BatchRecord
+    current: dict[str, tuple[str, InstanceDataSet]]
+    made_from: dict[str, tuple[str, ...]]
+
+    def stale(self, named: dict[str, str]) -> frozenset[str]:
+        """The units whose named output, or an earlier part it was made from, changed."""
+        plan = self.batch.plan
+        if plan is None:
+            return frozenset()
+        current = {unit: found[0] for unit, found in self.current.items()}
+        depends_on = {unit.unit: unit.depends_on for unit in plan.units}
+        return stale_units(depends_on, named, current, self.made_from)
 
 
 class PlanExecution:
@@ -31,20 +55,45 @@ class PlanExecution:
     async def final_output(self, item: BatchItemRecord) -> tuple[str, InstanceDataSet] | None:
         if item.thread_id is None:
             return None
-        loaded = await self._context.runner.load(item.thread_id)
-        outputs = [
-            part
-            for part in loaded.view.outputs.values()
-            if isinstance(part.structured, InstanceDataSet)
-        ]
-        if not outputs:
-            return None
-        final = max(outputs, key=lambda output: output.entry)
-        output = final.structured
-        if not isinstance(output, InstanceDataSet):
-            return None
-        entry = next(entry for entry in loaded.path if entry.number == final.entry)
-        return str(ThreadEntryRef.parse(f"{entry.thread_id}#{entry.number}")), output
+        return _final_output(await self._context.runner.load(item.thread_id))
+
+    async def run_units(
+        self, run_thread: ThreadId, plan_digest: str, unit_threads: set[ThreadId]
+    ) -> UnitOutputs:
+        """The units of the one batch a step of `run_thread` ran for the plan, as they are
+        now. Every Thread named must be a unit's current sub-Run of that batch; a part from
+        another Run, plan or attempt is refused."""
+        batches: set[BatchId] = set()
+        for thread in unit_threads:
+            item = await self._storage.items.find_by_thread(thread)
+            if item is None:
+                raise _foreign_part()
+            batches.add(item.key.batch_id)
+        batch = await self._storage.batches.find(batches.pop()) if len(batches) == 1 else None
+        if (
+            batch is None
+            or batch.parent is None
+            or batch.parent.thread_id != str(run_thread)
+            or batch.plan_digest != plan_digest
+        ):
+            raise _foreign_part()
+        return await self.unit_outputs(batch)
+
+    async def unit_outputs(self, batch: BatchRecord) -> UnitOutputs:
+        """Every plan unit's final output now, whatever its item's state, and the
+        earlier-part outputs frozen into its run: a reviewed part changed after its unit
+        finished counts as changed (E4)."""
+        current: dict[str, tuple[str, InstanceDataSet]] = {}
+        made_from: dict[str, tuple[str, ...]] = {}
+        for item in await self._storage.items.all_of(batch.batch_id):
+            if item.plan_unit is None or item.thread_id is None:
+                continue
+            loaded = await self._context.runner.load(item.thread_id)
+            found = _final_output(loaded)
+            if found is not None:
+                current[item.plan_unit.unit] = found
+            made_from[item.plan_unit.unit] = tuple(loaded.view.bindings.context_outputs)
+        return UnitOutputs(batch=batch, current=current, made_from=made_from)
 
     async def bindings(self, batch: BatchRecord, item: BatchItemRecord) -> ThreadBindings | None:
         unit = item.plan_unit
@@ -156,7 +205,9 @@ class PlanExecution:
             )
             if not required:
                 continue
-            assembled = assemble_vita(source.vita, required, _parts(source.vita, required, outputs))
+            assembled = assemble_vita(
+                source.vita, required, vita_parts(source.vita, required, outputs)
+            )
             manifests.append(
                 AboxBatchContent(
                     format="dmw-abox-batch/1",
@@ -180,9 +231,10 @@ class PlanExecution:
         return batch
 
 
-def _parts(
+def vita_parts(
     vita: str, required: Sequence[str], outputs: dict[str, tuple[str, InstanceDataSet]]
 ) -> list[PartOutput]:
+    """The parts of `vita` in plan order: each unit's statements with evidence in it."""
     parts: list[PartOutput] = []
     for unit in required:
         found = outputs.get(unit)
@@ -199,3 +251,29 @@ def _parts(
         )
         parts.append(PartOutput(unit, reference, statements))
     return parts
+
+
+def _final_output(loaded: LoadedThread) -> tuple[str, InstanceDataSet] | None:
+    """The latest instance-data output on a unit Thread's path, a review's result included,
+    with its entry."""
+    outputs = [
+        part
+        for part in loaded.view.outputs.values()
+        if isinstance(part.structured, InstanceDataSet)
+    ]
+    if not outputs:
+        return None
+    final = max(outputs, key=lambda output: output.entry)
+    output = final.structured
+    if not isinstance(output, InstanceDataSet):
+        return None
+    entry = next(entry for entry in loaded.path if entry.number == final.entry)
+    return str(ThreadEntryRef.parse(f"{entry.thread_id}#{entry.number}")), output
+
+
+def _foreign_part() -> DmwError:
+    return DmwError(
+        ErrorCode.OUTPUT_INVALID,
+        "Each part must be a unit's sub-Run of the batch this Run's step ran for the plan.",
+        details={"input": "outputs"},
+    )

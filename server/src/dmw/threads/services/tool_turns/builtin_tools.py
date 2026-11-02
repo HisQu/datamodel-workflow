@@ -53,7 +53,7 @@ from dmw.threads.domain.tool_turn_entries import (
     ToolTurnRequestedPayload,
 )
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
-from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_TOOLS
+from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_TOOLS, RUN_PLAN_UNITS
 from dmw.threads.preparation.step_catalogue.catalogue import (
     CHECK_REPORT_OUTPUT,
     CHECKED_CHANGE_SET_INPUT,
@@ -74,6 +74,7 @@ from dmw.threads.services.tool_turns.change_set_merges import ChangeSetMerges
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
 from dmw.threads.services.tool_turns.ontology_release_effects import OntologyReleaseEffects
 from dmw.threads.services.tool_turns.ontology_slice_tool import ontology_slice_outputs
+from dmw.threads.services.tool_turns.plan_unit_runs import Deferred, PlanUnitRuns
 from dmw.threads.services.tool_turns.release_effects import ReleaseEffects
 from dmw.threads.services.tool_turns.tool_turn_results import (
     TOOL_OUTPUT_KEY_PREFIX,
@@ -91,11 +92,18 @@ if TYPE_CHECKING:
     from dmw.content.public.project import CheckRun
     from dmw.content.public.services import VersionChecks
     from dmw.kernel.checks import CheckResult
-    from dmw.kernel.ids import ThreadId
+    from dmw.kernel.ids import BatchId, ThreadId
+    from dmw.threads.batches import BatchRuns
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.ports import ChangeSetCuration, ReleasePermission, ReleasePublisher
+    from dmw.threads.ports import (
+        ChangeSetCuration,
+        ReleasePermission,
+        ReleasePublisher,
+        ResultDecisions,
+    )
+    from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_log.log import ThreadLog
     from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaims
     from dmw.threads.services.tool_turns.release_effects import KnowledgeReleases
@@ -105,9 +113,17 @@ if TYPE_CHECKING:
 _logger: Final = logging.getLogger(__name__)
 
 _RECONCILED_BY_OWNER: Final = frozenset(
-    {RUN_CHECKS, MERGE_CHANGE_SET, SELECT_ONTOLOGY_SLICE, *RELEASE_TOOLS, *ONTOLOGY_RELEASE_TOOLS}
+    {
+        RUN_CHECKS,
+        MERGE_CHANGE_SET,
+        SELECT_ONTOLOGY_SLICE,
+        RUN_PLAN_UNITS,
+        *RELEASE_TOOLS,
+        *ONTOLOGY_RELEASE_TOOLS,
+    }
 )
-"""Built-in tools safe to run again after a stop: their owner reconciles the effect."""
+"""Built-in tools safe to run again after a stop: their owner reconciles the effect (the
+units' batch is found again by its key)."""
 
 
 @final
@@ -120,6 +136,7 @@ class BuiltinToolRunner:
         "_merges",
         "_now",
         "_ontology_releases",
+        "_plan_units",
         "_releases",
         "_results",
         "_server_version",
@@ -158,6 +175,27 @@ class BuiltinToolRunner:
         self._server_version = server_version
         self._now = now
         self._memory_cleanup: MemoryCleanupTools | None = None
+        self._plan_units = PlanUnitRuns(claims)
+
+    def connect_batches(
+        self, batches: BatchRuns, context: ServiceContext, knowledge: ResultDecisions
+    ) -> None:
+        """Connected after the batch runs are built: `run_plan_units` starts one."""
+        self._plan_units.connect(batches, context, knowledge)
+        self._batch.connect(batches.execution)
+
+    async def follow_batch(self, batch_id: BatchId) -> None:
+        """After a round of a batch a step runs: renew the step turn's lease, or record its
+        result once the batch is final, and let the Run go on (E4)."""
+        settled = await self._plan_units.settled(batch_id)
+        if settled is None:
+            return
+        claim, result = settled
+        if isinstance(result, DmwError):
+            await self._failed(claim, result)
+        else:
+            await self._completed(claim, result, started=self._now())
+        await self._plan_units.advance(claim.turn.thread_id)
 
     def connect_memory_cleanup(self, tools: MemoryCleanupTools) -> None:
         """Connected after the memories are built: they read Thread entries."""
@@ -252,6 +290,9 @@ class BuiltinToolRunner:
             _logger.exception("A built-in tool failed", extra=log_fields(turn_id=str(turn.turn_id)))
             await self._failed(claim, to_dmw_error(error))
             return
+        if isinstance(outputs, Deferred):
+            # The units' batch holds the claim now and records the result (E4).
+            return
         await self._completed(claim, outputs, started=started)
 
     async def _failed(self, claim: BuiltinTurnClaim, error: DmwError) -> None:
@@ -292,9 +333,11 @@ class BuiltinToolRunner:
 
     async def _outputs(  # noqa: PLR0911 - one return per built-in tool family
         self, claim: BuiltinTurnClaim, request: ToolTurnRequestedPayload
-    ) -> dict[str, ToolValue]:
+    ) -> dict[str, ToolValue] | Deferred:
         turn = claim.turn
         tool = BuiltinToolRef.parse(request.run.tool)
+        if tool == RUN_PLAN_UNITS:
+            return await self._plan_units.run(claim, request)
         if tool in BATCH_TOOLS:
             return await self._batch.run(tool, turn.thread_id, request)
         if is_cleanup_tool(tool) and self._memory_cleanup is not None:

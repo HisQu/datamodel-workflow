@@ -17,6 +17,9 @@ from dmw.content.public.process import (
 
 PLAN_BATCHES: Final = BuiltinToolRef(name="plan_batches", version=1)
 ASSEMBLE_VITA: Final = BuiltinToolRef(name="assemble_vita_abox", version=1)
+RUN_PLAN_UNITS: Final = BuiltinToolRef(name="run_plan_units", version=1)
+RUN_PLAN_UNITS_WORKFLOW: Final = "workflow"
+"""The parameter naming the exact Workflow version each unit runs as a sub-Run."""
 _PARAMETER = TypeAdapter(ToolParameter)
 
 
@@ -72,7 +75,10 @@ BATCH_TOOLS: Final = {
                 "outputs": ToolInput(
                     accepts=(ValueKind.ITEM_REFS,),
                     required=True,
-                    description="Final checked same-Thread output refs, labelled with unit ids.",
+                    description=(
+                        "Final output refs labelled with unit ids: this Thread's, or the "
+                        "unit sub-Runs of this Run's batch for the plan."
+                    ),
                 ),
             }
         ),
@@ -81,12 +87,40 @@ BATCH_TOOLS: Final = {
                 "vita": _PARAMETER.validate_python(
                     {
                         "type": "string",
-                        "description": "Document version selected in the plan.",
+                        "default": "",
+                        "description": (
+                            "Document version selected in the plan; empty for the plan's "
+                            "only plannable vita."
+                        ),
                     }
                 )
             }
         ),
-        outputs=MappingProxyType({"assembly": ValueKind.ITEM}),
+        outputs=MappingProxyType({"assembly": ValueKind.ITEM, "abox": ValueKind.INSTANCE_DATA}),
+        model_use=ModelUse.NONE,
+        limits=None,
+    ),
+    RUN_PLAN_UNITS: ToolInterface(
+        inputs=MappingProxyType(
+            {
+                "plan": ToolInput(
+                    accepts=(ValueKind.ITEM,),
+                    required=True,
+                    description="The plan as a review step of this Run confirmed it.",
+                )
+            }
+        ),
+        parameters=MappingProxyType(
+            {
+                RUN_PLAN_UNITS_WORKFLOW: _PARAMETER.validate_python(
+                    {
+                        "type": "string",
+                        "description": "Exact version of the Workflow each unit runs.",
+                    }
+                )
+            }
+        ),
+        outputs=MappingProxyType({"units": ValueKind.ITEM_REFS, "run": ValueKind.ITEM}),
         model_use=ModelUse.NONE,
         limits=None,
     ),
@@ -94,4 +128,5 @@ BATCH_TOOLS: Final = {
 BATCH_DESCRIPTIONS: Final = {
     PLAN_BATCHES: "Plan extraction units from frozen source vitae without calling an LLM.",
     ASSEMBLE_VITA: "Assemble a vita manifest from final checked Thread outputs.",
+    RUN_PLAN_UNITS: "Run each unit of a reviewed plan as a sub-Run, then list their outputs.",
 }
