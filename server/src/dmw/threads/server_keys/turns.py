@@ -44,7 +44,7 @@ from dmw.threads.server_keys.turn_execution import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Coroutine
     from datetime import datetime
 
     from pydantic import JsonValue
@@ -129,21 +129,22 @@ class ServerTurnRunner:
     def close_session(self, session_key: str) -> None:
         self._sessions.pop(session_key, None)
 
-    async def run(self, turn: TurnStart, *, message_id: str, channel: TurnChannel) -> None:
+    async def run(
+        self, turn: TurnStart, *, message_id: str, channel: TurnChannel, cancel: asyncio.Event
+    ) -> None:
         """Admit, run and report one turn; every outcome ends in exactly one
-        `turn.rejected` or `turn.finished`, a cancel's too. A cancel during the admission
-        lets it end, so no reservation is lost; then the reservation is released and the
-        turn finishes `cancelled`, before any provider contact: a `cancelling` turn's record
-        takes a result, not a rejection (threads.md, the turn record)."""
+        `turn.rejected` or `turn.finished`, a cancel's too. `cancel` (set by `turn.cancel`, or
+        when the host goes offline) stops only the provider request (connector.md CN-11); the
+        admission, the release or charge of the reservation and the result always finish.
+        Cancelled during its admission, the turn finishes `cancelled` before any provider
+        contact: a `cancelling` turn's record takes a result, not a rejection (threads.md, the
+        turn record)."""
         route = _server_route(turn)
         if isinstance(route, DmwError):
             await _reject(turn, route, message_id, channel)
             return
-        admission = asyncio.ensure_future(self._admit(turn, route))
-        try:
-            admitted = await asyncio.shield(admission)
-        except asyncio.CancelledError:
-            admitted = await admission
+        admitted = await self._admit(turn, route)
+        if cancel.is_set():
             if not isinstance(admitted, Refusal):
                 await self._settle(admitted[0], turn, [], ProviderContact.NONE)
             finished = cancelled_while_admitted(turn, route, self._now())
@@ -166,9 +167,8 @@ class ServerTurnRunner:
             payer=payer,
         )
         try:
-            await self._execute(turn, key, execution)
-        except asyncio.CancelledError:
-            execution.outcome = TurnOutcome.CANCELLED
+            if await _stopped_by(cancel, self._execute(turn, key, execution)):
+                execution.outcome = TurnOutcome.CANCELLED
         finally:
             await self._settle(key, turn, execution.usage, execution.provider_contact)
         await channel.send(
@@ -306,6 +306,22 @@ def _server_route(turn: TurnStart) -> ApiKeyRoute | DmwError:
     if not isinstance(turn.route, ApiKeyRoute):
         return DmwError(ErrorCode.AGENT_UNAVAILABLE, "The DMW server runs no agents.")
     return turn.route
+
+
+async def _stopped_by(cancel: asyncio.Event, work: Coroutine[object, object, None]) -> bool:
+    """Run `work` to its end, or stop it once `cancel` is set: whether it was stopped."""
+    running = asyncio.ensure_future(work)
+    cancelled = asyncio.ensure_future(cancel.wait())
+    try:
+        await asyncio.wait((running, cancelled), return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        cancelled.cancel()
+    if running.done():
+        running.result()
+        return False
+    running.cancel()
+    await asyncio.wait((running,))
+    return True
 
 
 def _reserved_calls(turn: TurnStart) -> int:

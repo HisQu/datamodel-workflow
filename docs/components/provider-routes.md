@@ -70,7 +70,8 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
 - **Turns.** On `turn.start` the host checks the input digest, admits and reserves
   (PR-4, PR-5), sends `turn.accepted`, runs GTA's `completion.tool_loop` (PR-7), streams
   text and tool progress, settles the budget and sends `turn.finished`. `turn.cancel`
-  cancels the GTA request. A refused turn gets `turn.rejected`, not retriable. A turn
+  cancels the GTA request, however often it comes, and nothing else: the settlement and
+  the result always follow. A refused turn gets `turn.rejected`, not retriable. A turn
   cancelled while it is admitted lets the admission end, releases what it reserved and
   finishes `cancelled` with `provider_contact: none`, since a `cancelling` turn's record
   ends only on a result.

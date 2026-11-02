@@ -154,8 +154,11 @@ class Bench:
         )
 
     async def run(self) -> RecordingChannel:
+        """One turn nobody cancels."""
         channel = RecordingChannel(str(generate_uuid7()))
-        await self.runner().run(_turn(), message_id=channel.start, channel=channel)
+        await self.runner().run(
+            _turn(), message_id=channel.start, channel=channel, cancel=asyncio.Event()
+        )
         return channel
 
     async def key(self) -> ServerKey:
