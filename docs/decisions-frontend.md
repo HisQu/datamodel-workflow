@@ -3550,7 +3550,7 @@ options on focus. Comparing against Simeon's branch item by item is the orchestr
 
 ## F142 · Every DMW library release leaves another "Pin the DMW library" waiting (2 Nov)
 
-**Not passed on yet** (batch, after his sign-off).
+**Passed on 2 Nov, about 10:45 Berlin**, on his word "get it doen".
 [His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-the-pin-the-dmw-library-runs-and-their-review-page-f142-f143-2-nov)
 **His finding.** "a lot of Durchläufe at the moment waiting ihre freigabe": his inbox's "Eingabe" group is a column of
 "Pin the DMW library", from 11 hours to 3 days old.
@@ -3559,11 +3559,12 @@ change set for its curators, "once per version" (ADR-0037 D3; `server/src/dmw/ap
 the library's commit). Nothing withdraws the older offers, so each release that changed the library adds one more,
 and they all wait on him. Only the newest can matter: merging it makes the others pointless.
 **The intent it serves.** "nothing writes into a project's namespace without that project's review" (27 Oct, ADR-0037
-D2/D3) stays. What breaks is P-I: the inbox should lead the focus, not fill with offers that are already out of date.
+D2/D3). What breaks is P-I: the inbox should lead the focus, not fill with offers that are already out of date.
+**Superseded in part by his answer in F144:** library updates apply with the redeployment, so no offer waits at all.
 
 ## F143 · A review opens as a separate page, without its run or its reason (2 Nov)
 
-**Not passed on yet** (batch, after his sign-off).
+**Passed on 2 Nov, about 10:45 Berlin**, on his word "get it doen".
 [His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-the-pin-the-dmw-library-runs-and-their-review-page-f142-f143-2-nov)
 **His finding.** Opening one: "i have no clue why its there not what went on, it seems like i have no actual thread
 overview, what is the thing that we are suppossed to do here on this screen like my focus is scattered".
@@ -3578,9 +3579,43 @@ the Runs list is the inbox; the review detail renders in the Run's current-step 
 - what he is asked to decide, and what each of the five buttons (Nächste offene, Zurücksenden, Freigeben, Diese
   Version übernehmen, Verwerfen) does to it.
 
+**His verdict (2 Nov, 10:44).** "this was very unclear here, and the page overkill for this step. Review usually needs a
+good set up but here it hide the obvious". A review page fits the size of the change: a small change shows the obvious
+first (what, why, the one decision), and the full review apparatus only where the change needs it.
+
 **Companion's observations, against IM-RULES:** eyebrow labels ("GESPRÄCH" over "Gespräch"); explanatory sentences in
 the checks ("Bestanden heißt nur, dass diese Regeln nichts gefunden haben."); English check results on the German page;
 "Um Durchsicht gebeten" wrapping into a three-line label.
+
+## F144 · Tests and checks never touch the production server: enforced (2 Nov)
+
+**Passed on 2 Nov, about 10:45 Berlin**, on his word "get it doen".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-the-pin-the-dmw-library-runs-and-their-review-page-f142-f143-2-nov)
+**His request.** "the autoamted sandbox tests need to make sure they don't actuallyconnect to the productio ndatabase or
+clutter anything. i would like that neforced please". He also asks why he must approve these offers at all, having
+started fresh from the RG seed.
+**Who made the "Pin the DMW library" items.** The server itself, as the installation ("Vorgeschlagen von DMW"), at each
+start after a deploy that changed the DMW library (`server/src/dmw/api/dmw_library.py:338-400`, `OFFER_TITLE` `:55`).
+Not a test and not an agent. The fresh RG load of 29 Oct pinned the library of that day; every later release offers the
+next. They reach his inbox because he can approve RG's change sets (ADR-0031 D4).
+**What protects production today, from the code.**
+- Server tests reach MongoDB only through `DMW_TEST_MONGO_URL` and lease their own databases
+  (`server/tests/mongo_databases.py`); nothing in the repository addresses datamodel.hisqu.de.
+- Nothing refuses a non-disposable target: the lease takes whatever URL it is given and deletes the documents of the
+  databases it leases. That is a convention, not an enforcement.
+- Deploy acceptance includes "a journey walk on the deployed build" with fictional accounts (IM-DEPLOY, F114), which
+  writes to the production database by design.
+- Not checked: whether anything else wrote to production. The companion has no access to the server database.
+**What it asks.** A mechanical guard, at the strongest level available, that no test, check or agent run can write to
+the production server or its database, and that acceptance walks leave no clutter there. How is the orchestrator's
+design.
+**His answer (2 Nov, about 10:43).** On why the offers wait for him: "OK tht should have been done with the
+redeployment automatically". A newer DMW library pin that a deploy ships is applied with the redeployment, without an
+approval waiting in anyone's inbox. His clarification (10:44): "updates stay review if the human did them in the app
+man that should be obvious": a change a person makes in the app is still reviewed. Only deploy-shipped library updates
+skip the review. This narrows ADR-0037 D3 ("Updates stay reviewed") to changes made in the app; the ADR amendment is
+the orchestrator's to write and his to accept. Open for the orchestrator: what happens where a project has replaced a library item with its own, and how
+the update stays recorded for provenance.
 
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 

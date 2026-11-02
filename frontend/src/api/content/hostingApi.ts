@@ -1,5 +1,11 @@
+import { apiUrl } from "../http/apiConfiguration";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readBoolean, readInteger, readNullableString, readObject, readString } from "../http/jsonDecoding";
+
+/** The project's own Git as one Git bundle, for anyone who may read its repositories (F6, ADR-0042). */
+export function projectCheckpointUrl(projectId: string): string {
+  return apiUrl(`/projects/${encodeURIComponent(projectId)}/checkpoint`);
+}
 
 /**
  * Imports through DMW's Git host (`docs/components/content.md` D-18): Cloud creates the

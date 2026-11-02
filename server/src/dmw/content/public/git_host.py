@@ -1,6 +1,7 @@
 """DMW's Git host: smart HTTP, mirrors, hosted sources and their versions, workspaces and source
 connections (public, Q-132)."""
 
+from dmw.content.git_host.checkpoints.service import CheckpointFile
 from dmw.content.git_host.host import GitRepositoryHost
 from dmw.content.git_host.model import (
     MirrorFetchResult,
@@ -43,6 +44,7 @@ from dmw.content.git_host.workspaces import (
 )
 
 __all__ = [
+    "CheckpointFile",
     "CloudImport",
     "ConnectionState",
     "ConnectionView",
