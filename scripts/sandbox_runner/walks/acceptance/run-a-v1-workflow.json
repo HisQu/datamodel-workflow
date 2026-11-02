@@ -17,24 +17,26 @@
           "shot": "a-02-modelling-workflow",
           "wait": 6000
         },
-        {"hover": "Annotate the entry for modelling"},
-        {"hover": "Review the annotations"},
-        {"hover": "Propose the model change"},
-        {"hover": "Run the checks"},
+        {"hover": "Show the settings of Annotate the entry for modelling", "role": "button"},
+        {"hover": "Show the settings of Review the annotations", "role": "button"},
+        {"hover": "Show the settings of Propose the model change", "role": "button"},
+        {"hover": "Show the settings of Run the checks", "role": "button"},
         {
-          "click": "/Prepare the entry/",
+          "click": "Expand all inputs",
           "dump": true,
           "full": true,
           "nth": 0,
+          "role": "button",
           "shot": "a-03-preparation-expanded",
           "wait": 3000
         },
-        {"hover": "Expand abbreviations"},
+        {"hover": "Show the settings of Expand abbreviations", "role": "button"},
         {
-          "click": "Propose the model change",
+          "click": "Show the settings of Propose the model change",
           "dump": true,
           "full": true,
           "nth": 0,
+          "role": "button",
           "shot": "a-04-step-skills",
           "wait": 3000
         },

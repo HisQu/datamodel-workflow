@@ -21,15 +21,18 @@
         {"hover": "This version cannot be merged"},
         {"hover": "Inconsistent checks:"},
         {"hover": "New shapes violations, and test data the change breaks:"},
+        {"hover": "1 contradiction found by the OWL 2 RL subset", "role": "button"},
+        {"hover": "1 violation of the shapes", "role": "button"},
         {
-          "click": "Fictional petitions core",
+          "click": "/^Parish church new/",
           "dump": true,
           "full": true,
           "nth": 0,
+          "role": "button",
           "shot": "b-03-triple-diff",
           "wait": 3000
         },
-        {"hover": "ParishChurch"},
+        {"hover": "/Benefice/"},
         {
           "dump": true,
           "full": true,
