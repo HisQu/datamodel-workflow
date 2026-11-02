@@ -11,31 +11,13 @@
   ],
   "steps": [
     {
-      "key": "prepare_subject",
-      "role": "input",
-      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@085b3b9289f9bc3ab0aba808e56ef50d5703d585"
-    },
-    {
-      "input_bindings": {
-        "expanded": {"from_step": "prepare_subject", "part": "expanded"}
-      },
-      "key": "annotate",
+      "key": "annotation",
       "role": "main",
-      "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@3d6a26b5baa8733ffd66fe64ea798effc213ade7"
+      "workflow": "01a19cb5-642f-75be-9be3-20a90ebb1882@7685b14e2935c2faffb6a75590962b1500d45444"
     },
     {
       "input_bindings": {
-        "annotations": {"from_step": "annotate", "part": "result"}
-      },
-      "key": "review_annotations",
-      "role": "main",
-      "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b7e115c966@eb30f85585b49c5dba931a8935d9a9e4616e6c56"
-    },
-    {
-      "input_bindings": {
-        "annotations": {"from_step": "review_annotations", "part": "result"}
+        "annotations": {"from_step": "annotation", "part": "annotations"}
       },
       "key": "find_term_candidates",
       "role": "main",
@@ -54,9 +36,9 @@
     },
     {
       "input_bindings": {
-        "annotations": {"from_step": "review_annotations", "part": "result"},
+        "annotations": {"from_step": "annotation", "part": "annotations"},
         "examples": {"from_step": "similar_examples", "part": "examples"},
-        "expanded": {"from_step": "prepare_subject", "part": "expanded"}
+        "expanded": {"from_step": "annotation", "part": "expanded"}
       },
       "key": "slice",
       "role": "main",
@@ -65,9 +47,9 @@
     },
     {
       "input_bindings": {
-        "annotations": {"from_step": "review_annotations", "part": "result"},
+        "annotations": {"from_step": "annotation", "part": "annotations"},
         "candidates": {"from_step": "find_term_candidates", "part": "candidates"},
-        "review_comment": {"from_step": "review_annotations", "part": "comment"},
+        "review_comment": {"from_step": "annotation", "part": "comment"},
         "slice": {"from_step": "slice", "part": "slice"}
       },
       "key": "plan",
@@ -77,11 +59,11 @@
     },
     {
       "input_bindings": {
-        "annotations": {"from_step": "review_annotations", "part": "result"},
+        "annotations": {"from_step": "annotation", "part": "annotations"},
         "candidates": {"from_step": "find_term_candidates", "part": "candidates"},
         "equivalents": {"from_step": "equivalent_terms", "part": "candidates"},
         "plan": {"from_step": "plan", "part": "answer"},
-        "review_comment": {"from_step": "review_annotations", "part": "comment"},
+        "review_comment": {"from_step": "annotation", "part": "comment"},
         "similar": {"from_step": "similar_examples", "part": "examples"},
         "slice": {"from_step": "slice", "part": "slice"}
       },
@@ -95,7 +77,7 @@
       "key": "assistant",
       "role": "main",
       "start": "on_request",
-      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@407dcc967d02067528d7b864855dee8b3d63037f"
+      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@7bf271f78c1edae96b32fa44e0dd1dc1d395cedc"
     },
     {
       "input_bindings": {
@@ -108,7 +90,7 @@
     },
     {
       "input_bindings": {
-        "annotations": {"from_step": "review_annotations", "part": "result"},
+        "annotations": {"from_step": "annotation", "part": "annotations"},
         "change_set": {"from_step": "propose", "part": "result"},
         "report": {"from_step": "check", "part": "report"}
       },
