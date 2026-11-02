@@ -29,17 +29,28 @@ class HumanStepHandling(StrEnum):
     proposals are reviewed as change sets instead."""
 
 
-def skips_human_steps(
-    handling: HumanStepHandling, unit: BatchUnit | None, *, vita_review_follows: bool
+def skips_waiting_step(
+    handling: HumanStepHandling,
+    unit: BatchUnit | None,
+    *,
+    vita_review_follows: bool,
+    reviews_a_result: bool,
 ) -> bool:
-    """Whether a batch item's waiting human steps are skipped ("review at the end").
+    """Whether a batch item's waiting step is skipped ("review at the end").
 
     `vita_review_follows`: a Workflow step runs the batch and reviews each assembled vita
-    after it (E4). Then a unit that holds only whole vitae skips its own review, so one
-    vita takes one decision; the parts of a split vita still wait for their reviews."""
+    after it (E4). Then a unit that holds only whole vitae skips its own review of its
+    result (`reviews_a_result`, with the talk the review offers), so one vita takes one
+    decision. A producer started on request, or any other input a person gives, still
+    waits; so do the reviews of a split vita's parts."""
     if handling is HumanStepHandling.SKIP:
         return True
-    return vita_review_follows and unit is not None and all(vita.parts == 1 for vita in unit.vitae)
+    return (
+        vita_review_follows
+        and reviews_a_result
+        and unit is not None
+        and all(vita.parts == 1 for vita in unit.vitae)
+    )
 
 
 class PerItemChangeSets(ThreadsModel):

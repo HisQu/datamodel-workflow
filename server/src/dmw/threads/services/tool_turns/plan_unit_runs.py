@@ -113,7 +113,12 @@ class PlanUnitRuns:
         loaded = await context.runner.load(turn.thread_id)
         entry, plan = _reviewed_plan(loaded.path, request)
         key = parent_creation_key(
-            str(turn.thread_id), str(workflow), plan.plan_digest, child_inputs
+            str(turn.thread_id),
+            str(workflow),
+            plan_digest=plan.plan_digest,
+            model=plan.model,
+            corpus_version=plan.corpus_version,
+            child_inputs=child_inputs,
         )
         batch = await batches.storage.batches.find_by_creation_key(key)
         previous = batch.parent if batch is not None else None
@@ -143,6 +148,16 @@ class PlanUnitRuns:
                     child_inputs=child_inputs,
                 )
             )
+        if (
+            batch.state is BatchState.FAILED
+            and previous is not None
+            and previous.turn_id != str(turn.turn_id)
+        ):
+            # Running the step again retries its failed units, before the batch is linked to
+            # this turn: a stop in between finds the earlier turn linked and retries the
+            # rest, and retries only ever take failed units.
+            await self._retry_failed(batch)
+            batch = await batches.storage.batches.find(batch.batch_id) or batch
         linked = await batches.storage.batches.link_parent(
             batch.batch_id,
             ParentStep(
@@ -152,14 +167,11 @@ class PlanUnitRuns:
         )
         if linked is None:
             raise ClaimLost
-        rerun = previous is not None and previous.turn_id != str(turn.turn_id)
         match linked.state:
             case BatchState.PLANNED:
                 await batches.controls.start(linked.batch_id, linked.created_by)
             case BatchState.COMPLETED:
                 return await self.outputs(linked)
-            case BatchState.FAILED if rerun:
-                await self._retry_failed(linked)
             case BatchState.FAILED | BatchState.CANCELLED:
                 raise await self._failure(linked)
             case _:
@@ -197,10 +209,11 @@ class PlanUnitRuns:
             return None
         if not turn.is_open or turn.lease_token != claim.token:
             return None
+        # A step the person cancelled ends cancelled, even if its last unit finished first.
         result = (
             await self.outputs(batch)
-            if batch.state is BatchState.COMPLETED
-            else await self._failure(batch)
+            if batch.state is BatchState.COMPLETED and turn.state is not TurnState.CANCELLING
+            else await self._failure(batch, cancelled=turn.state is TurnState.CANCELLING)
         )
         return claim, result
 
@@ -307,7 +320,7 @@ class PlanUnitRuns:
             if item.state is BatchItemState.FAILED:
                 await batches.controls.retry_item(batch.batch_id, item.key.index, batch.created_by)
 
-    async def _failure(self, batch: BatchRecord) -> DmwError:
+    async def _failure(self, batch: BatchRecord, *, cancelled: bool = False) -> DmwError:
         batches, _ = self._connected()
         failed = [
             item.plan_unit.unit
@@ -315,7 +328,7 @@ class PlanUnitRuns:
             if item.plan_unit is not None
             and item.state in {BatchItemState.FAILED, BatchItemState.CANCELLED}
         ]
-        if batch.state is BatchState.CANCELLED:
+        if cancelled or batch.state is BatchState.CANCELLED:
             return DmwError(
                 ErrorCode.ILLEGAL_STATE_TRANSITION,
                 "The units' batch was cancelled. Its finished units stay; a revised plan "

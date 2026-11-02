@@ -27,7 +27,7 @@ from dmw.threads.batches.domain.observation import (
     observe_child,
 )
 from dmw.threads.batches.domain.progress import item_events
-from dmw.threads.batches.domain.settings import skips_human_steps
+from dmw.threads.batches.domain.settings import skips_waiting_step
 from dmw.threads.batches.domain.states import (
     BatchEvent,
     BatchItemEvent,
@@ -146,13 +146,24 @@ class BatchItems:
     ) -> SyncOutcome:
         loaded = await self._context.runner.load(thread_id)
         observed = observe_child(loaded.view, loaded.outline, loaded.person_inputs, loaded.path)
+        waiting = next(
+            (
+                step
+                for step in (loaded.outline.steps if loaded.outline is not None else ())
+                if step.key == observed.waiting_step
+            ),
+            None,
+        )
         if (
             observed.waiting_step is not None
             and loaded.view.open_turn is None
-            and skips_human_steps(
+            and skips_waiting_step(
                 batch.settings.human_steps,
                 item.plan_unit,
                 vita_review_follows=batch.parent is not None,
+                reviews_a_result=waiting is not None
+                and waiting.kind == "human"
+                and waiting.reviews is not None,
             )
         ):
             # This may run inside the child's own append, while its runner holds the

@@ -235,14 +235,14 @@ class BatchRepository:
     async def link_parent(
         self, batch_id: BatchId, parent: ParentStep, *, now: datetime
     ) -> BatchRecord | None:
-        """Hand the parent turn's claim to the batch, unless it holds a newer claim on that
-        turn already: a stalled holder never takes it back. `None` when it does."""
-        newer = {
-            "parent.turn_id": parent.turn_id,
-            "parent.token": {"$gt": parent.token},
-        }
+        """Hand a step turn's claim to the batch, unless it holds a newer claim already, on
+        this turn or a later run of the step: fencing tokens only grow, so a stalled holder
+        never takes the batch back. `None` when it does."""
         updated = await self._collection.find_one_and_update(
-            {"_id": batch_id.value, "$nor": [newer]},
+            {
+                "_id": batch_id.value,
+                "$or": [{"parent": None}, {"parent.token": {"$lte": parent.token}}],
+            },
             {
                 "$set": {"parent": parent.model_dump(mode="python"), "updated_at": now},
                 "$inc": {"revision": 1},

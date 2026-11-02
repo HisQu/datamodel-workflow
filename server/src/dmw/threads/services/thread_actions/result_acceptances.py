@@ -237,6 +237,8 @@ class ResultAcceptances:
         if kind is CurationDecisionKind.ACCEPT:
             # Every part in one call: a contradiction across parts shows only in their union.
             await self._knowledge.require_checks_pass(sources, answer_key=decision_key)
+            # A part revised while the checks ran makes the assembly stale: ask again.
+            await self._require_current(loaded, assembly)
         for source in sources:
             await self._knowledge.decide(
                 source,

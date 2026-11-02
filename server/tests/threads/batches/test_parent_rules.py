@@ -10,7 +10,7 @@ import pytest
 
 from dmw.content.public.process import BatchUnit, BatchUnitVita
 from dmw.threads.batches.domain.parent import parent_creation_key, stale_units
-from dmw.threads.batches.domain.settings import HumanStepHandling, skips_human_steps
+from dmw.threads.batches.domain.settings import HumanStepHandling, skips_waiting_step
 
 _SPLIT: Final = {"u1": (), "u2": ("u1",), "u3": ()}
 """One vita split into u1 then u2 (u2 made from u1), and a whole vita in u3."""
@@ -49,15 +49,26 @@ def test_staleness_passes_through_an_unnamed_middle_part() -> None:
     assert stale_units(chain, {"u2": _SECOND}, current, made_from) == {"u1", "u2"}
 
 
-def test_one_batch_per_run_unit_workflow_plan_and_intent() -> None:
-    """A rerun with the same plan, Workflow and intent finds the same batch, so no
-    completed call is made again; another research intent is other work (R4)."""
-    run, workflow, plan = "run", "unit@1", "sha256-jcs:" + "0" * 64
-    same = parent_creation_key(run, workflow, plan, {})
-    assert same == parent_creation_key(run, workflow, plan, {})
-    intent = parent_creation_key(run, workflow, plan, {"intent": "Offices"})
-    assert intent == parent_creation_key(run, workflow, plan, {"intent": "Offices"})
-    assert len({same, intent, parent_creation_key(run, workflow, plan, {"intent": "Places"})}) == 3
+def _key(*, model: str = "model@1", intent: str | None = None) -> str:
+    return parent_creation_key(
+        "run",
+        "unit@1",
+        plan_digest="sha256-jcs:" + "0" * 64,
+        model=model,
+        corpus_version="corpus@1",
+        child_inputs={} if intent is None else {"intent": intent},
+    )
+
+
+def test_one_batch_per_run_unit_workflow_plan_basis_and_intent() -> None:
+    """A rerun with the same plan, Basis, Workflow and intent finds the same batch, so no
+    completed call is made again. The plan digest covers only the units: the same units
+    planned at another data model version are other work (Sol S6), and so is another
+    research intent (R4)."""
+    assert _key() == _key()
+    assert _key(intent="Offices") == _key(intent="Offices")
+    keys = {_key(), _key(model="model@2"), _key(intent="Offices"), _key(intent="Places")}
+    assert len(keys) == 4
 
 
 def _unit(parts: int) -> BatchUnit:
@@ -80,19 +91,30 @@ def _unit(parts: int) -> BatchUnit:
 
 
 @pytest.mark.parametrize(
-    ("handling", "parts", "vita_review_follows", "skips"),
+    ("handling", "parts", "vita_review_follows", "reviews_a_result", "skips"),
     [
-        (HumanStepHandling.QUEUE, 1, True, True),
-        (HumanStepHandling.QUEUE, 2, True, False),
-        (HumanStepHandling.QUEUE, 1, False, False),
-        (HumanStepHandling.SKIP, 2, False, True),
+        (HumanStepHandling.QUEUE, 1, True, True, True),
+        (HumanStepHandling.QUEUE, 1, True, False, False),
+        (HumanStepHandling.QUEUE, 2, True, True, False),
+        (HumanStepHandling.QUEUE, 1, False, True, False),
+        (HumanStepHandling.SKIP, 2, False, False, True),
     ],
 )
 def test_a_whole_vita_unit_leaves_its_review_to_the_vita_review(
-    handling: HumanStepHandling, parts: int, *, vita_review_follows: bool, skips: bool
+    handling: HumanStepHandling,
+    parts: int,
+    *,
+    vita_review_follows: bool,
+    reviews_a_result: bool,
+    skips: bool,
 ) -> None:
-    """One decision for a vita in one unit; a split vita's parts keep their own reviews;
-    a batch nobody reviews afterwards keeps its setting."""
-    assert (
-        skips_human_steps(handling, _unit(parts), vita_review_follows=vita_review_follows) is skips
+    """One decision for a vita in one unit: its result review waits for the vita review.
+    A producer started on request still waits (Sol S1); a split vita's parts keep their own
+    reviews; a batch nobody reviews afterwards keeps its setting."""
+    skipped = skips_waiting_step(
+        handling,
+        _unit(parts),
+        vita_review_follows=vita_review_follows,
+        reviews_a_result=reviews_a_result,
     )
+    assert skipped is skips
