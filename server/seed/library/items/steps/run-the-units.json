@@ -1,0 +1,35 @@
+{
+  "description": "Run each unit of the confirmed plan, in the plan's order, as a Run of the unit extraction Workflow, and list each unit's final instance data.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "plan": {
+      "accepts": ["item"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "plan": {"input": "plan", "source": "input"}
+  },
+  "item_id": "01a19dad-4b5a-74dc-b97f-ef140574ea32",
+  "kind": "tool",
+  "limits": null,
+  "name": "Run the units",
+  "parameters": {
+    "workflow": "01a19d9d-f145-73fd-a634-177940a5c90e@9c89f8e73d5e15690a9f773bd6550e03e1c48ad8"
+  },
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:run_plan_units@1",
+  "translations": {
+    "de": {
+      "description": "Führt jede Einheit des bestätigten Plans in dessen Reihenfolge als Lauf des Extraktions-Workflows für eine Einheit aus und listet die endgültigen Instanzdaten jeder Einheit.",
+      "input_labels": {"plan": "Bestätigter Plan"},
+      "name": "Die Einheiten ausführen"
+    },
+    "en": {
+      "description": "Run each unit of the confirmed plan, in the plan's order, as a Run of the unit extraction Workflow, and list each unit's final instance data.",
+      "input_labels": {"plan": "Confirmed plan"},
+      "name": "Run the units"
+    }
+  }
+}
