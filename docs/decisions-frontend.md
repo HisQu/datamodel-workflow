@@ -3422,6 +3422,128 @@ and functional integrateable".
 - O-1's "two blocks linked both ways" stays the starting proposal, not a decision.
 - The result is a reusable component for similar views elsewhere.
 
+## F135 to F138 · The Documents sidebar, on the deployed `eddfbcf34` (2 Nov)
+
+**Passed on 2 Nov, about 10:25 Berlin**, on his sign-off "give this feedback to the DMW orchestrator".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-the-deployed-eddfbcf34-the-documents-sidebar-f135-to-f138-2-nov)
+Code read at HEAD `e3483c899`; the screen is his screenshot of the deployed build.
+
+### F135 · One smart search field instead of two
+
+**His request.** "the two search fields should be one combined smart search field instead".
+**What the code does.** The sidebar has two fields: "Dokumentschlüssel oder Verweis" (`OpenDocumentForm`, a key with
+`@version` and `#segment`) and "Dokumente durchsuchen" (`CorpusSearch`), both in
+`frontend/src/features/sources/sidebar/SourcesSidebar.tsx`. The search already finds a document first when the whole
+query is its key, in full or short (`corpus_search.py`, `by_key`; CO-14). So one field can serve both; how it handles a
+reference with `@version` or `#segment` is the orchestrator's design.
+**Earlier intent.** "One search" (F31, ADR-0034).
+
+### F136 · Show keys in a corpus's short or long form, with a toggle
+
+**His request.** "the short form and long form toggle for viewing the numbers of any corpus by any different styles
+that might be defined at import is missing, we need to retrospectively do that now". For RG, v1 showed "3/134" for
+10300134.
+**What exists.** Key forms are corpus data: `key_forms` in `dmw-segmentation/1`
+(`server/src/dmw/content/domain/document_keys.py`); RG's seed declares `{volume}/{entry}` for `1{volume:2}{entry:5}`
+(`server/seed/rg/corpus/segmentation.json`). The search accepts them. Showing them was explicitly not taken over: CO-14
+lists "Not taken: showing the short form in place of the key (v1's `useShortRegestIds`)" (`docs/carry-over/carry-over-matrix.md:26`).
+**What it asks.** A toggle that shows keys in any form the corpus declares, generic for every corpus (FR-CORPUS-1: no
+RG code), and "retrospectively" for corpora already imported, RG included. Where the toggle lives (per view, or a
+preference) is the orchestrator's design.
+
+### F137 · The corpus card is too big: metadata folded behind a small arrow
+
+**His request.** The card "takes too much space"; what is irrelevant here goes "collapsed udner a small error [arrow]
+right of the name of the corpus".
+**What the screen shows.** The card holds the name, "Neueste Version 1.37.0" with a copy button, "72070 Dokumente" and
+the order choice, whose label is cut off ("Wie importie…", `sources.json:197` "Wie importiert"). The list's keys and
+status chips are also cut off ("101000…", "Annotation, vorgesc…").
+
+### F138 · A resizable sidebar
+
+**His request.** "resize the sidebar horizontally to see more o the description".
+**What the code does.** The Documents sidebar has a fixed width; no resize handle was found in the sidebar or the shared
+layout parts. One resize mechanism for every sidebar fits P-A (one part per job); the docking layout (ADR-0039) already
+resizes its groups.
+
+## F139 to F141 · Search results, opening a hit, and the filter, on `eddfbcf34` (2 Nov)
+
+**Passed on 2 Nov, about 10:25 Berlin**, on his sign-off "give this feedback to the DMW orchestrator".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-search-results-opening-a-hit-the-filter-f139-to-f141-2-nov)
+His overall verdict: "the search is not up to par with industry standards, and we can do better for user focus".
+
+### F139 · A hit shows the document's full key
+
+**His request.** "The full name of the docuemnt is important we can'T just hide it away." In his screenshot every hit
+reads "1..".
+**What the code does.** The key shares a row with the corpus name and is cut with `truncate`
+(`frontend/src/features/search/corpus/CorpusSearch.tsx:122`). Also F138 (a resizable sidebar) and F136 (the short form).
+
+### F140 · A hit opens the whole document, in a new tab
+
+**His request.** Clicking a result opens the whole document, "not … the head only", and "always open in new tab"; the
+split icon's behaviour "should be the default".
+**What the code does.** In the sidebar a hit links to the document at its best-matching segment:
+`appPaths.sourceDocument(hit.document, hit.segmentPath)` (`frontend/src/features/sources/sidebar/SourcesSidebar.tsx:71`).
+So document 10407905 opened as "Segment head", with "Ganzes Dokument" to get back.
+**Open for the orchestrator's design:** whether the matched segment is still marked or scrolled to inside the whole
+document; his words ask only that the whole document opens.
+
+### F141 · The filter: as capable as Simeon's, a segment scope, and a label chooser that shows its options
+
+**His request.**
+- "the filter thign is pretty narrow"; "Compared to what simeon has in the branch we are far behind."
+- An option to search only in a kind of segment, "so if we for example wnat to search in head".
+- "why is there another searc bar, inside the filter, what does that mean": labels should be a combined search and
+  dropdown that lists its options before anything is typed, so it's clear what it is for.
+
+**What exists.**
+- Simeon's branch (PR #177, `docs/carry-over/v1-branches.md:38`): a query syntax (phrases, `AND`/`OR`, fuzzy `~n`),
+  paged full text, an expert search by annotation label, a TBox/ABox search, each hit's most developed form. CO-12 took
+  the syntax, the attached-data and label filters and the most developed form; "Not taken: summed full-text and label
+  scores …, the per-part label lists" (`docs/carry-over/carry-over-matrix.md:24`).
+- A segment scope exists in the API but the UI never sets it: `segmentType: null`
+  (`frontend/src/features/search/corpus/CorpusSearch.tsx:92`).
+- The label field lists suggestions only once something is typed: nothing is shown while `text === ""`
+  (`frontend/src/features/search/attached/AttachedFilterControls.tsx:151`).
+
+**What it asks.** A filter at least as capable as Simeon's, with segment scope and a label chooser that shows its
+options on focus. Comparing against Simeon's branch item by item is the orchestrator's first step.
+
+## F142 · Every DMW library release leaves another "Pin the DMW library" waiting (2 Nov)
+
+**Not passed on yet** (batch, after his sign-off).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-the-pin-the-dmw-library-runs-and-their-review-page-f142-f143-2-nov)
+**His finding.** "a lot of Durchläufe at the moment waiting ihre freigabe": his inbox's "Eingabe" group is a column of
+"Pin the DMW library", from 11 hours to 3 days old.
+**What the code does.** At every server start, a project that pins an older DMW library is offered the latest as a
+change set for its curators, "once per version" (ADR-0037 D3; `server/src/dmw/api/dmw_library.py:338-400`, keyed by
+the library's commit). Nothing withdraws the older offers, so each release that changed the library adds one more,
+and they all wait on him. Only the newest can matter: merging it makes the others pointless.
+**The intent it serves.** "nothing writes into a project's namespace without that project's review" (27 Oct, ADR-0037
+D2/D3) stays. What breaks is P-I: the inbox should lead the focus, not fill with offers that are already out of date.
+
+## F143 · A review opens as a separate page, without its run or its reason (2 Nov)
+
+**Not passed on yet** (batch, after his sign-off).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-the-pin-the-dmw-library-runs-and-their-review-page-f142-f143-2-nov)
+**His finding.** Opening one: "i have no clue why its there not what went on, it seems like i have no actual thread
+overview, what is the thing that we are suppossed to do here on this screen like my focus is scattered".
+**What was decided.** ADR-0031 D4 (from his "Reviews sit in threads … I am not sure why they are a separate page"):
+the Runs list is the inbox; the review detail renders in the Run's current-step area; "The Reviews page goes.
+`/reviews/<change set>` redirects to the owning Thread and step."
+**What the build does.** `/reviews/<change set>` still renders the standalone review page as a detour
+(`frontend/src/app/appRoutes.tsx:160`, `ReviewPage`), in a "Prüfung" tab with "Zurück". Only the list route
+`/reviews` redirects (`:159`). So he lands outside any Run, with no run history, and the page doesn't say:
+- why it exists (a new DMW release offers RG its newer DMW basis);
+- what changes, in readable terms (the outline says only "RG bindings geändert");
+- what he is asked to decide, and what each of the five buttons (Nächste offene, Zurücksenden, Freigeben, Diese
+  Version übernehmen, Verwerfen) does to it.
+
+**Companion's observations, against IM-RULES:** eyebrow labels ("GESPRÄCH" over "Gespräch"); explanatory sentences in
+the checks ("Bestanden heißt nur, dass diese Regeln nichts gefunden haben."); English check results on the German page;
+"Um Durchsicht gebeten" wrapping into a three-line label.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
