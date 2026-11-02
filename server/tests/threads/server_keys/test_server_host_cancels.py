@@ -31,9 +31,6 @@ if TYPE_CHECKING:
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
-_LATER_SECONDS = 0.1
-"""Long enough for a turn to take in a cancel before the next thing happens to it."""
-
 
 class _HeldOnceReserved:
     """Key records whose reservation is written, then held before the runner hears of it."""
@@ -141,7 +138,7 @@ async def test_a_host_stopping_after_a_cancel_still_releases_the_turns_reservati
         await next_from_host(socket)
         # The host stops later than the cancel, once the turn has taken that in; in one loop
         # pass both would reach the turn as one cancel.
-        await asyncio.sleep(_LATER_SECONDS)
+        await asyncio.sleep(0.05)
         await host.stop()
         admission.go_on.set()
 
