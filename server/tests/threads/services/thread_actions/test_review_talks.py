@@ -10,6 +10,7 @@ real path over a disposable MongoDB with a fake connector; fictional entries onl
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -23,7 +24,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads import ReviewAnswer, TalkRequest
-from dmw.threads.domain.entries import AnsweredTalk, HumanStepRequestedPayload
+from dmw.threads.domain.entries import AnsweredTalk, HumanInputPayload, HumanStepRequestedPayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
@@ -355,9 +356,8 @@ async def test_a_change_set_review_after_a_tool_step_talks_with_the_agent_behind
         )
 
 
-async def test_a_result_decision_offers_talk_and_decides_only_the_renewed_result(
-    world: World,
-) -> None:
+async def _waiting_decision(world: World, socket: FakeConnectorSocket) -> ThreadId:
+    """The agent marks a place; the result decision, offering a talk, waits for curators."""
     proposal = Proposal(world)
     prompt = await proposal.add(ANNOTATION_PROMPT)
     labels = await proposal.add(LABELS)
@@ -368,18 +368,25 @@ async def test_a_result_decision_offers_talk_and_decides_only_the_renewed_result
             {"result": {"accepts": ["annotations", "instance_data", "result"], "required": True}},
         )
     )
+    thread_id = await _start(
+        world,
+        proposal,
+        [
+            use("annotate", agent),
+            use("accept", accept, {"result": {"from_step": "annotate", "part": "result"}}),
+        ],
+    )
+    await socket.wait_for("turn.start")
+    await annotate_and_finish(world, socket, started_turns(socket)[0], place="Nirgendwo")
+    await settle(world, socket)
+    return thread_id
+
+
+async def test_a_result_decision_offers_talk_and_decides_only_the_renewed_result(
+    world: World,
+) -> None:
     async with connected(world) as socket:
-        thread_id = await _start(
-            world,
-            proposal,
-            [
-                use("annotate", agent),
-                use("accept", accept, {"result": {"from_step": "annotate", "part": "result"}}),
-            ],
-        )
-        await socket.wait_for("turn.start")
-        await annotate_and_finish(world, socket, started_turns(socket)[0], place="Nirgendwo")
-        await settle(world, socket)
+        thread_id = await _waiting_decision(world, socket)
         review_entry, request = await _waiting(world, thread_id)
         assert "talk" in request.response
         first_source, shown = _reviewed(request)
@@ -432,6 +439,50 @@ async def test_a_result_decision_offers_talk_and_decides_only_the_renewed_result
             actor=curator,
         )
         assert list(world.knowledge.decided) == [str(ResultKey(thread_id, renewed_source, 0))]
+
+
+async def test_a_talk_waits_for_an_acceptance_under_way_and_is_then_refused(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol round 2: a curator's acceptance that module D is still recording, and a talk sent
+    meanwhile. The talk must not withdraw the request under the decision: the acceptance is
+    recorded in the Run with the result D decided, and the talk then finds no waiting review."""
+    curator = UserId.generate()
+    world.curation.curators.add(curator)
+    entered, release = asyncio.Event(), asyncio.Event()
+    deciding = world.knowledge.decide
+
+    async def paused(*args: object, **kwargs: object) -> object:
+        entered.set()
+        await release.wait()
+        return await deciding(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(world.knowledge, "decide", paused)
+    async with connected(world) as socket:
+        thread_id = await _waiting_decision(world, socket)
+        review_entry, request = await _waiting(world, thread_id)
+        source, _ = _reviewed(request)
+        accepting = asyncio.create_task(
+            world.threads.conversation.record_human_input(
+                thread_id,
+                answers_entry=review_entry,
+                comment=None,
+                choice="accept",
+                result=None,
+                client_key="accept",
+                actor=curator,
+            )
+        )
+        await asyncio.wait_for(entered.wait(), 5)
+        talking = asyncio.create_task(_talk(world, thread_id, review_entry, None))
+        release.set()
+        answer = await accepting
+        with pytest.raises(DmwError) as refused:
+            await talking
+        assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+        assert isinstance(answer.payload, HumanInputPayload)
+        assert answer.payload.answers_entry == review_entry
+        assert list(world.knowledge.decided) == [str(ResultKey(thread_id, source, 0))]
 
 
 async def test_a_change_set_no_agent_made_offers_no_talk(processes_world: World) -> None:
