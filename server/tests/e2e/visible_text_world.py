@@ -169,7 +169,7 @@ SEGMENT_PATHS: Final = {
 }
 
 
-def _merge(client: TestClient, world: ApiWorld, change_set_id: str, head: JsonValue) -> None:
+def _merge(client: TestClient, world: ApiWorld, change_set_id: str, head: str) -> None:
     _ok(
         client.post(
             f"/api/content/change-sets/{change_set_id}/merge",
@@ -192,7 +192,7 @@ def _merge_workflow(client: TestClient, world: ApiWorld) -> str:
         if at(item, "title") == "Add the fictional annotation Workflow"
     )
     view = _ok(client.get(f"/api/content/change-sets/{change_set_id}", headers=world.headers))
-    _merge(client, world, change_set_id, at(view, "head"))
+    _merge(client, world, change_set_id, str(at(view, "head")))
     return next(
         str(at(item, "new")) for item in each(view, "items") if at(item, "kind") == "label_list"
     )
@@ -234,7 +234,9 @@ def _merge_annotation_set(
         ),
         201,
     )
-    _merge(client, world, str(at(proposed, "change_set", "change_set_id")), at(proposed, "head"))
+    _merge(
+        client, world, str(at(proposed, "change_set", "change_set_id")), str(at(proposed, "head"))
+    )
 
 
 def _stage(client: TestClient) -> tuple[ApiWorld, dict[str, str]]:
