@@ -24,6 +24,11 @@ rebuilt (F105).
 While the Run stops before agent steps (O4, built provisionally), an `automatic` agent step
 waits like one on request, until a person runs it or a run to a step reaches it.
 
+A step on request that no later step requires doesn't hold the Run (G4): once it is due, the
+runner records it as skipped, so the steps after it start as they would (5A), and a person
+can still run it; its output then feeds the steps that read it. One a later step requires, or
+the last step, waits for its person as before.
+
 A tool step (processes.md P-1) is a turn too: an `automatic` one is requested like an agent
 step, with no messages handed over. A built-in tool runs on the server and needs no
 connector; an item tool runs on the host's connector and waits for it.
@@ -52,7 +57,12 @@ from dmw.threads.protocol.turns import TurnKind
 
 if TYPE_CHECKING:
     from dmw.threads.domain.answering import UncoveredMessage
-    from dmw.threads.domain.path_types import PathView, PersonInputs, WorkflowOutline
+    from dmw.threads.domain.path_types import (
+        OutlineStep,
+        PathView,
+        PersonInputs,
+        WorkflowOutline,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -192,6 +202,23 @@ def run_skips(outline: WorkflowOutline) -> dict[str, tuple[str, ...]]:
     return skips
 
 
+def _skipped_on_the_way(
+    view: PathView, outline: WorkflowOutline, step: OutlineStep, *, run_to: bool, eligible: bool
+) -> bool:
+    """A due step the runner records as skipped: one a run to a step doesn't need (PC-4), or,
+    while the Run goes on by itself, one on request that no later step requires (G4)."""
+    if run_to:
+        return view.run_to is not None and step.key not in run_needs(outline, view.run_to)
+    return eligible and step.start is StepStart.ON_REQUEST and passed_over(outline, step.key)
+
+
+def passed_over(outline: WorkflowOutline, key: str) -> bool:
+    """A step on request the Run goes on without (G4): steps follow it, and none of them
+    requires it (`OutlineStep.requires`)."""
+    later = outline.steps_after(key)
+    return bool(later) and not any(key in step.requires for step in later)
+
+
 def _runs_to(outline: WorkflowOutline, target: str | None, key: str) -> bool:
     """The host runs the Workflow to `target` (F100), and `key` is at or before it."""
     keys = outline.keys
@@ -231,7 +258,9 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
             continue
         candidate = step_candidate(step.key)
         run_to = _runs_to(outline, view.run_to, step.key)
-        if run_to and view.run_to is not None and step.key not in run_needs(outline, view.run_to):
+        if _skipped_on_the_way(
+            view, outline, step, run_to=run_to, eligible=progress.automatic_eligible
+        ):
             return RecordWorkflowEvent(WorkflowEventKind.SKIPPED, step.key)
         if not (progress.automatic_eligible or run_to) or candidate in view.blocked_candidates:
             return None

@@ -57,6 +57,9 @@ class OutlineStep:
     placement: StepPlacement | None = None
     """Where the step is placed: the Workflow version that places it itself and its key
     there (`FlatWorkflow.placement`)."""
+    requires: frozenset[str] = frozenset()
+    """The earlier steps it can't do without: those whose output fills one of its required
+    inputs, and the one it reviews (G4)."""
 
 
 type PersonInputs = Mapping[str, frozenset[str]]
