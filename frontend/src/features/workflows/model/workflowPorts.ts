@@ -1,5 +1,5 @@
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
-import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
+import { VALUE_KINDS, type ValueKind } from "../../../api/content/authoring/selectorDecoders";
 import type { StepPorts } from "../../../api/content/processDefinitions";
 import { isStepUse, referenceOf, type Binding, type WorkflowStepEntry } from "./workflowDraft";
 
@@ -20,13 +20,19 @@ export function placementPorts(ports: PortCatalogue, step: WorkflowStepEntry): S
   return reference === null ? undefined : ports.get(reference);
 }
 
-/** A sub-workflow takes no bindings here; its exports are its output parts (P-13). */
+/**
+ * A sub-workflow takes no bindings here; its exports are its output parts (P-13). An export
+ * whose kinds depend on what a use binds, an abstract step's or one a binding use passes on,
+ * however deeply nested, may be any kind here: module B checks the wire against what the
+ * bindings give when the draft is saved (ADR-0043 D6). The version's ports can't tell it.
+ */
 export function subWorkflowPorts(workflow: WorkflowContent, inner: PortCatalogue): StepPorts {
   const outputs: Record<string, readonly ValueKind[]> = {};
   for (const [name, exported] of Object.entries(workflow.exports)) {
     const source = workflow.steps.find((step) => step.key === exported.from_step);
     const kinds = source === undefined ? undefined : placementPorts(inner, source)?.outputs?.[exported.part];
-    outputs[name] = kinds ?? [];
+    const bound = source !== undefined && ("accepts" in source || (bindsDefinitions(source) && (kinds === undefined || kinds.length === 0)));
+    outputs[name] = bound ? VALUE_KINDS : (kinds ?? []);
   }
   return { inputs: {}, outputs };
 }
@@ -67,11 +73,6 @@ export function bindRefusal(definition: WorkflowContent, ports: PortCatalogue, k
   const kinds = sourceOutputs[from.part];
   if (kinds === undefined) {
     return "noSuchPart";
-  }
-  // What a use that binds abstract steps exports depends on its bindings, which the version's
-  // ports can't tell; the server's typed fit rule checks it when the draft is saved (ADR-0043 D6).
-  if (kinds.length === 0 && bindsDefinitions(source)) {
-    return null;
   }
   return kinds.some((kind) => input.accepts.includes(kind)) ? null : "kindsDoNotFit";
 }
