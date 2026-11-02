@@ -176,9 +176,7 @@ class Hosting:
         actor_administers_project: bool,
         expected_last_entry: int | None = None,
     ) -> LoadedThread:
-        """The host or a project administrator closes; no turn may be open. With
-        `expected_last_entry`, only if nothing was appended after that entry
-        (`thread_log_conflict` otherwise), as a conditional append."""
+        """Host or administrator, no turn open; only after `expected_last_entry` if given."""
 
         def closes(view: PathView) -> HostingChangedPayload:
             if expected_last_entry is not None and view.last_number != expected_last_entry:
@@ -196,17 +194,14 @@ class Hosting:
         return await self._after(thread_id)
 
     async def reopen(self, thread_id: ThreadId, actor: UserId) -> LoadedThread:
-        """The host reopens a closed Thread. Decided and written under the Thread's own lock,
-        released before the runner takes it: the one change a closed Thread allows, so an
-        imported Run's retirement, which closes it and then decides under that lock
-        (import_retirements), sees the reopening or comes before it."""
+        """The host reopens; under the Thread's lock, as an imported Run's retirement decides."""
 
         def reopens(view: PathView) -> HostingChangedPayload:
             require_host(view, actor)
             THREAD_STATE_MACHINE.apply(view.state, ThreadEvent.REOPEN)
             return _hosting_change(HostingChange.REOPENED, HostingReason.REOPENED_BY_HOST)
 
-        async with self._context.runner.locks.held(thread_id):
+        async with self._context.runner.locks.held(thread_id):  # released before `_after`
             await self._hosting_entry(thread_id, actor, reopens)
         return await self._after(thread_id)
 
