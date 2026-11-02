@@ -28,6 +28,7 @@ from tests.e2e.acceptance_demo import (
     last_result,
     merge_in_review,
     requested,
+    step_outputs,
 )
 from tests.e2e.acceptance_script import check_report, mark
 from tests.e2e.library_project import ABBREVIATION, EXAMPLE, current_connector, pinned_project
@@ -86,6 +87,8 @@ def test_annotation_mode_new_annotates_the_raw_entry_for_the_research_intent(
         done = completed(demo, thread)
 
     _reads_the_raw_entry(input_text(requested(demo, thread, "turn_requested", "annotate")))
+    checked = step_outputs(demo, thread, "check_annotations")["report"]
+    assert at(checked, "value", "status") == "pass", "spans and labels checked before review"
     assert at(done, "workflow") == project.library_reference(ANNOTATION)
     assert project.library_reference(OLD_ANNOTATION), "the old root runs beside it"
 
