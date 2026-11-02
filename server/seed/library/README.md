@@ -91,7 +91,10 @@ on (Q-133, 25 Oct; `--from-git 4eb80e173`). The 20 and 21 Oct versions came befo
 layout. Today's server can't write them back byte for byte, so no replay builds them, and no
 installation from that time survives. Nor does a replay build the three versions
 `16-5b5ace588859` recorded before Workflow inputs said what they accept; the test lists them
-in its baseline.
+in its baseline. Items `seed.json` retires are not recorded. That leaves out the last
+versions of "Render the regests" (moved to RG, F63) and of the two lexical-ranking steps.
+Today's checks refuse the step of the first, and an installation that removed the others can't
+take back a deprecated version.
 
 Teams extend the rules with their own `graph: process` shapes and questions. They change
 these base items only through review here.

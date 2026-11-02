@@ -27,18 +27,26 @@ from tests.seeding.test_seed_export import _artifact
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from pydantic import JsonValue
+
 FIRST: Final = "01a1a1c0-0000-7000-8000-000000000001"
 SECOND: Final = "01a1a1c0-0000-7000-8000-000000000002"
 QUESTION: Final = "01a1a1c0-0000-7000-8000-000000000003"
 
 
-def _seed(directory: Path, files: dict[str, bytes], *, history: bool = True) -> Path:
+def _seed(
+    directory: Path, files: dict[str, bytes], *, history: bool = True, retired: str | None = None
+) -> Path:
     seed = directory / "fictional"
     artifacts = seed / "items" / "artifacts"
     artifacts.mkdir(parents=True, exist_ok=True)
     for name, content in files.items():
         (artifacts / name).write_bytes(content)
-    manifest = {"format": "dmw-seed/2", **({"history": "history"} if history else {})}
+    manifest: dict[str, JsonValue] = {"format": "dmw-seed/2"}
+    if history:
+        manifest["history"] = "history"
+    if retired is not None:
+        manifest["retired"] = [{"item_id": retired, "kind": "artifact"}]
     (seed / "seed.json").write_bytes(readable_json_bytes(manifest))
     return seed
 
@@ -102,6 +110,23 @@ def test_states_of_different_items_share_a_change_set_and_a_second_version_start
         for change_set in change_sets
         for item in change_set.items
     } == {(definition.item_id, definition.version) for definition in versions.values()}
+
+
+def test_an_item_the_seed_retires_is_not_recorded(tmp_path: Path) -> None:
+    # Spec: the seed ships a retired item no more; an installation that removed it can't take
+    # a later version back, and today's checks may refuse an old one (items_history.py).
+    seed = read_process_seed(_seed(tmp_path, {}, retired=SECOND))
+    state = ItemsState(
+        "c1",
+        tuple(
+            DefinitionFile(item_id, ProjectItemKind.ARTIFACT, _artifact(item_id, "Kept."))
+            for item_id in (FIRST, SECOND)
+        ),
+    )
+
+    change_sets = recorded_change_sets(seed, [state])
+
+    assert [[item.item_id for item in change_set.items] for change_set in change_sets] == [[FIRST]]
 
 
 def test_only_definitions_are_recorded(tmp_path: Path) -> None:
