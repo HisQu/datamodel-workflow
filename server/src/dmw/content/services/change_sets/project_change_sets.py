@@ -395,13 +395,10 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         """The new head, or `None` if the plan changes nothing."""
         if not plan.changes:
             return None
-        # Locations first: every committed item can be found by its bare reference (D-3).
-        await self._context.records.item_locations.register(
-            record.collection_id, plan.created_item_ids
-        )
         return await self._change_sets.commit_to_change_set(
             record.change_set_id,
             expected_head=expected_head,
             changes=plan.changes,
             description=CommitDescription(message=plan.message, author=actor),
+            created_items=plan.created_item_ids,
         )

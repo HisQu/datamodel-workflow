@@ -244,7 +244,6 @@ guideline renders from this module without code changes.
 @prefix ia:   <http://example.invalid/intangibles#> .
 @prefix sh:   <http://www.w3.org/ns/shacl#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
-@prefix prov: <http://www.w3.org/ns/prov#> .
 
 ia:AnnualReportShape a sh:NodeShape ; sh:targetClass ia:AnnualReport ;
     sh:property [ sh:path ia:reportingEntity ; sh:class ia:ReportingEntity ; sh:minCount 1 ; sh:maxCount 1 ] ,
@@ -255,9 +254,7 @@ ia:DisclosureShape a sh:NodeShape ; sh:targetClass ia:Disclosure ;
                   sh:message "A disclosure says which intangible it is about." ] ,
                 [ sh:path ia:inReport ; sh:class ia:AnnualReport ; sh:minCount 1 ; sh:maxCount 1 ] ,
                 [ sh:path ia:inPart ; sh:minCount 1 ; sh:maxCount 1 ;
-                  sh:in ( ia:ManagementReport ia:PrimaryStatements ia:Notes ia:SustainabilityStatement ia:OtherPart ) ] ,
-                [ sh:path prov:wasDerivedFrom ; sh:nodeKind sh:IRI ; sh:minCount 1 ;
-                  sh:message "Every disclosure names the passage it comes from." ] .
+                  sh:in ( ia:ManagementReport ia:PrimaryStatements ia:Notes ia:SustainabilityStatement ia:OtherPart ) ] .
 
 ia:QuantitativeDisclosureShape a sh:NodeShape ; sh:targetClass ia:QuantitativeDisclosure ;
     sh:property [ sh:path ia:measure ; sh:class ia:Measure ; sh:minCount 1 ; sh:maxCount 1 ] ,
@@ -292,8 +289,15 @@ ia:ContinuesFromPreviousYearShape a sh:NodeShape ; sh:targetSubjectsOf ia:contin
 ```
 
 The shapes use no inference (content D-8 default), so the SPARQL constraints list the link
-sub-properties explicitly. Two shapes show what the demo is about: evidence for every
-disclosure, and links that stay within one company and run one year back.
+sub-properties explicitly. Two shapes show what the demo is about: links that stay within
+one company and run one year back.
+
+**Evidence is not a shape** (changed 2 Nov, built provisionally with D27's extraction). The
+shapes also gate extracted instance data before it is recorded, on the statements' triples
+alone. Extracted knowledge data names each statement's passages beside its triples (K-9),
+and DMW refuses a statement without a passage (NFR-3). A `prov:wasDerivedFrom` shape would
+refuse every extracted disclosure. The examples, written as Turtle, still name their
+passage with `prov:wasDerivedFrom`, and CQ-8 asks for it.
 
 ## DM-5 · Competency questions
 
@@ -374,6 +378,11 @@ their scales.
 Two kinds of annotation, as Johannes distinguished (2026-10-20, point 5): **screening**
 (where is something about intangibles; modelling mode) and **thorough** (every fact, for
 provenance; extraction mode). Both use one label list; the prompts differ.
+
+Since D27 (26 Oct, "Extract knowledge also doesnt make sense to be annotation"), extraction
+mode states instance data with the data model's terms. The thorough spans are each
+statement's evidence ("accompanied with the extraction processes", 20 Oct), not labelled
+annotations ([demo-workflows.md](demo-workflows.md), "Extract disclosures").
 
 | Key | Name | Ontology terms | Guideline in short |
 |---|---|---|---|

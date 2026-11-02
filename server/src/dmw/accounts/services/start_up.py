@@ -1,6 +1,7 @@
 """Module A's one-time preparation before its first use (`AccountsModule.ensure_storage_ready`):
-indexes, the refusal of a database that never moved to groups as permission sets, the backfills
-of older records, the first start's settings, the installation's account and its groups."""
+indexes, the refusal of a database that never moved to groups as permission sets, the repair of
+history lines a failed write left out, the first start's settings, the installation's account and
+its groups."""
 
 from __future__ import annotations
 
@@ -20,10 +21,12 @@ if TYPE_CHECKING:
 class OneTimePreparation:
     """Indexes first (invariant 9), then the refusal of a database from before groups as
     permission sets that never moved (permissions revision 3), before anything is written; then
-    the permission history of older records, the email proof it records and the project
-    lifecycle lines a failed write left out (F121), then the first start's installation settings
-    and the rules of projects older than rules (ST-1), then the installation's account and, at a
-    first start, its groups; all once. A failure is tried again by the next request."""
+    the project lifecycle lines a failed write left out (F121), then the first start's
+    installation settings and the first rules of projects that have none (ST-1), then the
+    installation's account and, at a first start, its groups; all once. A failure is tried
+    again by the next request. Every database the refusal lets through either moved under
+    7957a4150, whose start reconstructed the history of older records and backfilled their
+    email proof before the move, or holds no one's work yet: neither runs here any more."""
 
     __slots__ = (
         "_done",
@@ -63,8 +66,6 @@ class OneTimePreparation:
             if not self._done:
                 await self._storage.ensure_ready()
                 await self._start.refuse_unmoved()
-                await self._history.reconstruct_if_empty()
-                await self._history.backfill_email_proof()
                 await self._history.reconcile_project_lifecycles()
                 await self._installed.record_first_start()
                 await self._project_settings.record_older_projects()

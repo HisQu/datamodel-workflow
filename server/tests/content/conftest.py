@@ -11,7 +11,7 @@ import pytest
 import pytest_asyncio
 
 from dmw.content import build_content_module_from_parts, light_search_adapters
-from dmw.content.services.context import PACKAGED_CORES
+from dmw.content.services.context import NO_RECORDED_RESULTS, PACKAGED_CORES
 from dmw.data import build_check_engine, open_data_module
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -30,6 +30,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.public.services import ModelCores
+    from dmw.content.services.context import RecordedResults
     from dmw.data import KnowledgeData
     from dmw.kernel.config import ContentSettings, DmwSettings
 
@@ -72,12 +73,19 @@ def model_cores() -> ModelCores:
     return PACKAGED_CORES
 
 
+@pytest.fixture
+def recorded_results() -> RecordedResults:
+    """What knowledge data recorded on documents: nothing, unless a test replaces it (F88)."""
+    return NO_RECORDED_RESULTS
+
+
 @pytest_asyncio.fixture
 async def content_module(
     settings: DmwSettings,
     content_records: InMemoryContentRecords,
     content_events: EventBus,
     model_cores: ModelCores,
+    recorded_results: RecordedResults,
 ) -> AsyncIterator[ContentModule]:
     check_engine = build_check_engine(settings.data.checks)
     check_engine.start()
@@ -94,6 +102,7 @@ async def content_module(
             now=lambda: datetime.now(UTC),
             events=content_events,
             model_cores=model_cores,
+            recorded_results=recorded_results,
         )
     finally:
         await check_engine.stop()

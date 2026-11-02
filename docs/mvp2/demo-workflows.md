@@ -42,7 +42,7 @@ flowchart LR
 | **Link disclosures across parts and years** `link_disclosures` | main | a chapter | `gather`: agent with skill `report-navigation`; `decide`: human, text; `propose_links`: agent; `check`: built-in | Information linked across report parts and years, as model statements with evidence |
 | **Analyse a chapter** `analyse_chapter` | main, composed | a chapter | `find`: sub-workflow `find_disclosures` (role main); then the steps of `link_disclosures` with `gather` bound to `find.annotations` | Connecting Workflows: a sub-workflow's export feeds the next steps |
 | **Draft the disclosure checklist** `draft_disclosure_checklist` | input process, own Thread | none | `draft`: agent, proposes the checklist artifact; curators review | A versioned artifact made by a process, linked back to it |
-| **Extract disclosures** `extract_disclosures` | main (extraction mode) | a chapter, bound to a released content version | input `candidates`; `extract`: agent, thorough annotations to knowledge data; `review_extraction`: human; `assistant`: on request | Filling a released model; provenance down to the page |
+| **Extract disclosures** `extract_disclosures` | main (extraction mode) | a chapter, bound to a released content version | input `candidates`; `extract`: agent, instance data with evidence; `review_extraction`: human; `accept`: a curator; `assistant`: on request | Filling a released model; provenance down to the page |
 | **Build the annotation guideline** | input process | none | MVP 1's tool step, with the label list and `trigger_property = ia:triggerPhrase` of this project | Reuse: same tool version, new data |
 | **Draft competency questions**, **Improve this process** | main | none | MVP 1, unchanged | Reuse |
 
@@ -96,8 +96,11 @@ and `analyse_chapter`, which is the reuse to point at in the demo.
 
 | Step | Definition |
 |---|---|
-| `extract` | agent, isolated, as MVP 1's extraction step: thorough, every fact the released model can express, exact quotes; for a `figure`, the note follows `measure; amount; unit; scale; date or year` (DM-6). Destination `knowledge_data`. Skill `disclosure-checklist`, offered. |
-| `review_extraction` | human, `review_output`; accepted results enter module D with provenance down to the segment and, through `pages`, the PDF page. |
+| `extract` | agent, isolated, as MVP 1's extraction step (E2, Johannes's D27 of 26 Oct: "Extract knowledge also doesnt make sense to be annotation"). Output `instance_data` through `submit_instance_data` alone: individuals and statements with the released data model's terms (term cards of its classes, properties and named individuals), each statement with the exact passages that say it (K-9). A figure is an `ia:QuantitativeDisclosure` with measure, amount, unit, scale and date or year (DM-3). Skill `disclosure-checklist`, offered. |
+| `review_extraction` | human, `review_output` on the instance data. |
+| `accept` | human, `decide_results`: a curator of the knowledge data accepts the reviewed statements into module D, with provenance down to the segment and, through `pages`, the PDF page; the Run's outcome. |
+
+The Workflow records `derived_from` the version of "Find intangible disclosures" whose candidates sub-Workflow it runs (W-13, P-16).
 
 ## DW-3 · Tool and skills
 

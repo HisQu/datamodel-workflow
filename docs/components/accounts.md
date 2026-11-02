@@ -50,7 +50,8 @@ and whether a connector or scoped token authenticates.
   allows; the order decides only who manages whom. The roles below become starter groups
   and the account role becomes the installation's Administrators group, once module A
   switches to the new check ([Groups as permission sets](#groups-as-permission-sets-permissions-revision-3)).
-  Until then the role bullets and the table below are what `can()` decides.
+  Module A switched in slice 2 ([GS-11](#gs-11--the-state-of-the-build)): the table below
+  is what the check decides; the role bullets say what applied before.
 - **Account role:** `administrator` or `member`. Administrators manage accounts and create
   projects. They manage every project's members and curators, and read every project.
   They review only where they are curators. Content work needs a membership. Members
@@ -70,30 +71,30 @@ and whether a connector or scoped token authenticates.
   one resource kind; a mismatch is a defect and raises. It is the only permission check: the
   one over roles before groups as permission sets went with slice 4 ([GS-10](#gs-10--the-move-and-the-upgrade-stop)).
 
-| Action | Resource | Allowed for |
+Each action needs the one permission `PERMISSION_ACTIONS` names ([GS-2](#gs-2--permissions)),
+from any of the person's groups: people may do whatever any of their groups allows. A
+project permission counts only for someone who may view the project. The installation's
+Administrators keep in every project what account administrators could before (GS-1).
+
+| Action | Resource | Permission |
 |---|---|---|
-| `create_project` | installation | administrators; members if the installation's settings allow it (ST-1; first start: yes) |
-| `manage_installation` | installation | administrators: change the installation's settings (ST-1) |
-| `manage_project_settings` | project | project administrators; administrators: change the project's rules (ST-1) |
-| `manage_accounts` | installation | administrators |
-| `read_project` | project | members; administrators |
-| `comment` | project | members |
-| `propose_change` | project | contributors, project administrators |
-| `make_release` | project | the roles the project's rule `release_roles` names; by default project administrators only (F17, built provisionally, awaiting acceptance). Creating a release and publishing it to ResearchSpace both need it. Since groups as permission sets: the permission "Make and publish releases" ([GS-2](#gs-2--permissions)). |
-| `use_server_keys` | project | members of a group the project's rule `server_key_groups` names and the installation approved (`InstallationSettings.server_key_groups`, Q-SK-1), or of a group inside one, whatever their role; not account administrators as such (MA-C4, Johannes 2026-10-28; built provisionally, awaiting acceptance of ADR-0023). Run one's agent turns in the project on the server's paid API keys; everyone else runs on their own connector. Since groups as permission sets: the permission "Run agents on the server's API keys" ([GS-2](#gs-2--permissions)). Module C asks through `ServerKeyUsers` (`may_use`, and `everyone` for the server hosts) ([provider-routes.md PR-4](provider-routes.md#pr-4--who-may-use-the-keys-a-project-group)). |
-| `read_repository`, `push_repository` | project | readers and up read (administrators too); contributors and up push. Built provisionally for DMW's Git host ([ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), awaiting acceptance). A Git token is a scoped token of kind `git_access`, bound to one user and one project. |
-| `manage_members`, `manage_curators` | project | project administrators; administrators |
-| `delete_project` | project | project administrators; administrators. Never the installation's own project, not even for the installation (F121; see [As built: deleting a project](#as-built-deleting-a-project-f121)) |
-| `manage_deleted_projects` | installation | administrators: list, restore and purge deleted projects (F121) |
-| `review_change` | item | members whose curation scopes cover the item |
+| `create_project` | installation | Create projects; the installation's `member_project_limit` still caps how many one member creates (ST-1) |
+| `manage_installation` | installation | Change installation settings (ST-1) |
+| `manage_accounts` | installation | Manage accounts and groups below one's highest group |
+| `manage_server_keys` | installation | Manage server keys and budgets ([provider-routes.md PR-4](provider-routes.md#pr-4--who-may-use-the-keys-a-group-permission)) |
+| `manage_deleted_projects` | installation | Restore and purge deleted projects: list, restore and purge them (F121) |
+| `report_problem` | installation | none: every signed-in person (F13, W-08) |
+| `read_project`, `comment`, `read_repository` | project | View, comment and clone. The repositories are DMW's Git host's, built provisionally ([ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), awaiting acceptance); a Git token is a scoped token of kind `git_access`, bound to one user and one project |
+| `propose_change`, `push_repository` | project | Propose changes |
+| `make_release` | project | Make and publish releases (F17, built provisionally, awaiting acceptance). Creating a release and publishing it to ResearchSpace both need it |
+| `use_server_keys` | project | Run agents on the server's API keys: one's agent turns in the project run on the server's paid keys; everyone else runs on their own connector. Not account administrators' as such (MA-C4, Johannes 2026-10-28; built provisionally, awaiting acceptance of ADR-0023). Module C asks through `ServerKeyUsers` (`may_use`, and `everyone` for the server hosts) |
+| `manage_members`, `manage_curators` | project | Manage people and groups below one's highest group |
+| `manage_project_settings` | project | Change the project's rules (ST-1) |
+| `delete_project` | project | Delete the project. Never the installation's own project, not even for the installation (F121; see [As built: deleting a project](#as-built-deleting-a-project-f121)) |
+| `review_change` | item | Curate, for the item's kind; or an item curator of that item (FR-ACCESS-3) |
 
-A project role is the strongest that a person's own membership or any of their groups
-holds there ([Groups](#groups-f18-built-provisionally-awaiting-acceptance)). Memories are no
-project's to rule (J-01 (a)): each is its owner's alone, so no project action covers them.
-
-After the switch every action needs the one permission `PERMISSION_ACTIONS` names
-([GS-2](#gs-2--permissions)), from any of the person's groups; the installation's
-Administrators keep what account administrators may do here.
+Memories are no project's to rule (J-01 (a)): each is its owner's alone, so no project
+action covers them.
 
 Other modules never import A (architecture §4.3). The API authenticates the request,
 asks A `require(principal, action, resource)`, then calls B, C or D.
@@ -499,8 +500,9 @@ Earlier approvals keep counting after a curator assignment is removed. A records
 grant and revocation as an immutable event with actor and time, right after the change
 (no transactions: a failed second write fails the request and is logged). The pure fold
 `permissions_at(project, events, T)` answers who held which role and curation at `T`.
-Memberships and assignments older than the history are reconstructed once, marked
-`reconstructed`. A review decision stores `reviewer_grants`, the IDs of the reviewer's
+Memberships and assignments older than the history were reconstructed once, marked
+`reconstructed`, by the starts up to the upgrade stop 7957a4150, before its move
+([GS-10](#gs-10--the-move-and-the-upgrade-stop)). A review decision stores `reviewer_grants`, the IDs of the reviewer's
 covering assignments, so it says what they held then. Routes:
 `/api/projects/{id}/permission-history` and `/api/projects/{id}/permissions?at=`.
 
@@ -545,27 +547,24 @@ Administrators" and "any other author" (ADR-0028, amendment of 1 Nov 2026).
   configuration file (`[accounts.member_permissions]`,
   `[accounts.project_defaults]`) only seeds the **first record, at the first start**;
   afterwards it is not read. Action `manage_installation`, administrators only. It holds
-  `server_key_groups` too (Q-SK-1, Johannes 2026-10-28: "Just follow industry leading
-  standards"; built provisionally): the installation groups account administrators approve
-  for the server's paid API keys, as organisations' administrators control spending at
-  OpenAI, GitHub and Azure; only installation groups (rule `installation_group`), none at the
-  first start; the defaults for new projects may name only these. And `new_account_groups`,
-  the installation groups new accounts join (F133, GP-3).
+  `server_key_groups` too, **dead** since groups as permission sets (permissions revision 3,
+  slice 4, 2 Nov 2026): the installation groups account administrators approved for the
+  server's paid API keys (Q-SK-1) before GS-4. Every record still carries it, copied forward
+  unchanged; nothing decides by it. Whether it stops being written is a store-format
+  decision, Johannes's. And `new_account_groups`, the installation groups new accounts join
+  (F133, GP-3).
 - **Project** (`project_settings_changed`): `new_member_role` (preselected in the add and
   invite forms), `merge_rules` (ADR-0028-D3: kind of change × the author's role →
   `allowed`, `only_without_other_curator`, `only_when_alone`, `never`; the shipped defaults
   are ADR-0028's), `personal_skills_in_shared_threads` (J-2, default allowed) and
   `publish_to_researchspace` (F5, default off; module D reads it through its port and
   applies it, knowledge-data.md K-13) and `pinning_projects` (JD-2, default off: if the
-  project is a library, the projects that may pin it; off, every project may), and
-  `release_roles` (F17, built provisionally, awaiting acceptance: the project roles that may
-  make and publish releases, `make_release`; default project administrators only, from
-  `[accounts.project_defaults] release_roles`; records older than the rule read as that
-  default), `server_key_groups` (MA-C4, built provisionally: the groups whose
-  members use the server's paid API keys here, `use_server_keys`; only groups the
-  installation approved, else `invalid_value` with rule `approved_group`, and only approved
-  ones count, so a withdrawn approval applies at once; none by default, and older records
-  read as none) and `installation_merges_system_changes` (MA-C1,
+  project is a library, the projects that may pin it; off, every project may), the **dead**
+  `release_roles` (F17) and `server_key_groups` (MA-C4): since groups as permission sets, a
+  group's own permissions decide who makes releases and who uses the server's keys
+  (permissions revision 3, slice 4, 2 Nov 2026). Every record still carries both, copied
+  forward unchanged; nothing decides by them, and whether they stop being written is a
+  store-format decision, Johannes's. And `installation_merges_system_changes` (MA-C1,
   Johannes 2026-10-28: "accepted as default and configurable in permissions"; built
   provisionally: the installation merges the system change it proposes here, such as the
   move to a new DMW process ontology release; off, the change stays open for the project's
@@ -803,8 +802,9 @@ anything is written:
   ([deploy.md D-9](../deploy.md#d-9--backups-upgrades-and-rollback)).
 
 The old records (own memberships, group roles, group curation) stay as stored and decide
-nothing: the permission history replays from them for an installation that has none, and a
-project's purge removes them.
+nothing; a project's purge removes them. The starts up to 7957a4150 reconstructed the
+permission history from them where it had none; later starts no longer do, since every
+database they accept has moved or holds no one's work.
 
 ### GS-11 · The state of the build
 

@@ -38,8 +38,11 @@ if TYPE_CHECKING:
     from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
     from dmw.kernel.refs import CollectionVersionRef
 
-SHIPPED_INSTALLED_WITHIN_SECONDS: Final = 300.0
-"""The shipped library replays its history at its first start."""
+SHIPPED_INSTALLED_WITHIN_SECONDS: Final = 600.0
+"""The shipped library replays its history at its first start, every version it shipped
+(history/17, 2 Nov: 22 more change sets). On 2 Nov the first start took more than 300 s beside
+a second test worker on one fleet host (dmw-gate-focused-1d5cd03c-14d6), and both starts with
+three tests took 376 s alone."""
 SHIPPED_LIBRARY_GROUP: Final = "shipped_library"
 _PAGE: Final = 100
 """Items listed, and their versions labelled, per request."""

@@ -10,6 +10,7 @@ from typing import Annotated, Final
 from fastapi import APIRouter, Query
 
 from dmw.accounts import Action
+from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.content.dependencies import RequestLanguage
 from dmw.api.routes.content.project_content.process_contracts import PreparedWorkflowBody
 from dmw.api.routes.threads.bodies import (
@@ -30,6 +31,7 @@ from dmw.api.routes.threads.bodies import (
 )
 from dmw.api.routes.threads.dependencies import (
     THREAD_RESPONSES,
+    THREAD_WRITE_CONFLICTS,
     THREAD_WRITE_RESPONSES,
     Caller,
 )
@@ -55,6 +57,14 @@ from dmw.kernel.refs import VersionRef
 from dmw.threads import ThreadEntry, ThreadListing, TurnKind
 
 DEFAULT_PAGE: Final = 100
+_HUMAN_INPUT_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
+    **THREAD_WRITE_RESPONSES,
+    409: problem_response_documentation(
+        f"{THREAD_WRITE_CONFLICTS}. A release's `where` answer that sends it to ResearchSpace: "
+        "`researchspace_not_configured`, or `researchspace_not_enabled` (the project rule "
+        "`publish_to_researchspace` is off)."
+    ),
+}
 
 threads_router = APIRouter(tags=["threads"])
 
@@ -406,7 +416,7 @@ async def answer_tool_approval(
     "/threads/{thread_id}/human-inputs",
     summary="Answer a human step",
     status_code=HTTPStatus.CREATED,
-    responses=THREAD_WRITE_RESPONSES,
+    responses=_HUMAN_INPUT_RESPONSES,
 )
 async def answer_human_step(thread_id: str, body: HumanInputBody, caller: Caller) -> ThreadEntry:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.COMMENT)

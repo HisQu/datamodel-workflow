@@ -29,7 +29,9 @@ _REPLAYED_STATES: Final = ("open", "sent_back", "merged", "scrapped")
 
 @dataclass(frozen=True, slots=True)
 class ChangeSetReplay:
-    change_set_id: str
+    change_set_id: str | None
+    """`None` for a history's change set whose every version the project's head holds: there
+    is nothing to replay. A saved run's change set always has one."""
     made: int
     """1 if this call proposed the replay."""
     edited: bool = False
@@ -72,10 +74,16 @@ def replay_change_set(
     # A revision with no item (an export kept none of its items) writes nothing, as later
     # ones do: the replay opens with the first that writes, which no empty change set does.
     first = next((index for index, items in enumerate(revisions) if items), 0)
-    edits = [_edit(api, project_id, item) for item in revisions[first]]
-    proposed = api.propose_change_set(
-        project_id, change_set.replay_title, edits, client_key=keys[first]
-    )
+    if historical:
+        opened = _first_change(api, project_id, change_set, revisions, first)
+        if opened is None:
+            return ChangeSetReplay(change_set_id=None, made=0)
+        first, proposed = opened
+    else:
+        edits = [_edit(api, project_id, item) for item in revisions[first]]
+        proposed = api.propose_change_set(
+            project_id, change_set.replay_title, edits, client_key=keys[first]
+        )
     change_set_id = proposed.change_set.change_set_id
     head = _own_head(proposed, keys[first])
     if head is not None:
@@ -88,6 +96,31 @@ def replay_change_set(
         return ChangeSetReplay(change_set_id=change_set_id, made=1, edited=True)
     _restore_reviews(api, change_set_id, change_set)
     return ChangeSetReplay(change_set_id=change_set_id, made=1)
+
+
+def _first_change(
+    api: DmwApiClient,
+    project_id: str,
+    change_set: ReplayedChangeSet,
+    revisions: list[tuple[ReplayedItem, ...]],
+    first: int,
+) -> tuple[int, ChangeSetHead] | None:
+    """The first revision of a history's change set, from `first`, that changes the project,
+    with the replay it opened; `None` if its head holds every version they record. The head
+    holds them when the loader made them before the history recorded them: a library's
+    declaration (its bindings and starters), or the `items/` layer of a server that ran the
+    release first, as live servers did (items_history.py). Nothing is left to replay then."""
+    keys = _revision_keys(change_set)
+    for index in range(first, len(revisions)):
+        if not revisions[index]:
+            continue
+        edits = [_edit(api, project_id, item) for item in revisions[index]]
+        proposed = api.propose_unless_unchanged(
+            project_id, change_set.replay_title, edits, client_key=keys[index]
+        )
+        if proposed is not None:
+            return index, proposed
+    return None
 
 
 def _revisions(change_set: ReplayedChangeSet) -> list[tuple[ReplayedItem, ...]]:

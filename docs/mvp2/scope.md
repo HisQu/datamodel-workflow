@@ -30,6 +30,8 @@ one chapter.
   `propose_change_set`.
 - Modelling mode and extraction mode as two Workflows; annotation sets; knowledge data
   with provenance.
+- Extraction mode states structured figures as instance data with evidence (D27,
+  [Q-91](../open-questions.md#q-91--figures-as-structured-data-in-extraction-mode)).
 - Items: the guideline tool and Workflow, the assistant step, "Improve this process",
   "Draft competency questions", the skills `ontology-lookup` and `dmw-authoring`.
 - The Workflow view (React Flow), the review page, the Sources view.
@@ -62,9 +64,6 @@ The step-by-step script is in [build-plan.md](build-plan.md#demo-script-about-35
 
 ## Out of scope for MVP 2
 
-- Structured figures (values, units, dates as triples) in extraction mode: figures are
-  annotated rows with a note; structured values appear in modelling-mode examples
-  ([Q-91](../open-questions.md#q-91--figures-as-structured-data-in-extraction-mode)).
 - Corpus-wide runs and the orchestrator (FR-DATA-2); source scopes over many documents
   (W2-1); embeddings.
 - ESEF / inline XBRL figures as a cross-check; OCR; a PDF viewer with highlights
