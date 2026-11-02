@@ -1846,6 +1846,17 @@ On the "Kontext" column (Wer entscheidet, Markierungen, Um Durchsicht gebeten, D
 
 > And largely what is done here
 
+## Review of `eddfbcf34`: the notes under a regest's annotations (2 Nov, about 17:55)
+
+With a screenshot of document 10300058 (RG 3) with its annotations: the labelled spans in Head and Subentry 1, and under
+them three lines, "Ereignis „m.“ Interpreted as a mandate in the provision formula; …", "Institution „capit. eccl.
+Monast.“ The chapter as an ecclesiastical institution." and "Ereignis „disp. retin.“ Dispensation to retain the roles
+together; …":
+
+> ok i am reviewing a little more:
+>
+> can you explain, why the explanation underneith the annotation is only for a few labels, when you get the explanation i would think from hover over. Or does it mean sth different?
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
