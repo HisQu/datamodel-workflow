@@ -95,14 +95,16 @@ It writes the definition versions `items/` holds that the history doesn't build 
 change set, "Seed library: items", in the next history file. A server whose `items/` layer
 already made them, as live servers did before their release was recorded, replays nothing of
 it. `17-items-…` holds what `items/` held at each first-parent commit from the readable layout
-on (Q-133, 25 Oct; `--from-git 4eb80e173`). The 20 and 21 Oct versions came before that
+on (Q-133, 25 Oct; `--from-git 4eb80e173 --along origin/v2`). The 20 and 21 Oct versions came before that
 layout. Today's server can't write them back byte for byte, so no replay builds them, and no
 installation from that time survives. Nor does a replay build the three versions
 `16-5b5ace588859` recorded before Workflow inputs said what they accept; the test lists them
-in its baseline. Items `seed.json` retires are not recorded. That leaves out the last
-versions of "Render the regests" (moved to RG, F63) and of the two lexical-ranking steps.
-Today's checks refuse the step of the first, and an installation that removed the others can't
-take back a deprecated version.
+in its baseline. An item `seed.json` retires is recorded only where the history created it.
+A replay doesn't bring back a retired item an installation removed, since it could come back
+only as draft or active. So a fresh install builds Extraction mode's versions, and an
+installation that removed the lexical-ranking steps skips theirs. "Render the regests" was
+never in the history (moved to RG on 27 Oct, F63), so its three 27 Oct versions are not
+recorded, and today's checks would refuse its step anyway.
 
 Teams extend the rules with their own `graph: process` shapes and questions. They change
 these base items only through review here.
