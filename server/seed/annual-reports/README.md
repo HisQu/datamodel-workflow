@@ -53,7 +53,7 @@ them means a new version of the same item, and those steps read the new version 
 | **Select candidate passages** | A tool, with no AI and no cost, keeps the paragraphs and table rows of a chapter that mention words from the team's glossary, so the agent reads 20 passages instead of 40 pages. | prepared |
 | **Find intangible disclosures** | Modelling mode for a chapter: select the passages, the agent marks what they disclose, a person checks the marks, the agent proposes what the model is missing together with the chapter written in the model, with evidence; DMW runs the checks. | prepared |
 | **Analyse a chapter** | "Find intangible disclosures" followed by the link steps: the checked marks of the first feed the second. This is how Workflows are connected. | prepared |
-| **Extract disclosures** | Extraction mode for a released model: every disclosure the model can express, marked exactly, so researchers can compare companies and years, down to the page. | prepared |
+| **Extract disclosures** | Extraction mode for a released model: the agent states every disclosure the model can express as instance data, each statement with the passage that says it, so researchers can compare companies and years, down to the page. A person reviews the statements; a curator accepts them into the knowledge data. Derived from "Find intangible disclosures" (D27). | prepared |
 | **Build the annotation guideline**, **Draft competency questions**, **Improve this process** | From MVP 1. The guideline tool is the same version; only the label list it reads is this project's. | starter |
 
 ## What comes from MVP 1
