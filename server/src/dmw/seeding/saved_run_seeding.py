@@ -65,10 +65,19 @@ def replay_history(
     project_id: str,
     history: ChangeSetHistory,
     pins: ProjectPins | None = None,
+    retired: frozenset[str] = frozenset(),
 ) -> SavedRunReport:
-    """Replay a history's change sets in order, as their curators merged them."""
+    """Replay a history's change sets in order, as their curators merged them. A recorded
+    replace of an item the seed retires (`retired`) that the project no longer holds is left
+    out: the project removed it, and a removed item comes back only as draft or active."""
     replays = [
-        replay_change_set(api, project_id, change_set, pins, historical=True)
+        replay_change_set(
+            api,
+            project_id,
+            _without_removed(api, project_id, change_set, retired),
+            pins,
+            historical=True,
+        )
         for change_set in history.change_sets
     ]
     source = history.exported_from
@@ -77,6 +86,36 @@ def replay_history(
         thread_id=None,
         change_sets_replayed=sum(replay.made for replay in replays),
         edited_replays_left=_edited_titles(history.change_sets, replays),
+    )
+
+
+def _without_removed(
+    api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet, retired: frozenset[str]
+) -> ReplayedChangeSet:
+    """The change set without its replaces of retired items the project no longer holds."""
+    replaced = {
+        item.item_id
+        for items in (change_set.items, *(revision.items for revision in change_set.revisions))
+        for item in items
+        if item.operation == "replace" and item.item_id in retired
+    }
+    removed = {item_id for item_id in replaced if api.item_reference(project_id, item_id) is None}
+    if not removed:
+        return change_set
+    return change_set.model_copy(
+        update={
+            "items": tuple(item for item in change_set.items if item.item_id not in removed),
+            "revisions": tuple(
+                revision.model_copy(
+                    update={
+                        "items": tuple(
+                            item for item in revision.items if item.item_id not in removed
+                        )
+                    }
+                )
+                for revision in change_set.revisions
+            ),
+        }
     )
 
 
