@@ -21,8 +21,11 @@ with where it is written in the message: each nested version passed its own rule
 
 from __future__ import annotations
 
+import tomllib
 from dataclasses import dataclass, field
 from enum import StrEnum
+from functools import cache
+from importlib import resources
 from typing import TYPE_CHECKING, Final
 
 from pydantic import ValidationError
@@ -52,6 +55,7 @@ from dmw.content.process.flattening import (
     flatten_draft,
     tool_interface,
 )
+from dmw.content.process.graph.content_digests import content_digest
 from dmw.content.process.step_responses import ChoiceResponse, ReviewOutputResponse
 from dmw.content.process.steps import (
     AgentStepDefinition,
@@ -110,7 +114,8 @@ def workflow_problems(
         problems.append(_at_site(workflow, path, found, error.message))
         return problems
     rules = _TreeRules(workflow, path, context, tree)
-    problems.extend(rules.wiring_problems(own_only=abstract))
+    if content_digest(workflow) not in recorded_before_typed_wiring():
+        problems.extend(rules.wiring_problems(own_only=abstract))
     problems.extend(rules.export_problems())
     problems.extend(rules.outcome_problems())
     if not abstract:
@@ -118,6 +123,20 @@ def workflow_problems(
         problems.extend(rules.review_chain_problems())
         problems.extend(rules.declared_input_problems())
     return problems
+
+
+TYPED_WIRING_BASELINE: Final = "typed_wiring_baseline.toml"
+
+
+@cache
+def recorded_before_typed_wiring() -> frozenset[str]:
+    """The content digests of the Workflow versions recorded before the typed fit rule that
+    it refuses (`typed_wiring_baseline.toml`): their wiring passed the rule of their commit
+    (invariant 5) and a fresh install replays them, so the rule leaves it alone."""
+    record = tomllib.loads(resources.files(__package__).joinpath(TYPED_WIRING_BASELINE).read_text())
+    return frozenset(
+        version["digest"] for entry in record["version"] for version in entry["versions"]
+    )
 
 
 def _placements_resolve(

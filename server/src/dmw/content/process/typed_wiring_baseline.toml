@@ -1,0 +1,42 @@
+# Workflow versions recorded before ADR-0043 E6 whose wires the typed fit rule (ADR-0032 D7)
+# refuses. Each passed the rule of its commit (value-kind overlap; workflows.md invariant 5),
+# and a fresh install replays it from the library's history (`seed/library/history`), so the
+# typed fit rule leaves exactly these versions' wiring alone: by content digest (PS-10's, which
+# leaves out ID, name and lifecycle, so retiring one is not refused either). Every other
+# problem of these versions is still reported, and any new version is checked in full.
+#
+# A ratchet (AGENTS.md, ratchet-baselines): entries only leave. The test
+# `tests/content/process/test_typed_wiring_baseline.py` fails when an entry is no longer
+# refused by the rule, or no seed holds it any more. Built provisionally, awaiting acceptance.
+
+[[version]]
+workflow = "Modelling mode: annotate and model"
+reason = "Wires `slice.slice` (dmwp:OntologySlice) into the `slice` inputs of plan and propose, which take text. Fixed in content by new step versions declaring `slice` as dmwp:OntologySlice (ADR-0043 D6, the migration case); this version keeps pinning the old ones."
+versions = [
+  { reference = "01a15806-d722-75c5-a78e-28ba8305c95a@15280f3fdafbf3d33f32506bcfc41995e9ad8afb", digest = "sha256-jcs:a6ac1309c93aa8a8357950fb7b259122bc7c03f62450f4ae85cdab61264caca7" },
+  { reference = "01a15806-d722-75c5-a78e-28ba8305c95a@235085403611c3fd34156c89e3ac7304f241dd68", digest = "sha256-jcs:cd569604224ad7fd5094ea2e77150e3df3c2a960a1db7c7d868f0c90cc4f6ba8" },
+  { reference = "01a15806-d722-75c5-a78e-28ba8305c95a@2bc9e5e54081187259c97a31712e790275c0c088", digest = "sha256-jcs:bd01e7c3d3f748d45fa797542a05bfac81555b4a407f68a39ab91967e8e48b2e" },
+  { reference = "01a15806-d722-75c5-a78e-28ba8305c95a@2db3717b851632d0890ab9fca976abf767125682", digest = "sha256-jcs:5a8f6967ef1aaba498e563207bd7001063ccc0749bcd5c5997c119b79903ef1f" },
+  { reference = "01a15806-d722-75c5-a78e-28ba8305c95a@2fca1f7e313aec6c64504d51677e6dae4baf17b1", digest = "sha256-jcs:ced525035cfe47a525857a451939bd290e850303a998dcf2acefb6e42a8b0cca" },
+  { reference = "01a15806-d722-75c5-a78e-28ba8305c95a@3d01f1669293d60d6411f006d31e228910e7faa0", digest = "sha256-jcs:d3d4121a790d5eca8adf36b3b8ab05f52699fff24bb18f6503ed0b307af26f1c" },
+  { reference = "01a15806-d722-75c5-a78e-28ba8305c95a@3f2649400161d04ff1cc543eaead5b9686d376c1", digest = "sha256-jcs:c2ba778dac30aee56ad5693af6d6833aebec179a3761d05efdbdaa2a9066814a" },
+  { reference = "01a15806-d722-75c5-a78e-28ba8305c95a@4149943e25b05a77b8039bb1cfc21f1cfee7c1d7", digest = "sha256-jcs:7534f45efdd8093dc8ac399c3e486d2d415f026c7c22bd1627c7ee73fd9d56c3" },
+  { reference = "01a15806-d722-75c5-a78e-28ba8305c95a@56f35a3ac545acfd2f4417bffeaf9579f8798859", digest = "sha256-jcs:011f2b309ddafefb87406965b88c3acd8336e7fabd02ba5f7a5c2dadf030726d" },
+  { reference = "01a15806-d722-75c5-a78e-28ba8305c95a@59822703f06bd5bbdd278ae9cbd09c06c5b1e923", digest = "sha256-jcs:bd78515720dc9551aa713137be15aa39b919755c699373d6850548ae3a98601f" },
+  { reference = "01a15806-d722-75c5-a78e-28ba8305c95a@890c0216d8b6cb5301fbf4c0d0d58c6c807bda2e", digest = "sha256-jcs:e6430f7158da2e41fd4cd508e386d9eeef4563bb9b6e4a5f340ed3e04a0a1dd5" },
+  { reference = "01a15806-d722-75c5-a78e-28ba8305c95a@bf6438c8a831cf83873d764d14ab44e049a9cdc3", digest = "sha256-jcs:5028713cbfaa14e869060728c37cb791c1bc83960f30959418d16bb257f1ac8b" },
+  { reference = "01a15806-d722-75c5-a78e-28ba8305c95a@dc9dca8100d1c333a6a34c7ee232132354441fac", digest = "sha256-jcs:b88b58c259a4b0f971af4bb14c5d3211f4f4d06a6da6a111fb7cd948ea952bad" },
+  { reference = "01a15806-d722-75c5-a78e-28ba8305c95a@ebc6e0d8e155381256e0945f4ade848722f674a6", digest = "sha256-jcs:0074d7a4478f49277f7f81ebb98b6993c25d6b7c2b264a3f503dc48cf330ffaf" },
+  { reference = "01a15806-d722-75c5-a78e-28ba8305c95a@fca1c4f0e7ccbb83496b49f75ca7d83f2e3cc0ad", digest = "sha256-jcs:663a77a0bd6a9d97a85097b3ef4f3c2cebefc9b5587f67c0bb5824f15ffaa6a0" },
+]
+
+[[version]]
+workflow = "Keep a memory"
+reason = "Earlier versions wire the keep step's `result` into the review's `memory` input, which takes fewer of its types; only the history holds them (the current version fits)."
+versions = [
+  { reference = "01a17d13-e68d-74dd-9105-661253d469cb@6ac966960223b54b20df63fc99e1b98e92c4917c", digest = "sha256-jcs:24742670f472f0cf9e4057aad505ae47a0679eca42c9f7a03f291133296dcf47" },
+  { reference = "01a17d13-e68d-74dd-9105-661253d469cb@747b78c73912622662543aed2359676be17b3c89", digest = "sha256-jcs:e96d70c1ddc5b8e679b46ab491f2b71a516a4aa42589000c400eed6fd82d9e4f" },
+  { reference = "01a17d13-e68d-74dd-9105-661253d469cb@bd49c29838f29f94163fcfd1d83922ca95386aac", digest = "sha256-jcs:ba0e810e2529717a55709618cb723e091c798dc4ce1df93656efdebd81a0bff7" },
+  { reference = "01a17d13-e68d-74dd-9105-661253d469cb@d61eec97d3586fc0988a04be2b467e111174e977", digest = "sha256-jcs:d5a69c24a608e31dab882a8ca3c72be4f61a17d706218efccc644982778b0337" },
+  { reference = "01a17d13-e68d-74dd-9105-661253d469cb@f0cbc3e4e4963f251f2677a9e540d3778634ae56", digest = "sha256-jcs:619d218fa53e1eb334e3f557f92df50da54c315794c0f5a714a360acc75f2dcc" },
+]
