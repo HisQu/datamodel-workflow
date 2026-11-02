@@ -58,7 +58,7 @@
         {"hover": "Findings below are as they were at the merge."},
         {"goto": "/data-model", "wait": 6000},
         {"hover": "Checks: all pass", "role": "button"},
-        {"fill": "Parish church", "label": "Label or IRI"},
+        {"fill": "Parish church", "selector": "input[placeholder='Label or IRI']"},
         {"dump": true, "full": true, "shot": "b-06-data-model", "wait": 3000},
         {"hover": "Parish church"}
       ],

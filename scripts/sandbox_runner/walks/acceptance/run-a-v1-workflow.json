@@ -101,7 +101,7 @@
         {"hover": "Render the annotation guideline"},
         {"goto": "@guideline", "wait": 4000},
         {"click": "Hand off…", "nth": 0, "role": "button", "wait": 2000},
-        {"label": "To", "select": "Konrad Quellenfeld"},
+        {"label": "/^To$/", "select": "Konrad Quellenfeld"},
         {"click": "Pass the host role", "nth": 0, "wait": 500},
         {
           "click": "Offer",
