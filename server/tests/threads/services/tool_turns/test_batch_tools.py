@@ -274,7 +274,9 @@ async def test_a_plan_capped_at_one_vita_refuses_a_larger_selection(
     assert "holds 3" in str(refused.value)
     fits = await planned(3)
     assert _content(fits["plan"])["units"] == _content(output)["units"]
-    assert "maximum_vitae" not in _content(output)["parameters"], "no cap, no bytes"
+    parameters = _content(output)["parameters"]
+    assert isinstance(parameters, dict)
+    assert "maximum_vitae" not in parameters, "no cap, no bytes"
 
 
 async def _part(
