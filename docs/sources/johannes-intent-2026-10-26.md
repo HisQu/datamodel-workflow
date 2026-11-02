@@ -2345,3 +2345,19 @@ To the orchestrator, 2 Nov, about 09:03, on its five morning items:
 > 2. Why? Is that required, i thought we had our own git included and we can set the mirror up ourselves when needed or what is that why i need to do that. Projects automatically get checkpointed due to the git connection no?
 > 3. Re record fresh start
 > 4. Yes i will do some walks myself but did you not setup the automation already on office and phuoc yu?
+
+About 09:10, his answers in the orchestrator's two-question dialog:
+
+- On the project backup ("Project backup: each project's Git is built into DMW, but it lives only on DMW's server.
+  The server backup taken before every deploy covers it. The GitHub connection today only reads sources in and opens
+  a release's draft pull request; nothing copies a project's Git anywhere else. The MVP row you agreed on 29 Oct
+  (J-02 (a)) asks for a download plus a push-only copy to the owner's own account. Your two GitHub App settings are
+  needed only for that push to a person's own GitHub account; the download needs nothing from you. What should the
+  MVP build?"): **"Download only (Recommended)"**, whose description read "Anyone who reads a project downloads its
+  whole Git as one bundle file, and can mirror it to their own Git when needed. Nothing for you to set up. The
+  automatic push mirror comes later, when someone needs it."
+- On a Run's agent and processes ("Inside an ordinary Run, the agent can't read or change Workflows, steps or
+  skills. Process changes go through the Workflow's own process assistant step, which proposes them for review.
+  Acceptance run C passes this way. Keep that for the MVP?"): **"Keep as is (Recommended)"**, whose description read
+  "Process changes stay with the process assistant, reviewed like any change. An ordinary Run's agent only uses its
+  memory tools."
