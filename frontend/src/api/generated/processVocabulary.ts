@@ -42,6 +42,7 @@ export const processVocabulary = {
     "DecideResultsResponse",
     "Deprecated",
     "DerivedData",
+    "DerivedRecords",
     "Document",
     "Draft",
     "DraftQuestionsWorkflow",

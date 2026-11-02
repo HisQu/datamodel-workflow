@@ -47,6 +47,7 @@
         "DecideResultsResponse",
         "Deprecated",
         "DerivedData",
+        "DerivedRecords",
         "Document",
         "Draft",
         "DraftQuestionsWorkflow",

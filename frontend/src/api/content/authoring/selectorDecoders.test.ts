@@ -29,4 +29,19 @@ describe("decodeSelector", () => {
 
     expect(decodeSelector(byRole)).toEqual(byRole);
   });
+
+  it("round-trips the library's Embed the corpus scope and a derived records selector (sol-loop S2)", () => {
+    const unrecorded = { without_records: { kind: "corpus-vectors/1", within: { corpus: "bound" } } };
+    const expansion = {
+      kind: "source_scope",
+      version: 1,
+      scope: { union: [{ segments: { type: "head", within: unrecorded } }, { segments: { type: "subentry", within: unrecorded } }] },
+    };
+    const records = { kind: "derived_records", version: 1, record_kind: "corpus-vectors/1", documents_of: "candidates" };
+
+    expect(decodeSelector(JSON.parse(JSON.stringify(expansion)))).toEqual(expansion);
+    expect(decodeSelector(JSON.parse(JSON.stringify(records)))).toEqual(records);
+    expect(() => decodeSelector({ ...records, record_kind: "Vectors" })).toThrow();
+    expect(() => decodeSelector({ ...records, version: 2 })).toThrow("Unknown derived_records version.");
+  });
 });

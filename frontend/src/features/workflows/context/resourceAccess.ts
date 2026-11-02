@@ -103,6 +103,8 @@ function selectorAccess(via: string, selector: Selector, sources: ReadSources): 
       ];
     case "source_scope":
       return [access("corpus", "source_scope", "selection", [], NO_SIZE)];
+    case "derived_records":
+      return [access("corpus", "derived_records", "selection", [], NO_SIZE)];
     case "source_version":
       return [access("workspace_files", "source_version", selector.paths.length === 0 ? "whole" : "selection", selector.paths.map((path) => ({ key: "path", value: path })), NO_SIZE)];
     case "ontology_terms":

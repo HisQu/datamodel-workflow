@@ -317,7 +317,10 @@ type = "layers"
 containers = ["dmw.threads.services"]
 layers = [
     "mcp_calls | thread_actions | thread_reads",
-    "dependencies | tool_turns | output_checks",
+    "dependencies | tool_turns",
+    # Shared admission checks of structured outputs: agent submissions, a person's edits and
+    # the check_annotations built-in all run them (W-6); they read module B and the domain only.
+    "output_checks",
     "turns",
     "thread_log",
 ]
@@ -377,7 +380,6 @@ ignore_imports = [
     "dmw.api.mcp.tools.change_sets -> dmw.api.routes.content.change_sets.change_set_bodies",
     "dmw.api.mcp.tools.change_set_proposals -> dmw.api.routes.content.change_sets.change_set_bodies",
     "dmw.api.mcp.tools.change_set_proposals -> dmw.api.routes.content.dependencies",
-    "dmw.api.mcp.tools.change_set_proposals -> dmw.api.routes.content.project_content.project_bodies",
 ]
 
 [[tool.importlinter.contracts]]
@@ -407,7 +409,6 @@ ignore_imports = [
     "dmw.api.mcp.tools.change_sets -> dmw.api.routes.content.change_sets.change_set_bodies",
     "dmw.api.mcp.tools.change_set_proposals -> dmw.api.routes.content.change_sets.change_set_bodies",
     "dmw.api.mcp.tools.change_set_proposals -> dmw.api.routes.content.dependencies",
-    "dmw.api.mcp.tools.change_set_proposals -> dmw.api.routes.content.project_content.project_bodies",
 ]
 
 [[tool.importlinter.contracts]]

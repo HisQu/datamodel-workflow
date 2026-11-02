@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from dmw.content.public.corpus import CorpusDocument, Segment
     from dmw.content.public.process import LabelListContent, LabelListSelector, SubjectTextSelector
     from dmw.content.public.project import CompetencyQuestionContent, OntologyTerm
-    from dmw.threads.domain.turn_entries import StructuredOutput
+    from dmw.threads.domain.turn_entries import Annotation, StructuredOutput
 
 QUESTIONS_KEPT_AT_LAST_LEVEL: Final = 20
 TERM_CARD_LEVELS: Final = 3
@@ -74,6 +74,12 @@ def _segments_of_type(
         else:
             found.extend(_segments_of_type(child, child_path, segment_type))
     return found
+
+
+def numbered_document_text(document: CorpusDocument) -> str:
+    """A whole document as the source writes it, each leaf segment after its path, as
+    `numbered_segments` renders a subject."""
+    return _render_segment(document, document.root_segment, (), SubjectRendering.NUMBERED_SEGMENTS)
 
 
 def _render_segment(
@@ -260,9 +266,19 @@ def structured_output_text(output: StructuredOutput) -> str:
                 for span in statement.evidence
             )
         return "\n".join(lines)
-    lines = [f"Annotations of document {output.document} with label list {output.label_list}:"]
-    for annotation in output.annotations:
+    return "\n".join(
+        (
+            f"Annotations of document {output.document} with label list {output.label_list}:",
+            *annotation_lines(output.annotations, notes=True),
+        )
+    )
+
+
+def annotation_lines(annotations: Sequence[Annotation], *, notes: bool) -> list[str]:
+    """One line per annotation, `- [segment path] "quote" → label`, with its note if asked."""
+    lines: list[str] = []
+    for annotation in annotations:
         path = annotation.segment.partition("#")[2]
-        note = f" ({annotation.note})" if annotation.note else ""
+        note = f" ({annotation.note})" if notes and annotation.note else ""
         lines.append(f'- [{path}] "{annotation.quote}" → {annotation.label}{note}')
-    return "\n".join(lines)
+    return lines

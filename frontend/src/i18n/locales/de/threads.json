@@ -851,6 +851,7 @@
       "choice": "Auswahl",
       "corpus_import": "Korpusimport",
       "derived": "Abgeleitete Daten",
+      "derived_records": "Abgeleitete Datensätze",
       "html_page": "HTML-Seite",
       "instance_data": "Instanzdaten",
       "item": "Element",

@@ -5923,6 +5923,27 @@
         "title": "DeriveItemBody",
         "type": "object"
       },
+      "DerivedRecordsSelector": {
+        "additionalProperties": false,
+        "description": "Records of `record_kind` from the complete set of the Thread's bound corpus version,\nas `text_units` for a tool input: one `record` unit per document, named by the document\nversion, its text the record's bytes in base64, sent by reference. The documents are the\nThread's subject document and those the items of the step input `documents_of` come\nfrom (a few-shot example's source, an annotation set's document), each at the bound\ncorpus version. The frozen value also says which item is which document, and which items\nwere left out and why. With no complete set it holds no unit and says so, so a later\ntool can tell the person what to run (workflow design 0.4, \"Embed the corpus\").",
+        "properties": {
+          "documents_of": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Documents Of",
+            "type": "string"
+          },
+          "kind": {"const": "derived_records", "title": "Kind", "type": "string"},
+          "record_kind": {
+            "pattern": "^[a-z][a-z0-9_-]{0,62}/[1-9][0-9]{0,5}$",
+            "title": "Record Kind",
+            "type": "string"
+          },
+          "version": {"const": 1, "title": "Version", "type": "integer"}
+        },
+        "required": ["kind", "version", "record_kind", "documents_of"],
+        "title": "DerivedRecordsSelector",
+        "type": "object"
+      },
       "DeviceAuthorizationBody": {
         "additionalProperties": false,
         "properties": {
@@ -7628,7 +7649,7 @@
         "additionalProperties": false,
         "properties": {
           "kind": {
-            "enum": ["document", "segment", "item", "term", "statement"],
+            "enum": ["document", "segment", "item", "term", "statement", "record"],
             "title": "Kind",
             "type": "string"
           },
@@ -17340,6 +17361,7 @@
           "mapping": {
             "accepted_instance_data": "#/components/schemas/AcceptedInstanceDataSelector",
             "competency_questions": "#/components/schemas/CompetencyQuestionsSelector",
+            "derived_records": "#/components/schemas/DerivedRecordsSelector",
             "earlier_results": "#/components/schemas/EarlierResultsSelector",
             "few_shot_examples": "#/components/schemas/FewShotExamplesSelector",
             "item": "#/components/schemas/ItemValueSelector",
@@ -17363,7 +17385,8 @@
           {"$ref": "#/components/schemas/SourceVersionSelector"},
           {"$ref": "#/components/schemas/EarlierResultsSelector"},
           {"$ref": "#/components/schemas/AcceptedInstanceDataSelector"},
-          {"$ref": "#/components/schemas/ReferenceVocabulariesSelector"}
+          {"$ref": "#/components/schemas/ReferenceVocabulariesSelector"},
+          {"$ref": "#/components/schemas/DerivedRecordsSelector"}
         ]
       },
       "SelectorKind": {
@@ -17378,7 +17401,8 @@
           "source_version",
           "earlier_results",
           "accepted_instance_data",
-          "reference_vocabularies"
+          "reference_vocabularies",
+          "derived_records"
         ],
         "title": "SelectorKind",
         "type": "string"
@@ -17983,7 +18007,8 @@
           {"$ref": "#/components/schemas/IntersectionScope"},
           {"$ref": "#/components/schemas/ExceptScope"},
           {"$ref": "#/components/schemas/ItemsScope"},
-          {"$ref": "#/components/schemas/TermsScope"}
+          {"$ref": "#/components/schemas/TermsScope"},
+          {"$ref": "#/components/schemas/WithoutRecordsScope"}
         ]
       },
       "SourceScopeSelector": {
@@ -23120,6 +23145,7 @@
           "release_request",
           "release",
           "html_page",
+          "derived_records",
           "memory",
           "result"
         ],
@@ -23492,6 +23518,36 @@
         },
         "required": ["step_key", "part"],
         "title": "WireBody",
+        "type": "object"
+      },
+      "WithoutRecordsOf": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "description": "The derived records' kind, such as `corpus-vectors/1`.",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}/[1-9][0-9]{0,5}$",
+            "title": "Kind",
+            "type": "string"
+          },
+          "within": {
+            "$ref": "#/components/schemas/SourceScope",
+            "description": "Documents only: a scope of segments, items or terms is refused."
+          }
+        },
+        "required": ["within", "kind"],
+        "title": "WithoutRecordsOf",
+        "type": "object"
+      },
+      "WithoutRecordsScope": {
+        "additionalProperties": false,
+        "properties": {
+          "without_records": {
+            "$ref": "#/components/schemas/WithoutRecordsOf",
+            "description": "The documents of `within` that have no record of `kind` under the identity the\ncorpus's records of that kind were last stored under; every one of them before any were\nstored. What a step that makes such records still has to do (re-encoding only changed\ndocuments, FR-CORPUS-3)."
+          }
+        },
+        "required": ["without_records"],
+        "title": "WithoutRecordsScope",
         "type": "object"
       },
       "WorkArea": {

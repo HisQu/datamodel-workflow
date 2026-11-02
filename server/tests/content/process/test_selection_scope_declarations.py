@@ -55,6 +55,7 @@ def _accepts(scope: JsonValue) -> dict[str, set[tuple[str, bool]]]:
         {"selection": "bound"},
         {"union": [{"documents": ["fictional-key"]}, {"selection": "bound"}]},
         {"segments": {"type": "regest", "within": {"selection": "bound"}}},
+        {"without_records": {"kind": "corpus-vectors/1", "within": {"selection": "bound"}}},
     ],
 )
 def test_a_scope_that_reads_the_selection_asks_for_the_runs_entries(scope: JsonValue) -> None:

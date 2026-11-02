@@ -200,6 +200,8 @@ function selectorRead(selector: Selector, context: DetailContext, t: TFunction):
       return { what: t("workflows.context.names.accepted_instance_data"), note: selector.version === 2 ? t("workflows.context.names.subject") : "", showName: true };
     case "reference_vocabularies":
       return { what: t("workflows.context.names.reference_vocabularies"), note: "", showName: true };
+    case "derived_records":
+      return { what: t("workflows.context.names.derived_records"), note: selector.record_kind, showName: true };
   }
 }
 

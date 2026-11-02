@@ -2604,6 +2604,7 @@ export const connectorToServerSchema: object = {
         "release_request",
         "release",
         "html_page",
+        "derived_records",
         "memory",
         "result"
       ],

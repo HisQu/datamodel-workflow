@@ -1,0 +1,61 @@
+{
+  "format": "dmw-tool-fixture/1",
+  "inputs": {
+    "candidates": {
+      "kind": "item_refs",
+      "value": [
+        {
+          "ref": "0192f0e2-0000-7000-8000-000000000042@4444444444444444444444444444444444444444",
+          "score": 1
+        },
+        {
+          "ref": "0192f0e2-0000-7000-8000-000000000043@5555555555555555555555555555555555555555",
+          "score": 1
+        }
+      ]
+    }
+  },
+  "parameters": {"count": 2, "policy": "subentry_selection"},
+  "scopes": {
+    "records": {
+      "scope": {
+        "candidates": [
+          {
+            "document": "0192f0e2-0000-7000-8000-000000000032@2222222222222222222222222222222222222222",
+            "item": "0192f0e2-0000-7000-8000-000000000042@4444444444444444444444444444444444444444"
+          },
+          {
+            "document": "0192f0e2-0000-7000-8000-000000000033@3333333333333333333333333333333333333333",
+            "item": "0192f0e2-0000-7000-8000-000000000043@5555555555555555555555555555555555555555"
+          }
+        ],
+        "identity": {"encoder": "fictional"},
+        "identity_digest": "sha256-jcs:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "kind": "derived_records",
+        "left_out": [],
+        "published_by": "0192f0d0-3333-7000-8000-000000000003#2",
+        "record_kind": "corpus-vectors/1",
+        "status": "complete",
+        "subject": "0192f0e2-0000-7000-8000-000000000031@1111111111111111111111111111111111111111"
+      },
+      "units": [
+        {
+          "kind": "record",
+          "text": "AgAAAAIAAAAeAAAAFAAAAAAAgD8AAAAAVgd7P6vSSD4=",
+          "unit": "0192f0e2-0000-7000-8000-000000000031@1111111111111111111111111111111111111111"
+        },
+        {
+          "kind": "record",
+          "text": "AQAAAAIAAAAZAAAAwrp+P5vIyz0=",
+          "unit": "0192f0e2-0000-7000-8000-000000000032@2222222222222222222222222222222222222222"
+        },
+        {
+          "kind": "record",
+          "text": "AQAAAAIAAAAZAAAAAAAAAAAAgD8=",
+          "unit": "0192f0e2-0000-7000-8000-000000000033@3333333333333333333333333333333333333333"
+        }
+      ]
+    }
+  },
+  "tool": "items/tools/rank-examples.py"
+}

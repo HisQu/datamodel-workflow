@@ -17,13 +17,23 @@
 // [inputs.units]
 // accepts = ["text_units"]
 // required = true
+// description = "Raw text units, inline or a frozen source scope of any size, such as a corpus's headers and subentries."
+//
+// [parameters.inline]
+// type = "boolean"
+// default = true
 //
 // [outputs.expanded]
 // kind = "text_units"
+// description = "The expanded units with their maps, when inline is set; empty otherwise."
+//
+// [outputs.expanded_file]
+// kind = "derived"
+// description = "expanded-units/1 on this PC: one line per unit with its expanded text and raw length, for a later step of the same Run."
 //
 // [limits]
-// timeout_seconds = 120
-// memory_megabytes = 256
+// timeout_seconds = 3600
+// memory_megabytes = 512
 // output_megabytes = 64
 // ///
 
@@ -40,16 +50,32 @@
 // whole text in order, one span per unchanged run and one per expansion. Offsets count
 // Unicode code points, like DMW's segment offsets. If an input unit was itself derived
 // (it has a source_map), the new map points through it to the original text.
+//
+// The units may be a whole corpus ("Embed the corpus", workflow design 0.4), so the result
+// also stays on this PC as derived data, one unit at a time (expanded-units/1, JSON Lines:
+// {unit, text, text_sha256, raw_length, source_map}); the Run's next step reads it by the
+// digest its `derived` value records. With `inline` unset nothing larger than that manifest
+// enters the Thread; with it set (the default, as before) the units come inline as well.
 
 import { createHash } from "node:crypto";
-import { readRequest, writeResult } from "./dmw-tool-sdk.mjs";
+import fs from "node:fs";
+import path from "node:path";
+import { derivedData, derivedWorkFolder, iterTextUnits, readRequest, writeResult } from "./dmw-tool-sdk.mjs";
 
 const TABLE_SCHEMA = "dmw-abbreviation-table/1";
+const EXPANDED_FORMAT = "expanded-units/1";
+const UNITS_FILE = "units.jsonl";
 
 /** Expand every unit; the pure core of the tool. */
 export function expandUnits(units, tableItem) {
   const table = abbreviationTable(tableItem);
-  return units.map((unit) => expandUnit(unit, table));
+  return Array.from(units, (unit) => expandUnit(unit, table));
+}
+
+/** The same, one unit at a time, for inputs of any size. */
+export function* expandEach(units, tableItem) {
+  const table = abbreviationTable(tableItem);
+  for (const unit of units) yield { ...expandUnit(unit, table), raw_length: Array.from(unit.text).length };
 }
 
 function abbreviationTable(tableItem) {
@@ -186,7 +212,50 @@ function originalPosition(position, earlierMap, side) {
   return earlierMap[earlierMap.length - 1].original_end;
 }
 
-const request = await readRequest();
-await writeResult({
-  expanded: expandUnits(request.inputs.units, request.inputs.table),
-});
+/** JSON with sorted keys: the digest of a manifest is the same wherever it is computed. */
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function sha256(text) {
+  return `sha256:${createHash("sha256").update(text, "utf8").digest("hex")}`;
+}
+
+const request = readRequest();
+const table = request.inputs.table;
+// Written to a scratch file first: its digest names the folder it ends in.
+const scratch = path.join(derivedWorkFolder("expanded-units"), `${process.pid}-${Date.now()}.jsonl`);
+const hash = createHash("sha256");
+const inline = [];
+let count = 0;
+const output = fs.openSync(scratch, "w");
+try {
+  for (const unit of expandEach(iterTextUnits("units"), table)) {
+    const line = `${canonical(unit)}\n`;
+    fs.writeSync(output, line, null, "utf8");
+    hash.update(line, "utf8");
+    count += 1;
+    if (request.parameters.inline === true) {
+      const { raw_length: _length, ...shown } = unit;
+      inline.push(shown);
+    }
+  }
+} finally {
+  fs.closeSync(output);
+}
+const manifest = {
+  format: EXPANDED_FORMAT,
+  table: table.ref,
+  unit_count: count,
+  files: [{ path: UNITS_FILE, sha256: `sha256:${hash.digest("hex")}` }],
+};
+const digest = sha256(canonical(manifest));
+const target = path.join(derivedData(digest), UNITS_FILE);
+// The same units expanded the same way are already there from an earlier run: keep those.
+if (fs.existsSync(target)) fs.rmSync(scratch, { force: true });
+else fs.renameSync(scratch, target);
+writeResult({ expanded: inline, expanded_file: { kind: EXPANDED_FORMAT, digest, manifest } });

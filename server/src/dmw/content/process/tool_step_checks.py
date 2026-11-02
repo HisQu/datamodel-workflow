@@ -9,6 +9,8 @@
 - What it proposes is an output of kind `item`, `annotations` or `corpus_import`; content
   annotations are always proposed, into a change set (`OUTPUT_DESTINATIONS`), as an
   artifact; a corpus import always into the Thread's corpus, and nothing else is.
+- A `change_set` output is never proposed: it is a staged revision of a change set the step
+  is given, which DMW commits there (`staged_change_sets.py`), so the tool takes one.
 - Its limits stay below the tool's own; its requirements name known capabilities.
 
 Whether the tool is reviewed is not a definition rule: a change set may propose a tool and
@@ -177,6 +179,21 @@ def _parameter_problems(
     return problems
 
 
+def _revision_problems(path: str, interface: ToolInterface) -> list[DefinitionProblem]:
+    """A `change_set` output revises a change set the step is given, so the tool takes one."""
+    if any(ValueKind.CHANGE_SET in given.accepts for given in interface.inputs.values()):
+        return []
+    return [
+        DefinitionProblem(
+            f"{path}.tool",
+            f"Output '{name}' revises a change set the step is given: the tool needs a "
+            "'change_set' input.",
+        )
+        for name, kind in sorted(interface.outputs.items())
+        if kind is ValueKind.CHANGE_SET
+    ]
+
+
 def _output_problems(
     step: ToolStepDefinition, path: str, interface: ToolInterface, context: DefinitionContext
 ) -> list[DefinitionProblem]:
@@ -189,8 +206,13 @@ def _output_problems(
                 f"The tool has an output '{PROPOSED_CHANGE_SET_PART}', the part a proposal fills.",
             )
         )
+    problems.extend(_revision_problems(path, interface))
     for name, kind in sorted(interface.outputs.items()):
-        reason = _MUST_BE_PROPOSED.get(OUTPUT_DESTINATIONS[kind])
+        reason = (
+            None
+            if kind is ValueKind.CHANGE_SET
+            else _MUST_BE_PROPOSED.get(OUTPUT_DESTINATIONS[kind])
+        )
         if reason is not None and name != proposed:
             problems.append(
                 DefinitionProblem(f"{path}.propose", f"Output '{name}' {reason}: propose it.")

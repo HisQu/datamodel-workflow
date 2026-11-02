@@ -26,6 +26,8 @@ export const toolRunsInTurnFeature = "tool_runs_in_turn/1";
 export const sourceVersionsFeature = "source_versions/1";
 /** Frozen scope units of kind `statement`: accepted instance data, read like any source unit. */
 export const statementUnitsFeature = "statement_units/1";
+/** Frozen scope units of kind `record`: derived records in base64, read like any source unit. */
+export const recordUnitsFeature = "record_units/1";
 /** Hosted project workspaces and their source mounts (ADR-0022, M3-11). */
 export const workspacesFeature = "workspaces/1";
 /** Opening the connector's own page on its PC when the person asks in the web app (F85). */

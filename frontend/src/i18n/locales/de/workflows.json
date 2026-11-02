@@ -97,6 +97,7 @@
     "names": {
       "accepted_instance_data": "Die angenommenen Instanzdaten des Projekts",
       "competency_questions": "Kompetenzfragen",
+      "derived_records": "Gespeicherte Vektoren der Korpusversion",
       "few_shot_examples": "Few-shot-Beispiele",
       "ontology_terms": "Ontologiebegriffe",
       "outputs": "Seine Ausgaben",

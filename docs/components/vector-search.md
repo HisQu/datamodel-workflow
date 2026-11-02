@@ -102,9 +102,17 @@ The documents, metadata, segments-within, explicit segment references, union,
 intersection and except forms resolve at the Thread's bound corpus version. Item scopes
 select every matching few-shot example (all requested tags), with no 20-example display
 cap, or text artifacts. Terms select by kind and bound ontology modules; text rendering
-version 1 is `labels · definition · parents`. Unsupported item text fields and
-`accepted: true` fail explicitly: annotation-set items do not yet exist in project
-content. They must not be silently treated as accepted examples.
+version 1 is `labels · definition · parents`. Unsupported item text fields fail
+explicitly. `accepted: true` (kind `artifact`, no tags; as built 2 Nov, provisionally) is
+the annotation pool: the `dmw-annotation-set/1` artifacts merged into `main` at the bound
+content version that `content.examples` lets count (the set's label list must be the
+version the content holds, and the cut-off applies), each unit the set's version with its
+documents' raw text. A draft is never accepted. Among compatible versions of one source
+(the same documents; for a few-shot example the document, and segment, of its `source`),
+only the one last changed latest in the label history counts (R7, as built 2 Nov); an
+example without a source is its own, and a library's example, with no label history here,
+is kept (provisional). `content.examples` applies this for the frozen scope and the tagged
+`few_shot_examples@1` source alike. Not built yet: retired terms for a set's labels.
 
 Resolution retains one document body at a time and uses a disk-backed SQLite reference
 set for ordering, deduplication and set algebra. New public corpus/item iterators walk
@@ -406,7 +414,11 @@ flowchart LR
   (`item_refs`). The main step binds a placeholder with the new selector
   `few_shot_examples@1`, whose source is either an input of kind `item_refs`, or tags, or
   pinned items. It renders input and output of each example, with a reduction ladder for
-  compaction (drop notes, then examples from the end).
+  compaction (drop notes, then examples from the end). A ranked or pinned reference may
+  name a `few_shot_example` or an accepted `dmw-annotation-set/1` artifact (as built, 2 Nov):
+  an annotation set renders as its raw entry, each segment after its path, and its
+  annotations as `- [path] "quote" → label`, never expanded text (v1:
+  `legacy/pipelines/NER/src/ner/scripts/prompt_creation.py:120-143`).
 - **Eligible examples** are accepted results valid at the Thread's bound content version:
   accepted annotation sets of the bound label list (annotation), or accepted
   `few_shot_example` items with ontology output (modelling), passed as `--eligible`.
