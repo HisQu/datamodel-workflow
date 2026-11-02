@@ -108,10 +108,6 @@ class UserRecords(Protocol):
         and starts the next generation. None if the state or the generation changed."""
         ...
 
-    async def mark_emails_verified(self, user_ids: Iterable[UserId]) -> None:
-        """Accounts that no longer exist are left out."""
-        ...
-
     async def claim_invited(
         self,
         user_id: UserId,

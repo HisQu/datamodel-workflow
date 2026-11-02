@@ -50,10 +50,11 @@ class InstallationSettings:
     new_projects: ProjectSettings
     """The rules a new project starts with."""
     server_key_groups: frozenset[GroupId]
-    """The installation groups account administrators approved for the server's paid API
-    keys (Q-SK-1; Johannes, 2026-10-28: "Just follow industry leading standards"): a
-    project's rule `server_key_groups` names only these, and only these count. None at the
-    first start. Built provisionally, awaiting acceptance of ADR-0023."""
+    """Dead (permissions revision 3, slice 4 of 2 Nov): the installation groups account
+    administrators approved for the server's paid API keys (Q-SK-1) before only key managers
+    gave them (GS-4). Still written, copied forward unchanged by every change of the
+    settings; nothing decides by it. Stopping the writes changes the store format:
+    Johannes's call."""
     deleted_project_restore_days: int = DEFAULT_DELETED_PROJECT_RESTORE_DAYS
     """How many days an administrator can restore a deleted project before it may be purged
     (F121, built provisionally). Within `DELETED_PROJECT_RESTORE_DAYS_RANGE`."""

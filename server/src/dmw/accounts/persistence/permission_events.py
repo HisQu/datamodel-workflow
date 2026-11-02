@@ -327,9 +327,6 @@ class PermissionEventRepository:
             for document in reversed(documents)
         ]
 
-    async def is_empty(self) -> bool:
-        return await self._collection.count({}) == 0
-
     async def insert_account_event(self, change: AccountStateChange) -> None:
         document = _AccountStateDocument(
             id=change.id.value,
@@ -352,24 +349,6 @@ class PermissionEventRepository:
             _account_change(_AccountStateDocument.from_document(document))
             for document in reversed(documents)
         ]
-
-    async def email_verification_evidence(self) -> set[UserId]:
-        """Old self-verification transitions, excluding admin approval without proof.
-
-        Existing password resets of already active users recorded no transition. Those
-        cannot be reconstructed. No account state alone is treated as email proof.
-        """
-        documents = await self._collection.find_many(
-            {
-                "change": "account_state_changed",
-                "previous_state": AccountState.PENDING_VERIFICATION.value,
-                "state": {"$in": [AccountState.PENDING_APPROVAL.value, AccountState.ACTIVE.value]},
-            },
-            sort=(),
-            limit=None,
-        )
-        events = (_AccountStateDocument.from_document(document) for document in documents)
-        return {UserId(event.user_id) for event in events if event.user_id == event.actor}
 
 
 def _installation_record(event: InstallationSettingsEvent) -> InstallationSettingsRecord:

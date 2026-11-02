@@ -14,7 +14,7 @@ if TYPE_CHECKING:
         ProjectState,
         ProjectTransition,
     )
-    from dmw.accounts.domain.projects import CuratorAssignment, Membership, Project
+    from dmw.accounts.domain.projects import CuratorAssignment, Project
     from dmw.accounts.domain.values import ProjectName
     from dmw.kernel.ids import ProjectId, UserId
 
@@ -69,8 +69,6 @@ class ProjectRecords(Protocol):
 
 class MembershipRecords(Protocol):
     """The project roles people held before groups as permission sets, kept as stored."""
-
-    async def list_for_project(self, project_id: ProjectId) -> list[Membership]: ...
 
     async def delete_all_in(self, project_id: ProjectId) -> int:
         """At the project's purge (F121); the history keeps who held what."""

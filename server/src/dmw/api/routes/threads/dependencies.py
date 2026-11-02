@@ -34,13 +34,15 @@ THREAD_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **AUTHENTICATED_ROUTE_RESPONSES,
     404: problem_response_documentation("`resource_not_found`: Thread, entry, turn or offer."),
 }
+THREAD_WRITE_CONFLICTS: Final = (
+    "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, "
+    "`thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or "
+    "`illegal_state_transition`"
+)
+"""The 409 codes of every Thread write, for a route that adds its own to them."""
 THREAD_WRITE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **THREAD_RESPONSES,
-    409: problem_response_documentation(
-        "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, "
-        "`thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or "
-        "`illegal_state_transition`."
-    ),
+    409: problem_response_documentation(f"{THREAD_WRITE_CONFLICTS}."),
     413: problem_response_documentation("`content_limit_exceeded`."),
     422: problem_response_documentation(
         "`request_validation_failed`, `invalid_value`, `secret_detected`, "

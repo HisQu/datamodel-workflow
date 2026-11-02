@@ -18,12 +18,8 @@ from dmw.accounts import (
     Password,
     PasswordCredentials,
     SessionTransport,
-    build_accounts_module,
 )
-from dmw.accounts.persistence.users import USERS_COLLECTION_NAME
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.events import EventBus
-from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.signup_support import (
     last_email,
     placeholder_in,
@@ -34,7 +30,6 @@ from tests.accounts.signup_support import (
 from tests.accounts.support import (
     CLIENT_ADDRESS,
     PASSWORD,
-    TEST_CURATABLE_ITEM_KINDS,
     email,
     principal_of,
     set_up_administrator,
@@ -43,8 +38,6 @@ from tests.accounts.support import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from dmw.accounts import AccountsModule
-    from dmw.kernel.config import DmwSettings
     from tests.accounts.support import ControlledClock
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -181,66 +174,6 @@ async def test_active_without_verified_email_never_matches_a_seed_actor(
         )
         assert matched is not None
         assert matched.id == first.id
-
-
-async def test_legacy_email_proof_backfills_only_recorded_self_verification(
-    mongo_accounts_settings: DmwSettings,
-    clock: ControlledClock,
-) -> None:
-    """Spec: owner clarification: backfill truthful recorded paths, never all active users."""
-    async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
-
-        def module() -> AccountsModule:
-            return build_accounts_module(
-                connection,
-                mongo_accounts_settings.accounts,
-                connector_hub=mongo_accounts_settings.threads.connector_hub,
-                clock=clock,
-                events=EventBus(),
-                curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
-            )
-
-        accounts = module()
-        await accounts.ensure_storage_ready()
-        first = await set_up_administrator(accounts)
-        admin = principal_of(first)
-        verified = await accounts.seed_accounts.resolve(
-            admin,
-            email=email("old.verified"),
-            display_name=DisplayName("Verified Actor"),
-            source_email_verified=True,
-        )
-        unverified = await accounts.seed_accounts.resolve(
-            admin,
-            email=email("old.approved"),
-            display_name=DisplayName("Approved Actor"),
-            source_email_verified=True,
-        )
-        assert verified is not None
-        assert unverified is not None
-        await accounts.registration.prove_email(
-            verified.id, generation=verified.credential_generation
-        )
-        # A stored approval from before unclaimed actors were excluded from decisions.
-        await connection.document_collection(USERS_COLLECTION_NAME).update_one(
-            {"_id": unverified.id.value}, {"$set": {"state": AccountState.ACTIVE.value}}
-        )
-        await accounts.permission_history.account_changed(
-            next(
-                user for user in await accounts.users.list_users(admin) if user.id == unverified.id
-            ),
-            unverified.state,
-            actor=admin.user_id,
-        )
-        await connection.document_collection(USERS_COLLECTION_NAME).update_one(
-            {"_id": verified.id.value}, {"$unset": {"email_verified": ""}}
-        )
-        rebuilt = module()
-        await rebuilt.ensure_storage_ready()
-        users = {u.id: u for u in await rebuilt.users.list_users(admin)}
-        assert users[verified.id].email_verified
-        assert not users[unverified.id].email_verified
-        assert not users[first.id].email_verified
 
 
 @pytest.mark.parametrize("invite_before_seed", [False, True])

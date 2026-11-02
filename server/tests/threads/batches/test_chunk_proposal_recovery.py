@@ -31,7 +31,7 @@ pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 async def _grouped(world: World) -> list[ChangeSetRecord]:
     listed = await world.content.project_change_sets.list_change_sets(
-        world.project_id, state=None, limit=50
+        world.project_id, state=None, limit=50, with_pending_proposals=True
     )
     return [record for record in listed if record.title.startswith("Fictional batch:")]
 
