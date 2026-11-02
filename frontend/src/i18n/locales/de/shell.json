@@ -5,8 +5,8 @@
   "closeSidebar": "Seitenleiste schließen",
   "column": {"hide": "{{column}} ausblenden", "show": "{{column}} einblenden"},
   "openSidebar": "Seitenleiste öffnen",
-  "sectionsNavigation": "Bereiche",
   "resizeSidebar": "Breite der Seitenleiste ändern",
+  "sectionsNavigation": "Bereiche",
   "sidebar": "Seitenleiste",
   "tabs": {
     "activeGroup": "Die Gruppe, in der Sie arbeiten",

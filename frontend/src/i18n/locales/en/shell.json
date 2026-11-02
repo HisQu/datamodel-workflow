@@ -5,8 +5,8 @@
   "closeSidebar": "Close sidebar",
   "column": {"hide": "Hide {{column}}", "show": "Show {{column}}"},
   "openSidebar": "Open sidebar",
-  "sectionsNavigation": "Sections",
   "resizeSidebar": "Resize the sidebar",
+  "sectionsNavigation": "Sections",
   "sidebar": "Sidebar",
   "tabs": {
     "activeGroup": "The group you work in",
