@@ -27,7 +27,10 @@ them in the morning.
 
 ### 0.3 Start modes (decision 5A)
 
-- **Every step starts on its own once its inputs are complete.** That includes agent steps.
+- **Superseded on 3 Nov, 00:27, by his answer to O4 (see "His answers" under 0.8):** nothing starts by itself.
+  He picks the step he wants (Run, or "Run to here"). Only its dependencies run on their own, and only those whose
+  inputs are all filled; a dependency with an open input stops and asks.
+- ~~Every step starts on its own once its inputs are complete. That includes agent steps.~~
 - **Person steps** open and wait for a person.
 - **On request only:**
   - Talk with the agent;
@@ -277,6 +280,46 @@ provisionally meanwhile.
   - *Alternative:* keep today's rule.
   - This changes his own earlier decision, so nothing is built for it until he answers.
 - **O4 · Inspecting before agent steps, with 5A.** He wants to review filled inputs "beofre the step goes", and to run like a notebook. 5A starts steps on their own (B7, C7, C21). *Recommend: a per-Run switch, "Stop before agent steps".* While it is on, an agent step waits, shows every filled input and the prompt, and runs when he presses Run. It defaults to on for a Workflow not yet proven, and to off for a finished one (WI-2.7). Tool steps still start on their own.
+
+**His answers (3 Nov, 00:27; verbatim in `sources/johannes-intent-2026-10-27-frontend.md`, "His answers to the open
+discrepancy items").** These win over O1 to O5 above.
+
+- **O1 · Talk with the agent is an option, never a requirement.** Every review can end with approve, edit or reject
+  and be done. The requirement taken from his words is WI-10.4: a Talk step "that shoudl be somethign that can be done
+  on any review step". Today that option exists on annotation and instance-data reviews (`response.talk`), not on
+  change-set reviews; E2 adds it there. *Default (companion, provisional): E2 lands if it fits; it does not hold the
+  landing. L-A's Talk round runs on the annotation review.*
+- **O2 · Overlaps allowed, decided.** "we should make sure that we don'T get the models performance trashed because of
+  it, because usually you wouldn't have those." So: the prompt tells the agent overlaps are allowed but rare (nested
+  or genuinely double readings only); the check refuses exact duplicates of label and span; the loops compare overlap
+  counts and annotation quality on the starter entries against tonight's no-overlap baseline and report it.
+- **O3 · Not his intent; not carried.** v1's refactor (agent-built, early October) added "map": for a source made of
+  fixed fields, such as a table row, an authored recipe maps each field straight to a property, with no LLM
+  (`legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/corpus/mapping.py:1-40`,
+  `steps/mapping.py:77`). His recorded words never ask for it; their only "rule based" is the label list
+  (`sources/johannes-intent-2026-10-20.md:93`). *Default: nothing built, no slot work; listed as not carried. It comes
+  back only if structured sources arrive.*
+- **O4 · Decided, A, with pull execution.**
+  - Nothing runs by itself. He picks a step: Run, or "Run to here" (exists:
+    `frontend/src/features/threads/page/steps/StepRow.tsx`, `runReach.ts`). Its dependencies run on their own only if
+    every input is filled (default, earlier output or external data). A dependency with an open input stops and asks.
+  - The per-Run "Stop before agent steps" switch lands too: with it on, an agent dependency stops and shows its filled
+    inputs and prompt before it goes.
+  - **An agent step's prompt template is an input,** shown in the step with its placeholders and their filled values.
+    Today it hides under a collapsed "Technical" toggle (`StepRow.tsx:121-128`).
+  - **Its tools, skills and LLM route show in the step with their defaults.** Today they are chosen only in the step
+    editor (`frontend/src/features/processAuthoring/steps/AgentStepBehaviour.tsx:54-108`).
+  - **Changing any of them in a Run is a step edit in that Run,** recorded, and the Run derives (WI-12.5).
+  - **Values a person fills now become defaults later:** saving the Run as a Workflow makes a derived Workflow whose
+    defaults are the values used (WI-2.4 "more and more inputs becoming fixed defaults", WI-2.6). The orchestrator
+    checks whether this exists; if not, it follows.
+  - The review loops test all of this ("make sure its done proper and also reviewed with the review loops").
+- **O5 · Decided, A, and no dead end.** Every new revision is checked automatically; a merge with no check run is
+  refused. A check that cannot run says **why** and names the owner layer of the cause, and the page offers that fix
+  as the next action: a missing reasoning profile → change the check step's profile input (a Workflow edit) or the
+  administrator makes the profile available; a bad input → back to the producing step, edit in review or Talk with the
+  agent; a Workflow defect → "Improve this process". Acknowledging stays as the last way through, recorded, so a person
+  is never stuck. Q-40's acknowledgement for other findings stays.
 
 ## Check against Johannes's intent (DMW Grilling, 2 Nov)
 

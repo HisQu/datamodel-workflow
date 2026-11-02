@@ -1950,6 +1950,17 @@ On the example sub-Workflow expanding and embedding inside every Run (19:46):
 
 > Can you check very thoroughly through the selected notes and the v1 where we have more discrpancies and raise them with me, i can review them before a final deployment
 
+## His answers to the open discrepancy items O1 to O5 (3 Nov, 00:27)
+
+On the companion's five open items (O1 Talk with the agent on change-set reviews; O2 overlapping annotations; O3 rule-based mapping; O4 "Stop before agent steps"; O5 no merge without a check run):
+
+> anythign left for me to decide or these are all clear?
+> 1. i don'T get what that means, i never asked that reviews can only be done with talking to the agent. The talking to the agent is just an option for that step, but it could also just be a review and done option with approval of the output. Whats the catch here? What is the requirement you got from my intent extraction earlier?
+> 2. allow them, but we should make sure that we don'T get the models performance trashed because of it, because usually you wouldn't have those. But we allow it
+> 3. what do you mean by that. Like rule based mapping of what. I need more context how that related to my intent and v1
+> 4. We as the user decide which step we want to run, so only steps that are already auto filled will run on their own that are already clear of how they can run, otherwise it stops for input. Does that make sense? And those steps only auto run as dependencies for the next human step that we want to run. And Agents steps usually require an input for prompt right? How are the actual agents prompt schablonen thingies inside a step being exposed to the user, and how can they change that, is that properly shown as an input, and how are the controls for a step that uses an agent for how the user can add tools to it, how does that work for the exposition, with good defaults already there, and changing something for the defaults might be a step edit, but we could also have inputs for steps that humans do for now, and we later put them as defaults for when the workflow derives to a more mature version of itself right? How is that planned? So i take A i guess but make sure its done proper and also reviewed with the review loops later
+> 5. for the cannot run thign and so on, i mean why? Why did it not run, that is the point, if we canÄT fix anything the human jsut gets stuck we need to avoid the human jsut being stuck and we need to encourage the platform itself to offer the correct ownership layer fix for what eent worng as a step for editing the workflow or reviewing stuff or wherever the error migth be
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
