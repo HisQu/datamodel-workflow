@@ -57,8 +57,8 @@ Fresh Windows PC: start with the [numbered Khaleesi setup](../2026-10-21/khalees
    [workflow design 0.5](../../workflow-design-proposal.md)), so both example pools start
    empty. Their merged change sets stay in the history; the four annotation sets the
    history makes are retired after the items (`seed.json` `retired`). On a server that
-   loaded them, the start removes the recorded Runs nobody built on, and the next load of
-   this seed retires the sets.
+   loaded them, the next load of this seed retires the sets; the recorded Runs it imported
+   stay until a seed can retire those too.
 2. **Start a stack** and set up the first administrator (the repository README, "Set up"
    and "First steps"), or use the [Windows setup](../2026-10-21/khaleesi-setup.md).
    That administrator is the curator account the seed and the campaign use.
