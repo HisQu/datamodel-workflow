@@ -164,7 +164,7 @@ def test_extract_a_unit_new_reads_the_raw_unit_and_its_examples_then_checks_and_
         report = as_object(at(step_outputs(demo, thread, "check")["report"], "value"))
         asked = person_request(demo, thread, "unit_review")
         (shown,) = (at(given, "value") for given in each(asked, "inputs"))
-        review = answer(demo, thread, "unit_review", result=shown, comment="Exact.")
+        review = answer(demo, thread, "unit_review", result=as_object(shown), comment="Exact.")
         done = completed(demo, thread)
 
     given = input_text(requested(demo, thread, "turn_requested", "extract"))
@@ -211,7 +211,9 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
         assert at(extract, "step_key") == "extract"
         unit_run = str(at(extract, "thread_id"))
         accept_turn(connector, extract)
-        inconsistent = [_statement(f"{ORTWIN} entity:ortwin a ex:Monastery .", "head", "Ortwin")]
+        inconsistent: list[JsonValue] = [
+            _statement(f"{ORTWIN} entity:ortwin a ex:Monastery .", "head", "Ortwin")
+        ]
         refused = _tool(
             demo.world,
             demo.token(extract),
