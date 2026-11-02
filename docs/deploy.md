@@ -75,7 +75,7 @@ location / {
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header Upgrade $http_upgrade;           # wss: connector hub, live Threads
     proxy_set_header Connection "upgrade";
-    proxy_read_timeout 300s;                          # web allows 120 s on /api/, 300 s on /git/
+    proxy_read_timeout 300s;                          # web allows 120 s on /api/, 300 s on /git/ and a checkpoint
     proxy_send_timeout 300s;
 }
 ```
