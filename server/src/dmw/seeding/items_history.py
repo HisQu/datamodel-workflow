@@ -17,11 +17,13 @@ Definitions only: they are stored as written, so their version is their file's G
 pin names it. RDF items and questions are stored in canonical form and compared by content; the
 `items/` layer brings them as before.
 
-Not the items the seed retires (`seed.json` `retired`). The seed ships them no more. An
-installation that removed one can bring it back only as draft or active, so a later deprecated
-version can't be replayed there. And today's checks may refuse an old definition outright: the
-library's "Render the regests" of 27 Oct reads an input that today's catalogue renders as
-another kind.
+An item the seed retires (`seed.json` `retired`) is recorded only where the history created it.
+An installation may have run its later versions, as live ran Extraction mode until the library
+retired it. A replay doesn't bring back a retired item the project no longer holds
+(saved_run_seeding.py): a removed item comes back only as draft or active. So one the history
+never created would never be replayed. The library's only such item, "Render the regests" of
+27 Oct, is refused by today's checks anyway: it reads an input that today's catalogue renders
+as another kind.
 """
 
 from __future__ import annotations
@@ -129,18 +131,18 @@ def recorded_change_sets(
     seed: ProcessSeed, states: Sequence[ItemsState]
 ) -> tuple[ReplayedChangeSet, ...]:
     """The change sets that build every definition version `states` hold, oldest first, that
-    the seed's history does not build, of the items it has not retired; none if it builds
-    them all."""
+    the seed's history does not build, but of a retired item the history never created; none
+    if it builds them all."""
     built = built_versions(seed.history)
     known = {item_id for item_id, _version in built}
-    retired = {item.item_id for item in seed.retired}
+    never_replayed = {item.item_id for item in seed.retired} - known
     groups: list[_Group] = []
     for state in states:
         new = {
             definition.item_id: definition
             for definition in state.definitions
             if (definition.item_id, definition.version) not in built
-            and definition.item_id not in retired
+            and definition.item_id not in never_replayed
         }
         if not new:
             continue
