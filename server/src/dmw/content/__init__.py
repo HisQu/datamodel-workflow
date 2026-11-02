@@ -22,11 +22,11 @@ Imports only the kernel. Other modules and the API build the module with
 is public.
 """
 
+from dmw.content.search.adapters import light_search_adapters
 from dmw.content.services.module import (
     ContentModule,
     build_content_module,
     build_content_module_from_parts,
-    light_search_adapters,
 )
 
 __all__ = [

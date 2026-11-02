@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING
 
 from dmw.content.conflicts.conflict_checker import ConflictChecker
 from dmw.content.conflicts.model import conflict_rules_of
@@ -22,14 +22,12 @@ from dmw.content.process.definition_files import DefinitionLimits
 from dmw.content.project.item_files import ItemFileCodec
 from dmw.content.project.rdf_item_files import RdfItemCodec, RdfItemLimits
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
+from dmw.content.search.adapters import SearchAdapters, light_search_adapters
 from dmw.content.search.mongo_corpus_search import (
     DOCUMENTS_COLLECTION,
     VERSIONS_COLLECTION,
     MongoCorpusSearch,
 )
-from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
-from dmw.content.search.sqlite_entry_index import SqliteEntryIndex
-from dmw.content.search.sqlite_files import CorpusIndexFiles
 from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.change_sets.collection_versions import CollectionVersionService
 from dmw.content.services.change_sets.instance_data import InstanceDataService
@@ -87,7 +85,6 @@ from dmw.kernel.instance_iris import InstanceIris
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
     from dmw.content.git_host.ports import UpstreamCredentials
     from dmw.content.persistence.ports import ContentRecords
@@ -243,11 +240,6 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     )
 
 
-class SearchAdapters(TypedDict):
-    corpus_search: CorpusSearch
-    corpus_entry_index: CorpusEntryIndex
-
-
 def search_adapters(settings: ContentSettings, connection: DatabaseConnection) -> SearchAdapters:
     """The engine `content.search_engine` names, and the entry index, which is SQLite in
     both modes (D-16)."""
@@ -261,15 +253,6 @@ def search_adapters(settings: ContentSettings, connection: DatabaseConnection) -
             ready_timeout_seconds=settings.search_ready_timeout_seconds,
         ),
         "corpus_entry_index": light["corpus_entry_index"],
-    }
-
-
-def light_search_adapters(index_directory: Path) -> SearchAdapters:
-    """Light mode: SQLite FTS5 and the entry index, in one file per corpus."""
-    files = CorpusIndexFiles(index_directory)
-    return {
-        "corpus_search": SqliteCorpusSearch(files),
-        "corpus_entry_index": SqliteEntryIndex(files),
     }
 
 
