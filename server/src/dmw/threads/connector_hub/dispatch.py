@@ -30,20 +30,18 @@ from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.input_features import unagreed_input
 from dmw.threads.connector_hub.tool_offers import ToolOffers
 from dmw.threads.connector_hub.tool_uploads import upload_declaration
+from dmw.threads.connector_hub.unit_features import missing_unit_feature
 from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_control import Offer, Verdict
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.events import publish_state_changed
-from dmw.threads.frozen_scopes.models import holds_record_units, holds_statements
 from dmw.threads.frozen_scopes.versions import SOURCE_VERSION_FORMAT
 from dmw.threads.persistence.sessions_offers import StoredAgentSession
 from dmw.threads.protocol.tool_turns import (
     AD_HOC_TOOL_RUN_KEY,
-    RECORD_UNITS_FEATURE,
     SOURCE_INPUTS_FEATURE,
     SOURCE_VERSIONS_FEATURE,
-    STATEMENT_UNITS_FEATURE,
     TOOL_MODEL_PROVISIONING_FEATURE,
     TOOL_RUNS_FEATURE,
     TOOL_RUNS_IN_TURN_FEATURE,
@@ -82,12 +80,6 @@ if TYPE_CHECKING:
 
 _CALLER_RUNNING: Final = frozenset({TurnState.DISPATCHED, TurnState.RUNNING})
 """States of an agent turn whose `run_tool` runs still start: on its connector, in its slot."""
-
-_UNIT_KIND_FEATURES: Final = (
-    (holds_statements, STATEMENT_UNITS_FEATURE, "accepted instance data"),
-    (holds_record_units, RECORD_UNITS_FEATURE, "derived records"),
-)
-"""Frozen unit kinds an older connector refuses, the feature that reads each, and what it is."""
 
 
 @final
@@ -324,14 +316,8 @@ class TurnSender:
                 "Update the connector to one that supports source_inputs/1 to read a source scope.",
             )
             return
-        missing_unit_kind = next(
-            (
-                (feature, what)
-                for holds, feature, what in _UNIT_KIND_FEATURES
-                if feature not in connection.features
-                and any(holds(value.value) for value in run.inputs.values())
-            ),
-            None,
+        missing_unit_kind = missing_unit_feature(
+            (value.value for value in run.inputs.values()), connection.features
         )
         if missing_unit_kind is not None:
             feature, what = missing_unit_kind
