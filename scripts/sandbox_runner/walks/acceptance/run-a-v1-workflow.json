@@ -40,6 +40,15 @@
           "shot": "a-04-step-skills",
           "wait": 3000
         },
+        {
+          "click": "Skill 1",
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "role": "link",
+          "shot": "a-05-skill",
+          "wait": 4000
+        },
         {"hover": "ontology-lookup"},
         {
           "dump": true,
