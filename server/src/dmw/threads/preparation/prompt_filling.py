@@ -1,0 +1,217 @@
+"""Filling an agent step's prompt (threads.md T-4 steps 1 to 3; workflows.md W-4): the run's
+values fitted to the step's inputs, each placeholder filled from its selector or input,
+compaction to the step's budget, the template rendered. The one fill a turn sends and a read
+of its parts shows before the step runs (F148), so what a person reviews is what it sends.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, final
+
+from dmw.content.public.process import InputSource, SelectorSource, step_declarations
+from dmw.kernel.errors import DmwError
+from dmw.kernel.refs import VersionRef
+from dmw.threads.domain.turn_entries import PlaceholderUse
+from dmw.threads.preparation.compaction import compact
+from dmw.threads.preparation.few_shot_examples import ranking_for
+from dmw.threads.preparation.prompt_parts import FilledPart, PromptPart, PromptParts, unfilled_part
+from dmw.threads.preparation.turn_inputs import (
+    InputContext,
+    fitted_values,
+    input_text,
+    render_template,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from pydantic import JsonValue
+
+    from dmw.content import ContentModule
+    from dmw.content.public.process import AgentStepDefinition
+    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.path_types import PathView, WorkflowOutline
+    from dmw.threads.domain.turn_entries import CompactionReport
+    from dmw.threads.preparation.selector_reads import SelectorReader, Subject
+    from dmw.threads.preparation.turn_builder import TurnPlan
+    from dmw.threads.preparation.turn_policy import PreparationPolicy
+
+
+@dataclass(frozen=True, slots=True)
+class FilledPrompt:
+    text: str
+    uses: tuple[PlaceholderUse, ...]
+    """How each placeholder was filled, at the reduction level compaction chose."""
+    label_lists: Mapping[str, VersionRef]
+    """For each label list placeholder: the version it resolved to."""
+    input_entries: tuple[int, ...]
+    compaction: CompactionReport
+    values: Mapping[str, JsonValue]
+    """The run's values as fitted to the step's inputs."""
+
+
+@final
+class PromptFiller:
+    __slots__ = ("_content", "_policy", "_selectors")
+
+    def __init__(
+        self, content: ContentModule, selectors: SelectorReader, policy: PreparationPolicy
+    ) -> None:
+        self._content = content
+        self._selectors = selectors
+        self._policy = policy
+
+    async def fill(
+        self,
+        view: PathView,
+        outline: WorkflowOutline | None,
+        path: Sequence[ThreadEntry],
+        plan: TurnPlan,
+        step: AgentStepDefinition,
+    ) -> FilledPrompt:
+        """The step's prompt as its turn sends it; raises the first problem."""
+        values = await self._fitted(view, outline, plan, step)
+        plan = replace(plan, input_values=values)
+        subject = await self._selectors.subject(view.bindings)
+        context = InputContext(view=view, outline=outline, path=path, plan=plan)
+        filled = {
+            name: await self._fill_part(name, source, context, subject, step)
+            for name, source in step.placeholders.items()
+        }
+        text, levels, compaction = await self._rendered(step, filled)
+        return FilledPrompt(
+            text=text,
+            uses=tuple(
+                part.use.model_copy(update={"reduction_level": levels.get(name, 0)})
+                for name, part in filled.items()
+            ),
+            label_lists={
+                name: part.label_list
+                for name, part in filled.items()
+                if part.label_list is not None
+            },
+            input_entries=tuple(
+                sorted(
+                    {
+                        entry
+                        for part in filled.values()
+                        if (entry := part.use.input_entry) is not None
+                    }
+                )
+            ),
+            compaction=compaction,
+            values=values,
+        )
+
+    async def parts(
+        self,
+        view: PathView,
+        outline: WorkflowOutline | None,
+        path: Sequence[ThreadEntry],
+        plan: TurnPlan,
+        step: AgentStepDefinition,
+    ) -> PromptParts:
+        """Each part the step's prompt fills itself, and the prompt, as `fill` would fill
+        them now (F148). A part whose input has no value or output yet waits; one that
+        fails otherwise carries the run's problem. The prompt is `None` while a part can't
+        be filled. Writes nothing."""
+        unfitted: DmwError | None = None
+        try:
+            plan = replace(plan, input_values=await self._fitted(view, outline, plan, step))
+        except DmwError as error:
+            # Values that don't fit yet leave every input part unfilled; selectors still fill.
+            unfitted = error
+        subject = await self._selectors.subject(view.bindings)
+        context = InputContext(view=view, outline=outline, path=path, plan=plan)
+        filled: dict[str, FilledPart] = {}
+        unfilled: dict[str, PromptPart] = {}
+        for name, source in step.placeholders.items():
+            try:
+                if isinstance(source, InputSource) and unfitted is not None:
+                    raise unfitted
+                filled[name] = await self._fill_part(name, source, context, subject, step)
+            except DmwError as error:
+                unfilled[name] = unfilled_part(name, source, error)
+        levels: Mapping[str, int] = {}
+        prompt: str | None = None
+        if not unfilled:
+            prompt, levels, _ = await self._rendered(step, filled)
+        return PromptParts(
+            prompt=prompt,
+            parts=tuple(
+                unfilled[name]
+                if name in unfilled
+                else filled[name].part(levels.get(name, 0), source)
+                for name, source in step.placeholders.items()
+            ),
+        )
+
+    async def _fitted(
+        self,
+        view: PathView,
+        outline: WorkflowOutline | None,
+        plan: TurnPlan,
+        step: AgentStepDefinition,
+    ) -> Mapping[str, JsonValue]:
+        inputs = step_declarations(step, None).inputs
+        return await fitted_values(self._content, step, inputs, plan, view=view, outline=outline)
+
+    async def _rendered(
+        self, step: AgentStepDefinition, filled: Mapping[str, FilledPart]
+    ) -> tuple[str, Mapping[str, int], CompactionReport]:
+        """The template filled at the levels compaction chose for the step's budget."""
+        prompt = await self._content.process_items.open_prompt(VersionRef.parse(step.prompt))
+        template = prompt.template()
+        texts = {name: part.texts for name, part in filled.items()}
+        levels, compaction = compact(
+            step.context_compaction,
+            {name: len(part) for name, part in texts.items()},
+            lambda chosen: render_template(template, texts, chosen),
+            characters_per_token=self._policy.characters_per_token,
+        )
+        return render_template(template, texts, levels), levels, compaction
+
+    async def _fill_part(
+        self,
+        name: str,
+        source: SelectorSource | InputSource,
+        context: InputContext,
+        subject: Subject | None,
+        step: AgentStepDefinition,
+    ) -> FilledPart:
+        """One placeholder's text at each reduction level, and how it was filled."""
+        if isinstance(source, SelectorSource):
+            ranking = ranking_for(context, step, source)
+            rendered = await self._selectors.render(
+                source.selector, context.view.bindings, subject, ranking
+            )
+            return FilledPart(
+                texts=rendered.levels,
+                use=PlaceholderUse(
+                    placeholder=name,
+                    source="selector",
+                    selector_kind=source.selector.kind,
+                    selector_version=source.selector.version,
+                    references_read=rendered.references_read,
+                    input_entry=ranking.entry if ranking is not None else None,
+                    reduction_level=0,
+                ),
+                label_list=rendered.resolved,
+            )
+        text, entry = input_text(
+            context, slot=source.input, required=step.inputs[source.input].required
+        )
+        return FilledPart(
+            texts=(text,),
+            use=PlaceholderUse(
+                placeholder=name,
+                source="input",
+                selector_kind=None,
+                selector_version=None,
+                references_read=(),
+                input_entry=entry,
+                reduction_level=0,
+            ),
+            label_list=None,
+        )

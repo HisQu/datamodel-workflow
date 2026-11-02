@@ -29,15 +29,17 @@ from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.edited_items import parse_edited_item
 from dmw.threads.domain.entries import ThreadStartedPayload, user_author
 from dmw.threads.domain.lifecycles import ThreadState
-from dmw.threads.domain.settings import StartRoutes, ThreadBindings, ThreadSettings
 from dmw.threads.persistence.thread_records import StoredThread
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.wiring_facts import available_types, entry_types
-from dmw.threads.protocol.turns import TurnTools
 from dmw.threads.services.thread_actions.fork_planning import (
     ForkPlanning,
     ForkRequest,
     invalid_binding,
+)
+from dmw.threads.services.thread_actions.start_settings import (
+    default_settings,
+    with_agent_step_stop,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
 
@@ -49,13 +51,12 @@ if TYPE_CHECKING:
     from dmw.content.public.services import PreparedWorkflow
     from dmw.kernel.ids import UserId
     from dmw.threads.domain.entries import CorrectionBase
+    from dmw.threads.domain.settings import StartRoutes, ThreadBindings, ThreadSettings
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.fork_planning import ForkPoint, ForkPreview
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
-DEFAULT_PERMISSION_PROFILE: Final = "dmw_tools_only"
-"""The connector's built-in profile: DMW's tools only (Q-46 proposal (1))."""
 STARTED_KEY: Final = "thread-started"
 FORK_ORIGIN_KEY: Final = "fork-origin"
 
@@ -69,38 +70,7 @@ class ThreadStarts:
         self._planning = ForkPlanning(context, self)
 
     def default_settings(self) -> ThreadSettings:
-        policy = self._context.policy
-        return ThreadSettings(
-            route=None,
-            step_routes={},
-            permission_profile=DEFAULT_PERMISSION_PROFILE,
-            reply_tools=TurnTools(
-                dmw=list(policy.default_reply_tools), skill_servers=[], agent_skills=[]
-            ),
-            reply_item_kinds=(),
-            agent_instructions=None,
-            history_preamble=policy.default_history_preamble,
-        )
-
-    async def _agent_step_stop(
-        self, settings: ThreadSettings, workflow: VersionRef | None, *, continuing_job: bool
-    ) -> ThreadSettings:
-        """ "Stop before agent steps" as a start sets it (O4, built provisionally, awaiting
-        acceptance): a batch item never stops, as its batch runs on its own; a start that
-        says keeps its word; otherwise a Run of a Workflow not yet proven (`proven: false`,
-        WI-2.7) stops, and one whose Workflow nobody has said it of starts as today (5A)."""
-        if continuing_job:
-            stops = False
-        elif "stop_before_agent_steps" in settings.model_fields_set:
-            return settings
-        else:
-            opened = (
-                await self._context.content.process_items.open_workflow(workflow)
-                if workflow is not None
-                else None
-            )
-            stops = opened is not None and opened.proven is False
-        return settings.model_copy(update={"stop_before_agent_steps": stops})
+        return default_settings(self._context.policy)
 
     async def purpose_of(self, workflow: VersionRef) -> WorkflowPurpose | None:
         """The job a Workflow version does for the web app's entry points (ADR-0031 D3)."""
@@ -140,7 +110,9 @@ class ThreadStarts:
             chosen = chosen.model_copy(
                 update={"route": routes.route, "step_routes": dict(routes.step_routes)}
             )
-        chosen = await self._agent_step_stop(chosen, workflow, continuing_job=continuing_job)
+        chosen = await with_agent_step_stop(
+            context.content, chosen, workflow, continuing_job=continuing_job
+        )
         check_preamble_method(chosen.history_preamble)
         await self.check_bindings(project_id, bindings)
         await self.check_references(project_id, workflow, settings=chosen)
