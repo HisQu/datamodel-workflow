@@ -299,11 +299,18 @@ def _propose(
 def fork_onto_newest(demo: Demo, thread_id: str, workflow_item: str) -> str:
     """Script step 6: fork the Run where its annotations were reviewed, onto the newest
     content version and Workflow version; the fork's ID."""
+    run = entries(demo, thread_id)
+    (request,) = (
+        entry["number"]
+        for entry in run
+        if at(entry, "payload", "kind") == "human_step_requested"
+        and at(entry, "payload", "step_key") == "review_annotations"
+    )
     (review,) = (
         entry["number"]
-        for entry in entries(demo, thread_id)
+        for entry in run
         if at(entry, "payload", "kind") == "human_input"
-        and at(entry, "payload", "step_key") == "review_annotations"
+        and at(entry, "payload", "answers_entry") == request
     )
     bindings = as_object(at(demo.get(f"/threads/{thread_id}"), "facts", "bindings"))
     forked = demo.post(

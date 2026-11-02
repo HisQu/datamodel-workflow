@@ -156,7 +156,7 @@ def test_run_b_a_model_change_is_diffed_checked_blocked_and_merged_once_clean(
         headers=demo.world.headers,
     )
     assert refused.status_code == 409, refused.text
-    assert at(refused.json(), "code") == "merge_blocked"
+    assert at(refused.json(), "code") == "merge_blocked_by_inconsistency"
     assert demo.reference(ONTOLOGY) == ontology_before
 
     revise_model_change(demo, change_set)
