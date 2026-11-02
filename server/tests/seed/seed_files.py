@@ -7,6 +7,8 @@ an invented corpus. Everything in it is fictional.
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 import tomllib
 from dataclasses import dataclass, fields
 from functools import cache
@@ -16,6 +18,7 @@ from typing import TYPE_CHECKING, Final
 
 import pygit2
 import pyoxigraph
+import pytest
 
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.definition_files import DefinitionLimits
@@ -23,6 +26,7 @@ from dmw.content.project.item_files import ItemFileCodec
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.rdf_item_files import RdfItemCodec, RdfItemLimits
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -60,6 +64,14 @@ RDFS: Final = "http://www.w3.org/2000/01/rdf-schema#"
 TRIGGER_PHRASE: Final = f"{PETITIONS}triggerPhrase"
 TERM_CARD_MODULE: Final = f"01a153ae-35c1-736a-b530-cd9f52b4c984@{'2' * 40}"
 """The module version the test's term cards name."""
+TOOL_SDK: Final = """import { readFileSync, writeFileSync } from "node:fs";
+export async function readRequest() { return JSON.parse(readFileSync("request.json", "utf8")); }
+export async function writeResult(outputs) {
+  writeFileSync("result.json", JSON.stringify(outputs));
+}
+"""
+"""The two SDK calls the seed tools make, over plain files; the connector's real runtime
+(WP5) is tested in the connector."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,6 +142,23 @@ def definitions() -> dict[VersionRef, ProcessContent]:
 def seed_file(relative: str) -> bytes:
     """A file of the slice, by its path under `items/`."""
     return (ITEMS_DIRECTORY / relative).read_bytes()
+
+
+def run_seed_tool(tool_file: str, request: object, folder: Path) -> dict[str, JsonValue]:
+    """A seed tool's outputs: the checked-in tool run under the Node on the PATH in `folder`,
+    with `TOOL_SDK` for its SDK calls; the test is skipped where Node is not installed."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node is not installed")
+    (folder / "dmw-tool-sdk.mjs").write_text(TOOL_SDK, encoding="utf-8")
+    (folder / tool_file).write_bytes(seed_file(f"tools/{tool_file}"))
+    (folder / "request.json").write_text(compact_json_text(request), encoding="utf-8")
+    completed = subprocess.run(  # noqa: S603 - Node on a checked-in seed tool, in a test folder
+        [node, tool_file], cwd=folder, capture_output=True, text=True, check=False, timeout=60
+    )
+    assert completed.returncode == 0, completed.stderr
+    result: dict[str, JsonValue] = json.loads((folder / "result.json").read_text(encoding="utf-8"))
+    return result
 
 
 def corpus_units() -> list[JsonValue]:

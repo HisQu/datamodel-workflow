@@ -11,19 +11,16 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
 
-from dmw.api.application import create_app
 from dmw.kernel.checks import CheckKind, CheckStatus
 from tests.api.library_extraction import connected_connector
 from tests.api.routes.threads.test_threads_routes import _rpc
-from tests.api.threads_setup import SERVER_ORIGIN, build_api_world
-from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.e2e.acceptance_demo import (
     as_object,
     attach,
     entries,
     eventually,
+    go_live,
     merge,
     payloads,
     proposed_change_set,
@@ -53,9 +50,6 @@ from tests.seed.seed_files import GUIDELINE_ITEM_ID, PETITIONS, SEED_DIRECTORY
 from tests.support import at, each
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
-    from pathlib import Path
-
     from pydantic import JsonValue
     from starlette.testclient import WebSocketTestSession
 
@@ -75,21 +69,6 @@ def _questions(report: dict[str, JsonValue]) -> list[str]:
         for result in each(report, "results")
         if at(result, "kind") == CheckKind.COMPETENCY_QUESTION
     ]
-
-
-@pytest.fixture
-def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
-    settings = mongo_test_settings(
-        tmp_path,
-        extra_configuration=(
-            f'[threads]\n[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
-        ),
-    )
-    try:
-        with TestClient(create_app(settings)) as client:
-            yield build_api_world(client)
-    finally:
-        release_test_database(settings)
 
 
 def _modelled(demo: Demo, connector: WebSocketTestSession) -> str:
@@ -207,9 +186,7 @@ def test_run_c_the_agent_changes_the_process_and_the_next_run_uses_it(
         rerun = rerun_annotate(demo, connector, fork)
         assert at(rerun, "step_key") == "annotate"
         unreviewed = start_unreviewed_tool(demo)
-        demo.post(
-            f"/threads/{unreviewed}/attach", {"connector_id": demo.world.connector_id}, status=200
-        )
+        go_live(demo, unreviewed)
         problems = eventually(lambda: payloads(demo, unreviewed, "problem"), demo, unreviewed)
 
     (turn,) = [
