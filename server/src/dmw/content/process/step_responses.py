@@ -85,8 +85,9 @@ class DecideResultsResponse(DefinitionModel):
     """Curators accept the knowledge-data result the input `input` names, or reject it with
     a reason (ADR-0026 slice 3a, D2), through module D's curation rules: the part `choice`
     is `accept` or `reject`. The input is the reviewed result the step before produced
-    (`annotations` or `instance_data`), or the result's key as text in a run started for
-    it. The answer settles the step; only a curator of the result answers."""
+    (`annotations` or `instance_data`), the result's key as text in a run started for it,
+    or an assembled vita's `dmw-abox-batch/1` manifest (`item`), whose parts it decides
+    together (E4). The answer settles the step; only a curator of the result answers."""
 
     kind: Literal["decide_results"]
     input: KeyName

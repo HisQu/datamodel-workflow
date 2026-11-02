@@ -8,22 +8,34 @@ curators for instance data); module D records the decision under the answer's ke
 answer repeated after a stop decides once; this records the answer in the Thread after D
 did. The first step asked for a result claims it in D, so no fork or second Thread decides
 it again. The answer settles the step: accept or reject, with a reason to reject.
+
+An assembled vita (E4) is decided as one: the step reads its `dmw-abox-batch/1` manifest,
+claims every part's result, and decides them all with the one answer. It accepts only a
+complete assembly whose parts are still current at the decision: each part its unit's final
+output now, made from current earlier parts. A part whose own review the batch left to this
+vita review is reviewed here; a part still waiting for its review is refused.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
+from pydantic import ValidationError
+
+from dmw.content.public.process import AboxBatchContent, ArtifactContent, ValueKind
 from dmw.data import AgentGeneration, CurationDecisionKind, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId
+from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.answering import DECIDE_RESULTS_RESPONSE
 from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
+from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet, ToolValueOutput
 
 if TYPE_CHECKING:
     from dmw.data import AcceptanceSubject, ExtractionRecord
     from dmw.kernel.ids import UserId
+    from dmw.threads.batches.services.plan_execution import PlanExecution
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.ports import ResultCuration, ResultDecisions
     from dmw.threads.services.dependencies import ServiceContext
@@ -33,6 +45,35 @@ DECISIONS: Final = {
     kind.value: kind for kind in (CurationDecisionKind.ACCEPT, CurationDecisionKind.REJECT)
 }
 """What a curator answers: accept, or reject with a reason."""
+
+
+def decided_assembly(request: HumanStepRequestedPayload) -> AboxBatchContent | None:
+    """The assembled vita a `decide_results` request decides, if it reads one (E4)."""
+    reviewed = request.reviewed_input()
+    value = reviewed.value if reviewed is not None else None
+    if not isinstance(value, ToolValueOutput) or value.value_kind is not ValueKind.ITEM:
+        return None
+    item = value.value
+    try:
+        artifact = ArtifactContent.model_validate(
+            item.get("content") if isinstance(item, dict) else None
+        )
+        if artifact.schema_name != "dmw-abox-batch/1":
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID, "An acceptance step decides an item only as a vita."
+            )
+        return AboxBatchContent.model_validate(artifact.content)
+    except ValidationError as error:
+        raise DmwError(ErrorCode.OUTPUT_INVALID, "The assembled vita is invalid.") from error
+
+
+def assembly_parts(manifest: AboxBatchContent) -> tuple[ResultKey, ...]:
+    """Each part's result: its unit's final output entry."""
+    parts: list[ResultKey] = []
+    for reference in manifest.part_outputs:
+        ref = ThreadEntryRef.parse(reference)
+        parts.append(ResultKey(ref.thread_id, ref.entry_number, 0))
+    return tuple(parts)
 
 
 def decided_result(loaded: LoadedThread, request: HumanStepRequestedPayload) -> ResultKey:
@@ -56,7 +97,7 @@ def decided_result(loaded: LoadedThread, request: HumanStepRequestedPayload) -> 
 
 @final
 class ResultAcceptances:
-    __slots__ = ("_context", "_curation", "_knowledge")
+    __slots__ = ("_context", "_curation", "_execution", "_knowledge")
 
     def __init__(
         self,
@@ -67,6 +108,11 @@ class ResultAcceptances:
         self._context = context
         self._knowledge = knowledge
         self._curation = curation
+        self._execution: PlanExecution | None = None
+
+    def connect_batches(self, execution: PlanExecution) -> None:
+        """Connected once the batch runs are built: they say which vita parts are current."""
+        self._execution = execution
 
     async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
         """An acceptance step asked for a result of its project claims it, unless another
@@ -82,12 +128,19 @@ class ResultAcceptances:
         ):
             return
         try:
-            source, _ = await self._admitted(
-                await self._context.runner.load(event.thread_id), payload
+            assembly = decided_assembly(payload)
+            loaded = await self._context.runner.load(event.thread_id)
+            sources = (
+                assembly_parts(assembly)
+                if assembly is not None
+                else ((await self._admitted(loaded, payload))[0],)
             )
-            await self._knowledge.claim_acceptance(
-                source, thread_id=event.thread_id, step_key=payload.step_key
-            )
+            for source in sources:
+                if assembly is not None:
+                    await self._admitted_part(loaded, source)
+                await self._knowledge.claim_acceptance(
+                    source, thread_id=event.thread_id, step_key=payload.step_key
+                )
         except DmwError as error:
             if error.code not in {ErrorCode.OUTPUT_INVALID, ErrorCode.RESOURCE_NOT_FOUND}:
                 raise
@@ -111,6 +164,18 @@ class ResultAcceptances:
                 "Accept the result, or reject it with a reason.",
                 details={"field": "choice"},
             )
+        assembly = decided_assembly(request)
+        if assembly is not None:
+            await self._decide_assembly(
+                loaded,
+                request,
+                assembly,
+                kind=kind,
+                comment=comment,
+                actor=actor,
+                answer_key=answer_key,
+            )
+            return
         source, record = await self._admitted(loaded, request)
         await self.require_reviewed(record)
         subject = await self._knowledge.claim_acceptance(
@@ -123,13 +188,127 @@ class ResultAcceptances:
                 "Only a curator of the result's curation scope accepts or rejects it.",
                 details={"extraction": str(source)},
             )
+        decision_key = f"{thread.thread_id}:{answer_key}"
+        if kind is CurationDecisionKind.ACCEPT:
+            await self._knowledge.require_checks_pass([source], answer_key=decision_key)
         await self._knowledge.decide(
             source,
             kind=kind,
             comment=(comment or "").strip(),
             curator=actor,
-            answer_key=f"{thread.thread_id}:{answer_key}",
+            answer_key=decision_key,
         )
+
+    async def _decide_assembly(  # noqa: PLR0913 - keyword-only facts of one answer
+        self,
+        loaded: LoadedThread,
+        request: HumanStepRequestedPayload,
+        assembly: AboxBatchContent,
+        *,
+        kind: CurationDecisionKind,
+        comment: str | None,
+        actor: UserId,
+        answer_key: str,
+    ) -> None:
+        """Decide every part of an assembled vita with one answer (E4). Accepting needs a
+        complete assembly whose parts are current now; rejecting decides the parts there."""
+        thread = loaded.thread
+        sources = assembly_parts(assembly)
+        if not sources:
+            raise DmwError(ErrorCode.OUTPUT_INVALID, "The assembled vita has no part to decide.")
+        if kind is CurationDecisionKind.ACCEPT:
+            await self._require_current(loaded, assembly)
+        records = [await self._admitted_part(loaded, source) for source in sources]
+        for record in records:
+            await self._require_reviewed_here(record)
+        for source in sources:
+            subject = await self._knowledge.claim_acceptance(
+                source, thread_id=thread.thread_id, step_key=request.step_key
+            )
+            _require_this_step(subject, thread.thread_id, request.step_key)
+        for source, record in zip(sources, records, strict=True):
+            if self._curation is None or not await self._curation.curates(actor, record):
+                raise DmwError(
+                    ErrorCode.PERMISSION_DENIED,
+                    "Only a curator of the result's curation scope accepts or rejects it.",
+                    details={"extraction": str(source)},
+                )
+        decision_key = f"{thread.thread_id}:{answer_key}"
+        if kind is CurationDecisionKind.ACCEPT:
+            # Every part in one call: a contradiction across parts shows only in their union.
+            await self._knowledge.require_checks_pass(sources, answer_key=decision_key)
+        for source in sources:
+            await self._knowledge.decide(
+                source,
+                kind=kind,
+                comment=(comment or "").strip(),
+                curator=actor,
+                answer_key=decision_key,
+            )
+
+    async def _require_current(self, loaded: LoadedThread, assembly: AboxBatchContent) -> None:
+        """A complete assembly whose parts are still current: none was changed since, and
+        none was made from an earlier part that changed (E4). Checked at the decision."""
+        if not assembly.complete:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "This vita is assembled from only some of its parts, so it cannot be accepted "
+                "as complete. Assemble it again once every part is there.",
+                details={
+                    "missing_units": ", ".join(assembly.missing_units),
+                    "stale_units": ", ".join(assembly.stale_units),
+                },
+            )
+        named = dict(zip(assembly.required_units, assembly.part_outputs, strict=True))
+        unit_threads = {
+            ThreadEntryRef.parse(reference).thread_id for reference in named.values()
+        } - {loaded.thread.thread_id}
+        if not unit_threads:
+            return
+        if self._execution is None:
+            raise DmwError(ErrorCode.TOOL_RUNTIME_UNAVAILABLE, "Batch runs are not connected.")
+        run = await self._execution.run_units(
+            loaded.thread.thread_id, assembly.plan_digest, unit_threads
+        )
+        stale = run.stale(named)
+        if stale:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "A part of this vita changed after it was assembled, or was made from a part "
+                "that changed. Assemble it again and review the new assembly.",
+                details={
+                    "stale_units": ", ".join(u for u in assembly.required_units if u in stale)
+                },
+            )
+
+    async def _admitted_part(self, loaded: LoadedThread, source: ResultKey) -> ExtractionRecord:
+        record = await self._knowledge.view(source)
+        if record.facts.project_id != str(loaded.thread.project_id):
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "The result belongs to another project than the Thread.",
+                details={"extraction": str(source)},
+            )
+        return record
+
+    async def _require_reviewed_here(self, record: ExtractionRecord) -> None:
+        """A part's own review decides first, unless the batch left it to this vita review
+        (a unit holding only whole vitae skips it): then this step reviews it."""
+        generation = record.facts.generation
+        if not isinstance(generation, AgentGeneration) or generation.step_key is None:
+            return
+        loaded = await self._context.runner.load(ThreadId.parse(record.facts.thread_id))
+        steps = loaded.outline.steps if loaded.outline is not None else ()
+        reviews = [
+            step.key
+            for step in steps
+            if step.reviews is not None and step.reviews[0] == generation.step_key
+        ]
+        if all(
+            loaded.view.step_progress[key].state is StepProgressState.SKIPPED for key in reviews
+        ):
+            return
+        await self.require_reviewed(record)
 
     async def _admitted(
         self, loaded: LoadedThread, request: HumanStepRequestedPayload

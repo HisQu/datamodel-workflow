@@ -54,6 +54,8 @@ class BatchRequest:
     actor: UserId
     client_key: str | None
     source: BatchSource | None = None
+    pilot: BatchId | None = None
+    """The pilot batch that vetted this large batch's Workflow and model (R10)."""
 
 
 @final
@@ -127,6 +129,7 @@ class BatchPlanning:
                 scope=scope_document(scope) if scope is not None and plan is None else None,
                 plan_source=source if isinstance(source, PlanBatchSource) else None,
                 plan=plan,
+                pilot=request.pilot.value if request.pilot is not None else None,
                 scope_digest=plan.scope_digest if plan else resolved.digest if resolved else "",
                 unit_count=len(plan.units) if plan else len(resolved.units) if resolved else 0,
                 settings=request.settings.model_dump(mode="json"),

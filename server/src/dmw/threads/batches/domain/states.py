@@ -31,6 +31,11 @@ class BatchState(StrEnum):
         """The scheduler looks after it: it may start, sync or finish items."""
         return self in {BatchState.RUNNING, BatchState.PAUSED}
 
+    @property
+    def is_final(self) -> bool:
+        """Finished: nothing runs in it again unless a failed item is retried."""
+        return self in {BatchState.COMPLETED, BatchState.FAILED, BatchState.CANCELLED}
+
 
 class BatchEvent(StrEnum):
     START = "start"

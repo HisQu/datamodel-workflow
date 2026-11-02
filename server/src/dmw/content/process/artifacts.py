@@ -44,8 +44,10 @@ from dmw.content.domain.item_values import ItemName
 from dmw.content.process.batch_artifacts import (
     ABOX_BATCH_SCHEMA,
     BATCH_PLAN_SCHEMA,
+    BATCH_RUN_SCHEMA,
     AboxBatchContent,
     BatchPlanContent,
+    BatchRunContent,
 )
 from dmw.content.process.bindings import BINDINGS_SCHEMA, ProjectBindings
 from dmw.content.process.definition_values import DefinitionModel, OptionalOneLineText
@@ -82,6 +84,7 @@ ARTIFACT_CONTENT_MODELS: Final[Mapping[str, type[DefinitionModel]]] = MappingPro
     {
         BATCH_PLAN_SCHEMA: BatchPlanContent,
         ABOX_BATCH_SCHEMA: AboxBatchContent,
+        BATCH_RUN_SCHEMA: BatchRunContent,
         TERM_PROPERTIES_SCHEMA: TermProperties,
         BINDINGS_SCHEMA: ProjectBindings,
         REFERENCE_VOCABULARIES_SCHEMA: ReferenceVocabularies,

@@ -27,7 +27,7 @@ from dmw.threads.batches.domain.observation import (
     observe_child,
 )
 from dmw.threads.batches.domain.progress import item_events
-from dmw.threads.batches.domain.settings import HumanStepHandling
+from dmw.threads.batches.domain.settings import skips_human_steps
 from dmw.threads.batches.domain.states import (
     BatchEvent,
     BatchItemEvent,
@@ -149,7 +149,11 @@ class BatchItems:
         if (
             observed.waiting_step is not None
             and loaded.view.open_turn is None
-            and batch.settings.human_steps is HumanStepHandling.SKIP
+            and skips_human_steps(
+                batch.settings.human_steps,
+                item.plan_unit,
+                vita_review_follows=batch.parent is not None,
+            )
         ):
             # This may run inside the child's own append, while its runner holds the
             # Thread's lock: the skip runs once that append has returned. It follows from
