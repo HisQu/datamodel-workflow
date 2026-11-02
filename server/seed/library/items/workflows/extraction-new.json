@@ -1,6 +1,6 @@
 {
   "derived_from": [
-    "01a19d9d-f145-73fd-a634-17772b1ec490@4ce40c5584ae1efbb00457a6641860235c24492c",
+    "01a19d9d-f145-73fd-a634-17772b1ec490@abdb5d6a59ab2635dc7820d6ad83ceeaf603a4a2",
     "01a15e6f-3a8e-702a-97f7-3ac811a95a50@0b966d5aa2d3c4f2a329ac75ea36d8028e6a1467"
   ],
   "description": "Extract instance data from selected vitae against the pinned data model: plan and review the units, run them, then assemble, check and accept each vita.",
@@ -15,6 +15,7 @@
     {"kind": "check_passes", "part": "report", "step": "check_vita"},
     {"choice": "accept", "kind": "choice_made", "step": "review_vita"}
   ],
+  "proven": false,
   "steps": [
     {
       "input_bindings": {},

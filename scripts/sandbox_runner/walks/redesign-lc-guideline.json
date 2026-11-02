@@ -58,7 +58,13 @@
         {"goto": "/threads", "wait": 2000},
         {"click": "/^Projekt/", "role": "button", "wait": 800},
         {"click": "RG", "exact": true, "role": "menuitem", "wait": 2500},
-        {"dump": true, "full": true, "goto": "/workflows", "shot": "lc-05-workflows-de", "wait": 4000},
+        {
+          "dump": true,
+          "full": true,
+          "goto": "/workflows",
+          "shot": "lc-05-workflows-de",
+          "wait": 4000
+        },
         {"hover": "Die Annotationsrichtlinie erstellen (neu)"}
       ],
       "as": "historian",
