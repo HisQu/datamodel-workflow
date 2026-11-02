@@ -355,3 +355,15 @@ def test_a_log_that_does_not_fit_the_machines_is_a_defect() -> None:
     with pytest.raises(DmwError) as defect:
         _view(log, workflow=False)
     assert defect.value.code is ErrorCode.THREAD_LOG_INVALID
+
+
+def test_a_run_that_stops_before_agent_steps_starts_none_by_itself() -> None:
+    """Spec: O4 of proposal section 0.8 (built provisionally, awaiting Johannes's answer): while
+    the Run stops before agent steps, its automatic agent step waits to be run; without the stop,
+    the same step starts by itself."""
+    stops = settings().model_copy(update={"stop_before_agent_steps": True})
+    running = LogBuilder().started(workflow=True).attached()
+    stopped = LogBuilder().started(workflow=True, thread_settings=stops).attached()
+
+    assert isinstance(_decide(_view(running), OUTLINE), RequestAgentTurn)
+    assert isinstance(_decide(_view(stopped), OUTLINE), NoDecision)

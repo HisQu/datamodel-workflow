@@ -173,7 +173,9 @@ SELECTORS: Final[Mapping[tuple[SelectorKind, int], CatalogueSelectorVersion]] = 
             CatalogueSelectorVersion(
                 SelectorKind.ONTOLOGY_TERMS, 3, ValueKind.TERM_CARDS, renders_text=True
             ),
-            CatalogueSelectorVersion(SelectorKind.COMPETENCY_QUESTIONS, 1, None, renders_text=True),
+            CatalogueSelectorVersion(
+                SelectorKind.COMPETENCY_QUESTIONS, 1, ValueKind.TEXT_UNITS, renders_text=True
+            ),
             CatalogueSelectorVersion(SelectorKind.ITEM, 1, ValueKind.ITEM, renders_text=True),
             CatalogueSelectorVersion(
                 SelectorKind.FEW_SHOT_EXAMPLES, 1, ValueKind.TEXT_UNITS, renders_text=True
@@ -288,8 +290,8 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
 classes over a change-set head or the bound model version, through D's check contract, or
 instance data's checks before its acceptance (E3); the spans and labels of an annotation set
 (workflow-design-proposal.md 0.4); the merge of a change set; the four stateless steps of the
-memory cleanup (memory.md MEM-6); the
-release and its publication (ADR-0026 slice 3b); and an ontology module's publication (V14)."""
+memory cleanup (memory.md MEM-6); the release and its publication (ADR-0026 slice 3b); and an
+ontology module's publication (V14)."""
 
 BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyType(
     {

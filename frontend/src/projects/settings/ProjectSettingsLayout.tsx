@@ -5,6 +5,7 @@ import { overviewDecision, readProject } from "../../api/projectsApi";
 import { readProjectSettings } from "../../api/settingsApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useLoad } from "../../shared/loading/useLoad";
+import { useTabTitle } from "../../shell/workspace";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import PageNav from "../../ui/navigation/PageNav";
 import { useProjects } from "../projectContext";
@@ -27,6 +28,9 @@ export default function ProjectSettingsLayout() {
 
   // Only a project the user may see, so a mistyped address doesn't replace the choice.
   useOpenedProject(project.status === "loaded" ? project.value.project.projectId : null);
+  // The tab says whose settings show, as the page's heading does (IM-SHELL, C6).
+  const heading = project.status === "loaded" ? t("projects.settings.title", { project: project.value.project.name }) : null;
+  useTabTitle(heading === null ? null : { kind: "other", name: heading });
 
   const permissionsChanged = useCallback(() => {
     refreshProject();
@@ -44,7 +48,7 @@ export default function ProjectSettingsLayout() {
   };
   return (
     <div className="max-w-6xl space-y-5 p-4">
-      <h2 className="app-title text-xl font-bold">{t("projects.settings.title", { project: summary.name })}</h2>
+      <h2 className="app-title text-xl font-bold">{heading}</h2>
       <PageNav
         label={t("projects.settings.tabs.label")}
         pages={[

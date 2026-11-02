@@ -1,6 +1,5 @@
 {
   "corpus_source": "corpus/source.json",
-  "document_records": "document-records.json",
   "format": "dmw-seed/2",
   "history": "rg-derived/history",
   "hosted_sources": [
@@ -24,5 +23,10 @@
   "libraries": [
     {"project": "DMW library"}
   ],
-  "saved_runs": "rg-derived/saved-runs"
+  "retired": [
+    {"item_id": "01a158c8-088b-739e-9a96-da7135ceabc4", "kind": "artifact"},
+    {"item_id": "01a158e2-12df-7654-a0b9-a8537f281223", "kind": "artifact"},
+    {"item_id": "01a158e3-7313-7135-acd1-afebea5ce84e", "kind": "artifact"},
+    {"item_id": "01a158e4-3391-71e0-b25f-7bdf4acfe89b", "kind": "artifact"}
+  ]
 }

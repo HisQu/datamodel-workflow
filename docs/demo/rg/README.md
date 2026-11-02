@@ -9,8 +9,7 @@ authoring campaign: [campaign.md](campaign.md).
 publishes it ([licensing research](../../research/licensing.md), "RG Online and RG-derived
 datasets"). The seed loads the corpus from `RG_data` at seed time and commits no RG text,
 except in one folder, `server/seed/rg/rg-derived/`, which needs the DHI's permission before
-publication. The saved runs name entries by key and version and keep only the text a run
-needs.
+publication.
 
 ## Generic processes, RG bindings
 
@@ -53,30 +52,29 @@ Fresh Windows PC: start with the [numbered Khaleesi setup](../2026-10-21/khalees
    into the clone. `RG_DATA_DIRECTORY` can name another clone containing the recorded
    commit; a missing commit fails locally. The first run converts the source and takes
    longer; source and converter digests determine reuse of the conversion cache.
-   The seed loads the library project first, then RG with its bindings, then six
-   saved runs: `01` (the annotation guideline), the RG campaign's `03`, `04`, `07` and
-   `08`, whose generic items come from the library, not from copies, and `09`, the open
-   proposal of the RG extension on Daniel Motz's stack ([the ontology move](ontology-move-phase-2.md)). The old modelling run on RG 6
-   10600302 is gone: it no longer matched the updated text
-   ([source review](../../research/rg-source-update.md#saved-runs)). The modelling runs on
-   RG 7 and RG 9 are gone too: their last turn proposed nothing, so their Threads ended
-   failed (F43, H-15, 28 Oct); their merged change sets stay in the history.
+   The seed loads the library project first, then RG with its bindings. It ships no
+   recorded example runs and no annotation sets: they left the seed on 2 Nov (decision 4A,
+   [workflow design 0.5](../../workflow-design-proposal.md)), so both example pools start
+   empty. Their merged change sets stay in the history; the four annotation sets the
+   history makes are retired after the items (`seed.json` `retired`). On a server that
+   loaded them, the next load of this seed retires the sets; the recorded Runs it imported
+   stay until a seed can retire those too.
 2. **Start a stack** and set up the first administrator (the repository README, "Set up"
    and "First steps"), or use the [Windows setup](../2026-10-21/khaleesi-setup.md).
    That administrator is the curator account the seed and the campaign use.
 3. **Load the project:**
 
    ```powershell
-   just seed-rg <curator email>                    # 360 entries including saved-run subjects, six Threads
+   just seed-rg <curator email>                    # 360 entries, no Threads
    just seed-rg <curator email> RG --server https://dmw.example.org   # any server origin
    just seed-rg-full <curator email>               # all 72,696 entries; much longer
    ```
 
    It asks for the password (or reads it with `--password-stdin`). It converts RG_data
    once into `.local/dmw/rg-import/`, writes the sample, creates the project "RG", imports
-   the corpus in chunks of 2,000 entries, merges the 41 items as one change set, then
-   replays and imports the saved runs. Allow 9–10 minutes, including library history and
-   saved-run replay; this is not a half-minute corpus-only import. Running it again changes nothing. A larger sample:
+   the corpus in chunks of 2,000 entries, replays the history, merges the items as one
+   change set, then retires the annotation sets. Allow several minutes, including the
+   library history; this is not a half-minute corpus-only import. Running it again changes nothing. A larger sample:
    `just rg_per_volume=200 seed-rg <email>` (or `RG_SAMPLE_PER_VOLUME`).
 
    The historians' taxonomy needs no copy on the PC: "Find term candidates" gets it from
@@ -321,29 +319,19 @@ New to DMW? The help in the app (`/help`) explains Threads, reviews and Workflow
    competency question, the checks. **Approve**, then **Merge this version**; if the conflict check lists
    examples that use changed terms, acknowledge them with a note.
 
-## The saved example runs
+## Saved example runs
 
-The six files in `server/seed/rg/rg-derived/saved-runs/` are:
-
-| File | Example |
-|---|---|
-| `01` | Build the annotation guideline |
-| `03`, `04` | Modelling RG 3 10300058, RG 5 10500240 |
-| `07` | Extraction RG 8 10801796 |
-| `08` | Competency questions |
-| `09` | Ontology extension proposal, left open for review |
-
-See [campaign.md](campaign.md) for recorded outcomes. Their Thread banners and turn
-entries show the recording date, agent and reported use. They are examples, not live
-sessions: start a new Thread to work on your own entry. Earlier RG 6 timings (16 seconds
-for annotation, roughly 4 minutes for modelling, 2.24 USD total) describe the retired
-recording and are not a promise for the current matching Workflow.
+The seed ships none since 2 Nov (decision 4A, [workflow design 0.5](../../workflow-design-proposal.md)):
+the six recorded runs left it, so no example is shown before people's own reviewed results
+fill the pools. A seed may still carry saved runs, audited with the historians (WI-5.4); the
+format and its import are below. The campaign's recorded outcomes stay in
+[campaign.md](campaign.md).
 
 **Add a run.** Finish and save (detach) a Thread, then from `server/`:
 
 ```powershell
 uv run dmw-saved-run-export --thread <thread id> --email <curator> --server <origin> `
-    --to seed/rg/rg-derived/saved-runs/03-<name>.json [--after-change-set <id> …]
+    --to <seed>/saved-runs/<nn>-<name>.json [--after-change-set <id> …]
 ```
 
 `--after-change-set` names change sets the run needed that were merged before it, such as

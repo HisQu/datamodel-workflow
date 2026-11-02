@@ -88,13 +88,13 @@ names a local TOML file if yours changes them). Use the same chunk limits as the
 The RG project seed (`server/seed/rg`) imports a sample, not all 72,696 entries: the full
 import takes about 37 minutes on a Windows PC, because the server syncs every stored
 document to disk ([docs/demo/rg/README.md](../../docs/demo/rg/README.md)). The sample is
-deterministic: from each of RG 1 to RG 9 it takes 40 entries spread evenly over the volume,
-plus every entry a saved example run names. From `tools/rg/`:
+deterministic: from each of RG 1 to RG 9 it takes 40 entries spread evenly over the volume.
+The seed ships no saved example runs (decision 4A, 2 Nov), so the sample adds no keys of
+theirs. From `tools/rg/`:
 
 ```sh
 python -m dmw_rg.sample --conversion-directory ../../.local/rg-import \
     --output-file ../../.local/rg-import/sample.jsonl \
-    --include-keys-from ../../server/seed/rg/rg-derived/saved-runs \
     [--per-volume 40] [--volume "RG 4" …] [--all]
 ```
 
@@ -113,10 +113,7 @@ version, source commit and volume digests. `manifest.json` records `source_commi
 
 Set `RG_DATA_DIRECTORY` to a clone containing the recorded commit, for example
 `$env:RG_DATA_DIRECTORY = (Resolve-Path ..\components\RG_data).Path` from `v2/`.
-The new 361-document sample was regenerated locally; do not commit it. The existing
-modelling saved run names old text and cannot be imported against this source: see
-[the exact affected version](../../docs/research/rg-source-update.md#saved-runs).
-Changing a clone does not regenerate saved runs.
+The new 361-document sample was regenerated locally; do not commit it.
 
 ## Import into a local stack
 

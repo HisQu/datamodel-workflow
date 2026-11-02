@@ -246,7 +246,6 @@
       "thread": "Run session: earlier turns stay in its context."
     },
     "shortenedFirst": "Shortened first: {{inputs}}.",
-    "skillNumbered": "Skill {{number}}",
     "skillUse": {"offered": "offered", "requested": "requested"},
     "start": {"automatic": "Automatically", "on_request": "On request"},
     "stepVersion": "step version {{version}}",

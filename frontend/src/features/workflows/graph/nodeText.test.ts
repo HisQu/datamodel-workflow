@@ -87,6 +87,19 @@ describe("nodeText", () => {
     expect(kind?.values.map((value) => value.text) ?? null).toEqual(words);
   });
 
+  // Spec: the orchestrator's UI wording brief, item 3 (acceptance-runs W2, "Skill 1" by design): the open card
+  // names each skill an agent step uses by the skill's own name, as its page does; P-F, no numbered stand-in.
+  it("names each skill of an agent step by the skill item, never by its place in the list", () => {
+    const catalogue = fixtureCatalogue();
+    const original = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), catalogue, new Set()).nodes.find((candidate) => candidate.kind === "step" && candidate.step?.definition.kind === "agent");
+    if (original?.kind !== "step" || original.step?.definition.kind !== "agent") throw new Error("fixture has an agent step");
+    const skills = [{ skill: "fictional-lookup@1", use: "offered" as const }, { skill: "fictional-cite@2", use: "requested" as const }];
+    const node = { ...original, step: { ...original.step, definition: { ...original.step.definition, skills } } };
+    const values = cardDetails(node, { catalogue, numberOf: () => null, previousStep: null, promptSections: null, axes: null }, i18n.getFixedT("en")).find((line) => line.key === "skills")?.values ?? [];
+    expect(values).toMatchObject([{ item: "fictional-lookup@1" }, { item: "fictional-cite@2" }]);
+    expect(values.map((value) => value.text).join(" ")).not.toMatch(/Skill \d/);
+  });
+
   it("names a source's read setting when every step that reads it shares it", () => {
     expect(nodeText(questions([withoutSparql, withoutSparql]), null, t).fact).toBe('workflows.node.facts.questions{"count":4}, workflows.node.facts.withoutSparql');
   });

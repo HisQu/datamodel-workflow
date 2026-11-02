@@ -141,3 +141,23 @@ it("says a part isn't filled yet, and then shows the prompt as its template", ()
   expect(cardOf(i18n.t("workflows.node.selectors.label_list"))).toContain(i18n.t("threads.plan.parts.notFilled"));
   expect(cardOf(i18n.t("threads.plan.prompt.label"))).toContain("{labels}");
 });
+
+// Spec: Sol r1 S3 (F148): an input given with its own editor still shows what the prompt reads of it, as a picked item's
+// text, under its editor; a typed text the prompt reads as it is adds nothing.
+it("shows under an editor what the prompt reads of the value given there", () => {
+  const picked = `0192f0c6-8888-7000-8000-000000000002@${"e".repeat(40)}`;
+  const guideText = "Mark people and places of the invented register.";
+  const parts: PromptParts = {
+    prompt: null,
+    parts: [
+      { name: "guide", source: "input", selectorKind: null, input: "guide", text: guideText, referencesRead: [], problem: null },
+      { name: "notes", source: "input", selectorKind: null, input: "notes", text: "As typed", referencesRead: [], problem: null },
+    ],
+  };
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [missing("guide", [ITEM_VERSION], true), missing("notes", [TEXT], false)], stepName: (key: string) => key, values: { guide: picked, notes: "As typed" }, onChange: () => undefined, pickItemsIn: "fictional-project", parts }));
+  });
+
+  expect(expandedIn("guide")).toContain(guideText);
+  expect(expandedIn("notes")).toBe("");
+});

@@ -22,7 +22,7 @@ interface DocumentHeaderProps {
   starting: Decision;
 }
 
-/** Title and actions of a document page; shown whether or not the document has loaded. */
+/** Title and actions of a document page; its actions show whether or not the document has loaded, its title once it has. */
 export default function DocumentHeader({ reference, documentKey, corpusVersion, segmentFocused, onStartThread, starting }: DocumentHeaderProps) {
   const { t } = useTranslation();
   useTabTitle(documentKey === null ? null : { kind: "document", name: documentKey });
@@ -36,9 +36,8 @@ export default function DocumentHeader({ reference, documentKey, corpusVersion, 
     <header className="px-4 pt-4 sm:px-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="app-text text-xl font-bold">
-            {t("sources.document.title", { documentKey: documentKey ?? reference.documentId })}
-          </h2>
+          {/* Named once its key is read; the page below says it is loading (P-F: no ID in its place). */}
+          {documentKey === null ? null : <h2 className="app-text text-xl font-bold">{t("sources.document.title", { documentKey })}</h2>}
           <DocumentVersionLabel key={corpusKey} reference={reference} />
           <CopyReference value={formatDocumentVersionRef(reference)} />
         </div>

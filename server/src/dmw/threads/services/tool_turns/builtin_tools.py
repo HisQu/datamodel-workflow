@@ -361,10 +361,10 @@ class BuiltinToolRunner:
             return await self._ontology_releases.run(claim.turn, request)
         if tool == SELECT_ONTOLOGY_SLICE:
             return await ontology_slice_outputs(self._content, request)
-        if tool == CHECK_ANNOTATIONS:
-            return await annotation_check_outputs(self._content, request)
         if tool == PUBLISH_DERIVED_RECORDS:
             return await publish_derived_records_outputs(self._content, turn, request)
+        if tool == CHECK_ANNOTATIONS:
+            return await annotation_check_outputs(self._content, request)
         if tool != RUN_CHECKS:
             raise DmwError(
                 ErrorCode.TOOL_RUNTIME_UNAVAILABLE,

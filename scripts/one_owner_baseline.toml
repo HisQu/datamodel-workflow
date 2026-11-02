@@ -476,3 +476,55 @@ rule = "check-admission"
 path = "server/src/dmw/content/services/change_sets/check_runs.py"
 count = 1
 reason = "B's base_check_run cache refreshes a stored base-version check after a transient engine stop (reviews.md R-3/R-5). This reads CannotRunReason.is_transient for cache freshness, not Thread output admission; distinct job, stays."
+
+# The workflow design's reuse rules (scripts/one_owner_reuse.py; docs/workflow-design-proposal.md
+# §0, "Mechanical guard"), counted at origin/v2 05ce7fb60 on 2 Nov 2026. slice-selection lists no
+# sites. A package that removes a site lowers or deletes its own row in the same commit.
+
+[[sites]]
+rule = "abbreviation-expansion"
+path = "server/seed/library/items/tools/embed-units.py"
+count = 1
+reason = "embed_units asks the Embedding package to write abbreviations out itself (--expand-abbreviations; its parameter expand_abbreviations defaults to true): a second expansion, with the package's own table, beside the expand tool. L1 (design §0.4: expand, then index) makes it encode the expand step's text; the row goes then."
+
+[[sites]]
+rule = "abbreviation-expansion"
+path = "server/seed/processes/items/tools/expand_abbreviations.mjs"
+count = 1
+reason = "A copy of the library's expand tool, the same body, in the fictional example seed, which carries its own items instead of pinning the library's. Goes when that seed pins the library's tool (AGENTS.md reuse-components: copies go)."
+
+[[sites]]
+rule = "abbreviation-expansion"
+path = "tools/ontology-slice-eval/dmw_slice_eval/harness.py"
+count = 1
+reason = "The slice evaluator, a dev and benchmark tool, reads v1's table (Abkuerzung, Ausformulierung) and applies v1's rule to compare the slice with haiu's benchmark (CO-13). Moves to the expand tool's output, or goes, with the slice-against-Haiu comparison (design §0.6, follows)."
+
+[[sites]]
+rule = "check-order"
+path = "tools/nrese-check-ab/dmw_check_ab/closure_diff.py"
+count = 1
+reason = "The NRESE A/B tool computes the embedded engine's closure with reasonable itself, to compare its triples with NRESE's (Q-4). A measurement beside the engine that orders no checks; stays while the comparison is open."
+
+[[sites]]
+rule = "check-order"
+path = "tools/nrese-check-ab/dmw_check_ab/dmw_runner.py"
+count = 3
+reason = "The NRESE A/B tool's phases mode imports the engine's consistency and unsatisfiable-classes checks and runs them by hand, with a clock between them, to say where the time goes (Q-4); its engine mode uses run_checks. A measurement, not a run order; stays while the comparison is open."
+
+[[sites]]
+rule = "example-ranking"
+path = "server/seed/library/items/tools/vector-query.py"
+count = 1
+reason = "Today's ranker, over the pinned embedding package's CLI. The old Select similar examples pins it and keeps running unchanged beside the new roots (design §0.2), which rank with rank_examples (the orchestrator, 2 Nov). Goes when CS-10 retires the old roots."
+
+[[sites]]
+rule = "example-ranking"
+path = "server/seed/processes/upcoming/tools/embed_units.py"
+count = 3
+reason = "CO-3's local re-implementation: sentence-transformers and FAISS called directly, in the fictional example seed's upcoming tools, which are not loaded. The library's embed_units already calls the pinned embedding package; goes when L1 switches the seed's tools to it (CO-3: \"The seed tools are not yet switched to it\")."
+
+[[sites]]
+rule = "example-ranking"
+path = "server/seed/processes/upcoming/tools/vector_query.py"
+count = 2
+reason = "CO-3's local re-implementation: cosine ranking with FAISS and NumPy called directly, in the fictional example seed's upcoming tools, which are not loaded. The library's vector_query already calls the pinned embedding package; goes when L1 switches the seed's tools to it (CO-3)."

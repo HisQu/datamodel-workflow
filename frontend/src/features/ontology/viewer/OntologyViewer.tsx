@@ -44,7 +44,7 @@ const ENTITY_TYPE_LABEL_KEYS: Record<OntologyViewerPane, string> = {
 
 /** The ontology structured (one tree per kind of term, or the relation map, beside the
  * selected entry's details, in a resizable split that fills the page, as v1's; F77) or raw
- * (Turtle). The kinds are the page's one row, each with its one-line hint. */
+ * (Turtle). The kinds are the page's one row, each by OWL's label with its one-line hint on hover. */
 export default function OntologyViewer({
   model,
   rawPanel,
@@ -112,7 +112,8 @@ export default function OntologyViewer({
         {displayMode === "structured" ? (
           <SegmentedControl
             label={t("ontologyViewer.entityTypeChoice")}
-            options={ONTOLOGY_VIEWER_PANES.map((pane) => ({ key: pane, label: t(ENTITY_TYPE_LABEL_KEYS[pane]) }))}
+            // OWL's own label, its plain hint on hover (V23, H-22).
+            options={ONTOLOGY_VIEWER_PANES.map((pane) => ({ key: pane, label: t(ENTITY_TYPE_LABEL_KEYS[pane]), title: t(`ontologyViewer.entityTypeHints.${pane}`) }))}
             selected={entityType}
             onSelect={onEntityTypeChange}
             size="regular"
@@ -128,8 +129,6 @@ export default function OntologyViewer({
           size="regular"
         />
       </div>
-      {displayMode === "structured" ? <p className="app-text-muted text-xs">{t(`ontologyViewer.entityTypeHints.${entityType}`)}</p> : null}
-
       {displayMode === "raw" ? (
         rawPanel
       ) : (

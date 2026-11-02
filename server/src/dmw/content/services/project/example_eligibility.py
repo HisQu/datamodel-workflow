@@ -53,7 +53,6 @@ class ExampleEligibility:
         context: ContentContext,
         ontology: OntologyService,
         labels: VersionLabelService,
-        *,
         project_content: ProjectContentService,
         process_items: ProcessItemService,
     ) -> None:
@@ -66,20 +65,23 @@ class ExampleEligibility:
     async def eligible_examples(
         self, content_version: CollectionVersionRef, tags: frozenset[str]
     ) -> list[VersionRef]:
-        """The project's own few-shot examples at the content version that carry every one
-        of `tags` and count, in listing order (examples of pinned libraries are not listed)."""
+        """The project's own few-shot examples at the content version that count and carry
+        every one of `tags`, in listing order (examples of pinned libraries are not listed).
+        The newest version per source is chosen first: tags narrow it and never bring back
+        an older version (Sol r1 S1)."""
         found: list[tuple[VersionRef, _Source]] = []
+        tagged: dict[VersionRef, frozenset[str]] = {}
         async for item in self._project_content.iter_items(content_version):
             if item.kind is not ProjectItemKind.FEW_SHOT_EXAMPLE:
                 continue
             opened = await self._project_content.open_item(item.reference)
-            if (
-                isinstance(opened, FewShotExampleVersion)
-                and tags <= set(opened.content.tags)
-                and await self.eligible(content_version, opened)
+            if isinstance(opened, FewShotExampleVersion) and await self.eligible(
+                content_version, opened
             ):
                 found.append((item.reference, _example_source(opened.content.source)))
-        return await self._newest_per_source(content_version, found)
+                tagged[item.reference] = frozenset(opened.content.tags)
+        newest = await self._newest_per_source(content_version, found)
+        return [reference for reference in newest if tags <= tagged[reference]]
 
     async def accepted_annotation_sets(
         self, content_version: CollectionVersionRef

@@ -248,6 +248,8 @@ async def test_real_builtin_plans_splits_groups_and_rejects_invalid_artifacts(
         BatchPlanContent.model_validate(broken)
 
 
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
 async def test_a_plan_capped_at_one_vita_refuses_a_larger_selection(
     processes_world: World,
 ) -> None:

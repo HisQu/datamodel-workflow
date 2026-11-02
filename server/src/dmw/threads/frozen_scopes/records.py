@@ -38,7 +38,7 @@ async def freeze_record_units(  # noqa: PLR0913 - the content, the set, then the
 ) -> DerivedRecordsScope:
     """Add one `record` unit per document the subject and `items` read to `table`, and say
     which item reads which; with no complete set, add none and say so."""
-    record_set = await content.derived_records.complete_set(corpus_version, record_kind)
+    record_set = await content.corpora.derived_records.complete_set(corpus_version, record_kind)
     in_version = {
         reference.item_id: reference
         for reference in await content.corpora.document_references(corpus_version)
@@ -63,7 +63,7 @@ async def freeze_record_units(  # noqa: PLR0913 - the content, the set, then the
     if subject_document is not None:
         frozen.add(str(subject_document))
     for reference in sorted(frozen):
-        record = await content.derived_records.read(record_set, VersionRef.parse(reference))
+        record = await content.corpora.derived_records.read(record_set, VersionRef.parse(reference))
         manifest.add(table, reference, "record", record.text())
     return _scope(record_kind, record_set, subject_document, candidates, left_out)
 
@@ -74,7 +74,7 @@ async def record_text(content: ContentModule, scope: DerivedRecordsScope, docume
         raise DmwError(
             ErrorCode.STORED_CONTENT_INVALID, "Frozen derived records name no complete set."
         )
-    record = await content.derived_records.read_record(
+    record = await content.corpora.derived_records.read_record(
         scope.record_kind, scope.identity_digest, VersionRef.parse(document)
     )
     return record.text()

@@ -18,8 +18,8 @@ from dmw.content.public.corpus import (
     UnionScope,
     is_without_records,
 )
-from dmw.content.public.process import OntologyTermKind, annotation_set_basis
-from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind
+from dmw.content.public.process import OntologyTermKind
+from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind, annotation_set_basis
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef, VersionRef
 
@@ -105,6 +105,22 @@ class ScopeResolver:
             )
         return table
 
+    async def _without_records(self, without: WithoutRecordsOf) -> str:
+        """The documents of `within` that module B says still lack a record of the kind."""
+        within = await self.resolve(without.within)
+        documents: list[VersionRef] = []
+        for unit in self.manifest.units(within):
+            if unit.kind != "document":
+                raise DmwError(
+                    ErrorCode.DEFINITION_INVALID,
+                    "Documents without records needs a scope of documents.",
+                )
+            documents.append(VersionRef.parse(unit.unit))
+        missing = await self.content.corpora.derived_records.without_records(
+            self.corpus().collection_id, without.kind, documents
+        )
+        return self.manifest.keep(within, sorted(str(document) for document in missing))
+
     async def _selection(self) -> str:
         """The whole documents of the Run's selected entries, or of its subject, once each
         (E4); the manifest keeps them in reference order, as for every scope."""
@@ -129,22 +145,6 @@ class ScopeResolver:
                 )
             self.manifest.add(table, str(reference), "document", opened.document.text)
         return table
-
-    async def _without_records(self, without: WithoutRecordsOf) -> str:
-        """The documents of `within` that module B says still lack a record of the kind."""
-        within = await self.resolve(without.within)
-        documents: list[VersionRef] = []
-        for unit in self.manifest.units(within):
-            if unit.kind != "document":
-                raise DmwError(
-                    ErrorCode.DEFINITION_INVALID,
-                    "Documents without records needs a scope of documents.",
-                )
-            documents.append(VersionRef.parse(unit.unit))
-        missing = await self.content.derived_records.without_records(
-            self.corpus().collection_id, without.kind, documents
-        )
-        return self.manifest.keep(within, sorted(str(document) for document in missing))
 
     async def _named_segments(self, scope: SegmentRefsScope) -> str:
         version = self.corpus()

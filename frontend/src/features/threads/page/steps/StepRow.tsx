@@ -122,15 +122,7 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
                   <p className={FORM_HELP_TEXT_CLASS}>{t("threads.steps.takes", { inputs: namesText(shownPlan.inputs.map((input) => input.label), t) })}</p>
                 )}
                 <StepReadiness plan={shownPlan} plans={plans} stepName={stepName} values={null} onChange={NO_CHANGE} stateOf={stateOf} />
-                {editsInputs ? <PlannedInputsList inputs={shownPlan.inputs} stepName={stepName} values={draft.values} onChange={draft.change} /> : null}
-                {shownPlan.prompt === null && (editsInputs || shownPlan.inputs.length === 0) ? null : (
-                  <details>
-                    <summary className="app-text-muted cursor-pointer text-xs">{t("threads.steps.technical")}</summary>
-                    <div className="mt-2">
-                      <PromptAndWiring plan={shownPlan} inputs={editsInputs ? [] : shownPlan.inputs} stepName={stepName} />
-                    </div>
-                  </details>
-                )}
+                <OpenedInputs plan={shownPlan} edits={editsInputs ? { values: draft.values, onChange: draft.change } : null} stepName={stepName} />
               </>
             )}
           </div>
@@ -140,9 +132,26 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
   );
 }
 
-/** An opened row's prompt and wiring: an agent step's prompt as its run would fill it now, with each part it fills (F148). */
-function PromptAndWiring({ plan, inputs, stepName }: { plan: ThreadStepPlan; inputs: ThreadStepPlan["inputs"]; stepName: (stepKey: string) => string }) {
+/**
+ * An opened row's inputs: a skipped step's, edited for its rerun (`edits`, PC-3, PC-4), and its prompt and wiring
+ * under one fold. An agent step's prompt and each part it fills show as its run would fill them now, with the values
+ * typed here, the ones Run sends (F148).
+ */
+function OpenedInputs({ plan, edits, stepName }: { plan: ThreadStepPlan; edits: { values: GivenValues; onChange: (values: GivenValues) => void } | null; stepName: (stepKey: string) => string }) {
+  const { t } = useTranslation();
   const { threadId, overview } = useThreadContext();
-  const parts = usePromptParts(threadId, plan.stepKind === "agent" ? plan.stepKey : null, NO_VALUES, overview.lastEntryNumber);
-  return <PlannedInputsList prompt={plan.prompt} parts={parts} inputs={inputs} stepName={stepName} values={null} onChange={NO_CHANGE} />;
+  const parts = usePromptParts(threadId, plan.stepKind === "agent" ? plan.stepKey : null, edits?.values ?? NO_VALUES, overview.lastEntryNumber);
+  return (
+    <>
+      {edits === null ? null : <PlannedInputsList inputs={plan.inputs} parts={parts} stepName={stepName} values={edits.values} onChange={edits.onChange} />}
+      {plan.prompt === null && (edits !== null || plan.inputs.length === 0) ? null : (
+        <details>
+          <summary className="app-text-muted cursor-pointer text-xs">{t("threads.steps.technical")}</summary>
+          <div className="mt-2">
+            <PlannedInputsList prompt={plan.prompt} parts={parts} inputs={edits === null ? plan.inputs : []} stepName={stepName} values={null} onChange={NO_CHANGE} />
+          </div>
+        </details>
+      )}
+    </>
+  );
 }

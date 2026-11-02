@@ -59,7 +59,7 @@ export default function TalkWithAgent({ threadId, reviewEntry, reviewed, result,
       </Field>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <AppButton variant="primary" size="sm" disabled={disabled || settled || request.trim() === ""} onClick={send}>
+        <AppButton variant="primary" size="sm" disabled={disabled || settled || request.trim() === ""} unavailable={unavailable} onClick={send}>
           {t("threads.talk.send")}
         </AppButton>
         <AppButton variant="ghost" size="sm" disabled={settled} onClick={() => { setOpen(false); }}>

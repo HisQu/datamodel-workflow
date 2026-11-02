@@ -33,7 +33,7 @@ async def publish_derived_records_outputs(
             "Publishing derived records needs the Thread's bound corpus version.",
         )
     records = DerivedRecordsValue.model_validate(request.run.inputs[RECORDS_INPUT].value)
-    result = await content.derived_records.publish(
+    result = await content.corpora.derived_records.publish(
         CollectionVersionRef.parse(corpus_version),
         RecordIdentity(kind=records.kind, identity=dict(records.identity)),
         ThreadEntryRef(thread_id=turn.thread_id, entry_number=turn.request_entry),

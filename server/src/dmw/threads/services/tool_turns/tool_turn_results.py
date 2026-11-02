@@ -11,7 +11,7 @@ there, so a stop in between is finished from it (ADR-0026, option A). Each outpu
 `tool-output:<turn id>:<output>`; a proposing step's output is then proposed as a change
 set, recorded as part `result`. An `html_page` output's uploaded page is kept with its
 entry (`persistence/html_pages.py`); a `derived_records` output's records go to module B
-(`content.derived_records`), read line by line from their upload. The
+(`content.corpora.derived_records`), read line by line from their upload. The
 `tool_turn_finished` entry is the commit point, under the same key as an agent turn's
 result, so a result delivered twice is recorded once. It also records the runtime that
 ran the tool (with a Python tool's environment) and the workspace files the run read.
@@ -28,8 +28,8 @@ from dmw.content.public.process import (
     HtmlPageValue,
     ToolStepDefinition,
     ValueKind,
-    value_problems,
 )
+from dmw.content.public.project import output_value_problems
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.json_forms.rfc8785 import jcs_text
@@ -277,7 +277,7 @@ class ToolTurnResults:
             if value.digest != tool_value_digest(value.value):
                 problems.append(f"Output '{name}' does not match its digest.")
             problems.extend(
-                f"Output '{name}': {text}" for text in value_problems(kind, value.value)
+                f"Output '{name}': {text}" for text in output_value_problems(kind, value.value)
             )
             size += len(jcs_text(value.value).encode())
         if size > self._maximum_output_bytes:
@@ -313,6 +313,14 @@ class ToolTurnResults:
         for name, value in sorted(outputs.items()):
             if value.kind is ValueKind.DERIVED_RECORDS:
                 await self._store_records(turn, request, name, value.value)
+        proposed_run = ProposedRun(
+            project_id=turn.project_id,
+            host=turn.host,
+            turn_id=turn.turn_id,
+            request=request,
+            runtime=run.runtime,
+            input_files=run.input_files,
+        )
         appended: dict[str, ThreadEntry] = {}
         for name in sorted(outputs):
             value = outputs[name]
@@ -320,7 +328,9 @@ class ToolTurnResults:
                 thread,
                 turn,
                 name,
-                ToolValueOutput(
+                await self._proposals.revise(proposed_run, output=name, value=value.value)
+                if value.kind is ValueKind.CHANGE_SET
+                else ToolValueOutput(
                     output_kind="value",
                     value_kind=value.kind,
                     value=value.value,
@@ -356,14 +366,7 @@ class ToolTurnResults:
             return entries
         proposed = outputs[request.proposes]
         opened = await self._proposals.propose(
-            ProposedRun(
-                project_id=turn.project_id,
-                host=turn.host,
-                turn_id=turn.turn_id,
-                request=request,
-                runtime=run.runtime,
-                input_files=run.input_files,
-            ),
+            proposed_run,
             propose=definition.propose,
             kind=proposed.kind,
             value=proposed.value,
@@ -412,7 +415,7 @@ class ToolTurnResults:
                 details={"output": output},
             )
         records = DerivedRecordsValue.model_validate(value)
-        await self._content.derived_records.store_upload(
+        await self._content.corpora.derived_records.store_upload(
             CollectionVersionRef.parse(corpus_version),
             records,
             self._uploads.lines(turn.turn_id, output, records.records.sha256),
