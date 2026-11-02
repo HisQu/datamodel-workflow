@@ -1,0 +1,51 @@
+{
+  "derived_from": null,
+  "description": "Annotate the selected entry for modelling and have a participant review the annotations, which are proposed to project content.",
+  "exports": {
+    "annotations": {"from_step": "review_annotations", "part": "result"},
+    "comment": {"from_step": "review_annotations", "part": "comment"},
+    "expanded": {"from_step": "prepare_subject", "part": "expanded"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a19cb5-642f-75be-9be3-20a90ebb1882",
+  "name": "Annotation mode: annotate the entry",
+  "steps": [
+    {
+      "key": "prepare_subject",
+      "role": "input",
+      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@085b3b9289f9bc3ab0aba808e56ef50d5703d585"
+    },
+    {
+      "input_bindings": {
+        "expanded": {"from_step": "prepare_subject", "part": "expanded"}
+      },
+      "key": "annotate",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@3d6a26b5baa8733ffd66fe64ea798effc213ade7"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotate", "part": "result"}
+      },
+      "key": "review_annotations",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b7e115c966@eb30f85585b49c5dba931a8935d9a9e4616e6c56"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Annotieren Sie den ausgewählten Eintrag für die Modellierung und lassen Sie die Annotationen prüfen; sie werden für den Projektinhalt vorgeschlagen.",
+      "input_labels": {"subject": "Dokument oder Auswahl"},
+      "name": "Annotationsmodus: den Eintrag annotieren"
+    },
+    "en": {
+      "description": "Annotate the selected entry for modelling and have a participant review the annotations, which are proposed to project content.",
+      "input_labels": {"subject": "Document or selection"},
+      "name": "Annotation mode: annotate the entry"
+    }
+  }
+}
