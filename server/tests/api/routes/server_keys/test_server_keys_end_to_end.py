@@ -39,7 +39,7 @@ from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
 )
-from tests.mongo_databases import TEST_MONGO_URL
+from tests.mongo_databases import disposable_mongo_url
 from tests.support import at, each, facts_of, workflow_of
 
 if TYPE_CHECKING:
@@ -440,7 +440,7 @@ def test_a_group_member_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
         _until(lambda: server_host() is None)
 
     mongo: pymongo.MongoClient[dict[str, object]]
-    with pymongo.MongoClient(TEST_MONGO_URL) as mongo:
+    with pymongo.MongoClient(disposable_mongo_url()) as mongo:
         database: Database[dict[str, object]] = mongo[settings.mongo.database_name]
         for name in database.list_collection_names():
             for document in database[name].find():

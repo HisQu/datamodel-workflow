@@ -249,6 +249,13 @@ awaiting acceptance. The project backup to an outside account and F8's write-bac
 wait on scope; they are re-opened on ADR-0035's connection. Until then the save checkpoint to
 disk stays the backup.
 
+**Revised (2 Nov, about 09:10).** For the MVP he chose **"Download only (Recommended)"**: "Anyone who reads a project
+downloads its whole Git as one bundle file, and can mirror it to their own Git when needed. Nothing for you to set up.
+The automatic push mirror comes later, when someone needs it." This replaces J-02 (a)'s push-only copy to the owner's
+own account in the MVP: that copy is designed in and built after the MVP (requirements §11).
+[His words](sources/johannes-intent-2026-10-26.md) (the 2 Nov, about 09:10 entry, line 2349).
+Built: Settings › General › Export › "The whole project", a Git bundle (batch 49).
+
 **Passed on.** Yes, 26 Oct, evening.
 
 ## F7 · Help inside the app

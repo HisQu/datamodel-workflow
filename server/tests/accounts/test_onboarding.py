@@ -54,7 +54,7 @@ from tests.accounts.support import (
     project_group,
     set_up_administrator,
 )
-from tests.mongo_databases import TEST_MONGO_URL
+from tests.mongo_databases import disposable_mongo_url
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -394,7 +394,7 @@ async def test_the_server_takes_up_a_database_of_records_from_before_by_itself(
         reason="Fictional: a record to age.",
     )
     database = mongo_accounts_settings.mongo.database_name
-    with MongoClient[dict[str, object]](TEST_MONGO_URL) as client:
+    with MongoClient[dict[str, object]](disposable_mongo_url()) as client:
         old = client[database]
         old.drop_collection(GROUP_CURATIONS_COLLECTION_NAME)
         old[INVITATIONS_COLLECTION_NAME].update_many(
@@ -419,7 +419,7 @@ async def test_the_server_takes_up_a_database_of_records_from_before_by_itself(
         (offer,) = await started.invitations.list_invitations(admin, None)
         settings = await _installed(started, admin)
 
-    with MongoClient[dict[str, object]](TEST_MONGO_URL) as client:
+    with MongoClient[dict[str, object]](disposable_mongo_url()) as client:
         new = client[database]
         indexes = {
             index["name"]: index for index in new[GROUP_CURATIONS_COLLECTION_NAME].list_indexes()

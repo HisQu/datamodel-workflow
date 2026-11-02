@@ -196,8 +196,10 @@ export "$(python ../scripts/mongo_search.py up "$name" --owner server-tests)"
 uv run pytest
 ```
 
-Use a disposable MongoDB with fictional data only, never a real one. CI runs all of the
-above against a MongoDB service container (`.github/workflows/server.yml`).
+Use a disposable MongoDB with fictional data only, never a real one: the tests refuse any
+MongoDB that `scripts/mongo_search.py` didn't start, since only its start marks one disposable
+(F144, `tests/mongo_databases.py`). CI runs all of the above against the same disposable stack
+(`.github/workflows/server.yml`).
 
 ## Layout
 
