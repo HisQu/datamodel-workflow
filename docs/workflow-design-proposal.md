@@ -73,6 +73,13 @@ corpus itself is never embedded.
   - No expansion and no encoding happen in a Run.
   - An entry that isn't in the index yet (not expected after import) is encoded alone and reported.
 - **Owner questions for the orchestrator:** where the published index is stored and how a PC receives it (download, not recompute). The embedding package owns its file format.
+- **One index, two users (Johannes, 19:47):** "enhancing the inbuilt search feature with a vectorbase search too would also only work if that was its own sub workflow".
+  - "Embed the corpus" is its own Workflow, and its published index is the one corpus index.
+  - The Workflows' example retrieval reads it.
+  - So does the documents page's search, which gains a vector ("semantic") mode beside Simeon's text search: the query is expanded and encoded once per search, then looked up in the index.
+  - No search path builds its own index.
+  - This answers his 19 Oct intent: "i would expect the whole store to be searched from embeddigns", and "build the rest and vector based search alongside it and have that for the expert search" (WI-4.3, F139 to F141).
+  - Owner: the search and embedding components; the semantic mode's view is a frontend item.
 
 The sub-Workflow **Draft the questions** (new, a composition of existing steps) is used by Modelling mode and by Competency questions:
 

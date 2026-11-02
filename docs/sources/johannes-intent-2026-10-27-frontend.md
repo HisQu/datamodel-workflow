@@ -1946,6 +1946,8 @@ On the example sub-Workflow expanding and embedding inside every Run (19:46):
 
 > For example because of efficiency i would have expected the expanded abbreviations and emebdding workflows to be done already and in bulk and marked as completed as that is the same as it was in v1 because only that way a vector database search can be efficient right? Or at least we wouldn't trash the cpu for every entry again and again
 
+> And on that note: enhancing the inbuilt search feature with a vectorbase search too would also only work if that was its own sub workflow
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
