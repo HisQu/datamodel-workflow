@@ -21,6 +21,9 @@ export function decodeSourceScope(value: unknown, depth = 0): ApiSchema<"SourceS
     case "corpus":
       if (scope["corpus"] !== "bound") throw new JsonContractError('A corpus scope names "bound".');
       return { corpus: "bound" };
+    case "selection":
+      if (scope["selection"] !== "bound") throw new JsonContractError('A selection scope names "bound".');
+      return { selection: "bound" };
     case "documents": return { documents: readStrings(scope["documents"], "documents") };
     case "metadata": {
       const values = readObject(scope["metadata"], "metadata");

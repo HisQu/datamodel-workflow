@@ -69,6 +69,10 @@ BUILTIN_CALL_LINES: Final = {
         en="Assembled vita ABox → {status:status}",
         de="Vita-ABox zusammengestellt → {status:status}",
     ),
+    "builtin:run_plan_units@1": CallLine(
+        en="Ran the plan's units → {units:unit|units}",
+        de="Einheiten des Plans ausgeführt → {units:Einheit|Einheiten}",
+    ),
     "builtin:publish_derived_records@1": CallLine(
         en="Derived records → {status:status}",
         de="Abgeleitete Datensätze → {status:status}",
@@ -81,6 +85,13 @@ _PUBLICATION_STATUSES: Final = {
     "builtin:publish_derived_records@1": derived_records_publication_status,
 }
 """The publishing tools, whose text output says how the publication went."""
+
+_ARTIFACT_OUTPUTS: Final = {
+    "builtin:plan_batches@1": "plan",
+    "builtin:assemble_vita_abox@1": "assembly",
+    "builtin:run_plan_units@1": "run",
+}
+"""The batch tools, whose artifact output's content the line reads."""
 
 
 def builtin_call_line(tool: str, outputs: Mapping[str, ToolValue]) -> ToolCallLine | None:
@@ -100,8 +111,8 @@ def builtin_call_line(tool: str, outputs: Mapping[str, ToolValue]) -> ToolCallLi
         release = outputs.get("release")
         if release is not None and isinstance(release.value, dict):
             values = release.value
-    elif tool in {"builtin:plan_batches@1", "builtin:assemble_vita_abox@1"}:
-        output = outputs.get("plan" if tool == "builtin:plan_batches@1" else "assembly")
+    elif tool in _ARTIFACT_OUTPUTS:
+        output = outputs.get(_ARTIFACT_OUTPUTS[tool])
         item = output.value if output is not None else None
         artifact = item.get("content") if isinstance(item, dict) else None
         content = artifact.get("content") if isinstance(artifact, dict) else None

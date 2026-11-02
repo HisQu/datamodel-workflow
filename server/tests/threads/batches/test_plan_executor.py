@@ -38,30 +38,9 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 
-async def planned(
-    world: World,
-    *,
-    budget: int = 2000,
-    review: bool = False,
-    corpus_version: str | None = None,
-    legacy: bool = False,
-) -> BatchRecord:
-    _, _, value = await _plan(world)
-    raw = BatchPlanContent.model_validate(_content(value)).model_dump(mode="json")
-    if legacy:
-        raw.pop("corpus_version", None)
-    elif corpus_version is not None:
-        raw["corpus_version"] = corpus_version
-    raw["budget"]["context_tokens"] += budget
-    raw["budget"]["earlier_context_tokens"] = budget
-    plain = {key: raw[key] for key in ("format", "budget", "units", "unplannable")}
-    plain = json.loads(compact_json_text(plain))
-    for unit in plain["units"]:
-        for vita in unit["vitae"]:
-            vita.pop("head_role")
-    raw["plan_digest"] = jcs_digest(plain)
-    plan = BatchPlanContent.model_validate(raw)
-    proposal = Proposal(world)
+async def unit_pipeline(proposal: Proposal, *, review: bool) -> str:
+    """A fictional unit Workflow: extract one unit's instance data from its selection and
+    earlier parts, then, with `review`, review it."""
     prompt = await proposal.add(
         PromptContent(kind="prompt", name="Extract fictional units", text="{document}\n{earlier}")
     )
@@ -107,7 +86,34 @@ async def planned(
                 "review", review_step, bindings={"data": {"from_step": "extract", "part": "result"}}
             )
         )
-    pipeline = await proposal.add(workflow(steps))
+    return await proposal.add(workflow(steps))
+
+
+async def planned(
+    world: World,
+    *,
+    budget: int = 2000,
+    review: bool = False,
+    corpus_version: str | None = None,
+    legacy: bool = False,
+) -> BatchRecord:
+    _, _, value = await _plan(world)
+    raw = BatchPlanContent.model_validate(_content(value)).model_dump(mode="json")
+    if legacy:
+        raw.pop("corpus_version", None)
+    elif corpus_version is not None:
+        raw["corpus_version"] = corpus_version
+    raw["budget"]["context_tokens"] += budget
+    raw["budget"]["earlier_context_tokens"] = budget
+    plain = {key: raw[key] for key in ("format", "budget", "units", "unplannable")}
+    plain = json.loads(compact_json_text(plain))
+    for unit in plain["units"]:
+        for vita in unit["vitae"]:
+            vita.pop("head_role")
+    raw["plan_digest"] = jcs_digest(plain)
+    plan = BatchPlanContent.model_validate(raw)
+    proposal = Proposal(world)
+    pipeline = await unit_pipeline(proposal, review=review)
     artifact = await proposal.add(
         ArtifactContent.model_validate(
             {

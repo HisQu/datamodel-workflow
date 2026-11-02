@@ -52,6 +52,7 @@ export const DESCRIBED_PROBLEM_CODES = [
   "review_approvals_missing",
   "review_acknowledgement_required",
   "merge_blocked_by_shape_violations",
+  "acceptance_blocked_by_checks",
   "dataset_version_conflict",
   "dataset_member_invalid",
   "dataset_checks_failed",

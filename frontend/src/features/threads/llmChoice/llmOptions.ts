@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 import type { LlmRequirements } from "../../../api/content/stepPlans";
 import { lineageOf } from "../../../api/content/typeLineage";
 import type { ListedConnector } from "../../../api/connectorsApi";
-import type { OfferedEffort } from "../../../api/connectorStatus";
+import type { OfferedEffort, RouteUnavailability } from "../../../api/connectorStatus";
 import type { RouteOptionListing } from "../../../api/threads/routeOptions";
 import { sameStarredLlm, type StarredLlm } from "../../../api/userPreferencesApi";
 import { resolvePresentation } from "../../workflows/presentation/resolvePresentation";
@@ -118,7 +118,19 @@ export function llmLabel(route: TurnRoute, connector: ListedConnector | undefine
  * the step; nothing falls back (F106, question 3).
  */
 export function offeredOn(route: TurnRoute, options: ConnectorOptions | undefined): boolean {
-  return optionOf(options?.listing.options ?? null, withoutEffort(route))?.available ?? false;
+  return unavailabilityOn(route, options) === null;
+}
+
+/** Why the PC doesn't run the route now, as module C serves it (CP-11, SOT-06a); a route it doesn't list isn't offered; `null` while it runs. */
+export function unavailabilityOn(route: TurnRoute, options: ConnectorOptions | undefined): RouteUnavailability | null {
+  const option = optionOf(options?.listing.options ?? null, withoutEffort(route));
+  if (option?.available === true) return null;
+  return option?.unavailableReason ?? "model_unavailable";
+}
+
+/** "‹PC›: not logged in. Choose another.": an LLM the PC doesn't run, by module C's reason. */
+export function notOfferedText(pc: string, reason: RouteUnavailability, t: TFunction): string {
+  return t("threads.llm.notOffered", { pc, reason: t(`threads.hosting.unavailable.${reason}`) });
 }
 
 /** Whether the registry's view for what a step runs with is the LLM picker (`presentations.ts`). */

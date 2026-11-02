@@ -410,6 +410,12 @@ export const serverToBrowserSchema: object = {
       "title": "ChoiceMade",
       "type": "object"
     },
+    "ClaimKind": {
+      "description": "What a statement of instance data claims about its passage (R6, WI-9.4: extraction is\nnot interpretation). Module B's instance-data check refuses an interpretive statement\nbefore acceptance.",
+      "enum": ["explicit", "interpretive", "unresolved"],
+      "title": "ClaimKind",
+      "type": "string"
+    },
     "CompactionReport": {
       "additionalProperties": false,
       "properties": {
@@ -999,6 +1005,11 @@ export const serverToBrowserSchema: object = {
       "additionalProperties": false,
       "description": "One statement of instance data: the triples the agent wrote (canonical N-Triples\nlines, individuals as `urn:dmw:entity:<local name>`), the spans that say them, and a\nnote. A statement without evidence cannot be recorded (K-9).",
       "properties": {
+        "claim": {
+          "$ref": "#/$defs/ClaimKind",
+          "default": "explicit",
+          "description": "What it claims about the passage (R6); an interpretive statement is never accepted."
+        },
         "evidence": {
           "items": {"$ref": "#/$defs/InstanceEvidence"},
           "minItems": 1,

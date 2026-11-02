@@ -13,7 +13,7 @@ conditional on what the writer read.
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.kernel.errors import DmwError
 from dmw.kernel.structured_logging import log_fields
@@ -43,6 +43,15 @@ if TYPE_CHECKING:
     from dmw.threads.services.dependencies import ServiceContext
 
 _logger: Final = logging.getLogger(__name__)
+
+
+class ParentFollower(Protocol):
+    """The Workflow step a batch runs for (E4): after each round it renews the step turn's
+    lease, and once the batch is final it records the step's result."""
+
+    async def follow_batch(self, batch_id: BatchId, /) -> None: ...
+
+
 MAXIMUM_ROUNDS: Final = 8
 _SYNCED_STATES: Final = (BatchItemState.RUNNING, BatchItemState.WAITING_FOR_HUMAN)
 
@@ -55,6 +64,7 @@ class BatchScheduler:
         "_chunks",
         "_context",
         "_items",
+        "_parent",
         "_policy",
         "_running",
         "_storage",
@@ -78,6 +88,29 @@ class BatchScheduler:
         self._policy = policy
         self._running: set[BatchId] = set()
         self._again: set[BatchId] = set()
+        self._parent: ParentFollower | None = None
+
+    def connect_parent(self, follower: ParentFollower) -> None:
+        """Connected once the built-in tools are built: they run the steps' batches."""
+        self._parent = follower
+
+    async def follow_parent(self, batch_id: BatchId) -> None:
+        """Let the step that runs the batch follow it; a failure waits for the next round,
+        or for the step's lease to run out and its take-over."""
+        if self._parent is None:
+            return
+        try:
+            await self._parent.follow_batch(batch_id)
+        except DmwError as error:
+            _logger.warning(
+                "A batch's step could not follow it; the next round tries again",
+                extra=log_fields(batch_id=str(batch_id), error_code=error.code.identifier),
+            )
+        except Exception:
+            _logger.exception(
+                "A batch's step failed to follow it; the next round tries again",
+                extra=log_fields(batch_id=str(batch_id)),
+            )
 
     async def sweep(self) -> None:
         """A round for every running or paused batch: resume after a reconnect, repair
@@ -109,6 +142,8 @@ class BatchScheduler:
             return
         self._running.add(batch_id)
         try:
+            # A step cancelled since the last round stops its batch before more units start.
+            await self.follow_parent(batch_id)
             for _round in range(MAXIMUM_ROUNDS):
                 self._again.discard(batch_id)
                 try:
@@ -120,9 +155,10 @@ class BatchScheduler:
                     )
                     return
                 if batch_id not in self._again:
-                    return
+                    break
         finally:
             self._running.discard(batch_id)
+        await self.follow_parent(batch_id)
 
     async def _round(self, batch_id: BatchId) -> None:
         batch = await self._storage.batches.find(batch_id)

@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
+import type { RouteUnavailability } from "../../../api/connectorStatus";
 import { listRouteOptions, listStartRouteOptions, type RouteOptionListing } from "../../../api/threads/routeOptions";
 import type { ThreadStepPlan } from "../../../api/threads/threadsApi";
 import { changeThreadSettings } from "../data/settingsChanges";
@@ -49,7 +50,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 /** The server's options, which answer the chosen LLM too (CP-11): it runs there, or why not. */
-function served(unavailableReason: string | null): RouteOptionListing {
+function served(unavailableReason: RouteUnavailability | null): RouteOptionListing {
   const route = { kind: "agent", agent_id: "fictional-agent", model_id: "model-a" } as const;
   const option = { route, available: unavailableReason === null, unavailableReason, routeIdentity: null, capabilities: [], fits: [], runsEveryTurn: unavailableReason === null, dropsDefaultReplyTools: false };
   return { reportReceivedAt: null, overridesUsed: [], options: [option], workspaceFileSteps: [], suggestedPermissionProfile: "reviewed-b", needsRoute: true };
@@ -127,6 +128,17 @@ it("tells a viewer who isn't the host nothing about whether the PC offers the LL
   thread.mayChoose = true;
 
   expect(container.textContent).toContain("model-a");
+  expect(container.textContent).not.toContain("Choose another");
+});
+
+// Spec: SOT-06a follow-up (the orchestrator's UI wording brief, item 11): module C serves why the PC can't run the
+// LLM (CP-11); the row says that reason, worded as the LLM choice words it, not a generic "no longer offers".
+it("says why the host's PC can't run the Run's LLM, in module C's served reason", async () => {
+  threadAs("live", "pc-b", modelA);
+  vi.mocked(listRouteOptions).mockResolvedValue(served("not_logged_in"));
+  await render(createElement(ThreadDefaultRunsWith));
+
+  expect(container.textContent).toContain("Fictional PC B: not logged in. Choose another.");
   expect(container.textContent).not.toContain("no longer offers");
 });
 
@@ -139,7 +151,7 @@ it("judges a saved Thread's LLM on the PC that offers it", async () => {
   await render(createElement(ThreadDefaultRunsWith));
 
   expect(container.textContent).toContain("Model A");
-  expect(container.textContent).not.toContain("no longer offers");
+  expect(container.textContent).not.toContain("Choose another");
 });
 
 const startStep = { stepKey: "annotate", llmRequirements: { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] } } as unknown as StepPlan;
@@ -162,7 +174,7 @@ it("keeps a start step's own LLM its agent no longer lists, as the server answer
   await render(createElement(StartRoutesContext.Provider, { value: { projectId: "p", workflow: "w@1", contentVersion: "c@1", draft, onDraftChange: () => undefined, disabled: false } }, createElement(StartStepRoute, { plan: startStep })));
 
   expect(container.textContent).toContain("model-a");
-  expect(container.textContent).not.toContain("no longer offers");
+  expect(container.textContent).not.toContain("Choose another");
   expect(container.querySelector('[role="listbox"]')).toBeNull();
 });
 
@@ -185,7 +197,7 @@ it("tells a viewer who isn't the host nothing about whether the PC offers a step
   thread.mayChoose = true;
 
   expect(container.textContent).toContain("model-a");
-  expect(container.textContent).not.toContain("no longer offers");
+  expect(container.textContent).not.toContain("Choose another");
 });
 
 // Spec: Sol surface S13: a failed read of the LLMs is said with Retry, never turned into "nothing to choose".

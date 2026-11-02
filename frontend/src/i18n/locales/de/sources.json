@@ -185,7 +185,7 @@
     "workflowPinned": "Uploads in dieses Korpus führen den Workflow aus, den sein erster Upload gewählt hat, in einem Durchlauf."
   },
   "index": {
-    "intro": "Wählen Sie links ein Dokument aus der Liste, oder öffnen Sie eines über seine Referenz.",
+    "intro": "Wählen Sie ein Dokument, um es zu lesen oder einen Durchlauf damit zu starten.",
     "noCorpusAction": "Dokumente importieren",
     "noCorpusAskSomeone": "Bitten Sie jemanden, der in diesem Projekt mitarbeitet, Dokumente zu importieren.",
     "noCorpusTitle": "Dieses Projekt hat noch kein Korpus",

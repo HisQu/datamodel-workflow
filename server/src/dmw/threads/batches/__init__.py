@@ -32,10 +32,11 @@ from dmw.threads.batches.persistence.storage import BatchStorage
 from dmw.threads.batches.services.chunks import ChunkProposals
 from dmw.threads.batches.services.controls import BatchControls
 from dmw.threads.batches.services.items import BatchItems
+from dmw.threads.batches.services.plan_execution import PlanExecution
 from dmw.threads.batches.services.planning import BatchPlanning, BatchRequest
 from dmw.threads.batches.services.reads import BatchListing, BatchReads, BatchView
 from dmw.threads.batches.services.route_budget import RouteBudget, UnlimitedRouteBudget
-from dmw.threads.batches.services.scheduler import BatchScheduler
+from dmw.threads.batches.services.scheduler import BatchScheduler, ParentFollower
 
 if TYPE_CHECKING:
     from dmw.kernel.config import BatchRunSettings
@@ -56,6 +57,8 @@ class BatchRuns:
     reads: BatchReads
     scheduler: BatchScheduler
     chunks: ChunkProposals
+    execution: PlanExecution
+    """Each plan unit's final output, as the batch reads it (W-15)."""
     background: BackgroundTasks
     """Step skips a round defers until the child's append has returned; shutdown waits
     for them before the database closes."""
@@ -96,6 +99,7 @@ def build_batch_runs(  # noqa: PLR0913 - the services a batch drives
         reads=BatchReads(context, storage, scheduler),
         scheduler=scheduler,
         chunks=chunks,
+        execution=PlanExecution(context, storage),
         background=background,
     )
 
@@ -120,6 +124,7 @@ __all__ = [
     "HumanStepHandling",
     "ItemCounts",
     "ItemProblem",
+    "ParentFollower",
     "PauseReason",
     "PerItemChangeSets",
     "RouteBudget",

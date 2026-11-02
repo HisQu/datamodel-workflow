@@ -424,7 +424,7 @@
   "item": {
     "added_one": "{{count}} Aussage hinzugefügt",
     "added_other": "{{count}} Aussagen hinzugefügt",
-    "approvedBy": "freigegeben von {{names}}",
+    "approvedBy": "freigegeben durch {{names}}",
     "axiom": "ein Axiom",
     "changedFields": "Geänderte Felder: {{fields}}",
     "discussion": "Diskussion dieses Elements",
@@ -549,5 +549,5 @@
     "renamed": "umbenannt",
     "signature_changed": "Domäne, Wertebereich oder Einschränkung geändert"
   },
-  "you": "you"
+  "you": "Sie"
 }

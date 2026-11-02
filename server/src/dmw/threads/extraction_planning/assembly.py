@@ -3,7 +3,9 @@ the deterministic union of the parts' final, checked outputs, with no entity mat
 model call (Q-118).
 
 - Statements with the same triples are one statement; it keeps **all** the evidence of the
-  statements it merges, and records which parts it came from.
+  statements it merges, records which parts it came from, and claims the strongest of their
+  claims (R6): interpretive over unresolved over explicit, so assembling never makes an
+  interpretive claim look explicit.
 - Individuals are the same only when a part named them the same, which is what the plan
   asks for: the later parts get the earlier parts' individuals as context and reuse their
   names. Nothing infers that differently named individuals are identical.
@@ -18,11 +20,19 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.kernel.checks import ClaimKind
 from dmw.kernel.json_forms import jcs_digest
 from dmw.threads.domain.turn_entries import InstanceEvidence, InstanceStatement
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+_CLAIM_STRENGTH: dict[ClaimKind, int] = {
+    ClaimKind.EXPLICIT: 0,
+    ClaimKind.UNRESOLVED: 1,
+    ClaimKind.INTERPRETIVE: 2,
+}
+"""Which claim a merged statement keeps: the strongest of its statements' (R6)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +80,7 @@ def assemble_vita(
                 triples=triples,
                 evidence=tuple(evidence[key] for key in sorted(evidence)),
                 note=" / ".join(notes),
+                claim=max((s.claim for _, s in sources), key=_CLAIM_STRENGTH.__getitem__),
             )
         )
         membership.append(tuple(sorted({part.output for part, _ in sources})))
@@ -78,7 +89,14 @@ def assemble_vita(
     # Stored with the assembled vita (`sha256-jcs:`, Q-133).
     digest = jcs_digest(
         [
-            [list(s.triples), [[e.segment, e.start, e.end] for e in s.evidence], list(m)]
+            [
+                list(s.triples),
+                [[e.segment, e.start, e.end] for e in s.evidence],
+                list(m),
+                # A claim other than explicit is part of what is accepted (R6); explicit
+                # statements keep the digests they had.
+                *([] if s.claim is ClaimKind.EXPLICIT else [s.claim.value]),
+            ]
             for s, m in zip(statements, membership, strict=True)
         ]
     )

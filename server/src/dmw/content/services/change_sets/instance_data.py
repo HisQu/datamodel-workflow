@@ -5,8 +5,12 @@ Each statement is a Turtle fragment. The fragments are read with `entity:` bound
 local individual namespace, and refused when they declare anything of the model: every
 subject is an individual the extraction creates (no blank nodes), every predicate is a
 property of the model (or `rdfs:label`, `rdfs:comment`), every `rdf:type` names a class of
-the model. Then the shapes of the version run on the whole graph. Nothing is recorded
-unless both pass, so the agent fixes a refusal in the same paid turn.
+the model. Then one run of the engine checks the whole graph in its order (E3; WI-8.2,
+WI-8.3): the reasoning on the OWL 2 RL closure first, then the version's shapes. Nothing is
+recorded unless the run passes the acceptance gate (`acceptance_gate`): no contradiction, no
+shapes violation, and nothing it waits on that could not run. A run without the reasoning
+never passes. So the agent fixes a refusal in the same paid turn, and a person's edit and the
+acceptance of a result (module D) pass this same check, which the result cache answers again.
 
 A release (knowledge-data.md, D4) runs the terms gate again on each member, against one
 model version (`check_terms`), then the shapes and the consistency checks once, on all
@@ -34,7 +38,16 @@ from dmw.content.rdf.terms import (
 from dmw.content.services.change_sets.check_runs import library_checks
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import library_closure
-from dmw.kernel.checks import CheckRequest, CheckStatus, FindingSeverity, RdfGraphSource
+from dmw.kernel.checks import (
+    CheckKind,
+    CheckRequest,
+    CheckStatus,
+    ClaimKind,
+    FindingSeverity,
+    InferenceMode,
+    RdfGraphSource,
+    acceptance_gate,
+)
 from dmw.kernel.errors import DmwError
 from dmw.kernel.instance_iris import LOCAL_ENTITY_NAME, LOCAL_ENTITY_NAMESPACE
 
@@ -43,7 +56,7 @@ if TYPE_CHECKING:
 
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.ontology import OntologyService
-    from dmw.kernel.checks import CheckReport
+    from dmw.kernel.checks import CheckReport, ReasoningProfile
     from dmw.kernel.refs import CollectionVersionRef
 
 ENTITY_PREFIX_DECLARATION: Final = f"@prefix entity: <{LOCAL_ENTITY_NAMESPACE}> .\n"
@@ -75,6 +88,18 @@ class CheckedInstanceData:
     problems: tuple[InstanceProblem, ...]
     report: CheckReport | None
 
+    @property
+    def status(self) -> CheckStatus:
+        """Whether the data may be accepted (E3): `FAILED` for statements the terms gate
+        refused before the engine ran, else the acceptance gate's verdict on the report, so
+        no report and a report without the reasoning are both `CANNOT_RUN`."""
+        if self.report is None:
+            return CheckStatus.FAILED if self.problems else CheckStatus.CANNOT_RUN
+        status = acceptance_gate(self.report).status
+        if status is CheckStatus.PASSED and self.problems:
+            return CheckStatus.FAILED  # an interpretive claim, which no engine check sees
+        return status
+
 
 @final
 class InstanceDataService:
@@ -85,15 +110,28 @@ class InstanceDataService:
         self._ontology = ontology
 
     async def check(
-        self, content_version: CollectionVersionRef, *, prefixes: str, statements: Sequence[str]
+        self,
+        content_version: CollectionVersionRef,
+        *,
+        prefixes: str,
+        statements: Sequence[str],
+        claims: Sequence[ClaimKind] = (),
+        reasoning_profile: ReasoningProfile | None = None,
     ) -> CheckedInstanceData:
-        """The terms gate, then the version's shapes on the statements' triples."""
+        """The terms gate, then the reasoning in `reasoning_profile` (the engine's own when
+        `None`) and the version's shapes, in the engine's order, on the statements' triples
+        together. With each statement's claim (R6), an interpretive one is a problem; a
+        submission records it as it is, and its acceptance passes them."""
+        if claims and len(claims) != len(statements):
+            message = "claims, when given, name one kind per statement"
+            raise ValueError(message)
         checked = await self.check_terms(content_version, prefixes=prefixes, statements=statements)
         if checked.problems:
             return checked
         graph = "\n".join(line for statement in checked.statements for line in statement)
-        report = await self._run_shapes(content_version, graph.encode())
-        return CheckedInstanceData(checked.statements, _shape_problems(report), report)
+        report = await self._run_checks(content_version, graph.encode(), reasoning_profile)
+        problems = (*_claim_problems(claims), *_gate_problems(report))
+        return CheckedInstanceData(checked.statements, _distinct(problems), report)
 
     async def check_terms(
         self, content_version: CollectionVersionRef, *, prefixes: str, statements: Sequence[str]
@@ -140,17 +178,39 @@ class InstanceDataService:
         """The version's shapes and its consistency checks, in one run, on the model plus
         this instance data as it is published (N-Triples with stable IRIs): a release's
         members merged (D4). The report lists the consistency results, then the shapes ones."""
-        return await self._run(content_version, graph, consistency=True)
+        return await self._run(content_version, graph, kind="published-instance-data")
 
-    async def _run_shapes(self, content_version: CollectionVersionRef, graph: bytes) -> CheckReport:
-        return await self._run(content_version, graph, consistency=False)
+    async def _run_checks(
+        self,
+        content_version: CollectionVersionRef,
+        graph: bytes,
+        reasoning_profile: ReasoningProfile | None,
+    ) -> CheckReport:
+        return await self._run(
+            content_version,
+            graph,
+            kind="instance-data",
+            reasoning_profile=reasoning_profile,
+            shapes_on_closure=True,
+        )
 
     async def _run(
-        self, content_version: CollectionVersionRef, graph: bytes, *, consistency: bool
+        self,
+        content_version: CollectionVersionRef,
+        graph: bytes,
+        *,
+        kind: str,
+        reasoning_profile: ReasoningProfile | None = None,
+        shapes_on_closure: bool = False,
     ) -> CheckReport:
-        """The version's model with `graph` as its only data: its shapes (and its
-        libraries'), and with `consistency` the consistency checks too. Competency questions
-        and test data are about the model, not the data."""
+        """The version's model with `graph` as its only data: the consistency checks, then
+        its shapes (and its libraries'), in the engine's order. With `shapes_on_closure`,
+        every shape validates the closure the reasoning built, whatever its item says, so
+        data typed only by inference is checked too (WI-8.2, R8); the stored shapes stay as
+        they are. No competency question is declared over instance data yet: every question
+        is asked over its own test data or the model's examples, whose fixed answers no
+        extraction's data must give (proposal section 9), and test data is about the model
+        too."""
         context = self._context
 
         def build() -> tuple[CheckRequest, tuple[str, ...]]:
@@ -161,19 +221,23 @@ class InstanceDataService:
                 content_version.commit,
                 library_checks=library_checks(context, libraries, CheckedGraph.MODEL),
             )
+            shapes = request.shapes_checks
+            if shapes_on_closure:
+                shapes = tuple(replace(check, inference=InferenceMode.OWL_2_RL) for check in shapes)
             return (
                 replace(
                     request,
                     data=(RdfGraphSource(name="instance data", turtle=graph),),
+                    shapes_checks=shapes,
                     competency_question_checks=(),
                     test_data_checks=(),
-                    run_consistency_checks=consistency,
+                    run_consistency_checks=True,
+                    reasoning_profile=reasoning_profile,
                 ),
                 tuple(str(library.version) for library in libraries),
             )
 
         request, pins = await in_worker_thread(build)
-        kind = "published-instance-data" if consistency else "instance-data"
         return await context.check_results.run(
             context.check_engine,
             request,
@@ -225,15 +289,51 @@ def _distinct(problems: Sequence[InstanceProblem]) -> tuple[InstanceProblem, ...
     return tuple(dict.fromkeys(problems))[:_MAXIMUM_PROBLEMS]
 
 
-def _shape_problems(report: CheckReport) -> tuple[InstanceProblem, ...]:
+def _claim_problems(claims: Sequence[ClaimKind]) -> tuple[InstanceProblem, ...]:
+    """Each interpretive statement (R6): extraction asserts only what its passage states."""
+    return tuple(
+        InstanceProblem(
+            index,
+            "The statement is interpretive: extraction asserts only what the passage states. "
+            "Remove it, or mark it unresolved.",
+        )
+        for index, claim in enumerate(claims)
+        if claim is ClaimKind.INTERPRETIVE
+    )
+
+
+def _gate_problems(report: CheckReport) -> tuple[InstanceProblem, ...]:
+    """What keeps the report from passing the acceptance gate, in the report's order."""
+    gate = acceptance_gate(report)
     problems: list[InstanceProblem] = []
-    for result in report.results:
+    if gate.reasoning_missing:
+        problems.append(
+            InstanceProblem(
+                None, "The reasoning did not run, so nothing showed the data consistent."
+            )
+        )
+    for result in gate.blocking:
+        what = _BLOCKING_NAMES[result.kind]
         if result.status is CheckStatus.CANNOT_RUN:
-            problems.append(InstanceProblem(None, f"The shapes could not run: {result.summary}"))
+            problems.append(InstanceProblem(None, f"The {what} could not run: {result.summary}"))
         for finding in result.findings:
             if finding.severity is FindingSeverity.VIOLATION:
                 where = f" at {finding.focus}" if finding.focus else ""
                 problems.append(
-                    InstanceProblem(None, f"Shapes violation{where}: {finding.message}")
+                    InstanceProblem(
+                        None, f"{_FINDING_NAMES[result.kind]}{where}: {finding.message}"
+                    )
                 )
     return _distinct(problems)
+
+
+_BLOCKING_NAMES: Final = {
+    CheckKind.CONSISTENCY: "reasoning",
+    CheckKind.SHAPES: "shapes",
+    CheckKind.RUN: "checks",
+}
+_FINDING_NAMES: Final = {
+    CheckKind.CONSISTENCY: "Contradiction",
+    CheckKind.SHAPES: "Shapes violation",
+    CheckKind.RUN: "Check run",
+}

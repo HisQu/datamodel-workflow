@@ -10,7 +10,8 @@ import ProjectSettingsLayout from "./ProjectSettingsLayout";
 const selectProject = vi.fn();
 let selectedProjectId = "earlier";
 vi.mock("../projectContext", () => ({ useProjects: () => ({ selectedProjectId, selectProject, refreshSelectedProject: vi.fn() }) }));
-vi.mock("../../shell/workspace", () => ({ useWorkspace: () => ({ isActive: true }) }));
+const titles = vi.hoisted(() => [] as unknown[]);
+vi.mock("../../shell/workspace", () => ({ useWorkspace: () => ({ isActive: true }), useTabTitle: (shows: unknown) => { titles.push(shows); } }));
 vi.mock("../../api/projectsApi", () => ({ readProject: vi.fn() }));
 vi.mock("../../api/settingsApi", () => ({ readProjectSettings: vi.fn(() => new Promise(() => undefined)) }));
 
@@ -42,6 +43,15 @@ it("makes the page's project the chosen one once it loads", async () => {
   selectedProjectId = "third";
   await open("other");
   expect(selectProject).toHaveBeenCalledOnce();
+});
+
+// Spec: IM-SHELL "Tab titles name what the tab shows" and finding C6 (permissions slice 4, 2 Nov): a project's
+// settings tab read "Projects", as the project list's tab beside it; it says the page's heading instead.
+it("names its tab after the project whose settings show", async () => {
+  vi.mocked(readProject).mockResolvedValue({ project: { projectId: "other", name: "Fictional other" }, decisions: new Map() } as never);
+  titles.length = 0;
+  await open("other");
+  expect(titles).toContainEqual({ kind: "other", name: "Settings of Fictional other" });
 });
 
 it("keeps the choice for a project the user cannot open", async () => {

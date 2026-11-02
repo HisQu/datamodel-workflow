@@ -47,6 +47,7 @@ it("names the replacing item and links its latest version, without showing its I
     text: "",
     textIsTurtle: false,
     definition: null,
+    markdown: null,
   });
   const { container, unmount } = await render();
   try {
