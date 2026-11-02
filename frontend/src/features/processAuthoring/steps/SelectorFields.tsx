@@ -23,8 +23,7 @@ export default function SelectorFields({ selector, options, onChange, label }: {
   switch (selector.kind) {
     case "earlier_results":
     case "accepted_instance_data":
-    case "reference_vocabularies":
-    case "derived_records": return null;
+    case "reference_vocabularies": return null;
     case "item":
       return <ItemChoice label={t("authoring.selector.item", { name: label })} selector={selector.item} kinds={ITEM_KINDS} options={options} onChange={(item) => { onChange({ ...selector, item }); }} />;
     case "label_list":
@@ -52,6 +51,7 @@ export default function SelectorFields({ selector, options, onChange, label }: {
     case "ontology_terms":
     case "few_shot_examples":
     case "source_scope":
+    case "derived_records":
       return <RawSelector selector={selector} onChange={onChange} label={label} />;
   }
 }
