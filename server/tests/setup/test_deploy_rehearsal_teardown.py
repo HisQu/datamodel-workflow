@@ -49,6 +49,25 @@ def body():
 
 sys.exit(run_step(results / "summary.json", {"outcome": "interrupted"}, 5, body))
 """
+# A step whose body ends by itself, then tears down as hold() does: stops ignored first.
+ENDING_STEP: Final = """
+import sys, time
+from pathlib import Path
+sys.path.insert(0, sys.argv[2])
+from sandbox_runner.job_body import ignore_stops, run_step
+results = Path(sys.argv[1])
+
+def body():
+    try:
+        return "passed"
+    finally:
+        ignore_stops()
+        print("tearing down", flush=True)
+        time.sleep(1)
+        (results / "torn-down").write_text("done", encoding="utf-8")
+
+sys.exit(run_step(results / "summary.json", {"outcome": "interrupted"}, 5, body))
+"""
 
 
 @pytest.fixture
@@ -77,6 +96,26 @@ def test_a_cancelled_steps_teardown_outlasts_the_fleets_second_sigterm(tmp_path:
     assert (tmp_path / "torn-down").read_text(encoding="utf-8") == "done"
     summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
     assert summary["outcome"] == "failed: SIGTERM"
+
+
+# Spec: Sol r1 S1: a cancel whose first SIGTERM arrives during the teardown itself (a rehearsal
+# that holds 0 hours, or ends on a failure) cuts it neither; the step keeps its outcome.
+@pytest.mark.skipif(sys.platform == "win32", reason="the steps run on the fleet's Linux hosts")
+def test_a_cancel_during_the_teardown_cuts_it_neither(tmp_path: Path) -> None:
+    step = [sys.executable, "-c", ENDING_STEP, str(tmp_path), str(SCRIPTS)]
+    child = subprocess.Popen(step, stdout=subprocess.PIPE, text=True)  # noqa: S603
+    assert child.stdout is not None
+    try:
+        assert child.stdout.readline().strip() == "tearing down"
+        child.send_signal(signal.SIGTERM)  # `fleet cancel`: the step's process group
+        child.send_signal(signal.SIGTERM)  # the job's slice stopped: every process in it
+        assert child.wait(timeout=30) == 0
+    finally:
+        if child.poll() is None:
+            child.kill()
+    assert (tmp_path / "torn-down").read_text(encoding="utf-8") == "done"
+    summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    assert summary["outcome"] == "passed"
 
 
 def _blocks(text: str, section: str) -> dict[str, list[str]]:
@@ -131,11 +170,18 @@ def test_the_stack_labels_every_volume_and_network_it_makes(
 
 class FakeDocker:
     """`docker <kind> ls` and `rm` as gate_runner.runs runs them: each kind lists what `left`
-    holds of it until it is removed."""
+    holds of it until it is removed; a kind in `stuck` stays, and the first removal of a kind in
+    `cut` fails as a docker call a SIGTERM cuts."""
 
-    def __init__(self, left: dict[str, list[str]], stuck: frozenset[str] = frozenset()) -> None:
+    def __init__(
+        self,
+        left: dict[str, list[str]],
+        stuck: frozenset[str] = frozenset(),
+        cut: frozenset[str] = frozenset(),
+    ) -> None:
         self.left = left
         self.stuck = stuck
+        self.cut = set(cut)
         self.filters: list[tuple[str, ...]] = []
         self.removed: list[tuple[str, tuple[str, ...]]] = []
 
@@ -147,6 +193,10 @@ class FakeDocker:
         kind = "container" if argv[0] == "rm" else argv[0]
         identifiers = tuple(a for a in argv[1:] if not a.startswith("--") and a != "rm")
         self.removed.append((kind, identifiers))
+        if kind in self.cut:
+            self.cut.discard(kind)
+            message = f"`docker {kind} rm` failed: terminated"
+            raise importlib.import_module("gate_runner.common").GateError(message)
         if kind not in self.stuck:
             self.left[kind] = []
         return []
@@ -195,22 +245,39 @@ def test_the_end_names_what_it_could_not_remove(
     assert ended.left == (("network", "5f1e"),)
 
 
-class FakeStack:
-    """The rehearsal's stack as hold() uses it: each end is counted, and leaves `left`."""
+# Spec: Sol r1 S1: a cancel during the end signals the step's docker calls too (its process
+# group, then the job's slice): a removal one of them cut is finished by the end's second pass.
+def test_a_removal_a_signal_cut_is_finished_by_the_second_pass(
+    stack_module: ModuleType, stack: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    docker = FakeDocker({"volume": ["rehearsal_mongo-data"]}, cut=frozenset({"volume"}))
+    monkeypatch.setattr(importlib.import_module("gate_runner.runs"), "docker_lines", docker)
+    monkeypatch.setattr(stack_module, "logged", lambda *_args: 130)
 
-    ends: list[str] = []  # noqa: RUF012 - one list per test, reset by the fixture
+    ended = stack.end()  # type: ignore[attr-defined]
+
+    assert ended.left == ()
+    assert docker.removed == [("volume", ("rehearsal_mongo-data",))] * 2
+
+
+class FakeStack:
+    """The rehearsal's stack as hold() uses it: each end is counted in `events`, and leaves
+    `left`."""
+
+    events: list[str] = []  # noqa: RUF012 - one list per test, reset by the test
     left: tuple[tuple[str, str], ...] = ()
 
     def __init__(self, *_args: object) -> None:
         self.installation = _args[0]
 
     def end(self) -> object:
-        FakeStack.ends.append("end")
+        FakeStack.events.append("end")
         return importlib.import_module("deploy_rehearsal_stack").Ended(0, FakeStack.left)
 
 
 # Spec: the same item: hold() ends the stack once on every way out (the rehearsal's outcome, a
-# failure, a stop), and fails when the end left anything.
+# failure, a stop), with stops ignored from before the end starts (Sol r1 S1), and fails when
+# the end left anything.
 @pytest.mark.usefixtures("stack_module")
 @pytest.mark.parametrize("way_out", ["held", "failure", "stop"])
 @pytest.mark.parametrize("left", [(), (("volume", "rehearsal_mongo-data"),)])
@@ -225,9 +292,13 @@ def test_hold_ends_the_stack_on_every_way_out(
     monkeypatch.setenv("FLEET_OUT", str(tmp_path / "results"))
     # Its work folder goes beside the checkout: here, in this test's own folder.
     monkeypatch.setattr(rehearse, "REPOSITORY_ROOT", tmp_path / "checkout")
-    monkeypatch.setattr(FakeStack, "ends", [])
+    monkeypatch.setattr(FakeStack, "events", [])
     monkeypatch.setattr(FakeStack, "left", left)
     monkeypatch.setattr(rehearse, "RehearsalStack", FakeStack)
+    # This test's process keeps its signal handlers: the call is recorded, not made.
+    monkeypatch.setattr(
+        rehearse, "ignore_stops", lambda: FakeStack.events.append("stops ignored"), raising=False
+    )
 
     def rehearsed(*_args: object) -> str:
         if way_out == "stop":
@@ -253,7 +324,7 @@ def test_hold_ends_the_stack_on_every_way_out(
 
     rehearse.main(["hold", "--commit", "0" * 40, "--name", "fictional", "--hold-minutes", "0"])
 
-    assert FakeStack.ends == ["end"]
+    assert FakeStack.events == ["stops ignored", "end"]
     if left:
         assert ran == ["failed: the stack didn't go down: volume rehearsal_mongo-data"]
     else:

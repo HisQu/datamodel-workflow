@@ -297,6 +297,8 @@ def test_a_library_shape_or_question_selects_the_semantic_gates_test() -> None:
         ),
         # Through acceptance_script.py, which imports it.
         ("tests/e2e/acceptance_demo.py", {"tests/e2e/test_acceptance_script.py"}),
+        # Sol r1 S2: `from tests import mongo_databases`, a module of the tests' root package.
+        ("tests/mongo_databases.py", {"tests/setup/test_disposable_mongo.py"}),
     ],
 )
 def test_changed_test_plumbing_selects_the_tests_that_import_it(
@@ -305,14 +307,13 @@ def test_changed_test_plumbing_selects_the_tests_that_import_it(
     server = REPOSITORY / "server"
     modules = sorted((server / "tests").rglob("*.py"))
     tests = frozenset(module.relative_to(server).as_posix() for module in modules)
-    lines = [
-        (f"server/{module.relative_to(server).as_posix()}", line)
+    sources = {
+        f"server/{module.relative_to(server).as_posix()}": module.read_text(encoding="utf-8")
         for module in modules
-        for line in module.read_text(encoding="utf-8").splitlines()
-    ]
+    }
 
     found = levels.classify(
-        change((f"server/{helper}", 3)), RULES, tests, levels.test_imports(lines, tests)
+        change((f"server/{helper}", 3)), RULES, tests, levels.test_imports(sources, tests)
     )
 
     assert consumers <= set(found.focused_tests)
@@ -320,29 +321,57 @@ def test_changed_test_plumbing_selects_the_tests_that_import_it(
     assert f"Focused through the changed {helper}: " in levels.plan_text(found)
 
 
-# Spec: the same item: the plan reads at the change's tip how each module under server/tests
-# imports another there: `from tests.x import name`, `from tests import x`, a parenthesised
-# import, a relative one, and a module named in a string (pytest_plugins); a module that imports
-# none of the changed one's chain is not selected.
+# Spec: Sol r1 S3: test_library_workflow_runs.py, the guard that each library Workflow has its
+# run, imports the four run modules in one parenthesised statement across lines; a change to one
+# of them selects the guard too.
+def test_a_changed_test_module_selects_the_tests_that_import_it() -> None:
+    server = REPOSITORY / "server"
+    modules = sorted((server / "tests").rglob("*.py"))
+    tests = frozenset(module.relative_to(server).as_posix() for module in modules)
+    sources = {
+        f"server/{module.relative_to(server).as_posix()}": module.read_text(encoding="utf-8")
+        for module in modules
+    }
+    changed = "server/tests/e2e/test_library_modelling_runs.py"
+
+    found = levels.classify(change((changed, 3)), RULES, tests, levels.test_imports(sources, tests))
+
+    assert {
+        "tests/e2e/test_library_modelling_runs.py",
+        "tests/e2e/test_library_workflow_runs.py",
+    } <= set(found.focused_tests)
+
+
+# Spec: the same item and Sol r1 S2, S3: the plan reads at the change's tip how each module under
+# server/tests imports another there: `from tests.x import name`, `from tests.x import module`,
+# `from tests import module`, a parenthesised import across lines (of a name or of modules), a
+# relative one, and a module named in a string (pytest_plugins); a module that imports none of
+# the changed ones' chains is not selected.
 def test_the_plan_reads_the_tests_imports_at_the_tip(tmp_path: Path) -> None:
     folder = "server/tests/e2e"
     base = {
         "scripts/code_map.toml": TABLE_TEXT,
         f"{folder}/plumbing.py": "VALUE = 1\n",
+        "server/tests/rooted.py": "VALUE = 1\n",
         f"{folder}/world.py": "from tests.e2e.plumbing import VALUE as VALUE\n",
         f"{folder}/test_direct.py": "from tests.e2e import plumbing\n",
         f"{folder}/test_through.py": "from tests.e2e.world import (\n    VALUE,\n)\n",
         f"{folder}/test_relative.py": "from .plumbing import VALUE\n",
+        f"{folder}/test_guard.py": "from tests.e2e import (\n    test_other,\n    test_direct\n)\n",
         "server/tests/api/test_plugin.py": 'pytest_plugins = ("tests.e2e.plumbing",)\n',
+        "server/tests/api/test_rooted.py": "from tests import rooted\n",
         f"{folder}/test_other.py": "import os\n",
     }
-    git_repository(tmp_path, base, {f"{folder}/plumbing.py": "VALUE = 2\n"})
+    changed = {f"{folder}/plumbing.py": "VALUE = 2\n", "server/tests/rooted.py": "VALUE = 2\n"}
+    git_repository(tmp_path, base, changed)
 
     found = levels.classified(tmp_path)
 
     assert found.focused_tests == (
         "tests/api/test_plugin.py",
+        "tests/api/test_rooted.py",
         "tests/e2e/test_direct.py",
+        "tests/e2e/test_guard.py",
         "tests/e2e/test_relative.py",
         "tests/e2e/test_through.py",
     )
