@@ -21,7 +21,9 @@ from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.preparation.talk_turns import TalkPlan, earlier_turn, reviewed_agent_turn
+from dmw.threads.protocol.turns import TurnKind
 from dmw.threads.services.output_checks.human import check_human_output
+from dmw.threads.services.thread_actions.rerun_rules import withdrawn_by_rerun
 
 if TYPE_CHECKING:
     from dmw.threads.domain.turn_entries import StructuredOutput
@@ -71,6 +73,14 @@ async def checked_talk(
     step_key = earlier_turn(loaded.path, earlier).request.step_key
     if step_key is None:
         raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A reviewed agent turn ran no step.")
+    if withdrawn_by_rerun(loaded, TurnKind.STEP, step_key) != talk.review_entry:
+        # The talk reruns that step; only a rerun that withdraws this review makes the steps
+        # after it, the checks among them, run again before it asks again (E2).
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "The agent that made what this review shows is not an earlier step of this Workflow.",
+            details={"field": "review_entry", "entry_number": talk.review_entry},
+        )
     talk_step = VersionRef.parse(offered)
     definition = (await context.content.process_items.open_step(talk_step)).definition
     if not isinstance(definition, TalkStepDefinition):

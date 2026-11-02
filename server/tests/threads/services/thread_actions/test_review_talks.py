@@ -18,8 +18,9 @@ from dmw.content.process.tools import parse_tool
 from dmw.content.public.process import ArtifactContent, StepContent
 from dmw.content.public.project import ReplaceItem
 from dmw.content.public.reviews import ReviewDecisionKind
+from dmw.data import ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId
+from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads import ReviewAnswer, TalkRequest
 from dmw.threads.domain.entries import AnsweredTalk, HumanStepRequestedPayload
@@ -405,6 +406,9 @@ async def test_a_result_decision_offers_talk_and_decides_only_the_renewed_result
         assert isinstance(renewed_value, AnnotationSet)
         assert [mark.quote for mark in renewed_value.annotations] == ["Fabelmann"]
 
+        # A curator of the result answers: only the withdrawn request's state may refuse it.
+        curator = UserId.generate()
+        world.curation.curators.add(curator)
         with pytest.raises(DmwError) as withdrawn:
             await world.threads.conversation.record_human_input(
                 thread_id,
@@ -413,9 +417,21 @@ async def test_a_result_decision_offers_talk_and_decides_only_the_renewed_result
                 choice="accept",
                 result=None,
                 client_key="old-accept",
-                actor=world.host,
+                actor=curator,
             )
         assert withdrawn.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+        assert world.knowledge.decided == {}, "the replaced result is never decided"
+
+        await world.threads.conversation.record_human_input(
+            thread_id,
+            answers_entry=renewed_entry,
+            comment=None,
+            choice="accept",
+            result=None,
+            client_key="renewed-accept",
+            actor=curator,
+        )
+        assert list(world.knowledge.decided) == [str(ResultKey(thread_id, renewed_source, 0))]
 
 
 async def test_a_change_set_no_agent_made_offers_no_talk(processes_world: World) -> None:

@@ -9,6 +9,7 @@ import { HumanStepAnswer, HumanStepInputs } from "../../entries/HumanStepEntries
 import { responseDefinition, reviewedChangeSetOf } from "../../entries/humanStepResponse";
 import { requestWaitText } from "../../status/requestWaitWords";
 import TalkWithAgent from "../../talk/TalkWithAgent";
+import { refusalText } from "../../../../ui/feedback/refusalWords";
 import { useThreadContext } from "../threadPageContext";
 import { actionDecision } from "../viewerActions";
 import EditStepView from "./EditStepView";
@@ -43,9 +44,19 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
       </>
     );
   }
-  // E2: a review of an agent's work offers Talk with the agent below it; the server says whether it does.
+  // E2: a review of an agent's work offers Talk with the agent below it; the server says whether it does. A talk runs the
+  // agent as a reply does (writer, own route, no open turn), so module C's reply decision says who may.
+  const talking = actionDecision(overview.viewer, "request_reply");
   const talk = (definition.kind === "review_change_set" || definition.kind === "decide_results") && definition.talk ? (
-    <TalkWithAgent threadId={threadId} reviewEntry={entry.number} reviewed={payload.inputs.find((input) => input.slot === definition.input)?.value?.output_kind ?? null} result={null} disabled={false} onSent={() => undefined} />
+    <TalkWithAgent
+      threadId={threadId}
+      reviewEntry={entry.number}
+      reviewed={payload.inputs.find((input) => input.slot === definition.input)?.value?.output_kind ?? null}
+      result={null}
+      disabled={false}
+      unavailable={talking.refusal === null ? undefined : refusalText(t, talking.refusal)}
+      onSent={() => undefined}
+    />
   ) : null;
   if (definition.kind === "review_change_set") {
     const changeSetId = reviewedChangeSetOf(payload);

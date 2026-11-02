@@ -16,7 +16,8 @@ vi.mock("../../../memories/steps/ReviewMemoryStep", () => ({ default: () => "mem
 vi.mock("./EditStepView", () => ({ default: () => "edit form" }));
 vi.mock("../../../knowledgeData/results/AcceptResultStep", () => ({ default: () => "result decision" }));
 vi.mock("../../talk/TalkWithAgent", () => ({
-  default: ({ reviewEntry, reviewed }: { reviewEntry: number; reviewed: string | null }) => ` talk about ${reviewed ?? "?"} at ${String(reviewEntry)}`,
+  default: ({ reviewEntry, reviewed, unavailable }: { reviewEntry: number; reviewed: string | null; unavailable?: string }) =>
+    ` talk about ${reviewed ?? "?"} at ${String(reviewEntry)}${unavailable === undefined ? "" : `, not now: ${unavailable}`}`,
 }));
 
 const entry = { number: 7 } as ThreadEntry;
@@ -35,9 +36,9 @@ const changeSetInput = {
 let container: HTMLDivElement;
 let root: Root;
 
-/** Request 7 waits; module C allows answering it, or refuses with `refusal`. */
-async function show(payload: HumanStepRequestedPayload, refusal: ActionRefusal | null): Promise<void> {
-  const viewer = { actions: [{ action: "answer_request", target: "7", refusal }] };
+/** Request 7 waits; module C allows answering it, or refuses with `refusal`, and asking the agent with `replyRefusal`. */
+async function show(payload: HumanStepRequestedPayload, refusal: ActionRefusal | null, replyRefusal: ActionRefusal | null = null): Promise<void> {
+  const viewer = { actions: [{ action: "answer_request", target: "7", refusal }, { action: "request_reply", target: null, refusal: replyRefusal }] };
   const projection = { open_human_step: { request_entry: 7, step_key: "confirm", response_kind: "text", audience: "host" } };
   const context = { threadId: "thread-1", overview: { projectId: "fictional-project", host: "host-1", viewer, projection }, nameOf: () => "Hanna" } as unknown as ThreadContextValue;
   await act(async () => {
@@ -72,6 +73,9 @@ it("offers Talk with the agent below a change set's review and a result's decisi
   expect(container.textContent).toBe("result decision talk about annotations at 7");
   await show(request({ kind: "decide_results", input: "result" }, [resultInput]), null);
   expect(container.textContent).toBe("result decision");
+  // A curator who may decide but not run the agent (a saved Run they don't host) sees why the talk isn't theirs.
+  await show(request({ kind: "decide_results", input: "result", talk: "talk-step@1" }, [resultInput]), null, "saved_not_host");
+  expect(container.textContent).toMatch(/^result decision talk about annotations at 7, not now: .+/);
 });
 
 it("shows any other person step as its answer form, only to someone who may write; to others its inputs, to read (F104)", async () => {
