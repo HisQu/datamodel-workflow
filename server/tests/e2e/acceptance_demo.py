@@ -183,6 +183,12 @@ def entries(demo: Demo, thread_id: str) -> list[dict[str, JsonValue]]:
     return [as_object(entry) for entry in each(listed, "entries")]
 
 
+def payload_of(demo: Demo, thread_id: str, number: object) -> dict[str, JsonValue]:
+    """The payload of the Run's entry `number`."""
+    (found,) = (entry for entry in entries(demo, thread_id) if entry["number"] == number)
+    return as_object(found["payload"])
+
+
 def payloads(demo: Demo, thread_id: str, kind: str) -> list[dict[str, JsonValue]]:
     """The Run's entry payloads of one kind, in order."""
     found = (as_object(entry["payload"]) for entry in entries(demo, thread_id))

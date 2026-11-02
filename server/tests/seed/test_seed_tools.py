@@ -1,30 +1,26 @@
 """The seed's Node tools run on the seed's data and produce valid values.
 
 Each tool runs under the Node on the PATH in a test folder, with a stand-in for the two
-SDK calls it makes; the connector's real runtime (WP5) is tested in the connector. Skipped
-where Node is not installed.
+SDK calls it makes (`seed_files.run_seed_tool`). Skipped where Node is not installed.
 """
 
 from __future__ import annotations
 
 import json
-import shutil
-import subprocess
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
-import pytest
 from pydantic import TypeAdapter
 
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
 from dmw.content.process.value_kinds import SourceSpan, TextUnit, ValueKind, value_problems
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.kernel.json_forms import compact_json_text
 from tests.seed.seed_files import (
     SKOS,
     TERM_CARD_MODULE,
     TRIGGER_PHRASE,
     corpus_units,
     items_of,
+    run_seed_tool,
     seed_file,
     term_cards,
 )
@@ -33,29 +29,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from pydantic import JsonValue
-
-FAKE_SDK: Final = """import { readFileSync, writeFileSync } from "node:fs";
-export async function readRequest() { return JSON.parse(readFileSync("request.json", "utf8")); }
-export async function writeResult(outputs) {
-  writeFileSync("result.json", JSON.stringify(outputs));
-}
-"""
-"""The two SDK calls the seed tools make, over plain files."""
-
-
-def _run_tool(tool_file: str, request: object, folder: Path) -> dict[str, JsonValue]:
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("Node is not installed")
-    (folder / "dmw-tool-sdk.mjs").write_text(FAKE_SDK, encoding="utf-8")
-    (folder / tool_file).write_bytes(seed_file(f"tools/{tool_file}"))
-    (folder / "request.json").write_text(compact_json_text(request), encoding="utf-8")
-    completed = subprocess.run(  # noqa: S603 - Node on a checked-in seed tool, in a test folder
-        [node, tool_file], cwd=folder, capture_output=True, text=True, check=False, timeout=60
-    )
-    assert completed.returncode == 0, completed.stderr
-    result: dict[str, JsonValue] = json.loads((folder / "result.json").read_text(encoding="utf-8"))
-    return result
 
 
 def _artifact_value(relative: str) -> JsonValue:
@@ -90,7 +63,7 @@ def test_expand_abbreviations_writes_out_the_corpus_and_maps_back(tmp_path: Path
         "parameters": {},
     }
 
-    result = _run_tool("expand_abbreviations.mjs", request, tmp_path)["expanded"]
+    result = run_seed_tool("expand_abbreviations.mjs", request, tmp_path)["expanded"]
 
     expanded = TypeAdapter(tuple[TextUnit, ...]).validate_python(result)
     first = expanded[0]
@@ -133,7 +106,7 @@ def test_render_annotation_guideline_writes_a_guideline_for_every_label(tmp_path
     }
 
     guideline = _object(
-        _run_tool("render_annotation_guideline.mjs", request, tmp_path)["guideline"]
+        run_seed_tool("render_annotation_guideline.mjs", request, tmp_path)["guideline"]
     )
 
     artifact = ArtifactContent.model_validate(guideline["content"])
@@ -158,7 +131,7 @@ def test_check_trigger_coverage_reports_the_triggers_the_corpus_lacks(tmp_path: 
         "parameters": {"trigger_property": TRIGGER_PHRASE, "maximum_examples": 3},
     }
 
-    report = _object(_run_tool("check_trigger_coverage.mjs", request, tmp_path)["report"])
+    report = _object(run_seed_tool("check_trigger_coverage.mjs", request, tmp_path)["report"])
 
     assert value_problems(ValueKind.CHECK_REPORT, report) == ()
     assert report["status"] == "failed"

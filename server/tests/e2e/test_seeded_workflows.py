@@ -20,12 +20,14 @@ from tests.api.library_extraction import connected_connector, prepare
 from tests.api.threads_setup import accept_turn
 from tests.e2e.acceptance_demo import (
     answer,
+    as_object,
     attach,
     call,
     completed,
     finish_agent,
     go_live,
     last_result,
+    payload_of,
     proposed_change_set,
     proposed_from,
     requested,
@@ -49,10 +51,12 @@ from tests.e2e.acceptance_script import (
     propose_offices,
     render_guideline,
 )
-from tests.seed.seed_files import GUIDELINE_ITEM_ID, PETITIONS, SEED_DIRECTORY
+from tests.seed.seed_files import GUIDELINE_ITEM_ID, PETITIONS, SEED_DIRECTORY, run_seed_tool
 from tests.support import at, each
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from pydantic import JsonValue
     from starlette.testclient import WebSocketTestSession
 
@@ -76,8 +80,8 @@ PROVEN: Final = {
 """The seeded Workflows the tests below run, one each."""
 ABBREVIATIONS: Final = "01a153ae-35c1-736a-b530-cd848cb298b5"
 LABELS: Final = "01a153ae-35c1-736a-b530-cd9e258c6670"
-MARKED: Final = ["Ortwin Fabelmann", "par. eccl. s. Petri"]
-"""What the fake agent marks in the entry (`annotate`)."""
+MARKS: Final = [("person", "Ortwin Fabelmann"), ("church", "par. eccl. s. Petri")]
+"""What the fake agent marks in the entry (`annotate`), as label and quote."""
 REQUEST: Final = "We need to know which persons the register names."
 QUESTION: Final = "Which persons does the register name?"
 ASSISTANT_ANSWER: Final = "Nothing to change in the process for this entry."
@@ -93,22 +97,33 @@ def test_every_seeded_workflow_runs_here() -> None:
 
 
 def test_prepare_the_entry_writes_out_its_text_for_the_steps_that_read_it(
-    api_world: ApiWorld,
+    api_world: ApiWorld, tmp_path: Path
 ) -> None:
+    """The fake connector runs the seed's own tool on the inputs the server sends it."""
     demo = seed_demo(api_world)
     workflow = demo.reference(PREPARE_WORKFLOW)
     with connected_connector(api_world) as connector:
         thread = start_run(demo, workflow, "Prepare Ortwin's entry")
         start = attach(demo, thread, connector)
         assert at(start, "step_key") == "expand"
-        units = at(start, "tool", "inputs", "units", "value")
-        prepare(connector, start)
+        sent = as_object(at(start, "tool", "inputs"))
+        request = {"inputs": {name: at(value, "value") for name, value in sent.items()}}
+        written = run_seed_tool("expand_abbreviations.mjs", request, tmp_path)["expanded"]
+        prepare(connector, start, written)
         done = completed(demo, thread)
 
     read = _read(requested(demo, thread, "tool_turn_requested", "expand"))
     assert read == {"table": [demo.reference(ABBREVIATIONS)], "units": [demo.entry]}
     expanded = step_outputs(demo, thread, "expand")["expanded"]
-    assert (at(expanded, "value_kind"), at(expanded, "value")) == ("text_units", units)
+    assert (at(expanded, "value_kind"), at(expanded, "value")) == ("text_units", written)
+    (unit,) = each(expanded, "value")
+    text, original = str(at(unit, "text")), str(at(sent, "units", "value", 0, "text"))
+    assert text.startswith("Ortwin Fabelmann clericus Nirgendensis diocesis")
+    mapped = [
+        (original[_span(span, "original_")], text[_span(span, "")])
+        for span in each(unit, "source_map")
+    ]
+    assert ("cler.", "clericus") in mapped, "a map back to the original text"
     assert at(done, "workflow") == workflow
 
 
@@ -146,14 +161,15 @@ def test_modelling_mode_runs_from_the_entry_to_the_assistant(api_world: ApiWorld
         _answer_without_change(demo, connector, thread)
         done = completed(demo, thread)
 
+    reviewed = _reviewed(demo, thread, review)
     (proposal,) = proposed_from(demo, thread, review)
     (artifact,) = each(proposal, "items")
     assert (at(artifact, "kind"), at(artifact, "change")) == ("artifact", "added")
-    annotations = at(_item(demo, artifact), "definition", "content", "annotations")
-    assert [at(mark, "quote") for mark in each(annotations)] == MARKED, "the reviewed set"
+    saved = as_object(at(_item(demo, artifact), "definition", "content"))
+    assert saved == reviewed, "the reviewed set, spans and versions as the review confirmed"
     propose = str(at(requested(demo, thread, "turn_requested", "propose"), "input"))
     assert REVIEW_COMMENT in propose, "the review's comment reaches the modelling step"
-    assert all(quote in propose for quote in MARKED), "and so do the reviewed annotations"
+    assert all(quote in propose for _, quote in MARKS), "and so do the reviewed annotations"
     assert at(report, "change_set_id") == proposed_change_set(demo, thread)
     assert at(done, "workflow") == workflow
 
@@ -166,7 +182,7 @@ def test_drafting_questions_runs_from_the_request_to_their_checks(api_world: Api
         go_live(demo, thread)
         answer(demo, thread, "describe", comment=REQUEST)
         _draft_question(demo, connector, demo.next_start(connector))
-        answer(demo, thread, "decide", choice="keep")
+        decision = answer(demo, thread, "decide", choice="keep")
         report = check_report(demo, thread)
         done = completed(demo, thread)
 
@@ -175,8 +191,10 @@ def test_drafting_questions_runs_from_the_request_to_their_checks(api_world: Api
     (item,) = each(demo.get(f"/content/change-sets/{change_set}"), "items")
     assert (at(item, "kind"), at(item, "change")) == ("competency_question", "added")
     assert at(_item(demo, item), "competency_question", "question") == QUESTION
-    decide = requested(demo, thread, "human_step_requested", "decide")
-    shown = [at(shown, "value", "change_set_id") for shown in each(decide, "inputs")]
+    decided = payload_of(demo, thread, decision)
+    asked = payload_of(demo, thread, decided["answers_entry"])
+    assert (decided["choice"], asked["step_key"]) == ("keep", "decide")
+    shown = [at(shown, "value", "change_set_id") for shown in each(asked, "inputs")]
     assert shown == [change_set], "the person decides on the drafted change set"
     assert at(report, "change_set_id") == change_set
     (checked,) = (
@@ -201,11 +219,14 @@ def test_extraction_mode_records_the_reviewed_extraction_as_knowledge_data(
         _answer_without_change(demo, connector, thread)
         done = completed(demo, thread)
 
-    listed = demo.get(f"/projects/{demo.project_id}/knowledge-data/extractions")
-    source = f"{thread}#{review}"
-    (recorded,) = (item for item in each(listed, "items") if at(item, "source") == source)
-    facts = ("state", "kind", "generation", "statements")
-    assert [at(recorded, fact) for fact in facts] == ["proposed", "annotations", "human_review", 2]
+    reviewed = _reviewed(demo, thread, review)
+    recorded = demo.get(f"/knowledge-data/extractions/{thread}/{review}")
+    assert (at(recorded, "state"), at(recorded, "facts", "generation", "kind")) == (
+        "proposed",
+        "human_review",
+    )
+    facts = as_object(recorded["facts"])
+    assert {key: facts[key] for key in reviewed} == reviewed, "spans and versions as reviewed"
     assert at(done, "workflow") == workflow
 
 
@@ -257,6 +278,26 @@ def _answer_without_change(demo: Demo, connector: WebSocketTestSession, thread: 
     assert at(start, "step_key") == "assistant"
     accept_turn(connector, start)
     finish_agent(connector, start, ASSISTANT_ANSWER)
+
+
+def _reviewed(demo: Demo, thread: str, review: int) -> dict[str, JsonValue]:
+    """The annotation set the review answer `review` confirmed, as items and records store it
+    (without its output kind), once it is checked on its own: the fake agent's marks, on the
+    entry, against the seeded label list."""
+    confirmed = as_object(payload_of(demo, thread, review)["result"])
+    reviewed = {key: value for key, value in confirmed.items() if key != "output_kind"}
+    marks = [(at(mark, "label"), at(mark, "quote")) for mark in each(reviewed, "annotations")]
+    versions = (reviewed["document"], reviewed["label_list"])
+    assert (marks, versions) == (MARKS, (demo.entry, demo.reference(LABELS))), reviewed
+    return reviewed
+
+
+def _span(span: object, side: str) -> slice:
+    """A source map span's `start`/`end` (`side` "") or `original_start`/`original_end`."""
+    start, end = at(span, f"{side}start"), at(span, f"{side}end")
+    assert isinstance(start, int)
+    assert isinstance(end, int)
+    return slice(start, end)
 
 
 def _read(request: dict[str, JsonValue]) -> dict[str, list[object]]:

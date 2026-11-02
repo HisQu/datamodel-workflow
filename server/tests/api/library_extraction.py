@@ -75,10 +75,13 @@ def connected_connector(world: ApiWorld) -> Iterator[WebSocketTestSession]:
         yield socket
 
 
-def prepare(socket: WebSocketTestSession, start: dict[str, JsonValue]) -> None:
+def prepare(
+    socket: WebSocketTestSession, start: dict[str, JsonValue], expanded: JsonValue = None
+) -> None:
+    """The connector finishes the expand tool's turn with `expanded`; without it, with the
+    units unchanged, the answer of an empty abbreviation table."""
     assert at(start, "route", "kind") == "tool_runtime"
-    # Empty abbreviation table: identity expansion is the fictional tool's answer.
-    units = at(start, "tool", "inputs", "units", "value")
+    units = at(start, "tool", "inputs", "units", "value") if expanded is None else expanded
     assert isinstance(units, list)
     socket.send_text(
         message(
