@@ -228,6 +228,7 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
     assert refused["isError"] is True, "the inconsistent ABox is refused, never recorded"
     problems = str(at(refused, "structuredContent", "problem", "details", "problems"))
     assert "Contradiction" in problems, problems
+    assert "disjoint" in problems, problems
     planned = step_outputs(demo, thread, "plan")
     assert recorded_kinds(planned) == declared_outputs(EXTRACTION, "plan")
     ran = step_outputs(demo, thread, "run_units")
