@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.installation_settings import InstallationSettingsRecord
     from dmw.accounts.domain.permission_history import AccountStateChange, PermissionEvent
     from dmw.accounts.domain.project_settings import ProjectSettings
-    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.ids import ProjectId
 
 
 class PermissionEventRecords(Protocol):
@@ -58,18 +58,10 @@ class PermissionEventRecords(Protocol):
         """The installation's settings records, oldest first; with `limit`, the newest."""
         ...
 
-    async def is_empty(self) -> bool: ...
-
     async def insert_account_event(self, change: AccountStateChange) -> None:
         """Append; a second change with the same ID is an internal error."""
         ...
 
     async def account_history(self, *, limit: int) -> list[AccountStateChange]:
         """The newest `limit` account state changes, oldest first."""
-        ...
-
-    async def email_verification_evidence(self) -> set[UserId]:
-        """Accounts that verified their own email: old self-verification transitions,
-        excluding an administrator's approval without proof. No account state alone counts
-        as email proof."""
         ...

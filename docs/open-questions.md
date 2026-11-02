@@ -1260,7 +1260,9 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) keep this for MVP 2; (b) add an extraction output contract that writes ABox statements with evidence to knowledge data, checked by the shapes before acceptance (about one more day across module D, the MCP tools and prompts); (c) a tool step that turns annotated table rows into values (number formats, scale from the caption), without an LLM.
 - **Input:** (b) is what "filling the model with LLMs" means for figures, and MVP 1 deferred it (v1-workflow-as-processes E2). (c) is cheaper but covers tables only.
 - **Proposal:** (a) for the demo; (b) as the next step after MVP 2, with (c) as a helper tool inside it.
-- **Status:** open
+- **Status:** decided by D27 (26 Oct, accepted; [decisions-pending-2026-10-26.md](decisions-pending-2026-10-26.md#d27--extraction-modes-that-only-annotate-seed-audit-f03)):
+  extraction states instance data with evidence, option (b). Built for MVP 2's "Extract disclosures" on 2 Nov
+  (seed-d2-f2).
 
 ### Q-92 · Page and position attributes on segments
 
