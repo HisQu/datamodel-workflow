@@ -144,14 +144,17 @@ def seed_file(relative: str) -> bytes:
     return (ITEMS_DIRECTORY / relative).read_bytes()
 
 
-def run_seed_tool(tool_file: str, request: object, folder: Path) -> dict[str, JsonValue]:
-    """A seed tool's outputs: the checked-in tool run under the Node on the PATH in `folder`,
-    with `TOOL_SDK` for its SDK calls; the test is skipped where Node is not installed."""
+def run_seed_tool(
+    tool_file: str, request: object, folder: Path, items: Path = ITEMS_DIRECTORY
+) -> dict[str, JsonValue]:
+    """A seed tool's outputs: the checked-in tool of the seed's `items` (this slice's by
+    default) run under the Node on the PATH in `folder`, with `TOOL_SDK` for its SDK calls;
+    the test is skipped where Node is not installed."""
     node = shutil.which("node")
     if node is None:
         pytest.skip("Node is not installed")
     (folder / "dmw-tool-sdk.mjs").write_text(TOOL_SDK, encoding="utf-8")
-    (folder / tool_file).write_bytes(seed_file(f"tools/{tool_file}"))
+    (folder / tool_file).write_bytes((items / "tools" / tool_file).read_bytes())
     (folder / "request.json").write_text(compact_json_text(request), encoding="utf-8")
     completed = subprocess.run(  # noqa: S603 - Node on a checked-in seed tool, in a test folder
         [node, tool_file], cwd=folder, capture_output=True, text=True, check=False, timeout=60
