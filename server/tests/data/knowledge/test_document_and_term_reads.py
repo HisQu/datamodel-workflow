@@ -227,6 +227,34 @@ async def test_the_port_gives_each_document_the_texts_its_statements_say(
     }
 
 
+async def test_the_port_gives_each_label_the_kinds_of_segment_it_lies_in(
+    knowledge: KnowledgeData,
+) -> None:
+    """F141 with Simeon's header and subentry labels (CO-12, amended 2 Nov; Sol r1 S1): an
+    annotation result recorded in knowledge data says, for each label, the kinds of segment
+    its annotations lie in, a segment's parents included, as an annotation set does; so a
+    search limited to one kind of segment keeps the document there."""
+    head, place = fictional.ANNOTATIONS
+    annotations = fictional.agent_facts(output_entry=3).model_copy(
+        update={
+            "annotations": (
+                head.model_copy(update={"segment": f"{fictional.DOCUMENT}#head"}),
+                place.model_copy(update={"segment": f"{fictional.DOCUMENT}#subentry.1/part.2"}),
+            )
+        }
+    )
+    await knowledge.extractions.record(annotations)
+
+    attached = await KnowledgeRecordedResults(knowledge).attached_to_documents(PROJECT)
+
+    [data] = [data for data in attached if data.document == DOCUMENT_ID]
+    assert {(place.label.key, place.segment_type) for place in data.label_places} == {
+        ("person", "head"),
+        ("place", "subentry"),
+        ("place", "part"),
+    }
+
+
 async def test_one_documents_accepted_data_is_what_was_accepted_on_that_version(
     knowledge: KnowledgeData,
 ) -> None:

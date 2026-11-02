@@ -51,6 +51,9 @@ class DocumentUse:
     """The literal values of the statements whose evidence is on the document, for a search
     in attached statements (F141; Simeon's T-/A-box search). An annotation set has none: its
     quotes are the document's own text."""
+    label_places: frozenset[tuple[str, str]] = frozenset()
+    """Each label key with a kind of segment one of its annotations lies in, the segment's
+    parents included, for a search limited to one kind of segment (F141)."""
 
 
 def uses_by_document(facts: ExtractionFacts) -> dict[ItemId, DocumentUse]:
@@ -63,12 +66,17 @@ def uses_by_document(facts: ExtractionFacts) -> dict[ItemId, DocumentUse]:
     labels: dict[ItemId, set[str]] = {document: set() for document in named}
     terms: dict[ItemId, set[Iri]] = {document: set() for document in named}
     texts: dict[ItemId, set[str]] = {document: set() for document in named}
+    places: dict[ItemId, set[tuple[str, str]]] = {document: set() for document in named}
     if facts.instance_data is None:
         label_terms = {label.key: label.ontology_terms for label in facts.labels}
         for annotation in facts.annotations:
-            document = SegmentRef.parse(annotation.segment).document.item_id
+            segment = SegmentRef.parse(annotation.segment)
+            document = segment.document.item_id
             labels[document].add(annotation.label)
             terms[document].update(Iri(term) for term in label_terms.get(annotation.label, ()))
+            places[document].update(
+                (annotation.label, step.segment_type) for step in segment.segment_path.steps
+            )
     else:
         for statement in facts.instance_data.statements:
             used = set(_statement_terms(statement.triples))
@@ -79,7 +87,10 @@ def uses_by_document(facts: ExtractionFacts) -> dict[ItemId, DocumentUse]:
                 texts[document].update(said)
     return {
         document: DocumentUse(
-            frozenset(labels[document]), frozenset(terms[document]), frozenset(texts[document])
+            frozenset(labels[document]),
+            frozenset(terms[document]),
+            frozenset(texts[document]),
+            frozenset(places[document]),
         )
         for document in named
     }

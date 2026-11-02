@@ -6,7 +6,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.content.public.corpus import AttachedData, AttachedKind, AttachedState, LabelRef
+from dmw.content.public.corpus import (
+    AttachedData,
+    AttachedKind,
+    AttachedState,
+    LabelPlace,
+    LabelRef,
+)
 from dmw.data import CurationState, uses_by_document
 from dmw.kernel.refs import VersionRef
 
@@ -52,6 +58,14 @@ def _attached(record: ExtractionRecord) -> list[AttachedData]:
                 else frozenset(LabelRef(label_list.item_id, key) for key in use.labels)
             ),
             terms=frozenset(term.value for term in use.terms),
+            label_places=(
+                frozenset()
+                if label_list is None
+                else frozenset(
+                    LabelPlace(LabelRef(label_list.item_id, key), segment_type)
+                    for key, segment_type in use.label_places
+                )
+            ),
             texts=use.texts,
         )
         for document, use in uses_by_document(facts).items()
