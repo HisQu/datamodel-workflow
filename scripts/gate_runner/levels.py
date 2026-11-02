@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import re
 import tomllib
-from dataclasses import dataclass, replace
+from collections import deque
+from dataclasses import dataclass, field, replace
 from enum import IntEnum, StrEnum
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final
@@ -59,6 +60,15 @@ CONCURRENCY_WORDS: Final = re.compile(
     r"update[-_]ref|\.transaction\(|lock_ref\(|\.set_target\(|transaction\.remove\(|"
     r"(?i:ref[-_ ]?lock|archive[-_ ]?ref|locked by another|while[-_]locked)"
 )
+# How a module under server/tests names another there: a dotted `tests.` name (an import, or a
+# string such as pytest_plugins), and `from X import a, b`, X dotted or relative. git grep's
+# portable form picks the lines; the patterns below read them.
+TEST_IMPORT_LINES: Final = r"(^|[^A-Za-z0-9_])tests\.[A-Za-z_]|^[[:space:]]*from[[:space:]]+\."
+_DOTTED_TEST_MODULE: Final = re.compile(r"(?<![\w.])tests(?:\.\w+)+")
+_FROM_IMPORT: Final = re.compile(r"^\s*from\s+(\.*)([\w.]*)\s+import\s+\(?\s*([\w\s,]*)")
+
+type Imports = Mapping[str, frozenset[str]]
+"""Each module under server/tests, relative to server/, and the modules there it imports."""
 
 
 class Level(IntEnum):
@@ -174,13 +184,19 @@ class Classification:
     level: Level
     table_read: bool = True
     raised_because: str | None = None
+    # Each changed module under server/tests and the focused test modules that import it.
+    consumers: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 def classify(
-    change: Change, rules: PathRules, server_tests: frozenset[str] = frozenset()
+    change: Change,
+    rules: PathRules,
+    server_tests: frozenset[str] = frozenset(),
+    imports: Imports | None = None,
 ) -> Classification:
     """A docs path sets no trigger, floor or tip stage; a test path no trigger but gate runtime.
-    `server_tests`: the tracked files under server/tests at the tip, relative to server/."""
+    `server_tests`: the tracked files under server/tests at the tip, relative to server/;
+    `imports`: what each of them imports there (test_imports)."""
     tags = {file.path: rules.tags(file.path) for file in change.files}
     code = [file for file in change.files if Tag.DOCS not in tags[file.path]]
     triggers: dict[Tag, list[str]] = {}
@@ -200,6 +216,9 @@ def classify(
     small = not floor and lines < SMALL_CHANGE_LINES
     level = Level.L0 if not code else Level.L3 if triggers else Level.L1 if small else Level.L2
     code_tags = frozenset().union(*(tags[file.path] for file in code))
+    paths = [file.path for file in code]
+    importers = _importers(paths, imports or {})
+    focused = _focused_tests(paths, server_tests, frozenset().union(*importers.values()))
     return Classification(
         change=change,
         computed=level,
@@ -209,9 +228,14 @@ def classify(
         stages_at_tip=code_tags & TIP_STAGES,
         packaged_in_full_gate=any(Tag.PACKAGED_BROAD in found for found in tags.values()),
         tray_in_full_gate=Tag.TRAY in code_tags,
-        focused_tests=_focused_tests([file.path for file in code], server_tests),
+        focused_tests=focused,
         level=level,
         table_read=rules.head is not None,
+        consumers={
+            changed: shown
+            for changed, tests in importers.items()
+            if (shown := tuple(sorted(test for test in tests if test in focused)))
+        },
     )
 
 
@@ -221,9 +245,85 @@ def _names_the_gate(line: str) -> bool:
     return not text.startswith("#") and bool(GATE_WORDS.search(text))
 
 
-def _focused_tests(paths: list[str], server_tests: frozenset[str]) -> tuple[str, ...]:
-    """Changed test modules, the test folders that mirror changed server modules, and the tests
-    of changed seed data (SEED_TESTS)."""
+def _importers(paths: list[str], imports: Imports) -> dict[str, frozenset[str]]:
+    """Each changed module under server/tests and the test modules that import it, directly or
+    through other modules there: what uses changed test plumbing (tooling follow-ups, 2 Nov)."""
+    imported_by: dict[str, set[str]] = {}
+    for module, imported in imports.items():
+        for each in imported:
+            imported_by.setdefault(each, set()).add(module)
+    found: dict[str, frozenset[str]] = {}
+    for changed in (path.removeprefix("server/") for path in paths):
+        reached, waiting = {changed}, deque([changed])
+        while waiting:
+            for importer in imported_by.get(waiting.popleft(), ()):
+                if importer not in reached:
+                    reached.add(importer)
+                    waiting.append(importer)
+        tests = frozenset(test for test in reached - {changed} if _is_test_module(test))
+        if tests:
+            found[changed] = tests
+    return found
+
+
+def _is_test_module(path: str) -> bool:
+    return PurePosixPath(path).name.startswith("test_")
+
+
+def test_imports(lines: list[tuple[str, str]], server_tests: frozenset[str]) -> Imports:
+    """What each module under server/tests imports there, from its lines (path from the
+    repository's root, text): a name resolves to its module or package file when it is one of
+    `server_tests`, which are relative to server/."""
+    found: dict[str, set[str]] = {}
+    for path, line in lines:
+        module = path.removeprefix("server/")
+        named = {prefix for name in _DOTTED_TEST_MODULE.findall(line) for prefix in _packages(name)}
+        if (statement := _FROM_IMPORT.match(line)) is not None:
+            dots, base, names = statement.groups()
+            if dots:
+                package = PurePosixPath(module).parents[len(dots) - 1].as_posix().replace("/", ".")
+                base = f"{package}.{base}" if base else package
+            if base.startswith("tests"):
+                named.add(base)
+                named.update(f"{base}.{each.split()[0]}" for each in names.split(",") if each.strip())
+        files = {
+            file
+            for name in named
+            for file in (f"{name.replace('.', '/')}.py", f"{name.replace('.', '/')}/__init__.py")
+            if file in server_tests and file != module
+        }
+        if files:
+            found.setdefault(module, set()).update(files)
+    return {module: frozenset(files) for module, files in found.items()}
+
+
+def _packages(name: str) -> list[str]:
+    """A dotted name and the packages above it: `tests.a.b.VALUE` names `tests.a.b`, and
+    importing `tests.a.b` loads `tests.a`."""
+    parts = name.split(".")
+    return [".".join(parts[:end]) for end in range(2, len(parts) + 1)]
+
+
+def read_test_imports(repository: Path, tip: str, server_tests: frozenset[str]) -> Imports:
+    """test_imports of the lines at `tip` that can name another module under server/tests, read
+    with one `git grep`."""
+    grep = ("grep", "-I", "-E", "-e", TEST_IMPORT_LINES, tip, "--", "server/tests/*.py")
+    answer = capture([tool("git"), "-c", "core.quotePath=false", *grep], cwd=repository)
+    if answer.returncode not in {0, 1}:  # 1: no line matched
+        message = f"git could not read the server tests' imports at {tip}: {answer.stderr.strip()}"
+        raise GateError(message)
+    lines = []
+    for found in answer.stdout.splitlines():
+        path, _, text = found.removeprefix(f"{tip}:").partition(":")
+        lines.append((path, text))
+    return test_imports(lines, server_tests)
+
+
+def _focused_tests(
+    paths: list[str], server_tests: frozenset[str], consumers: frozenset[str]
+) -> tuple[str, ...]:
+    """Changed test modules, the test folders that mirror changed server modules, the tests of
+    changed seed data (SEED_TESTS), and the tests that import changed test plumbing."""
     folders = {str(PurePosixPath(test).parent) for test in server_tests}
     mirrored = folders & {
         f"tests/{PurePosixPath(path).parent.relative_to(SERVER_SOURCE)}"
@@ -233,13 +333,12 @@ def _focused_tests(paths: list[str], server_tests: frozenset[str]) -> tuple[str,
     changed = {
         test
         for path in paths
-        if (test := path.removeprefix("server/")) in server_tests
-        and PurePosixPath(test).name.startswith("test_")
+        if (test := path.removeprefix("server/")) in server_tests and _is_test_module(test)
     }
     seeded = {test for path in paths for seed, test in SEED_TESTS if path.startswith(seed)}
     modules = {
         test
-        for test in changed | seeded
+        for test in changed | seeded | consumers
         if test in server_tests and not any(test.startswith(f"{folder}/") for folder in mirrored)
     }
     return tuple(sorted(mirrored | modules))
@@ -324,7 +423,8 @@ def classified(
     rules = PathRules(base_table or {}, head_table if base_table is not None else None)
     listing = _git(repository, "ls-tree", "-r", "--name-only", tip, "server/tests") or ""
     tests = frozenset(path.removeprefix("server/") for path in listing.splitlines())
-    return classify(read_change(base, repository, tip), rules, tests)
+    imports = read_test_imports(repository, tip, tests)
+    return classify(read_change(base, repository, tip), rules, tests, imports)
 
 
 _CHECKS: Final = "static stage, focused tests, selected stages"
@@ -374,6 +474,10 @@ def plan_text(found: Classification) -> str:
         f"  Focused {test}: it loads the changed {seed}"
         for seed, test in SEED_TESTS
         if test in found.focused_tests and any(file.path.startswith(seed) for file in change.files)
+    ]
+    lines += [
+        f"  Focused through the changed {changed}: {_listed(tests)}"
+        for changed, tests in sorted(found.consumers.items())
     ]
     lines += [
         f"What {found.level.name} asks:",
