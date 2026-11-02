@@ -55,6 +55,14 @@ MARKS: Final = (("head", "Ortwin Fabelmann", "person"), ("subentry.1", "Sonstwo"
 COMMENT: Final = "Sonstwo is where he asks for the benefice."
 CANDIDATES: Final = "Ortwin Fabelmann: ex:Person (label match)."
 QUESTION: Final = "Which persons does the register name?"
+COVERAGE: Final = (
+    '```json\n{"entries": [], "questions": [{"question": null, "text": "'
+    + QUESTION
+    + '", "origin": "reviewed", "answer": "answers", "by": ["ex:Person"], "argument": '
+    '"Ortwin is typed as a person.", "evidence": [{"segment": "head", "quote": '
+    '"Ortwin Fabelmann"}], "check": "not_checked"}]}\n```'
+)
+"""The question coverage record that ends the modelling agent's answer (0.4 step 8)."""
 
 
 def test_annotation_mode_new_annotates_the_raw_entry_for_the_research_intent(
@@ -115,8 +123,8 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
         finish_tool(connector, candidates, {"candidates": ("text", CANDIDATES)})
         propose = _after_examples(demo, connector, "equivalent_terms.", "examples.")
         _propose_into(demo, connector, propose, questions)
-        _finish_tools(demo, connector, "coverage")
         report = check_report(demo, thread)
+        coverage = _finish_tools(demo, connector, "coverage")
         merge_in_review(demo, thread, questions, "The model answers the reviewed question.")
         done = completed(demo, thread)
 
@@ -127,7 +135,10 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
     assert "expanded" not in as_object(slice_inputs["inputs"]), "the slice reads raw text"
     view = demo.get(f"/content/change-sets/{questions}")
     kinds = sorted(str(at(item, "kind")) for item in each(view, "items"))
-    assert kinds == ["artifact", "competency_question", "few_shot_example"], kinds
+    assert kinds == ["competency_question", "few_shot_example"], kinds
+    given = as_object(at(coverage, "tool", "inputs"))
+    assert COVERAGE in str(at(given, "coverage", "value")), "coverage reads propose's record"
+    assert at(given, "change_set", "value", "change_set_id") == questions, "E2's trace"
     assert at(view, "change_set", "state") == "merged", "the model and the questions together"
     assert (at(report, "change_set_id"), at(report, "status")) == (questions, CheckStatus.PASSED)
     assert at(done, "workflow") == project.library_reference(MODELLING)
@@ -170,39 +181,13 @@ def _draft_questions(demo: Demo, connector: WebSocketTestSession, thread: str) -
 def _propose_into(
     demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue], change_set: str
 ) -> None:
-    """The modelling agent adds the entry's model and the coverage record to the questions'
-    change set (propose_change_set with its ID and head)."""
+    """The modelling agent adds the entry's model to the questions' change set
+    (propose_change_set with its ID and head) and ends its answer with the coverage record."""
     assert at(start, "step_key") == "propose"
     accept_turn(connector, start)
     head = str(demo.api.review(change_set).review.head)
-    coverage: JsonValue = {
-        "kind": "artifact",
-        "name": "Question coverage of the entry",
-        "description": "Which reviewed questions this change answers, and why.",
-        "media_type": "application/json",
-        "schema": "dmw-question-coverage/1",
-        "derived_from": [],
-        "content": {
-            "entries": [demo.entry],
-            "questions": [
-                {
-                    "question": None,
-                    "text": QUESTION,
-                    "origin": "reviewed",
-                    "answer": "answers",
-                    "by": ["ex:Person"],
-                    "argument": "Ortwin is typed as a person.",
-                    "evidence": [{"segment": "head", "quote": "Ortwin Fabelmann"}],
-                    "check": "not_checked",
-                }
-            ],
-        },
-    }
     example: JsonValue = {**EXAMPLE.content, "name": "Ortwin Fabelmann, reviewed"}
-    edits: list[JsonValue] = [
-        {"operation": "create", "content": example},
-        {"operation": "create", "content": coverage},
-    ]
+    edits: list[JsonValue] = [{"operation": "create", "content": example}]
     proposed = call(
         demo,
         start,
@@ -216,7 +201,7 @@ def _propose_into(
     )
     assert proposed["outcome"] == "proposed", proposed
     assert proposed["change_set_id"] == change_set, "into the questions' change set"
-    finish_agent(connector, start, "Modelled the entry; the question is answered.")
+    finish_agent(connector, start, f"Modelled the entry; the question is answered.\n{COVERAGE}")
 
 
 def _after_examples(
@@ -232,11 +217,14 @@ def _after_examples(
         _finish_empty(connector, start)
 
 
-def _finish_tools(demo: Demo, connector: WebSocketTestSession, step_key: str) -> None:
-    """The next turn is the tool step `step_key`; finish it with empty outputs."""
+def _finish_tools(
+    demo: Demo, connector: WebSocketTestSession, step_key: str
+) -> dict[str, JsonValue]:
+    """The next turn is the tool step `step_key`; finish it with empty outputs; its start."""
     start = demo.next_start(connector)
     assert at(start, "step_key") == step_key, start
     _finish_empty(connector, start)
+    return start
 
 
 def _finish_empty(connector: WebSocketTestSession, start: dict[str, JsonValue]) -> None:
