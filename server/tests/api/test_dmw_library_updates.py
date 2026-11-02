@@ -150,31 +150,28 @@ def test_a_start_applies_the_shipped_library_and_clears_the_offers_left_waiting(
             pinned = partial(_pins_latest, client, administrator, staged.library_id)
             latest = _wait_for(partial(pinned, staged.applied))
             assert latest != staged.first
-            for project in (staged.curated, staged.scrapping):
+            for project in staged.kept_for_curators:
                 _wait_for(
                     partial(_superseded, client, administrator, project, staged.left[project])
                 )
             _reconcile(client, staged.library_id)
             _assert_applied(client, administrator, staged, latest)
-
-            # Kept for curators: the newest waits, alone; the older ones are superseded.
-            for project in (staged.curated, staged.scrapping):
-                change_sets = _installations(client, administrator, project, staged.installation)
-                for offer in staged.left[project]:
-                    _assert_superseded(change_sets[offer], staged.installation, latest)
-                assert len(_open_offers(client, administrator, project)) == 1
-                assert _pins(client, administrator, project) == {staged.library_id: staged.first}
+            _assert_kept_for_curators(client, administrator, staged, latest)
             waiting = _only_offer(client, administrator, staged.curated)
             scrapped = _only_offer(client, administrator, staged.scrapping)
+            edited = _only_offer(client, administrator, staged.edited)
 
-            # A curator scraps one; both projects let the installation merge from now on.
+            # A curator scraps one; a person adds an edit of their own to another, as the
+            # app's change set picker lets them; each project lets the installation merge
+            # from now on.
             _scrap(client, administrator, scrapped)
-            for project in (staged.curated, staged.scrapping):
+            _add_an_edit(client, administrator, edited)
+            for project in staged.kept_for_curators:
                 _installation_merges(client, administrator, project, merges=True)
             before = _installations_in(client, administrator, staged)
 
-        # The next start: the waiting offer is merged as it is; the scrapped one stays as
-        # the curator left it; nothing is applied twice.
+        # The next start: the waiting offer is merged as it is; the scrapped one stays as the
+        # curator left it; the one a person edited waits for review; nothing is applied twice.
         with _installing(settings, tmp_path, shipped) as client:
             administrator = _log_in_headers(client)
             pinned = partial(_pins_latest, client, administrator, staged.library_id)
@@ -187,8 +184,9 @@ def test_a_start_applies_the_shipped_library_and_clears_the_offers_left_waiting(
             assert at(after[staged.curated][waiting], "state") == "merged"
             assert _open_offers(client, administrator, staged.curated) == []
             assert at(after[staged.scrapping][scrapped], "state") == "scrapped"
-            pins = _pins(client, administrator, staged.scrapping)
-            assert pins == {staged.library_id: staged.first}
+            assert at(after[staged.edited][edited], "state") == "open"
+            for project in (staged.scrapping, staged.edited):
+                assert _pins(client, administrator, project) == {staged.library_id: staged.first}
     finally:
         release_test_database(settings)
 
@@ -205,15 +203,21 @@ class _Staged:
     """Its rules keep system changes for its curators."""
     scrapping: str
     """Its rules keep them too; a curator scraps the newest offer."""
+    edited: str
+    """Its rules keep them too; a person adds an edit to the newest offer."""
     left: dict[str, list[str]]
     """The offers each project was left, oldest first."""
     installation: str
 
+    @property
+    def kept_for_curators(self) -> tuple[str, ...]:
+        return (self.curated, self.scrapping, self.edited)
+
 
 def _before_2_nov(client: TestClient, loaded: Path) -> _Staged:
-    """Three projects pin the library's first version, each with its own copy of the library's
-    rules; two of them keep system changes for their curators. Each newer version was offered
-    to each project, as releases did then."""
+    """Four projects pin the library's first version, each with its own copy of the library's
+    rules; three of them keep system changes for their curators. Each newer version was
+    offered to each project, as releases did then."""
     _, administrator, administrator_id, _ = _project_with_reader(client)
     api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
@@ -222,19 +226,19 @@ def _before_2_nov(client: TestClient, loaded: Path) -> _Staged:
     ).project_id
     first = _latest(client, administrator, library_id)
     rules = _items(client, administrator, library_id)["Fictional rules"]
-    applied, curated, scrapping = (
-        _older_project(client, administrator, name)
-        for name in ("Fictional applied", "Fictional curated", "Fictional scrapping")
+    names = ("Fictional applied", "Fictional curated", "Fictional scrapping", "Fictional edited")
+    applied, curated, scrapping, edited = (
+        _older_project(client, administrator, name) for name in names
     )
-    for project in (applied, curated, scrapping):
+    for project in (applied, curated, scrapping, edited):
         edits: list[dict[str, JsonValue]] = [
             {"operation": "create", "content": _bindings({library_id: first})},
             {"operation": "create", "content": _own_copy(rules)},
         ]
         _merged(client, administrator, project, administrator_id, edits)
-    for project in (curated, scrapping):
+    for project in (curated, scrapping, edited):
         _installation_merges(client, administrator, project, merges=False)
-    left: dict[str, list[str]] = {applied: [], curated: [], scrapping: []}
+    left: dict[str, list[str]] = {applied: [], curated: [], scrapping: [], edited: []}
     for name in ("Fictional later", "Fictional latest"):
         _merged(client, administrator, library_id, administrator_id, [_prompt(name)])
         for project, offers in left.items():
@@ -245,6 +249,7 @@ def _before_2_nov(client: TestClient, loaded: Path) -> _Staged:
         applied=applied,
         curated=curated,
         scrapping=scrapping,
+        edited=edited,
         left=left,
         installation=_installation_id(client),
     )
@@ -271,13 +276,36 @@ def _assert_applied(
     assert _open_offers(client, administrator, staged.applied) == []
 
 
+def _assert_kept_for_curators(
+    client: TestClient, administrator: dict[str, str], staged: _Staged, latest: str
+) -> None:
+    """Where system changes are kept for curators, the newest offer waits, alone; the older
+    ones are superseded, and the pin stays."""
+    for project in staged.kept_for_curators:
+        change_sets = _installations(client, administrator, project, staged.installation)
+        for offer in staged.left[project]:
+            _assert_superseded(change_sets[offer], staged.installation, latest)
+        assert len(_open_offers(client, administrator, project)) == 1
+        assert _pins(client, administrator, project) == {staged.library_id: staged.first}
+
+
 def _installations_in(
     client: TestClient, administrator: dict[str, str], staged: _Staged
 ) -> dict[str, dict[str, dict[str, JsonValue]]]:
     return {
         project: _installations(client, administrator, project, staged.installation)
-        for project in (staged.applied, staged.curated, staged.scrapping)
+        for project in (staged.applied, *staged.kept_for_curators)
     }
+
+
+def _add_an_edit(client: TestClient, headers: dict[str, str], change_set_id: str) -> None:
+    """A person's own edit on the change set's head."""
+    change_set = f"/api/content/change-sets/{change_set_id}"
+    read = client.get(change_set, headers=headers)
+    assert read.status_code == 200, read.text
+    commit = {"expected_head": read.json()["head"], "edits": [_prompt("Fictional own edit")]}
+    added = client.post(f"{change_set}/commits", headers=headers, json=commit)
+    assert added.status_code == 200, added.text
 
 
 def _only_offer(client: TestClient, headers: dict[str, str], project_id: str) -> str:
