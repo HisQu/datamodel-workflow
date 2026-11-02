@@ -248,7 +248,7 @@ async def test_a_proposal_not_ready_takes_no_one_else_s_commit(
         patch.setattr(target, name, interrupted)
         with pytest.raises(RuntimeError, match="Fictional interruption"):
             await propose()
-    (pending,) = await changes.list_change_sets(project, state=None, limit=50)
+    (pending,) = content_records.change_sets.records.values()  # Lists leave it out.
     with pytest.raises(DmwError) as refused:
         await changes.commit_item_edits(
             pending.change_set_id,
@@ -294,7 +294,9 @@ async def test_a_retry_never_makes_again_a_branch_closed_while_it_paused(
     it, and a closed change set takes no commits (round 6 of the proposal lock race review).
     Retry R1 of a reserved proposal pauses just before it makes the branch; R2 makes it (for
     a merge, with its first commit and checks) and stops before readiness; a curator closes
-    it, in Git only or fully. R1 then makes no branch and keys no commit but the archived."""
+    it, in Git only or fully. R1 then makes no branch and keys no commit but the archived,
+    and finishes the proposal there, on either path (inherited defect, 2 Nov: the corpus
+    retry left a merged record not ready)."""
     propose: Callable[[], Awaitable[object]]
     if caller == "corpus":
         propose = await keyed_corpus_import(content_module)
@@ -358,8 +360,12 @@ async def test_a_retry_never_makes_again_a_branch_closed_while_it_paused(
 
     (closed_head,) = closed
     assert await content_module.change_sets.change_set_head(pending.change_set_id) is None
-    keyed = (await content_module.change_sets.change_set(pending.change_set_id)).last_keyed_commit
-    assert keyed is None or keyed.head == closed_head
+    # Its recovery ends with the close: the retry finishes it, keying the archived head.
+    finished = await content_module.change_sets.change_set(pending.change_set_id)
+    assert finished.proposal_ready
+    keyed = finished.last_keyed_commit
+    assert keyed is not None
+    assert (keyed.client_key, keyed.head) == (pending.client_key, closed_head)
 
 
 async def test_a_proposal_without_changes_opens_nothing_with_a_key_or_without(

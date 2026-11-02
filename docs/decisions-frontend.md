@@ -3603,6 +3603,16 @@ search (`legacy/dmw/datamodel-workflow` at `7d072dff`: `frontend/src/components/
   popup): a chevron marks it as a dropdown, and the list opens with the focus.
 - **Segment types** show as the corpus names them (`head`, `subentry`); the document page already shows them so.
 - **No stored data changes.** The places come from the annotations' segment paths when the filters are read.
+- **A label's model terms** (D2, built provisionally on 2 Nov, awaiting his look). A label now stands for the terms
+  its key stands for in the project's latest version of its label list. This is the version the chooser names terms
+  by. Before, a label stood for the terms of the list version its annotation used. So RG's reviewed annotation sets,
+  made before the ontology move, offered old-core IRIs the model no longer declares, named by their IRI ends
+  ("ActorRole", "CurialUnitOfTransmission"). The move kept label keys "so the reviewed annotation sets stay valid"
+  (P3-CS-2 and P3-CS-3, `docs/demo/rg/ontology-move-phase-3.md`).
+  - Only the filter, the chooser and the hits' attached summary read the current meaning. An annotation set, a
+    recorded result and every export still name the list version they used.
+  - A list the project no longer holds keeps the terms of that version.
+  - No stored data changes.
 
 ## F142 · Every DMW library release leaves another "Pin the DMW library" waiting (2 Nov)
 

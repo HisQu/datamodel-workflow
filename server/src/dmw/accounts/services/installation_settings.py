@@ -106,8 +106,8 @@ class InstallationSettingsService:
         reason = checked_reason(reason)
         current = await self._installed.current()
         # Groups decide these now (permissions revision 3): Everyone's "Create projects", and
-        # a group's own "Run agents on the server's API keys". The stored values stay as they
-        # were, for the migration's proof only.
+        # a group's own "Run agents on the server's API keys". The dead values are still
+        # written as they were (slice 4 of 2 Nov; stopping that is a store-format decision).
         settings = replace(
             settings,
             members_create_projects=current.members_create_projects,

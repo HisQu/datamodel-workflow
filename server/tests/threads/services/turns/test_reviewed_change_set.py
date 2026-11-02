@@ -16,6 +16,7 @@ from tests.content.conftest import (  # noqa: F401 - fixtures
     content_module,
     content_records,
     model_cores,
+    recorded_results,
     settings,
 )
 from tests.content.reviews.test_reviews import PROPOSER, _renaming_change_set

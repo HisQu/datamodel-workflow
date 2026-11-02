@@ -4,8 +4,8 @@ Status: proposed design for [ADR-0023](../adr/0023-server-side-api-key-routes.md
 slice is built provisionally, awaiting acceptance; revised for MA-C4 on 2026-10-28 · Owner:
 module C (`dmw.threads.server_keys`) for server keys, their budgets, the GTA client, the
 server hosts and the providers' spend; module A keeps who may manage them
-(`Action.MANAGE_SERVER_KEYS`) and who may use them (`Action.USE_SERVER_KEYS`, the project
-rule `server_key_groups`) · Container: DMW server · Language: Python
+(`Action.MANAGE_SERVER_KEYS`) and who may use them (`Action.USE_SERVER_KEYS`, the group
+permission "Run agents on the server's API keys") · Container: DMW server · Language: Python
 
 ## Responsibility
 
@@ -117,26 +117,30 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
 | Agent context, MCP traffic | The key goes to GTA in `credentials` of each call. GTA's MCP requests carry only the Thread-scoped DMW token. |
 | Connector protocol | The server host's frames carry route IDs, never keys. |
 
-## PR-4 · Who may use the keys: a project group
+## PR-4 · Who may use the keys: a group permission
 
-Built provisionally, awaiting acceptance (MA-C4; Johannes, 2026-10-28).
+Built provisionally, awaiting acceptance (MA-C4; Johannes, 2026-10-28). Since permissions
+revision 3 (accepted by Johannes on 1 Nov 2026; [ADR-0023's amendment](../adr/0023-server-side-api-key-routes.md#amendment-1-nov-2026-key-use-is-a-group-permission),
+[accounts.md GS-2 and GS-4](accounts.md#gs-4--grant-authority)).
 
 - **Managing keys:** `MANAGE_SERVER_KEYS` (installation): "Manage server keys and budgets",
   which only the installation's Administrators hold at its first start ([accounts.md GS-2](accounts.md#gs-2--permissions)).
-- **Approving groups** (Q-SK-1; Johannes, 2026-10-28: "Just follow industry leading
-  standards"): account administrators decide which installation groups may use the paid keys
-  (the installation setting `server_key_groups`, with a reason), as organisations'
-  administrators control spending at OpenAI (projects), GitHub (spending controls) and Azure
-  (resource grants). No off switch.
-- **Using keys:** the project rule `server_key_groups` names approved groups only.
-  `USE_SERVER_KEYS` (project) is a group-ruled action of module A's one `can`: a member of
-  the project whose groups, with those around them, meet the named groups that are still
-  approved, whatever their role; not an account administrator as such. No group is named by
-  default. Project administrators set the rule, with a reason, as any rule (ST-1).
-- **At the switch to groups as permission sets** (accepted by Johannes on 1 Nov 2026;
-  ADR-0023's amendment, accounts.md GS-4): key use becomes a group permission that only key
-  managers give, with a reason; the group's managers choose its members. The migration keeps
-  every person's key use as it is.
+- **Giving key use:** "Run agents on the server's API keys" is one of a group's permissions,
+  installation group or project group. Only holders of "Manage server keys and budgets" give
+  or take it, with a reason. As built, giving is held to that (GS-4's check and a required
+  reason); taking it away is not yet: whoever may set the group's grants removes it, with no
+  reason required (open, 2 Nov 2026). Spending stays with administrators (Q-SK-1; Johannes,
+  2026-10-28: "Just follow industry leading standards"), as organisations' administrators
+  control spending at OpenAI (projects), GitHub (spending controls) and Azure (resource
+  grants). Once they put it on a group, that group's managers choose who is in it (Johannes,
+  28 Oct: "only users that were added in the project settings to a group of people who are
+  allowed to use paid server tokens with the servers API keys can use the Server").
+- **Using keys:** `USE_SERVER_KEYS` (project) needs that permission from any of the
+  person's groups there, and, as every project permission, that they may view the project;
+  it is not an administrator's as such. The installation's approval list and the project
+  rule `server_key_groups` decide nothing any more; the move switched the permission on for
+  each group a project named and the installation approved, in that project only, so nobody
+  gained or lost key use (accounts.md GS-10).
 - **Admission** asks module A per turn, through the port `ServerKeyUsers.may_use(causer,
   project)`: refused, the turn is `turn.rejected` with `permission_denied` and reason
   `not_a_server_key_user`, before any provider contact. The server host's own report and
@@ -321,8 +325,8 @@ the matching change once this is accepted.
 ## As built
 
 Built 2026-10-21, provisionally, awaiting acceptance of ADR-0023. Revised 2026-10-28 for
-MA-C4 (Johannes, 2026-10-28): who may use the keys is the project rule `server_key_groups`
-(module A, `ServerKeyUsers`); budgets moved onto the keys; one server host per person who may
+MA-C4 (Johannes, 2026-10-28): who may use the keys was the project rule `server_key_groups`,
+since permissions revision 3 the group permission (PR-4; module A, `ServerKeyUsers`); budgets moved onto the keys; one server host per person who may
 use them (`threads_server_hosts`); the per-user grants, the pool, trial grants and the host
 paying for others are gone; the providers' spend is read for the admin console (PR-10). The
 admin API is `GET /api/server-keys` (keys with budget and usage, and the server hosts),

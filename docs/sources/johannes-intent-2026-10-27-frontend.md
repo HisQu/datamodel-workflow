@@ -1846,6 +1846,98 @@ On the "Kontext" column (Wer entscheidet, Markierungen, Um Durchsicht gebeten, D
 
 > And largely what is done here
 
+## Review of `eddfbcf34`: the notes under a regest's annotations (2 Nov, about 17:55)
+
+With a screenshot of document 10300058 (RG 3) with its annotations: the labelled spans in Head and Subentry 1, and under
+them three lines, "Ereignis „m.“ Interpreted as a mandate in the provision formula; …", "Institution „capit. eccl.
+Monast.“ The chapter as an ecclesiastical institution." and "Ereignis „disp. retin.“ Dispensation to retain the roles
+together; …":
+
+> ok i am reviewing a little more:
+>
+> can you explain, why the explanation underneith the annotation is only for a few labels, when you get the explanation i would think from hover over. Or does it mean sth different?
+
+On the companion's answer (the lines are the annotator's notes on those spans):
+
+> ok but the lines under the annotatated text, how would the Label alone there really relate to where it is mant for, is that free form, how does the annotation step work in detail
+
+## Review of `eddfbcf34`: the modelling Workflow, the run graph, expanded abbreviations, prompts and inputs, seeded runs (2 Nov, about 18:20)
+
+With a screenshot of the Run "Modelling mode: annotate and model · 10300057" (Fehlgeschlagen at "1.1. Expand
+abbreviations", Werkzeugschritt, "Liest RG abbreviations · Ändern", Erneut versuchen, Schritt ändern; the steps 2 to 9
+listed below; a small "Graph" button beside the Workflow's name):
+
+> ok let's discuss the main workflow a bit, i want to get to understand how it works now, and what deviated from how it worked in v1. For example expand abbreviations. And for that i would like to see the instantiated graph view, where do i find that?
+>
+> I am not seeing any button for that anywhere?
+
+Quoting the companion's "**Preparing the entries.** The chosen entries are prepared, together with a reading in which
+the abbreviations are written out.":
+
+> because this one is not clear to me:
+>
+> in the v1 this was only done for the few shot example extraction, never for the actual annotation so i would like if we have that cleared because the expanded abbreviations were purely for helping the embedding model because they often had wrong grammar which could change meaning for interpretation
+
+Quoting the companion's "**The agent's input.**" (fresh session, the corpus description, the guideline, the label list,
+the entries, the expanded reading):
+
+> on that i am also unsure what what is, i would expect in the instatiatedgraph to be able to see what things were exactly filledi n with inputs that i coudl expand, or in th thread view have those also listed and being reviewable. Same as reviwing them beofre the step goes so that it can be also changed if there is some prompt parts missleading etc. i am not seeing the prompts here also for the inputs? WHat is going on there
+
+Quoting the companion's "**A quality point for whoever reviews:** "m." is marked with the general *Ereignis* … This
+document's annotations (10300058) come from the RG seed, a run recorded on 20 Oct …, not from a run on the server.":
+
+> Can we clear that out then, the seed should not have failed old runs in it
+
+With a screenshot of the run graph (Graph, Liste, Alle Eingaben aufklappen; "1 Unter-Workflow Prepare the entry,
+Fehlgeschlagen" with "RG abbreviations → table · Artefakt → 1.1 Werkzeugschritt Expand abbreviations,
+expand_abbreviations, kein Embedding-Modell → expanded · Texteinheiten", wired into "2 Agentenschritt Annotate the
+entry for modelling", which also reads Corpus description, Annotation guideline and the RG labels):
+
+> ok here are some weird things still.
+> -> the expanded abbreviations feed into annotate the entry when i would have expected them to feed into the findign of  the few shot examples, maybei  am missremembering things. but this was to be the buildout of an equivalent Workflow to the v1 mostly with upgrades and some cut of redundancies no?
+
+Quoting the companion's "**the annotating agent** (step 2), whose prompt adds a section "The same entries with their
+abbreviations written out", with the line "only to understand, don't annotate or quote it";":
+
+> Also where is the few shot example retrival for the annotation step. The annotation step and the modellingstep were to be setup based on the same underlying schema, they worked fundamentally the same in v1. that was one of the requirements to see how modular subworkflows can be instatiated for an overall workflow, i would have hoped to see that here
+
+## The combined intent spec, the review and the design proposal (2 Nov, 18:40 to 19:23)
+
+> we might need you to go over v1s workflow and propose a proper v2 workflow derived from ALL intents i ever spoke about the ideas of how to get it to v2. Can you maybe searchthem all up, including all the expectations i ever had in the DMW Opus thread for how to improve it and what to add onto it and where, and make a combined intent spec, that then we can recreate the actual workflow we are looking for from, because right now, i don'Tsee the actual workflow and the modualr design anywhere, and i woudl like that fixed. We might need to do that together actually through the DMW so we can test its capabilities.
+
+> the combiing and cxollecting intent thats your job
+
+> i asked you to do that my friend, sorry being so harsh but please i need a proper review and a proper design proposal
+> if you need help with design proposal you can use Astra. Ahvae you read the which model for waht rules from Lords command? Or why are you actualyl ignoring Lords Commands so hard
+
+On the companion's question on how the proposal changes DMW's process vocabulary and ontology:
+
+> and how does that tie in or change the underlying MDWs process Vocavulary and Ontology?
+
+On the five decisions of `docs/workflow-design-proposal.md` (1 skeleton stored as a pinned skeleton with typed slots; 2 one project pattern module; 3 readiness per reviewed batch plan; 4 seed without the six recorded runs and four annotation sets; 5 agent steps start on their own once their inputs are complete, unless marked "on request"):
+
+> I take all recommendations. I feel liek i can only review it if it is parallely presented within the DMWs RG project alongside that so i can review all the full workflows after that and then make chaanges from there on.
+>
+> We want to reuse as much as we can right?
+>
+> Can you explai nthe full workflow step by step once here, each step with its inputs and outputs and ho it contributes to the overall workflow, inda so that i udnerstand all the dependencies, and how the steps themselves work, like a thread would run them so you can show me this very strucutred and usderstandable and graspable here in chat, no ambiguities
+
+Quoting the companion's step list line "8  Consolidate competency questions (tool) ← new":
+
+> Ok but how to do that if there is the step missing of proposing CQs from the intent at the start, like how does this step work
+
+On tools for agent steps:
+
+> and where are the tools defined that any agent step can take, like for exampel the compaction of the context for ontology proposals, like the haiu replacement step for getting the trimmed down ontology parts. Where do we do that and how
+
+> would it be possible to make sure that we don'T get new code for thigns that already existed and were already vetted, so that we reuse the codebase, rahter than do everything from scratch? How will that be gurantees and what do you figure is reused vs what is built new
+
+> ok i think i've seen this proposal through and i agree on it,  can this land by this evening or will it only land in the night, what do you think?
+
+On the companion's estimate (not this evening, probably not all in one night):
+
+> i would love the deployment by midnight if possible, split work for subagents of opus kind for design proposal fletching out but still being able to make sure they are aligned with the overall plan through the orchestration and made sure that the overall workflow is working with 3 independant SOL+Terra loops reviewing this in snadboxes
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need

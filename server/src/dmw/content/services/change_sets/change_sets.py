@@ -57,7 +57,7 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import TreeChange
     from dmw.kernel.fencing import FencingToken
-    from dmw.kernel.ids import CollectionId, UserId
+    from dmw.kernel.ids import CollectionId, ItemId, UserId
     from dmw.kernel.refs import GitObjectId
 
 _FENCE_ATTEMPTS: Final = 3
@@ -145,11 +145,15 @@ class ChangeSetService:
         expected_head: GitObjectId,
         changes: Sequence[TreeChange],
         description: CommitDescription,
+        created_items: Sequence[ItemId] = (),
     ) -> GitObjectId:
         """Add a commit on `expected_head`; a moved, merged or scrapped branch conflicts, as
-        does a proposal not ready yet (its first write is `proposal_retries.commit_initial`)."""
+        does a proposal not ready yet (its first write is `proposal_retries.commit_initial`).
+        The locations of `created_items` are written once the change set admits the commit,
+        before Git, so every committed item can be found by its bare reference (D-3)."""
         record = await self.change_set(change_set_id)
         record.require_takes_commits()
+        await self._context.records.item_locations.register(record.collection_id, created_items)
         return await in_worker_thread(
             lambda: commit_on_branch(
                 self._context.open_store(record.collection_id),

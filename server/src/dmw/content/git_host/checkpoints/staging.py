@@ -13,21 +13,22 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-import os
-import signal
-import sys
 from typing import TYPE_CHECKING, Final
 
 import pygit2
 from pygit2.enums import FileMode
 
-from dmw.content.git_host.cgi_backend import git_process_environment
 from dmw.content.git_host.checkpoints.layout import (
     CHECKPOINT_FORMAT,
     MANIFEST_BRANCH,
     MANIFEST_FILE_NAME,
     MANIFEST_REFERENCE,
     manifest_document,
+)
+from dmw.content.git_host.git_processes import (
+    OWN_PROCESS_GROUP,
+    git_process_environment,
+    kill_with_children,
 )
 from dmw.content.git_host.scratch_repositories import borrow_objects
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -109,8 +110,7 @@ async def _git(
             stdout=asyncio.subprocess.DEVNULL,
             stderr=asyncio.subprocess.PIPE,
             env=git_process_environment(),
-            # Its own process group, so a kill reaches the `pack-objects` it starts too.
-            start_new_session=sys.platform != "win32",
+            start_new_session=OWN_PROCESS_GROUP,  # A kill reaches its `pack-objects` too.
         )
     except OSError as error:
         _logger.warning("git could not be started for a checkpoint", exc_info=error)
@@ -118,7 +118,7 @@ async def _git(
     try:
         _, stderr = await process.communicate(None if given is None else given.encode())
     except BaseException:
-        _kill_group(process)
+        kill_with_children(process)
         with contextlib.suppress(Exception):
             await process.wait()
         raise
@@ -132,20 +132,6 @@ async def _git(
             ),
         )
         raise _not_written(None)
-
-
-def _kill_group(process: asyncio.subprocess.Process) -> None:
-    """Kill `git` and what it started. The group's ID is `git`'s own PID, which stays taken
-    while `git` is not reaped (`returncode` is `None`), so the kill cannot reach another
-    process. On Windows, where the server does not run in production, only `git` itself is
-    killed."""
-    if process.returncode is not None:
-        return
-    with contextlib.suppress(ProcessLookupError, PermissionError):
-        if sys.platform != "win32":
-            os.killpg(process.pid, signal.SIGKILL)
-        else:
-            process.kill()
 
 
 def _not_written(cause: BaseException | None) -> DmwError:
