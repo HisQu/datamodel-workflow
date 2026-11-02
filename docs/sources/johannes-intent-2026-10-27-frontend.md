@@ -1969,6 +1969,10 @@ On the companion's answer to 3 (rule-based mapping not carried; "It comes back o
 
 > Well then the researcher can use the DMW to build exactly that themselves as a tool. I don't see the point?
 
+On the corpus-index store format (the server stores the vectors once as derived data; each PC downloads and caches them instead of computing again; the companion recommended yes) (00:51):
+
+> Yes
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need

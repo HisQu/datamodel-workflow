@@ -76,6 +76,9 @@ corpus itself is never embedded.
   - No expansion and no encoding happen in a Run.
   - An entry that isn't in the index yet (not expected after import) is encoded alone and reported.
 - **Owner questions for the orchestrator:** where the published index is stored and how a PC receives it (download, not recompute). The embedding package owns its file format.
+  - **Store format accepted (Johannes, 3 Nov, 00:51: "Yes").** The orchestrator's version: the server stores only the
+    vectors, once, as generic derived data named by digest (encoder, its version, the abbreviation table's digest);
+    `rank` is a tool item; each PC downloads and caches the index by digest and never recomputes it.
 - **One index, two users (Johannes, 19:47):** "enhancing the inbuilt search feature with a vectorbase search too would also only work if that was its own sub workflow".
   - "Embed the corpus" is its own Workflow, and its published index is the one corpus index.
   - The Workflows' example retrieval reads it.
