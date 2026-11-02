@@ -1,0 +1,256 @@
+"""A deploy rehearsal takes its stack down on every way out: a failure, its deadline and `fleet
+cancel`. Every container, volume, network and built image it makes carries its fleet job and its
+owner, and its teardown removes only what carries both (docs/deploy.md, D-12).
+
+The witness, 2 Nov 2026: a rehearsal cancelled while held left its network and five volumes on
+its sandbox host, and the next rehearsal there failed on "Pool overlaps". The fleet stops a
+cancelled job's step with SIGTERM to its process group, then stops the job's slice, which sends
+every process left in it SIGTERM again (fleet-scheduler's host agent, posix.stop): the second
+signal cut the step's own `compose down`, and the network and volumes carried no label."""
+
+from __future__ import annotations
+
+import importlib
+import json
+import signal
+import subprocess
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from tests.setup.mongo_support import SCRIPTS
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
+JOB: Final = "dmw-rehearse-0123abcd-ef01"
+OWNED: Final = (f"label=fleet.job={JOB}", "label=dmw.owner=deploy-rehearse")
+
+# A step under run_step whose body holds until it is stopped, then takes a second to tear down.
+STEP: Final = """
+import sys, time
+from pathlib import Path
+sys.path.insert(0, sys.argv[2])
+from sandbox_runner.job_body import run_step
+results = Path(sys.argv[1])
+
+def body():
+    try:
+        print("ready", flush=True)
+        time.sleep(60)
+        return "passed"
+    finally:
+        print("tearing down", flush=True)
+        time.sleep(1)
+        (results / "torn-down").write_text("done", encoding="utf-8")
+
+sys.exit(run_step(results / "summary.json", {"outcome": "interrupted"}, 5, body))
+"""
+
+
+@pytest.fixture
+def stack_module(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    monkeypatch.setenv("FLEET_JOB", JOB)
+    monkeypatch.delenv("DMW_TEST_DOCKER_LABELS", raising=False)
+    return importlib.import_module("deploy_rehearsal_stack")
+
+
+# Spec: the orchestrator, 2 Nov 2026 (tooling follow-ups, item 1): the teardown runs on cancel.
+# The fleet's second SIGTERM, which reaches every process in the job's slice, does not cut it.
+@pytest.mark.skipif(sys.platform == "win32", reason="the steps run on the fleet's Linux hosts")
+def test_a_cancelled_steps_teardown_outlasts_the_fleets_second_sigterm(tmp_path: Path) -> None:
+    step = [sys.executable, "-c", STEP, str(tmp_path), str(SCRIPTS)]
+    child = subprocess.Popen(step, stdout=subprocess.PIPE, text=True)  # noqa: S603
+    assert child.stdout is not None
+    try:
+        assert child.stdout.readline().strip() == "ready"
+        child.send_signal(signal.SIGTERM)  # `fleet cancel`: the step's process group
+        assert child.stdout.readline().strip() == "tearing down"
+        child.send_signal(signal.SIGTERM)  # the job's slice stopped: every process in it
+        assert child.wait(timeout=30) == 1
+    finally:
+        if child.poll() is None:
+            child.kill()
+    assert (tmp_path / "torn-down").read_text(encoding="utf-8") == "done"
+    summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    assert summary["outcome"] == "failed: SIGTERM"
+
+
+def _blocks(text: str, section: str) -> dict[str, list[str]]:
+    """The entries of one top-level section of a compose file this module writes, each with its
+    lines, stripped and unquoted."""
+    entries: dict[str, list[str]] = {}
+    inside, current = False, ""
+    for line in text.splitlines():
+        if not line.startswith(" "):
+            inside = line == f"{section}:"
+        elif inside and line.startswith("  ") and not line.startswith("   "):
+            current = line.strip().removesuffix(":")
+            entries[current] = []
+        elif inside:
+            entries[current].append(line.strip().replace('"', ""))
+    return entries
+
+
+# Spec: the same item: every resource the rehearsal makes carries its job and its owner, its
+# networks and volumes too; a volume or network it does not make (external) is left alone.
+def test_the_overrides_label_every_volume_and_network_the_stack_makes(
+    stack_module: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    caps = stack_module.REHEARSAL_CAPS
+    configured = {
+        "services": {name: {"image": f"{name}:fictional"} for name in caps},
+        "volumes": {
+            "mongo-data": {"name": "rehearsal_mongo-data"},
+            "server-data": {"name": "rehearsal_server-data"},
+            "shared-cache": {"name": "shared-cache", "external": True},
+        },
+        "networks": {"dmw": {"name": "rehearsal_dmw", "ipam": {}}},
+    }
+    answer = subprocess.CompletedProcess([], 0, json.dumps(configured), "")
+    monkeypatch.setattr(stack_module, "capture", lambda _argv: answer)
+    tree = tmp_path / "new"
+    tree.mkdir()
+
+    text = stack_module._overrides(["docker", "compose"], tree, (18080, 18443)).read_text("utf-8")
+
+    owned = ["labels:", f"fleet.job: {JOB}", "dmw.owner: deploy-rehearse"]
+    assert _blocks(text, "volumes") == {"mongo-data": owned, "server-data": owned}
+    assert _blocks(text, "networks") == {"dmw": owned}
+    assert all(lines[:3] == owned for lines in _blocks(text, "services").values())
+
+
+class FakeDocker:
+    """`docker <kind> ls` and `rm` as gate_runner.runs runs them: each kind lists what `left`
+    holds of it until it is removed."""
+
+    def __init__(self, left: dict[str, list[str]], stuck: frozenset[str] = frozenset()) -> None:
+        self.left = left
+        self.stuck = stuck
+        self.filters: list[tuple[str, ...]] = []
+        self.removed: list[tuple[str, tuple[str, ...]]] = []
+
+    def __call__(self, _docker: str, *argv: str) -> list[str]:
+        if "--filter" in argv:
+            kind = "container" if argv[0] == "ps" else argv[0]
+            self.filters.append(tuple(argv[i + 1] for i, a in enumerate(argv) if a == "--filter"))
+            return list(self.left.get(kind, []))
+        kind = "container" if argv[0] == "rm" else argv[0]
+        identifiers = tuple(a for a in argv[1:] if not a.startswith("--") and a != "rm")
+        self.removed.append((kind, identifiers))
+        if kind not in self.stuck:
+            self.left[kind] = []
+        return []
+
+
+@pytest.fixture
+def stack(stack_module: ModuleType, tmp_path: Path) -> object:
+    installation = importlib.import_module("deploy_installation").Installation(tmp_path / "install")
+    built = stack_module.RehearsalStack(installation, tmp_path, (18080, 18443))
+    built.compose = ["docker", "compose", "--file", "fictional.yml"]
+    return built
+
+
+# Spec: the same item: when the stack's own `compose down` was cut (as the fleet's second
+# SIGTERM cuts it), the end removes what still carries both the job's and the owner's labels,
+# containers first and built images last, and names nothing else.
+def test_the_end_removes_what_still_carries_the_jobs_labels(
+    stack_module: ModuleType, stack: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    docker = FakeDocker({"volume": ["rehearsal_mongo-data"], "network": ["5f1e"], "image": ["9a"]})
+    monkeypatch.setattr(importlib.import_module("gate_runner.runs"), "docker_lines", docker)
+    monkeypatch.setattr(stack_module, "logged", lambda *_args: 130)
+
+    ended = stack.end()  # type: ignore[attr-defined]
+
+    assert (ended.down_exit, ended.left) == (130, ())
+    assert docker.removed == [
+        ("volume", ("rehearsal_mongo-data",)),
+        ("network", ("5f1e",)),
+        ("image", ("9a",)),
+    ]
+    assert docker.filters
+    assert all(set(OWNED) <= set(filters) for filters in docker.filters)
+
+
+# Spec: the same item: what the end could not remove is named, so the step fails on it.
+def test_the_end_names_what_it_could_not_remove(
+    stack_module: ModuleType, stack: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    docker = FakeDocker({"network": ["5f1e"]}, stuck=frozenset({"network"}))
+    monkeypatch.setattr(importlib.import_module("gate_runner.runs"), "docker_lines", docker)
+    monkeypatch.setattr(stack_module, "logged", lambda *_args: 0)
+
+    ended = stack.end()  # type: ignore[attr-defined]
+
+    assert ended.left == (("network", "5f1e"),)
+
+
+class FakeStack:
+    """The rehearsal's stack as hold() uses it: each end is counted, and leaves `left`."""
+
+    ends: list[str] = []  # noqa: RUF012 - one list per test, reset by the fixture
+    left: tuple[tuple[str, str], ...] = ()
+
+    def __init__(self, *_args: object) -> None:
+        self.installation = _args[0]
+
+    def end(self) -> object:
+        FakeStack.ends.append("end")
+        return importlib.import_module("deploy_rehearsal_stack").Ended(0, FakeStack.left)
+
+
+# Spec: the same item: hold() ends the stack once on every way out (the rehearsal's outcome, a
+# failure, a stop), and fails when the end left anything.
+@pytest.mark.parametrize("way_out", ["held", "failure", "stop"])
+@pytest.mark.parametrize("left", [(), (("volume", "rehearsal_mongo-data"),)])
+def test_hold_ends_the_stack_on_every_way_out(
+    stack_module: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    way_out: str,
+    left: tuple[tuple[str, str], ...],
+) -> None:
+    rehearse = importlib.import_module("deploy_rehearse")
+    job_body = importlib.import_module("sandbox_runner.job_body")
+    monkeypatch.setenv("FLEET_OUT", str(tmp_path / "results"))
+    # Its work folder goes beside the checkout: here, in this test's own folder.
+    monkeypatch.setattr(rehearse, "REPOSITORY_ROOT", tmp_path / "checkout")
+    monkeypatch.setattr(FakeStack, "ends", [])
+    monkeypatch.setattr(FakeStack, "left", left)
+    monkeypatch.setattr(rehearse, "RehearsalStack", FakeStack)
+    outcomes = {"failure": rehearse.SandboxError("the stack didn't start"), "stop": None}
+
+    def rehearsed(*_args: object) -> str:
+        if way_out == "stop":
+            raise job_body.JobStopped("SIGTERM")
+        if way_out == "failure":
+            raise outcomes["failure"]  # type: ignore[misc]
+        return "held"
+
+    monkeypatch.setattr(rehearse, "_rehearse", rehearsed)
+    ran: list[str] = []
+
+    def run_step(_file: Path, summary: dict[str, object], _minutes: int, body: object) -> int:
+        try:
+            summary["outcome"] = body()  # type: ignore[operator]
+        except (rehearse.SandboxError, job_body.JobStopped) as error:
+            summary["outcome"] = f"failed: {error}"
+        ran.append(str(summary["outcome"]))
+        return 0
+
+    monkeypatch.setattr(rehearse, "run_step", run_step)
+    arguments = rehearse._parser().parse_args(
+        ["hold", "--commit", "0" * 40, "--name", "fictional", "--hold-minutes", "0"]
+    )
+
+    rehearse.hold(arguments)
+
+    assert FakeStack.ends == ["end"]
+    if left:
+        assert ran == ["failed: the stack didn't go down: volume rehearsal_mongo-data"]
+    else:
+        expected = {"held": "held", "failure": "failed: the stack didn't start"}
+        assert ran == [expected.get(way_out, "failed: SIGTERM")]
