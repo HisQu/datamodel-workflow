@@ -264,8 +264,8 @@ def ask_to_change_the_process(demo: Demo, connector: WebSocketTestSession, threa
     definition = {**as_object(step["definition"]), "prompt": commit[1]}
     commit = _propose(demo, start, commit, ANNOTATE_STEP, {**step, "definition": definition})
     flow = read[MODELLING_WORKFLOW]
-    uses = [
-        {**as_object(use), "step": commit[1]} if at(use, "key") == "annotate" else use
+    uses: list[JsonValue] = [
+        {**as_object(use), "step": commit[1]} if at(use, "key") == "annotate" else as_object(use)
         for use in each(flow, "steps")
     ]
     _propose(demo, start, commit, MODELLING_WORKFLOW, {**flow, "steps": uses})

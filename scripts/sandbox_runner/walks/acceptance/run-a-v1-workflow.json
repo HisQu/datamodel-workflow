@@ -127,6 +127,8 @@
           "shot": "a-11-offer-for-konrad",
           "wait": 5000
         },
+        {"click": "Take over", "exact": true, "nth": 0, "role": "button", "wait": 2000},
+        {"hover": "Decline", "role": "button"},
         {
           "click": "Take over",
           "dump": true,
