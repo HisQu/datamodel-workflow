@@ -19,6 +19,12 @@ reuse v1's dense embedding flow, and build two Workflows. The hybrid few-shot se
 and STRICT/SUGGEST prompt switch were agents' choices, now being reverted through DMW
 change sets. The dated build record below remains evidence, not the target spec.
 
+**Corrected 2026-11-02.** Five descriptions of v1 were wrong; they are fixed in place, marked
+M1 to M5, with the evidence in [the v1 trace](../carry-over/v1-workflow-traced.md#4-corrections-to-the-two-maps).
+The target Workflows are now section 0 of the
+[workflow design proposal](../workflow-design-proposal.md#0--as-agreed-with-every-ambiguity-resolved-dmw-grilling-2-nov-1934),
+agreed by Johannes on 2 Nov; where this map's seeded processes differ, that section wins.
+
 ## Legend
 
 - **Verdict:** **keep** (same purpose, DMW form), **condense** (merged into another step
@@ -46,7 +52,7 @@ change sets. The dated build record below remains evidence, not the target spec.
 | B2 | Curate the annotation label list (`…/files/raw/annotation_label_classes.md`) | keep | The human choice of labels is the core input of annotation. | human (edit, change set) | → label list | | label_list |
 | B3 | Mark label classes in an ontology copy (`mark_annotation_labels.py`) | drop | The label list item already links its ontology terms; no ontology copy. | — | | | |
 | B4 | Generate the annotation guideline from TBox and label list (`generate_annotation_guidelines.py`) | keep | Johannes's "documented, redoable process, without any prompt"; the guideline stays in step with the ontology. | tool, then human | label list (`item`) + `term_cards` → guideline (`item`), proposed | `render_annotation_guideline` | **artifact** (Markdown, `derived_from` = content and label list versions) |
-| B5 | Check guideline triggers against the corpus (`check_rg_local.py`, `check_rg_string.py`) | condense | A useful consistency check of guideline against corpus; one local tool over a corpus scope, report as a value. | tool | label list, `term_cards`, corpus `text_units` → report (`item_refs` of misses) | `check_trigger_coverage` | |
+| B5 | Check the ontology's trigger strings against the corpus (`check_rg_local.py`, `check_rg_string.py`). *M5:* v1 read the ontology's `rg:stringInRG` statements, not the guideline or the label list; searched the raw **and** the expanded corpus fields; and wrote a rewritten ontology, turning missing triggers into comments, besides its TSV report (`legacy/deps/Ontology-Development-guidelines/src/rg_ontology_processor/check_rg_local.py:79-95`, `:125-164`, `:166-232`). | condense | A v2 redesign, not v1's operation: one report-only tool over the raw corpus, inside "Build the annotation guideline" (proposal §0.4); it changes no ontology. | tool | label list, `term_cards`, corpus `text_units` → report (`item_refs` of misses) | `check_trigger_coverage` | |
 | B6 | Retrieval test pairs and embedding evaluation (`…/Kontrollen/Retrieval_TestPairs-*.xlsx`, `xlsx_to_yaml.py`, `legacy/deps/Embedding/src/embedding/embed_eval.py`) | drop | Evaluating retrieval quality belongs with Johannes's retrieval research. | — | | | |
 
 ### C · Annotation (v1 NER)
@@ -54,12 +60,12 @@ change sets. The dated build record below remains evidence, not the target spec.
 | # | v1 step (evidence) | Verdict | Why | DMW kind | In → out | Tools, skills | Item kinds |
 |---|---|---|---|---|---|---|---|
 | C1 | Load the regest, and examples by closest guideline version (`legacy/pipelines/NER/src/ner/scripts/data_loading.py`) | condense | Selectors read exact bound versions; semantic-version distance matching is replaced by examples bound to the ontology version (Q-43). | — (selectors) | | | |
-| C2 | Dense few-shot retrieval (`legacy/pipelines/NER/src/ner/scripts/example_retrieval.py:46–86`) | keep | Reuse v1 through Embedding 0.5.0: expanded text, accepted examples only, exclude the subject, top 3; NER sub-entry means or an explicit whole-document configuration. | sub-workflow of tools | selected subjects, eligible examples → `item_refs` | package-backed `expand_abbreviations`, `embed_units`, `vector_query`; no lexical fusion | derived data |
-| C3 | Condense the guideline to labels seen in the text (`prompt_creation.py`, `filter_and_simplify_guidelines`) | condense | Exists as the `matching_subject` selector option; detail on demand through a skill. | — (selector), skill | | `guideline-lookup` | **skill** |
+| C2 | Dense few-shot retrieval (`legacy/pipelines/NER/src/ner/scripts/example_retrieval.py:46–86`). *M2:* NER's default count is **five**, configurable (`ner_pipeline.py:100-108`, `example_retrieval.py:21-27`); OPA asked for three (D4). *M3:* NER chose from all stored annotation IDs and versions, with no accepted-state filter (`legacy/deps/MongoDBAPI/src/MongoDBAPI/annotated.py:260-266`, `:331-355`); only the later refactor selected accepted results. | keep | Reuse v1's dense flow through the Embedding package: expanded text for the vectors only, exclude the subject, 5 for annotation as NER did; NER sub-entry means or an explicit whole-document configuration. Accepted examples only is v2's policy, taken from the refactor, not original NER's. | sub-workflow of tools | selected subjects, eligible examples → `item_refs` | package-backed `expand_abbreviations`, `embed_units`, `vector_query`; no lexical fusion | derived data |
+| C3 | Trim the guideline's example lines to those matching the text (`prompt_creation.py`, `filter_and_simplify_guidelines`). *M4:* v1 kept every label heading and only tried to drop example lines whose bold text is not in the subject; it never removed an unseen label. Its filter expects `##### Standard Examples:` with a colon, which the current generator does not emit, so the trimming may not apply at all (`legacy/pipelines/NER/src/ner/scripts/prompt_creation.py:69-97`; `generate_annotation_guidelines.py:559-565`). | condense | The agent gets the full label list and guideline (proposal §0.4); trimming examples exists as the `include_examples: matching_subject` selector option; detail on demand through a skill. | — (selector), skill | | `guideline-lookup` | **skill** |
 | C4 | Build the prompt and annotate (`prompt_creation.py`, `ner_pipeline.py`) | keep | The core annotation step (W-8). | agent | subject, label list, guideline, examples → annotations | `submit_annotations`, `guideline-lookup` | prompt, step |
 | C5 | Validate, then retry with corrections (`llm_and_validation.py`) | condense | `submit_annotations` validates during the turn, so the agent corrects in the same paid turn; no retry loop. | — | | | |
 | C6 | INCEpTION round trip (`json_to_inception.py`, `unpack_curated.py`, `inception_to_json.py`) | drop | DMW's annotation span editor is the review step; XMI can return as an export format (FR-MODEL-7). | — | | | |
-| C7 | Store annotations with their version; curated ones become examples (`write_to_mongodb`, readme "Update examples") | keep | Reviewed, versioned annotation sets are both the result and the eligible example pool (Q-43). | human (`review_output`), then accept | annotations → accepted set | | *annotation set* |
+| C7 | Store annotations with their version; curated ones were meant to become examples (`write_to_mongodb`, readme "Update examples"). *M3:* in v1, stored and eligible were the same pool, with no enforced accepted state; the INCEpTION converter writes JSON, not an automatic accepted promotion (`legacy/pipelines/NER/src/ner/scripts/inception_to_json.py:81-116`). | keep | In v2, reviewed, versioned annotation sets are both the result and the eligible example pool (Q-43): a v2 rule, as the refactor had it. | human (`review_output`), then accept | annotations → accepted set | | *annotation set* |
 
 ### D · Modelling (v1 OPA and the refactor's recipes)
 
@@ -68,7 +74,7 @@ change sets. The dated build record below remains evidence, not the target spec.
 | D1 | Ontology context through haiu and LightRAG (`legacy/pipelines/OPA/src/opa/rag/`, `legacy/pipelines/haiu`) | condense (revised 27 Oct) | Johannes, 20 Oct: too big for now, so the iterative ontology-lookup skill replaced it. Revisited 27 Oct at his request: haiu's compaction method, with attribution, is the ontology slice ([content D-19](content.md#d-19--the-ontology-slice-for-an-entry-ontology-slice-package-2026-10-27), CO-13); no haiu code or LightRAG. | — | | `ontology-lookup` replaces it | **skill** |
 | D2 | Full ontology in context with a token budget (`create_prompt.py`, `_fit_context_to_budget`) | condense | Exists as the `ontology_terms` selector with `fit_to_budget@1` (W-9), for small ontologies. | — (selector) | | | |
 | D3 | Historian directives, regest data and annotations as context (`create_prompt.py` sections) | keep | The expert's message, the subject and the reviewed annotations are what modelling works from. | — (inputs) | | | |
-| D4 | Modelling examples in Turtle (`legacy/pipelines/OPA/src/opa/nlp_ont_pipeline.py:489–505`; `_format_modeling_examples`) | keep | Dense top 3 through Embedding `search_lemma` over entries with accepted ontology output, excluding the subjects; preserve package sub-entry selection or explicit whole-document vectors. Tags narrow eligibility, not ranking. | sub-workflow, then selector `few_shot_examples@1` | selected subjects, accepted examples → ranked examples | Embedding package, C2 | few_shot_example |
+| D4 | Modelling examples in Turtle (`legacy/pipelines/OPA/src/opa/nlp_ont_pipeline.py:489–505`; `_format_modeling_examples`). *M3:* OPA chose from all ontologized entries, with no accepted-state filter (`legacy/deps/MongoDBAPI/src/MongoDBAPI/ontologies.py:596-625`), and filtered by minimum version after the three hits, so fewer could remain. | keep | Dense top 3 through Embedding `search_lemma`, as OPA did, excluding the subjects; preserve package sub-entry selection or explicit whole-document vectors. Accepted ontology output only is v2's policy, from the refactor. Tags narrow eligibility, not ranking. | sub-workflow, then selector `few_shot_examples@1` | selected subjects, accepted examples → ranked examples | Embedding package, C2 | few_shot_example |
 | D5 | Draft competency questions (refactor `steps/kinds/cq.py`, `cq_shacl_recipe.yaml`; V1-D23) | keep | Intent as questions is DMW's top-down side (FR-MODEL-3). | agent | message, ontology → change set of questions | `ontology-lookup`, `propose_change_set` | competency_question |
 | D6 | Decide among questions or plans (refactor `decide.py`) | condense | A human `choice` or `review_output` step. | human | | | |
 | D7 | Plan the model change (OPA stage 1 designer; refactor `plan.py`; historical STRICT/SUGGEST modes) | condense | Two Workflows: build-out has an optional SUGGEST-only plan; extraction has no plan variant and permits ABox only, with no new terms. No STRICT prompt version in the current design. | agent (`on_request`, build-out only) | selected entries, annotations, expert intent → plan (`text`) | `ontology-lookup` | prompt, step, two Workflows |
@@ -103,8 +109,8 @@ Keys follow W-7.
 | Workflow | Role | Steps (key: kind) |
 |---|---|---|
 | `build_annotation_guideline` | input process, own Thread | `render`: tool `render_annotation_guideline` (proposes the guideline artifact); curator review on the review page |
-| `prepare_subject` | sub-workflow, exports `expanded` (in the minimal slice) | `expand`: tool `expand_abbreviations` on the subject; the agent gets the expanded reading next to the original text |
-| `select_few_shot_examples` | shared dense input sub-workflow, exports `examples` | package expansion of subject and accepted candidates; `embed_units` updates a persistent package index; `vector_query` applies eligibility and subject exclusions, returns top 3 |
+| `prepare_subject` | sub-workflow, exports `expanded` (in the minimal slice); retired as an agent input (proposal §0.4) | `expand`: tool `expand_abbreviations` on the subject. *M1:* giving the agent the expanded reading next to the original text was a v2 deviation, not v1. v1's annotation loaded raw text for the subject and the examples, and its prompt forbade expanding abbreviations (`legacy/pipelines/NER/src/ner/scripts/data_loading.py:11-32`, `:100-129`; `prompt_creation.py:120-179`; `legacy/deps/Embedding/src/embedding/text_selection.py:10-18`). Every agent reads raw text; expansion serves the embedding only. |
+| `select_few_shot_examples` | shared dense input sub-workflow, exports `examples` | package expansion of subject and accepted candidates; `embed_units` updates a persistent package index; `vector_query` applies eligibility and subject exclusions, returns the top `count`: 5 for annotation, 3 for modelling and extraction (M2) |
 | `match_equivalent_terms` | sub-workflow, exports `candidates` | `embed_terms`, `embed_proposed`: tool `embed_units`; `vector`: `vector_query`; `lexical`: `lexical_match`; `merge`: `merge_rankings` |
 | `annotate_and_model` | build-out, main pipeline over a selected set of 1–N entries | shared preparation and dense examples; `annotate`; `review_annotations`; SUGGEST-only `plan` (`on_request`); `propose`; consolidate suggestions in review; `check`; optional `assess`. CQs by `draft_competency_questions`. |
 | `extract_instance_data` | extraction, derived from an exact build-out version (W-13, P-16) | shared preparation, annotation and context items; batch-size parameter, cached prefix, `submit_instance_data`, checks, modular ABox review; no term proposals or STRICT prompt |
@@ -144,16 +150,19 @@ flowchart LR
 - Pin the Embedding 0.5.0 wheel and v1 embedding model, multilingual MPNet at revision
   `4328cf26390c98c5e3c738b4460a05b95f4911f5`. Expand queries and candidates with the
   package table (`--expand-abbreviations`); record its digest and original references.
-- `--eligible` names only accepted annotations for NER or accepted examples with ontology
-  output for modelling, at the bound data model version. Exclude every selected source entry
-  (`--exclude`), including examples whose source is that entry, not just equal text.
+- `--eligible` names only accepted annotations for annotation or accepted examples with
+  ontology output for modelling, at the bound data model version. This is v2's policy, as
+  the later refactor had it; original NER and OPA filtered no accepted state (M3). Exclude
+  every selected source entry (`--exclude`), including examples whose source is that entry,
+  not just equal text.
 - NER's vector is the mean of the regest's expanded sub-entry vectors. OPA's
   `search_lemma` uses the package's `selection_logic` over sub-entries. Whole-document
   vectors are an explicit alternative, recorded with the aggregation in the index
   identity. None is equivalent to silently keeping only the first 128 tokens.
-- Return up to 3 accepted examples, fewer if fewer are eligible; never fill with the
-  subject or unaccepted results. The refactor also filtered accepted results and excluded
-  selected documents (`legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/runtime/pipeline_examples.py:177–235`).
+- Return up to `count` accepted examples: 5 for annotation (NER's default), 3 for modelling
+  and extraction (OPA's) (M2). Fewer if fewer are eligible; never fill with the subject or
+  unaccepted results. The refactor filtered accepted results and excluded selected
+  documents (`legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/runtime/pipeline_examples.py:177–235`).
 - Reuse the package index in the connector's persistent derived work folder, update only
   changed units where the package supports it, and publish its immutable revision in the
   run. Rebuild on a cache miss or incompatible identity, not for every query.

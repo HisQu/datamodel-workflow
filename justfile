@@ -155,7 +155,7 @@ deploy-restore folder:
 deploy-load $DEPLOY_ORIGIN recipe *arguments:
     just origin={{quote(DEPLOY_ORIGIN)}} {{ if recipe =~ '^seed-[a-z0-9-]+$' { recipe } else { error("deploy-load runs a loader, a seed-* recipe, not " + recipe) } }} {{arguments}}
 
-# Rehearse a deploy of a commit (default HEAD) as a fleet job on a sandbox host (FLEET_OWNER = your thread; docs/deploy.md, D-12): the production stack with Caddy's own CA on https://localhost:18443, held `--hours 2` for `fleet forward` (0: not at all) until `fleet cancel`, then taken down with its volumes. `--from <deployed commit>` first starts that commit's stack, stages a world on it (`--stage <module>`, else Ada, Konrad, fictional Runs and two projects the restarted old stack offers the DMW library), starts the commit's stack on its volumes and checks the stored data it rewrote, the Runs list, every sign-in and that the DMW library's offers were applied; `--decides "<the deploy that waits on it>"` ranks it with merge gates.
+# Rehearse a deploy of a commit (default HEAD) as a fleet job on a sandbox host (owned by FLEET_OWNER, else your T3 thread; docs/deploy.md, D-12): the production stack with Caddy's own CA on https://localhost:18443, held `--hours 2` for `fleet forward` (0: not at all) until `fleet cancel`, then taken down with its volumes. `--from <deployed commit>` first starts that commit's stack, stages a world on it (`--stage <module>`, else Ada, Konrad, fictional Runs and two projects the restarted old stack offers the DMW library), starts the commit's stack on its volumes and checks the stored data it rewrote, the Runs list, every sign-in and that the DMW library's offers were applied; `--decides "<the deploy that waits on it>"` ranks it with merge gates.
 [windows]
 [positional-arguments]
 deploy-rehearse *options:
@@ -204,8 +204,10 @@ seed-text-corpus email project="texts" *flags:
 seed-dmw-process-ontology email project="DMW process ontology" *flags:
     uv run --directory server dmw-seed-processes --project "{{project}}" --email {{email}} --server {{origin}} --seed-directory seed/dmw-process-ontology {{flags}}
 
+# The folder that holds the shared checkout and the components beside it, from the shared checkout or from a package worktree, which `just wt new` makes at .local/wt/<package> in it (scripts/worktrees.py). A match and joins only, which no path fails: just evaluates every assignment for every recipe, a gate's snapshot has no git, and a build container's checkout sits right under `/`, which has no parent or file name (batch 61; test_rg_data_location.py).
+_checkout_folder := if justfile_directory() =~ '[\\/]\.local[\\/]wt[\\/][^\\/]+$' { justfile_directory() / ".." / ".." / ".." } else { justfile_directory() / ".." }
 # A read-only Git object source for RG_data. The seed records the commit; its branch is ignored.
-rg_data := env("RG_DATA_DIRECTORY", justfile_directory() / ".." / "components" / "RG_data")
+rg_data := env("RG_DATA_DIRECTORY", _checkout_folder / "components" / "RG_data")
 rg_per_volume := env("RG_SAMPLE_PER_VOLUME", "40")
 rg_work := local / "rg-import"
 rg_sample := "--per-volume " + rg_per_volume
@@ -447,9 +449,10 @@ check-one-owner:
 check-process-model:
     uv run --directory server pytest --quiet -p no:cacheprovider tests/content/process/graph/test_process_model_terms.py tests/content/process/graph/test_process_vocabulary.py::test_no_code_or_seed_names_a_term_the_vocabulary_does_not_declare
 
-# Fail if a tracked JSON file is not in the readable layout (Q-133; exclusions with reasons in scripts/json_layout.toml). `--fix` rewrites them.
+# Fail if a tracked JSON file is not in the readable layout (Q-133; exclusions with reasons in scripts/json_layout.toml). `--fix` rewrites them. Bare Python, the layout's writer read from the server's source.
+[group('quick')]
 check-json-layout *options:
-    uv run --directory server python ../scripts/check_json_layout.py {{options}}
+    python scripts/check_json_layout.py {{options}}
 
 # Check that the source release contains platform code and loadable library data only.
 check-distribution:

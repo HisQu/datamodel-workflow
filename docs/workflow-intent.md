@@ -445,6 +445,66 @@ doing it.
 part of another Workflow; plus favourites.
 > "we should make sure its clear which of these are workflows that are parts of other workflows, and which of these are part of the DMW base workflows and which are specific to the Project we are working in" — `docs/sources/johannes-intent-2026-10-27-frontend.md:1496`
 
+## 13a · Settled intent added after the discrepancy check (2 Nov, 20:05)
+
+The check against his words (`carry-over/workflow-discrepancies-2026-11-02-C.md`) found these settled points missing
+from or weakened in this spec. They are added here, with his words.
+
+**WI-14.1 · Release and library publishing are Workflows,** reachable where they are used.
+> "we will make release a thread step, i just decided. The release thing is a process in the workflows that makes the most sense, and is reachable from the datamodel page, the projects page and as the workflow itself from the workflows or thread pages" — `docs/sources/johannes-intent-2026-10-26.md:596`
+> "Agree let's do it" — chat 2026-10-28 23:15 UTC (a library release Workflow that checks and opens a draft pull request, with one generalised publish step)
+
+**WI-14.2 · Skills are made in DMW too:** only on request, easy to drop, possibly specific to one LLM. DMW ships a skill-making skill and a verification-creating skill.
+> "We should be able to not onyl create workflows though but also skills" — chat 2026-10-19 18:03 UTC
+> "Only on request so much i can tell … it also needs to be as easy to omit skills, and have skills for certain models" — chat 2026-10-19 18:37 UTC
+> "a skill make skill and such and a verification creator skill are probably something basically anyone would need right?" — `docs/sources/johannes-intent-2026-10-21.md:19`
+
+**WI-14.3 · Memories:** a Workflow adds a memory from any step, and a memory edit process reviews them. Memories are personal only.
+> "I would treat this as one type of process workflow that adds a memory, and can be attached to any step, any thread anywhere … Then memories can be reviewed in a memory edit process" — `docs/sources/johannes-intent-2026-10-27-frontend.md:170`
+> "sharing memories is jsut off the table now … memories are something for personal work only" — chat 2026-10-28 02:49 UTC (revises the earlier sharing proposal)
+
+**WI-14.4 · Two edit paths with the same provenance:** edit and save on the page, which records its edit step in the background, or "Edit in a Run".
+> "this bearbeiten should be two buttons, one for Bearbeiten ... (… clickign save in that exact button location saving the workflow, creating the necessary thigns that represent the bearbeiten workflow step itself in the backgroudn for provenence) and the button 'Bearbeiten im Thread'" — `docs/sources/johannes-intent-2026-10-27-frontend.md:1616`
+
+**WI-14.5 · Run lifecycle:** rename, settle (archive), snooze with a wake badge, and a configurable auto-settle time. Running Runs can't be snoozed.
+> "i would like to 'settle' (archive) threads … and snooze as well, where they wake up after some time again" — chat 2026-10-27 09:59 UTC
+> "i would like to be able to rename my threads please!" — chat 2026-10-27 23:25 UTC
+> "we need a configurable auto settle time in the user options." — chat 2026-10-27 23:42 UTC
+> "Working threads are not snoozeable" — chat 2026-10-27 15:10 UTC
+
+**WI-14.6 · The source graph** carries each vita's full text with its hierarchy, or links to a published source, at the level of the whole corpus.
+> "I would have assumed the source graph will jsut carry the full text for each Petentenvita with their hierarchical subproperties and it all being referenced in the graph directly" — chat 2026-10-21 06:04 UTC
+> "Ok but it is the whole corpus in one not each document linked individually, correct?" — chat 2026-10-21 17:27 UTC
+
+**WI-14.7 · The DMW library is the shipped base:** projects inherit it by default, its basis is protected (admins only), and a project can move to a newer basis.
+> "Can we make the DMW library a minimum shipped thing that comes with the DMW itself?" — chat 2026-10-27 12:40 UTC
+> "We should have the DMW basis vocab be greyed out and only for admins accessible" — chat 2026-10-27 23:25 UTC
+> "the inheritance should be somehow set up by default on the first setup, and marked also in the projects overview page, and it should be possible to migrate to a new udpated DMW basis" — chat 2026-10-27 23:42 UTC
+
+**WI-14.8 · Annotation validation has one owner,** used both by the reprompting tooling and by the frontend.
+> "we need one source of truth which in this case, i have to admit, hsould be used both by the tooling for the annotation pipelines review thing for reprompting if somethign was off, and the frontend code" — `docs/sources/johannes-intent-2026-10-26.md:243`
+
+**WI-14.9 · The embedding is evaluated on real searches,** and its encoder is shipped only with permission.
+> "have some example searches running, check scoring and actual output, then audit if the results warrant expected behaviour" — chat 2026-10-20 06:34 UTC
+> "As long as hugging phase and the publishers are fine with me shipping their model then sure / We will have to check the eval on the embedding model test too" — chat 2026-10-31 11:26 UTC
+
+**WI-14.10 · Results stay valid unless they are bad:** housekeeping retires, and only bad results are withdrawn.
+> "if they sent up multiple jobs to work on thigns and merge a result while one other job is still running, woudl that deprecate it? The resutls coudl still be valid? / We need to only sort for bad apples" — chat 2026-10-20 12:57 UTC
+> "Yes pleae do that!" — chat 2026-10-20 13:04 UTC (retire for housekeeping, withdraw for bad apples)
+
+**WI-14.11 · A step's own instructions reach its agent as a separate block,** and stored agent text is in the language of whoever starts the Run.
+> "Yes do that" — chat 2026-10-31 11:26 UTC (both recommendations)
+
+**WI-14.12 · The example cut-off,** as accepted: "renewed" means last changed at a model version; the cut-off is named by version label; it is a project setting, with none by default; examples using retired terms drop out.
+> "yes" — chat 2026-10-27 18:17 UTC (WI-5.3 in detail)
+
+**WI-14.13 · Versions:** 1.0.0 at a project's first start, then small increments.
+> "We should assign initial version on first project start at 1.0.0 for all things" — `docs/sources/johannes-intent-2026-10-27-frontend.md:293`
+> "updates don't go major version right away so we can do small incremental upgrades" — chat 2026-10-28 01:22 UTC
+
+**WI-14.14 · A missing input says which earlier step fills it,** and that step's own missing inputs show recursively.
+> "make clear if these are runable and prosuce that and fill that for visibility with the onformation that it will be filled by a specific step … In case the step its depending on needs inputs we need to proxy that recursively" — chat 2026-10-27 08:42 UTC
+
 ## 14 · Tensions and open points
 
 1. **Expanded text for the agent.** He accepted D29 on 26 Oct (`johannes-intent-2026-10-26.md:235`). He reversed it on 2 Nov with v1's evidence (WI-4.2). The later word stands; what remains open is only whether the slice step keeps an expanded reading.

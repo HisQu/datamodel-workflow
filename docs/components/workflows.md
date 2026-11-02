@@ -670,6 +670,129 @@ The as-built batch runner below remains historical evidence: it schedules one su
 child Thread and groups annotation proposals. That is not multi-vitae LLM calls or
 independently reviewable ABox batches. These are explicit follow-ups, not seed-only fixes.
 
+#### Proposed: shared prefix groups for batch units (E5, 2 Nov)
+
+Design only; engine change E5 of the
+[workflow design proposal](../workflow-design-proposal.md#102-six-engine-capability-changes-needed),
+to be built as one package after tonight's batch steps (E4). It makes "Shared cached prefix"
+above buildable. Johannes: "we might be able to make efficient use of caching and have a bunch
+of vitae extracted together" (WI-9.1, `sources/johannes-intent-2026-10-21.md:96`); "inside the
+step and review process we need to make sure to hit cache!" (WI-11.4,
+`sources/johannes-intent-2026-10-26.md:1528`); FR-DATA-8: "Shared context is cached".
+
+**Owner and level.** Module C: `threads/preparation/` owns a turn's prefix and its cache key,
+as it owns the turn's frozen input (T-4); `threads/batches/` reports per group. The connector
+and the server-key route only carry the key and report usage, as they do. GTA is unchanged.
+DMW adds no cache of its own: the provider's prompt cache is the cache; DMW keeps the bytes and
+the key the same where they can be.
+
+**Reused contracts** (proposal §10.1): stable prefix first and its prompt warning (processes.md
+P-15 E-4); renders by version digest, so the same versions give the same bytes (E-7, E-9); the
+plan executor, one child Thread and one isolated session per unit (W-15 E-1 to E-6, TA-5); the
+usage record's `cached_input_tokens` and `cache_write_input_tokens`, `null` when not reported
+(`threads/protocol/turns.py:270`); input purposes versioned by a protocol feature
+(`STEP_INSTRUCTIONS_FEATURE`, `turns.py:85`).
+
+**The gap.**
+- The prompt cache key is a hash of the Thread ID ([connector.md, Caching](connector.md)). Each
+  unit has its own child Thread, so compatible units get different keys, and a provider that
+  routes its cache by key spreads them apart.
+- Two copies compute that key: `connector/src/gta/gtaRequests.ts:35` (`promptCacheKeyOf`) and
+  `server/src/dmw/threads/server_keys/turns.py:399` (`_prompt_cache_key`).
+- Nothing records which units share a prefix, how long it is, or what the provider reported.
+
+**SP-1 · A prefix group.** A unit turn's group is the digest of its project ID, its flat step key
+and pinned step version, the LLM route's kind and resolved LLM ID, the tool definitions as sent
+(sorted by name), the agent and step instruction blocks, and the step prompt's bytes up to its
+first unit-varying placeholder (SP-2). Same digest, same group. Basis, conventions and
+guideline enter through those bytes; nothing is grouped by a hint. The project ID keeps keys
+apart across projects.
+
+```python
+# threads/preparation/prefix_groups.py (new; module C)
+
+@dataclass(frozen=True, slots=True)
+class PrefixIdentity:
+    group: Sha256Hex
+    """SP-1's digest."""
+    prefix_digest: Sha256Hex
+    """The stable bytes only: instructions and the prompt up to `varying_from`."""
+    prefix_characters: int
+    varying_from: str | None
+    """The first unit-varying placeholder; `None` when the whole prompt is stable."""
+
+def prefix_identity(
+    project: ProjectId,
+    step: FlatStep,
+    route: ResolvedRoute,
+    tools: Sequence[ToolDefinition],
+    blocks: Sequence[InputBlock],
+    prompt: RenderedPrompt,
+) -> PrefixIdentity: ...
+
+def cache_key_of(identity: PrefixIdentity) -> str:
+    """`dmw-` and the first 32 hex of the group digest."""
+```
+
+**SP-2 · Which placeholders vary per unit.** A placeholder varies when its source reads the
+subject or the selection (`subject_text@1`, `earlier_results@1`, any `matching_subject` or
+`labels_matching_subject` filter), or is wired from a step output of the unit's own run (its
+examples, its slice). Every other source reads pinned versions only and renders the same bytes
+for every unit (E-9). `RenderedPrompt` is new: the filled step prompt with each placeholder's
+character span, recorded where `threads/preparation/turn_builder.py` fills the placeholders
+(`_Placeholders`). So the boundary comes from the fill, never from searching the text.
+
+**SP-3 · One key, from the server.** A turn request carries `cache_key` under a new protocol
+feature `prompt_cache_group/1`. A unit turn gets SP-1's key; any other turn gets today's
+Thread-derived key, now computed by the server. The connector's GTA requests and the
+server-key route send it as `prompt_cache_key`, and their own key functions go. A connector
+without the feature gets no `cache_key` and keeps its Thread key. Agent (ACP) routes get no
+key: the agent caches as it does, and DMW sends the same bytes in the same order.
+
+**SP-4 · What is recorded.** The turn's requested entry records `prefix: PrefixIdentity`,
+optional and left out when absent, so old logs keep their bytes. The batch read gives, per
+group: its units, `prefix_characters`, input tokens and cached input tokens, and "not
+reported" where a route reported `null`. Identical bytes are never reported as a cache hit
+(proposal §3.5).
+
+**SP-5 · What it never does.** Keep a session open across units (TA-5; P-15 E-5); share
+conversation state; reorder, cut or merge a unit's text; put unit text, earlier results or
+evidence into the prefix; or change which examples a unit gets. Section 0.4 of the proposal
+retrieves examples per unit, so they come after the prefix (see the question below).
+
+**SP-6 · On screen.** The existing batch view gets one line per group: "12 units · 18,400 of
+61,000 input tokens from the cache", or "Cache not reported". In English and German. No new
+page.
+
+**Acceptance case** (fictional vitae, an API-key route against GTA's local fake provider, a
+disposable test database):
+1. Three compatible units of one plan send the same `cache_key`, and their requests are
+   byte-identical up to `prefix_characters`; their unit text differs after it.
+2. A unit under a changed instruction block or another Basis version gets another group and
+   key.
+3. The same Workflow run in two projects never shares a key.
+4. The fake reports cached tokens for the second and third unit; the batch read shows them
+   for that group. A route that reports none shows "not reported", never 0.
+5. A connector without `prompt_cache_group/1` keeps today's Thread key; nothing fails.
+6. A single Run's key is the same as today's for that Thread.
+7. Two units with different examples share a group when the examples placeholder comes after
+   the stable part, and their examples stay their own.
+
+**Size**, an estimate, not measured: about 200 lines in module C, a protocol field in
+[connector-protocol.md](connector-protocol.md), about 30 lines in the connector, and 250 of
+tests. One Opus lead, about 3 hours with its sol-loop.
+
+**Question for Johannes; his intent reads two ways.** Section 0.4 retrieves an extraction
+unit's examples per unit; "Shared cached prefix" above freezes one example set per group.
+- *A · Per unit (section 0.4):* each vita gets its most similar examples; the cache covers
+  instructions, conventions and tools only.
+- *B · Per group (W-14):* one example set per group, cached for every unit; some vitae get
+  less similar examples.
+
+*Recommended: A*, the agreed section 0, and decide B only on the pilot's SP-4 numbers: if the
+cached share is low and examples are a large part of each unit's input, B pays. Until he
+answers, A applies and the "Freeze the example set" clause above waits.
+
 ## Provided interface
 
 Additions to `dmw.content` (same services, same errors as [content.md](content.md#provided-interface)):

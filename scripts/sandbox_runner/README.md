@@ -29,8 +29,8 @@ the set cancels the others. The job runs this tool from
 the commit you run it at (committed) and tests the app at `--commit`. The command waits
 (`--deadline MINUTES`, default 120), copies each job's results into
 `.local/sandbox.results/<run>/<job id>/` and prints one verdict per job; exit 0 only if every walk
-ran to its end. Ctrl-C cancels its jobs; `fleet why <id>` says what a job waits for. Set
-`FLEET_OWNER` to your own thread. A seed with RG_data reads the justfile's `rg_data`
+ran to its end. Ctrl-C cancels its jobs; `fleet why <id>` says what a job waits for. Its jobs
+are owned as a gate's are: `FLEET_OWNER`, else your T3 thread. A seed with RG_data reads the justfile's `rg_data`
 (`RG_DATA_DIRECTORY` names another clone).
 
 A job's results: `summary.json` (commits, host, the seed restored or built and its seconds, and
@@ -60,11 +60,38 @@ with Playwright's call log, `server.log`,
 - **Actions:** `goto` (a path from `/`, or `@name` from the seed's pages; it stays on the
   stack's origin, and the driver takes no origin but one on this PC: F144), `click` and `hover` (a text, or
   `true` with a `selector`), `fill`, `select` (an option of a `<select>`, by its text), `press`,
-  `wait`. One per object; `wait` beside one pauses
+  `wait`, and `until` (a text shows, or with `gone` no longer shows, within `within` ms; with
+  `clicking`, each such button that shows meanwhile is clicked, as a tool's **Approve**). One per
+  object; `wait` beside one pauses
   after it; any may add `shot` (the file is `<shot>.png`), `full` (the window grows to the
   tallest scrolling pane first) and `dump` (the page's controls). The options are in the header
   of [`frontend/scripts/sandbox/drive.ts`](../../frontend/scripts/sandbox/drive.ts), the format's
   owner. A walk stops at its first failed action.
+
+## A walk with a real agent
+
+```json
+{"seed": "staged:tests.e2e.acceptance_world", "connectors": ["administrator"], "minutes": 40,
+ "segments": [...]}
+```
+
+- **`connectors`:** the people whose PC runs DMW's connector, on the fleet account's own Codex
+  sign-in. The fleet keeps no record of where that lives, so the asker names the host:
+  `just sandbox walk <walk.json> --on <host>` pins the job there, and its first step
+  ([codex_sign_in.sh](codex_sign_in.sh)) checks the sign-in by stat, `codex login status` and one
+  tiny real call, never printing the credential or Codex's output; without it the job fails at
+  once and says why. The job holds its host between the two steps. It then builds the connector
+  from the app's commit, pairs it for each
+  person through the app's own approval, runs it during the walks, then makes it forget the
+  stack. The host's Codex home is linked in, never copied, and checked to be still there at the
+  end. The connector keeps its pairing key in a keychain of the job's own
+  ([keychain.sh](keychain.sh)): a private D-Bus session and a GNOME Keyring downloaded and
+  unpacked into the job's folder, never installed, never on the account's own session. Codex is
+  given a bus that leads nowhere, so its sign-in stays in its home's `auth.json`. The person's
+  paired PC makes Codex the start form's LLM, and the walks check that it is its default,
+  6.1 Sol.
+- **`minutes`:** how long the walk may take, for its agent's turns (default 10). The job's
+  deadline grows by it, up to a held stack's two hours.
 
 ## A world of the app's own
 
