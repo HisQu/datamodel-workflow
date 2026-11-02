@@ -1,0 +1,104 @@
+"""Every DMW fleet job names its owner as the gate's does: FLEET_OWNER, else the T3 thread that
+submits it (`t3:<T3CODE_THREAD_ID>`). The fleet refuses a job that names none, so a sandbox walk
+started from a T3 thread without FLEET_OWNER was refused (tooling follow-ups, 2 Nov 2026). The
+gate's own case: test_gate_fleet.py."""
+
+from __future__ import annotations
+
+import argparse
+import importlib
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
+
+from tests.setup.gate_support import FICTIONAL_COMMIT
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
+# The gate's table (test_gate_fleet.py): FLEET_OWNER first, then the T3 thread; without either,
+# the job keeps the fleet's own owner behaviour.
+OWNERS = pytest.mark.parametrize(
+    ("owner", "thread_id", "expected"),
+    [
+        ("manual-owner", "sample-thread", "manual-owner"),
+        (None, "sample-thread", "t3:sample-thread"),
+        ("", "sample-thread", "t3:sample-thread"),
+        (None, None, None),
+    ],
+)
+
+
+def _environment(monkeypatch: pytest.MonkeyPatch, owner: str | None, thread_id: str | None) -> None:
+    for name, value in (("FLEET_OWNER", owner), ("T3CODE_THREAD_ID", thread_id)):
+        if value is None:
+            monkeypatch.delenv(name, raising=False)
+        else:
+            monkeypatch.setenv(name, value)
+
+
+@pytest.fixture
+def sandbox_job() -> ModuleType:
+    return importlib.import_module("sandbox_runner.job")
+
+
+# Spec: the orchestrator, 2 Nov 2026 (tooling follow-ups, item 4): `just sandbox walk` falls back
+# to T3CODE_THREAD_ID for the fleet owner as the gate does, through the gate's one resolver.
+@OWNERS
+def test_a_sandbox_job_names_its_owner_as_a_gate_job_does(
+    sandbox_job: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    owner: str | None,
+    thread_id: str | None,
+    expected: str | None,
+) -> None:
+    _environment(monkeypatch, owner, thread_id)
+    walks_module = importlib.import_module("sandbox_runner.walks")
+    sources = sandbox_job.Sources(Path("/checkout"), FICTIONAL_COMMIT, FICTIONAL_COMMIT, None)
+    walk = walks_module.Walk(name="sample-walk", seed="empty", text="{}")
+
+    specs = [
+        sandbox_job.spec([walk], sources, None),
+        sandbox_job.held_spec("empty", sources, 18080, 30),
+    ]
+
+    for spec in specs:
+        assert spec.get("owner") == expected
+
+
+# Spec: the same item: the deploy rehearsal shares that resolver too; its hold is its owner's to
+# end, so it refuses to submit without one.
+@OWNERS
+def test_a_rehearsal_names_its_owner_as_a_gate_job_does_and_needs_one(
+    monkeypatch: pytest.MonkeyPatch, owner: str | None, thread_id: str | None, expected: str | None
+) -> None:
+    _environment(monkeypatch, owner, thread_id)
+    rehearse = importlib.import_module("deploy_rehearse")
+    submitted: list[dict[str, object]] = []
+    monkeypatch.setattr(rehearse.fleet, "fleet_cli", lambda: "fleet")
+    monkeypatch.setattr(rehearse, "_resolved", lambda _revision: FICTIONAL_COMMIT)
+
+    def submit(_cli: str, spec: dict[str, object]) -> str:
+        submitted.append(spec)
+        return "dmw-rehearse-sample"
+
+    monkeypatch.setattr(rehearse.fleet, "submit", submit)
+    arguments = argparse.Namespace(
+        commit="HEAD",
+        from_commit=None,
+        stage=None,
+        name=None,
+        hours=0.0,
+        http_port=18080,
+        https_port=18443,
+        decides=None,
+    )
+
+    code = rehearse.submit(arguments)
+
+    if expected is None:
+        assert (code, submitted) == (1, [])
+    else:
+        assert code == 0
+        assert [spec["owner"] for spec in submitted] == [expected]
