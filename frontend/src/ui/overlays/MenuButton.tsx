@@ -239,9 +239,10 @@ function MenuRow({ item, stopProps, choose, close }: MenuRowProps) {
       )}
     </>
   );
+  // An unavailable link item is no link, as a refused `ButtonLink` is none: it shows as an unavailable button does.
   return (
     <div role="none" className="group flex items-center">
-      {action.kind === "open" ? (
+      {action.kind === "open" && item.unavailable === undefined ? (
         <a {...stopProps(item.id)} href={action.href} target="_blank" rel="noopener" className={classNames(ITEM_CLASS, item.className)} onClick={() => { close(); }}>
           {content}
         </a>
@@ -252,7 +253,7 @@ function MenuRow({ item, stopProps, choose, close }: MenuRowProps) {
           disabled={item.unavailable === undefined ? item.disabled : undefined}
           aria-disabled={item.unavailable === undefined ? undefined : "true"}
           className={classNames(ITEM_CLASS, item.className)}
-          onClick={item.unavailable === undefined ? () => { choose(action.onSelect); } : undefined}
+          onClick={item.unavailable !== undefined || action.kind === "open" ? undefined : () => { choose(action.onSelect); }}
         >
           {content}
         </button>

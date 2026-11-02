@@ -225,11 +225,19 @@ async def record_keyed_commit(
     context: ContentContext, record: ChangeSetRecord, client_key: str | None, head: GitObjectId
 ) -> None:
     """Keep the write of `client_key` as the change set's last keyed one, with the `head`
-    it left. A write without a key leaves the record as it is."""
+    it left. A write without a key leaves the record as it is, and so does one on a proposal
+    not ready yet: only an edit that changed nothing gets there, and the proposal's own
+    write is the first it keys (`complete_proposal`)."""
     if client_key is None:
         return
     commit = KeyedCommit(client_key, head)
-    await _rewrite(context, record, lambda current: replace(current, last_keyed_commit=commit))
+    await _rewrite(
+        context,
+        record,
+        lambda current: (
+            replace(current, last_keyed_commit=commit) if current.proposal_ready else None
+        ),
+    )
 
 
 async def _rewrite(

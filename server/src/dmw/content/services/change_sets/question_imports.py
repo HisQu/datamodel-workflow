@@ -43,7 +43,10 @@ async def propose_question_import(  # noqa: PLR0913 - service dependencies and i
         heads = {main.commit}
         for state in (ChangeSetState.OPEN, ChangeSetState.SENT_BACK):
             records = await context.records.change_sets.list_for_collection(
-                collection.collection_id, state, context.maximum_listed_items
+                collection.collection_id,
+                state,
+                context.maximum_listed_items,
+                with_pending_proposals=True,  # A pending one's questions count as proposed.
             )
             if len(records) == context.maximum_listed_items:
                 raise DmwError(

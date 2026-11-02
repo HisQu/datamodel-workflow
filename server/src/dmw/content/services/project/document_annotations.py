@@ -119,7 +119,7 @@ async def _change_sets_taking_commits(
     pending: list[ChangeSetRecord] = []
     for state in STATES_THAT_TAKE_COMMITS:
         records = await context.records.change_sets.list_for_collection(
-            collection_id, state, limit + 1
+            collection_id, state, limit + 1, with_pending_proposals=True
         )
         if len(records) > limit:
             raise DmwError(
