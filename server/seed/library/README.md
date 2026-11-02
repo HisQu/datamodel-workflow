@@ -64,8 +64,11 @@ project's own items (`../rg`, F63), and `seed.json`'s `retired` removes them fro
 library's next version, after the history and `items/` are loaded. A Workflow the library no
 longer runs leaves the same way, with the steps and prompts only it used: "Extraction mode:
 extract knowledge", whose "Extraction: extract instance data" replaces it ([spec row E2](../../../docs/components/v1-workflow-as-processes.md),
-2 Nov). Work already running on a retired item finishes on the versions it pinned, and its
-earlier versions stay in the history, so saved runs import. To bring changes made in the app
+2 Nov). Work already running on a retired item finishes on the versions it pinned, and the
+versions the history holds stay importable. Accepted risk, provisional (DMW's orchestrator,
+2 Nov): its last versions came from `items/` alone, so until a fresh install builds every
+version the library shipped (the seeding package started that day), a saved run exported with
+them does not import on a fresh install. To bring changes made in the app
 back into the seed, export them with their
 history (from `server/`), then repin:
 
