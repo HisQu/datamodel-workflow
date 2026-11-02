@@ -3437,6 +3437,21 @@ Code read at HEAD `e3483c899`; the screen is his screenshot of the deployed buil
 query is its key, in full or short (`corpus_search.py`, `by_key`; CO-14). So one field can serve both; how it handles a
 reference with `@version` or `#segment` is the orchestrator's design.
 **Earlier intent.** "One search" (F31, ADR-0034).
+**Built provisionally (2 Nov, the package lead's design, awaiting his look).** One field, as GitHub's "Search or
+jump to…" and a browser's address bar do it: what names a document goes to it; anything else is searched as text.
+- The field reads "Search text or key". A document's key, in full or short, finds that document first (`by_key`, as
+  before), among the corpora shown and under the filter.
+- Text with `@` or `#` may name an address. The field looks up, in order:
+  - the whole text as a key, since a key may hold `#` or `@`;
+  - the part before the first `@` or `#` as a key (`3 / 58 #head`);
+  - the text as a reference (`ID@version`, `ID#segment`), once that document is read.
+  What it finds is the one result, shown by the document's key and the segment it opens at, never by its ID (P-F).
+  Text that names no document is searched as text: search syntax uses neither sign.
+- Enter takes the first result, also when pressed before the search has answered. The help under the field ("How to
+  search") gives both rules.
+- `OpenDocumentForm` and its tests went; their cases are now `CorpusSearch`'s. `documentByKey.ts` folded into
+  `features/search/corpus/documentAddress.ts`.
+- Not taken: opening a bare document ID without `@` or `#`. Every reference the app copies carries its version.
 
 ### F136 · Show keys in a corpus's short or long form, with a toggle
 
@@ -3458,6 +3473,11 @@ right of the name of the corpus".
 **What the screen shows.** The card holds the name, "Neueste Version 1.37.0" with a copy button, "72070 Dokumente" and
 the order choice, whose label is cut off ("Wie importie…", `sources.json:197` "Wie importiert"). The list's keys and
 status chips are also cut off ("101000…", "Annotation, vorgesc…").
+**Built provisionally (2 Nov).** The card is the corpus's name and a small arrow right of it (a disclosure button,
+folded at first). Behind it: the latest version with its copy button, the number of documents the list keeps, and the
+lists' order, now labelled ("Reihenfolge: Wie importiert") on a line of its own. Keys and status chips in the list
+are never cut off: a chip that doesn't fit beside its key goes beneath it. The list no longer shows a document's raw
+ID on hover (P-F).
 
 ### F138 · A resizable sidebar
 
@@ -3465,6 +3485,11 @@ status chips are also cut off ("101000…", "Annotation, vorgesc…").
 **What the code does.** The Documents sidebar has a fixed width; no resize handle was found in the sidebar or the shared
 layout parts. One resize mechanism for every sidebar fits P-A (one part per job); the docking layout (ADR-0039) already
 resizes its groups.
+**Built provisionally (2 Nov).** Every sidebar resizes by its right edge, as an editor's side bar does: drag it, or
+focus it and use the arrow keys, Home and End. The edge is unseen until hovered or focused. The width runs from 200 to
+640 px, at most half its pane; it starts at UX-3's 240 px and stays as the user left it, one width for every section.
+There is one mechanism, `ui/layout/ResizeHandle.tsx` with `useStoredSize.ts`, and `ResizableSplitPane` now uses it too.
+The docking layout keeps flexlayout's own splitter between groups.
 
 ## F139 to F141 · Search results, opening a hit, and the filter, on `eddfbcf34` (2 Nov)
 
@@ -3478,6 +3503,8 @@ His overall verdict: "the search is not up to par with industry standards, and w
 reads "1..".
 **What the code does.** The key shares a row with the corpus name and is cut with `truncate`
 (`frontend/src/features/search/corpus/CorpusSearch.tsx:122`). Also F138 (a resizable sidebar) and F136 (the short form).
+**Built provisionally (2 Nov).** A hit's key stands whole on a line of its own, wrapping if it must; beneath it are the
+document's most developed form, its corpus and the snippet.
 
 ### F140 · A hit opens the whole document, in a new tab
 
@@ -3488,6 +3515,12 @@ split icon's behaviour "should be the default".
 So document 10407905 opened as "Segment head", with "Ganzes Dokument" to get back.
 **Open for the orchestrator's design:** whether the matched segment is still marked or scrolled to inside the whole
 document; his words ask only that the whole document opens.
+**Built provisionally (2 Nov; the reading confirmed by the orchestrator).** A plain click, and Enter in the field, open
+the hit's whole document, at the version found, beside: a new tab in the neighbouring group, which is what the split
+icon did. The results stay in view. "Open in new tab" stays beside each hit for a tab in the same group; the split
+icon went, since it would repeat the click. Ctrl+click and a middle click still open a new tab (F90 Q2). The matched
+segment is not marked inside the whole document: the document page has no address for "whole document at this
+segment". Marking the matches in the opened document is noted for later, not built.
 
 ### F141 · The filter: as capable as Simeon's, a segment scope, and a label chooser that shows its options
 
