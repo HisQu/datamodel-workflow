@@ -3543,6 +3543,40 @@ segment". Marking the matches in the opened document is noted for later, not bui
 **What it asks.** A filter at least as capable as Simeon's, with segment scope and a label chooser that shows its
 options on focus. Comparing against Simeon's branch item by item is the orchestrator's first step.
 
+## F142 · Every DMW library release leaves another "Pin the DMW library" waiting (2 Nov)
+
+**Not passed on yet** (batch, after his sign-off).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-the-pin-the-dmw-library-runs-and-their-review-page-f142-f143-2-nov)
+**His finding.** "a lot of Durchläufe at the moment waiting ihre freigabe": his inbox's "Eingabe" group is a column of
+"Pin the DMW library", from 11 hours to 3 days old.
+**What the code does.** At every server start, a project that pins an older DMW library is offered the latest as a
+change set for its curators, "once per version" (ADR-0037 D3; `server/src/dmw/api/dmw_library.py:338-400`, keyed by
+the library's commit). Nothing withdraws the older offers, so each release that changed the library adds one more,
+and they all wait on him. Only the newest can matter: merging it makes the others pointless.
+**The intent it serves.** "nothing writes into a project's namespace without that project's review" (27 Oct, ADR-0037
+D2/D3) stays. What breaks is P-I: the inbox should lead the focus, not fill with offers that are already out of date.
+
+## F143 · A review opens as a separate page, without its run or its reason (2 Nov)
+
+**Not passed on yet** (batch, after his sign-off).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#review-of-eddfbcf34-the-pin-the-dmw-library-runs-and-their-review-page-f142-f143-2-nov)
+**His finding.** Opening one: "i have no clue why its there not what went on, it seems like i have no actual thread
+overview, what is the thing that we are suppossed to do here on this screen like my focus is scattered".
+**What was decided.** ADR-0031 D4 (from his "Reviews sit in threads … I am not sure why they are a separate page"):
+the Runs list is the inbox; the review detail renders in the Run's current-step area; "The Reviews page goes.
+`/reviews/<change set>` redirects to the owning Thread and step."
+**What the build does.** `/reviews/<change set>` still renders the standalone review page as a detour
+(`frontend/src/app/appRoutes.tsx:160`, `ReviewPage`), in a "Prüfung" tab with "Zurück". Only the list route
+`/reviews` redirects (`:159`). So he lands outside any Run, with no run history, and the page doesn't say:
+- why it exists (a new DMW release offers RG its newer DMW basis);
+- what changes, in readable terms (the outline says only "RG bindings geändert");
+- what he is asked to decide, and what each of the five buttons (Nächste offene, Zurücksenden, Freigeben, Diese
+  Version übernehmen, Verwerfen) does to it.
+
+**Companion's observations, against IM-RULES:** eyebrow labels ("GESPRÄCH" over "Gespräch"); explanatory sentences in
+the checks ("Bestanden heißt nur, dass diese Regeln nichts gefunden haben."); English check results on the German page;
+"Um Durchsicht gebeten" wrapping into a three-line label.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
