@@ -12,14 +12,15 @@ never in a comment or a docstring:
 - `slice-selection`: only `content/ontology/slice/` chooses an ontology slice. A site imports
   haiu, whose lexical selectors the slice adapts (CO-13), or defines a function named for choosing
   a slice that does not hand the choice to the slice (`select_ontology_slice`, `select_slice`).
-- `example-ranking`: only the embedding package's adapter, the library's `embed_units` and
-  `vector_query` over the pinned HisQu/Embedding package (CO-3), ranks examples. A site imports an
-  encoder, a vector index or vector maths (the `embedding` package itself among them), or defines
-  a function named for ranking examples.
+- `example-ranking`: only the embedding package's adapter ranks examples: the library's
+  `rank_examples`, over the index `embed_units` builds with the pinned HisQu/Embedding package
+  (CO-3). A site imports an encoder, a vector index or vector maths (the `embedding` package
+  itself among them), or defines a function named for ranking examples.
 - `check-order`: only the check engine (`dmw.data.checks`, with its contract `dmw.kernel.checks`)
-  decides which check runs when (F72). A site calls a function the engine defines to run one kind
-  of check (read from the engine's own source, so a runner it adds is covered), imports a reasoner
-  or a SHACL library, or writes check kinds or phases in order, as a tuple or a list.
+  decides which check runs when (F72). A site names a function the engine defines to run one
+  kind of check, called or handed on (read from the engine's own source, so a runner it adds is
+  covered), imports a reasoner or a SHACL library, or writes check kinds or phases in order, as a
+  tuple or a list that is neither a set's content nor what `in` tests against.
 
 A witness is syntax: a job written under a neutral name, without these formats and libraries, is
 not caught, and the design's reuse ledger stays the review's list. Each Python source is parsed
@@ -34,7 +35,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING, Final
 
-from one_owner_sources import code_lines
+from one_owner_sources import code_without_comments
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -77,8 +78,10 @@ class _Function:
 
 @dataclass(frozen=True, slots=True)
 class _Python:
-    texts: tuple[tuple[int, str], ...]
-    """Each string that is not a docstring, and each name: what the code says."""
+    strings: tuple[tuple[int, str], ...]
+    """Each string that is not a docstring."""
+    names: tuple[tuple[int, str], ...]
+    """Each name the code uses, defines or imports, and each imported module."""
     imports: tuple[tuple[int, str], ...]
     """Each imported module's first part."""
     functions: tuple[_Function, ...]
@@ -112,41 +115,52 @@ def _parsed(source: bytes) -> _Python | None:
     except (SyntaxError, ValueError):
         return None  # The server's lint owns malformed Python.
     docstrings: set[int] = set()
-    texts: list[tuple[int, str]] = []
+    unordered: set[int] = set()
+    strings: list[tuple[int, str]] = []
+    names: list[tuple[int, str]] = []
     imports: list[tuple[int, str]] = []
     functions: list[_Function] = []
     calls: list[tuple[int, str]] = []
     sequences: list[tuple[int, str]] = []
-    for node in ast.walk(tree):  # Breadth first: a statement comes before its own string.
+    # Breadth first: a statement comes before its own string, a test or a call before its tuple.
+    for node in ast.walk(tree):
         line = getattr(node, "lineno", 0)
         if isinstance(node, ast.Constant):
             if isinstance(node.value, str) and id(node) not in docstrings:
-                texts.append((line, node.value))
+                strings.append((line, node.value))
         elif isinstance(node, ast.Name):
-            texts.append((line, node.id))
+            names.append((line, node.id))
         elif isinstance(node, ast.Attribute):
-            texts.append((line, node.attr))
+            names.append((line, node.attr))
         elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
             docstrings.add(id(node.value))  # A string alone as a statement documents.
+        elif isinstance(node, ast.Compare):
+            if any(isinstance(operator, ast.In | ast.NotIn) for operator in node.ops):
+                unordered.update(id(operand) for operand in node.comparators)  # `kind in (…)`
         elif isinstance(node, ast.Call):
-            if isinstance(node.func, ast.Name):
-                calls.append((line, node.func.id))
-            elif isinstance(node.func, ast.Attribute):
-                calls.append((line, node.func.attr))
+            called = node.func.id if isinstance(node.func, ast.Name) else None
+            called = node.func.attr if isinstance(node.func, ast.Attribute) else called
+            if called is not None:
+                calls.append((line, called))
+                if called in {"set", "frozenset"}:
+                    unordered.update(id(argument) for argument in node.args)
         elif isinstance(node, ast.Tuple | ast.List):
-            if enumeration := _sequence_of(node):
+            if id(node) not in unordered and (enumeration := _sequence_of(node)):
                 sequences.append((line, enumeration))
         elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
             functions.append(_Function(line, node.end_lineno or line, node.name))
-            texts.append((line, node.name))
+            names.append((line, node.name))
         elif isinstance(node, ast.Import):
             imports += [(line, alias.name.split(".")[0]) for alias in node.names]
-            texts += [(line, alias.name) for alias in node.names]
+            names += [(line, alias.name) for alias in node.names]
         elif isinstance(node, ast.ImportFrom) and node.module is not None:
             if node.level == 0:
                 imports.append((line, node.module.split(".")[0]))
-            texts += [(line, node.module), *((line, alias.name) for alias in node.names)]
-    return _Python(tuple(texts), tuple(imports), tuple(functions), tuple(calls), tuple(sequences))
+            names += [(line, node.module), *((line, alias.name) for alias in node.names)]
+    return _Python(
+        tuple(strings), tuple(names), tuple(imports), tuple(functions), tuple(calls),
+        tuple(sequences),
+    )
 
 
 def _script_functions(lines: list[tuple[int, str]]) -> Iterator[_Function]:
@@ -211,11 +225,12 @@ class _Witnesses:
         if path.suffix != ".py" and path.suffix not in _SCRIPTS:
             return
         source = path.read_bytes()
-        if not self._mentioned(source.decode("utf-8", errors="replace")):
+        text = source.decode("utf-8", errors="replace")
+        if not self._mentioned(text):
             return
         lines: set[int] = set()
         if path.suffix != ".py":
-            code = list(code_lines(path))
+            code = code_without_comments(text)
             imports = _script_import(self.script_modules)
             lines |= {
                 number
@@ -225,12 +240,12 @@ class _Witnesses:
             }
             lines |= {f.line for f in _script_functions(code) if self._named(f, _no_calls)}
         elif (python := _parsed(source)) is not None:
-            lines |= {
-                line for line, text in python.texts if any(word in text for word in self.fragments)
-            }
+            said = (*python.strings, *python.names)
+            lines |= {line for line, words in said if any(word in words for word in self.fragments)}
             lines |= {line for line, module in python.imports if module in self.modules}
             lines |= {f.line for f in python.functions if self._named(f, python.calls_in)}
-            runners = [(line, name) for line, name in python.calls if _RUNNER.fullmatch(name)]
+            # A runner named anywhere, called or handed on (`partial(run_shapes_check, …)`).
+            runners = [(line, name) for line, name in python.names if _RUNNER.fullmatch(name)]
             if self.engine_runners and runners:
                 engine = _engine_runners(path)
                 lines |= {line for line, name in runners if name in engine}
@@ -311,12 +326,12 @@ REUSE_RULES: Final = (
         _ROOTS,
         (
             "server/seed/library/items/tools/embed-units.py",
-            "server/seed/library/items/tools/vector-query.py",
+            "server/seed/library/items/tools/rank-examples.py",
             _THIS_FILE,
         ),
-        "rank examples with the library's embed_units and vector_query, the adapter to the "
-        "pinned HisQu/Embedding package (CO-3), as Select similar examples does; a change goes "
-        "into that adapter, or into the package as a pull request",
+        "rank examples with the library's rank_examples (server/seed/library/items/tools/"
+        "rank-examples.py) over embed_units' index, the adapter to the pinned HisQu/Embedding "
+        "package (CO-3); a change goes into that adapter, or into the package as a pull request",
         EXAMPLE_RANKING.sites,
     ),
     (

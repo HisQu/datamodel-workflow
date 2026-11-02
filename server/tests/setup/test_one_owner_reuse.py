@@ -27,7 +27,7 @@ ORDER: Final = "check-order"
 WHERE: Final = {
     EXPAND: "server/seed/library/items/tools/expand-abbreviations.mjs",
     SLICE: "select_ontology_slice (content/ontology/slice/)",
-    RANK: "the library's embed_units and vector_query",
+    RANK: "the library's rank_examples",
     ORDER: "dmw.data.checks",
 }
 
@@ -70,11 +70,13 @@ def _found(check: ModuleType, root: Path, rule: str) -> dict[tuple[str, str], li
             'pairs = [(v["short"], v["long"]) for v in data.values()]\n',
             1,
         ),
-        (  # The expand tool copied into another seed.
+        (  # The expand tool copied into another seed; its comments name the format too.
             EXPAND,
             "server/seed/processes/items/tools/expand_abbreviations.mjs",
             'const TABLE_SCHEMA = "dmw-abbreviation-table/1";\n',
-            "// The table is an artifact with schema dmw-abbreviation-table/1.\n",
+            "// The table is an artifact with schema dmw-abbreviation-table/1.\n"
+            "const value = 1; // dmw-abbreviation-table/1\n"
+            "/*\n  dmw-abbreviation-table/1\n*/\n",
             1,
         ),
         (  # v1's expansion function, written again (legacy/deps/Embedding).
@@ -112,6 +114,13 @@ def _found(check: ModuleType, root: Path, rule: str) -> dict[tuple[str, str], li
             "import json\n",
             1,
         ),
+        (  # Today's ranker, beside rank_examples until the old roots retire.
+            RANK,
+            "server/seed/library/items/tools/vector-query.py",
+            "from embedding.cli import main as embedding_main\n",
+            "from dmw_tool_sdk import read_request\n",
+            1,
+        ),
         (
             RANK,
             "server/src/dmw/threads/preparation/few_shot_examples.py",
@@ -133,11 +142,13 @@ def _found(check: ModuleType, root: Path, rule: str) -> dict[tuple[str, str], li
             "import rdflib\n",
             1,
         ),
-        (  # Kinds in order; a set orders nothing (release_checks.py).
+        (  # Kinds in order; a set or a membership test orders nothing (release_checks.py).
             ORDER,
             "server/src/dmw/data/knowledge/services/release_checks.py",
             "PHASES = (CheckKind.CONSISTENCY, CheckKind.SHAPES)\n",
-            "KINDS = {CheckKind.CONSISTENCY, CheckKind.SHAPES}\n",
+            "KINDS = {CheckKind.CONSISTENCY, CheckKind.SHAPES}\n"
+            "OPEN = frozenset((CheckKind.CONSISTENCY, CheckKind.SHAPES))\n"
+            "shown = kind in (CheckKind.CONSISTENCY, CheckKind.SHAPES)\n",
             1,
         ),
     ],
@@ -169,15 +180,22 @@ def test_a_runner_the_engine_defines_is_called_only_inside_it(
     _write(tmp_path, f"{engine}/engine.py", "planned = [run_shapes_check(check)]\n")
     runner = "tools/nrese-check-ab/dmw_check_ab/dmw_runner.py"
     _write(tmp_path, runner, "result = run_shapes_check(graphs)\n")
+    # A copy of the engine's planner hands the runner on instead of calling it.
+    planner = "server/src/dmw/data/knowledge/services/acceptance_checks.py"
+    _write(tmp_path, planner, "planned.append(Planned(kind, partial(run_shapes_check, check)))\n")
     # Another check with a runner's shape of name is another job (reviews' conflict check).
     reviews = "server/src/dmw/api/routes/content/reviews/reviews.py"
     _write(tmp_path, reviews, "run = change_sets.run_conflict_check(change_set)\n")
-    assert _found(check, tmp_path, ORDER) == {(ORDER, runner): [1]}
+    assert _found(check, tmp_path, ORDER) == {(ORDER, runner): [1], (ORDER, planner): [1]}
 
     # A runner the engine adds is covered without a change to the rule.
     _write(tmp_path, f"{engine}/reasoning.py", "def run_reasoning_check(graphs):\n    return 1\n")
     _write(tmp_path, reviews, "first = run_reasoning_check(graphs)\n")
-    assert _found(check, tmp_path, ORDER) == {(ORDER, runner): [1], (ORDER, reviews): [1]}
+    assert _found(check, tmp_path, ORDER) == {
+        (ORDER, runner): [1],
+        (ORDER, planner): [1],
+        (ORDER, reviews): [1],
+    }
 
 
 @pytest.mark.parametrize(
@@ -193,7 +211,7 @@ def test_a_runner_the_engine_defines_is_called_only_inside_it(
             "server/src/dmw/content/ontology/slice/selection.py",
             "def select_ontology_slice(index, request):\n    return index\n",
         ),
-        (RANK, "server/seed/library/items/tools/vector-query.py", "import embedding.cli\n"),
+        (RANK, "server/seed/library/items/tools/rank-examples.py", "import numpy as np\n"),
         (RANK, "server/seed/library/items/tools/embed-units.py", "import embedding.cli\n"),
         (
             ORDER,

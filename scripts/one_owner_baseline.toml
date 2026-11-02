@@ -508,8 +508,14 @@ reason = "The NRESE A/B tool computes the embedded engine's closure with reasona
 [[sites]]
 rule = "check-order"
 path = "tools/nrese-check-ab/dmw_check_ab/dmw_runner.py"
-count = 2
-reason = "The NRESE A/B tool's phases mode runs the engine's consistency and unsatisfiable-classes checks by hand, with a clock between them, to say where the time goes (Q-4); its engine mode uses run_checks. A measurement, not a run order; stays while the comparison is open."
+count = 3
+reason = "The NRESE A/B tool's phases mode imports the engine's consistency and unsatisfiable-classes checks and runs them by hand, with a clock between them, to say where the time goes (Q-4); its engine mode uses run_checks. A measurement, not a run order; stays while the comparison is open."
+
+[[sites]]
+rule = "example-ranking"
+path = "server/seed/library/items/tools/vector-query.py"
+count = 1
+reason = "Today's ranker, over the pinned embedding package's CLI. The old Select similar examples pins it and keeps running unchanged beside the new roots (design §0.2), which rank with rank_examples (the orchestrator, 2 Nov). Goes when CS-10 retires the old roots."
 
 [[sites]]
 rule = "example-ranking"
