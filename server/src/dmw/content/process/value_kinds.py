@@ -88,6 +88,11 @@ class ValueKind(StrEnum):
     HTML_PAGE = "html_page"
     """A static HTML page a tool rendered, as an uploaded file the server keeps with the
     output: `{title, page}`. The web app shows it only in a sandboxed frame."""
+    DERIVED_RECORDS = "derived_records"
+    """Derived records a tool made, one per document version of the Thread's corpus version,
+    as an uploaded JSON Lines file module B keeps as opaque bytes: `{kind, identity,
+    records, record_count}` (`content/derived_records`). A later step reads exact records
+    through the `derived_records@1` selector."""
     MEMORY = "memory"
     """A memory, by the ID module C's memories service gave it (ADR-0031 D5): what a keep
     step gives and a memory review reads (`dmwp:Memory`)."""
@@ -111,6 +116,9 @@ class OutputDestination(StrEnum):
     CORPUS_CHANGE_SET = "corpus_change_set"
     """Proposed as an import into the Thread's corpus, in a change set of that corpus that
     a curator merges (Q-30); the value in the log names the uploaded file by digest."""
+    CORPUS_DERIVED_RECORDS = "corpus_derived_records"
+    """Kept by module B as derived records of the Thread's corpus version, regenerable and
+    outside the project checkpoint; the value in the log names the uploaded file by digest."""
 
 
 OUTPUT_DESTINATIONS: Final[Mapping[ValueKind, OutputDestination]] = MappingProxyType(
@@ -132,6 +140,7 @@ OUTPUT_DESTINATIONS: Final[Mapping[ValueKind, OutputDestination]] = MappingProxy
         ValueKind.RELEASE_REQUEST: OutputDestination.THREAD_LOG,
         ValueKind.RELEASE: OutputDestination.THREAD_LOG,
         ValueKind.HTML_PAGE: OutputDestination.THREAD_LOG,
+        ValueKind.DERIVED_RECORDS: OutputDestination.CORPUS_DERIVED_RECORDS,
     }
 )
 """For tool step outputs. An `item` output a step `propose`s goes to a change set instead
@@ -259,6 +268,22 @@ class HtmlPageValue(DefinitionModel):
     """One self-contained UTF-8 HTML document."""
 
 
+RECORD_KIND_TEXT_PATTERN: Final = r"^[a-z][a-z0-9_-]{0,62}/[1-9][0-9]{0,5}$"
+
+
+class DerivedRecordsValue(DefinitionModel):
+    """Records a tool made for documents of the Thread's corpus version."""
+
+    kind: Annotated[str, StringConstraints(pattern=RECORD_KIND_TEXT_PATTERN)]
+    """The records' format and version, such as `corpus-vectors/1`."""
+    identity: dict[str, JsonValue] = Field(min_length=1)
+    """What made them, as the tool states it: two equal identities share records."""
+    records: UploadedFile
+    """JSON Lines: first `{format: "dmw-derived-records/1", kind, identity}`, then one
+    `{document, data}` per record, `data` the record's bytes in base64."""
+    record_count: Annotated[int, Field(ge=0)]
+
+
 @dataclass(frozen=True, slots=True)
 class ValueUpload:
     """A kind whose bulk is a file the connector uploads (P-7): the tool writes
@@ -267,12 +292,18 @@ class ValueUpload:
 
     field: str
     media_type: str
+    streamed: bool = False
+    """The server reads the file line by line, never whole, so a larger bound applies
+    (`threads.tools.maximum_streamed_upload_bytes`)."""
 
 
 UPLOADED_VALUE_KINDS: Final[Mapping[ValueKind, ValueUpload]] = MappingProxyType(
     {
         ValueKind.CORPUS_IMPORT: ValueUpload(field="documents", media_type="application/x-ndjson"),
         ValueKind.HTML_PAGE: ValueUpload(field="page", media_type="text/html"),
+        ValueKind.DERIVED_RECORDS: ValueUpload(
+            field="records", media_type="application/x-ndjson", streamed=True
+        ),
     }
 )
 
@@ -300,6 +331,7 @@ _VALUE_ADAPTERS: Final[Mapping[ValueKind, TypeAdapter[object]]] = MappingProxyTy
         ValueKind.RELEASE_REQUEST: TypeAdapter(ReleaseRequestValue),
         ValueKind.RELEASE: TypeAdapter(ReleaseValue),
         ValueKind.HTML_PAGE: TypeAdapter(HtmlPageValue),
+        ValueKind.DERIVED_RECORDS: TypeAdapter(DerivedRecordsValue),
     }
 )
 """`change_set` values are made by DMW itself (`propose_change_set`, a step's `propose`);

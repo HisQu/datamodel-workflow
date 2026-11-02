@@ -3,7 +3,9 @@
 A scope's units are of content (`document`, `segment`, `item`, `term`), resolved by module B,
 or `statement`s of module D's accepted instance data (K-9), resolved by D; the descriptor is
 the same for both. The bound reference vocabularies are `item`s whose text B gives as the
-vocabulary's Turtle (`ReferenceVocabulariesScope`)."""
+vocabulary's Turtle (`ReferenceVocabulariesScope`). Derived records are `record`s whose text
+is the record's bytes in base64, given again by B from a complete set
+(`DerivedRecordsScope`)."""
 
 from typing import Annotated, Literal
 
@@ -50,6 +52,54 @@ class ReferenceVocabulariesScope(SourceInputModel):
     kind: Literal["reference_vocabularies"] = "reference_vocabularies"
 
 
+class RecordedCandidate(SourceInputModel):
+    """An item of `documents_of` and the document version whose record it reads."""
+
+    item: Annotated[str, Field(min_length=1, max_length=2000)]
+    document: VersionRefText
+
+
+class LeftOutCandidate(SourceInputModel):
+    item: Annotated[str, Field(min_length=1, max_length=2000)]
+    reason: Literal["same_document", "not_in_corpus", "no_document"]
+    """`same_document`: the subject's own document; `not_in_corpus`: its document is not in
+    the bound corpus version; `no_document`: the item names no document."""
+
+
+class DerivedRecordsScope(SourceInputModel):
+    """The `scope` of frozen derived records (`derived_records@1`): one `record` unit per
+    document version, whose bytes module B gives again at read time from the complete set
+    named here; `status: "none"` when the corpus version has no complete set, with no unit."""
+
+    kind: Literal["derived_records"] = "derived_records"
+    record_kind: str
+    status: Literal["complete", "none"]
+    identity_digest: str | None
+    identity: dict[str, JsonValue] | None
+    published_by: str | None
+    """The Thread entry whose step published the set."""
+    subject: VersionRefText | None
+    """The subject's document at the bound corpus version; `None` if it is none of its."""
+    candidates: tuple[RecordedCandidate, ...]
+    left_out: tuple[LeftOutCandidate, ...]
+
+
+def holds_records(scope: JsonValue) -> bool:
+    """Whether a frozen scope's `scope` is frozen derived records."""
+    return isinstance(scope, dict) and scope.get("kind") == "derived_records"
+
+
+def holds_record_units(value: JsonValue) -> bool:
+    """Whether a tool input is frozen derived records with at least one `record` unit."""
+    return (
+        isinstance(value, dict)
+        and value.get("format") == "dmw-source-scope/1"
+        and holds_records(value.get("scope"))
+        and isinstance(count := value.get("unit_count"), int)
+        and count > 0
+    )
+
+
 def holds_reference_vocabularies(scope: JsonValue) -> bool:
     """Whether a frozen scope's `scope` is the bound reference vocabularies."""
     return isinstance(scope, dict) and scope.get("kind") == "reference_vocabularies"
@@ -67,7 +117,7 @@ def holds_statements(value: JsonValue) -> bool:
 
 class FrozenUnit(SourceInputModel):
     unit: str
-    kind: Literal["document", "segment", "item", "term", "statement"]
+    kind: Literal["document", "segment", "item", "term", "statement", "record"]
     text_sha256: Sha256Digest
     size_bytes: Annotated[int, Field(ge=0, le=UNIT_BYTES)]
 

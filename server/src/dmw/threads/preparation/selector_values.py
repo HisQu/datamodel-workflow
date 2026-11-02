@@ -20,6 +20,10 @@ kind with every reference it read:
   project, one unit per statement (K-9), frozen like a source scope so it goes by reference
   whatever its size (`frozen_scopes/service.py`), with each result read; `@2` only that on
   the Thread's subject document version, its statements with their evidence there.
+- `derived_records@1` → `text_units`: records of a complete set for the subject's document
+  and the documents the items of another input come from, one `record` unit per document,
+  frozen by reference (`frozen_scopes/records.py`); rendered after the step's other inputs
+  (`records`).
 """
 
 from __future__ import annotations
@@ -30,6 +34,7 @@ from typing import TYPE_CHECKING, final
 from dmw.content.public.process import (
     TERM_PROPERTIES_SCHEMA,
     AcceptedInstanceDataSelector,
+    DerivedRecordsSelector,
     FewShotExamplesSelector,
     ItemValueSelector,
     LabelListSelector,
@@ -127,6 +132,12 @@ class SelectorValueReader:
                 )
             case ReferenceVocabulariesSelector():
                 return await self._reference_vocabularies(kind, bindings)
+            case DerivedRecordsSelector():
+                raise DmwError(
+                    ErrorCode.DEFINITION_INVALID,
+                    "Derived records are read for a tool step's other inputs only.",
+                    details={"selector_kind": selector.kind},
+                )
             case FewShotExamplesSelector(examples=RankedExamples()):
                 raise DmwError(
                     ErrorCode.DEFINITION_INVALID,
@@ -142,6 +153,28 @@ class SelectorValueReader:
                 )
             case _:
                 raise DmwError(ErrorCode.DEFINITION_INVALID, "This selector renders no value.")
+
+    async def records(
+        self,
+        selector: DerivedRecordsSelector,
+        bindings: ThreadBindings,
+        subject: Subject | None,
+        items: JsonValue,
+    ) -> RenderedValue:
+        """The derived records the subject's document and the items of `items` read,
+        frozen by reference (`derived_records@1`). `items` is the step's input
+        `documents_of` as the step rendered it: `item_refs`, `text_units`, or a frozen scope
+        of them; `None` when that input has no value."""
+        if self._source_inputs is None:
+            raise DmwError(ErrorCode.DEFINITION_INVALID, "Source input delivery is unavailable.")
+        references = await self._source_inputs.unit_references(items)
+        frozen, read = await self._source_inputs.freeze_records(
+            selector.record_kind,
+            references,
+            subject.document_reference if subject is not None else None,
+            bindings,
+        )
+        return RenderedValue(ValueKind.TEXT_UNITS, frozen.model_dump(mode="json"), read)
 
     async def _accepted_instance_data(
         self,

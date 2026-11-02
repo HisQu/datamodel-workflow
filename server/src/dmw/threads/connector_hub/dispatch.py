@@ -35,11 +35,12 @@ from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_control import Offer, Verdict
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.events import publish_state_changed
-from dmw.threads.frozen_scopes.models import holds_statements
+from dmw.threads.frozen_scopes.models import holds_record_units, holds_statements
 from dmw.threads.frozen_scopes.versions import SOURCE_VERSION_FORMAT
 from dmw.threads.persistence.sessions_offers import StoredAgentSession
 from dmw.threads.protocol.tool_turns import (
     AD_HOC_TOOL_RUN_KEY,
+    RECORD_UNITS_FEATURE,
     SOURCE_INPUTS_FEATURE,
     SOURCE_VERSIONS_FEATURE,
     STATEMENT_UNITS_FEATURE,
@@ -67,6 +68,7 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.connection import ConnectorConnection
     from dmw.threads.connector_hub.hub import ConnectorHub
     from dmw.threads.connector_hub.tool_offers import ToolFiles
+    from dmw.threads.connector_hub.tool_uploads import UploadLimits
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import (
@@ -81,6 +83,12 @@ if TYPE_CHECKING:
 _CALLER_RUNNING: Final = frozenset({TurnState.DISPATCHED, TurnState.RUNNING})
 """States of an agent turn whose `run_tool` runs still start: on its connector, in its slot."""
 
+_UNIT_KIND_FEATURES: Final = (
+    (holds_statements, STATEMENT_UNITS_FEATURE, "accepted instance data"),
+    (holds_record_units, RECORD_UNITS_FEATURE, "derived records"),
+)
+"""Frozen unit kinds an older connector refuses, the feature that reads each, and what it is."""
+
 
 @final
 class TurnSender:
@@ -88,7 +96,6 @@ class TurnSender:
         "_access",
         "_events",
         "_hub",
-        "_maximum_upload_bytes",
         "_not_before",
         "_now",
         "_offers",
@@ -96,6 +103,7 @@ class TurnSender:
         "_storage",
         "_tokens",
         "_tool_files",
+        "_upload_limits",
         "_upload_tokens",
         "_upload_url",
     )
@@ -111,7 +119,7 @@ class TurnSender:
         participants: ParticipantDirectory,
         upload_tokens: ToolUploadTokens,
         upload_url: str,
-        maximum_upload_bytes: int,
+        upload_limits: UploadLimits,
         results: TurnResults,
         access: TurnAccess,
         now: Callable[[], datetime],
@@ -125,7 +133,7 @@ class TurnSender:
         self._offers = ToolOffers(tool_files, participants)
         self._upload_tokens = upload_tokens
         self._upload_url = upload_url
-        self._maximum_upload_bytes = maximum_upload_bytes
+        self._upload_limits = upload_limits
         self._results = results
         self._now = now
         self._not_before: dict[TurnId, datetime] = {}
@@ -316,16 +324,22 @@ class TurnSender:
                 "Update the connector to one that supports source_inputs/1 to read a source scope.",
             )
             return
-        if (
-            any(holds_statements(value.value) for value in run.inputs.values())
-            and STATEMENT_UNITS_FEATURE not in connection.features
-        ):
+        missing_unit_kind = next(
+            (
+                (feature, what)
+                for holds, feature, what in _UNIT_KIND_FEATURES
+                if feature not in connection.features
+                and any(holds(value.value) for value in run.inputs.values())
+            ),
+            None,
+        )
+        if missing_unit_kind is not None:
+            feature, what = missing_unit_kind
             await self._refuse_older_connector(
                 turn,
                 connection,
-                STATEMENT_UNITS_FEATURE,
-                f"Update the connector to one that supports {STATEMENT_UNITS_FEATURE} "
-                "to read accepted instance data.",
+                feature,
+                f"Update the connector to one that supports {feature} to read {what}.",
             )
             return
         # An older connector can't fetch the tool's model, so it is told apart from a fetch
@@ -363,7 +377,7 @@ class TurnSender:
             inputs=dict(run.inputs),
             outputs={
                 name: ToolOutputDeclaration(
-                    kind=kind, upload=upload_declaration(kind, self._maximum_upload_bytes)
+                    kind=kind, upload=upload_declaration(kind, self._upload_limits)
                 )
                 for name, kind in run.outputs.items()
             },

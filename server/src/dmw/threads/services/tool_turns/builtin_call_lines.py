@@ -5,6 +5,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.threads.domain.call_lines import CallLine, fill_call_line
+from dmw.threads.preparation.step_catalogue.derived_records_catalogue import (
+    derived_records_publication_status,
+)
 from dmw.threads.preparation.step_catalogue.ontology_release_catalogue import (
     ontology_publication_status,
 )
@@ -66,11 +69,16 @@ BUILTIN_CALL_LINES: Final = {
         en="Assembled vita ABox → {status:status}",
         de="Vita-ABox zusammengestellt → {status:status}",
     ),
+    "builtin:publish_derived_records@1": CallLine(
+        en="Derived records → {status:status}",
+        de="Abgeleitete Datensätze → {status:status}",
+    ),
 }
 
 _PUBLICATION_STATUSES: Final = {
     "builtin:export_release@1": publication_status,
     "builtin:publish_ontology_release@1": ontology_publication_status,
+    "builtin:publish_derived_records@1": derived_records_publication_status,
 }
 """The publishing tools, whose text output says how the publication went."""
 

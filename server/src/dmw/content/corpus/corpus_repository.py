@@ -188,6 +188,13 @@ def list_documents(
     )
 
 
+def document_references(store: VersionStore, version: CollectionVersionRef) -> Iterator[VersionRef]:
+    """Every document's reference in one corpus version, from the tree alone: no body is
+    read, because a document's version is the blob of its file (D-3)."""
+    for stored in store.iter_files(version.commit, DOCUMENTS_DIRECTORY):
+        yield VersionRef(item_id=item_id_of_document_path(stored.path), version=stored.blob)
+
+
 def iter_document_versions(
     store: VersionStore, version: CollectionVersionRef
 ) -> Iterator[DocumentVersion]:

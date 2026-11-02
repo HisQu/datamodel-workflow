@@ -14,6 +14,7 @@ from dmw.content.corpus.corpus_repository import (
     commit_corpus_import,
     create_corpus_repository,
     document_reference_in_version,
+    document_references,
     indexed_documents,
     iter_document_versions,
     list_documents,
@@ -358,6 +359,15 @@ class CorpusService:
 
         while (document := await in_worker_thread(read_next)) is not None:
             yield document
+
+    async def document_references(self, version: CollectionVersionRef) -> frozenset[VersionRef]:
+        """Every document version of one corpus version, from its tree, reading no body."""
+        await self._context.collection(version.collection_id, CollectionKind.CORPUS)
+        return await in_worker_thread(
+            lambda: frozenset(
+                document_references(self._context.open_store(version.collection_id), version)
+            )
+        )
 
     async def open_document(self, reference: VersionRef) -> DocumentVersion:
         """The exact document version a reference names (FR-CORPUS-4, NFR-16)."""

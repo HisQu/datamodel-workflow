@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, final
 from dmw.content.public.process import (
     BuiltinToolRef,
     CorpusProposalTarget,
+    DerivedRecordsSelector,
     InputSource,
     ProposeOutput,
     SelectorSource,
@@ -340,11 +341,16 @@ class ToolTurnBuilder:
     ) -> dict[str, _Input]:
         subject = await self._selectors.subject(view.bindings)
         inputs: dict[str, _Input] = {}
+        records: dict[str, DerivedRecordsSelector] = {}
         for name, source in sorted(step.inputs.items()):
             declared = interface.inputs.get(name)
             if declared is None:
                 continue  # a definition check refuses this; nothing to send
-            if isinstance(source, SelectorSource):
+            if isinstance(source, SelectorSource) and isinstance(
+                source.selector, DerivedRecordsSelector
+            ):
+                records[name] = source.selector  # read once the inputs it names are ready
+            elif isinstance(source, SelectorSource):
                 rendered = await self._values.render(
                     source.selector,
                     view.bindings,
@@ -395,6 +401,22 @@ class ToolTurnBuilder:
                         input_entry=entry,
                     ),
                 )
+        for name, selector in sorted(records.items()):
+            named = inputs.get(selector.documents_of)
+            rendered = await self._values.records(
+                selector, view.bindings, subject, named.value.value if named is not None else None
+            )
+            inputs[name] = _Input(
+                value=tool_value(rendered.kind, rendered.value),
+                use=ToolInputUse(
+                    input=name,
+                    source="selector",
+                    selector_kind=selector.kind,
+                    selector_version=selector.version,
+                    references_read=rendered.references_read,
+                    input_entry=None,
+                ),
+            )
         return inputs
 
     def _limits(

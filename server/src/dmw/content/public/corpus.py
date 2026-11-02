@@ -27,6 +27,16 @@ from dmw.content.corpus.source_scopes import (
     SourceScope,
     TermsScope,
     UnionScope,
+    WithoutRecordsOf,
+    WithoutRecordsScope,
+)
+from dmw.content.derived_records.model import (
+    MAXIMUM_RECORD_BYTES,
+    DerivedRecord,
+    PublishOutcome,
+    PublishResult,
+    RecordIdentity,
+    RecordSet,
 )
 from dmw.content.domain.corpus_imports import (
     CORPUS_CURATION_KIND,
@@ -68,6 +78,7 @@ from dmw.content.search.ports import EntryOrder, SearchEngineDescription, Search
 
 __all__ = [
     "CORPUS_CURATION_KIND",
+    "MAXIMUM_RECORD_BYTES",
     "SEGMENTATION_FORMAT",
     "AttachedChoices",
     "AttachedData",
@@ -84,6 +95,7 @@ __all__ = [
     "CorpusScope",
     "CorpusSearchHit",
     "CorpusSearchResult",
+    "DerivedRecord",
     "DocumentAttachments",
     "DocumentListing",
     "DocumentListingEntry",
@@ -101,6 +113,10 @@ __all__ = [
     "LabelRef",
     "MetadataScope",
     "NothingAttached",
+    "PublishOutcome",
+    "PublishResult",
+    "RecordIdentity",
+    "RecordSet",
     "ResolvedScope",
     "ScopeUnit",
     "SearchEngineDescription",
@@ -123,4 +139,6 @@ __all__ = [
     "TextReplacement",
     "TextSnapshot",
     "UnionScope",
+    "WithoutRecordsOf",
+    "WithoutRecordsScope",
 ]

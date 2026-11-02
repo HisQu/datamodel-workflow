@@ -34,7 +34,9 @@ export async function stageSourceInputs(folder: RunFolder, inputs: Readonly<Reco
       }
       if (page.length > 0) await stagePage(name, page, directory, reader, cache, signal, output);
     } finally { fs.closeSync(output); }
-    staged[name] = { format: "dmw-local-source/1", manifest, scope_digest: scope.scope_digest, unit_count: scope.unit_count };
+    // `scope` is what the server froze (a source scope, or a descriptor such as frozen document
+    // records' sets and items); the tool reads it with the SDKs' `scope_of`/`scopeOf`.
+    staged[name] = { format: "dmw-local-source/1", manifest, scope_digest: scope.scope_digest, unit_count: scope.unit_count, scope: scope.scope };
   }
   return staged;
 }
