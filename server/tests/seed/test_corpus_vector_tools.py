@@ -15,6 +15,8 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from tests.seed.seed_files import run_seed_tool
+
 if TYPE_CHECKING:
     from types import ModuleType
 
@@ -106,6 +108,43 @@ def test_a_record_holds_one_normalised_vector_per_unit_and_their_lengths() -> No
     assert [[round(value, 6) for value in vector] for vector in vectors] == [[0.6, 0.8], [0.0, 1.0]]
     with pytest.raises(ValueError, match="does not hold"):
         RANK.vectors_of(data[:-1])
+
+
+def test_the_expansion_hands_encode_corpus_its_units_by_digest_alone(tmp_path: Path) -> None:
+    """Spec (0.4): with `inline` off, `expand_abbreviations` puts no units in the Thread; its
+    `expanded_file` names by digest the PC's derived data, from which `encode_corpus` reads
+    each unit expanded, with its raw length. The tool runs on the connector's own SDK, whose
+    `derivedData(digest)` and the Python SDK's `derived_data` name the same folder."""
+    table: dict[str, object] = {
+        "ref": FAR,
+        "kind": "artifact",
+        "content": {
+            "kind": "artifact",
+            "name": "Fictional abbreviations",
+            "description": "",
+            "derived_from": [],
+            "media_type": "application/json",
+            "schema": "dmw-abbreviation-table/1",
+            "content": {
+                "entries": [{"abbreviation": "cler.", "expansion": "clericus"}],
+                "case_sensitive": True,
+            },
+        },
+    }
+    raw = "Ortwin Fabelmann cler."
+    units = [{"unit": ENTRY, "text": raw, "text_sha256": "sha256:" + "0" * 64, "source_map": []}]
+    request = {"inputs": {"table": table, "units": units}, "parameters": {"inline": False}}
+
+    written = run_seed_tool("expand-abbreviations.mjs", request, tmp_path, TOOLS.parent)
+
+    assert written["expanded"] == []
+    reference = written["expanded_file"]
+    assert isinstance(reference, dict)
+    digest = str(reference["digest"]).removeprefix("sha256:")
+    read = list(EMBED.expanded_units(reference, tmp_path / "derived" / "entries" / digest))
+    assert [(unit["unit"], unit["text"], unit["raw_length"]) for unit in read] == [
+        (ENTRY, "Ortwin Fabelmann clericus", len(raw))
+    ]
 
 
 def test_a_corpus_version_without_a_complete_index_returns_nothing_and_names_embed_the_corpus() -> (
