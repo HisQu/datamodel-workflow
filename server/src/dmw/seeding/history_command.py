@@ -2,10 +2,11 @@
 does not build, as a new history file (items_history.py).
 
     uv run dmw-seed-history --seed seed/library
-    uv run dmw-seed-history --seed seed/library --from-git <commit>
+    uv run dmw-seed-history --seed seed/library --from-git <commit> [--along origin/v2]
 
 Run it after editing `items/`. `--from-git` also records the states `items/` had at the commit
-and at each later first-parent commit of HEAD that changed it, read with Git. No server.
+and at each later first-parent commit of `--along` (HEAD) that changed it, read with Git: the
+release line, from a package branch whose merges of it are second parents. No server.
 """
 
 from __future__ import annotations
@@ -36,7 +37,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
     options = _parser().parse_args(arguments)
     try:
         seed = read_process_seed(options.seed, without_saved_runs=True)
-        earlier = () if options.from_git is None else git_states(seed, options.from_git)
+        earlier = (
+            () if options.from_git is None else git_states(seed, options.from_git, options.along)
+        )
         written = write_recorded_history(seed, (*earlier, seed_folder_state(seed)))
     except SeedingFailedError as error:
         sys.stderr.write(f"Recording stopped: {error.message}\n")
@@ -48,9 +51,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
     return 0
 
 
-def git_states(seed: ProcessSeed, since: str) -> tuple[ItemsState, ...]:
+def git_states(seed: ProcessSeed, since: str, along: str = "HEAD") -> tuple[ItemsState, ...]:
     """The definitions the seed's item folders held at `since` and at each later
-    first-parent commit of HEAD that changed them, oldest first."""
+    first-parent commit of `along` that changed them, oldest first."""
     if seed.directory is None:
         message = f"The seed {seed.name} has no folder to read its Git history from."
         raise SeedingFailedError(message)
@@ -61,7 +64,7 @@ def git_states(seed: ProcessSeed, since: str) -> tuple[ItemsState, ...]:
     ]
     start = _text(top, "rev-parse", "--verify", f"{since}^{{commit}}").strip()
     later = _text(
-        top, "rev-list", "--first-parent", "--reverse", f"{start}..HEAD", "--", *folders
+        top, "rev-list", "--first-parent", "--reverse", f"{start}..{along}", "--", *folders
     ).split()
     states: list[ItemsState] = []
     for commit in (start, *later):
@@ -117,7 +120,14 @@ def _parser() -> argparse.ArgumentParser:
         "--from-git",
         metavar="COMMIT",
         help="also record the states items/ had at COMMIT and at each later first-parent "
-        "commit of HEAD that changed it",
+        "commit of --along that changed it",
+    )
+    parser.add_argument(
+        "--along",
+        default="HEAD",
+        metavar="REF",
+        help="with --from-git: the line whose first-parent commits are the releases, such as "
+        "origin/v2 from a package branch (default HEAD)",
     )
     return parser
 
