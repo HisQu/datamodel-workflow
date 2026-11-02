@@ -2,9 +2,15 @@
 (F88, F91; `search/attached.py`). Two owners hold it: module B's content annotation sets,
 read here, and module D's recorded results, through the `RecordedResults` port.
 
-A content set is accepted once merged and proposed while its change set is open; its terms
-are the ones its labels stand for in the label list version it used. Each label list
-version is read once: a version never changes.
+A content set is accepted once merged and proposed while its change set is open. An
+annotation's model terms, a set's or a recorded result's, are the ones its label keys stand
+for in its label list's version at the project's latest model version, the version the
+choices name terms by (PC-5). This was built provisionally for D2 on 2 Nov 2026 and awaits
+acceptance. It reverses "the label list version it used": the RG ontology move kept label
+keys "so the reviewed annotation sets stay valid" (P3-CS-2, P3-CS-3). The version an
+annotation used stays its record (`AttachedData.label_list`). A list the project no longer
+holds keeps the terms of that version. Each label list version is read once: a version
+never changes.
 """
 
 from __future__ import annotations
@@ -16,6 +22,7 @@ from dmw.content.corpus.corpus_repository import read_corpus_manifest
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.document_keys import short_key
 from dmw.content.domain.documents import AttachedListing, DocumentListing
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.search.attached import (
     AttachedData,
     AttachedKind,
@@ -83,14 +90,51 @@ class DocumentAttachmentsService:
         self._label_terms: dict[VersionRef, Mapping[str, frozenset[str]]] = {}
 
     async def attached(self, project_id: ProjectId) -> list[AttachedData]:
-        """Every set of data attached to the project's documents, accepted or proposed."""
+        """Every set of data attached to the project's documents, accepted or proposed, each
+        annotation with the terms its labels stand for now."""
         content = [
             data
             for found in await self._annotation_sets.of_project(project_id)
             for data in await self._content_data(found)
         ]
         recorded = await self._context.recorded_results.attached_to_documents(project_id)
-        return [*content, *recorded]
+        return await self._named_now(project_id, [*content, *recorded])
+
+    async def _named_now(
+        self, project_id: ProjectId, attached: list[AttachedData]
+    ) -> list[AttachedData]:
+        """`attached`, each annotation whose label list has a newer version in the project's
+        latest model version with the terms its label keys stand for there."""
+        now = (
+            await self._label_lists_now(project_id)
+            if any(data.label_list is not None for data in attached)
+            else {}
+        )
+        named: list[AttachedData] = []
+        for data in attached:
+            current = None if data.label_list is None else now.get(data.label_list.item_id)
+            if current is None or current == data.label_list:
+                named.append(data)
+                continue
+            by_label = await self._terms_of_labels(current)
+            terms = frozenset(
+                term for label in data.labels for term in by_label.get(label.key, frozenset())
+            )
+            named.append(replace(data, terms=terms))
+        return named
+
+    async def _label_lists_now(self, project_id: ProjectId) -> dict[ItemId, VersionRef]:
+        """Each label list's version in the project's latest model version; none without
+        project content."""
+        if await self._project_content.find_project_content(project_id) is None:
+            return {}
+        latest = await self._project_content.latest_version(project_id)
+        return {
+            reference.item_id: reference
+            async for reference in self._project_content.iter_item_references(
+                latest, ProjectItemKind.LABEL_LIST
+            )
+        }
 
     async def across(
         self,
@@ -176,7 +220,8 @@ class DocumentAttachmentsService:
 
     async def _content_data(self, found: DocumentAnnotationSet) -> list[AttachedData]:
         """One per document the set annotates, with the labels of its spans on that document
-        alone, the kinds of segment each lies in, and the model terms those labels stand for."""
+        alone, the kinds of segment each lies in, and the model terms those labels stand for
+        in the list version the set used (`attached` names them by a newer one)."""
         annotated = annotated_documents(found.content)
         label_list = annotated.label_list
         by_label = {} if label_list is None else await self._terms_of_labels(label_list)

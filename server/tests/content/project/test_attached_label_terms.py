@@ -3,7 +3,7 @@ term chooser (F88, PC-5; D2, built provisionally on 2 Nov 2026, awaiting accepta
 its list's item and key, whichever version of the list an annotation used; it stands for the
 terms its key stands for in the project's latest model version, the version the chooser names
 terms by. The RG ontology move kept label keys "so the reviewed annotation sets stay valid"
-(P3-CS-2). What a set or a recorded result says it used stays as it was: its label list
+(P3-CS-2, P3-CS-3). What a set or a recorded result says it used stays as it was: its label list
 version. A list the project no longer holds keeps the terms the annotation used. Fictional
 content only."""
 
