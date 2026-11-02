@@ -15,16 +15,14 @@ open change set never counts. Built provisionally, awaiting acceptance (G3).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
-from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA
+from dmw.content.process.artifacts import annotation_set_basis
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import bindings_at, searched_modules
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
-from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -37,15 +35,7 @@ if TYPE_CHECKING:
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.services.versions.version_labels import VersionLabelService
     from dmw.content.versions.label_history import LabelIndex
-    from dmw.kernel.refs import CollectionVersionRef, GitObjectId
-
-
-@dataclass(frozen=True, slots=True)
-class AcceptedAnnotationSet:
-    """One set of the annotation pool: its version and the documents it annotates."""
-
-    reference: VersionRef
-    documents: tuple[VersionRef, ...]
+    from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
 
 @final
@@ -69,28 +59,18 @@ class ExampleEligibility:
 
     async def accepted_annotation_sets(
         self, content_version: CollectionVersionRef
-    ) -> AsyncIterator[AcceptedAnnotationSet]:
+    ) -> AsyncIterator[VersionRef]:
         """The annotation pool at the content version, in item order."""
         async for reference in self._project_content.iter_item_references(
             content_version, ProjectItemKind.ARTIFACT
         ):
-            artifact = await self._process_items.open_artifact(reference)
-            content = artifact.content
-            if artifact.schema_name != ANNOTATION_SET_SCHEMA or not isinstance(content, dict):
-                continue
-            label_list, document = content.get("label_list"), content.get("document")
-            documents = content.get("documents") or [document]
-            if not isinstance(label_list, str) or not isinstance(documents, list):
+            basis = annotation_set_basis(await self._process_items.open_artifact(reference))
+            if basis is None:
                 continue
             if not await self._process_items.is_reviewed(reference, ProjectItemKind.ARTIFACT):
                 continue  # a draft in an open change set is never accepted
-            if await self.annotation_set_eligible(
-                content_version, reference, VersionRef.parse(label_list)
-            ):
-                yield AcceptedAnnotationSet(
-                    reference=reference,
-                    documents=tuple(VersionRef.parse(str(each)) for each in documents),
-                )
+            if await self.annotation_set_eligible(content_version, reference, basis.label_list):
+                yield reference
 
     async def eligible(
         self, content_version: CollectionVersionRef, example: FewShotExampleVersion

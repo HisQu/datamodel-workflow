@@ -189,6 +189,34 @@ def artifact_content_as[Model: DefinitionModel](
     return model.model_validate(artifact.content)
 
 
+@dataclass(frozen=True, slots=True)
+class AnnotationSetBasis:
+    """What a `dmw-annotation-set/1` artifact was made from: its label list version and the
+    document versions it annotates (`documents`, else its `document`)."""
+
+    label_list: VersionRef
+    documents: tuple[VersionRef, ...]
+
+
+def annotation_set_basis(artifact: ArtifactContent) -> AnnotationSetBasis | None:
+    """The basis of an annotation set; `None` for another schema or a set without one."""
+    content = artifact.content
+    if artifact.schema_name != ANNOTATION_SET_SCHEMA or not isinstance(content, dict):
+        return None
+    label_list, documents = content.get("label_list"), content.get("documents")
+    if not documents:
+        documents = [content.get("document")]
+    if not isinstance(label_list, str) or not isinstance(documents, list):
+        return None
+    try:
+        return AnnotationSetBasis(
+            label_list=VersionRef.parse(label_list),
+            documents=tuple(VersionRef.parse(str(document)) for document in documents),
+        )
+    except DmwError:
+        return None
+
+
 def is_artifact_file(content: bytes) -> bool:
     if content.startswith(ARTIFACT_TEXT_FILE_START):
         return True

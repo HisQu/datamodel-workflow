@@ -16,7 +16,7 @@ from dmw.content.public.corpus import (
     TermsScope,
     UnionScope,
 )
-from dmw.content.public.process import OntologyTermKind
+from dmw.content.public.process import OntologyTermKind, annotation_set_basis
 from dmw.content.public.project import FewShotExampleVersion, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef, VersionRef
@@ -154,14 +154,9 @@ class ScopeResolver:
                     "'accepted: true' selects accepted annotation sets: items of kind "
                     "'artifact', without tags.",
                 )
-            async for accepted in self.content.examples.accepted_annotation_sets(version):
-                text = "\n\n".join(
-                    [
-                        (await self.content.corpora.open_document(document)).document.text
-                        for document in accepted.documents
-                    ]
-                )
-                self.manifest.add(table, str(accepted.reference), "item", text)
+            async for reference in self.content.examples.accepted_annotation_sets(version):
+                text = await item_text(self.content, reference)
+                self.manifest.add(table, str(reference), "item", text)
             return table
         async for reference in self.content.project_content.iter_item_references(
             version, scope.items.kind
@@ -215,6 +210,14 @@ async def item_text(content: ContentModule, reference: VersionRef) -> str:
     # No implicit serialization of code, RDF or arbitrary JSON as unit text.
     if item.kind is ProjectItemKind.ARTIFACT:
         artifact = await content.process_items.open_artifact(reference)
+        basis = annotation_set_basis(artifact)
+        if basis is not None:  # an annotation set: the raw text of what it annotates
+            return "\n\n".join(
+                [
+                    (await content.corpora.open_document(document)).document.text
+                    for document in basis.documents
+                ]
+            )
         if isinstance(artifact.content, str):
             return artifact.content
         if isinstance(artifact.content, dict):

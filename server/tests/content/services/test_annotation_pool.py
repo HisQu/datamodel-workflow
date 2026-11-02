@@ -13,10 +13,7 @@ import pytest
 
 from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent, ArtifactMediaType
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.services.project.example_eligibility import (
-    AcceptedAnnotationSet,
-    ExampleEligibility,
-)
+from dmw.content.services.project.example_eligibility import ExampleEligibility
 from dmw.kernel.ids import CollectionId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
@@ -122,5 +119,5 @@ async def test_the_pool_holds_the_merged_sets_the_label_list_rule_keeps(
 
     pool = [accepted async for accepted in _owner().accepted_annotation_sets(CONTENT_VERSION)]
 
-    assert pool == [AcceptedAnnotationSet(reference=ACCEPTED, documents=(DOCUMENT,))]
+    assert pool == [ACCEPTED]
     assert asked == [ACCEPTED, OLD_LABEL_LIST]
