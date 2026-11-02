@@ -2,7 +2,8 @@
 ships, merged through the review's one merge (`ReviewService.merge`) with the standing module
 A's composition gives the installation (`SystemMergeStanding`). The merge rules apply to it as
 to anyone, and one they refuse raises and stays open with its findings, for its curators.
-Where the project's rules withhold the standing (MA-C1), it stays open for them too.
+Where the project's rules withhold the standing (MA-C1), it stays open for them too. One a
+later release replaces, the installation withdraws as a curator scraps a change set.
 
 Its callers: the move to the DMW process ontology 1.0.0 (V21) and the DMW library's updates
 (ADR-0037 D2 and D3 as amended on 2 Nov). The standing decides who may merge in a team's
@@ -14,6 +15,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
+from dmw.content.reviews.model import ReviewDecisionKind
+
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
 
@@ -21,7 +24,7 @@ if TYPE_CHECKING:
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.reviews.reviews import ReviewService
-    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,3 +80,17 @@ class SystemChanges:
             second_reviewer_required=granted.second_reviewer_required,
         )
         return True
+
+    async def withdraw(self, change_set_id: ChangeSetId, *, actor: UserId, reason: str) -> None:
+        """Scrap the installation's own system change at its head, as a curator would, with
+        `reason`: the decision is recorded and the review requests on it settle."""
+        record, collection = await self._project_change_sets.project_change_set(change_set_id)
+        head = await self._project_change_sets.displayed_head(record, collection)
+        await self._reviews.decide(
+            change_set_id,
+            kind=ReviewDecisionKind.SCRAP,
+            reviewed_head=head,
+            covered_items=frozenset(),
+            comment=reason,
+            actor=actor,
+        )

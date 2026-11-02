@@ -46,6 +46,7 @@ from dmw.content.services.corpus.document_attachments import DocumentAttachments
 from dmw.content.services.corpus.impact import FewShotDependents, ImpactReportService
 from dmw.content.services.corpus.seed_sources import SeedSourceService
 from dmw.content.services.corpus.source_scopes import SourceScopeService
+from dmw.content.services.process.library_updates import LibraryUpdates
 from dmw.content.services.process.model_closure import ModelClosureService
 from dmw.content.services.process.process_contracts import ProcessContractService
 from dmw.content.services.process.process_discovery import ProcessDiscoveryService
@@ -139,6 +140,8 @@ class ContentModule:
     """A project's bindings and the library versions it pins (PG-5)."""
     project_starts: ProjectStartService
     """A new project's first content: the libraries it pins and their starters (F16)."""
+    library_updates: LibraryUpdates
+    """A project's pin of the DMW library, kept at the version a release ships (ADR-0037 D3)."""
     item_usage: ItemUsageService
     document_annotations: DocumentAnnotationSets
     document_attachments: DocumentAttachmentsService
@@ -404,6 +407,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     process_lifecycles = ProcessLifecycleService(context, project_content, process_items)
     process_contracts = ProcessContractService(context, project_libraries, process_lifecycles)
     system_changes = SystemChanges(project_change_sets=project_change_sets, reviews=reviews)
+    project_starts = ProjectStartService(context, project_content, project_libraries)
     process_ontology = ProcessOntologyUpgrade(
         context,
         project_content=project_content,
@@ -436,7 +440,16 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         process_graphs=ProcessGraphService(context),
         process_lifecycles=process_lifecycles,
         project_libraries=project_libraries,
-        project_starts=ProjectStartService(context, project_content, project_libraries),
+        project_starts=project_starts,
+        library_updates=LibraryUpdates(
+            context,
+            project_content=project_content,
+            project_change_sets=project_change_sets,
+            project_starts=project_starts,
+            libraries=project_libraries,
+            system_changes=system_changes,
+            version_labels=version_labels,
+        ),
         item_usage=ItemUsageService(context, project_content, process_items),
         document_annotations=document_annotations,
         document_attachments=document_attachments,
