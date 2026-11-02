@@ -15,24 +15,18 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.public.process import (
     AgentStepDefinition,
-    InputSource,
-    SelectorSource,
     SessionMode,
-    step_declarations,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.capabilities.route_status import choose_route
 from dmw.threads.domain.turn_entries import (
-    PlaceholderUse,
     StepPlacement,
     TurnRequestedPayload,
     TurnSkill,
     VersionsUsed,
 )
-from dmw.threads.preparation.compaction import compact
-from dmw.threads.preparation.few_shot_examples import ranking_for
 from dmw.threads.preparation.given_tools import GivenTool, step_item_tools, turn_item_tools
 from dmw.threads.preparation.instruction_blocks import session_opening_blocks, step_instructions
 from dmw.threads.preparation.preamble import (
@@ -40,15 +34,12 @@ from dmw.threads.preparation.preamble import (
     subject_reference_line,
     thread_reference_line,
 )
+from dmw.threads.preparation.prompt_filling import PromptFiller
 from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
 from dmw.threads.preparation.talk_turns import EARLIER_EXCHANGE, talk_body
 from dmw.threads.preparation.turn_bodies import TurnBody, reply_turn_body
 from dmw.threads.preparation.turn_inputs import (
-    InputContext,
     expected_output,
-    fitted_values,
-    input_text,
-    render_template,
     turn_note,
 )
 from dmw.threads.preparation.turn_policy import (
@@ -85,7 +76,8 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.ports import MemoryPermissions
-    from dmw.threads.preparation.selector_reads import SelectorReader, Subject
+    from dmw.threads.preparation.prompt_parts import PromptParts
+    from dmw.threads.preparation.selector_reads import SelectorReader
     from dmw.threads.preparation.talk_turns import TalkPlan
     from dmw.threads.preparation.turn_policy import MemoryIndex, PreparationPolicy
     from dmw.threads.protocol.capabilities import CapabilityReport
@@ -126,17 +118,9 @@ class PreparedTurn:
     requirements: tuple[CapabilityRequirement, ...]
 
 
-@dataclass(frozen=True, slots=True)
-class _Placeholders:
-    texts: dict[str, tuple[str, ...]]
-    uses: dict[str, PlaceholderUse]
-    label_lists: dict[str, VersionRef]
-    input_entries: tuple[int, ...]
-
-
 @final
 class TurnBuilder:
-    __slots__ = ("_content", "_memories", "_memory_permissions", "_policy", "_selectors")
+    __slots__ = ("_content", "_memories", "_memory_permissions", "_policy", "_prompts")
 
     def __init__(
         self,
@@ -146,7 +130,7 @@ class TurnBuilder:
         memory_permissions: MemoryPermissions | None,
     ) -> None:
         self._content = content
-        self._selectors = selectors
+        self._prompts = PromptFiller(content, selectors, policy)
         self._policy = policy
         self._memory_permissions = memory_permissions
         self._memories: MemoryIndex | None = None
@@ -315,38 +299,15 @@ class TurnBuilder:
     ) -> TurnBody:
         step_reference = self._step_reference(outline, plan)
         step = await self._agent_step(step_reference)
-        values = await fitted_values(
-            self._content,
-            step,
-            step_declarations(step, None).inputs,
-            plan,
-            view=view,
-            outline=outline,
-        )
-        plan = replace(plan, input_values=values)
-        prompt_reference = VersionRef.parse(step.prompt)
-        template = (await self._content.process_items.open_prompt(prompt_reference)).template()
-        placeholders = await self._placeholders(view, outline, path, plan, step)
-        levels, compaction = compact(
-            step.context_compaction,
-            {name: len(texts) for name, texts in placeholders.texts.items()},
-            lambda chosen: render_template(template, placeholders.texts, chosen),
-            characters_per_token=self._policy.characters_per_token,
-        )
+        filled = await self._prompts.fill(view, outline, path, plan, step)
         limits = step.limits
         return TurnBody(
-            prompt_block=InputBlock(
-                purpose=InputPurpose.STEP_PROMPT,
-                text=render_template(template, placeholders.texts, levels),
-            ),
+            prompt_block=InputBlock(purpose=InputPurpose.STEP_PROMPT, text=filled.text),
             step=step_reference,
-            prompt=prompt_reference,
-            placeholder_uses=tuple(
-                use.model_copy(update={"reduction_level": levels.get(name, 0)})
-                for name, use in placeholders.uses.items()
-            ),
-            input_entries=placeholders.input_entries,
-            compaction=compaction,
+            prompt=VersionRef.parse(step.prompt),
+            placeholder_uses=filled.uses,
+            input_entries=filled.input_entries,
+            compaction=filled.compaction,
             tools=TurnTools(
                 dmw=step_dmw_tools(step),
                 skill_servers=list(step.tools.skill_servers),
@@ -354,7 +315,7 @@ class TurnBuilder:
             ),
             skills=await self._skills(step),
             item_tools=await step_item_tools(self._content, step),
-            expected=expected_output(step, placeholders.label_lists, view),
+            expected=expected_output(step, filled.label_lists, view),
             limits=TurnLimits(
                 timeout_seconds=(
                     limits.timeout_seconds
@@ -369,7 +330,7 @@ class TurnBuilder:
             ),
             requirements=tuple(step.requirements),
             isolated=step.session.mode is SessionMode.ISOLATED,
-            input_values=values,
+            input_values=filled.values,
             instructions=await step_instructions(self._content, step),
         )
 
@@ -421,59 +382,17 @@ class TurnBuilder:
             )
         return definition
 
-    async def _placeholders(
+    async def prompt_parts(
         self,
         view: PathView,
         outline: WorkflowOutline | None,
         path: Sequence[ThreadEntry],
         plan: TurnPlan,
-        step: AgentStepDefinition,
-    ) -> _Placeholders:
-        subject: Subject | None = await self._selectors.subject(view.bindings)
-        texts: dict[str, tuple[str, ...]] = {}
-        uses: dict[str, PlaceholderUse] = {}
-        label_lists: dict[str, VersionRef] = {}
-        input_entries: list[int] = []
-        context = InputContext(view=view, outline=outline, path=path, plan=plan)
-        for name, source in step.placeholders.items():
-            if isinstance(source, SelectorSource):
-                ranking = ranking_for(context, step, source)
-                rendered = await self._selectors.render(
-                    source.selector, view.bindings, subject, ranking
-                )
-                if ranking is not None:
-                    input_entries.append(ranking.entry)
-                texts[name] = rendered.levels
-                if rendered.resolved is not None:
-                    label_lists[name] = rendered.resolved
-                uses[name] = PlaceholderUse(
-                    placeholder=name,
-                    source="selector",
-                    selector_kind=source.selector.kind,
-                    selector_version=source.selector.version,
-                    references_read=rendered.references_read,
-                    input_entry=ranking.entry if ranking is not None else None,
-                    reduction_level=0,
-                )
-            elif isinstance(source, InputSource):
-                text, entry = input_text(
-                    context,
-                    slot=source.input,
-                    required=step.inputs[source.input].required,
-                )
-                texts[name] = (text,)
-                if entry is not None:
-                    input_entries.append(entry)
-                uses[name] = PlaceholderUse(
-                    placeholder=name,
-                    source="input",
-                    selector_kind=None,
-                    selector_version=None,
-                    references_read=(),
-                    input_entry=entry,
-                    reduction_level=0,
-                )
-        return _Placeholders(texts, uses, label_lists, tuple(sorted(set(input_entries))))
+    ) -> PromptParts:
+        """Each part the step's prompt fills itself, and the prompt, as `build` would fill
+        them now (F148), through the same fill. Writes nothing."""
+        step = await self._agent_step(self._step_reference(outline, plan))
+        return await self._prompts.parts(view, outline, path, plan, step)
 
     def _check_size(self, blocks: Sequence[InputBlock]) -> None:
         size = sum(len(block.text.encode()) for block in blocks)

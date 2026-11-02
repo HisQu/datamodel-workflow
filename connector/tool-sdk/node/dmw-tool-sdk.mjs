@@ -60,6 +60,12 @@ export function scopeDigest(name) {
   return input?.source_scope === true ? input.value.scope_digest : null;
 }
 
+/** What the server froze for a scoped input (a source scope, or a descriptor), or null. */
+export function scopeOf(name) {
+  const input = requestDocument().inputs[name];
+  return input?.source_scope === true ? (input.value.scope ?? null) : null;
+}
+
 function localInput(value) {
   if (value?.format !== "dmw-local-source/1") return value;
   return {

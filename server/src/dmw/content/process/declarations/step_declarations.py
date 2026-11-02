@@ -38,17 +38,6 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, Literal
 
-from dmw.content.corpus.source_scopes import (
-    CorpusScope,
-    DocumentsScope,
-    ExceptScope,
-    IntersectionScope,
-    MetadataScope,
-    SegmentRefsScope,
-    SegmentsScope,
-    SelectionScope,
-    UnionScope,
-)
 from dmw.content.process.datatypes.base_types import (
     REPRESENTATIONS,
     BaseType,
@@ -56,11 +45,13 @@ from dmw.content.process.datatypes.base_types import (
 )
 from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.datatypes.type_refs import TypeRef
+from dmw.content.process.declarations import scope_reads
 from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
 from dmw.content.process.declarations.step_axes import uses_llm
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.selectors import (
     AcceptedInstanceDataSelector,
+    DerivedRecordsSelector,
     SegmentTypeScope,
     SourceScopeSelector,
     SourceVersionSelector,
@@ -90,7 +81,6 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.corpus.source_scopes import SourceScope
     from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.requirements import CapabilityRequirement
     from dmw.content.process.step_inputs import InputSlot, PlaceholderSource
@@ -311,7 +301,7 @@ def _binding_inputs(definition: StepDefinition, taken: set[str]) -> list[InputDe
         selector for selector in selectors if isinstance(selector, SubjectTextSelector)
     ]
     reads_selection = any(
-        isinstance(selector, SourceScopeSelector) and _reads_selection(selector.scope)
+        isinstance(selector, SourceScopeSelector) and scope_reads.reads_selection(selector.scope)
         for selector in selectors
     )
     inputs: list[InputDeclaration] = []
@@ -335,7 +325,8 @@ def _binding_inputs(definition: StepDefinition, taken: set[str]) -> list[InputDe
         and isinstance(definition.propose.target, CorpusProposalTarget)
     )
     if proposes_into_corpus or any(
-        isinstance(selector, SourceScopeSelector) and _reads_corpus(selector.scope)
+        (isinstance(selector, SourceScopeSelector) and scope_reads.reads_corpus(selector.scope))
+        or isinstance(selector, DerivedRecordsSelector)
         for selector in selectors
     ):
         inputs.append(
@@ -377,44 +368,6 @@ def _subject_input(
     return _binding(
         name, tuple(accepts), "The document, segment or selected entries the Thread works on."
     )
-
-
-def _reads_selection(scope: SourceScope) -> bool:
-    """Whether the scope reads the entries the Run was started on, at any depth."""
-    match scope:
-        case SelectionScope():
-            return True
-        case SegmentsScope():
-            return _reads_selection(scope.segments.within)
-        case UnionScope():
-            return any(_reads_selection(part) for part in scope.union)
-        case IntersectionScope():
-            return any(_reads_selection(part) for part in scope.intersection)
-        case ExceptScope():
-            return any(_reads_selection(part) for part in scope.except_)
-        case _:
-            return False
-
-
-def _reads_corpus(scope: SourceScope) -> bool:
-    match scope:
-        case (
-            CorpusScope()
-            | SelectionScope()
-            | DocumentsScope()
-            | MetadataScope()
-            | SegmentsScope()
-            | SegmentRefsScope()
-        ):
-            return True
-        case UnionScope():
-            return any(_reads_corpus(part) for part in scope.union)
-        case IntersectionScope():
-            return any(_reads_corpus(part) for part in scope.intersection)
-        case ExceptScope():
-            return any(_reads_corpus(part) for part in scope.except_)
-        case _:
-            return False
 
 
 def _free_name(name: str, taken: set[str]) -> str:

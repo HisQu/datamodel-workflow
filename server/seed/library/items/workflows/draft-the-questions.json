@@ -1,0 +1,69 @@
+{
+  "derived_from": null,
+  "description": "Draft plain-language competency questions from a research intent and the entries, check them, flag repeats and possible duplicates, and have a person review them.",
+  "exports": {
+    "comment": {"from_step": "review", "part": "comment"},
+    "current": {"from_step": "current", "part": "report"},
+    "matches": {"from_step": "consolidate", "part": "matches"},
+    "proposed": {"from_step": "draft", "part": "result"},
+    "questions": {"from_step": "review", "part": "result"},
+    "report": {"from_step": "consolidate", "part": "report"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a19d9d-f145-73fd-a634-177c6cf5f293",
+  "name": "Draft the questions",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "current",
+      "role": "input",
+      "start": "automatic",
+      "step": "01a19db1-d76a-730c-8b34-2080403e3c08@7bff3aff253fedd0264195bdcc85098787b4cb99"
+    },
+    {
+      "input_bindings": {
+        "evidence": {"from_step": "@fork_point", "part": "result"}
+      },
+      "key": "draft",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@d59440824cca12816d2d4b6d2b21726bd94214dc"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "draft", "part": "result"}
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
+    },
+    {
+      "input_bindings": {
+        "current": {"from_step": "current", "part": "report"},
+        "proposed": {"from_step": "check", "part": "report"}
+      },
+      "key": "consolidate",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19d9d-f145-73fd-a634-177e58df9da6@7391897228d620814df04032640224e2f83170f7"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "draft", "part": "result"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dc0-41c8-7137-8d6a-4db8ffa1fe42@117e108882d79be8e62c41437dc782e8b6d1395d"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Entwerfen Sie aus einem Forschungsanliegen und den Einträgen Kompetenzfragen in einfacher Sprache, prüfen Sie sie, markieren Sie Wiederholungen und mögliche Dubletten und sehen Sie sie durch.",
+      "name": "Fragen entwerfen"
+    }
+  }
+}

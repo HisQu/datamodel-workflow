@@ -10,11 +10,16 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES, lifecycle_field
+from dmw.content.process.definition_references import ReferencePurpose, structured_references
 from dmw.content.process.lifecycle import lifecycle_transition_problem
+from dmw.content.public.project import read_item_file
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
+from dmw.seeding.process_seed import git_blob_id
+from dmw.seeding.saved_runs import ReplayedChangeSet
 from dmw.threads.protocol.tool_turns import TOOL_RUNS_FEATURE
 from tests.api.routes.data.test_instance_data_routes import (
     MODEL,
@@ -32,7 +37,9 @@ if TYPE_CHECKING:
     from starlette.testclient import WebSocketTestSession
 
     from dmw.seeding import ProcessSeed
+    from dmw.seeding.change_set_history import ChangeSetHistory
     from dmw.seeding.process_seed import SeedItem
+    from dmw.seeding.saved_runs import ReplayedItem
     from tests.api.threads_setup import ApiWorld
 
 LIBRARY = Path(__file__).resolve().parents[2] / "seed" / "library"
@@ -187,7 +194,9 @@ def current_library() -> ProcessSeed:
     """The shipped library as a new project can hold it, without the history that made it:
     its items but those no new item may be (deprecated ones, which only a history makes).
     The rest pin one another's current versions (`seed/library/repin.py --check`, run by
-    tests/seed/test_library_seed.py), so they are their own dependency closure. History replay
+    tests/seed/test_library_seed.py), but for the roots repin.py holds (`HELD_ROOTS`): the
+    older versions they pin, and what those pin, are replayed first from the history as one
+    change set, as a fresh install's history replay makes them. History replay
     is defended by `test_the_installation_replays_the_library_history_into_its_own_project`
     in tests/content/upgrades/test_process_ontology_upgrade.py; first-start/restart by
     tests/api/test_dmw_library_labels.py and tests/api/test_dmw_library_restart.py, sharing
@@ -197,7 +206,44 @@ def current_library() -> ProcessSeed:
         replace(layer, items=tuple(item for item in layer.items if _may_start(item)))
         for layer in seed.layers
     )
-    return replace(seed, layers=layers, history=())
+    held = _held_versions(seed.history, tuple(item for layer in layers for item in layer.items))
+    return replace(seed, layers=layers, history=held)
+
+
+def _held_versions(
+    history: tuple[ChangeSetHistory, ...], items: tuple[SeedItem, ...]
+) -> tuple[ChangeSetHistory, ...]:
+    """The versions `items` pin that none of them is, and those these pin in turn, each as
+    the history recorded it, in one change set; none if every pin is current."""
+    recorded = {
+        f"{item.item_id}@{git_blob_id(item.file.encode())}": item
+        for past in history
+        for change_set in past.change_sets
+        for listed in (change_set.items, *(revision.items for revision in change_set.revisions))
+        for item in listed
+        if item.file is not None
+    }
+    current = {f"{item.file.item_id}@{item.blob}" for item in items}
+    contents = [item.file.content for item in items if item.stored_as_written]
+    needed: dict[str, ReplayedItem] = {}
+    while contents:
+        for _path, pin in structured_references(
+            contents.pop(), {}, purpose=ReferencePurpose.EVERY, types=core_types()
+        ):
+            if pin in current or pin in needed or pin not in recorded:
+                continue
+            needed[pin] = recorded[pin]
+            contents.append(read_item_file(str(recorded[pin].file).encode()).content)
+    if not needed:
+        return ()
+    held = ReplayedChangeSet(
+        recorded_change_set_id="held-roots",
+        title="The versions the held roots pin",
+        merged=True,
+        merge_reason="Replayed from the history before items/, as a fresh install does.",
+        items=tuple(needed.values()),
+    )
+    return (history[-1].model_copy(update={"change_sets": (held,)}),)
 
 
 def _may_start(item: SeedItem) -> bool:

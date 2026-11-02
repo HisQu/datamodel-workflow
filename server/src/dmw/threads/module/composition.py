@@ -69,7 +69,7 @@ from dmw.threads.services.tool_turns.builtin_tools import BuiltinToolRunner
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools
 from dmw.threads.services.tool_turns.tool_proposals import ToolProposals
 from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
-from dmw.threads.services.tool_turns.tool_uploads import ToolUploads
+from dmw.threads.services.tool_turns.tool_uploads import ToolUploads, UploadLimits
 from dmw.threads.services.turns.outlines import OutlineReader
 from dmw.threads.services.turns.presence import ConnectorPresence
 from dmw.threads.services.turns.project_restores import ProjectRestores
@@ -203,10 +203,12 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             removed_projects=removed_projects,
         )
     )
+    upload_limits = UploadLimits(
+        whole=settings.tools.maximum_upload_bytes,
+        streamed=settings.tools.maximum_streamed_upload_bytes,
+    )
     tool_uploads = ToolUploads(
-        storage,
-        directory=Path(settings.tools.upload_directory),
-        maximum_bytes=settings.tools.maximum_upload_bytes,
+        storage, directory=Path(settings.tools.upload_directory), limits=upload_limits
     )
     tool_results = ToolTurnResults(
         storage=storage,
@@ -292,7 +294,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         participants=participants,
         upload_tokens=upload_tokens,
         upload_url=f"{hub_settings.public_origin}{settings.tools.upload_path}",
-        maximum_upload_bytes=settings.tools.maximum_upload_bytes,
+        upload_limits=upload_limits,
         results=results,
         access=access,
         now=now,

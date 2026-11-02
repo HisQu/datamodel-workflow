@@ -7,7 +7,111 @@
     },
     "version": 1
   },
-  "description": "Model the entry from reviewed annotations, propose missing ontology terms and include the entry's individuals as a few-shot example.",
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "label": "Document or selection",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#Annotation"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Annotations",
+      "name": "annotations",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Suggested terms",
+      "name": "candidates",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#RankedReference"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Possible equivalent terms",
+      "name": "equivalents",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Research intent",
+      "name": "intent",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Proposed plan",
+      "name": "plan",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Review comment",
+      "name": "review_comment",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#ChangeSet"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Reviewed competency questions",
+      "name": "reviewed_questions",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#RankedReference"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Similar examples",
+      "name": "similar",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#OntologySlice"}
+      ],
+      "default": null,
+      "description": "The part of the bound model these entries need, from Select the ontology slice.",
+      "label": "Data-model excerpt",
+      "name": "slice",
+      "required": false
+    }
+  ],
+  "description": "Model the entries from the intent and reviewed annotations, propose missing terms with their trigger forms, add each entry's individuals as an example, and say which questions it answers.",
   "format": "dmw-step/2",
   "inputs": {
     "annotations": {
@@ -22,12 +126,20 @@
       "accepts": ["item_refs"],
       "required": false
     },
+    "intent": {
+      "accepts": ["text"],
+      "required": false
+    },
     "plan": {
       "accepts": ["text"],
       "required": false
     },
     "review_comment": {
       "accepts": ["text"],
+      "required": false
+    },
+    "reviewed_questions": {
+      "accepts": ["change_set"],
       "required": false
     },
     "similar": {
@@ -79,6 +191,7 @@
       },
       "source": "selector"
     },
+    "intent": {"input": "intent", "source": "input"},
     "plan": {"input": "plan", "source": "input"},
     "questions": {
       "selector": {
@@ -90,9 +203,18 @@
       "source": "selector"
     },
     "review_comment": {"input": "review_comment", "source": "input"},
-    "slice": {"input": "slice", "source": "input"}
+    "reviewed_questions": {"input": "reviewed_questions", "source": "input"},
+    "slice": {"input": "slice", "source": "input"},
+    "term_properties": {
+      "selector": {
+        "item": {"role": "term_properties"},
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@fad762dbcddd05e932feab33a088db7a95e34071",
+  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@52d82d9cabf7c7c74f5db653d4a3092eb5254f92",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
@@ -118,6 +240,7 @@
     "dmw": [
       "find_term_usage",
       "propose_change_set",
+      "read_change_set",
       "read_competency_questions",
       "select_ontology_slice",
       "read_ontology_slice",
@@ -137,13 +260,15 @@
   },
   "translations": {
     "de": {
-      "description": "Modelliert den Eintrag anhand geprüfter Annotationen, schlägt fehlende Ontologiebegriffe vor und ergänzt die Individuen des Eintrags als Few-Shot-Beispiel.",
+      "description": "Modelliert die Einträge aus Anliegen und geprüften Annotationen, schlägt fehlende Begriffe mit Auslöseformen vor, ergänzt die Individuen als Beispiel und nennt die beantworteten Fragen.",
       "input_labels": {
         "annotations": "Annotationen",
         "candidates": "Begriffsvorschläge",
         "equivalents": "Mögliche gleichwertige Begriffe",
+        "intent": "Forschungsanliegen",
         "plan": "Vorgeschlagener Plan",
         "review_comment": "Prüfkommentar",
+        "reviewed_questions": "Geprüfte Kompetenzfragen",
         "similar": "Ähnliche Beispiele",
         "slice": "Datenmodellausschnitt",
         "subject": "Dokument oder Auswahl"
@@ -151,13 +276,15 @@
       "name": "Die Modelländerung vorschlagen"
     },
     "en": {
-      "description": "Model the entry from reviewed annotations, propose missing ontology terms and include the entry's individuals as a few-shot example.",
+      "description": "Model the entries from the intent and reviewed annotations, propose missing terms with their trigger forms, add each entry's individuals as an example, and say which questions it answers.",
       "input_labels": {
         "annotations": "Annotations",
         "candidates": "Suggested terms",
         "equivalents": "Possible equivalent terms",
+        "intent": "Research intent",
         "plan": "Proposed plan",
         "review_comment": "Review comment",
+        "reviewed_questions": "Reviewed competency questions",
         "similar": "Similar examples",
         "slice": "Data-model excerpt",
         "subject": "Document or selection"

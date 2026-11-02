@@ -157,7 +157,9 @@ def test_a_tool_without_inputs_or_parameters_round_trips() -> None:
         (TOOL_FILE.split("// ///\nimport")[0].encode(), "closing"),
         (TOOL_FILE.replace('// runtime = "node"', 'runtime = "node"').encode(), "comment"),
         (
-            TOOL_FILE.replace('kind = "text_units"', 'kind = "change_set"').encode(),
+            # A recorded result is named by reference, never made by a tool (G-C1 lets a
+            # tool make a change set: a staged revision of one it was given).
+            TOOL_FILE.replace('kind = "text_units"', 'kind = "result"').encode(),
             "cannot produce",
         ),
         (TOOL_FILE.replace("default = false", 'default = "no"').encode(), "default"),

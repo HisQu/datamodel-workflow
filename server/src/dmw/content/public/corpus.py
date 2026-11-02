@@ -28,6 +28,17 @@ from dmw.content.corpus.source_scopes import (
     SourceScope,
     TermsScope,
     UnionScope,
+    WithoutRecordsOf,
+    WithoutRecordsScope,
+    is_without_records,
+)
+from dmw.content.derived_records.model import (
+    MAXIMUM_RECORD_BYTES,
+    DerivedRecord,
+    PublishOutcome,
+    PublishResult,
+    RecordIdentity,
+    RecordSet,
 )
 from dmw.content.domain.corpus_imports import (
     CORPUS_CURATION_KIND,
@@ -53,6 +64,8 @@ from dmw.content.domain.segmentation import (
     SegmentSource,
     SplitRule,
 )
+from dmw.content.process.selectors import DerivedRecordsSelector
+from dmw.content.process.value_kinds import DerivedRecordsValue
 from dmw.content.search.attached import (
     AttachedChoices,
     AttachedData,
@@ -69,6 +82,7 @@ from dmw.content.search.ports import EntryOrder, SearchEngineDescription, Search
 
 __all__ = [
     "CORPUS_CURATION_KIND",
+    "MAXIMUM_RECORD_BYTES",
     "SEGMENTATION_FORMAT",
     "AttachedChoices",
     "AttachedData",
@@ -85,6 +99,9 @@ __all__ = [
     "CorpusScope",
     "CorpusSearchHit",
     "CorpusSearchResult",
+    "DerivedRecord",
+    "DerivedRecordsSelector",
+    "DerivedRecordsValue",
     "DocumentAttachments",
     "DocumentListing",
     "DocumentListingEntry",
@@ -102,6 +119,10 @@ __all__ = [
     "LabelRef",
     "MetadataScope",
     "NothingAttached",
+    "PublishOutcome",
+    "PublishResult",
+    "RecordIdentity",
+    "RecordSet",
     "ResolvedScope",
     "ScopeUnit",
     "SearchEngineDescription",
@@ -125,4 +146,7 @@ __all__ = [
     "TextReplacement",
     "TextSnapshot",
     "UnionScope",
+    "WithoutRecordsOf",
+    "WithoutRecordsScope",
+    "is_without_records",
 ]

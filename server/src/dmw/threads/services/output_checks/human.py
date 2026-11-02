@@ -40,16 +40,7 @@ async def check_human_output(
         raise _invalid([{"index": None, "reason": f"Between 1 and {maximum_items} statements."}])
     if isinstance(result, AnnotationSet) and len(result.annotations) > maximum_items:
         raise _invalid([{"index": None, "reason": f"At most {maximum_items} annotations."}])
-    references = [VersionRef.parse(value) for value in result.documents or (result.document,)]
-    sources = SelectionAnchors(
-        VersionRef.parse(result.document),
-        {
-            reference: (await content.corpora.open_document(reference)).document
-            for reference in references
-        },
-        (),
-        None,
-    )
+    sources = await _sources(content, result)
     problems: list[JsonValue] = []
     if isinstance(result, InstanceDataSet):
         for index, statement in enumerate(result.statements):
@@ -81,6 +72,30 @@ async def check_human_output(
     return result
 
 
+async def annotation_set_problems(
+    content: ContentModule, result: AnnotationSet
+) -> Sequence[JsonValue]:
+    """What keeps a recorded annotation set from fitting, as `{index, reason}` items: the
+    checks a person's edit passes, so a check step and admission never disagree."""
+    return await _annotation_problems(content, await _sources(content, result), result)
+
+
+async def _sources(
+    content: ContentModule, result: InstanceDataSet | AnnotationSet
+) -> SelectionAnchors:
+    """The result's documents at the exact versions it names, nothing else."""
+    references = [VersionRef.parse(value) for value in result.documents or (result.document,)]
+    return SelectionAnchors(
+        VersionRef.parse(result.document),
+        {
+            reference: (await content.corpora.open_document(reference)).document
+            for reference in references
+        },
+        (),
+        None,
+    )
+
+
 def _invalid(problems: Sequence[JsonValue]) -> DmwError:
     return DmwError(
         ErrorCode.OUTPUT_INVALID,
@@ -92,9 +107,10 @@ def _invalid(problems: Sequence[JsonValue]) -> DmwError:
 async def _annotation_problems(
     content: ContentModule, sources: SelectionAnchors, result: AnnotationSet
 ) -> Sequence[JsonValue]:
-    """The agent's annotation checker reports labels, spans and duplicate marks. The
-    offsets are compared once every annotation anchored: only then do the anchored
-    annotations line up with the person's by index."""
+    """The agent's annotation checker reports labels, spans and duplicate marks; spans that
+    only overlap pass, as in v1 (workflow-design-proposal.md 0.8 O2, built provisionally,
+    awaiting acceptance). The offsets are compared once every annotation anchored: only then
+    do the anchored annotations line up with the person's by index."""
     labels = (
         await content.process_items.open_label_list(VersionRef.parse(result.label_list))
     ).label_keys()

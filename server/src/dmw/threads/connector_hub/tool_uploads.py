@@ -10,13 +10,15 @@ from dmw.threads.protocol.tool_turns import ToolOutputUploadDeclaration
 
 if TYPE_CHECKING:
     from dmw.content.public.process import ValueKind
+    from dmw.threads.services.tool_turns.tool_uploads import UploadLimits
 
 
-def upload_declaration(kind: ValueKind, maximum_bytes: int) -> ToolOutputUploadDeclaration | None:
+def upload_declaration(kind: ValueKind, limits: UploadLimits) -> ToolOutputUploadDeclaration | None:
     """The upload an output of `kind` makes; `None` for a kind sent inline."""
     upload = UPLOADED_VALUE_KINDS.get(kind)
-    if upload is None:
+    maximum = limits.of(kind)
+    if upload is None or maximum is None:
         return None
     return ToolOutputUploadDeclaration(
-        field=upload.field, media_type=upload.media_type, maximum_bytes=maximum_bytes
+        field=upload.field, media_type=upload.media_type, maximum_bytes=maximum
     )

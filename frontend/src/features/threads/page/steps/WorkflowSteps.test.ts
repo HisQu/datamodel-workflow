@@ -29,6 +29,17 @@ vi.mock("../currentStep/useRunDraft", () => ({
   useRunDraft: (_thread: string, current: unknown) => ({ current, values: typed.values, plan: null, pending: false, change: () => undefined }),
 }));
 
+// What each opened row asks the prompt parts read with (F148): its step, values and entry.
+const promptParts = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+vi.mock("../../stepPlans/usePromptParts", () => ({
+  usePromptParts: (...args: unknown[]) => {
+    promptParts.calls.push(args);
+    return null;
+  },
+}));
+// The owner of settings writes the Run's settings (O4).
+const settingsChanges = vi.hoisted(() => ({ changeThreadSettings: vi.fn(() => Promise.resolve()) }));
+vi.mock("../../data/settingsChanges", () => settingsChanges);
 const runner: StepRunner = { state: { status: "idle" }, run: vi.fn(), act: vi.fn() };
 const overview = {
   workflow: "workflow@1",
@@ -257,4 +268,49 @@ it("shows a decided outcome on a run that goes on, and no open one", async () =>
 
   await show({ review: "in_progress", merge: "not_due" }, null, null, { ...running, outcome: { state: "undetermined", conditions: [] } });
   expect(container.textContent).not.toContain("threads.workflow.outcome");
+});
+
+// Spec: O4 of the workflow design proposal, section 0.8 (built provisionally, awaiting Johannes's answer): the Run's
+// "Stop before agent steps" is a switch in its steps, which the host flips; it changes that one setting of the Run.
+it("lets the host switch Stop before agent steps, changing that one setting of the Run", async () => {
+  const settings = { route: null, stop_before_agent_steps: false, permission_profile: "dmw_tools_only" } as unknown as ThreadOverview["settings"];
+  const bindings = { content_version: "content@1", corpus_version: null, subject: null } as unknown as ThreadOverview["bindings"];
+  const viewer: ThreadViewer = { actions: [...(openViewer(["slice"]).actions ?? []), { action: "change_settings", target: null, refusal: null }] };
+  const shown = { ...overview, settings, bindings, viewer };
+  const steps = new Map([["slice", { start: "automatic", step: null } as never]]);
+  const focus: StepFocusView = { current: { stepKey: "slice", position: 1, state: "ready", shown: "ready" }, steps, plans: new Map([["slice", plan("slice")]]), waitingRequest: null, bindings: null };
+  await act(async () => {
+    root.render(createElement(ThreadContext.Provider, { value: { ...context, overview: shown } }, createElement(WorkflowSteps, { focus, progress: { slice: "due" }, runTo: null, runner, listing: null, lastEntryNumber: 9 })));
+    await Promise.resolve();
+  });
+  const toggle = container.querySelector<HTMLButtonElement>('[role="switch"]');
+  expect(toggle?.getAttribute("aria-label")).toBe("threads.steps.stopBeforeAgentSteps");
+  expect(toggle?.getAttribute("aria-checked")).toBe("false");
+
+  await click(toggle ?? undefined);
+  expect(settingsChanges.changeThreadSettings).toHaveBeenCalledExactlyOnceWith("thread-1", 9, { ...settings, stop_before_agent_steps: true }, bindings);
+});
+
+// Spec: F149 (Johannes, 2 Nov: "where do i find that? … I am not seeing any button for that anywhere?"): the Run's graph
+// opens from the Run's header, named as the Run's graph; the steps keep no second, small "Graph" button.
+it("keeps no graph button of its own: the Run's graph opens from the Run's header", async () => {
+  await show({ slice: "due" }, { stepKey: "slice", position: 1, state: "ready", shown: "ready" });
+  expect(button("threads.steps.graph")).toHaveLength(0);
+  expect(button("threads.runGraph.label")).toHaveLength(0);
+});
+
+// Spec: Sol r1 S1 (F148: what is reviewed before the step goes is what it sends): a skipped step's opened row reads its
+// prompt parts with the values typed in that row, the ones its Run sends.
+it("fills a skipped step's prompt in its row with the values typed there, the ones its Run sends", async () => {
+  typed.values = { note: "Fictional note" };
+  await show({ assess: "skipped", review: "in_progress" }, { stepKey: "review", position: 2, state: "waitingForYou", shown: "input" });
+  const row = [...container.querySelectorAll("li > details")].find((details) => details.textContent.includes("name of assess"));
+  await act(async () => {
+    if (row instanceof HTMLDetailsElement) {
+      row.open = true;
+      row.dispatchEvent(new Event("toggle"));
+    }
+    await Promise.resolve();
+  });
+  expect(promptParts.calls.at(-1)).toEqual(["thread-1", "assess", { note: "Fictional note" }, 9]);
 });

@@ -12,6 +12,7 @@ import IconButton from "../../../ui/buttons/IconButton";
 import CopyReference from "../../../ui/content/CopyReference";
 import RenameThreadDialog from "../hosting/RenameThreadDialog";
 import HostingLine from "../hosting/HostingLine";
+import RunGraphButton from "../runGraph/RunGraphButton";
 import { ThreadDefaultRunsWith } from "../llmChoice/RunsWithCard";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import type { ThreadDisplayStatus } from "../status/threadStatus";
@@ -52,6 +53,8 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
         <HostingLine lastEntryNumber={lastEntryNumber} />
         <CopyReference value={formatThreadEntryRef({ threadId, number: lastEntryNumber })} label={t("threads.header.referenceHint")} />
         <WorkflowLink />
+        {/* The Run's own graph, beside the Workflow it follows (F149, F131). */}
+        {overview.workflow === null ? null : <RunGraphButton threadId={threadId} />}
         <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
       </div>
       {/* Where it runs is the hosting line's; with what, the Thread's "Runs with" (W-07). */}

@@ -47,6 +47,7 @@ Owner: DMW server.
     - **`candidates/`** Candidate proposals: a term a change set adds may duplicate an existing one (curation-ui.md CU-6).
     - **`conflicts/`** The conflict check: which connected items a model change affects, and how much (reviews.md R-5, FR-VERSION-5, requirements §6.10).
     - **`corpus/`** Corpus repositories: import input and planning, segmentation, file formats and tree layout, source scopes and segment comparisons (D-3, D-4, D-6, D-7).
+    - **`derived_records/`** Derived records: data a tool made for each document version of a corpus, such as the corpus's vectors, kept by the server as opaque bytes, regenerable and outside the project checkpoint (workflow design 0.4, "Embed the corpus").
     - **`discussions/`** Comments and issues on any item (reviews.md R-7, FR-VERSION-6).
     - **`domain/`** Module B's typed domain values: collections, corpus documents and segments, segmentation, project items and change sets. Not the data model (a project's ontology modules and catalogues).
     - **`git_host/`** DMW's Git host: smart HTTP, push policy, pull mirrors and the `RepositoryHost` port.

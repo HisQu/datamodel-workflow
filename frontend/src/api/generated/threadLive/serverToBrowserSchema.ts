@@ -2803,6 +2803,12 @@ export const serverToBrowserSchema: object = {
           },
           "title": "Step Routes",
           "type": "object"
+        },
+        "stop_before_agent_steps": {
+          "default": false,
+          "description": "\"Stop before agent steps\": an agent step that would start by itself waits until a\nperson runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow\ndesign proposal, section 0.8; built provisionally, awaiting acceptance). Tool and person\nsteps start as before. A start that doesn't say takes it from its Workflow (`proven`).",
+          "title": "Stop Before Agent Steps",
+          "type": "boolean"
         }
       },
       "required": [
@@ -4326,6 +4332,7 @@ export const serverToBrowserSchema: object = {
         "release_request",
         "release",
         "html_page",
+        "derived_records",
         "memory",
         "result"
       ],

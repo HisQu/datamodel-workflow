@@ -220,7 +220,7 @@ seed-rg-full email project="RG" *flags: (_seed-rg email project "--all" "all.jso
 
 [private]
 _seed-rg email project prepare documents flags:
-    uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --recorded-source ../../server/seed/rg/corpus/source.json --work-directory "{{rg_work}}" --include-keys-from ../../server/seed/rg/rg-derived/saved-runs --converter-item ../../server/seed/rg/items/tools/convert-rg-source.py {{prepare}}
+    uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --recorded-source ../../server/seed/rg/corpus/source.json --work-directory "{{rg_work}}" --converter-item ../../server/seed/rg/items/tools/convert-rg-source.py {{prepare}}
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/rg --corpus-documents "{{rg_work / documents}}" {{flags}}
 
 # Walk the app headless on disposable, seeded DMW stacks as fleet jobs: `just sandbox walk <walk.json>...` submits one job per walk file (`--commit REV`, default HEAD; `--dry-run` prints the jobs), waits, and copies each job's shots, logs and summary into .local/sandbox.results (scripts/sandbox_runner/README.md).

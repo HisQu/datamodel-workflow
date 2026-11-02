@@ -44,7 +44,22 @@ checks in code: the runner needs them, so a commit is refused without them.
   ("Draft competency questions from these entries" in the fork dialog), its draft step
   binds them as evidence (`@fork_point`). Every question gets a query and an expected
   answer on test data the step proposes with it; one the model cannot answer yet keeps
-  both and is tagged `model-gap` (D-05, H-01).
+  both and is tagged `model-gap` (D-05, H-01). This is the held root; its draft step's
+  newer version is the one below.
+- **Competency questions (new)** and its part **Draft the questions**
+  ([proposal](../../../docs/workflow-design-proposal.md) 0.4, built provisionally, side by
+  side with the held root until CS-10): the root asks the research intent; the part checks the
+  current data model, drafts plain-language candidates with their evidence and no invented
+  answers (they stay "not checked", H-01), runs the checks, consolidates, and a person confirms
+  the questions or talks with the agent ("Review the questions", `review_output`). The part
+  never merges: it exports the change set open, and the root's curators review and merge it,
+  as Modelling mode (new) merges it with the model. The draft reads the intent from the Run
+  (`read_thread_entries`): a nested step can't bind its parent's outputs until E1
+  (provisional, the package lead's).
+  `consolidate_competency_questions` compares the two check reports and says of each changed
+  question whether it is an update, asked already, a possible duplicate, dropped or new; it
+  never edits or merges, the curator decides. Modelling mode (new) nests Draft the questions
+  without its merge.
 - **Modelling mode** works on the selected entries, one or more. Plan and propose read the
   open `model-gap` questions with their expected answers, give one coverage row per
   question and remove the tag only when its check passes (H-12, D-05).
@@ -105,6 +120,35 @@ only as draft or active. So a fresh install builds Extraction mode's versions, a
 installation that removed the lexical-ranking steps skips theirs. "Render the regests" was
 never in the history (moved to RG on 27 Oct, F63), so its three 27 Oct versions are not
 recorded, and today's checks would refuse its step anyway.
+
+**Held roots, side by side (2 Nov 2026).** The knowledge-work steps and prompts are revised in
+place, and five new roots marked "(new)" pin the new versions ([workflow-design-proposal.md
+0.2](../../../docs/workflow-design-proposal.md)). The five old roots keep running as they
+were: `repin.py` lists them in `HELD_ROOTS`, keeps their files canonical and never repins
+them, so they pin the versions they ran on, which the history builds. A project that pins the
+library therefore lists both sets. The test library (`tests/api/library_extraction.py`)
+replays just those versions before `items/`. They leave `HELD_ROOTS` when CS-10 retires them.
+Built provisionally, awaiting acceptance.
+
+The five new roots, each `derived_from` its counterpart and marked `"proven": false` (O4: their
+Runs start with "Stop before agent steps"); every agent reads the raw entries, never written-out
+abbreviations (WI-4.2), and the research intent counts as instruction, not evidence (R4):
+- **Annotation mode (new):** Describe the research intent, Select similar examples (accepted
+  annotation sets, 5), annotate, Check the annotations, review. Answering the review proposes
+  the reviewed set to project content, where its curators merge it (no save step).
+- **Modelling mode (new):** Annotation mode (new), Draft the questions, term candidates,
+  equivalent terms, the slice, Select similar examples (modelling, 3), propose (into the
+  questions' change set, ending its answer with the question coverage record), the checks,
+  the consolidation of that record, review with Talk with the agent, merge. Plan and assess
+  stay out of the main line: the runner holds a Run at a due step that starts on request.
+- **Competency questions (new):** Describe the research intent, Draft the questions, the
+  curators' review, merge.
+- **Extraction (new):** Describe the research intent, Plan the batches, Review the plan, Run
+  the units (on request; each unit a child Run of "Extraction: extract a unit's instance data
+  (new)": context, examples, extract, Check the instance data, unit review), Assemble the vita,
+  Check the instance data, Accept the knowledge data.
+- **Build the annotation guideline (new):** render, Check trigger coverage (raw text), the
+  checks, review, merge.
 
 Teams extend the rules with their own `graph: process` shapes and questions. They change
 these base items only through review here.

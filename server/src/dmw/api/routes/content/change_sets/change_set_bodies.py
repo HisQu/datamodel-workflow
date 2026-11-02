@@ -7,8 +7,7 @@ from typing import TYPE_CHECKING, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.api.routes.content.project_content.project_bodies import ChangeSetEditBody
-from dmw.content.public.project import FieldDiff, ProjectItemKind
+from dmw.content.public.project import ChangeSetEditBody, FieldDiff, ProjectItemKind
 from dmw.content.public.versioning import ChangeSetEvent, ChangeSetState, FileChangeKind
 from dmw.kernel.checks import (
     CannotRunReason,

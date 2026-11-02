@@ -14,6 +14,7 @@ from dmw.content.corpus.corpus_repository import (
     commit_corpus_import,
     create_corpus_repository,
     document_reference_in_version,
+    document_references,
     indexed_documents,
     iter_document_versions,
     list_documents,
@@ -29,6 +30,7 @@ from dmw.content.domain.documents import SegmentVersion
 from dmw.content.domain.segmentation import SegmentationConfiguration, check_segmentation_limits
 from dmw.content.search.ports import EntryOrder
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.corpus.derived_records import DerivedRecordService
 from dmw.content.services.corpus.entry_index import prepare_entry_index
 from dmw.content.versioning.ports import CommitDescription
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -75,10 +77,12 @@ class _PlannedImport:
 
 @final
 class CorpusService:
-    __slots__ = ("_context",)
+    __slots__ = ("_context", "derived_records")
 
     def __init__(self, context: ContentContext) -> None:
         self._context = context
+        # What tools derived from each document version, such as the corpus's vectors.
+        self.derived_records: Final = DerivedRecordService(context, self)
 
     async def create_corpus(
         self,
@@ -358,6 +362,15 @@ class CorpusService:
 
         while (document := await in_worker_thread(read_next)) is not None:
             yield document
+
+    async def document_references(self, version: CollectionVersionRef) -> frozenset[VersionRef]:
+        """Every document version of one corpus version, from its tree, reading no body."""
+        await self._context.collection(version.collection_id, CollectionKind.CORPUS)
+        return await in_worker_thread(
+            lambda: frozenset(
+                document_references(self._context.open_store(version.collection_id), version)
+            )
+        )
 
     async def open_document(self, reference: VersionRef) -> DocumentVersion:
         """The exact document version a reference names (FR-CORPUS-4, NFR-16)."""

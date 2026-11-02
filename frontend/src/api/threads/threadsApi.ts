@@ -355,6 +355,7 @@ export function completeSettings(settings: ThreadSettings): ApiSchema<"ThreadSet
     ...settings,
     fallback_routes: settings.fallback_routes ?? [],
     agent_setup: settings.agent_setup ?? "extend",
+    stop_before_agent_steps: settings.stop_before_agent_steps ?? false,
   };
 }
 

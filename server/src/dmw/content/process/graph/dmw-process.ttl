@@ -503,8 +503,8 @@ dmwp:ReviewMemoriesWorkflow a owl:Class ;
 dmwp:DraftQuestionsWorkflow a owl:Class ;
     rdfs:subClassOf dmwp:Workflow ;
     rdfs:label "question drafting Workflow"@en , "Workflow zum Entwerfen von Kompetenzfragen"@de ;
-    obo:IAO_0000115 "A Workflow that drafts competency questions from reviewed annotations a run was forked at."@en ,
-        "Ein Workflow, der Kompetenzfragen aus geprüften Annotationen entwirft, an denen ein Durchlauf abgezweigt wurde."@de ;
+    obo:IAO_0000115 "A Workflow that drafts competency questions from a person's recorded research intent and the entries' raw text, with the reviewed annotations where a run has them or was forked at, and consolidates them, with the questions a modelling step suggests, into the project's one question set."@en ,
+        "Ein Workflow, der Kompetenzfragen aus dem festgehaltenen Forschungsanliegen einer Person und dem Originaltext der Einträge entwirft, mit den geprüften Annotationen, wo ein Durchlauf sie hat oder an ihnen abgezweigt wurde, und sie mit den Fragen, die ein Modellierungsschritt vorschlägt, in den einen Fragenbestand des Projekts zusammenführt."@de ;
     obo:IAO_0000112 "ex:items/wf-draft-questions/v2 a dmwp:DraftQuestionsWorkflow . \"Draft competency questions\"."@en ,
         "ex:items/wf-draft-questions/v2 a dmwp:DraftQuestionsWorkflow . „Kompetenzfragen entwerfen“."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
@@ -939,6 +939,18 @@ dmwp:HtmlPage a owl:Class , dmwp:BaseType ;
         "Eine statische Seite, die ein Werkzeug gerendert hat; sie wird nur in einem abgeschotteten Rahmen gezeigt."@de ;
     obo:IAO_0000112 "ex:threads/t9/values/map a dmwp:HtmlPage . A map of all places."@en ,
         "ex:threads/t9/values/map a dmwp:HtmlPage . Eine Karte aller Orte."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:DerivedRecords a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:label "derived records"@en , "Abgeleitete Datensätze"@de ;
+    obo:IAO_0000115 "Derived data a tool made for each document version of a corpus version, kept by the server as opaque bytes and regenerable."@en ,
+        "Abgeleitete Daten, die ein Werkzeug für jede Dokumentversion einer Korpusversion erzeugt hat; der Server bewahrt sie als undurchsichtige Bytes auf, und sie lassen sich neu erzeugen."@de ;
+    obo:IAO_0000112 "ex:threads/t10/values/vectors a dmwp:DerivedRecords . The corpus's vectors, one record per entry."@en ,
+        "ex:threads/t10/values/vectors a dmwp:DerivedRecords . Die Vektoren des Korpus, ein Datensatz je Eintrag."@de ;
+    skos:scopeNote "Not part of the project checkpoint: \"Embed the corpus\" makes them again."@en ,
+        "Nicht Teil des Projekt-Sicherungsstands: „Korpus einbetten“ erzeugt sie neu."@de ;
+    rdfs:comment "Workflow design 0.4 (Johannes, 2 Nov 19:46); built provisionally, awaiting acceptance."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 # ---------------------------------------------------------------- what an agent step runs with (F106)
@@ -1671,6 +1683,18 @@ dmwp:noReplacement a owl:DatatypeProperty ;
         "ex:items/wf-old-tagging dmwp:noReplacement true ."@de ;
     skos:scopeNote "Needed in an open world: a missing dcterms:isReplacedBy says nothing."@en ,
         "Nötig in einer offenen Welt: Ein fehlendes dcterms:isReplacedBy sagt nichts."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:proven a owl:DatatypeProperty ;
+    rdfs:domain dmwp:Workflow ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "proven"@en , "bewährt"@de ;
+    obo:IAO_0000115 "States whether people found the Workflow working; false: not yet proven, so its Runs stop before agent steps by default."@en ,
+        "Sagt aus, ob sich der Workflow bewährt hat; false: noch nicht bewährt, daher halten seine Durchläufe vor Agentenschritten an."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v3 dmwp:proven false ."@en ,
+        "ex:items/wf-tag-places/v3 dmwp:proven false ."@de ;
+    skos:scopeNote "Absent: nobody has said, and its Runs start their steps as usual. Provisional (O4)."@en ,
+        "Fehlt es, hat es niemand gesagt, und seine Durchläufe starten ihre Schritte wie sonst. Vorläufig (O4)."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 # ---------------------------------------------------------------- display words (F95, W-09)

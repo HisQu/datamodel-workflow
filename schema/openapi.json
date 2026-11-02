@@ -6005,6 +6005,27 @@
         "title": "DeriveItemBody",
         "type": "object"
       },
+      "DerivedRecordsSelector": {
+        "additionalProperties": false,
+        "description": "Records of `record_kind` from the complete set of the Thread's bound corpus version,\nas `text_units` for a tool input: one `record` unit per document, named by the document\nversion, its text the record's bytes in base64, sent by reference. The documents are the\nThread's subject document and those the items of the step input `documents_of` come\nfrom (a few-shot example's source, an annotation set's document), each at the bound\ncorpus version. The frozen value also says which item is which document, and which items\nwere left out and why. With no complete set it holds no unit and says so, so a later\ntool can tell the person what to run (workflow design 0.4, \"Embed the corpus\").",
+        "properties": {
+          "documents_of": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Documents Of",
+            "type": "string"
+          },
+          "kind": {"const": "derived_records", "title": "Kind", "type": "string"},
+          "record_kind": {
+            "pattern": "^[a-z][a-z0-9_-]{0,62}/[1-9][0-9]{0,5}$",
+            "title": "Record Kind",
+            "type": "string"
+          },
+          "version": {"const": 1, "title": "Version", "type": "integer"}
+        },
+        "required": ["kind", "version", "record_kind", "documents_of"],
+        "title": "DerivedRecordsSelector",
+        "type": "object"
+      },
       "DeviceAuthorizationBody": {
         "additionalProperties": false,
         "properties": {
@@ -7711,7 +7732,7 @@
         "additionalProperties": false,
         "properties": {
           "kind": {
-            "enum": ["document", "segment", "item", "term", "statement"],
+            "enum": ["document", "segment", "item", "term", "statement", "record"],
             "title": "Kind",
             "type": "string"
           },
@@ -14538,6 +14559,76 @@
         "title": "PromptContent",
         "type": "object"
       },
+      "PromptPartBody": {
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The step input an `input` placeholder reads; `null` for a selector.",
+            "title": "Input"
+          },
+          "problem": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RecordedProblem"},
+              {"type": "null"}
+            ],
+            "description": "Why it can't be filled, as its run would fail; `null` while it only waits for its input's value or an earlier step's output."
+          },
+          "text": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Its text as the prompt would hold it; `null` while it can't be filled.",
+            "title": "Text"
+          },
+          "use": {"$ref": "#/components/schemas/PlaceholderUse"}
+        },
+        "required": ["use", "input", "text", "problem"],
+        "title": "PromptPartBody",
+        "type": "object"
+      },
+      "PromptPartsBody": {
+        "additionalProperties": false,
+        "description": "What an agent step's prompt fills itself, as its run would fill it now (F148).",
+        "properties": {
+          "parts": {
+            "description": "In the step's placeholder order.",
+            "items": {"$ref": "#/components/schemas/PromptPartBody"},
+            "title": "Parts",
+            "type": "array"
+          },
+          "prompt": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The prompt as its turn would send it; `null` while a part can't be filled.",
+            "title": "Prompt"
+          }
+        },
+        "required": ["prompt", "parts"],
+        "title": "PromptPartsBody",
+        "type": "object"
+      },
+      "PromptPartsRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "input_values": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "A run's values for the step's inputs, by name, as its run would send them; none: the Run's own values for it.",
+            "title": "Input Values",
+            "type": "object"
+          },
+          "step_key": {"title": "Step Key", "type": "string"}
+        },
+        "required": ["step_key"],
+        "title": "PromptPartsRequestBody",
+        "type": "object"
+      },
       "ProposalTarget": {
         "additionalProperties": false,
         "description": "An item of project content: a new one, or a new version of a named one.",
@@ -17423,6 +17514,7 @@
           "mapping": {
             "accepted_instance_data": "#/components/schemas/AcceptedInstanceDataSelector",
             "competency_questions": "#/components/schemas/CompetencyQuestionsSelector",
+            "derived_records": "#/components/schemas/DerivedRecordsSelector",
             "earlier_results": "#/components/schemas/EarlierResultsSelector",
             "few_shot_examples": "#/components/schemas/FewShotExamplesSelector",
             "item": "#/components/schemas/ItemValueSelector",
@@ -17446,7 +17538,8 @@
           {"$ref": "#/components/schemas/SourceVersionSelector"},
           {"$ref": "#/components/schemas/EarlierResultsSelector"},
           {"$ref": "#/components/schemas/AcceptedInstanceDataSelector"},
-          {"$ref": "#/components/schemas/ReferenceVocabulariesSelector"}
+          {"$ref": "#/components/schemas/ReferenceVocabulariesSelector"},
+          {"$ref": "#/components/schemas/DerivedRecordsSelector"}
         ]
       },
       "SelectorKind": {
@@ -17461,7 +17554,8 @@
           "source_version",
           "earlier_results",
           "accepted_instance_data",
-          "reference_vocabularies"
+          "reference_vocabularies",
+          "derived_records"
         ],
         "title": "SelectorKind",
         "type": "string"
@@ -18066,7 +18160,8 @@
           {"$ref": "#/components/schemas/IntersectionScope"},
           {"$ref": "#/components/schemas/ExceptScope"},
           {"$ref": "#/components/schemas/ItemsScope"},
-          {"$ref": "#/components/schemas/TermsScope"}
+          {"$ref": "#/components/schemas/TermsScope"},
+          {"$ref": "#/components/schemas/WithoutRecordsScope"}
         ]
       },
       "SourceScopeSelector": {
@@ -20703,6 +20798,12 @@
             },
             "title": "Step Routes",
             "type": "object"
+          },
+          "stop_before_agent_steps": {
+            "default": false,
+            "description": "\"Stop before agent steps\": an agent step that would start by itself waits until a\nperson runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow\ndesign proposal, section 0.8; built provisionally, awaiting acceptance). Tool and person\nsteps start as before. A start that doesn't say takes it from its Workflow (`proven`).",
+            "title": "Stop Before Agent Steps",
+            "type": "boolean"
           }
         },
         "required": [
@@ -23241,6 +23342,7 @@
           "release_request",
           "release",
           "html_page",
+          "derived_records",
           "memory",
           "result"
         ],
@@ -23615,6 +23717,36 @@
         "title": "WireBody",
         "type": "object"
       },
+      "WithoutRecordsOf": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "description": "The derived records' kind, such as `corpus-vectors/1`.",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}/[1-9][0-9]{0,5}$",
+            "title": "Kind",
+            "type": "string"
+          },
+          "within": {
+            "$ref": "#/components/schemas/SourceScope",
+            "description": "Documents only: a scope of segments, items or terms is refused."
+          }
+        },
+        "required": ["within", "kind"],
+        "title": "WithoutRecordsOf",
+        "type": "object"
+      },
+      "WithoutRecordsScope": {
+        "additionalProperties": false,
+        "properties": {
+          "without_records": {
+            "$ref": "#/components/schemas/WithoutRecordsOf",
+            "description": "The documents of `within` that have no record of `kind` under the identity the\ncorpus's records of that kind were last stored under; every one of them before any were\nstored. What a step that makes such records still has to do (re-encoding only changed\ndocuments, FR-CORPUS-3)."
+          }
+        },
+        "required": ["without_records"],
+        "title": "WithoutRecordsScope",
+        "type": "object"
+      },
       "WorkArea": {
         "description": "The part of a project's work a Workflow serves (its `theme`, stated as `dcat:theme`).",
         "enum": ["corpus", "ontology", "knowledge_data", "memories", "process"],
@@ -23732,6 +23864,13 @@
               {"type": "null"}
             ],
             "title": "Outcome Conditions"
+          },
+          "proven": {
+            "anyOf": [
+              {"type": "boolean"},
+              {"type": "null"}
+            ],
+            "title": "Proven"
           },
           "purpose": {
             "anyOf": [
@@ -49174,6 +49313,83 @@
           }
         },
         "summary": "Settle, un-settle, snooze or wake a Thread in your own list",
+        "tags": ["threads"]
+      }
+    },
+    "/api/threads/{thread_id}/prompt-parts": {
+      "post": {
+        "operationId": "read_prompt_parts_api_threads__thread_id__prompt_parts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/PromptPartsRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PromptPartsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Each part an agent step's prompt fills itself, and the prompt, as its run would fill them now, with a run's values for it if given (F148); writes nothing",
         "tags": ["threads"]
       }
     },

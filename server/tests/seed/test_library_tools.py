@@ -23,6 +23,7 @@ import pytest
 from dmw.content.process.value_kinds import ValueKind, value_problems
 from dmw.content.public.process import ArtifactContent
 from dmw.kernel.json_forms import compact_json_text
+from tests.support import at, each
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -168,6 +169,165 @@ def test_merge_rankings_fuses_two_rankings_by_reciprocal_rank(tmp_path: Path) ->
     assert value_problems(ValueKind.ITEM_REFS, ranking) == ()
     assert isinstance(ranking, list)
     assert [entry["ref"] for entry in ranking if isinstance(entry, dict)] == ["y", "x", "z"]
+
+
+PERSONS: Final = "Which persons does the register name?"
+"""A question the data model asks already, and a candidate that asks it again word for word."""
+QUESTION_ITEM: Final = "0192f0e2-0000-7000-8000-0000000000"
+"""The fictional questions' item IDs without their last two digits."""
+ASKED: Final = f"{QUESTION_ITEM}31@{'1' * 40}"
+"""The version of PERSONS the data model has."""
+
+
+def _question(reference: str, title: str, status: str) -> dict[str, JsonValue]:
+    """One competency question's result in a check report: its item version and its text."""
+    return {"check_id": reference, "kind": "competency_question", "status": status, "title": title}
+
+
+def _consolidated(
+    tmp_path: Path, coverage: str | None = None
+) -> tuple[dict[str, dict[str, JsonValue]], list[JsonValue]]:
+    """The model asks PERSONS (`…31`), of a monastery (`…32`) and of a date (`…33`). The change
+    set changes `…32`, drops `…33`, asks PERSONS again as `…41`, asks it in other words as `…42`
+    and asks a new question `…43` that has no expected answer yet."""
+    existing = _question(ASKED, PERSONS, "pass")
+    monastery = _question(f"{QUESTION_ITEM}32@{'2' * 40}", "Where does a person live?", "pass")
+    dated = _question(f"{QUESTION_ITEM}33@{'7' * 40}", "When was the petition dated?", "pass")
+    current: dict[str, JsonValue] = {
+        "status": "pass",
+        "version": "fictional@1",
+        "results": [existing, monastery, dated],
+    }
+    proposed: dict[str, JsonValue] = {
+        "status": "pass",
+        "change_set_id": "fictional-change",
+        "version": "fictional@2",
+        "results": [
+            existing,
+            _question(
+                f"{QUESTION_ITEM}32@{'3' * 40}", "In which monastery does a person live?", "pass"
+            ),
+            _question(f"{QUESTION_ITEM}41@{'4' * 40}", PERSONS, "not_checked"),
+            _question(
+                f"{QUESTION_ITEM}42@{'5' * 40}",
+                "Which persons are named in the register?",
+                "not_checked",
+            ),
+            _question(
+                f"{QUESTION_ITEM}43@{'6' * 40}",
+                "Which benefice did a cleric ask for?",
+                "not_checked",
+            ),
+            {"check_id": "consistency", "kind": "consistency", "status": "pass", "title": None},
+        ],
+    }
+    inputs: dict[str, JsonValue] = {"proposed": proposed, "current": current}
+    if coverage is not None:
+        inputs["coverage"] = coverage
+    written = _run(
+        "consolidate-competency-questions.py",
+        {"inputs": inputs, "parameters": {"similarity": 0.7}},
+        tmp_path,
+    )
+    assert set(written) == {"report", "matches"}, "it writes a report and links, never an edit"
+    report, matches = written["report"], written["matches"]
+    assert value_problems(ValueKind.CHECK_REPORT, report) == ()
+    assert value_problems(ValueKind.ITEM_REFS, matches) == ()
+    assert isinstance(report, dict)
+    assert isinstance(matches, list)
+    by_item: dict[str, dict[str, JsonValue]] = {}
+    for result in each(report, "results"):
+        assert isinstance(result, dict)
+        by_item[str(result["check_id"]).split("@")[0][-2:]] = result
+    return by_item, matches
+
+
+def _focus(result: dict[str, JsonValue]) -> list[object]:
+    return [at(found, "focus") for found in each(result, "findings")]
+
+
+def test_consolidation_flags_a_repeated_question_and_merges_nothing(tmp_path: Path) -> None:
+    """Spec: workflow-design-proposal.md 0.4, `consolidate`: a candidate that matches a
+    question the data model has is given that question's ID (here: named, for the curator); a
+    possible duplicate is flagged and never merged; the rest are new questions, "not checked";
+    a changed question keeps its ID; a dropped one is shown with its reason to decide (0.8 R15:
+    added, revised and dropped). L-C: a duplicate candidate is flagged, not merged."""
+    by_item, matches = _consolidated(tmp_path)
+
+    assert sorted(by_item) == ["32", "33", "41", "42", "43"], "only what the change set changes"
+    assert at(by_item["32"], "consolidation") == "update"
+    assert (at(by_item["33"], "consolidation"), at(by_item["33"], "status")) == ("dropped", "fail")
+    repeated = by_item["41"]
+    assert (at(repeated, "consolidation"), at(repeated, "status")) == ("same_question", "fail")
+    assert _focus(repeated)[0] == ASKED, "it names the question the data model asks already"
+    worded = by_item["42"]
+    assert at(worded, "consolidation") == "possible_duplicate"
+    assert ASKED in _focus(worded)
+    new = by_item["43"]
+    assert (at(new, "consolidation"), at(new, "status"), at(new, "check_status")) == (
+        "new",
+        "pass",
+        "not_checked",
+    )
+    assert (at(matches[0], "ref"), at(matches[0], "score")) == (ASKED, 1.0), "repeated first"
+
+
+def _row(question: str | None, text: str, check: str) -> dict[str, JsonValue]:
+    """One row of propose's question coverage record (the package lead's shape, 2 Nov)."""
+    return {
+        "question": question,
+        "text": text,
+        "origin": "reviewed" if question else "suggested_by_agent",
+        "answer": "open",
+        "by": [],
+        "argument": "The entries name no benefice yet.",
+        "evidence": [],
+        "check": check,
+    }
+
+
+def test_consolidation_reads_the_coverage_record_that_ends_the_answer(tmp_path: Path) -> None:
+    """Spec: workflow-design-proposal.md 0.4, Modelling steps 8 and 9, and L-A: the coverage
+    record, the fenced JSON block that ends propose's answer, names every reviewed question; a
+    proposed question it leaves out fails, and so does a row for a question the change set does
+    not have, or a row that claims a pass its check did not give. A question the agent suggests
+    is shown as a candidate, consolidated like the others, and staged by no one here."""
+    rows = [
+        _row(f"{QUESTION_ITEM}43", "Which benefice did a cleric ask for?", "not_checked"),
+        _row(f"{QUESTION_ITEM}42", "Which persons are named in the register?", "pass"),
+        _row(f"{QUESTION_ITEM}99", "Which abbey is meant?", "not_checked"),
+        _row(None, PERSONS, "not_checked"),
+        _row(None, "Which office did a cleric hold?", "not_checked"),
+    ]
+    record = compact_json_text({"entries": ["fictional-entry@1"], "questions": rows})
+    answer = f"Added a benefice class.\n\n```json\n{record}\n```\n"
+
+    by_item, _ = _consolidated(tmp_path, coverage=answer)
+
+    assert at(by_item["43"], "status") == "pass", "named, so covered"
+    assert "not_covered" in [at(found, "rule") for found in each(by_item["32"], "findings")]
+    repeated, office = by_item["-1"], by_item["-2"]
+    assert (at(repeated, "origin"), at(repeated, "consolidation")) == (
+        "suggested_by_agent",
+        "same_question",
+    )
+    assert _focus(repeated)[0] == ASKED, "first the question the data model asks already"
+    assert (at(office, "consolidation"), at(office, "check_status")) == ("new", "not_checked")
+    rules = {
+        str(at(found, "rule")): at(found, "focus") for found in each(by_item["ge"], "findings")
+    }
+    assert rules == {
+        "unknown_question": f"{QUESTION_ITEM}99",
+        "check_claim": f"{QUESTION_ITEM}42@{'5' * 40}",
+    }
+
+
+def test_consolidation_fails_closed_without_a_readable_coverage_record(tmp_path: Path) -> None:
+    """Spec: a coverage record that is missing or not JSON is a finding, never a pass."""
+    by_item, _ = _consolidated(tmp_path, coverage="Added a benefice class.")
+
+    assert at(by_item["ge"], "status") == "fail"
+    assert [at(found, "rule") for found in each(by_item["ge"], "findings")] == ["no_record"]
 
 
 @pytest.mark.parametrize("name", ["Fictional labels", "Fictional labels " + "x" * 160])

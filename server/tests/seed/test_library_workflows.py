@@ -13,10 +13,12 @@ rule's exceptions are listed with their reason; the lists only shrink.
 
 from __future__ import annotations
 
+from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.step_responses import ProposeChangeResponse, ReviewChangeSetResponse
 from dmw.content.process.steps import (
     AgentStepDefinition,
@@ -26,11 +28,14 @@ from dmw.content.process.steps import (
 )
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
-from dmw.content.process.workflows import StepStart, StepUse, WorkflowContent
-from tests.seed.annual_reports_files import loaded_items
+from dmw.content.process.workflows import StepStart, StepUse, SubWorkflowUse, WorkflowContent
+from dmw.kernel.refs import VersionRef
+from tests.seed.annual_reports_files import definitions_of, loaded_items
 
 if TYPE_CHECKING:
+    from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.steps import StepDefinition
+    from dmw.content.process.workflows import InputBinding
 
 LIBRARY_ITEMS: Final = Path(__file__).resolve().parents[2] / "seed" / "library" / "items"
 RUN_CHECKS: Final = "builtin:run_checks@1"
@@ -48,8 +53,22 @@ WITHOUT_TAIL: Final = {
         "a person's edit: the editor checks the draft before it saves, and every head is "
         "checked (content.md D-13); a step running the whole check again only adds a wait",
     ),
+    "Draft the questions": (
+        ("review_change_set", "merge_change_set"),
+        "a sub-Workflow (workflow redesign D6): its parents review and merge its change set, "
+        "Competency questions (new) with the curators' review and merge, Modelling mode (new) "
+        "together with the model",
+    ),
 }
 """Workflows whose change sets lack part of the tail, with the parts they lack and why."""
+UNPLACED: Final = {
+    "Embed the candidate examples": (
+        "superseded by Select similar examples' eligible and rank steps; only the held roots "
+        "reach it, through the history (library/README.md); retires with them at CS-10"
+    ),
+    "Rank the examples by vector similarity": "as Embed the candidate examples, until CS-10",
+}
+"""Steps no current library Workflow places, and why."""
 
 
 def _library() -> tuple[dict[str, StepDefinition], tuple[WorkflowContent, ...]]:
@@ -109,6 +128,26 @@ def _placed(workflow: WorkflowContent) -> list[tuple[StepUse, str]]:
     return [(use, use.step.split("@")[0]) for use in workflow.steps if isinstance(use, StepUse)]
 
 
+@cache
+def _definitions() -> dict[VersionRef, ProcessContent]:
+    return definitions_of(loaded_items(LIBRARY_ITEMS))
+
+
+def _exported_by_a_proposing_step(workflow: WorkflowContent, binding: InputBinding) -> bool:
+    """`binding` reads a sub-Workflow's export that a proposing inner step gives, resolved as
+    the engine flattens it (P-13), so a send-back reaches that step."""
+    use = next((use for use in workflow.steps if use.key == binding.from_step), None)
+    if not isinstance(use, SubWorkflowUse):
+        return False
+    definitions = _definitions()
+    flat = flatten_workflow(
+        VersionRef.parse(use.workflow), definitions.get, maximum_depth=len(definitions)
+    )
+    exported = flat.exports.get(binding.part)
+    inner = None if exported is None else flat.step(exported[0])
+    return inner is not None and _proposes(inner.definition)
+
+
 def test_every_proposed_change_set_is_checked_reviewed_and_merged_in_its_workflow() -> None:
     steps, workflows = _library()
     missing: dict[str, tuple[str, ...]] = {}
@@ -126,7 +165,11 @@ def test_every_proposed_change_set_is_checked_reviewed_and_merged_in_its_workflo
         for use, item_id in placed:
             binding = use.input_bindings.get("change_set")
             if _tail_part(steps[item_id]) == "review_change_set" and (
-                binding is None or binding.from_step not in proposing
+                binding is None
+                or (
+                    binding.from_step not in proposing
+                    and not _exported_by_a_proposing_step(workflow, binding)
+                )
             ):
                 unreviewable.append(f"{workflow.name}: {use.key}")
 
@@ -155,4 +198,5 @@ def test_every_step_is_placed_in_a_library_workflow() -> None:
         if item_id not in placed and not isinstance(definition, TalkStepDefinition)
     )
 
-    assert unplaced == []
+    assert unplaced == sorted(UNPLACED)
+    assert all(reason.strip() for reason in UNPLACED.values())

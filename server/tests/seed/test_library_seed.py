@@ -65,6 +65,7 @@ from dmw.seeding.process_seed import git_blob_id
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.content.conftest import settings_for
 from tests.seed.annual_reports_files import loaded_items
+from tests.seed.seed_files import run_seed_tool
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -426,3 +427,29 @@ def test_draft_competency_questions_can_find_its_entries_in_the_corpus() -> None
     """Spec: B3: a fresh draft, with no reviewed annotations bound, finds its documents."""
     step = json.loads((LIBRARY / "items/steps/draft-competency-questions.json").read_bytes())
     assert {"search_corpus", "read_source_text"} <= set(step["tools"]["dmw"])
+
+
+def test_select_eligible_examples_passes_the_named_pool_on_and_filters_nothing(
+    tmp_path: Path,
+) -> None:
+    """Spec: workflow-design-proposal.md 0.4 `eligible`; DMW's orchestrator, 2 Nov: which
+    examples are eligible is decided once, where each source scope resolves (ExampleEligibility,
+    V-7: tests/threads/frozen_scopes/test_retired_examples.py shows what it drops). The tool
+    passes every unit of the pool its parameter names on, in order, as one item reference each,
+    and nothing of the other pools."""
+    digest = "sha256:" + "0" * 64
+    modelling = [{"unit": ref, "text": "x", "text_sha256": digest} for ref in ("b@2", "a@1")]
+    abox = [{"unit": "c@3", "text": "x", "text_sha256": digest}]
+    request = {
+        "inputs": {"modelling_examples": modelling, "abox_examples": abox},
+        "parameters": {"pool": "modelling"},
+    }
+
+    written = run_seed_tool("select-eligible-examples.mjs", request, tmp_path, LIBRARY / "items")
+
+    assert written == {
+        "candidates": [
+            {"ref": "b@2", "score": 0, "refers_to": "item"},
+            {"ref": "a@1", "score": 0, "refers_to": "item"},
+        ]
+    }

@@ -69,6 +69,13 @@ def scope_digest(name: str) -> str | None:
     return entry["value"]["scope_digest"] if entry.get("source_scope") is True else None
 
 
+def scope_of(name: str) -> dict[str, object] | None:
+    """What the server froze for a scoped input: the source scope, or a descriptor such as
+    frozen derived records' set and items; None for an inline input."""
+    entry = _request_document()["inputs"][name]
+    return entry["value"].get("scope") if entry.get("source_scope") is True else None
+
+
 class _SourceUnits:
     def __init__(self, value: dict[str, Any]) -> None:
         self._value = value

@@ -4624,6 +4624,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/prompt-parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Each part an agent step's prompt fills itself, and the prompt, as its run would fill them now, with a run's values for it if given (F148); writes nothing */
+        post: operations["read_prompt_parts_api_threads__thread_id__prompt_parts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/reopen": {
         parameters: {
             query?: never;
@@ -8614,6 +8631,33 @@ export interface components {
              */
             within: string | null;
         };
+        /**
+         * DerivedRecordsSelector
+         * @description Records of `record_kind` from the complete set of the Thread's bound corpus version,
+         *     as `text_units` for a tool input: one `record` unit per document, named by the document
+         *     version, its text the record's bytes in base64, sent by reference. The documents are the
+         *     Thread's subject document and those the items of the step input `documents_of` come
+         *     from (a few-shot example's source, an annotation set's document), each at the bound
+         *     corpus version. The frozen value also says which item is which document, and which items
+         *     were left out and why. With no complete set it holds no unit and says so, so a later
+         *     tool can tell the person what to run (workflow design 0.4, "Embed the corpus").
+         */
+        DerivedRecordsSelector: {
+            /** Documents Of */
+            documents_of: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "derived_records";
+            /** Record Kind */
+            record_kind: string;
+            /**
+             * Version
+             * @constant
+             */
+            version: 1;
+        };
         /** DeviceAuthorizationBody */
         DeviceAuthorizationBody: {
             /**
@@ -9698,7 +9742,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "document" | "segment" | "item" | "term" | "statement";
+            kind: "document" | "segment" | "item" | "term" | "statement" | "record";
             /** Size Bytes */
             size_bytes: number;
             /** Text Sha256 */
@@ -13950,6 +13994,50 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** PromptPartBody */
+        PromptPartBody: {
+            /**
+             * Input
+             * @description The step input an `input` placeholder reads; `null` for a selector.
+             */
+            input: string | null;
+            /** @description Why it can't be filled, as its run would fail; `null` while it only waits for its input's value or an earlier step's output. */
+            problem: components["schemas"]["RecordedProblem"] | null;
+            /**
+             * Text
+             * @description Its text as the prompt would hold it; `null` while it can't be filled.
+             */
+            text: string | null;
+            use: components["schemas"]["PlaceholderUse"];
+        };
+        /**
+         * PromptPartsBody
+         * @description What an agent step's prompt fills itself, as its run would fill it now (F148).
+         */
+        PromptPartsBody: {
+            /**
+             * Parts
+             * @description In the step's placeholder order.
+             */
+            parts: components["schemas"]["PromptPartBody"][];
+            /**
+             * Prompt
+             * @description The prompt as its turn would send it; `null` while a part can't be filled.
+             */
+            prompt: string | null;
+        };
+        /** PromptPartsRequestBody */
+        PromptPartsRequestBody: {
+            /**
+             * Input Values
+             * @description A run's values for the step's inputs, by name, as its run would send them; none: the Run's own values for it.
+             */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Step Key */
+            step_key: string;
+        };
         /**
          * ProposalTarget
          * @description An item of project content: a new one, or a new version of a named one.
@@ -15798,12 +15886,12 @@ export interface components {
              */
             selection: "bound";
         };
-        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"] | components["schemas"]["ReferenceVocabulariesSelector"];
+        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"] | components["schemas"]["ReferenceVocabulariesSelector"] | components["schemas"]["DerivedRecordsSelector"];
         /**
          * SelectorKind
          * @enum {string}
          */
-        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "source_version" | "earlier_results" | "accepted_instance_data" | "reference_vocabularies";
+        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "source_version" | "earlier_results" | "accepted_instance_data" | "reference_vocabularies" | "derived_records";
         /** SelectorKindBody */
         SelectorKindBody: {
             /**
@@ -16187,7 +16275,7 @@ export interface components {
              */
             status: "verified" | "unverified";
         };
-        SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["SelectionScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"] | components["schemas"]["ItemsScope"] | components["schemas"]["TermsScope"];
+        SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["SelectionScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"] | components["schemas"]["ItemsScope"] | components["schemas"]["TermsScope"] | components["schemas"]["WithoutRecordsScope"];
         /**
          * SourceScopeSelector
          * @description Frozen, lazily read text units for a tool input (V-1).
@@ -17771,6 +17859,15 @@ export interface components {
             step_routes: {
                 [key: string]: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
             };
+            /**
+             * Stop Before Agent Steps
+             * @description "Stop before agent steps": an agent step that would start by itself waits until a
+             *     person runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow
+             *     design proposal, section 0.8; built provisionally, awaiting acceptance). Tool and person
+             *     steps start as before. A start that doesn't say takes it from its Workflow (`proven`).
+             * @default false
+             */
+            stop_before_agent_steps: boolean;
         };
         /**
          * ThreadStartedPayload
@@ -19150,7 +19247,7 @@ export interface components {
          * ValueKind
          * @enum {string}
          */
-        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version" | "release_request" | "release" | "html_page" | "memory" | "result";
+        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version" | "release_request" | "release" | "html_page" | "derived_records" | "memory" | "result";
         /**
          * ValueSource
          * @enum {string}
@@ -19359,6 +19456,26 @@ export interface components {
              */
             step_key: string;
         };
+        /** WithoutRecordsOf */
+        WithoutRecordsOf: {
+            /**
+             * Kind
+             * @description The derived records' kind, such as `corpus-vectors/1`.
+             */
+            kind: string;
+            /** @description Documents only: a scope of segments, items or terms is refused. */
+            within: components["schemas"]["SourceScope"];
+        };
+        /** WithoutRecordsScope */
+        WithoutRecordsScope: {
+            /**
+             * @description The documents of `within` that have no record of `kind` under the identity the
+             *     corpus's records of that kind were last stored under; every one of them before any were
+             *     stored. What a step that makes such records still has to do (re-encoding only changed
+             *     documents, FR-CORPUS-3).
+             */
+            without_records: components["schemas"]["WithoutRecordsOf"];
+        };
         /**
          * WorkArea
          * @description The part of a project's work a Workflow serves (its `theme`, stated as `dcat:theme`).
@@ -19413,6 +19530,8 @@ export interface components {
             name: components["schemas"]["ItemName"];
             /** Outcome Conditions */
             outcome_conditions?: components["schemas"]["OutcomeCondition"][] | null;
+            /** Proven */
+            proven?: boolean | null;
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /** Steps */
             steps: components["schemas"]["WorkflowStep"][];
@@ -43856,6 +43975,81 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_prompt_parts_api_threads__thread_id__prompt_parts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromptPartsRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptPartsBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

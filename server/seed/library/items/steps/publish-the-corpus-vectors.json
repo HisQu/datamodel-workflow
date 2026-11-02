@@ -1,0 +1,33 @@
+{
+  "description": "Mark the corpus version's vectors complete once every document has them; otherwise say how many are left.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "records": {
+      "accepts": ["derived_records"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "records": {"input": "records", "source": "input"}
+  },
+  "item_id": "01a19dc1-de5f-74bb-a92d-7401c6358892",
+  "kind": "tool",
+  "limits": null,
+  "name": "Publish the corpus vectors",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:publish_derived_records@1",
+  "translations": {
+    "de": {
+      "description": "Markiert die Vektoren der Korpusversion als vollständig, sobald jedes Dokument sie hat; sonst sagt er, wie viele fehlen.",
+      "input_labels": {"records": "Vektoren"},
+      "name": "Die Korpusvektoren veröffentlichen"
+    },
+    "en": {
+      "description": "Mark the corpus version's vectors complete once every document has them; otherwise say how many are left.",
+      "input_labels": {"records": "Vectors"},
+      "name": "Publish the corpus vectors"
+    }
+  }
+}

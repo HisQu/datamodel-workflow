@@ -11,7 +11,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import TYPE_CHECKING, Annotated, Final, Literal
 
-from pydantic import Field, JsonValue, StringConstraints
+from pydantic import Field, JsonValue, StringConstraints, ValidationError
 
 from dmw.content.public.process import AnnotationDestination, ValueKind
 from dmw.kernel.checks import ClaimKind, is_explicit_claim
@@ -284,6 +284,21 @@ class AnnotationSet(ThreadsModel):
     """Anchored documents; empty means the navigation document alone (W-15)."""
     label_list: VersionRefText
     annotations: tuple[Annotation, ...]
+
+    @classmethod
+    def stored(cls, value: JsonValue) -> AnnotationSet:
+        """The set as an `annotations` value or a `dmw-annotation-set/1` artifact holds it,
+        without `output_kind`; `OUTPUT_INVALID` if it is no annotation set."""
+        if not isinstance(value, dict):
+            raise _not_an_annotation_set()
+        try:
+            return cls.model_validate({**value, "output_kind": "annotations"})
+        except ValidationError as error:
+            raise _not_an_annotation_set() from error
+
+
+def _not_an_annotation_set() -> DmwError:
+    return DmwError(ErrorCode.OUTPUT_INVALID, "The value is no annotation set.")
 
 
 class InstanceEvidence(ThreadsModel):

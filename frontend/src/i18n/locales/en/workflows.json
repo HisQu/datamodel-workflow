@@ -100,6 +100,7 @@
     "names": {
       "accepted_instance_data": "The project's accepted instance data",
       "competency_questions": "Competency questions",
+      "derived_records": "Stored vectors of the corpus version",
       "few_shot_examples": "Few-shot examples",
       "ontology_terms": "Ontology terms",
       "outputs": "Its outputs",
@@ -220,6 +221,7 @@
       "answer": "Answer",
       "asks": "Asks",
       "does": "Does",
+      "filled": "Filled with",
       "from": "From",
       "gives": "Gives",
       "holds": "Holds",

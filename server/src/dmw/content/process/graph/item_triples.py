@@ -234,6 +234,8 @@ def _workflow(
 ) -> None:
     if workflow.theme is not None:
         triples.add(subject, DCAT["theme"], WORK_AREAS[workflow.theme])
+    if workflow.proven is not None:
+        triples.add(subject, DMWP.term("proven"), _TRUE if workflow.proven else _FALSE)
     previous: Iri | None = None
     for use in workflow.steps:
         step_use = workflow_step_of(subject, use.key)
