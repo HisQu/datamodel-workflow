@@ -29,8 +29,8 @@ the set cancels the others. The job runs this tool from
 the commit you run it at (committed) and tests the app at `--commit`. The command waits
 (`--deadline MINUTES`, default 120), copies each job's results into
 `.local/sandbox.results/<run>/<job id>/` and prints one verdict per job; exit 0 only if every walk
-ran to its end. Ctrl-C cancels its jobs; `fleet why <id>` says what a job waits for. Set
-`FLEET_OWNER` to your own thread. A seed with RG_data reads the justfile's `rg_data`
+ran to its end. Ctrl-C cancels its jobs; `fleet why <id>` says what a job waits for. Its jobs
+are owned as a gate's are: `FLEET_OWNER`, else your T3 thread. A seed with RG_data reads the justfile's `rg_data`
 (`RG_DATA_DIRECTORY` names another clone).
 
 A job's results: `summary.json` (commits, host, the seed restored or built and its seconds, and

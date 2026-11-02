@@ -83,8 +83,8 @@ def submit(arguments: argparse.Namespace) -> int:
     if cli is None:
         _say("No fleet CLI: set FLEET_CLI or put `fleet` on PATH.")
         return 1
-    if not os.environ.get("FLEET_OWNER"):
-        _say("Set FLEET_OWNER to your own thread (fleet-jobs skill): the hold is yours to end.")
+    if (owner := fleet.owner()) is None:
+        _say("Set FLEET_OWNER to your own thread, or submit from it: the hold is yours to end.")
         return 1
     if arguments.stage and not arguments.from_commit:
         _say("--stage stages a world on the old stack: name its commit with --from.")
@@ -128,7 +128,7 @@ def submit(arguments: argparse.Namespace) -> int:
             "ram_gb": fleet.holding(OWN_RAM_GB, containers),
         },
         "inputs": inputs,
-        "owner": os.environ["FLEET_OWNER"],
+        "owner": owner,
     }
     job_id = fleet.submit(cli, spec)
     if job_id is None:

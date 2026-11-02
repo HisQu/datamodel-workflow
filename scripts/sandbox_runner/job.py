@@ -140,8 +140,10 @@ def common(sources: Sources, decides: str | None, *, declare: bool) -> dict[str,
     declared = (
         {"spec": fleet.DECLARED_CONTAINERS_SPEC, "containers": containers} if containers else {}
     )
+    owner = fleet.owner()
     return {
         **declared,
+        **({"owner": owner} if owner is not None else {}),
         "group": fleet.GROUP,
         **ranked(decides, PRIORITY_REASON),
         "priority": fleet.PRIORITY,
