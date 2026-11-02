@@ -59,12 +59,13 @@ from tests.e2e.sandbox_seed import (
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.seeding.in_process import TestClientTransport
-from tests.support import at
+from tests.support import at, each
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.kernel.config import DmwSettings
     from tests.api.threads_setup import ApiWorld
 
 FRONTEND: Final = Path(__file__).resolve().parents[3] / "frontend"
@@ -117,7 +118,9 @@ SHOWS: Final = {
     "documents": "Fictional register",  # the corpus, build_api_world's
     "document": "cleric of the diocese of",  # ENTRY's head
     "result": "Hiltrud Erdacht",  # an accepted individual, STATEMENTS
-    "data-model": "1.0.0",  # its first version
+    # The module's chip, which only a version holding the module shows; not a version number,
+    # which shows on an empty page too.
+    "data-model": "Fictional register model",  # MODEL's name
     "term": "Supplik",  # Petition's German label, MODEL
     "threads": "Fictional tool pipeline",  # the Workflow a run can start with
     "thread": "Extract instance data from the entry",  # the Run's step
@@ -166,26 +169,39 @@ SEGMENT_PATHS: Final = {
 }
 
 
-def _merge_annotation_set(client: TestClient, world: ApiWorld, document: str) -> None:
+def _merge(client: TestClient, world: ApiWorld, change_set_id: str, head: str) -> None:
+    _ok(
+        client.post(
+            f"/api/content/change-sets/{change_set_id}/merge",
+            json={"reviewed_head": head, "reason": "Fictional"},
+            headers=world.headers,
+        )
+    )
+
+
+def _merge_workflow(client: TestClient, world: ApiWorld) -> str:
+    """A curator merges the change set build_api_world proposes, with the Workflow and MODEL, so
+    the project's model versions hold the module the world's data is typed by, as the Data
+    model page shows them; its Thread ran at that change set's head. Its label list."""
+    listed = _ok(
+        client.get(f"/api/projects/{world.project_id}/content/change-sets", headers=world.headers)
+    )
+    change_set_id = next(
+        str(at(item, "change_set_id"))
+        for item in each(listed)
+        if at(item, "title") == "Add the fictional annotation Workflow"
+    )
+    view = _ok(client.get(f"/api/content/change-sets/{change_set_id}", headers=world.headers))
+    _merge(client, world, change_set_id, str(at(view, "head")))
+    return next(
+        str(at(item, "new")) for item in each(view, "items") if at(item, "kind") == "label_list"
+    )
+
+
+def _merge_annotation_set(
+    client: TestClient, world: ApiWorld, document: str, label_list: str
+) -> None:
     """A curator's merged annotation set on the document, over the Workflow's label list."""
-    headers = world.headers
-    listed = client.get(f"/api/projects/{world.project_id}/content/change-sets", headers=headers)
-    assert listed.status_code == 200, listed.text
-    change_sets: list[JsonValue] = listed.json()
-    workflow_change_set = next(
-        item for item in change_sets if at(item, "title") == "Add the fictional annotation Workflow"
-    )
-    items = at(
-        _ok(
-            client.get(
-                f"/api/content/change-sets/{at(workflow_change_set, 'change_set_id')}",
-                headers=headers,
-            )
-        ),
-        "items",
-    )
-    assert isinstance(items, list)
-    label_list = next(str(at(item, "new")) for item in items if at(item, "kind") == "label_list")
     annotations: list[dict[str, JsonValue]] = []
     for label, part, words in ANNOTATIONS:
         start = ENTRY.index(words, ENTRY.index(part))
@@ -214,17 +230,12 @@ def _merge_annotation_set(client: TestClient, world: ApiWorld, document: str) ->
                 "title": "Annotations of 1/1",
                 "edits": [{"operation": "create", "content": artifact}],
             },
-            headers=headers,
+            headers=world.headers,
         ),
         201,
     )
-    change_set_id = str(at(proposed, "change_set", "change_set_id"))
-    _ok(
-        client.post(
-            f"/api/content/change-sets/{change_set_id}/merge",
-            json={"reviewed_head": at(proposed, "head"), "reason": "Fictional annotations"},
-            headers=headers,
-        )
+    _merge(
+        client, world, str(at(proposed, "change_set", "change_set_id")), str(at(proposed, "head"))
     )
 
 
@@ -232,6 +243,7 @@ def _stage(client: TestClient) -> tuple[ApiWorld, dict[str, str]]:
     """The entry with its annotations merged and its statements accepted; the addresses of the
     pages that show them."""
     world = build_api_world(client, model=MODEL, entry=ENTRY)
+    label_list = _merge_workflow(client, world)
     with connected_connector(world) as connector:
         start = _started_turn(world, connector)
         accept_turn(connector, start)
@@ -266,7 +278,7 @@ def _stage(client: TestClient) -> tuple[ApiWorld, dict[str, str]]:
         "facts",
     )
     commit = str(at(facts, "instance_data", "model")).split("@")[1]
-    _merge_annotation_set(client, world, str(at(facts, "document")))
+    _merge_annotation_set(client, world, str(at(facts, "document")), label_list)
     pages = {
         "documents": "/documents",
         "document": f"/documents/{quote(str(at(facts, 'document')), safe='@')}",
@@ -304,6 +316,18 @@ def _sandbox_seed(client: TestClient) -> Seed:
     return Seed({"administrator": administrator(world), "historian": konrad}, walked)
 
 
+def world_settings(directory: Path) -> DmwSettings:
+    """A disposable test database's settings, with the connector hub and the identifiers the
+    world stages with."""
+    return mongo_test_settings(
+        directory,
+        extra_configuration=(
+            f'[threads]\n[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
+            f'[data.identifiers]\niri_base = "{IRI_BASE}"\n'
+        ),
+    )
+
+
 def _free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -327,13 +351,7 @@ def main() -> int:
     directory = Path(tempfile.mkdtemp(prefix="dmw-visible-ids-"))
     api_port, web_port = _free_port(), _free_port()
     web = f"http://127.0.0.1:{web_port}"
-    settings = mongo_test_settings(
-        directory,
-        extra_configuration=(
-            f'[threads]\n[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
-            f'[data.identifiers]\niri_base = "{IRI_BASE}"\n'
-        ),
-    )
+    settings = world_settings(directory)
     vite: subprocess.Popen[bytes] | None = None
     server: uvicorn.Server | None = None
     serving: threading.Thread | None = None
