@@ -3465,6 +3465,21 @@ lists "Not taken: showing the short form in place of the key (v1's `useShortRege
 **What it asks.** A toggle that shows keys in any form the corpus declares, generic for every corpus (FR-CORPUS-1: no
 RG code), and "retrospectively" for corpora already imported, RG included. Where the toggle lives (per view, or a
 preference) is the orchestrator's design.
+**Built provisionally (2 Nov, the package lead's design, awaiting his look).**
+- **The choice.** "Kurzform" ("Short form") in a corpus card's details, under the arrow (F137), offered only by a
+  corpus that declares a key form. It is one choice for every corpus, kept in this browser, with full keys at first,
+  as v1's "Kurz-ID Format" was.
+- **What it changes.** The sidebar's lists and the search's hits show the key in the corpus's first form that writes
+  it; a key no form writes stays in full.
+- **One owner.** The server writes the short form (`KeyForm.short_of`, `short_key` in `document_keys.py`) when it
+  lists or searches, from the corpus version's `key_forms`. The web app never reads the templates. No stored data
+  changes.
+- **Corpora already imported.** Such a corpus shows the choice as soon as its latest version declares `key_forms`.
+  One imported before it declared them gets them through the import's own way to change a segmentation: an import of
+  no documents, with the segmentation and its key forms. That makes one new version and leaves the documents
+  unchanged (tested). For the live RG: if its latest version lacks `key_forms` (prepared data gained them only at
+  `5bb7172f9`, 29 Oct 23:48), that import with `server/seed/rg/corpus/segmentation.json` is the data step; no code
+  or migration is needed.
 
 ### F137 · The corpus card is too big: metadata folded behind a small arrow
 
@@ -3542,6 +3557,32 @@ segment". Marking the matches in the opened document is noted for later, not bui
 
 **What it asks.** A filter at least as capable as Simeon's, with segment scope and a label chooser that shows its
 options on focus. Comparing against Simeon's branch item by item is the orchestrator's first step.
+
+**Built provisionally (2 Nov, the package lead's design, awaiting his look).** Item by item against Simeon's expert
+search (`legacy/dmw/datamodel-workflow` at `7d072dff`: `frontend/src/components/drawer/ExpertSearch.tsx`,
+`src/datamodel_workflow/routes/regests.py`):
+
+| Simeon's branch | DMW v2 now |
+|---|---|
+| Words, `"phrase"`, `AND`/`OR`, `word~n` | The same (CO-12), explained under the field |
+| One field: a regest ID, full or `3/57`, opens it; else full text | One field (F135): a key in full or short, also with `@version` or `#segment`; else text |
+| Regest type: all, raw, annotated, ontology | "Data attached": any, nothing attached, or a DMW process ontology kind; and "accepted data only" |
+| Header labels and subentry labels, two lists that open on click | "Search in": the whole document or any kind of segment the corpora declare. One chooser for labels and terms lists them on focus and narrows while typing. Within a kind of segment it offers the labels that lie there, with their count there. Every label chosen is required. |
+| "Search T-/A-boxes": full text over a regest's ontology | Filter by model term: the classes and properties its statements use, or the terms its labels stand for, chosen by name. Not built: full text over statement literals; the document's own text holds the same names. |
+| Sort by ID, creation, version | Order "as imported" or "by key". Versions belong to the corpus in v2, so there is no per-document version order. |
+| Short-ID format | F136 |
+| More hits by "Load more" | "Show more", 20 at a time |
+| Each hit's most developed form | The same (F88) |
+| Text and label scores summed | Not taken: filters narrow and the text ranks, as faceted search does (Elasticsearch's filter context, Algolia's facet filters) |
+
+- **The scope** follows "where my words occur" in Google Scholar's advanced search and Zotero's search modes. A
+  search limited to a kind of segment matches its words there, and its labels only where they lie: in that segment or
+  inside it, read from each annotation's segment path. The sidebar's lists and Random follow the same scope.
+  Kinds and terms still count over the whole document.
+- **The chooser** follows the select-with-filter pattern (GitHub's label menu, WAI-ARIA's combobox with a list
+  popup): a chevron marks it as a dropdown, and the list opens with the focus.
+- **Segment types** show as the corpus names them (`head`, `subentry`); the document page already shows them so.
+- **No stored data changes.** The places come from the annotations' segment paths when the filters are read.
 
 ## F142 · Every DMW library release leaves another "Pin the DMW library" waiting (2 Nov)
 

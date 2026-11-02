@@ -520,3 +520,51 @@ async def test_hits_and_lists_carry_each_key_in_its_corpus_short_form(
         register, query="", attached=None, order=EntryOrder.KEY, offset=0, limit=10
     )
     assert {entry.short_key for entry in plain.listing.documents} == {None}
+
+
+async def test_a_corpus_imported_without_key_forms_shows_them_once_an_import_declares_them(
+    search_module: ContentModule,
+) -> None:
+    """F136 (Johannes, 2 Nov: "we need to retrospectively do that now", "styles that might be
+    defined at import"): a corpus imported before it declared its key forms gets them by an
+    import with no documents and the new segmentation, the import's own way to change it. Its
+    documents stay as they were, and its new version shows their keys short."""
+    corpus = await search_module.corpora.create_corpus(
+        project_id=ProjectId.generate(),
+        name="Fictional",
+        segmentation=REGISTER_SEGMENTATION,
+        actor=ACTOR,
+    )
+    corpus_id = corpus.record.collection_id
+    before = await search_module.corpora.import_documents(
+        corpus_id=corpus_id,
+        request=CorpusImportRequest(
+            records=_KEYED_RECORDS, mode=ImportMode.REPLACE_ALL, segmentation=None
+        ),
+        expected_version=None,
+        actor=ACTOR,
+    )
+    keyed = REGISTER_SEGMENTATION.model_copy(
+        update={"key_forms": (KeyForm(short="{volume}/{entry}", key="1{volume:2}{entry:5}"),)}
+    )
+    after = await search_module.corpora.import_documents(
+        corpus_id=corpus_id,
+        request=CorpusImportRequest(records=(), mode=ImportMode.UPSERT, segmentation=keyed),
+        expected_version=before.version.commit,
+        actor=ACTOR,
+    )
+    assert after.created_version
+    assert len(after.unchanged_item_ids) == len(_KEYED_RECORDS)
+
+    async def written(version: CollectionVersionRef) -> set[tuple[str, str | None]]:
+        page = await search_module.document_attachments.list_documents(
+            version, query="", attached=None, order=EntryOrder.KEY, offset=0, limit=10
+        )
+        return {(entry.key, entry.short_key) for entry in page.listing.documents}
+
+    assert {short for _, short in await written(before.version)} == {None}
+    assert await written(after.version) == {
+        ("10300058", "3/58"),
+        ("10300059", "3/59"),
+        ("Letter~1", None),
+    }
