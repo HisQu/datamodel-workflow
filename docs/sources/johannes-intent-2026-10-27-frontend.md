@@ -1742,6 +1742,57 @@ words). Then a screenshot of the form with "The server's GTA could not be starte
 
 > ah and one more thing: Other users that are on the plattform are not in the RG project. For now just adding all the previous users to the RG project and/or building the permission screen so i can actually add users to projects and give them permissions to work with it is super imporetant for the demo to get right
 
+## Review of the deployed `eddfbcf34`: the Documents sidebar (F135 to F138, 2 Nov)
+
+With a screenshot of RG's Documents tab (document 10300024; the sidebar circled: previous, Zufällig, next; the
+"Dokumentschlüssel oder …" field; the "Dokumente durchsuchen" field; Filter; Importieren; the "Repertorium Germanicum"
+card with "Neueste Version 1.37.0", "72070 Dokumente" and the order choice "Wie importie[rt]"; the list of keys), and a
+close-up of that card:
+
+> Let's do a bunch of things recordings that are not as i would like them:
+>
+> The document sidebar:
+> 1. the two search fields should be one combined smart search field instead
+> 2. the short form and long form toggle for viewing the numbers of any corpus by any different styles that might be defined at import is missing, we need to retrospectively do that now i think. Because for the RG we had in the old DMW v1 a nice short form like 3/134 standing for 10300134 for example, and it would be nice to see that.
+> 3. [the card close-up] takes too much space, thigns that are irrelevant here we can have meta information collapsed udner a small error right of the name of the corpus, that would make this smaller too
+> 4. next i would like to be able to resize the sidebar horizontally to see more o the description
+
+## Review of `eddfbcf34`: search results, opening a hit, the filter (F139 to F141, 2 Nov)
+
+With a screenshot of the sidebar search for "Razeburg" (each hit: "1.." with the key cut off, "Repertorium
+Germanicum", a text excerpt, and two icons, open in a new tab and a split icon), a screenshot of document 10407905
+opened at "Segment head" with "Ganzes Dokument", and a screenshot of the open Filter ("Angehängte Daten: Beliebig",
+"Nur angenommene Daten", "Labels und Begriffe" with the field "Label oder Begriff finden"):
+
+> And after searching documents:
+> The full name of the docuemnt is important we can'T just hide it away
+>
+> clickingthe [ | | ] symbol should be the default and it should NOT open the head only, it should not lead here
+>
+> After all we searched for documents, so i would expect the whole document
+> Overall the search is not up to par with industry standards, and we can do better for user focus so it should always open in new tab when you click on the result and as full document
+>
+> And the filter thign is pretty narrow too
+>
+> Compared to what simeon has in the branch we are far behind.
+> -> and it would be nice if we can for example also have that filter have an option for segements to be searched for, so if we for example wnat to search in head. And why is there another searc bar, inside the filter, what does that mean. If we search for labels, we would probably have a combiend search/dropdown, so if we don'T type anything would also put a dropdown already not only when typing the first character then its clear what this is for
+
+## Review of `eddfbcf34`: the "Pin the DMW library" runs and their review page (F142, F143, 2 Nov)
+
+After passing F135 to F141 on:
+
+> give this feedback to the DMW orchestrator then i can review the workflows themselves more
+
+With a screenshot of "Arbeit starten" whose Durchläufe sidebar lists, under "Eingabe", one "Pin the DMW library" run
+after another, each "Ihre Freigabe" (from "Vor 11 Std." back to "Vor 3 Tagen"), and a screenshot of the first one
+opened at `/reviews/…`: a "Prüfung" tab with "Pin the DMW library", "Vorgeschlagen von DMW vor 11 Std.", Freigeben,
+Diese Version übernehmen, Verwerfen, an outline with "Gespräch" and "RG bindings geändert", and the checks of this
+version:
+
+> it seems like there are a lot of Durchläufe at the moment waiting ihre freigabe
+>
+> Clickign the first one, i have no clue why its there not what went on, it seems like i have no actual thread overview, what is the thing that we are suppossed to do here on this screen like my focus is scattered, enlighten me what is the thought out design, how does it fit in with all the specs we discussed and my intent for the platform
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
