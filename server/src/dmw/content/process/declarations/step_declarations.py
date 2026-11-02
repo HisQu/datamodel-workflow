@@ -310,13 +310,25 @@ def _binding_inputs(definition: StepDefinition, taken: set[str]) -> list[InputDe
     subject_reads = [
         selector for selector in selectors if isinstance(selector, SubjectTextSelector)
     ]
+    reads_selection = any(
+        isinstance(selector, SourceScopeSelector) and _reads_selection(selector.scope)
+        for selector in selectors
+    )
     inputs: list[InputDeclaration] = []
     # `accepted_instance_data@2` reads what was accepted on the subject document.
-    if subject_reads or any(
-        isinstance(selector, AcceptedInstanceDataSelector) and selector.version != 1
-        for selector in selectors
+    if (
+        subject_reads
+        or reads_selection
+        or any(
+            isinstance(selector, AcceptedInstanceDataSelector) and selector.version != 1
+            for selector in selectors
+        )
     ):
-        inputs.append(_subject_input(_free_name(SUBJECT_INPUT, taken), subject_reads))
+        inputs.append(
+            _subject_input(
+                _free_name(SUBJECT_INPUT, taken), subject_reads, selection=reads_selection
+            )
+        )
     proposes_into_corpus = (
         isinstance(definition, ToolStepDefinition)
         and definition.propose is not None
@@ -344,9 +356,12 @@ def _binding_inputs(definition: StepDefinition, taken: set[str]) -> list[InputDe
     return inputs
 
 
-def _subject_input(name: str, reads: list[SubjectTextSelector]) -> InputDeclaration:
+def _subject_input(
+    name: str, reads: list[SubjectTextSelector], *, selection: bool
+) -> InputDeclaration:
     """A document, a segment (of the one segment type the step renders, if it names one),
-    and, when a selector renders the selection, several corpus entries (W-15)."""
+    and, when a selector renders the selection or a scope reads it, several corpus entries
+    (W-15, E4)."""
     segment_types = {
         read.scope.segment_type for read in reads if isinstance(read.scope, SegmentTypeScope)
     }
@@ -357,11 +372,28 @@ def _subject_input(name: str, reads: list[SubjectTextSelector]) -> InputDeclarat
             segment_type=next(iter(segment_types)) if len(segment_types) == 1 else None,
         ),
     ]
-    if any(read.scope == "selection" for read in reads):
+    if selection or any(read.scope == "selection" for read in reads):
         accepts.append(TypeRef.of_base(BaseType.CORPUS_ENTRY, many=True))
     return _binding(
         name, tuple(accepts), "The document, segment or selected entries the Thread works on."
     )
+
+
+def _reads_selection(scope: SourceScope) -> bool:
+    """Whether the scope reads the entries the Run was started on, at any depth."""
+    match scope:
+        case SelectionScope():
+            return True
+        case SegmentsScope():
+            return _reads_selection(scope.segments.within)
+        case UnionScope():
+            return any(_reads_selection(part) for part in scope.union)
+        case IntersectionScope():
+            return any(_reads_selection(part) for part in scope.intersection)
+        case ExceptScope():
+            return any(_reads_selection(part) for part in scope.except_)
+        case _:
+            return False
 
 
 def _reads_corpus(scope: SourceScope) -> bool:

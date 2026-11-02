@@ -1286,8 +1286,8 @@ ordinary steps. No second scheduler: the batch runner above runs the units.
   are still current at the decision. A part whose own review the batch left to the vita
   review is reviewed there.
 - **The Run's selection as a scope.** `{"selection": "bound"}` freezes the whole documents
-  of the entries the Run was started on, in their order and once each, or its subject's
-  document when it selected none. So `plan` plans exactly the vitae being vetted (WI-9.2).
+  of the entries the Run was started on, once each (in reference order, as for every
+  scope), or its subject's document when it selected none. So `plan` plans exactly the vitae being vetted (WI-9.2).
   Module B's grammar holds it; module C resolves it beside `corpus: bound`; a batch's own
   scope refuses it, since a batch has no Run.
 - **R10, large batches.** A plan with more than 5 plannable vitae (`LARGE_BATCH_VITAE`,

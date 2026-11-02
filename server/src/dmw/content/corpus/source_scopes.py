@@ -51,9 +51,10 @@ class CorpusScope(_ScopeModel):
 
 class SelectionScope(_ScopeModel):
     selection: Literal["bound"]
-    """The whole documents of the entries the Run was started on, in their order and once
-    each: its selected entries, or its subject when it selected none (E4). Only a Run has
-    them, so a batch's own scope cannot use it."""
+    """The whole documents of the entries the Run was started on, once each: its selected
+    entries, or its subject when it selected none (E4). Like every scope, its units are in
+    reference order, not in the order they were chosen. Only a Run has them, so a batch's
+    own scope cannot use it."""
 
 
 class DocumentsScope(_ScopeModel):
