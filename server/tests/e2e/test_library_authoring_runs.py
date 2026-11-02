@@ -8,6 +8,7 @@ Fictional data only."""
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
@@ -221,7 +222,7 @@ def test_import_pinned_ontology_modules_merges_the_files_and_their_pins(
         "repository": "https://example.invalid/upstream.git",
         "commit": COMMIT,
         "path": "src/upstream.ttl",
-        "sha256": "1" * 64,
+        "sha256": hashlib.sha256(upstream.encode()).hexdigest(),
         "licence": "CC BY 4.0",
     }
     pinned: JsonValue = {"description": "The upstream team's module.", "modules": [pin]}

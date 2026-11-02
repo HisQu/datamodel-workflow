@@ -157,7 +157,9 @@ def test_keep_a_memory_keeps_the_persons_passages_at_once(
     kept = answer(demo, thread, "keep", memory=memory)
     done = completed(demo, thread)
 
-    memory_id = str(payload_of(demo, thread, kept)["result"])
+    result = payload_of(demo, thread, kept)["result"]
+    assert at(result, "value_kind") == "memory", "the keep step gives the memory it kept"
+    memory_id = str(at(result, "value"))
     (listed,) = (item for item in _memories(demo) if at(item, "memory_id") == memory_id)
     assert (at(listed, "title"), at(listed, "state")) == ("Julian dates", "active")
     assert at(listed, "sources", 0, "text") == QUOTE
@@ -196,12 +198,12 @@ def test_review_memories_confirms_the_memory_an_agent_proposed(
     thread = _run_of(project, REVIEW)
     asked = payload_of(demo, thread, waiting_step(demo, thread, "review")["request_entry"])
     assert [at(given, "value") for given in each(asked, "inputs")] == [memory_id]
-    answer(demo, thread, "review", choice="confirm", comment="Right.")
+    decision = answer(demo, thread, "review", choice="confirm", comment="Right.")
     done = completed(demo, thread)
 
     (listed,) = (item for item in _memories(demo) if at(item, "memory_id") == memory_id)
     assert at(listed, "state") == "active", "confirmed, so the agents read it"
-    assert at(step_outputs(demo, thread, "review")["choice"], "value") == "confirm"
+    assert payload_of(demo, thread, decision)["choice"] == "confirm", "its decision"
     assert at(done, "workflow") == project.library_reference(REVIEW)
 
 

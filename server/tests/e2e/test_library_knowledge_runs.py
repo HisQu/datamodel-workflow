@@ -17,7 +17,6 @@ from dmw.content.public.process import ValueKind
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from tests.api.library_extraction import extractions
 from tests.api.routes.data.test_instance_data_routes import PREFIX_LINES, _statement
-from tests.api.routes.threads.test_threads_routes import _started_turn
 from tests.api.threads_setup import accept_turn
 from tests.e2e.acceptance_demo import (
     answer,
@@ -129,12 +128,13 @@ def test_correct_knowledge_data_corrects_a_result_and_keeps_its_individuals(
         source = _own_extraction(library_world, connector, project)
     (base,) = (record for record in extractions(library_world) if at(record, "source") == source)
     base_thread = source.split("#")[0]
+    bindings = as_object(at(demo.get(f"/threads/{base_thread}"), "facts", "bindings"))
     forked = demo.post(
         f"/threads/{base_thread}/fork",
         {
             "at_entry": at(base, "facts", "generation", "result_entry"),
             "title": "Correct knowledge data",
-            "bindings": None,
+            "bindings": {**bindings, "content_version": demo.latest()},
             "workflow": project.library_reference(CORRECT),
             "continue_with_step": "correct",
             "client_request_id": f"correct-{base_thread}",
@@ -208,7 +208,7 @@ def _own_extraction(
 ) -> str:
     """The project's own one-step extraction (the world's Thread) records Ortwin's statement,
     which no review step of its Workflow reviews; the result's key."""
-    start = _started_turn(world, connector)
+    start = attach(project.demo, world.thread_id, connector)
     _submit(project.demo, connector, start, [_statement(ORTWIN, "head", "Ortwin Fabelmann")])
     (record,) = extractions(world)
     return str(at(record, "source"))

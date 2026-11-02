@@ -173,6 +173,15 @@ OWN_ITEMS: Final = (
         | {"derived_from": []},
     ),
     own_item(
+        "ontology_conventions",
+        11,
+        _artifact(
+            "Modelling conventions",
+            "markdown",
+            "# Modelling conventions\n\nReuse the project's terms; name new ones in English.\n",
+        ),
+    ),
+    own_item(
         "publication_target",
         7,
         _artifact("Publication", "dmw-ontology-publication/1", TARGET),
@@ -187,13 +196,15 @@ OWN_ITEMS: Final = (
                 "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
                 "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
                 f"@prefix skos: <{SKOS}> .\n"
+                "@prefix dmwt: <https://w3id.org/hisqu/dmw/terms#> .\n"
                 f"@prefix ex: <{FICTIONAL_NAMESPACE}> .\n"
                 f"<{REGISTER_ONTOLOGY}> a owl:Ontology ;\n"
                 f"    owl:versionIRI <{REGISTER_ONTOLOGY}/{RELEASE_VERSION}> ;\n"
                 f'    owl:versionInfo "{RELEASE_VERSION}" ;\n'
                 '    rdfs:label "Fictional register ontology"@en ;\n'
                 f'    skos:changeNote "{RELEASE_VERSION}: benefices."@en .\n'
-                'ex:Benefice a owl:Class ; rdfs:label "Benefice"@en .\n'
+                'ex:Benefice a owl:Class ; rdfs:label "Benefice"@en ;\n'
+                '    dmwt:noReferenceMatch "The fictional taxonomy names no benefices."@en .\n'
             ),
         },
     ),
