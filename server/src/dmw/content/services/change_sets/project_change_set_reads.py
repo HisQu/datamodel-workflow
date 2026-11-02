@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.domain.project_items import ChangeSetDiff, ChangeSetView
+from dmw.content.domain.project_items import ChangeSetDiff, ChangeSetView, ItemDiff
 from dmw.content.project.item_diffs import diff_items
 from dmw.content.services.change_sets.change_set_heads import (
     ComparedVersions,
@@ -111,6 +111,23 @@ class ProjectChangeSetReads:
             change_set_id,
             lambda _, record, base, head: ComparedVersions(
                 collection_id=record.collection_id, base=base, head=head
+            ),
+        )
+
+    async def changes_between(
+        self, change_set_id: ChangeSetId, *, since: GitObjectId, until: GitObjectId
+    ) -> tuple[ItemDiff, ...]:
+        """What the change set's commits from `since` to `until` changed, item by item, as
+        its diff lists them: the edits a reviewer saved on the head they reviewed, which a
+        talk sends to the agent that proposed it (E2)."""
+        return await self._read_diff(
+            change_set_id,
+            lambda store, _record, _base, _head: diff_items(
+                store,
+                base=since,
+                head=until,
+                codec=self._context.item_files.rdf,
+                maximum_listed_triples=self._context.maximum_listed_diff_triples,
             ),
         )
 

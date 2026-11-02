@@ -1385,21 +1385,33 @@ reviewed item, after any review step.
   pinned prompt whose placeholders are exactly `changes` and `request`, its declared inputs
   (both text). It gives no output of its own and pins no tools: those of the reviewed agent
   step apply, so one talk step fits any review. The library ships "Talk with the agent".
-- **TA-2 · Attachment.** A `review_output` response may name a talk step (`talk`,
-  `dmwp:offersTalk`). The agent step it talks with is the one whose output the review's
-  reviewed input is wired to. A talk step is never placed in a Workflow (a definition rule;
-  the placeable-step listing leaves it out): a sequence step would hold the Workflow until
-  skipped, and the talk is wanted instead of confirming. The library's reviews of agent
-  output (annotations, extraction, instance data) offer it. A review request offers its talk
-  only when an agent step made what it reviews (a fork point's result is no agent's).
+- **TA-2 · Attachment.** A `review_output`, `review_change_set` or `decide_results` response
+  may name a talk step (`talk`, `dmwp:offersTalk`; E2 of the workflow design proposal,
+  2 Nov). The agent step it talks with is the one whose output the reviewed input derives
+  from: the output it is wired to, or, where tool steps (consolidate, check) stand between,
+  the agent output those tool turns read, as each recorded its inputs
+  (`talk_turns.reviewed_agent_turn`). A person's answer or a fork point's result ends that
+  trace. A talk step is never placed in a Workflow (a definition rule; the placeable-step
+  listing leaves it out): a sequence step would hold the Workflow until skipped, and the
+  talk is wanted instead of confirming. The library's reviews of agent output (annotations,
+  extraction, instance data) offer it. A review request offers its talk only when exactly
+  one agent turn made what it reviews: none for a tool's or a fork point's result, none when
+  two agent steps feed it.
 - **TA-3 · The run.** While the review waits, the person sends their edited result and a
   request (`POST /threads/{id}/talks`). The talk is a run of the reviewed agent step: the
-  waiting review is withdrawn (RF-03), the step's output updates, and the review asks again
-  with it (D22 (1)). The turn records `talk` (`TalkUse`): the talk step, the review, the
+  waiting review is withdrawn (RF-03), the step's output updates, every later step reopens,
+  so the tool steps between it and the review (consolidate, check) run again on the new
+  output, and the review asks again with what they made (D22 (1)). An answer to the
+  withdrawn request is refused, so only the revision that was checked is decided. In a
+  change-set review the person's edits are the commits module B saved on the change set,
+  which B checks at the new head: the talk names the change set at its current head, refuses
+  an older one (`content_version_conflict`), and its prompt lists B's item changes since the
+  head the review showed (`project_change_sets.changes_between`). The turn records `talk` (`TalkUse`): the talk step, the review, the
   earlier turn, the reviewer's edit, the request and how the session continued. Its tools,
   output contract, skills, limits and agent setup are the earlier turn's; its prompt is the
   talk step's, filled with what the review changed (`threads/preparation/review_changes.py`:
-  annotations by span, instance data by statement, other outputs whole; deterministic, no
+  against what the review showed: annotations by span, instance data by statement, a change
+  set's saved commits item by item, other outputs whole; deterministic, no
   model summary, E-3) and the request.
 - **TA-4 · The session.** It follows the earlier turn's:
   - a step in the Thread's session talks in that session, chosen as for any step (T-5);

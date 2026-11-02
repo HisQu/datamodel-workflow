@@ -56,7 +56,7 @@ from dmw.content.process.selectors import (
 )
 from dmw.content.process.skills import BundledTool, SkillContent
 from dmw.content.process.step_inputs import SelectorSource
-from dmw.content.process.step_responses import ReviewOutputResponse
+from dmw.content.process.step_responses import offered_talk
 from dmw.content.process.steps import (
     AgentStepDefinition,
     AnnotationsOutput,
@@ -178,8 +178,10 @@ def _kind_problems(  # noqa: PLR0911 - one case per item kind
             return _agent_step_problems(agent, f"{path}.definition", context)
         case StepContent(definition=TalkStepDefinition() as talk):
             return _talk_step_problems(talk, f"{path}.definition", context)
-        case StepContent(definition=HumanStepDefinition(response=ReviewOutputResponse() as review)):
-            return _offered_talk_problems(review, f"{path}.definition.response.talk", context)
+        case StepContent(definition=HumanStepDefinition(response=response)):
+            return _offered_talk_problems(
+                offered_talk(response), f"{path}.definition.response.talk", context
+            )
         case StepContent(definition=ToolStepDefinition() as tool):
             return tool_step_problems(
                 tool,
@@ -219,13 +221,13 @@ def _talk_step_problems(
 
 
 def _offered_talk_problems(
-    review: ReviewOutputResponse, path: str, context: DefinitionContext
+    offered: str | None, path: str, context: DefinitionContext
 ) -> list[DefinitionProblem]:
     """A review's `talk` pins a talk step."""
-    if review.talk is None:
+    if offered is None:
         return []
     problems: list[DefinitionProblem] = []
-    talk = pinned(review.talk, path, ProjectItemKind.STEP, context, problems)
+    talk = pinned(offered, path, ProjectItemKind.STEP, context, problems)
     if (
         talk is not None
         and isinstance(talk.definition, StepContent)

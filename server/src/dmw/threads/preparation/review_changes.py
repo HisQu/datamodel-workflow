@@ -7,22 +7,32 @@ label, since one span may carry several labels: a mark only the reviewer has was
 only the agent has was removed, and one both have with another note was changed; a new
 label is a removed and an added mark. Each mark names its quote's occurrence in its segment,
 as the agent's `submit_annotations` names it, so two marks of the same words stay apart.
-Instance data is compared by statement (its triples). Any other output is shown whole, as
-the prompt renderer shows outputs (`rendering.structured_output_text`).
+Instance data is compared by statement (its triples). A change set's saved edits are listed
+item by item from module B's diff between the head the review showed and the saved head (E2):
+an RDF item's added and removed triples as the diff lists them, any other item's changed
+fields. Any other output is shown whole, as the prompt renderer shows outputs
+(`rendering.structured_output_text`).
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.public.project import ListedTripleDiff
 from dmw.kernel.refs import SegmentRef
 from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet
 from dmw.threads.preparation.rendering import structured_output_text
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable, Mapping, Sequence
 
-    from dmw.threads.domain.turn_entries import Annotation, InstanceStatement, StructuredOutput
+    from dmw.content.public.project import ItemDiff
+    from dmw.threads.domain.turn_entries import (
+        Annotation,
+        ChangeSetResult,
+        InstanceStatement,
+        StructuredOutput,
+    )
 
 UNCHANGED: Final = "None: the reviewer kept your result as it was."
 
@@ -50,6 +60,31 @@ def review_changes(
     else:
         return f"The reviewer's result, in full:\n{structured_output_text(reviewed)}"
     return "\n".join(lines) if lines else UNCHANGED
+
+
+def change_set_changes(saved: ChangeSetResult, items: Sequence[ItemDiff]) -> str:
+    """The reviewer's saved edits to change set `saved`, item by item; `items` is module B's
+    diff from the head the review showed to `saved.head`."""
+    if not items:
+        return UNCHANGED
+    lines = [f"The reviewer saved edits to change set {saved.change_set_id}, now at {saved.head}:"]
+    for item in items:
+        lines.append(f'- {item.change.value} {item.kind.value} "{item.name}"')
+        content = item.content
+        if isinstance(content, ListedTripleDiff):
+            lines.extend(f"  removed: {triple}" for triple in content.removed_triples)
+            lines.extend(f"  added: {triple}" for triple in content.added_triples)
+            unlisted = (
+                content.removed_count
+                - len(content.removed_triples)
+                + content.added_count
+                - len(content.added_triples)
+            )
+            if unlisted:
+                lines.append(f"  and {unlisted} more triples; read the change set for them")
+        elif content.changed_fields:
+            lines.append(f"  changed: {', '.join(content.changed_fields)}")
+    return "\n".join(lines)
 
 
 def span_of(annotation: Annotation) -> Span:
