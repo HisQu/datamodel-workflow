@@ -267,6 +267,15 @@ provisionally meanwhile.
 - **O1 · "Talk with the agent" on change-set reviews (E2), even if the landing is later.** His words require it on every review, and loop L-A tests it, but section 0 listed E2 as "if it fits" (A2, B13, C3). *Recommend: must land, even if the landing moves later.*
 - **O2 · Overlapping annotations.** v1 allowed them: "allowing overlaps but preventing re-matching" (`legacy/pipelines/NER/src/ner/scripts/llm_and_validation.py:77`). Section 0 and today's annotate prompt forbid them (A1, blocker). *Recommend: allow them, as v1 did.* The check refuses only exact duplicates of the same label and span.
 - **O3 · Rule-based mapping as an alternative to extraction by an agent.** v1's refactor had it: `steps/kinds/map.py`, `map_recipe.yaml` (A8, B10). *Recommend: keep the producer slot typed so a mapping tool can fill it later, and don't build it tonight.*
+- **O5 · Merging a revision that was never checked** (raised by the orchestrator's E2 lead at 20:06, while checking R1).
+  - **Today:** "No check run blocks nothing here: it needs the acknowledgement" (`server/src/dmw/content/reviews/rules.py:80-93`). That follows his Q-40 of 20 Oct: "logical inconsistency blocks a merge; other failing checks and conflicts need the explicit acknowledgement".
+  - *Recommend:*
+    - every new revision gets its checks run automatically;
+    - merging a revision with no check run at all is refused;
+    - "cannot run" (R8) still needs his acknowledgement, shown as "cannot run", never as a pass;
+    - Q-40's acknowledgement for other open findings stays.
+  - *Alternative:* keep today's rule.
+  - This changes his own earlier decision, so nothing is built for it until he answers.
 - **O4 · Inspecting before agent steps, with 5A.** He wants to review filled inputs "beofre the step goes", and to run like a notebook. 5A starts steps on their own (B7, C7, C21). *Recommend: a per-Run switch, "Stop before agent steps".* While it is on, an agent step waits, shows every filled input and the prompt, and runs when he presses Run. It defaults to on for a Workflow not yet proven, and to off for a finished one (WI-2.7). Tool steps still start on their own.
 
 ## Check against Johannes's intent (DMW Grilling, 2 Nov)
