@@ -1207,6 +1207,8 @@
   "errors.details": "890ab358a55d7fce",
   "errors.invalidAddress.message": "42e2e67c356cecf4",
   "errors.invalidAddress.title": "6686015fe390b814",
+  "errors.problem.acceptance_blocked_by_checks.message": "261e350da54312f9",
+  "errors.problem.acceptance_blocked_by_checks.title": "6fd17d70675c30ee",
   "errors.problem.account_disabled.message": "59786e29e3396c27",
   "errors.problem.account_disabled.title": "3c476460f3033c97",
   "errors.problem.account_pending.message": "d7c3515c5d3d7219",

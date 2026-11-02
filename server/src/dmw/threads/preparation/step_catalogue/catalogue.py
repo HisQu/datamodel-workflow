@@ -197,6 +197,7 @@ SELECTORS: Final[Mapping[tuple[SelectorKind, int], CatalogueSelectorVersion]] = 
 
 RUN_CHECKS: Final = BuiltinToolRef(name="run_checks", version=1)
 CHECKED_CHANGE_SET_INPUT: Final = "change_set"
+CHECKED_INSTANCE_DATA_INPUT: Final = "instance_data"
 CHECK_REPORT_OUTPUT: Final = "report"
 MERGE_CHANGE_SET: Final = BuiltinToolRef(name="merge_change_set", version=1)
 MERGED_CHANGE_SET_INPUT: Final = "change_set"
@@ -214,7 +215,15 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
                             "The change set whose head is checked; without one, the merged "
                             "model version the Thread is bound to, as a release is checked."
                         ),
-                    )
+                    ),
+                    CHECKED_INSTANCE_DATA_INPUT: ToolInput(
+                        accepts=(ValueKind.INSTANCE_DATA,),
+                        required=False,
+                        description=(
+                            "Instance data checked instead, at its own data model version, as "
+                            "its acceptance checks it: the terms, the reasoning, then the shapes."
+                        ),
+                    ),
                 }
             ),
             parameters=MappingProxyType({}),
@@ -248,7 +257,8 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
     }
 )
 """Built-in tools (P-3): SHACL, competency questions, consistency and unsatisfiable
-classes over a change-set head or the bound model version, through D's check contract; the
+classes over a change-set head or the bound model version, through D's check contract, or
+instance data's checks before its acceptance (E3); the
 merge of a change set; the four stateless steps of the memory cleanup (memory.md MEM-6); the
 release and its publication (ADR-0026 slice 3b); and an ontology module's publication (V14)."""
 
@@ -256,7 +266,8 @@ BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyTyp
     {
         RUN_CHECKS: "Run the project's checks (shapes, competency questions, consistency and "
         "unsatisfiable classes) on a change set's head, or without one on the bound model "
-        "version, and report the results.",
+        "version, and report the results. Given instance data instead, check it as its "
+        "acceptance does: the terms, the reasoning, then the shapes.",
         MERGE_CHANGE_SET: "Merge the change set a curator asked to merge in the review step "
         "before it, as that curator, after module B checks the merge rules again (ADR-0026-D2).",
         **BATCH_DESCRIPTIONS,

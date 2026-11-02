@@ -261,8 +261,14 @@ function sentResult(result: StructuredOutput): HumanInputRequest["result"] {
     case "value":
       return result;
     case "annotations":
-    case "instance_data":
       return { ...result, documents: result.documents ?? [] };
+    case "instance_data":
+      // The server leaves an explicit claim out of what it sends (R6), and its body names one.
+      return {
+        ...result,
+        documents: result.documents ?? [],
+        statements: result.statements.map((statement) => ({ ...statement, claim: statement.claim ?? "explicit" })),
+      };
   }
 }
 

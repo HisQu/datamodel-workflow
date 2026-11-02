@@ -21,6 +21,7 @@ if TYPE_CHECKING:
         ResultReference,
     )
     from dmw.kernel.action_decisions import AccessRemedy
+    from dmw.kernel.checks import ReasoningProfile
     from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
     from dmw.kernel.refs import VersionRef
 
@@ -118,6 +119,20 @@ class ResultDecisions(Protocol):
         self, source: ResultReference, *, thread_id: ThreadId, step_key: str
     ) -> AcceptanceSubject:
         """The step that decides the result: this one, unless another claimed it first."""
+        ...
+
+    async def require_checks_pass(
+        self,
+        sources: Sequence[ResultReference],
+        *,
+        answer_key: str | None = None,
+        reasoning_profile: ReasoningProfile | None = None,
+    ) -> None:
+        """Before accepting: `acceptance_blocked_by_checks` unless the results' instance data
+        passes its checks together, reasoning first in `reasoning_profile` (the engine's own
+        when `None`), then the shapes, and states no interpretive claim (E3, R6, R8). One
+        result, or every part of one vita. `answer_key` as `decide` takes it: an answer that
+        decided them all already is not checked again."""
         ...
 
     async def decide(

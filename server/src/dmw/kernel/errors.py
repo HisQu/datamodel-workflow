@@ -363,6 +363,9 @@ class ErrorCode(Enum):
         "rate_limited", HTTPStatus.TOO_MANY_REQUESTS, "Rate limited"
     )
     # Knowledge data (module D, docs/components/knowledge-data.md).
+    ACCEPTANCE_BLOCKED_BY_CHECKS = ErrorCodeSpecification(
+        "acceptance_blocked_by_checks", HTTPStatus.CONFLICT, "Acceptance blocked by checks"
+    )
     DATASET_VERSION_CONFLICT = ErrorCodeSpecification(
         "dataset_version_conflict", HTTPStatus.CONFLICT, "Dataset version conflict"
     )

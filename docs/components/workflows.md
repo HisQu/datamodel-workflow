@@ -1372,6 +1372,54 @@ version, reporting both references. Earlier plans without the optional field ret
 request's exact corpus version. The existing batch read route exposes vita manifests;
 the assemblies list links to each vita's combined ABox view and its part results.
 
+**As built: batch operations as Workflow steps (E4, 2026-11-02; R10 built provisionally,
+awaiting acceptance).** The Extraction root of
+[the agreed design](../workflow-design-proposal.md#04--the-five-workflows-step-by-step-canonical)
+runs `plan` → `review_plan` → `run_units` → `assemble` → `check_vita` → `review_vita` as
+ordinary steps. No second scheduler: the batch runner above runs the units.
+
+- **`builtin:run_plan_units@1`** (on request). It reads the plan a `review_output` step of
+  the same Run confirmed (the frozen plan, E-1). Input `workflow`: the exact unit Workflow,
+  as a pinned `item` selector, so repinning, the process graph and lifecycle checks read
+  it (a tool parameter is no reference, ADR-0032 D8). Optional input `intent` (text): every
+  unit's Run starts with it as its Workflow input `intent` (R4), stored once on the batch
+  as `child_inputs`. It starts, or finds again, the one batch keyed by Run, unit Workflow,
+  plan digest and those inputs (`batches/domain/parent.py`), each unit a child Thread
+  (sub-Run).
+  Outputs: `units` (item_refs: each unit's final output entry, labelled with its unit) and
+  `run` (`dmw-batch-run/1`: the batch, each unit's sub-Run and output, the pilot).
+- **Waiting.** The step's turn stays open while its batch runs. The tool hands the turn's
+  claim to the batch (`parent`: Run, turn, fencing token). Each batch round renews the
+  lease with that token. Once the batch is final, the batch records the turn's result
+  with it: the outputs when every unit is done, a failure naming the units otherwise.
+  After a stop, the existing take-over runs the tool again under a newer claim. It finds
+  the same batch and links it, or returns its result. So a resume reaches the same child
+  Threads, and no completed paid call is made again. Running the step again after a
+  failure retries only the failed units. Cancelling the step cancels its batch.
+- **One decision for a vita in one unit.** In a batch a step runs, a unit holding only
+  whole vitae skips its own human steps ("review at the end"), so `review_vita` decides it
+  once. The parts of a split vita keep their reviews.
+- **Currency.** A part is current while it is its unit's final output, made from current
+  earlier parts (`stale_units`). `assemble_vita_abox@1` now takes parts from this Run's
+  sub-Runs too, and counts a stale part as missing (`stale_units` in `dmw-abox-batch/1`).
+  It also outputs the assembled statements as `abox` (`instance_data`), for `check_vita`.
+  Its `vita` may be left out for a plan with one plannable vita.
+- **Acceptance.** `decide_results` may read an assembled vita (`item`). It claims and
+  decides every part with the one answer. Accepting needs a complete assembly whose parts
+  are still current at the decision. A part whose own review the batch left to the vita
+  review is reviewed there.
+- **The Run's selection as a scope.** `{"selection": "bound"}` freezes the whole documents
+  of the entries the Run was started on, once each (in reference order, as for every
+  scope), or its subject's document when it selected none. So `plan` plans exactly the vitae being vetted (WI-9.2).
+  Module B's grammar holds it; module C resolves it beside `corpus: bound`; a batch's own
+  scope refuses it, since a batch has no Run.
+- **R10, large batches.** A plan with more than 5 plannable vitae (`LARGE_BATCH_VITAE`,
+  provisional) runs only at a model version that passes the release gate (V14). It also
+  needs a pilot: an earlier completed batch of this project's steps at the same unit
+  Workflow and model version, with a result a curator accepted. The batch records its
+  pilot. No release registry exists yet to ask whether a version was published, so the
+  release gate stands in for it.
+
 ## As built: talk with the agent (F105; 2026-10-28)
 
 Built provisionally, awaiting acceptance. Johannes's decision (F105 as corrected,

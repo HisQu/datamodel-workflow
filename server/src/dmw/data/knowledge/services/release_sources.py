@@ -1,6 +1,7 @@
 """What module B provides for a release: the model and source graphs a viewer needs beside
-the extracted data (K-10), and the checks that run on the release (D4). Module D reads them
-through a port that module B's adapter fills, so D imports nothing of B (architecture §4.3).
+the extracted data (K-10), and the checks that run on the release (D4) and before a result is
+accepted (E3). Module D reads them through a port that module B's adapter fills, so D imports
+nothing of B (architecture §4.3).
 
 A release names the exact versions it was built from (`ReleaseContext`), so its graphs
 rebuild byte for byte; without a port (a test, an installation without project content)
@@ -9,6 +10,7 @@ a release has none, as before M3-5, and no check report, so it cannot be exporte
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, final
 
 from dmw.data.knowledge.domain.datasets import ReleaseContext
@@ -25,9 +27,22 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.domain.facts import ExtractionFacts
     from dmw.data.knowledge.domain.release_checks import MemberProblem
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
-    from dmw.kernel.checks import CheckReport
+    from dmw.kernel.checks import CheckReport, CheckStatus, ClaimKind, ReasoningProfile
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.rdf import Iri, Quad
+
+
+@dataclass(frozen=True, slots=True)
+class InstanceDataCheck:
+    """Module B's check of instance data, as D's values."""
+
+    status: CheckStatus
+    """Whether the data may be accepted: `PASSED` only when the reasoning ran and found
+    nothing, and nothing else blocks (`acceptance_gate`)."""
+    problems: tuple[MemberProblem, ...]
+    """What keeps it from passing."""
+    report: CheckReport | None
+    """The engine's report; `None` when the terms gate stopped it before the engine ran."""
 
 
 class ReleaseSources(Protocol):
@@ -57,6 +72,21 @@ class ReleaseSources(Protocol):
     ) -> CheckReport:
         """The version's shapes and consistency checks, in one run, on the model plus this
         N-Triples graph: a release's members merged with their stable IRIs."""
+        ...
+
+    async def check_instance_data(
+        self,
+        content_version: CollectionVersionRef,
+        statements: Sequence[str],
+        *,
+        claims: Sequence[ClaimKind],
+        reasoning_profile: ReasoningProfile | None,
+    ) -> InstanceDataCheck:
+        """The check a submission of instance data passes (K-9, E3), at `content_version`,
+        on these statements' `urn:dmw:entity:` triples together: the terms gate, then the
+        reasoning in `reasoning_profile` (the engine's own when `None`, R8) and the shapes,
+        in the engine's order; with one claim per statement, so an interpretive one is a
+        problem (R6). A problem for each thing that keeps it from passing."""
         ...
 
     async def model_modules(

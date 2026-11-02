@@ -33,6 +33,7 @@ def test_builtin_output_has_a_single_line_in_each_language(tool: str) -> None:
         "report": output({"status": "pass"}, ValueKind.CHECK_REPORT),
         "plan": output({"content": {"content": {"units": ["fictional-unit"]}}}),
         "assembly": output({"content": {"content": {"complete": True}}}),
+        "run": output({"content": {"content": {"units": ["fictional-unit"]}}}),
         "publication": output(
             "Release 2 stays in DMW: it was not asked to go to ResearchSpace.", ValueKind.TEXT
         ),
