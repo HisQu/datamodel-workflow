@@ -139,12 +139,7 @@ def answer(demo: Demo, thread_id: str, step_key: str, **response: JsonValue) -> 
     """A participant answers the person step `step_key` once it waits, with what its response
     asks (`comment`, `choice` or `result`); the answer's entry. The runner asks a person step
     after it has acknowledged the turn before, so it may open just after the ack."""
-
-    def waiting() -> list[dict[str, JsonValue]]:
-        step = at(demo.get(f"/threads/{thread_id}"), "facts", "projection", "open_human_step")
-        return [] if step is None else [as_object(step)]
-
-    (step,) = eventually(waiting, demo, thread_id)
+    step = waiting_step(demo, thread_id)
     assert at(step, "step_key") == step_key, step
     answered = demo.post(
         f"/threads/{thread_id}/human-inputs",
@@ -155,6 +150,17 @@ def answer(demo: Demo, thread_id: str, step_key: str, **response: JsonValue) -> 
         },
     )
     return int(str(answered["number"]))
+
+
+def waiting_step(demo: Demo, thread_id: str) -> dict[str, JsonValue]:
+    """The person step the Run waits for, once it waits for one."""
+
+    def waiting() -> list[dict[str, JsonValue]]:
+        step = at(demo.get(f"/threads/{thread_id}"), "facts", "projection", "open_human_step")
+        return [] if step is None else [as_object(step)]
+
+    (step,) = eventually(waiting, demo, thread_id)
+    return step
 
 
 def call(

@@ -1,0 +1,47 @@
+{
+  "seed": "staged:tests.e2e.acceptance_world",
+  "segments": [
+    {
+      "actions": [
+        {
+          "dump": true,
+          "full": true,
+          "goto": "@extraction",
+          "shot": "e-01-extraction-review",
+          "wait": 6000
+        },
+        {"hover": "/Confirm the result of/"},
+        {"hover": "/Benefice/"},
+        {
+          "click": "Confirm",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "role": "button",
+          "shot": "e-02-statements-confirmed",
+          "wait": 5000
+        },
+        {
+          "click": "Merge into the project's knowledge data",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "wait": 1500
+        },
+        {
+          "click": "Merge into the project's knowledge data",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "role": "button",
+          "shot": "e-03-accepted",
+          "wait": 5000
+        },
+        {"hover": "/^Accepted/"}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    }
+  ]
+}
