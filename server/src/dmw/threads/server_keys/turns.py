@@ -28,6 +28,7 @@ from dmw.threads.protocol.turns import (
     AgentSessionMode,
     ApiKeyRoute,
     InputPurpose,
+    ProviderContact,
     StopReason,
     TurnOutcome,
     UsagePayer,
@@ -36,16 +37,20 @@ from dmw.threads.server_keys.budgets import Refusal, Reservation, budget_period,
 from dmw.threads.server_keys.gta_client import GtaCallError
 from dmw.threads.server_keys.model import server_key_associated_data
 from dmw.threads.server_keys.report import GTA_PROVIDERS, route_host
-from dmw.threads.server_keys.turn_execution import TurnChannel, _Execution
+from dmw.threads.server_keys.turn_execution import (
+    TurnChannel,
+    _Execution,
+    cancelled_while_admitted,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Coroutine
     from datetime import datetime
 
     from pydantic import JsonValue
 
     from dmw.kernel.secret_vault import KeyVault
-    from dmw.threads.protocol.turns import TurnStart
+    from dmw.threads.protocol.turns import TurnStart, UsageRecord
     from dmw.threads.server_keys.gta_client import GtaGateway
     from dmw.threads.server_keys.model import ServerKey
     from dmw.threads.server_keys.parties import TurnParties
@@ -124,24 +129,31 @@ class ServerTurnRunner:
     def close_session(self, session_key: str) -> None:
         self._sessions.pop(session_key, None)
 
-    async def run(self, turn: TurnStart, *, message_id: str, channel: TurnChannel) -> None:
+    async def run(
+        self, turn: TurnStart, *, message_id: str, channel: TurnChannel, cancel: asyncio.Event
+    ) -> None:
         """Admit, run and report one turn; every outcome ends in exactly one
-        `turn.rejected` or `turn.finished`."""
-        admitted = await self._admit(turn)
-        if isinstance(admitted, Refusal | DmwError):
-            await channel.send(
-                "turn.rejected",
-                {
-                    "turn_id": turn.turn_id,
-                    "attempt": turn.attempt,
-                    "retriable": False,
-                    "problem": _problem(admitted, message_id),
-                },
-                in_reply_to=message_id,
-            )
+        `turn.rejected` or `turn.finished`, a cancel's too. `cancel` (set by `turn.cancel`, or
+        when the host goes offline) stops only the provider request (connector.md CN-11); the
+        admission, the release or charge of the reservation and the result always finish.
+        Cancelled during its admission, the turn finishes `cancelled` before any provider
+        contact: a `cancelling` turn's record takes a result, not a rejection (threads.md, the
+        turn record)."""
+        route = _server_route(turn)
+        if isinstance(route, DmwError):
+            await _reject(turn, route, message_id, channel)
+            return
+        admitted = await self._admit(turn, route)
+        if cancel.is_set():
+            if not isinstance(admitted, Refusal):
+                await self._settle(admitted[0], turn, [], ProviderContact.NONE)
+            finished = cancelled_while_admitted(turn, route, self._now())
+            await channel.send("turn.finished", finished.model_dump(mode="json", by_alias=True))
+            return
+        if isinstance(admitted, Refusal):
+            await _reject(turn, admitted, message_id, channel)
             return
         key, payer = admitted
-        reserved = turn.limits.maximum_tool_rounds + 1
         await channel.send(
             "turn.accepted",
             {"turn_id": turn.turn_id, "attempt": turn.attempt},
@@ -155,17 +167,10 @@ class ServerTurnRunner:
             payer=payer,
         )
         try:
-            await self._execute(turn, key, execution)
-        except asyncio.CancelledError:
-            execution.outcome = TurnOutcome.CANCELLED
+            if await _stopped_by(cancel, self._execute(turn, key, execution)):
+                execution.outcome = TurnOutcome.CANCELLED
         finally:
-            settlement = settled_usage(
-                [(usage.input_tokens, usage.output_tokens) for usage in execution.usage],
-                contact=execution.provider_contact,
-                reserved_calls=reserved,
-                unknown_tokens_per_call=self._policy.unknown_usage_tokens_per_call,
-            )
-            await self._keys.settle(key.key_id, reserved_calls=reserved, settlement=settlement)
+            await self._settle(key, turn, execution.usage, execution.provider_contact)
         await channel.send(
             "turn.finished",
             execution.finished(key.route_id, message_id, started_at, self._now()).model_dump(
@@ -173,22 +178,31 @@ class ServerTurnRunner:
             ),
         )
 
-    async def _admit(self, turn: TurnStart) -> tuple[ServerKey, UsagePayer] | Refusal | DmwError:
+    async def _admit(
+        self, turn: TurnStart, route: ApiKeyRoute
+    ) -> tuple[ServerKey, UsagePayer] | Refusal:
         """The key the turn runs on and who pays, with the calls reserved on the key; or why
         the turn may not start."""
-        if turn_input_digest(turn.input) != turn.input_digest:
-            return DmwError(ErrorCode.TURN_INPUT_DIGEST_MISMATCH, "The turn's input changed.")
-        if not isinstance(turn.route, ApiKeyRoute):
-            return DmwError(ErrorCode.AGENT_UNAVAILABLE, "The DMW server runs no agents.")
         parties = await self._parties(turn)
         if not await self._users.may_use(UserId.parse(parties.causer), parties.project_id):
             return Refusal.NOT_A_KEY_USER
-        reserved = await self._reserved_key(
-            turn.route.route_id, turn.limits.maximum_tool_rounds + 1
-        )
+        reserved = await self._reserved_key(route.route_id, _reserved_calls(turn))
         if isinstance(reserved, Refusal):
             return reserved
         return reserved, UsagePayer(user_id=parties.causer, key_id=str(reserved.key_id))
+
+    async def _settle(
+        self, key: ServerKey, turn: TurnStart, usage: list[UsageRecord], contact: ProviderContact
+    ) -> None:
+        """Release the turn's reservation on `key` and charge what it used (Q-50)."""
+        reserved = _reserved_calls(turn)
+        settlement = settled_usage(
+            [(record.input_tokens, record.output_tokens) for record in usage],
+            contact=contact,
+            reserved_calls=reserved,
+            unknown_tokens_per_call=self._policy.unknown_usage_tokens_per_call,
+        )
+        await self._keys.settle(key.key_id, reserved_calls=reserved, settlement=settlement)
 
     async def _reserved_key(self, route_id: str, calls: int) -> ServerKey | Refusal:
         """The route's active key, with `calls` reserved on it. A key that changed after it
@@ -283,6 +297,51 @@ class ServerTurnRunner:
         session = ServerSession(route_id=route_id, mcp_token=turn.mcp.token)
         self._sessions[turn.agent_session.key] = session
         return session
+
+
+def _server_route(turn: TurnStart) -> ApiKeyRoute | DmwError:
+    """The route of a turn the server runs: an API-key route, with the input it digested."""
+    if turn_input_digest(turn.input) != turn.input_digest:
+        return DmwError(ErrorCode.TURN_INPUT_DIGEST_MISMATCH, "The turn's input changed.")
+    if not isinstance(turn.route, ApiKeyRoute):
+        return DmwError(ErrorCode.AGENT_UNAVAILABLE, "The DMW server runs no agents.")
+    return turn.route
+
+
+async def _stopped_by(cancel: asyncio.Event, work: Coroutine[object, object, None]) -> bool:
+    """Run `work` to its end, or stop it once `cancel` is set: whether it was stopped."""
+    running = asyncio.ensure_future(work)
+    cancelled = asyncio.ensure_future(cancel.wait())
+    try:
+        await asyncio.wait((running, cancelled), return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        cancelled.cancel()
+    if running.done():
+        running.result()
+        return False
+    running.cancel()
+    await asyncio.wait((running,))
+    return True
+
+
+def _reserved_calls(turn: TurnStart) -> int:
+    """The calls a turn reserves on its key: each tool round's and the answer's."""
+    return turn.limits.maximum_tool_rounds + 1
+
+
+async def _reject(
+    turn: TurnStart, refusal: Refusal | DmwError, message_id: str, channel: TurnChannel
+) -> None:
+    await channel.send(
+        "turn.rejected",
+        {
+            "turn_id": turn.turn_id,
+            "attempt": turn.attempt,
+            "retriable": False,
+            "problem": _problem(refusal, message_id),
+        },
+        in_reply_to=message_id,
+    )
 
 
 def _problem(refusal: Refusal | DmwError, message_id: str) -> dict[str, JsonValue]:

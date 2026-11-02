@@ -8,7 +8,7 @@ items. Nothing is copied.
 
 | Items | What they are |
 |---|---|
-| `workflows/`, `steps/`, `prompts/`, `tools/`, `skills/` | The generic processes the RG campaign authored in the app ([campaign](../../../docs/demo/rg/campaign.md)): modelling mode (annotate, review, term candidates, propose, check), few-shot examples by dense similarity as in v1 ("Select similar examples": `embed_units` and `vector_query` over the accepted examples tagged `modelling`, abbreviations expanded with the Embedding package's table, top 3, a persistent index; `lexical_match` and `merge_rankings` serve equivalent-term matching only), extraction mode, draft competency questions, draft shapes, the annotation guideline, the corpus update from document records, improve this process; and "Import pinned ontology modules" (built provisionally 2026-10-20 for the RG ontology move, OM-P-3): another team's ontology files from a git clone in the workspace, unchanged and pinned by commit and SHA-256, for curator review, and every repin; "Extraction: extract instance data" (M3-4, built provisionally 2026-10-21: one entry against the pinned model, individuals and statements with evidence through `submit_instance_data`, a human review, `derived_from` the modelling Workflow; it cannot change the model; [workflows.md](../../../docs/components/workflows.md#as-built-instance-data-extraction-m3-4-lane-x-2026-10-21)); "Correct knowledge data" (M3-7, built provisionally 2026-10-21: one `review_output` step, the same "Review the instance data" step, bound to `@fork_point`, so a Thread forked at a published result reviews exactly that result and the corrected one keeps its individuals; [companion-proposals.md CP-2](../../../docs/components/companion-proposals.md#cp-2--choices)); "Clean up memories" ([memory.md MEM-6](../../../docs/components/memory.md#mem-6--cleanup-is-a-workflow), built provisionally 2026-10-21): the four built-in cleanup tools with MEM-9's default periods, and a human step where owners keep or retire their stale memories; and "Ingest text documents" (moved from the text-corpus seed, built provisionally 2026-10-27, F16): the reviewed tool `convert_text_documents` (pins `tools/text-corpus`) converts the files of the bound source version, staged for the run, by the rules bound to `segmentation_rules`, and proposes them as an import into the Thread's corpus; a participant checks the findings; a curator merges; and "Release the knowledge data" (ADR-0026 slice 3b, Johannes 27 Oct: "we will make release a thread step"): three person steps fill the release request part by part (`release_part`: what, metadata, where), "Review the release" confirms it, then `builtin:release_dataset@1` and `builtin:export_release@1` release it and publish it to ResearchSpace if asked, as the person who confirmed; "Edit an item", "Keep a memory" and "Review memories" with the `memories` skill ([ADR-0031](../../../docs/adr/0031-work-happens-in-threads.md) D2 and D5, built provisionally 2026-10-27): a person edits one item version (`edit`, on request, the required input `item`) and curators review and merge the change set (`review_change_set`, `builtin:merge_change_set@1`); a person keeps passages as a memory of their own (`keep_memory`, on request, inputs `passages` and `origin`), active at once; a person confirms or discards a memory their agent proposed for them (`review_memory`, on request, input `memory`). Memories are personal only (J-01 (a), 29 Oct). Each carries a `purpose` (`edit_item`, `keep_memory`, `review_memories`) the web app finds them by; and "Release an ontology module" (V14, ADR-0037 D8, built provisionally 2026-10-28; [ontology-releases.md](../../../docs/components/ontology-releases.md)): `builtin:run_checks@1` checks the bound model version, the tool `render_ontology_documentation` (pyLODE, pinned) renders the module bound to `released_module`, a person who may make releases confirms the page, and `builtin:publish_ontology_release@1` publishes ODK's artefacts to the artifact bound to `publication_target`, as a draft pull request or, in a dry run, as its output |
+| `workflows/`, `steps/`, `prompts/`, `tools/`, `skills/` | The generic processes the RG campaign authored in the app ([campaign](../../../docs/demo/rg/campaign.md)): modelling mode (annotate, review, term candidates, propose, check), whose annotating and reviewing steps are "Annotation mode: annotate the entry", a Workflow of its own that Modelling mode runs as its first part `annotation` (Johannes, 2 Nov: "a 'subworkflow' that can then be reused as part of the overall workflow"; P-13, and the `workflow-authoring` skill's worked example of nesting), few-shot examples by dense similarity as in v1 ("Select similar examples": `embed_units` and `vector_query` over the accepted examples tagged `modelling`, abbreviations expanded with the Embedding package's table, top 3, a persistent index; `lexical_match` and `merge_rankings` serve equivalent-term matching only), draft competency questions, draft shapes, the annotation guideline, the corpus update from document records, improve this process; and "Import pinned ontology modules" (built provisionally 2026-10-20 for the RG ontology move, OM-P-3): another team's ontology files from a git clone in the workspace, unchanged and pinned by commit and SHA-256, for curator review, and every repin; "Extraction: extract instance data" (M3-4, built provisionally 2026-10-21: one entry against the pinned model, individuals and statements with evidence through `submit_instance_data`, a human review, `derived_from` the modelling Workflow; it cannot change the model; [workflows.md](../../../docs/components/workflows.md#as-built-instance-data-extraction-m3-4-lane-x-2026-10-21)); "Correct knowledge data" (M3-7, built provisionally 2026-10-21: one `review_output` step, the same "Review the instance data" step, bound to `@fork_point`, so a Thread forked at a published result reviews exactly that result and the corrected one keeps its individuals; [companion-proposals.md CP-2](../../../docs/components/companion-proposals.md#cp-2--choices)); "Clean up memories" ([memory.md MEM-6](../../../docs/components/memory.md#mem-6--cleanup-is-a-workflow), built provisionally 2026-10-21): the four built-in cleanup tools with MEM-9's default periods, and a human step where owners keep or retire their stale memories; and "Ingest text documents" (moved from the text-corpus seed, built provisionally 2026-10-27, F16): the reviewed tool `convert_text_documents` (pins `tools/text-corpus`) converts the files of the bound source version, staged for the run, by the rules bound to `segmentation_rules`, and proposes them as an import into the Thread's corpus; a participant checks the findings; a curator merges; and "Release the knowledge data" (ADR-0026 slice 3b, Johannes 27 Oct: "we will make release a thread step"): three person steps fill the release request part by part (`release_part`: what, metadata, where), "Review the release" confirms it, then `builtin:release_dataset@1` and `builtin:export_release@1` release it and publish it to ResearchSpace if asked, as the person who confirmed; "Edit an item", "Keep a memory" and "Review memories" with the `memories` skill ([ADR-0031](../../../docs/adr/0031-work-happens-in-threads.md) D2 and D5, built provisionally 2026-10-27): a person edits one item version (`edit`, on request, the required input `item`) and curators review and merge the change set (`review_change_set`, `builtin:merge_change_set@1`); a person keeps passages as a memory of their own (`keep_memory`, on request, inputs `passages` and `origin`), active at once; a person confirms or discards a memory their agent proposed for them (`review_memory`, on request, input `memory`). Memories are personal only (J-01 (a), 29 Oct). Each carries a `purpose` (`edit_item`, `keep_memory`, `review_memories`) the web app finds them by; and "Release an ontology module" (V14, ADR-0037 D8, built provisionally 2026-10-28; [ontology-releases.md](../../../docs/components/ontology-releases.md)): `builtin:run_checks@1` checks the bound model version, the tool `render_ontology_documentation` (pyLODE, pinned) renders the module bound to `released_module`, a person who may make releases confirms the page, and `builtin:publish_ontology_release@1` publishes ODK's artefacts to the artifact bound to `publication_target`, as a draft pull request or, in a dry run, as its output |
 | `seed.json` `released_modules` | The DMW process ontology as the library's core (`graph: process`), and the DMW terms (`dmwt:`) beside it: the files the server ships, loaded by name through the release record (`server/src/dmw/kernel/released-ontologies.toml`), not copies: a release, checked by its SHA-256, or between releases the development version after it (W-12). Every project that pins the library reads its core from here, and its Data model page lists both as the DMW basis (F73, D-08, H-09). They are developed in the project "DMW process ontology" (`../dmw-process-ontology`; J-15 a, built provisionally, awaiting acceptance) |
 | `artifacts/process-item-formats.md`, `artifacts/process-modelling-conventions.md` | What `dmw-authoring` bundles: the formats, and the conventions for building process items |
 | `artifacts/library-bindings.json` | Declares this project a library (`"module": "library"`); it binds no roles. Its `starters` name, per role, the library artifact a new project created with the library copies and binds (F16, built provisionally 2026-10-27) |
@@ -16,7 +16,7 @@ items. Nothing is copied.
 | `shapes/dmw-process-shapes.ttl` | PS-1 to PS-15: names and descriptions, what a Workflow gives, library bindings, naming, orphans, pins and the lifecycle, deprecation reasons, exact copies, dependency direction, curators, term candidates before a proposal of new terms, the contract a more specific kind keeps (P-19), a main step in every Workflow |
 | `shapes/dmw-term-alignment-shapes.ttl` | AL-1 to AL-5 ([checks.md TA-4](../../../docs/components/checks.md#ta-4--alignment-shapes-on-every-change-set)), model shapes that check every pinning project: each new class or property records a mapping to the bound reference vocabularies or why none fits, original-text evidence for each trigger, and a note where its parent differs; authored test-first by the RG campaign's process engineer |
 | `competency-questions/pcq-1-…` to `pcq-7-…`, `pcq-9-…`, `pcq-10-…` | Impact of a tool change, steps that change the ontology, items without a curator, pins of deprecated items, a project's unbound roles, readers of an artifact, tools that call a model, results of a withdrawn item for re-review, the kinds of each item (PCQ-8 is reserved for skills per model) |
-| `history/` | Every merged change set that made an earlier version of these items, restricted to them (`dmw-change-set-history/1`), replayed before `items/`, so saved runs that ran on earlier versions import. Files are named `NN-<model version>.json`, so file-name order is merge order |
+| `history/` | The change sets that build every definition version `items/` held (`dmw-change-set-history/1`), replayed before `items/`, so saved runs that ran on earlier versions import: merged change sets an export brought (`NN-<model version>.json`), and what `dmw-seed-history` recorded of `items/` (`NN-items-<id>.json`). File-name order is replay order |
 | `provenance.json` | Where each exported version came from |
 
 **Roles a project binds** for these items: `corpus_description`, `annotation_guideline`,
@@ -57,11 +57,19 @@ checks in code: the runner needs them, so a commit is refused without them.
 
 The server loads it at every start into the installation's project "DMW", as the
 installation, adding only what is missing; a release with a changed seed publishes a new
-version, which each project is offered for review ([ADR-0037](../../../docs/adr/0037-the-dmw-library-is-part-of-dmw.md)).
-Seeds name it `{"project": "DMW library"}` without a folder. It holds only what every
-project needs; RG's "Update the source" and "Render the regests" are the RG project's own
-items (`../rg`, F63), and `seed.json`'s `retired` removes them from this library's next
-version. To bring changes made in the app back into the seed, export them with their
+version, which that start pins in each project with items ([ADR-0037](../../../docs/adr/0037-the-dmw-library-is-part-of-dmw.md)
+Amendment 3, F144). Seeds name it `{"project": "DMW library"}` without a folder. It holds
+only what every project needs; RG's "Update the source" and "Render the regests" are the RG
+project's own items (`../rg`, F63), and `seed.json`'s `retired` removes them from this
+library's next version, after the history and `items/` are loaded. A Workflow the library no
+longer runs leaves the same way, with the steps and prompts only it used: "Extraction mode:
+extract knowledge", whose "Extraction: extract instance data" replaces it ([spec row E2](../../../docs/components/v1-workflow-as-processes.md),
+2 Nov). Work already running on a retired item finishes on the versions it pinned, and the
+versions the history holds stay importable. Accepted risk, provisional (DMW's orchestrator,
+2 Nov): its last versions came from `items/` alone, so until a fresh install builds every
+version the library shipped (the seeding package started that day), a saved run exported with
+them does not import on a fresh install. To bring changes made in the app
+back into the seed, export them with their
 history (from `server/`), then repin:
 
 ```sh
@@ -71,16 +79,32 @@ uv run --no-sync dmw-seed-export --project "DMW library" --email <curator> \
 uv run --no-sync python seed/library/repin.py --check
 ```
 
-The loader replays history files in file-name order, and an export names a new file by its
-model version. Rename it to the next `NN-` prefix, so it replays after the files it builds
-on.
+The loader replays history files in file-name order; each new file is numbered after the
+others.
 
-The history must build every version a change set is based on. Change sets made on a
-server whose library came partly from `items/` alone (files edited in the seed, not through
-a change set) build on versions only the loader's "Seed library: items" made, which the
-export leaves out; such a history fails on a fresh server. The v1-parity lane's history
-keeps that change set for this reason ([v1-parity.md](../../../docs/demo/rg/v1-parity.md#finding-the-library-history-could-not-replay-on-a-fresh-server)),
-so edit the library through change sets and export, not in `items/`.
+The history builds every definition version `items/` holds, so no version leaves the seed
+with an edit, and a saved run recorded on any release imports on a fresh install. After
+editing `items/`, record the edit (from `server/`); `tests/seed/test_library_seed.py` fails
+until it is recorded:
+
+```sh
+uv run --no-sync dmw-seed-history --seed seed/library
+```
+
+It writes the definition versions `items/` holds that the history doesn't build as one
+change set, "Seed library: items", in the next history file. A server whose `items/` layer
+already made them, as live servers did before their release was recorded, replays nothing of
+it. `17-items-…` holds what `items/` held at each first-parent commit from the readable layout
+on (Q-133, 25 Oct; `--from-git 4eb80e173 --along origin/v2`). The 20 and 21 Oct versions came before that
+layout. Today's server can't write them back byte for byte, so no replay builds them, and no
+installation from that time survives. Nor does a replay build the three versions
+`16-5b5ace588859` recorded before Workflow inputs said what they accept; the test lists them
+in its baseline. An item `seed.json` retires is recorded only where the history created it.
+A replay doesn't bring back a retired item an installation removed, since it could come back
+only as draft or active. So a fresh install builds Extraction mode's versions, and an
+installation that removed the lexical-ranking steps skips theirs. "Render the regests" was
+never in the history (moved to RG on 27 Oct, F63), so its three 27 Oct versions are not
+recorded, and today's checks would refuse its step anyway.
 
 Teams extend the rules with their own `graph: process` shapes and questions. They change
 these base items only through review here.

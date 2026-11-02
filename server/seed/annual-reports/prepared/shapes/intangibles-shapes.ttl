@@ -5,13 +5,14 @@
 
 # What a modelled disclosure must state (datamodel DM-4). The shapes see the graphs as
 # written (no inference), so the SPARQL constraints list the link sub-properties
-# explicitly. Two shapes show what the demo is about: evidence for every disclosure, and
-# links that stay within one company and run one year back.
+# explicitly. Two shapes show what the demo is about: links that stay within one company
+# and run one year back. Evidence is not a shape: extracted knowledge data names each
+# statement's passages beside its triples (K-9), and DMW refuses a statement without one;
+# an example's `prov:wasDerivedFrom` is CQ-8's question.
 
 @prefix ia:   <http://example.invalid/intangibles#> .
 @prefix sh:   <http://www.w3.org/ns/shacl#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
-@prefix prov: <http://www.w3.org/ns/prov#> .
 
 ia:AnnualReportShape a sh:NodeShape ; sh:targetClass ia:AnnualReport ;
     sh:property [ sh:path ia:reportingEntity ; sh:class ia:ReportingEntity ; sh:minCount 1 ; sh:maxCount 1 ] ,
@@ -22,9 +23,7 @@ ia:DisclosureShape a sh:NodeShape ; sh:targetClass ia:Disclosure ;
                   sh:message "A disclosure says which intangible it is about." ] ,
                 [ sh:path ia:inReport ; sh:class ia:AnnualReport ; sh:minCount 1 ; sh:maxCount 1 ] ,
                 [ sh:path ia:inPart ; sh:minCount 1 ; sh:maxCount 1 ;
-                  sh:in ( ia:ManagementReport ia:PrimaryStatements ia:Notes ia:SustainabilityStatement ia:OtherPart ) ] ,
-                [ sh:path prov:wasDerivedFrom ; sh:nodeKind sh:IRI ; sh:minCount 1 ;
-                  sh:message "Every disclosure names the passage it comes from." ] .
+                  sh:in ( ia:ManagementReport ia:PrimaryStatements ia:Notes ia:SustainabilityStatement ia:OtherPart ) ] .
 
 ia:QuantitativeDisclosureShape a sh:NodeShape ; sh:targetClass ia:QuantitativeDisclosure ;
     sh:property [ sh:path ia:measure ; sh:class ia:Measure ; sh:minCount 1 ; sh:maxCount 1 ] ,

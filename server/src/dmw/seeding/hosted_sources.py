@@ -18,10 +18,6 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import os
-import re
-import shutil
-import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -30,13 +26,13 @@ from typing import TYPE_CHECKING, Final
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.git_commands import run_git
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from dmw.seeding.api_client import DmwApiClient
 
-GIT_TIMEOUT_SECONDS: Final = 120.0
 MAIN_REFERENCE: Final = "refs/heads/main"
 GIT_TOKEN_LABEL: Final = "dmw-seed-processes"  # noqa: S105 - the token's label, no secret
 COMMIT_IDENTITY: Final = {
@@ -187,9 +183,7 @@ def _carried_commit(source: HostedSourceSeed, files: Path, repository: Path) -> 
         if digest != carried.sha256:
             message = f"{path} has SHA-256 {digest}, not the pinned {carried.sha256}."
             raise SeedingFailedError(message)
-        blob = _git(
-            "hash-object", "-w", "--no-filters", str(path), directory=repository
-        ).stdout.strip()
+        blob = _git("hash-object", "-w", "--no-filters", str(path), directory=repository).strip()
         _git(
             "update-index",
             "--add",
@@ -197,7 +191,7 @@ def _carried_commit(source: HostedSourceSeed, files: Path, repository: Path) -> 
             f"100644,{blob},{carried.path}",
             directory=repository,
         )
-    tree = _git("write-tree", directory=repository).stdout.strip()
+    tree = _git("write-tree", directory=repository).strip()
     at = f"{source.upstream.committed_at.removesuffix('Z')} +0000"
     commit = _git(
         "commit-tree",
@@ -206,7 +200,7 @@ def _carried_commit(source: HostedSourceSeed, files: Path, repository: Path) -> 
         source.message(),
         directory=repository,
         environment={**COMMIT_IDENTITY, "GIT_AUTHOR_DATE": at, "GIT_COMMITTER_DATE": at},
-    ).stdout.strip()
+    ).strip()
     _git("update-ref", MAIN_REFERENCE, commit, directory=repository)
     return commit
 
@@ -220,7 +214,7 @@ def _read[ReadT](adapter: TypeAdapter[ReadT], value: object) -> ReadT:
 
 
 def _remote_main(remote: str, authorised: Mapping[str, str]) -> str | None:
-    listed = _git("ls-remote", remote, MAIN_REFERENCE, environment=authorised).stdout.split()
+    listed = _git("ls-remote", remote, MAIN_REFERENCE, environment=authorised).split()
     return listed[0] if listed else None
 
 
@@ -239,32 +233,7 @@ def _git(
     *arguments: str,
     directory: Path | None = None,
     environment: Mapping[str, str] | None = None,
-) -> subprocess.CompletedProcess[str]:
-    executable = shutil.which("git")
-    if executable is None:
-        message = "Git is not on PATH; a seed with hosted sources needs it."
-        raise SeedingFailedError(message)
-    command = [executable, *(("-C", str(directory)) if directory is not None else ()), *arguments]
-    try:
-        completed = subprocess.run(  # noqa: S603 - Git, with arguments this module builds
-            command,
-            capture_output=True,
-            text=True,
-            timeout=GIT_TIMEOUT_SECONDS,
-            check=False,
-            # Without the user's own Git settings: the commit's ID depends on nothing of theirs.
-            env={
-                **os.environ,
-                "GIT_CONFIG_GLOBAL": os.devnull,
-                "GIT_TERMINAL_PROMPT": "0",
-                **(environment or {}),
-            },
-        )
-    except subprocess.TimeoutExpired as error:
-        message = f"git {arguments[0]} took longer than {GIT_TIMEOUT_SECONDS:.0f} s."
-        raise SeedingFailedError(message) from error
-    if completed.returncode != 0:
-        shown = " ".join(re.sub(r"//[^/@]*@", "//", argument) for argument in arguments[:2])
-        message = f"git {shown} failed: {completed.stderr.strip()}"
-        raise SeedingFailedError(message)
-    return completed
+) -> str:
+    """Git's output as text; without the user's own Git settings, so the commit's ID depends
+    on nothing of theirs (git_commands.py)."""
+    return run_git(*arguments, directory=directory, environment=environment).decode()

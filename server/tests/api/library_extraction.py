@@ -1,18 +1,21 @@
 """The pinned library extraction world: a fake connector, the seeded fictional library bound
-to a project, and its extraction thread. Used by the API tests of the seeded library."""
+to a project, and its extraction thread. Used by the API tests of the seeded library and by
+the end-to-end runs of every library Workflow (tests/e2e/library_project.py)."""
 
 from __future__ import annotations
 
 import base64
 from contextlib import contextmanager
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES, lifecycle_field
 from dmw.content.process.lifecycle import lifecycle_transition_problem
+from dmw.kernel.checks import CheckStatus
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
+from dmw.threads.protocol.tool_turns import TOOL_RUNS_FEATURE
 from tests.api.routes.data.test_instance_data_routes import (
     MODEL,
     _ok,
@@ -23,7 +26,7 @@ from tests.support import at, each, facts_of
 from tests.threads.fictional_threads import capability_report, finished_payload
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Mapping, Sequence
 
     from pydantic import JsonValue
     from starlette.testclient import WebSocketTestSession
@@ -37,8 +40,11 @@ WORKFLOW = "01a15e6f-3a8e-702a-97f7-3ac811a95a50"
 
 
 @contextmanager
-def connected_connector(world: ApiWorld) -> Iterator[WebSocketTestSession]:
-    """The fake connector supports both tool turns and agent turns."""
+def connected_connector(
+    world: ApiWorld, features: Sequence[str] = (TOOL_RUNS_FEATURE,)
+) -> Iterator[WebSocketTestSession]:
+    """The fake connector supports both tool turns and agent turns, and speaks `features`; a
+    current connector speaks every feature the server does (`SERVER_FEATURES`)."""
     with world.client.websocket_connect(
         "/api/connectors/live", subprotocols=[SUBPROTOCOL]
     ) as socket:
@@ -55,7 +61,7 @@ def connected_connector(world: ApiWorld) -> Iterator[WebSocketTestSession]:
                     "signature": base64.urlsafe_b64encode(signature).rstrip(b"=").decode(),
                     "connector_version": "0.0.1-fictional",
                     "protocol_versions": [1],
-                    "features": ["tool_runs/1"],
+                    "features": list(features),
                 },
             )
         )
@@ -71,7 +77,8 @@ def connected_connector(world: ApiWorld) -> Iterator[WebSocketTestSession]:
                 },
             )
         )
-        assert socket.receive_json()["type"] == "connector.hello.ack"
+        # With `workspaces/1`, the server tells it of the host's workspaces first.
+        receive_until(socket, "connector.hello.ack")
         yield socket
 
 
@@ -80,40 +87,60 @@ def prepare(
 ) -> None:
     """The connector finishes the expand tool's turn with `expanded`; without it, with the
     units unchanged, the answer of an empty abbreviation table."""
-    assert at(start, "route", "kind") == "tool_runtime"
     units = at(start, "tool", "inputs", "units", "value") if expanded is None else expanded
     assert isinstance(units, list)
-    socket.send_text(
-        message(
-            "turn.accepted",
-            {
-                "turn_id": start["turn_id"],
-                "attempt": start["attempt"],
-            },
-        )
+    finish_tool(socket, start, {"expanded": ("text_units", units)})
+
+
+def upload_output(
+    world: ApiWorld, start: dict[str, JsonValue], output: str, content: bytes
+) -> JsonValue:
+    """The connector uploads the bulk of a tool turn's output `output` (P-7: a corpus import's
+    documents, an HTML page) to the turn's upload URL; the file as the server keeps it,
+    `{sha256, size_bytes}`, for the output's value."""
+    uploaded = world.client.put(
+        f"{at(start, 'output_upload', 'url')}/{output}",
+        content=content,
+        headers={"Authorization": f"Bearer {at(start, 'output_upload', 'token')}"},
     )
+    return _ok(uploaded)
+
+
+def finish_tool(
+    socket: WebSocketTestSession,
+    start: dict[str, JsonValue],
+    outputs: Mapping[str, tuple[str, JsonValue]],
+) -> None:
+    """The connector accepts a tool turn and finishes it with `outputs`, each output's kind
+    and value by its name, as the tool wrote them, in the runtime and with the embedding model
+    the turn asked for; then the server's ack."""
+    assert at(start, "route", "kind") == "tool_runtime"
+    turn: dict[str, JsonValue] = {"turn_id": start["turn_id"], "attempt": start["attempt"]}
+    socket.send_text(message("turn.accepted", turn))
+    written: dict[str, JsonValue] = {
+        name: {"kind": kind, "value": value, "digest": jcs_digest(value)}
+        for name, (kind, value) in outputs.items()
+    }
+    runtime: dict[str, JsonValue] = {
+        "runtime": str(at(start, "route", "runtime")),
+        "runtime_version": "24.3.0",
+        "sdk_version": "1.0.0",
+    }
+    tool = at(start, "tool")
+    assert isinstance(tool, dict)
+    if (model := tool.get("model")) is not None:
+        runtime["model"] = model
     socket.send_text(
         message(
             "turn.finished",
             {
-                "turn_id": start["turn_id"],
-                "attempt": start["attempt"],
+                **turn,
                 "outcome": "completed",
                 "tool_run": {
-                    "runtime": {
-                        "runtime": "node",
-                        "runtime_version": "24.3.0",
-                        "sdk_version": "1.0.0",
-                    },
+                    "runtime": runtime,
                     "run_digest": str(at(start, "tool", "run_digest")),
                     "memoized": False,
-                    "outputs": {
-                        "expanded": {
-                            "kind": "text_units",
-                            "value": units,
-                            "digest": jcs_digest(units),
-                        }
-                    },
+                    "outputs": written,
                     "usage": finished_payload(str(start["turn_id"]))["usage"],
                 },
                 "provider_contact": "none",
@@ -181,94 +208,149 @@ def _may_start(item: SeedItem) -> bool:
 
 
 def bind_library(world: ApiWorld, library_project_id: str) -> dict[str, JsonValue]:
-    """Bind the project to the seeded library; the world's Thread bindings at the bound content."""
+    """Bind the project to the seeded library, with the fictional model and the extraction's
+    roles; the world's Thread bindings at the bound content."""
+    model: list[JsonValue] = [
+        {"operation": "create", "content": item.model_dump(mode="json")} for item in MODEL
+    ]
+    return pin_library(
+        world, library_project_id, EXTRACTION_ITEMS, workflows=(WORKFLOW,), edits=model
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class OwnItem:
+    """An item of the project's own that the bindings give a role: its stable fictional ID,
+    which keeps the bindings readable, and its content as the API takes it."""
+
+    role: str
+    item_id: str
+    content: dict[str, JsonValue]
+
+
+def prompt_item(role: str, item_id: str, name: str, text: str) -> OwnItem:
+    return OwnItem(
+        role, item_id, {"kind": "prompt", "name": name, "text": text, "description": text}
+    )
+
+
+EXTRACTION_ITEMS: Final = (
+    prompt_item(
+        "corpus_description",
+        "019a0000-0000-7000-8000-000000000001",
+        "Fictional register",
+        "An invented register of clerics.",
+    ),
+    prompt_item(
+        "annotation_guideline",
+        "019a0000-0000-7000-8000-000000000002",
+        "Fictional extraction guideline",
+        "Extract only explicit facts.",
+    ),
+    prompt_item(
+        "ontology_conventions",
+        "019a0000-0000-7000-8000-000000000003",
+        "Fictional conventions",
+        "Use only the pinned fictional model.",
+    ),
+    OwnItem(
+        "abbreviation_table",
+        "019a0000-0000-7000-8000-000000000004",
+        {
+            "kind": "artifact",
+            "name": "Fictional abbreviations",
+            "description": "Empty fictional abbreviation table.",
+            "derived_from": [],
+            "media_type": "application/json",
+            "schema": "dmw-abbreviation-table/1",
+            "content": {"entries": [], "case_sensitive": True, "source": "Fictional test"},
+        },
+    ),
+)
+"""What the library's extraction reads, by role."""
+
+
+def pin_library(
+    world: ApiWorld,
+    library_project_id: str,
+    own: Sequence[OwnItem],
+    *,
+    workflows: Sequence[str],
+    bound: Mapping[str, str] | None = None,
+    edits: Sequence[JsonValue] = (),
+) -> dict[str, JsonValue]:
+    """A reviewed change set that creates `own` and the project's bindings: they pin the
+    library's latest version, give each role its item of `own` or of `bound` (items the project
+    holds already, by ID), and name the library `workflows` the project runs; with `edits`
+    before them. The world's Thread bindings at the content it merged."""
     client = world.client
     api = DmwApiClient(TestClientTransport(client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
     library_version = api.project_content(library_project_id).latest_version
-    roles: dict[str, JsonValue] = {}
-    edits: list[JsonValue] = [
-        {"operation": "create", "content": item.model_dump(mode="json")} for item in MODEL
+    roles: dict[str, JsonValue] = {**(bound or {}), **{item.role: item.item_id for item in own}}
+    created: list[JsonValue] = [
+        {"operation": "create", "item_id": item.item_id, "content": item.content} for item in own
     ]
-    for number, (role, name, text) in enumerate(
-        (
-            ("corpus_description", "Fictional register", "An invented register of clerics."),
-            (
-                "annotation_guideline",
-                "Fictional extraction guideline",
-                "Extract only explicit facts.",
-            ),
-            (
-                "ontology_conventions",
-                "Fictional conventions",
-                "Use only the pinned fictional model.",
-            ),
-        ),
-        start=1,
-    ):
-        # Stable fictional IDs keep the bindings readable.
-        item_id = f"019a0000-0000-7000-8000-{number:012d}"
-        roles[role] = item_id
-        edits.append(
-            {
-                "operation": "create",
-                "item_id": item_id,
-                "content": {"kind": "prompt", "name": name, "text": text, "description": text},
-            }
-        )
-    table_id = "019a0000-0000-7000-8000-000000000004"
-    roles["abbreviation_table"] = table_id
-    edits.append(
-        {
-            "operation": "create",
-            "item_id": table_id,
+    pins: JsonValue = {
+        "operation": "create",
+        "content": {
+            "kind": "artifact",
+            "derived_from": [],
+            "name": "Fictional bindings",
+            "description": "Binds the library's roles to fictional data.",
+            "media_type": "application/json",
+            "schema": "dmw-bindings/1",
             "content": {
-                "kind": "artifact",
-                "name": "Fictional abbreviations",
-                "description": "Empty fictional abbreviation table.",
-                "derived_from": [],
-                "media_type": "application/json",
-                "schema": "dmw-abbreviation-table/1",
-                "content": {"entries": [], "case_sensitive": True, "source": "Fictional test"},
+                "module": "project",
+                "libraries": {library_project_id: str(library_version)},
+                "roles": roles,
+                "workflows": list(workflows),
             },
-        }
-    )
-    edits.append(
-        {
-            "operation": "create",
-            "content": {
-                "kind": "artifact",
-                "derived_from": [],
-                "name": "Fictional bindings",
-                "description": "Binds the extraction roles to fictional data.",
-                "media_type": "application/json",
-                "schema": "dmw-bindings/1",
-                "content": {
-                    "module": "project",
-                    "libraries": {library_project_id: str(library_version)},
-                    "roles": roles,
-                    "workflows": [WORKFLOW],
-                },
-            },
-        }
-    )
+        },
+    }
+    # PCQ-5 checks only the project's own Workflows and those its bindings name.
+    head = merge_reviewed(world, "Bind the fictional project", [*edits, *created, pins])
+    content = _ok(client.get(f"/api/projects/{world.project_id}/content", headers=world.headers))
+    bindings = facts_of(world.thread_body)["bindings"]
+    assert isinstance(bindings, dict)
+    return {**bindings, "content_version": f"{content['collection_id']}@{head}"}
+
+
+def merge_reviewed(world: ApiWorld, title: str, edits: Sequence[JsonValue]) -> str:
+    """A curator proposes `edits` in the world's project and merges them once the review shows
+    no open finding to acknowledge; the head merged."""
+    api = DmwApiClient(TestClientTransport(world.client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
     view = _ok(
-        client.post(
+        world.client.post(
             f"/api/projects/{world.project_id}/content/change-sets",
             headers=world.headers,
-            json={"title": "Bind the fictional extraction project", "edits": edits},
+            json={"title": title, "edits": list(edits)},
         ),
         201,
     )
     change_set_id = str(at(view, "change_set", "change_set_id"))
     review = api.review(change_set_id)
-    # PCQ-5 checks only the project's own Workflows and those its bindings name.
-    assert not review.open_findings.needs_acknowledgement, review.open_findings
-    api.merge(change_set_id, review.review.head, "Reviewed fictional model and bindings.")
-    content = _ok(client.get(f"/api/projects/{world.project_id}/content", headers=world.headers))
-    bindings = facts_of(world.thread_body)["bindings"]
-    assert isinstance(bindings, dict)
-    return {**bindings, "content_version": f"{content['collection_id']}@{view['head']}"}
+    if review.open_findings.needs_acknowledgement:
+        checked = _ok(
+            world.client.get(f"/api/content/change-sets/{change_set_id}", headers=world.headers)
+        )
+        raise AssertionError(review.open_findings, _failing_findings(checked["checks"]))
+    api.merge(change_set_id, review.review.head, f"Reviewed: {title}.")
+    return str(view["head"])
+
+
+def _failing_findings(checks: JsonValue) -> list[str]:
+    """What each failing check of a change set's check run found, model and process alike."""
+    reports = [checks, at(checks, "process")] if isinstance(checks, dict) else []
+    return [
+        f"{at(result, 'title')}: {at(finding, 'message')} ({at(finding, 'focus')})"
+        for report in reports
+        if isinstance(report, dict)
+        for result in each(report, "results")
+        if at(result, "status") == CheckStatus.FAILED
+        for finding in each(result, "findings")
+    ]
 
 
 def extractions(world: ApiWorld) -> list[dict[str, JsonValue]]:

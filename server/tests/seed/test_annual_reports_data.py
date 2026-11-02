@@ -1,10 +1,11 @@
 """The annual-reports seed's fictional model and fixtures behave as the demo needs.
 
 The prepared module with its two examples passes every check (shapes, competency
-questions, consistency); a broken sample trips each of the four shape rules the demo
-talks about; the Fabelwerk fixtures import, cut into the same table lines with the
-fallback segmentation as in their pre-split trees, map every span to a page, and hold the
-passages the examples cite as evidence.
+questions, consistency); a figure as extraction states it conforms, its passages being its
+statements' evidence (K-9); a broken sample trips each of the three shape rules the demo
+talks about, and CQ-8 finds that it names no passage; the Fabelwerk fixtures import, cut
+into the same table lines with the fallback segmentation as in their pre-split trees, map
+every span to a page, and hold the passages the examples cite as evidence.
 """
 
 from __future__ import annotations
@@ -106,16 +107,33 @@ ex:TwoYearsBack a ia:QualitativeDisclosure ;
     ia:about ex:Development ; ia:inReport ex:Report2023 ; ia:inPart ia:Notes ;
     prov:wasDerivedFrom <http://example.invalid/sources/fabelwerk-2023-de/3.4#paragraph.1> .
 """
-"""One figure that breaks the four rules: no evidence, both a date and a year, a link to
-another company's disclosure, and "continues from" two years back."""
+"""One figure that breaks the three shape rules (both a date and a year, a link to another
+company's disclosure, "continues from" two years back) and names no passage."""
 BROKEN_SAMPLE_MESSAGES: Final = frozenset(
     {
-        "Every disclosure names the passage it comes from.",
         "A figure has either a reporting date (stock) or a fiscal year (flow), not both.",
         "A link connects disclosures of two different companies.",
         "'continues from' points to the previous year's report.",
     }
 )
+WITHOUT_PASSAGE_QUESTION: Final = "Is there any disclosure without a source passage?"
+"""CQ-8: what guards an example's evidence, which an example states as a triple."""
+EXTRACTED_FIGURE: Final = """
+@prefix ia:     <http://example.invalid/intangibles#> .
+@prefix entity: <urn:dmw:entity:> .
+
+entity:fabelwerk a ia:ReportingEntity .
+entity:report a ia:AnnualReport ; ia:reportingEntity entity:fabelwerk ; ia:fiscalYear 2025 .
+entity:development a ia:CapitalisedDevelopmentCosts ; ia:heldBy entity:fabelwerk .
+entity:additions a ia:QuantitativeDisclosure ;
+    ia:about entity:development ; ia:measure ia:Additions ;
+    ia:amount 640.0 ; ia:unit "EUR" ; ia:scale 6 ; ia:forFiscalYear 2025 ;
+    ia:inReport entity:report ; ia:inPart ia:ManagementReport .
+"""
+"""A figure as "Extract disclosures" states it (K-9): its individuals named `entity:<local>`,
+the shapes gate run on the statements' triples alone. Each statement's passages are its
+evidence, recorded beside the triples, never as a `prov:wasDerivedFrom` triple, and
+`submit_instance_data` refuses a statement without one."""
 EVIDENCE_QUERY: Final = """
 PREFIX ia: <http://example.invalid/intangibles#>
 PREFIX prov: <http://www.w3.org/ns/prov#>
@@ -233,6 +251,27 @@ async def test_a_broken_sample_trips_each_shape_rule() -> None:
     assert shapes.status is CheckStatus.FAILED
     assert {finding.message for finding in shapes.findings} == BROKEN_SAMPLE_MESSAGES
     assert {result.status for result in results.values()} == {CheckStatus.PASSED}
+
+
+@pytest.mark.asyncio
+async def test_cq_8_finds_an_example_disclosure_that_names_no_passage() -> None:
+    results = await _checks(
+        (RdfGraphSource(name="broken", turtle=BROKEN_SAMPLE.encode()),), questions=True
+    )
+
+    assert results[WITHOUT_PASSAGE_QUESTION].status is CheckStatus.FAILED
+
+
+@pytest.mark.asyncio
+async def test_a_figure_as_extraction_states_it_conforms_to_the_shapes() -> None:
+    """D27 (Johannes, 26 Oct 2026) and spec row E2: "Extract disclosures" states instance
+    data, which the shapes gate before it is recorded."""
+    results = await _checks(
+        (RdfGraphSource(name="extracted", turtle=EXTRACTED_FIGURE.encode()),), questions=False
+    )
+
+    shapes = results[SHAPES_CHECK_ID]
+    assert (shapes.status, shapes.findings) == (CheckStatus.PASSED, ())
 
 
 def test_the_fixtures_import_and_the_fallback_cuts_the_same_table_lines() -> None:

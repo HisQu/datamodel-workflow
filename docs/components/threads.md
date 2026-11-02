@@ -378,6 +378,10 @@ Built in M6: `dmw.threads.knowledge_recording` folds the log into module D's
   states) for running turns. Progress is kept in memory only; the result is the entry.
 - Writes never go over this socket; all writes are HTTP with idempotency keys and problem
   details (architecture §3 row 7). Message schema: `schema/thread-live/` (T-17).
+- No browser holds up the server, as a websocket hub keeps a slow client from holding up
+  the rest: each socket has one writer and a queue of at most
+  `maximum_queued_messages_per_connection` messages. A browser further behind is closed
+  with 1013 and connects again, which is the same `subscribe`.
 - The hub listens to the kernel event `ThreadEntryAppended`. In one process that is
   in-process; several processes later need MongoDB change streams behind the same port.
   Built-in turns do not rely on one process: each is claimed with a lease and a fencing

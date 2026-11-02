@@ -76,6 +76,22 @@ describe("workflowGraph", () => {
     expect(ports(graph, LABELS_NODE)).toEqual(["out:out bottom"]);
   });
 
+  it("gives a collapsed sub-workflow's export the kinds of its step through a nested sub-workflow too (P-13)", () => {
+    // As the library's Modelling mode runs Annotation mode, whose `expanded` is the export of
+    // its own "Prepare the entry": the card says Text units, not "Type not declared".
+    const annotation: WorkflowDefinition = {
+      reference: "0192f0e2-aaaa-7000-8000-0000000000a1@c0ffeea",
+      name: "Annotation mode",
+      description: "",
+      exports: { expanded: { fromStep: "prepare_subject", part: "expanded" } },
+      steps: [{ kind: "workflow", key: "prepare_subject", role: "input", workflow: PREPARE_SUBJECT }],
+    };
+    const modelling: WorkflowDefinition = { ...annotation, reference: "0192f0e2-aaaa-7000-8000-0000000000a2@c0ffeeb", name: "Modelling mode", exports: {}, steps: [{ kind: "workflow", key: "annotation", role: "main", workflow: annotation.reference }] };
+    const catalogue = fixtureCatalogue();
+    const graph = workflowGraph(modelling, { ...catalogue, workflows: new Map([...catalogue.workflows, [annotation.reference, annotation]]) }, new Set());
+    expect(graph.nodes.find((node) => node.id === "annotation")?.ports.find((port) => port.id === "out:expanded")?.kinds).toEqual(["text_units"]);
+  });
+
   it("marks an output no later step uses, and shows an agent's answer only where it is used", () => {
     const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set());
     const check = graph.nodes.find((node) => node.id === "check");

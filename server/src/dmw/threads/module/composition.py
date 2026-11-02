@@ -368,6 +368,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         reviews=change_set_reviews,
         memory_answers=memory_answers,
         acceptances=recording.acceptances,
+        releases=releases,
     )
     batches = build_batch_runs(
         connection,

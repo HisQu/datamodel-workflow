@@ -2372,3 +2372,20 @@ slice 1, the checkpoint download, library updates with the deploy, the productio
 extraction fix):
 
 > let me know when all is deployed so i can contrinue with DMW grilling
+
+About 14:57, on the orchestrator's question whether to deploy Documents search slice 2 (`0be3ee070`) now:
+
+> yes deploy now
+
+About 15:32, quoting the orchestrator's proposal that the library ship a ready "Annotation mode" Workflow ("Prepare
+the entry", then "Annotate the entry for modelling", then "Review the annotations", reusing the modelling
+Workflow's own steps):
+
+> Can we even make sure its a 'subworkflow' that can then be reused as part of the overall workflow, howing how to create nested steps and workflows work?
+
+About 17:19, after the orchestrator listed what the next deploy brings and the issues already noted (the two
+"Take over" controls, raw JSON on a replaced prompt, "Skill 1", tab titles, "FindBorderBarSize", a loading
+document's ID, "Attributes", the raw "instance_data" key, "Von Sie geforkt aus", English check summaries), and the
+review redesign's three open questions:
+
+> ok i will wait and expect all the noted down ones and reviewed ones to be fixed and already deployed at the new stage

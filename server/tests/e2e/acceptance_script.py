@@ -12,9 +12,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.checks import CheckStatus
-from dmw.kernel.json_forms.rfc8785 import jcs_digest
-from tests.api.library_extraction import prepare
-from tests.api.threads_setup import _new, accept_turn, message, receive_until
+from tests.api.library_extraction import finish_tool, prepare
+from tests.api.threads_setup import _new, accept_turn
 from tests.e2e.acceptance_demo import (
     answer,
     as_object,
@@ -30,7 +29,6 @@ from tests.e2e.acceptance_demo import (
 )
 from tests.seed.seed_files import PETITIONS
 from tests.support import at, each
-from tests.threads.fictional_threads import finished_payload
 from tests.threads.process_support import expand_tool, tool_step, use, workflow
 
 if TYPE_CHECKING:
@@ -76,52 +74,36 @@ def render_guideline(connector: WebSocketTestSession, start: dict[str, JsonValue
             "content": f"# Annotation guideline\n\n{GUIDELINE_TEXT}\n",
         },
     }
-    turn: dict[str, JsonValue] = {"turn_id": start["turn_id"], "attempt": start["attempt"]}
-    connector.send_text(message("turn.accepted", turn))
-    output = {"kind": "item", "value": guideline, "digest": jcs_digest(guideline)}
-    connector.send_text(
-        message(
-            "turn.finished",
-            {
-                **turn,
-                "outcome": "completed",
-                "tool_run": {
-                    "runtime": {
-                        "runtime": "node",
-                        "runtime_version": "24.3.0",
-                        "sdk_version": "1.0.0",
-                    },
-                    "run_digest": str(at(start, "tool", "run_digest")),
-                    "memoized": False,
-                    "outputs": {"guideline": output},
-                    "usage": finished_payload(str(start["turn_id"]))["usage"],
-                },
-                "provider_contact": "none",
-                "problem": None,
-                "started_at": "2026-10-20T09:00:00.000Z",
-                "finished_at": "2026-10-20T09:00:01.000Z",
-            },
-        )
-    )
-    receive_until(connector, "turn.finished.ack")
+    finish_tool(connector, start, {"guideline": ("item", guideline)})
 
 
 def annotate(demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue]) -> None:
     """Script step 4, first half: the connector writes out the entry's abbreviations (a tool
     turn), then the agent marks the petitioner and the parish church and finishes."""
     prepare(connector, start)
-    start = demo.next_start(connector)
-    assert at(start, "step_key") == "annotate"
-    accept_turn(connector, start)
     marks = (
         ("head", "Ortwin Fabelmann", "person"),
         ("petition.1", "par. eccl. s. Petri", "church"),
     )
+    mark(demo, connector, demo.next_start(connector), "annotate", marks)
+
+
+def mark(
+    demo: Demo,
+    connector: WebSocketTestSession,
+    start: dict[str, JsonValue],
+    step_key: str,
+    marks: tuple[tuple[str, str, str], ...],
+) -> None:
+    """The agent's turn of the annotating step `step_key`: it submits `marks`, each a segment
+    path, the quote and its label, and finishes."""
+    assert at(start, "step_key") == step_key
+    accept_turn(connector, start)
     annotations: list[JsonValue] = [
         {"segment_path": path, "quote": quote, "label": label} for path, quote, label in marks
     ]
     call(demo, start, "submit_annotations", {"annotations": annotations})
-    finish_agent(connector, start, "Marked the petitioner and the parish church.")
+    finish_agent(connector, start, f"Marked {len(marks)} passages.")
 
 
 def confirm_annotations(demo: Demo, thread_id: str) -> int:
