@@ -145,6 +145,8 @@ class LibraryUpdates:
         await self._withdraw_offers(
             project_id, actor, latest, keeping=proposed.record.change_set_id
         )
+        # An offer an earlier release left for this version says it too.
+        await self._project_change_sets.describe(proposed.record.change_set_id, description=note)
         merged = await self._system_changes.merge(
             project_id,
             proposed,
