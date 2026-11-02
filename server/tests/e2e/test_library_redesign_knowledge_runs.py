@@ -195,6 +195,7 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
     ranking: list[JsonValue] = [{"ref": example, "score": 0.91, "refers_to": "item"}]
     with current_connector(library_world) as connector:
         thread = project.start(EXTRACTION, "Extract Ortwin's vita")
+        answer(demo, thread, "intent", comment="Who asks for which benefice, and where.")
         asked = person_request(demo, thread, "review_plan")
         (plan,) = (at(given, "value") for given in each(asked, "inputs"))
         answer(demo, thread, "review_plan", result=plan, comment="One unit.")
