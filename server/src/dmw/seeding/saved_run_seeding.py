@@ -92,12 +92,18 @@ def replay_history(
 def _without_removed(
     api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet, retired: frozenset[str]
 ) -> ReplayedChangeSet:
-    """The change set without its replaces of retired items the project no longer holds."""
-    replaced = {
-        item.item_id
+    """The change set without its replaces of retired items the project no longer holds; an
+    item it creates itself stays, with every revision of it."""
+    recorded = [
+        item
         for items in (change_set.items, *(revision.items for revision in change_set.revisions))
         for item in items
-        if item.operation == "replace" and item.item_id in retired
+    ]
+    created = {item.item_id for item in recorded if item.operation == "create"}
+    replaced = {
+        item.item_id
+        for item in recorded
+        if item.operation == "replace" and item.item_id in retired - created
     }
     removed = {item_id for item_id in replaced if api.item_reference(project_id, item_id) is None}
     if not removed:
