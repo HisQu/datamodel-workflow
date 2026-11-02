@@ -103,7 +103,8 @@ class ScopeResolver:
         return table
 
     async def _selection(self) -> str:
-        """The whole documents of the Run's selected entries, or of its subject (E4)."""
+        """The whole documents of the Run's selected entries, or of its subject, once each
+        (E4); the manifest keeps them in reference order, as for every scope."""
         version = self.corpus()
         entries = self.bindings.selection or (
             (self.bindings.subject,) if self.bindings.subject is not None else ()

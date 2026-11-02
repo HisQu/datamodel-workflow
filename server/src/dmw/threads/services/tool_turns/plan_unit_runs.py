@@ -149,13 +149,14 @@ class PlanUnitRuns:
                 )
             )
         if (
-            batch.state is BatchState.FAILED
+            batch.state is not BatchState.CANCELLED
             and previous is not None
             and previous.turn_id != str(turn.turn_id)
         ):
             # Running the step again retries its failed units, before the batch is linked to
-            # this turn: a stop in between finds the earlier turn linked and retries the
-            # rest, and retries only ever take failed units.
+            # this turn. The first retry reopens the batch, so a stop in between finds the
+            # earlier turn still linked and retries the rest whatever the batch's state;
+            # retries only ever take failed units.
             await self._retry_failed(batch)
             batch = await batches.storage.batches.find(batch.batch_id) or batch
         linked = await batches.storage.batches.link_parent(
