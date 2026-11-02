@@ -8,11 +8,11 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import select
 import shutil
 import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -28,6 +28,8 @@ from tests.source_control.git_harness import GitHostHarness
 from tests.source_control.live_git import GIT, git
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from dmw.kernel.ids import CollectionId
     from dmw.kernel.refs import GitObjectId
 
@@ -212,25 +214,25 @@ async def test_at_the_deadline_git_dies_with_what_it_started(tmp_path: Path) -> 
         )
 
     assert raised.value.details["rule"] == "timeout"
-    assert await _ended(int(child.read_text(encoding="utf-8")))
+    pid = int(child.read_text(encoding="utf-8"))
+    assert await asyncio.to_thread(_ends_within, pid, 5.0)
 
 
-async def _ended(pid: int) -> bool:
-    """Whether the process is gone or a zombie within five seconds."""
-    for _ in range(50):
-        if _gone_or_zombie(pid):
+def _ends_within(pid: int, seconds: float) -> bool:
+    """Whether the process has ended, or ends within `seconds`: Linux makes its pidfd
+    readable when it ends, so this waits for that event, not by polling."""
+    if sys.platform == "linux":
+        try:
+            descriptor = os.pidfd_open(pid)
+        except ProcessLookupError:
             return True
-        await asyncio.sleep(0.1)
-    return False
-
-
-def _gone_or_zombie(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-        stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
-    except (ProcessLookupError, FileNotFoundError):
-        return True
-    return stat.rsplit(")", 1)[1].split()[0] == "Z"
+        try:
+            readable, _, _ = select.select([descriptor], [], [], seconds)
+        finally:
+            os.close(descriptor)
+        return bool(readable)
+    else:  # noqa: RET505 - spelled out, mypy checks each platform's branch without "unreachable"
+        raise NotImplementedError
 
 
 async def test_a_failed_checkpoint_leaves_nothing_behind(tmp_path: Path) -> None:
