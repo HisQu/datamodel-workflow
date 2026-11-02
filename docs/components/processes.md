@@ -944,6 +944,18 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
   `review_output` step reviews them, the reviewed result is proposed at its answer
   instead (2026-10-26, provisional: [threads.md, As built: content annotations after
   review](threads.md#as-built-content-annotations-after-review-2026-10-26)).
+- **A tool revises the change set it is given (2 Nov, G-C1;
+  [workflow-design-proposal.md](../workflow-design-proposal.md) 0.4, Draft the questions):**
+  an item tool's `change_set` input from project content carries `items`, what the change
+  set changes at the recorded head (`item_id`, `kind`, `change`, and unless removed `ref`
+  and `content`); a moved head is refused. A tool may declare a `change_set` output: a
+  staged revision `{change_set_id, head, edits}`, the edits in the item edit bodies HTTP and
+  `propose_change_set` take (module B, `edit_bodies.py`). It is never proposed and needs a
+  `change_set` input. When the run completes, the server commits the edits on that change
+  set, only if the run was given it from the Thread's log at that head, as the host, by
+  `commit_item_edits` (checks run again), keyed by turn and output; the output part is the
+  change set at its new head. No merge. `competency_questions@1` renders `text_units` for
+  tools, one unit per question.
 - **Skills (P-8, P-10):** `render_skill` does not write bundled tool code into the folder;
   the generated Tools section says to call `run_tool` (W2-6). The turn records its
   skills (`skills` on `turn_requested`); the turn note names them and asks for requested

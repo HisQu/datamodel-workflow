@@ -15,6 +15,9 @@ where its kind says (`OUTPUT_DESTINATIONS`):
   its environment, and is titled after those files and the number of documents, so two
   imports of one step tell apart in Reviews. An import that changes nothing proposes
   nothing.
+
+A `change_set` output is no proposal: it is a staged revision of a change set the run was
+given, and `revise` commits its edits there (G-C1).
 """
 
 from __future__ import annotations
@@ -38,6 +41,7 @@ from dmw.content.public.process import (
     CorpusImportValue,
     CorpusProposalTarget,
     ItemValue,
+    StagedChangeSetValue,
     ValueKind,
 )
 from dmw.content.public.project import (
@@ -51,7 +55,8 @@ from dmw.content.public.project import (
 from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
+from dmw.kernel.ids import ChangeSetId
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId, SegmentRef, VersionRef
 from dmw.threads.domain.turn_entries import ChangeSetResult
 
 if TYPE_CHECKING:
@@ -155,6 +160,49 @@ class ToolProposals:
             change_set_id=str(view.record.change_set_id),
             head=str(view.diff.head),
         )
+
+    async def revise(self, run: ProposedRun, *, output: str, value: JsonValue) -> ChangeSetResult:
+        """Commit a `change_set` output, a staged revision, on the change set it names: one
+        the run was given from this Thread's log, at the head it was given, as one new
+        revision by module B's edit path, which checks it again (G-C1, R1). Keyed by turn and
+        output, so a recovery that finds its own commit makes none. No edits leave it."""
+        try:
+            staged = StagedChangeSetValue.model_validate(value)
+        except ValidationError as error:
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "The output is no staged revision of a change set.",
+                details={"output": output, "problems": str(error.error_count())},
+                cause=error,
+            ) from error
+        if not _was_given(run.request, staged):
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "A change set output revises a change set its step was given, at the head it "
+                "was given.",
+                details={"output": output, "change_set_id": staged.change_set_id},
+            )
+        unchanged = ChangeSetResult(
+            output_kind="change_set", change_set_id=staged.change_set_id, head=staged.head
+        )
+        if not staged.edits:
+            return unchanged
+        change_sets = self._content.project_change_sets
+        change_set_id = ChangeSetId.parse(staged.change_set_id)
+        key = f"tool-turn:{run.turn_id}:{output}"
+        record, _ = await change_sets.project_change_set(change_set_id)
+        keyed = record.last_keyed_commit
+        if keyed is not None and keyed.client_key == key:
+            return unchanged.model_copy(update={"head": str(keyed.head)})
+        view = await change_sets.commit_item_edits(
+            change_set_id,
+            expected_head=GitObjectId.parse(staged.head),
+            edits=[edit.to_edit() for edit in staged.edits],
+            actor=run.host,
+            client_key=key,
+            admit_pins=self._admission(run),
+        )
+        return unchanged.model_copy(update={"head": str(view.diff.head)})
 
     def _admission(self, run: ProposedRun) -> PinAdmission:
         """The host's admission of the pins the output writes (JD-2): a tool acts with its
@@ -310,6 +358,24 @@ def _proposed_content(
     if isinstance(content, ArtifactContent):
         return content.model_copy(update={"derived_from": sources, "name": target.name})
     return content
+
+
+def _was_given(request: ToolTurnRequestedPayload, staged: StagedChangeSetValue) -> bool:
+    """Whether a `change_set` input of the run holds this change set of project content at
+    this head, bound to an entry of the Thread's log."""
+    from_log = {use.input for use in request.versions_used.inputs if use.input_entry is not None}
+    for name, given in request.run.inputs.items():
+        value = given.value
+        if (
+            given.kind is ValueKind.CHANGE_SET
+            and name in from_log
+            and isinstance(value, dict)
+            and value.get("collection", "project_content") == "project_content"
+            and value.get("change_set_id") == staged.change_set_id
+            and value.get("head") == staged.head
+        ):
+            return True
+    return False
 
 
 def _derivation_sources(request: ToolTurnRequestedPayload) -> tuple[str, ...]:

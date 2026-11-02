@@ -11,6 +11,8 @@ kind with every reference it read:
   `@3` adds those of the `dmw-term-properties/1` artifact it names, at the bindings.
 - `few_shot_examples@1` (tagged or pinned) → `text_units`: one unit per example, so a
   similarity search can rank them (`few_shot_examples.py`).
+- `competency_questions@1` → `text_units`: one unit per question, `unit` its version and
+  `text` the question, so a tool can match candidates to them (G-C1).
 - `source_version@1` → `source_version`: the bound source commit with its selected paths,
   frozen so the connector can check the commit ID (`source_inputs/versions.py`).
 - `reference_vocabularies@1` → `text_units`: the bound reference vocabularies, each as ordered
@@ -30,6 +32,7 @@ from typing import TYPE_CHECKING, final
 from dmw.content.public.process import (
     TERM_PROPERTIES_SCHEMA,
     AcceptedInstanceDataSelector,
+    CompetencyQuestionsSelector,
     FewShotExamplesSelector,
     ItemValueSelector,
     LabelListSelector,
@@ -127,6 +130,13 @@ class SelectorValueReader:
                 )
             case ReferenceVocabulariesSelector():
                 return await self._reference_vocabularies(kind, bindings)
+            case CompetencyQuestionsSelector():
+                questions = await SelectorReader(self._content).questions(version, selector)
+                return RenderedValue(
+                    kind,
+                    [text_unit(reference, content.question) for reference, content in questions],
+                    tuple(reference for reference, _ in questions),
+                )
             case FewShotExamplesSelector(examples=RankedExamples()):
                 raise DmwError(
                     ErrorCode.DEFINITION_INVALID,

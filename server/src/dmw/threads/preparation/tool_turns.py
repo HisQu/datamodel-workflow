@@ -36,12 +36,14 @@ from dmw.content.public.process import (
     ProposeOutput,
     SelectorSource,
     ToolStepDefinition,
+    ValueKind,
     step_declarations,
 )
 from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.json_forms.rfc8785 import jcs_text
+from dmw.kernel.refs import CollectionVersionRef
 from dmw.threads.domain.tool_turn_entries import (
     BuiltinToolRoute,
     ToolInputUse,
@@ -49,6 +51,7 @@ from dmw.threads.domain.tool_turn_entries import (
     ToolTurnRequestedPayload,
     ToolVersionsUsed,
 )
+from dmw.threads.preparation.change_set_inputs import change_set_with_items
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS
 from dmw.threads.preparation.tool_values import (
     given_value,
@@ -159,6 +162,7 @@ class ToolTurnBuilder:
             plan=replace(plan, input_values=values),
             step=step,
             interface=interface,
+            on_connector=isinstance(route, ToolRuntimeRoute),
         )
         self._check_inline_size(inputs)
         parameters: dict[str, JsonValue] = {
@@ -337,7 +341,10 @@ class ToolTurnBuilder:
         plan: TurnPlan,
         step: ToolStepDefinition,
         interface: ToolInterface,
+        on_connector: bool,
     ) -> dict[str, _Input]:
+        """`on_connector`: an item tool, which reads a given change set's items from its
+        value (`change_set_inputs.py`); a built-in reads module B itself."""
         subject = await self._selectors.subject(view.bindings)
         inputs: dict[str, _Input] = {}
         for name, source in sorted(step.inputs.items()):
@@ -383,6 +390,12 @@ class ToolTurnBuilder:
                         ErrorCode.DEFINITION_INVALID,
                         f"Input '{name}' got a '{kind}' value, which the tool does not accept.",
                         details={"input": name, "value_kind": kind.value},
+                    )
+                if kind is ValueKind.CHANGE_SET and on_connector:
+                    value = await change_set_with_items(
+                        self._content,
+                        CollectionVersionRef.parse(view.bindings.content_version),
+                        value,
                     )
                 inputs[name] = _Input(
                     value=tool_value(kind, value),

@@ -26,7 +26,7 @@ from dmw.content.public.process import (
     HtmlPageValue,
     ToolStepDefinition,
     ValueKind,
-    value_problems,
+    output_value_problems,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
@@ -275,7 +275,7 @@ class ToolTurnResults:
             if value.digest != tool_value_digest(value.value):
                 problems.append(f"Output '{name}' does not match its digest.")
             problems.extend(
-                f"Output '{name}': {text}" for text in value_problems(kind, value.value)
+                f"Output '{name}': {text}" for text in output_value_problems(kind, value.value)
             )
             size += len(jcs_text(value.value).encode())
         if size > self._maximum_output_bytes:
@@ -308,6 +308,14 @@ class ToolTurnResults:
             for name, value in outputs.items()
             if value.kind is ValueKind.HTML_PAGE
         }
+        proposed_run = ProposedRun(
+            project_id=turn.project_id,
+            host=turn.host,
+            turn_id=turn.turn_id,
+            request=request,
+            runtime=run.runtime,
+            input_files=run.input_files,
+        )
         appended: dict[str, ThreadEntry] = {}
         for name in sorted(outputs):
             value = outputs[name]
@@ -315,7 +323,9 @@ class ToolTurnResults:
                 thread,
                 turn,
                 name,
-                ToolValueOutput(
+                await self._proposals.revise(proposed_run, output=name, value=value.value)
+                if value.kind is ValueKind.CHANGE_SET
+                else ToolValueOutput(
                     output_kind="value",
                     value_kind=value.kind,
                     value=value.value,
@@ -351,14 +361,7 @@ class ToolTurnResults:
             return entries
         proposed = outputs[request.proposes]
         opened = await self._proposals.propose(
-            ProposedRun(
-                project_id=turn.project_id,
-                host=turn.host,
-                turn_id=turn.turn_id,
-                request=request,
-                runtime=run.runtime,
-                input_files=run.input_files,
-            ),
+            proposed_run,
             propose=definition.propose,
             kind=proposed.kind,
             value=proposed.value,
