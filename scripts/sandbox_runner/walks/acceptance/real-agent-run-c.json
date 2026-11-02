@@ -61,17 +61,18 @@
           "wait": 3000
         },
         {"hover": "runs from here"},
+        {"click": "Fork", "exact": true, "nth": 1, "role": "button", "wait": 6000},
+        {"hover": "Forked by"},
         {
-          "click": "Fork",
+          "click": "Run",
           "dump": true,
           "exact": true,
           "full": true,
-          "nth": 1,
+          "nth": 0,
           "role": "button",
           "shot": "rc-04-fork-annotated-again",
           "wait": 240000
-        },
-        {"hover": "Forked by"}
+        }
       ],
       "as": "administrator",
       "locale": "en-GB"
