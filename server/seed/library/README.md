@@ -44,7 +44,17 @@ checks in code: the runner needs them, so a commit is refused without them.
   ("Draft competency questions from these entries" in the fork dialog), its draft step
   binds them as evidence (`@fork_point`). Every question gets a query and an expected
   answer on test data the step proposes with it; one the model cannot answer yet keeps
-  both and is tagged `model-gap` (D-05, H-01).
+  both and is tagged `model-gap` (D-05, H-01). This is the held root; its draft step's
+  newer version is the one below.
+- **Competency questions (new)** and its part **Draft the questions**
+  ([proposal](../../../docs/workflow-design-proposal.md) 0.4, built provisionally, side by
+  side with the held root until CS-10): describe the research intent, check the current data
+  model, draft plain-language candidates with their evidence and no invented answers (they
+  stay "not checked", H-01), run the checks, consolidate, review; the root then merges.
+  `consolidate_competency_questions` compares the two check reports and says of each changed
+  question whether it is an update, asked already, a possible duplicate, dropped or new; it
+  never edits or merges, the curator decides. Modelling mode (new) nests Draft the questions
+  without its merge.
 - **Modelling mode** works on the selected entries, one or more. Plan and propose read the
   open `model-gap` questions with their expected answers, give one coverage row per
   question and remove the tag only when its check passes (H-12, D-05).

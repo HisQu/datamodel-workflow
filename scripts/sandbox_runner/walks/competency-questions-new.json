@@ -1,0 +1,64 @@
+{
+  "seed": "rg-texts",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "/documents"},
+        {"click": "/Choose a project/", "role": "button"},
+        {"click": "RG", "exact": true, "role": "menuitem", "wait": 2000},
+        {"dump": true, "full": true, "goto": "/workflows", "shot": "cq-01-workflows", "wait": 4000},
+        {"hover": "Competency questions (new)"},
+        {"hover": "Draft competency questions"},
+        {
+          "click": "Competency questions (new)",
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "role": "link",
+          "shot": "cq-02-competency-questions-new",
+          "wait": 5000
+        },
+        {"hover": "Draft the questions"},
+        {"hover": "Merge the change"},
+        {
+          "click": "Run this Workflow…",
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "shot": "cq-03-start-form",
+          "wait": 4000
+        },
+        {"dump": true, "full": true, "goto": "/workflows", "wait": 4000},
+        {
+          "click": "Draft the questions",
+          "dump": true,
+          "full": true,
+          "nth": 0,
+          "role": "link",
+          "shot": "cq-04-draft-the-questions",
+          "wait": 5000
+        },
+        {"hover": "Describe the research intent"},
+        {"hover": "Check the current data model"},
+        {"hover": "Draft competency questions"},
+        {"hover": "Run the checks"},
+        {"hover": "Consolidate competency questions"},
+        {"hover": "Review the change"}
+      ],
+      "as": "historian",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "/documents"},
+        {"click": "/Projekt wählen/", "role": "button"},
+        {"click": "RG", "exact": true, "role": "menuitem", "wait": 2000},
+        {"dump": true, "full": true, "goto": "/workflows", "shot": "cq-05-workflows-de", "wait": 4000},
+        {"hover": "Kompetenzfragen (neu)"},
+        {"hover": "Kompetenzfragen entwerfen"}
+      ],
+      "as": "historian",
+      "locale": "de-DE"
+    }
+  ]
+}
