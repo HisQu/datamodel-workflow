@@ -8,7 +8,10 @@ import { listReleases } from "../../../api/knowledgeData/releasesApi";
 import { UiErrorException } from "../../../errors/uiError";
 import ExportSection from "./ExportSection";
 
-/** A section a reader can't fill is hidden while it's empty (P-B, W-09c). Fictional data only. */
+/**
+ * A section a reader can't fill is hidden while it's empty (P-B, W-09c); a reader still
+ * downloads the whole project (F6). Fictional data only.
+ */
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
 vi.mock("../../../api/knowledgeData/releasesApi", () => ({ listReleases: vi.fn() }));
@@ -30,17 +33,33 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function show(canRelease: boolean) {
+async function show(canRelease: boolean, canDownload = true) {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(ExportSection, { projectId: "project", releasing: canRelease ? ALLOWED : refused() })));
+    const section = createElement(ExportSection, {
+      projectId: "project",
+      releasing: canRelease ? ALLOWED : refused(),
+      downloading: canDownload ? ALLOWED : refused(),
+    });
+    root.render(createElement(MemoryRouter, null, section));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });
 }
 
-it("shows a reader who can't release no empty Export section", async () => {
-  await show(false);
+it("shows someone who can neither release nor download no empty Export section", async () => {
+  await show(false, false);
   expect(host.textContent).toBe("");
+});
+
+it("lets a reader download the whole project as a Git bundle, without an empty release", async () => {
+  // Spec: Johannes, 2 Nov, "Download only": "Anyone who reads a project downloads its whole
+  // Git as one bundle file" (F6, ADR-0042).
+  await show(false);
+  expect(host.textContent).toContain("projects.settings.export.wholeProject");
+  expect(host.textContent).not.toContain("data.release.none");
+  const link = host.querySelector("a[download]");
+  expect(link?.getAttribute("href")).toBe("/api/projects/project/checkpoint");
+  expect(link?.textContent).toBe("projects.settings.export.gitBundle");
 });
 
 it("shows someone who may release that there is no release yet", async () => {

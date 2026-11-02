@@ -2,6 +2,7 @@ import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { isAllowed, type Decision } from "../../../api/access/decisions";
+import { projectCheckpointUrl } from "../../../api/content/hostingApi";
 import { listReleases } from "../../../api/knowledgeData/releasesApi";
 import type { ReleaseSummary } from "../../../api/knowledgeData/releaseDecoders";
 import ReleaseButton from "../../../features/knowledgeData/releases/ReleaseButton";
@@ -10,39 +11,43 @@ import { onReleasesChanged } from "../../../features/knowledgeData/releases/rele
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad, type LoadHandle } from "../../../shared/loading/useLoad";
 import { appPaths } from "../../../shared/routing/appPaths";
-import Chip from "../../../ui/feedback/Chip";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Section from "../../../ui/forms/Section";
 
 /**
  * Export in the project's settings (F11): the latest release with its download, and
- * "Release…" as on the Data model page. The whole project downloads as its save checkpoint
- * (F6) once savepoints are built (ADR-0027, accepted, not built); until then it is listed,
- * greyed out, and the release is the download. Hidden from someone who can't release while
- * there is none (P-B, W-09c); loading and errors still show.
+ * "Release…" as on the Data model page; then the whole project, its own Git as one Git
+ * bundle (F6; Johannes, 2 Nov: "Download only"; ADR-0042). Releases are hidden from someone
+ * who can't release while there is none (P-B, W-09c); loading and errors still show.
  */
-export default function ExportSection({ projectId, releasing }: { projectId: string; releasing: Decision }) {
+export default function ExportSection({ projectId, releasing, downloading }: { projectId: string; releasing: Decision; downloading: Decision }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listReleases(projectId, signal), [projectId]);
   const releases = useLoad(load);
   const { refresh } = releases;
   useEffect(() => onReleasesChanged(refresh), [refresh]);
-  if (!isAllowed(releasing) && releases.state.status === "loaded" && releases.state.value.length === 0) return null;
+  const noReleaseToShow = !isAllowed(releasing) && releases.state.status === "loaded" && releases.state.value.length === 0;
+  const canDownload = isAllowed(downloading);
+  if (noReleaseToShow && !canDownload) return null;
   return (
     <Section title={t("projects.settings.export.title")} hint={t("projects.settings.export.hint")}>
-      <div className="flex flex-wrap items-center gap-2">
-        <h4 className="app-title flex-1 text-sm font-semibold">{t("projects.settings.export.latestRelease")}</h4>
-        <ReleaseButton projectId={projectId} decision={releasing} />
-      </div>
-      <LatestRelease releases={releases} />
-      <div className="py-3 opacity-60" aria-disabled="true">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="font-semibold">{t("projects.settings.planned.wholeProject.title")}</p>
-          <Chip>{t("projects.settings.planned.notYet")}</Chip>
+      {noReleaseToShow ? null : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <h4 className="app-title flex-1 text-sm font-semibold">{t("projects.settings.export.latestRelease")}</h4>
+            <ReleaseButton projectId={projectId} decision={releasing} />
+          </div>
+          <LatestRelease releases={releases} />
+        </>
+      )}
+      {canDownload ? (
+        <div className="flex flex-wrap items-center gap-2 py-3">
+          <h4 className="app-title flex-1 text-sm font-semibold">{t("projects.settings.export.wholeProject")}</h4>
+          <ButtonLink href={projectCheckpointUrl(projectId)} download>{t("projects.settings.export.gitBundle")}</ButtonLink>
         </div>
-        <p className="app-text-muted text-sm">{t("projects.settings.planned.wholeProject.reason")}</p>
-      </div>
+      ) : null}
     </Section>
   );
 }
