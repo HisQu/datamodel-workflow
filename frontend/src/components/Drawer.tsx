@@ -1,5 +1,10 @@
 import React, { useMemo, useState } from "react";
-import { IRegestaEntry, RegestType, RegestTypeFilter } from "../types/regestTypes";
+import {
+  FulltextScoringOption,
+  IRegestaEntry,
+  RegestType,
+  RegestTypeFilter,
+} from "../types/regestTypes";
 import BatchE2EDialog from "./BatchE2EDialog";
 import RegestExportDialog from "./RegestExportDialog";
 import { useAuth } from "../auth/AuthContext";
@@ -41,7 +46,8 @@ interface NavigationDrawerProps {
     query: string,
     searchOntologyBoxes?: boolean,
     headerAnnotationLabels?: string[],
-    subentryAnnotationLabels?: string[]
+    subentryAnnotationLabels?: string[],
+    scoringOption?: FulltextScoringOption
   ) => Promise<void>;
   onLoadMoreFulltextSearchResults?: (query: string) => void;
   onClearFulltextSearch?: () => void;
@@ -165,6 +171,8 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     return saved ? JSON.parse(saved) : false;
   });
   const [searchOntologyBoxes, setSearchOntologyBoxes] = useState(false);
+  const [scoringOption, setScoringOption] =
+    useState<FulltextScoringOption>("Constant");
   const [headerAnnotationLabels, setHeaderAnnotationLabels] = useState<string[]>([]);
   const [subentryAnnotationLabels, setSubentryAnnotationLabels] = useState<string[]>([]);
   const [expandedRegests, setExpandedRegests] = useState<Set<string>>(new Set());
@@ -371,7 +379,8 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           trimmedQuery,
           searchOntologyBoxes,
           headerAnnotationLabels,
-          subentryAnnotationLabels
+          subentryAnnotationLabels,
+          scoringOption
         );
         setSearchQuery("");
       } catch {
@@ -615,6 +624,8 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           onToggleShortRegestIds={setUseShortRegestIds}
           searchOntologyBoxes={searchOntologyBoxes}
           onToggleSearchOntologyBoxes={setSearchOntologyBoxes}
+          scoringOption={scoringOption}
+          onScoringOptionChange={setScoringOption}
           headerAnnotationLabels={headerAnnotationLabels}
           onHeaderAnnotationLabelsChange={setHeaderAnnotationLabels}
           subentryAnnotationLabels={subentryAnnotationLabels}

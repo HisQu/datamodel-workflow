@@ -50,6 +50,7 @@ export interface IRegest {
 
 export type RegestType = 'raw' | 'annotated' | 'ontology';
 export type RegestTypeFilter = RegestType | 'all';
+export type FulltextScoringOption = "Constant" | "Bm 25" | "StableTf";
 
 export interface IRegestaEntry {
   id: string;

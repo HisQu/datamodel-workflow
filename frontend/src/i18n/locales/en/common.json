@@ -110,6 +110,8 @@
     "tooltipSearchInput": "Search for IDs or fulltext results in the selected fields",
     "tooltipFilterRegestType": "Filter Regest-Types",
     "tooltipSortRegests": "TODO: Sort results",
+    "scoringOption": "Scoring",
+    "tooltipScoringOption": "Choose the scoring option for full-text search",
     "tooltipShortIdFormat": "Use short-form ID format",
     "tooltipSearchOntologyBoxes": "Search fulltext in the ontology boxes, not in the regest text",
     "tooltipSelectAnnotationLabels": "Choose annotation labels for search",

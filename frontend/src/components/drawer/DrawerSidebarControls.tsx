@@ -7,13 +7,18 @@ import {
   FORM_ERROR_TEXT_CLASS,
   FORM_SECTION_TITLE_CLASS,
 } from "../ui/formStyles";
-import { RegestTypeFilter } from "../../types/regestTypes";
+import {
+  FulltextScoringOption,
+  RegestTypeFilter,
+} from "../../types/regestTypes";
 
 interface DrawerSidebarControlsProps {
   activeType: RegestTypeFilter;
   onTypeFilterChange: (type: RegestTypeFilter) => void;
   activeSortBy: "id" | "created_at" | "version";
   onSortByChange: (sortBy: "id" | "created_at" | "version") => void;
+  scoringOption: FulltextScoringOption;
+  onScoringOptionChange: (option: FulltextScoringOption) => void;
   randomEnabled: boolean;
   randomLoading: boolean;
   randomError: string | null;
@@ -46,6 +51,8 @@ export default function DrawerSidebarControls({
   onTypeFilterChange,
   activeSortBy,
   onSortByChange,
+  scoringOption,
+  onScoringOptionChange,
   randomEnabled,
   randomLoading,
   randomError,
@@ -119,6 +126,8 @@ export default function DrawerSidebarControls({
             onTypeFilterChange={onTypeFilterChange}
             activeSortBy={activeSortBy}
             onSortByChange={onSortByChange}
+            scoringOption={scoringOption}
+            onScoringOptionChange={onScoringOptionChange}
             useShortRegestIds={useShortRegestIds}
             onToggleShortRegestIds={onToggleShortRegestIds}
             searchOntologyBoxes={searchOntologyBoxes}

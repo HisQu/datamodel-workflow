@@ -14,7 +14,10 @@ import {
   FORM_SELECT_CLASS,
 } from "../ui/formStyles";
 import { HoverTooltip } from "../ui";
-import { RegestTypeFilter } from "../../types/regestTypes";
+import {
+  FulltextScoringOption,
+  RegestTypeFilter,
+} from "../../types/regestTypes";
 import { useAuth } from "../../auth/AuthContext";
 import { apiUrl } from "../../config/api";
 import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
@@ -31,6 +34,8 @@ interface ExpertSearchProps {
   onTypeFilterChange: (type: RegestTypeFilter) => void;
   activeSortBy: "id" | "created_at" | "version";
   onSortByChange: (sortBy: "id" | "created_at" | "version") => void;
+  scoringOption: FulltextScoringOption;
+  onScoringOptionChange: (option: FulltextScoringOption) => void;
   useShortRegestIds: boolean;
   onToggleShortRegestIds: (value: boolean) => void;
   searchOntologyBoxes: boolean;
@@ -55,6 +60,8 @@ export default function ExpertSearch({
   onTypeFilterChange,
   activeSortBy,
   onSortByChange,
+  scoringOption,
+  onScoringOptionChange,
   useShortRegestIds,
   onToggleShortRegestIds,
   searchOntologyBoxes,
@@ -331,6 +338,25 @@ export default function ExpertSearch({
                     {t("filter.sort.created_at")}
                   </option>
                   <option value="version">{t("filter.sort.version")}</option>
+                </select>
+              </div>
+              <div>
+                <label className={FORM_LABEL_CLASS}>
+                  {t("drawer.scoringOption")}
+                </label>
+                <select
+                  value={scoringOption}
+                  title={t("drawer.tooltipScoringOption")}
+                  onChange={(event) =>
+                    onScoringOptionChange(
+                      event.target.value as FulltextScoringOption
+                    )
+                  }
+                  className={`mt-2 ${FORM_SELECT_CLASS}`}
+                >
+                  <option value="Constant">Constant</option>
+                  <option value="Bm 25">Bm 25</option>
+                  <option value="StableTf">StableTf</option>
                 </select>
               </div>
               <label
