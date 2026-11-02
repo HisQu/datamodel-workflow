@@ -449,6 +449,7 @@ export type ValueKind =
   | "release_request"
   | "release"
   | "html_page"
+  | "derived_records"
   | "memory"
   | "result";
 /**

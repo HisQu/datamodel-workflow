@@ -29,6 +29,7 @@ from dmw.content.corpus.source_scopes import (
     UnionScope,
     WithoutRecordsOf,
     WithoutRecordsScope,
+    is_without_records,
 )
 from dmw.content.derived_records.model import (
     MAXIMUM_RECORD_BYTES,
@@ -62,6 +63,8 @@ from dmw.content.domain.segmentation import (
     SegmentSource,
     SplitRule,
 )
+from dmw.content.process.selectors import DerivedRecordsSelector
+from dmw.content.process.value_kinds import DerivedRecordsValue
 from dmw.content.search.attached import (
     AttachedChoices,
     AttachedData,
@@ -96,6 +99,8 @@ __all__ = [
     "CorpusSearchHit",
     "CorpusSearchResult",
     "DerivedRecord",
+    "DerivedRecordsSelector",
+    "DerivedRecordsValue",
     "DocumentAttachments",
     "DocumentListing",
     "DocumentListingEntry",
@@ -141,4 +146,5 @@ __all__ = [
     "UnionScope",
     "WithoutRecordsOf",
     "WithoutRecordsScope",
+    "is_without_records",
 ]

@@ -29,10 +29,10 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, final
 
+from dmw.content.public.corpus import DerivedRecordsSelector
 from dmw.content.public.process import (
     BuiltinToolRef,
     CorpusProposalTarget,
-    DerivedRecordsSelector,
     InputSource,
     ProposeOutput,
     SelectorSource,

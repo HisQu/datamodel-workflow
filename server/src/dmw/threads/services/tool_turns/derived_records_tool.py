@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.content.public.corpus import PublishOutcome, RecordIdentity
-from dmw.content.public.process import DerivedRecordsValue, ValueKind
+from dmw.content.public.corpus import DerivedRecordsValue, PublishOutcome, RecordIdentity
+from dmw.content.public.process import ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef
 from dmw.threads.preparation.step_catalogue.derived_records_catalogue import (

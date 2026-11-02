@@ -21,7 +21,6 @@ from dmw.threads.connector_hub.handlers import HandlerParts, MessageHandlers
 from dmw.threads.connector_hub.hub import ConnectorHub, HubPolicy
 from dmw.threads.connector_hub.maintenance import HubMaintenance, MaintenanceParts
 from dmw.threads.connector_hub.tool_approvals import ToolApprovals
-from dmw.threads.connector_hub.tool_uploads import UploadLimits
 from dmw.threads.events import (
     ApprovedTurnStarted,
     ThreadEntryAppended,
@@ -69,7 +68,7 @@ from dmw.threads.services.tool_turns.builtin_tools import BuiltinToolRunner
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools
 from dmw.threads.services.tool_turns.tool_proposals import ToolProposals
 from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
-from dmw.threads.services.tool_turns.tool_uploads import ToolUploads
+from dmw.threads.services.tool_turns.tool_uploads import ToolUploads, UploadLimits
 from dmw.threads.services.turns.outlines import OutlineReader
 from dmw.threads.services.turns.presence import ConnectorPresence
 from dmw.threads.services.turns.project_restores import ProjectRestores

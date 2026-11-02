@@ -31,10 +31,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
+from dmw.content.public.corpus import DerivedRecordsSelector
 from dmw.content.public.process import (
     TERM_PROPERTIES_SCHEMA,
     AcceptedInstanceDataSelector,
-    DerivedRecordsSelector,
     FewShotExamplesSelector,
     ItemValueSelector,
     LabelListSelector,

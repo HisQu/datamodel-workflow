@@ -10,7 +10,7 @@ the frozen-manifest resolver, without changing existing batch digest semantics.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Annotated, Final, Literal
+from typing import TYPE_CHECKING, Annotated, Final, Literal, TypeIs
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -136,6 +136,12 @@ class WithoutRecordsScope(_ScopeModel):
     corpus's records of that kind were last stored under; every one of them before any were
     stored. What a step that makes such records still has to do (re-encoding only changed
     documents, FR-CORPUS-3)."""
+
+
+def is_without_records(scope: SourceScope) -> TypeIs[WithoutRecordsScope]:
+    """Whether `scope` is `{without_records: …}`: a resolver outside B asks B instead of
+    matching the variant itself (CP-13)."""
+    return isinstance(scope, WithoutRecordsScope)
 
 
 type SourceScope = (

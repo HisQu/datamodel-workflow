@@ -66,7 +66,6 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.connection import ConnectorConnection
     from dmw.threads.connector_hub.hub import ConnectorHub
     from dmw.threads.connector_hub.tool_offers import ToolFiles
-    from dmw.threads.connector_hub.tool_uploads import UploadLimits
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import (
@@ -74,6 +73,7 @@ if TYPE_CHECKING:
         SessionTokens,
         ToolUploadTokens,
     )
+    from dmw.threads.services.tool_turns.tool_uploads import UploadLimits
     from dmw.threads.services.turns.turn_access import TurnAccess
     from dmw.threads.services.turns.turn_results import TurnResults
 

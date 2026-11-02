@@ -8553,6 +8553,33 @@ export interface components {
              */
             within: string | null;
         };
+        /**
+         * DerivedRecordsSelector
+         * @description Records of `record_kind` from the complete set of the Thread's bound corpus version,
+         *     as `text_units` for a tool input: one `record` unit per document, named by the document
+         *     version, its text the record's bytes in base64, sent by reference. The documents are the
+         *     Thread's subject document and those the items of the step input `documents_of` come
+         *     from (a few-shot example's source, an annotation set's document), each at the bound
+         *     corpus version. The frozen value also says which item is which document, and which items
+         *     were left out and why. With no complete set it holds no unit and says so, so a later
+         *     tool can tell the person what to run (workflow design 0.4, "Embed the corpus").
+         */
+        DerivedRecordsSelector: {
+            /** Documents Of */
+            documents_of: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "derived_records";
+            /** Record Kind */
+            record_kind: string;
+            /**
+             * Version
+             * @constant
+             */
+            version: 1;
+        };
         /** DeviceAuthorizationBody */
         DeviceAuthorizationBody: {
             /**
@@ -9637,7 +9664,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "document" | "segment" | "item" | "term" | "statement";
+            kind: "document" | "segment" | "item" | "term" | "statement" | "record";
             /** Size Bytes */
             size_bytes: number;
             /** Text Sha256 */
@@ -15712,12 +15739,12 @@ export interface components {
              */
             segments: components["schemas"]["SegmentsOf"];
         };
-        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"] | components["schemas"]["ReferenceVocabulariesSelector"];
+        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"] | components["schemas"]["ReferenceVocabulariesSelector"] | components["schemas"]["DerivedRecordsSelector"];
         /**
          * SelectorKind
          * @enum {string}
          */
-        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "source_version" | "earlier_results" | "accepted_instance_data" | "reference_vocabularies";
+        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "source_version" | "earlier_results" | "accepted_instance_data" | "reference_vocabularies" | "derived_records";
         /** SelectorKindBody */
         SelectorKindBody: {
             /**
@@ -16101,7 +16128,7 @@ export interface components {
              */
             status: "verified" | "unverified";
         };
-        SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"] | components["schemas"]["ItemsScope"] | components["schemas"]["TermsScope"];
+        SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"] | components["schemas"]["ItemsScope"] | components["schemas"]["TermsScope"] | components["schemas"]["WithoutRecordsScope"];
         /**
          * SourceScopeSelector
          * @description Frozen, lazily read text units for a tool input (V-1).
@@ -19051,7 +19078,7 @@ export interface components {
          * ValueKind
          * @enum {string}
          */
-        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version" | "release_request" | "release" | "html_page" | "memory" | "result";
+        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version" | "release_request" | "release" | "html_page" | "derived_records" | "memory" | "result";
         /**
          * ValueSource
          * @enum {string}
@@ -19259,6 +19286,26 @@ export interface components {
              * @description The flat key of the earlier step.
              */
             step_key: string;
+        };
+        /** WithoutRecordsOf */
+        WithoutRecordsOf: {
+            /**
+             * Kind
+             * @description The derived records' kind, such as `corpus-vectors/1`.
+             */
+            kind: string;
+            /** @description Documents only: a scope of segments, items or terms is refused. */
+            within: components["schemas"]["SourceScope"];
+        };
+        /** WithoutRecordsScope */
+        WithoutRecordsScope: {
+            /**
+             * @description The documents of `within` that have no record of `kind` under the identity the
+             *     corpus's records of that kind were last stored under; every one of them before any were
+             *     stored. What a step that makes such records still has to do (re-encoding only changed
+             *     documents, FR-CORPUS-3).
+             */
+            without_records: components["schemas"]["WithoutRecordsOf"];
         };
         /**
          * WorkArea

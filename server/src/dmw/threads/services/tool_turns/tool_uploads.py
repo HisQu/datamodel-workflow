@@ -32,8 +32,8 @@ if TYPE_CHECKING:
     from io import BufferedReader
     from pathlib import Path
 
+    from dmw.content.public.process import ValueKind
     from dmw.kernel.ids import ConnectorId, TurnId
-    from dmw.threads.connector_hub.tool_uploads import UploadLimits
     from dmw.threads.persistence.storage import ThreadsStorage
 
 _PARTIAL_SUFFIX: Final = ".partial"
@@ -42,6 +42,22 @@ _LINES_PER_READ: Final = 16
 """Lines read per worker call: at most 16 lines of 2 MiB each are held at once."""
 MAXIMUM_STREAMED_LINE_BYTES: Final = 2 * 1024 * 1024
 """One line of a streamed upload: a record and its JSON, with room to spare."""
+
+
+@dataclass(frozen=True, slots=True)
+class UploadLimits:
+    """The bytes an upload may have: `whole` for a file the server reads at once, `streamed`
+    for one it reads line by line (`ValueUpload.streamed`)."""
+
+    whole: int
+    streamed: int
+
+    def of(self, kind: ValueKind) -> int | None:
+        """The bound for an output of `kind`; `None` for a kind sent inline."""
+        upload = UPLOADED_VALUE_KINDS.get(kind)
+        if upload is None:
+            return None
+        return self.streamed if upload.streamed else self.whole
 
 
 @dataclass(frozen=True, slots=True)
