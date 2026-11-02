@@ -2,12 +2,12 @@
 
 A completed run's outputs are checked against the tool's declaration (names, kinds,
 values, digests, inline size); a run whose result breaks it is recorded as failed with
-`tool_failed`. The checked result is first kept on the turn's record, in one write
-conditional on the claim's fencing token (no claim, for a connector's turn): that write
-decides which result counts, so a built-in turn's holder whose claim was taken over records
-nothing. Every entry is then written from the kept result, by whoever gets there, so a stop
-in between is finished from it (ADR-0026, option A). Each output becomes a `step_output`
-entry under the key
+`tool_failed`. The checked result is first kept on the turn's record (`TurnResults.keep`),
+in one write conditional on the claim's fencing token (no claim, for a connector's turn):
+that write decides which result counts, so a built-in turn's holder whose claim was taken
+over records nothing. Every entry is then written from the kept result, by whoever gets
+there, so a stop in between is finished from it (ADR-0026, option A). Each output becomes a
+`step_output` entry under the key
 `tool-output:<turn id>:<output>`; a proposing step's output is then proposed as a change
 set, recorded as part `result`. An `html_page` output's uploaded page is kept with its
 entry (`persistence/html_pages.py`). The `tool_turn_finished` entry is the commit point, under
@@ -41,6 +41,7 @@ from dmw.threads.domain.tool_turn_entries import (
     ToolTurnFinishedPayload,
     ToolTurnRequestedPayload,
 )
+from dmw.threads.domain.turn_control import FromConnector, FromHolder
 from dmw.threads.domain.turn_entries import (
     ChangeSetResult,
     RecordedProblem,
@@ -58,11 +59,10 @@ from dmw.threads.services.thread_log.log import EntryDraft
 from dmw.threads.services.tool_turns.builtin_call_lines import builtin_call_line
 from dmw.threads.services.tool_turns.builtin_claims import ClaimLost
 from dmw.threads.services.tool_turns.tool_proposals import ProposedRun
-from dmw.threads.services.turns.turn_results import EMPTY_USAGE, turn_finished_key
+from dmw.threads.services.turns.turn_results import RecordedResult, turn_finished_key
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
-    from datetime import datetime
+    from collections.abc import Mapping
 
     from pydantic import JsonValue
 
@@ -71,9 +71,9 @@ if TYPE_CHECKING:
     from dmw.kernel.fencing import FencingToken
     from dmw.kernel.ids import ConnectorId
     from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.thread_records import ThreadRecord
-    from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ToolUploadTokens
     from dmw.threads.protocol.tool_turns import ToolTurnFinished, ToolValue
     from dmw.threads.services.thread_log.log import ThreadLog
@@ -90,7 +90,6 @@ class ToolTurnResults:
         "_content",
         "_log",
         "_maximum_output_bytes",
-        "_now",
         "_proposals",
         "_results",
         "_storage",
@@ -109,7 +108,6 @@ class ToolTurnResults:
         uploads: ToolUploads,
         upload_tokens: ToolUploadTokens,
         maximum_output_bytes: int,
-        now: Callable[[], datetime],
     ) -> None:
         self._storage = storage
         self._log = log
@@ -119,14 +117,15 @@ class ToolTurnResults:
         self._uploads = uploads
         self._upload_tokens = upload_tokens
         self._maximum_output_bytes = maximum_output_bytes
-        self._now = now
 
     async def accept(self, result: ToolTurnFinished, connector_id: ConnectorId) -> int:
         """Record a connector's tool result; the number of its `tool_turn_finished`."""
         turn = await self._turn(result.turn_id)
         require_connector_owner(turn.connector_id, connector_id)
+        if turn.finished_entry is not None:
+            return turn.finished_entry
         report = result.tool_run
-        return await self.record(
+        run = await self._checked(
             turn,
             ToolRunOutcome(
                 outcome=result.outcome,
@@ -158,36 +157,32 @@ class ToolTurnResults:
                 },
             ),
         )
-
-    async def record(
-        self, turn: TurnRecord, run: ToolRunOutcome, *, fence: FencingToken | None = None
-    ) -> int:
-        """Record the result once: the number of its `tool_turn_finished`. A result kept on
-        the record before, by this caller or another, is the one recorded. `ClaimLost` if
-        `fence` no longer holds the turn's claim, or a claim holds it and `fence` is
-        `None`."""
-        if turn.finished_entry is not None:
-            return turn.finished_entry
-        request = await tool_turn_request(self._storage, turn)
-        kept = turn
-        if turn.recorded_run is None:
-            written = await self._storage.turns.record_run(
-                turn.turn_id, self._checked(request, run), fence=fence, now=self._now()
+        number = await self._results.keep(turn, run, FromConnector(connector_id))
+        if number is None:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "This tool turn's result can no longer come from this connector.",
+                details={"turn_id": str(turn.turn_id)},
             )
-            kept = written if written is not None else await self._turn(str(turn.turn_id))
-            if fence is not None and kept.lease_token != fence:
-                raise ClaimLost
-            if kept.finished_entry is not None:
-                return kept.finished_entry
-        if kept.recorded_run is None:
-            raise ClaimLost
-        return await self._write_entries(kept, request, kept.recorded_run)
+        return number
 
-    def _checked(self, request: ToolTurnRequestedPayload, run: ToolRunOutcome) -> ToolRunOutcome:
+    async def record(self, turn: TurnRecord, run: ToolRunOutcome, *, fence: FencingToken) -> int:
+        """Record a built-in turn's result once, if `fence` still holds its claim: the number
+        of its `tool_turn_finished`. A result kept on the record before, by this holder or
+        another, is the one recorded. `ClaimLost` if another claim holds the turn: taking a
+        claim over changes its token, so a holder that stalled cannot keep its result
+        (ADR-0026, option A)."""
+        number = await self._results.keep(turn, await self._checked(turn, run), FromHolder(fence))
+        if number is None:
+            raise ClaimLost
+        return number
+
+    async def _checked(self, turn: TurnRecord, run: ToolRunOutcome) -> ToolRunOutcome:
         """`run`, or failed with `tool_failed` and no outputs if its outputs break the
         declaration."""
         if run.outcome is not TurnOutcome.COMPLETED:
             return run
+        request = await tool_turn_request(self._storage, turn)
         invalid = _model_problem(request, run) or self._output_problem(request, run.outputs)
         if invalid is None:
             return run
@@ -199,10 +194,10 @@ class ToolTurnResults:
             }
         )
 
-    async def _write_entries(
-        self, turn: TurnRecord, request: ToolTurnRequestedPayload, run: ToolRunOutcome
-    ) -> int:
-        """The entries of the kept result, each under its own key, then the record."""
+    async def write_entries(self, turn: TurnRecord, run: ToolRunOutcome) -> RecordedResult:
+        """The entries of the kept result, each under its own key, by whoever gets there; the
+        turn's uploads go once its result entry is written."""
+        request = await tool_turn_request(self._storage, turn)
         thread = await self._thread(turn)
         outcome, problem = run.outcome, run.problem
         output_entries: list[int] = []
@@ -245,55 +240,21 @@ class ToolTurnResults:
             ),
             expected_last=None,
         )
-        recorded = appended.entry.payload
-        final_outcome = (
-            recorded.outcome if isinstance(recorded, ToolTurnFinishedPayload) else outcome
-        )
-        await self._results.finish_record(turn, final_outcome, appended.entry.number)
         await self._upload_tokens.revoke_turn(turn.turn_id)
         await self._uploads.discard(turn.turn_id)
-        return appended.entry.number
+        recorded = appended.entry.payload
+        if not isinstance(recorded, ToolTurnFinishedPayload):
+            raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A tool turn's result entry is invalid.")
+        return RecordedResult.of(appended.entry.number, recorded)
 
-    async def finish_if_recorded(self, turn: TurnRecord) -> bool:
-        """If the turn's `tool_turn_finished` entry is in the log (its holder stopped
-        before it finished the record), finish the record to match; whether it was."""
-        stored = await self._storage.entries.find_by_key(
-            turn.thread_id, turn_finished_key(turn.turn_id)
-        )
-        payload = stored.entry().payload if stored is not None else None
-        if stored is None or not isinstance(payload, ToolTurnFinishedPayload):
-            return False
-        await self._results.finish_record(turn, payload.outcome, stored.number)
-        return True
-
-    async def fail(
-        self,
-        turn: TurnRecord,
-        error: DmwError,
-        *,
-        provider_contact: ProviderContact,
-        outcome: TurnOutcome = TurnOutcome.FAILED,
-        fence: FencingToken | None = None,
-    ) -> int:
-        """Record a result the server writes itself: cancelled, rejected, lost."""
-        return await self.record(
-            turn,
-            ToolRunOutcome(
-                outcome=outcome,
-                outputs={},
-                runtime=None,
-                memoized=False,
-                usage=EMPTY_USAGE,
-                provider_contact=provider_contact,
-                problem=RecordedProblem.of(error) if outcome is not TurnOutcome.CANCELLED else None,
-                connector_id=str(turn.connector_id) if turn.connector_id is not None else None,
-                started_at=None,
-                finished_at=None,
-                reported_by="server",
-                input_files={},
-            ),
-            fence=fence,
-        )
+    async def fail(self, turn: TurnRecord, error: DmwError, *, fence: FencingToken) -> int:
+        """Record a built-in turn's failure the server writes itself, if `fence` still holds
+        its claim; `ClaimLost` otherwise."""
+        run = await self._results.server_completion(turn, error, TurnOutcome.FAILED)
+        if not isinstance(run, ToolRunOutcome):
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "A built-in turn has an agent session.")
+        built_in = run.model_copy(update={"provider_contact": ProviderContact.NONE})
+        return await self.record(turn, built_in, fence=fence)
 
     def _output_problem(
         self, request: ToolTurnRequestedPayload, outputs: Mapping[str, ToolValue]

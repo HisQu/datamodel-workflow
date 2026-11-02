@@ -8,8 +8,9 @@ copy of the deployed shape: OLD's stack starts, a world is staged on it (`--stag
 own `staged-over-api:` world, else deploy_rehearsal_world's people and Runs), and it stops with
 its volumes kept; the commit's own `deploy_setup.py check` passes on OLD's installation, and its
 stack starts on those volumes. Its `recover` must then have written in its shape every Thread
-record OLD stored in an older one, none may be left in an older one, each staged Run's list line
-must equal its overview, and every person staged must sign in (logs/check.log). Then it holds
+and turn record OLD stored in an older one (deploy_rehearsal_world.STORED_KINDS), none may be
+left in an older one, each staged Run's list line must equal its overview, and every person
+staged must sign in (logs/check.log). Then it holds
 the stack for `--hours` or until `fleet cancel`, sampling each container's memory, and takes it
 down with its volumes and built images on every way out. Its results: summary.json, ready.json,
 Caddy's root certificate, the staged people and Runs (seed/) and the logs.
@@ -191,14 +192,16 @@ def _rehearse(
         old or new, "configure", "localhost", "internal", "--name", arguments.name,
         "--http-port", str(arguments.http_port), "--https-port", str(arguments.https_port),
     )  # fmt: skip
-    stored_before: dict[int, int] | None = None
+    stored_before: dict[str, dict[int, int]] | None = None
     if old is not None:
         summary["old"] = stack.up(old)
         certificate = stack.trust_caddy(results)
         _stage(installation, arguments.stage, old, results, certificate)
-        stored_before = world.stored_shapes(stack.compose)
+        stored_before = {}
+        for kind in world.STORED_KINDS:
+            stored_before[kind.label] = stored = world.stored_shapes(stack.compose, kind)
+            _checked(results, f"{arguments.from_commit[:12]} stored {_by_shape(stored, kind)}")
         summary["stored_before"] = stored_before
-        _checked(results, f"{arguments.from_commit[:12]} stored {_by_shape(stored_before)}")
         if stack.down("old-down", volumes=False) != 0:
             message = "the old stack didn't stop; see logs/old-down.log"
             raise SandboxError(message)
@@ -268,24 +271,15 @@ def _stage(
 
 
 def _upgraded(
-    stack: RehearsalStack, commit: str, stored_before: dict[int, int], results: Path
+    stack: RehearsalStack, commit: str, stored_before: dict[str, dict[int, int]], results: Path
 ) -> dict[str, object]:
-    """The commit's stack on OLD's data: its `recover` wrote in its shape every Thread record
-    OLD stored in an older one and left none there, each staged Run's list line equals its
-    overview, and every person staged signs in."""
-    recovered, name = world.recovered(stack.compose), commit[:12]
-    shape = recovered.shape
-    _checked(results, f"{name}'s recover: {recovered.written} Threads written in shape {shape}")
-    older = sum(records for stored, records in stored_before.items() if stored < shape)
-    stored_after = world.stored_shapes(stack.compose)
-    left = sum(records for stored, records in stored_after.items() if stored < shape)
-    _checked(results, f"{name} stored {_by_shape(stored_after)}, {left} in an older shape")
-    if recovered.written != older or left:
-        message = (
-            f"recover wrote {recovered.written} of the {older} Thread records stored in a shape "
-            f"older than {shape}, and left {left} in one"
-        )
-        raise SandboxError(message)
+    """The commit's stack on OLD's data: its `recover` wrote in its shape every Thread and turn
+    record OLD stored in an older one and left none there, each staged Run's list line equals
+    its overview, and every person staged signs in."""
+    upgrades = {
+        kind.label: _written(stack, commit, kind, stored_before[kind.label], results)
+        for kind in world.STORED_KINDS
+    }
     seed_files = results / "seed"
     staged_runs = (seed_files / world.RUNS_FILE).is_file()
     runs = world.read_back(stack.installation.origin(), seed_files) if staged_runs else []
@@ -293,18 +287,38 @@ def _upgraded(
     _checked(results, f"each Run's list line equals its overview: {listed}")
     signed_in = _signed_in(stack.installation, seed_files)
     _checked(results, f"signed in: {', '.join(signed_in)}")
-    return {
-        "written": recovered.written,
-        "shape": shape,
-        "stored_after": stored_after,
-        "runs": runs,
-        "signed_in": signed_in,
-    }
+    return {**upgrades, "runs": runs, "signed_in": signed_in}
 
 
-def _by_shape(stored: dict[int, int]) -> str:
+def _written(
+    stack: RehearsalStack,
+    commit: str,
+    kind: world.StoredKind,
+    stored_before: dict[int, int],
+    results: Path,
+) -> dict[str, object]:
+    """`recover` wrote in its shape every record of `kind` OLD stored in an older one, and
+    left none there."""
+    recovered, name = world.recovered(stack.compose, kind), commit[:12]
+    shape = recovered.shape
+    written = f"{recovered.written} {kind.label} written in shape {shape}"
+    _checked(results, f"{name}'s recover: {written}")
+    older = sum(records for stored, records in stored_before.items() if stored < shape)
+    stored_after = world.stored_shapes(stack.compose, kind)
+    left = sum(records for stored, records in stored_after.items() if stored < shape)
+    _checked(results, f"{name} stored {_by_shape(stored_after, kind)}, {left} in an older shape")
+    if recovered.written != older or left:
+        message = (
+            f"recover wrote {recovered.written} of the {older} {kind.label} stored in a shape "
+            f"older than {shape}, and left {left} in one"
+        )
+        raise SandboxError(message)
+    return {"written": recovered.written, "shape": shape, "stored_after": stored_after}
+
+
+def _by_shape(stored: dict[int, int], kind: world.StoredKind) -> str:
     shapes = ", ".join(f"{records} in shape {shape}" for shape, records in stored.items())
-    return f"{sum(stored.values())} Thread records ({shapes or 'none'})"
+    return f"{sum(stored.values())} {kind.label} ({shapes or 'none'})"
 
 
 def _checked(results: Path, line: str) -> None:

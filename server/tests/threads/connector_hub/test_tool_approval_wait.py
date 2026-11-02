@@ -27,7 +27,6 @@ from dmw.threads.protocol.tool_approval_messages import (
     ToolApprovalOutcome,
 )
 from dmw.threads.protocol.tool_turns import TOOL_RUNS_IN_TURN_FEATURE as TOOL_RUNS_IN_TURN
-from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.services.turns.turn_results import TurnResults
 from tests.support import at
 from tests.threads.fictional_threads import capability_report
@@ -44,7 +43,8 @@ from tests.threads.services.mcp_calls.run_tool_support import (
 if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId
     from dmw.threads.domain.status_projection import ThreadProjection
-    from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.domain.turn_record import TurnRecord
+    from dmw.threads.services.turns.turn_results import RecordedResult
     from tests.threads.support import FakeConnectorSocket, World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -129,18 +129,16 @@ async def test_a_result_ends_the_approval_wait_before_its_record_is_final(
     thread_id = await _tool_thread(world)
     without_llms = {**capability_report(), "agents": [], "api_routes": []}
     shown: list[ThreadProjection] = []
-    finish = TurnResults.finish_record
+    finish = TurnResults.finish
 
-    async def read_first(
-        results: TurnResults, turn: TurnRecord, outcome: TurnOutcome, entry: int
-    ) -> None:
+    async def read_first(results: TurnResults, turn: TurnRecord, recorded: RecordedResult) -> None:
         shown.append(thread_facts(await world.threads.reads.overview(thread_id)).projection)
         # Another task projects the result meanwhile, as a retried turn request does.
         await world.threads.runner.refresh(thread_id)
         listed = await world.threads.reads.listing(thread_id)
         assert listed is not None
         shown.append(listed.projection)
-        await finish(results, turn, outcome, entry)
+        await finish(results, turn, recorded)
 
     async with connected(world, features=[TOOL_RUNS], report=without_llms) as socket:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
@@ -148,9 +146,9 @@ async def test_a_result_ends_the_approval_wait_before_its_record_is_final(
         first = at(socket.of_type("turn.start")[0], "payload")
         _not_approved(socket, first)
         waiting = await _record(world, first, TurnState.QUEUED)
-        monkeypatch.setattr(TurnResults, "finish_record", read_first)
+        monkeypatch.setattr(TurnResults, "finish", read_first)
         lost = DmwError(ErrorCode.TURN_INTERRUPTED, "The fictional PC went away.")
-        await world.threads.results.fail(waiting, lost, provider_contact=ProviderContact.NONE)
+        await world.threads.results.fail(waiting, lost)
         # Still connected: its leaving would move the revision too.
         after = await world.threads.reads.listing(thread_id)
 

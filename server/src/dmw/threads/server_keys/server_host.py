@@ -187,7 +187,7 @@ class ServerHost:
                         self._run(turn, str(message.get("message_id")))
                     )
                 case "turn.cancel":
-                    await self._cancel(str(payload["turn_id"]))
+                    await self._cancel(str(payload["turn_id"]), str(message.get("message_id")))
                 case "agent_session.close":
                     key = str(payload["session_key"])
                     self._runner.close_session(key)
@@ -226,10 +226,11 @@ class ServerHost:
         finally:
             self._turns.pop(turn.turn_id, None)
 
-    async def _cancel(self, turn_id: str) -> None:
+    async def _cancel(self, turn_id: str, message_id: str) -> None:
         task = self._turns.get(turn_id)
         state = "cancelling" if task is not None and not task.done() else "already_finished"
-        await self._send("turn.cancel.ack", {"turn_id": turn_id, "state": state})
+        acknowledged: dict[str, JsonValue] = {"turn_id": turn_id, "state": state}
+        await self._send("turn.cancel.ack", acknowledged, in_reply_to=message_id)
         if task is not None:
             task.cancel()
 
@@ -243,11 +244,15 @@ class ServerHost:
 
     # ------------------------------------------------------------ to the hub
 
-    async def send(self, message_type: str, payload: dict[str, JsonValue]) -> None:
+    async def send(
+        self, message_type: str, payload: dict[str, JsonValue], *, in_reply_to: str | None = None
+    ) -> None:
         """A turn's messages (`TurnChannel`)."""
-        await self._send(message_type, payload)
+        await self._send(message_type, payload, in_reply_to=in_reply_to)
 
-    async def _send(self, message_type: str, payload: dict[str, JsonValue]) -> None:
+    async def _send(
+        self, message_type: str, payload: dict[str, JsonValue], *, in_reply_to: str | None = None
+    ) -> None:
         self._socket.deliver(
             compact_json_text(
                 {
@@ -255,7 +260,7 @@ class ServerHost:
                     "message_id": str(generate_uuid7()),
                     "type": message_type,
                     "sent_at": format_timestamp(self._now()),
-                    "in_reply_to": None,
+                    "in_reply_to": in_reply_to,
                     "payload": payload,
                 }
             )

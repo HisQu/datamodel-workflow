@@ -64,8 +64,8 @@ if TYPE_CHECKING:
 
     from dmw.kernel.ids import AgentSessionKey, ThreadId
     from dmw.threads.domain.turn_entries import Annotation
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.thread_records import ThreadRecord
-    from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.output_checks.annotations import AnnotationDraft
 

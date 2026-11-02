@@ -1,24 +1,39 @@
-"""Accepting a turn's result exactly once (threads.md T-11, invariant 5).
+"""Accepting a turn's result exactly once (threads.md T-11, Turn; ADR-0026 option A).
 
-The `turn_finished` entry is the commit point, appended under the key
-`turn-finished:<turn id>`: a result delivered twice, after a reconnect or after a server
-restart, finds the entry written the first time and is acknowledged with its number. The
-turn record's final state is written after the entry; `finish_record` completes a record
-whose entry exists, so startup can repair one the server stopped before writing.
+Every finisher, the connector's result, a built-in tool's and the server's own end of a turn,
+first keeps its result on the turn's record (`Keep`): the first keep wins, and it blocks every
+start. Then `deliver` writes the kept result as the `turn_finished` entry, the commit point,
+under the key `turn-finished:<turn id>`, and the record's final state with that entry's
+number in one write (`Finish`). A result delivered twice, after a reconnect or a restart, is
+acknowledged with the entry written the first time. A stop anywhere in between leaves a
+record `recover` completes, at startup and in each maintenance sweep.
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
+from dmw.kernel.structured_logging import log_fields
 from dmw.threads.capabilities.route_status import route_label
 from dmw.threads.connector_ownership import require_connector_owner
 from dmw.threads.domain.entries import AgentAuthor
-from dmw.threads.domain.lifecycles import TurnEvent, TurnState
+from dmw.threads.domain.tool_turn_entries import (
+    ToolRunOutcome,
+    ToolTurnFinishedPayload,
+)
+from dmw.threads.domain.turn_control import (
+    Finish,
+    FromConnector,
+    Keep,
+    ServerEnd,
+    Verdict,
+)
 from dmw.threads.domain.turn_entries import (
     RecordedProblem,
     TurnFinishedPayload,
@@ -38,9 +53,10 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.events import EventBus
-    from dmw.kernel.ids import ConnectorId
+    from dmw.kernel.ids import ConnectorId, ThreadId
+    from dmw.threads.domain.turn_control import KeepSource
+    from dmw.threads.domain.turn_record import TurnCompletion, TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.protocol.turns import TurnFinished, TurnRoute
     from dmw.threads.protocol.values import Problem
     from dmw.threads.screening import SecretScreening
@@ -59,28 +75,32 @@ EMPTY_USAGE: Final = TurnUsage(
     ),
 )
 
-_FINISHING_EVENTS: Final = {
-    TurnOutcome.COMPLETED: TurnEvent.FINISHED_COMPLETED,
-    TurnOutcome.FAILED: TurnEvent.FINISHED_FAILED,
-    TurnOutcome.CANCELLED: TurnEvent.FINISHED_CANCELLED,
-}
+_logger: Final = logging.getLogger(__name__)
 
 
 def turn_finished_key(turn_id: TurnId) -> str:
     return f"{TURN_FINISHED_KEY_PREFIX}{turn_id}"
 
 
-class ToolTurnFailures(Protocol):
-    """Writes a tool turn's result when the server ends it (`tool_turn_results.py`)."""
+@dataclass(frozen=True, slots=True)
+class RecordedResult:
+    """A turn's `turn_finished` or `tool_turn_finished` entry, as the final write needs it."""
 
-    async def fail(
-        self,
-        turn: TurnRecord,
-        error: DmwError,
-        *,
-        provider_contact: ProviderContact,
-        outcome: TurnOutcome = TurnOutcome.FAILED,
-    ) -> int: ...
+    number: int
+    outcome: TurnOutcome
+    by_server: bool
+
+    @classmethod
+    def of(
+        cls, number: int, payload: TurnFinishedPayload | ToolTurnFinishedPayload
+    ) -> RecordedResult:
+        return cls(number, payload.outcome, by_server=payload.reported_by == "server")
+
+
+class ToolTurnEntries(Protocol):
+    """Writes a tool turn's kept run as its entries (`tool_turn_results.py`)."""
+
+    async def write_entries(self, turn: TurnRecord, run: ToolRunOutcome) -> RecordedResult: ...
 
 
 @final
@@ -91,7 +111,7 @@ class TurnResults:
         "_now",
         "_screening",
         "_storage",
-        "_tool_failures",
+        "_tool_entries",
         "_waiting",
     )
 
@@ -109,11 +129,11 @@ class TurnResults:
         self._screening = screening
         self._events = events
         self._now = now
-        self._tool_failures: ToolTurnFailures | None = None
+        self._tool_entries: ToolTurnEntries | None = None
         self._waiting: dict[TurnId, asyncio.Event] = {}
 
-    def connect_tool_failures(self, tool_failures: ToolTurnFailures) -> None:
-        self._tool_failures = tool_failures
+    def connect_tool_entries(self, tool_entries: ToolTurnEntries) -> None:
+        self._tool_entries = tool_entries
 
     async def accept(self, result: TurnFinished, connector_id: ConnectorId) -> int:
         """Record a connector's result; the number of its `turn_finished` entry."""
@@ -152,25 +172,53 @@ class TurnResults:
             reported_by="connector",
             agent_setup=result.agent_setup,
         )
-        return await self._record(turn, payload, search_text=messages[-1] if messages else None)
+        number = await self.keep(turn, payload, FromConnector(connector_id))
+        if number is None:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "This turn's result can no longer come from this connector.",
+                details={"turn_id": str(turn.turn_id)},
+            )
+        return number
 
     async def fail(
         self,
         turn: TurnRecord,
         error: DmwError,
         *,
-        provider_contact: ProviderContact,
         outcome: TurnOutcome = TurnOutcome.FAILED,
-    ) -> int:
-        """Record a result the server writes itself: a turn cancelled before dispatch,
-        rejected, interrupted or orphaned (T-11). Unknown stays unknown: `possible`."""
-        if turn.finished_entry is not None:
-            return turn.finished_entry
-        if turn.session_key is None and self._tool_failures is not None:
-            return await self._tool_failures.fail(
-                turn, error, provider_contact=provider_contact, outcome=outcome
+        end: ServerEnd | None = None,
+    ) -> int | None:
+        """End the turn with a result the server writes itself: cancelled before it was sent,
+        refused, interrupted, orphaned (T-11). Its provider contact follows from the record it
+        is kept on; unknown stays unknown, `possible`. `None` if the record no longer holds
+        the end's evidence (`ServerEnd`)."""
+        unsent = await self.server_completion(turn, error, outcome)
+        return await self.keep(turn, unsent, end or ServerEnd())
+
+    async def server_completion(
+        self, turn: TurnRecord, error: DmwError, outcome: TurnOutcome
+    ) -> TurnCompletion:
+        """The result the server writes when it ends `turn` itself; its contact is the
+        record's to decide."""
+        problem = RecordedProblem.of(error) if outcome is not TurnOutcome.CANCELLED else None
+        connector = str(turn.connector_id) if turn.connector_id is not None else None
+        if turn.session_key is None:
+            return ToolRunOutcome(
+                outcome=outcome,
+                outputs={},
+                runtime=None,
+                memoized=False,
+                usage=EMPTY_USAGE,
+                provider_contact=ProviderContact.POSSIBLE,
+                problem=problem,
+                connector_id=connector,
+                started_at=None,
+                finished_at=None,
+                reported_by="server",
+                input_files={},
             )
-        payload = TurnFinishedPayload(
+        return TurnFinishedPayload(
             kind="turn_finished",
             turn_id=str(turn.turn_id),
             request_entry=turn.request_entry,
@@ -183,33 +231,90 @@ class TurnResults:
             agent=None,
             session_use=None,
             agent_compacted_context=False,
-            provider_contact=provider_contact,
-            problem=RecordedProblem.of(error) if outcome is not TurnOutcome.CANCELLED else None,
-            connector_id=str(turn.connector_id) if turn.connector_id is not None else None,
+            provider_contact=ProviderContact.POSSIBLE,
+            problem=problem,
+            connector_id=connector,
             permission_profile=(await self._request(turn)).permission_profile,
             started_at=None,
             finished_at=None,
             redacted_patterns=(),
             reported_by="server",
         )
-        return await self._record(turn, payload, search_text=None)
 
-    async def finish_record(self, turn: TurnRecord, outcome: TurnOutcome, entry: int) -> None:
-        """Move the record to its final state along the machine, then note the entry. The
-        entry already holds the outcome, so a record another task moved first (an acceptance,
-        a cancel) is read again and moved on from where it is. Its result entry came first,
-        so a list line read in between still showed what the record waited for: the change
-        is announced (W-22)."""
-        current = turn
-        while not current.state.is_final:
-            event = _next_event_to_finish(current.state, outcome)
-            moved = await self._storage.turns.transition(current, event, now=self._now())
-            current = moved if moved is not None else await self._turn(turn.turn_id)
-        await self._storage.turns.set_finished_entry(turn.turn_id, entry, self._now())
+    async def keep(
+        self, turn: TurnRecord, completion: TurnCompletion, source: KeepSource
+    ) -> int | None:
+        """Keep `completion` as the turn's result unless one was kept or recorded before, then
+        deliver the one that counts: the number of its entry. `None` if the record refused it:
+        an answer to an older start, a claim taken over, an end whose evidence went."""
+        decision = await self._storage.turns.apply(
+            turn.turn_id, Keep(completion, source), now=self._now()
+        )
+        if decision.verdict is Verdict.REFUSED:
+            return None
+        return await self.deliver(decision.record)
+
+    async def deliver(self, turn: TurnRecord) -> int | None:
+        """Write the turn's kept result as its entries, unless its entry is in the log already,
+        then make the final write: the entry's number. `None` if neither is there."""
+        if turn.finished_entry is not None:
+            return turn.finished_entry
+        recorded = await self._recorded(turn)
+        if recorded is None:
+            match turn.completion:
+                case None:
+                    return None
+                case TurnFinishedPayload():
+                    recorded = await self._append(turn, turn.completion)
+                case ToolRunOutcome():
+                    recorded = await self._require_tool_entries().write_entries(
+                        turn, turn.completion
+                    )
+        await self.finish(turn, recorded)
+        return recorded.number
+
+    async def finish(self, turn: TurnRecord, recorded: RecordedResult) -> None:
+        """The final write: the final state, the entry's number, nothing kept. Its result entry
+        came first, so a list line read in between still showed what the record waited for:
+        the change is announced (W-22)."""
+        finish = Finish(recorded.number, recorded.outcome, by_server=recorded.by_server)
+        await self._storage.turns.apply(turn.turn_id, finish, now=self._now())
         await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
         waiting = self._waiting.get(turn.turn_id)
         if waiting is not None:
             waiting.set()
+
+    async def recover(self, *, kept_only: bool = False) -> list[ThreadId]:
+        """Complete what a stop or a failed write left: each record whose entry is in the log
+        gets its final write, each kept result is delivered; the Threads whose turns it
+        completed, to go on from them. At startup every unfinished record is read; a final
+        one with neither an entry nor a kept result is left as it is and reported, never given
+        a result (Q-4). `kept_only`: the kept results alone, for each maintenance sweep."""
+        completed: list[ThreadId] = []
+        unresolved: list[str] = []
+        for turn in await self._storage.turns.unfinished(kept_only=kept_only):
+            try:
+                delivered = await self.deliver(turn)
+            except DmwError as error:
+                _logger.warning(
+                    "Could not complete a turn's result; the next sweep tries again",
+                    extra=log_fields(turn_id=str(turn.turn_id), error_code=error.code.identifier),
+                )
+                continue
+            if delivered is not None:
+                completed.append(turn.thread_id)
+            elif turn.state.is_final:
+                unresolved.append(str(turn.turn_id))
+        if completed:
+            _logger.info("%s turn results completed after a stop", len(completed))
+        if unresolved:
+            _logger.warning(
+                "%s final turn records have no result entry and no kept result; they are left "
+                "as they are: %s",
+                len(unresolved),
+                ", ".join(unresolved),
+            )
+        return list(dict.fromkeys(completed))
 
     async def finished_entry(self, turn_id: TurnId, *, within_seconds: float) -> int | None:
         """The number of the turn's result entry once it is recorded, waiting at most
@@ -234,9 +339,17 @@ class TurnResults:
             if self._waiting.get(turn_id) is waiting:
                 del self._waiting[turn_id]
 
-    async def _record(
-        self, turn: TurnRecord, payload: TurnFinishedPayload, *, search_text: str | None
-    ) -> int:
+    async def _recorded(self, turn: TurnRecord) -> RecordedResult | None:
+        """The turn's result entry, if the log has it."""
+        stored = await self._storage.entries.find_by_key(
+            turn.thread_id, turn_finished_key(turn.turn_id)
+        )
+        payload = stored.entry().payload if stored is not None else None
+        if stored is None or not isinstance(payload, TurnFinishedPayload | ToolTurnFinishedPayload):
+            return None
+        return RecordedResult.of(stored.number, payload)
+
+    async def _append(self, turn: TurnRecord, payload: TurnFinishedPayload) -> RecordedResult:
         thread = await self._storage.threads.find(turn.thread_id)
         if thread is None:
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A turn's Thread is missing.")
@@ -246,15 +359,17 @@ class TurnResults:
                 author=AgentAuthor(kind="agent", turn_id=str(turn.turn_id)),
                 payload=payload,
                 idempotency_key=turn_finished_key(turn.turn_id),
-                search_text=search_text,
+                search_text=payload.agent_messages[-1] if payload.agent_messages else None,
                 turn_id=turn.turn_id,
             ),
             expected_last=None,
         )
-        recorded = appended.entry.payload
-        outcome = recorded.outcome if isinstance(recorded, TurnFinishedPayload) else payload.outcome
-        await self.finish_record(turn, outcome, appended.entry.number)
-        return appended.entry.number
+        return RecordedResult.of(appended.entry.number, payload)
+
+    def _require_tool_entries(self) -> ToolTurnEntries:
+        if self._tool_entries is None:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "Tool turn results are not connected.")
+        return self._tool_entries
 
     async def _turn(self, turn_id: TurnId) -> TurnRecord:
         turn = await self._storage.turns.find(turn_id)
@@ -305,18 +420,3 @@ def recorded_problem(problem: Problem, next_route: TurnRoute | None) -> Recorded
         "next_route": next_route.model_dump(mode="json") if next_route else None,
     }
     return recorded.model_copy(update={"detail": detail, "details": details})
-
-
-def _next_event_to_finish(state: TurnState, outcome: TurnOutcome) -> TurnEvent:
-    """The next event from unfinished `state` towards the final state of `outcome`."""
-    match state:
-        case TurnState.QUEUED | TurnState.DISPATCHED | TurnState.RUNNING if (
-            outcome is TurnOutcome.CANCELLED
-        ):
-            return TurnEvent.CANCEL
-        case TurnState.QUEUED:
-            return TurnEvent.DISPATCH
-        case TurnState.DISPATCHED:
-            return TurnEvent.ACCEPTED
-        case _:
-            return _FINISHING_EVENTS[outcome]

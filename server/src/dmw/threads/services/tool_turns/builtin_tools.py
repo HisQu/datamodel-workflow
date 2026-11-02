@@ -24,11 +24,13 @@ D-19); it reads only, so it is run again after a stop.
 
 Once a claim's lease runs out, after a stop or a stall, the next sweep of any process takes
 the turn over (`take_over`, in the runner's background) and recovers it. A result its
-holder kept on the turn's record is recorded as it is. Otherwise it is run again only where
-the effect's owner says whether it happened: the checks write only their run,
-module B's recorded merge decision is its durable intent, fenced by the claim's token, and
-module D's release and publication are idempotent by their own keys. Any other built-in
-turn is recorded as interrupted; a person decides whether to run it again (ADR-0026-D5).
+holder kept on the turn's record is delivered by `TurnResults.recover`, never run again.
+Otherwise it is run again only where the effect's owner says whether it happened: the
+checks write only their run, module B's recorded merge decision is its durable intent,
+fenced by the claim's token, and module D's release and publication are idempotent by their
+own keys; and only if no one cancelled it (Q-5, built provisionally, awaiting acceptance).
+Any other built-in turn is recorded as interrupted; a person decides whether to run it again
+(ADR-0026-D5).
 
 The memory cleanup's four tools (`builtin:flag_unused_memories@1` and its siblings,
 memory.md MEM-6) run in the Thread's project through `MemoryCleanupTools`.
@@ -90,14 +92,15 @@ if TYPE_CHECKING:
     from dmw.content.public.services import VersionChecks
     from dmw.kernel.checks import CheckResult
     from dmw.kernel.ids import ThreadId
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ChangeSetCuration, ReleasePermission, ReleasePublisher
     from dmw.threads.services.thread_log.log import ThreadLog
     from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaims
     from dmw.threads.services.tool_turns.release_effects import KnowledgeReleases
     from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
+    from dmw.threads.services.turns.turn_results import TurnResults
 
 _logger: Final = logging.getLogger(__name__)
 
@@ -121,6 +124,7 @@ class BuiltinToolRunner:
         "_results",
         "_server_version",
         "_storage",
+        "_turn_results",
     )
 
     def __init__(  # noqa: PLR0913 - explicit runner dependencies
@@ -130,6 +134,7 @@ class BuiltinToolRunner:
         source_inputs: SourceInputs,
         content: ContentModule,
         results: ToolTurnResults,
+        turn_results: TurnResults,
         log: ThreadLog,
         curation: ChangeSetCuration | None,
         claims: BuiltinTurnClaims,
@@ -149,6 +154,7 @@ class BuiltinToolRunner:
         self._storage = storage
         self._content = content
         self._results = results
+        self._turn_results = turn_results
         self._server_version = server_version
         self._now = now
         self._memory_cleanup: MemoryCleanupTools | None = None
@@ -181,23 +187,24 @@ class BuiltinToolRunner:
         return True
 
     async def _recover(self, claim: BuiltinTurnClaim) -> None:
-        """A built-in turn whose holder stopped or stalled (`dispatched`, its record not
-        finished): finished from its result entry, or from the result kept on its record;
-        from its outputs if it recorded them all before results were kept there; run again
-        if it recorded none and its effect's owner reconciles it; otherwise recorded as
-        interrupted."""
+        """A built-in turn whose holder stopped or stalled (its claim taken over, no result
+        kept): finished from its result entry; from its outputs if it recorded them all
+        before results were kept on its record; run again if it recorded none, its effect's
+        owner reconciles it and no one cancelled it, since a cancelled turn never starts a
+        new effect (Q-5); otherwise recorded as interrupted."""
         turn = claim.turn
-        if await self._results.finish_if_recorded(turn):
-            return
-        if turn.recorded_run is not None:
-            await self._record(claim, turn.recorded_run)
+        if await self._turn_results.deliver(turn) is not None:
             return
         request = await tool_turn_request(self._storage, turn)
         recorded = await self._recorded_outputs(turn, request)
         if recorded is not None and len(recorded) == len(request.run.outputs):
             await self._completed(claim, recorded, started=self._now())
             return
-        if not recorded and BuiltinToolRef.parse(request.run.tool) in _RECONCILED_BY_OWNER:
+        if (
+            not recorded
+            and turn.state is not TurnState.CANCELLING
+            and BuiltinToolRef.parse(request.run.tool) in _RECONCILED_BY_OWNER
+        ):
             await self._run(claim)
             return
         await self._failed(
@@ -248,25 +255,15 @@ class BuiltinToolRunner:
         await self._completed(claim, outputs, started=started)
 
     async def _failed(self, claim: BuiltinTurnClaim, error: DmwError) -> None:
-        turn = await self._claims.confirm(claim)
-        if turn is None:
-            _left_to_newer_claim(claim)
-            return
         try:
-            await self._results.fail(
-                turn, error, provider_contact=ProviderContact.NONE, fence=claim.token
-            )
+            await self._results.fail(claim.turn, error, fence=claim.token)
         except ClaimLost:
             _left_to_newer_claim(claim)
 
     async def _record(self, claim: BuiltinTurnClaim, run: ToolRunOutcome) -> None:
         """Record `run` if the claim still holds; the record's write is fenced by its token."""
-        turn = await self._claims.confirm(claim)
-        if turn is None:
-            _left_to_newer_claim(claim)
-            return
         try:
-            await self._results.record(turn, run, fence=claim.token)
+            await self._results.record(claim.turn, run, fence=claim.token)
         except ClaimLost:
             _left_to_newer_claim(claim)
 

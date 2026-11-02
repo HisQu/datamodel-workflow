@@ -216,14 +216,14 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         uploads=tool_uploads,
         upload_tokens=upload_tokens,
         maximum_output_bytes=settings.tools.maximum_inline_output_bytes,
-        now=now,
     )
-    results.connect_tool_failures(tool_results)
+    results.connect_tool_entries(tool_results)
     builtin_tools = BuiltinToolRunner(
         storage=storage,
         source_inputs=source_inputs,
         content=content,
         results=tool_results,
+        turn_results=results,
         log=log,
         curation=change_set_curation,
         claims=BuiltinTurnClaims(

@@ -9,11 +9,8 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.errors import DmwError
 from dmw.kernel.structured_logging import log_fields
-from dmw.threads.domain.lifecycles import TurnState
-from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
-from dmw.threads.domain.turn_entries import TurnFinishedPayload
 from dmw.threads.persistence.thread_projection import PROJECTION_VERSION
-from dmw.threads.services.turns.turn_results import turn_finished_key
+from dmw.threads.persistence.turns import TURN_RECORD_VERSION
 
 if TYPE_CHECKING:
     from dmw.kernel.config import ThreadsSettings
@@ -49,7 +46,6 @@ if TYPE_CHECKING:
     from dmw.threads.services.turns.turn_results import TurnResults
     from dmw.threads.workflow_saving.service import WorkflowSaving
 
-_UNFINISHED_STATES: Final = tuple(state for state in TurnState if not state.is_final)
 _logger: Final = logging.getLogger(__name__)
 
 
@@ -112,13 +108,20 @@ class ThreadsModule:
         await self.memories.storage.ensure_ready()
 
     async def recover(self) -> None:
-        """Write again the records an older shape projected (`PROJECTION_VERSION`), open
-        Threads first; complete turn records whose result entry exists, finish the built-in
-        turns whose lease ran out (the rest once it runs out, at a later sweep), then let the
-        runner decide for every open Thread: a step due before a stop is requested once
-        (T-11)."""
+        """Write the turn records an older shape stored in this one (`TURN_RECORD_VERSION`),
+        then again the Thread records an older shape projected (`PROJECTION_VERSION`), open
+        Threads first; complete turn records whose result entry exists or whose result is
+        kept, finish the built-in turns whose lease ran out (the rest once it runs out, at a
+        later sweep), then let the runner decide for every open Thread: a step due before a
+        stop is requested once (T-11)."""
         storage = self.storage
         await storage.ensure_ready()
+        upgraded = await storage.turns.upgrade()
+        _logger.info("%s turn records written in shape %s", upgraded.upgraded, TURN_RECORD_VERSION)
+        if upgraded.leases:
+            _logger.warning(
+                "%s built-in turns claimed without a lease got one that ran out", upgraded.leases
+            )
         older = await storage.threads.list_projected_before(PROJECTION_VERSION)
         written = 0
         for thread_id in older:
@@ -133,15 +136,7 @@ class ThreadsModule:
                 written += 1
         _logger.info("%s Threads written in shape %s", written, PROJECTION_VERSION)
         await self.memories.personal_only.run()
-        for turn in await storage.turns.list_in_states(_UNFINISHED_STATES):
-            stored = await storage.entries.find_by_key(
-                turn.thread_id, turn_finished_key(turn.turn_id)
-            )
-            payload = stored.entry().payload if stored is not None else None
-            if stored is not None and isinstance(
-                payload, TurnFinishedPayload | ToolTurnFinishedPayload
-            ):
-                await self.results.finish_record(turn, payload.outcome, stored.number)
+        await self.results.recover()
         await self.runner.take_over_server_turns()
         await self.review_outcomes.sweep()
         for thread in await storage.threads.list_not_closed():

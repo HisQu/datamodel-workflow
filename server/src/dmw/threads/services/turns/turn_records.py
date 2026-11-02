@@ -18,8 +18,8 @@ from dmw.threads.protocol.turns import AgentSessionMode
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 

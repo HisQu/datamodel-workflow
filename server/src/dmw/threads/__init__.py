@@ -96,6 +96,7 @@ from dmw.threads.domain.turn_entries import (
     ToolValueOutput,
     TurnSkill,
 )
+from dmw.threads.domain.turn_record import TurnRecord
 from dmw.threads.domain.viewer_actions import ThreadViewer, ViewerPermissions, thread_viewer
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.frozen_scopes.models import TextPage, TextRead, UnitPage
@@ -134,7 +135,6 @@ from dmw.threads.module import ThreadsModule, build_threads_module
 from dmw.threads.persistence.html_pages import HtmlPageFilter, HtmlPageListing
 from dmw.threads.persistence.sessions_offers import StoredHostOffer
 from dmw.threads.persistence.thread_records import ThreadRecord
-from dmw.threads.persistence.turns import TurnRecord
 from dmw.threads.ports import (
     AuthenticatedConnectorIdentity,
     AutoSettlePolicy,
