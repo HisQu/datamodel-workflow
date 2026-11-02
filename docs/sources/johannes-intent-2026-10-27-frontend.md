@@ -1797,6 +1797,11 @@ On the companion's answer (the server offers RG each newer DMW library at every 
 
 > who ran these and why are they in my own chats, and why do i need to approve anything here, like i don'T get the jist of it, didn'T we say we start fresh from the RG seed for what we want to do, the autoamted sandbox tests need to make sure they don't actuallyconnect to the productio ndatabase or clutter anything. i would like that neforced please
 
+Quoting the companion's "Why they're in your inbox: you're one of the people who can approve RG's changes, and a change
+waiting for approval lands in the Runs inbox of everyone who can give it.":
+
+> OK tht should have been done with the redeployment automatically
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need

@@ -121,8 +121,9 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Organising.** Organisation and filtering live in the sidebar, by category: pinned, active, working, snoozed,
   settled ([F44](decisions-frontend.md#f44--settle-and-snooze-threads-as-in-t3-code), [F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar) 29 Oct).
 - **Shared** is a category in the sidebar, as Settled is ([F109](decisions-frontend.md#f109--shared-is-a-filter-it-could-be-a-sidebar-category-like-settled), 29 Oct).
-- **Only what still matters waits.** A newer offer replaces an older one of the same kind; the inbox never fills with
-  out-of-date "Pin the DMW library" offers ([F142](decisions-frontend.md#f142--every-dmw-library-release-leaves-another-pin-the-dmw-library-waiting-2-nov), 2 Nov).
+- **Only what still matters waits.** The inbox never fills with out-of-date offers ([F142](decisions-frontend.md#f142--every-dmw-library-release-leaves-another-pin-the-dmw-library-waiting-2-nov), 2 Nov). A newer DMW library
+  is applied with the redeployment, with no approval waiting: "that should have been done with the redeployment
+  automatically" ([F144](decisions-frontend.md#f144--tests-and-checks-never-touch-the-production-server-enforced-2-nov), 2 Nov).
 - **Settle, snooze and wake** as in T3 Code ([F44](decisions-frontend.md#f44--settle-and-snooze-threads-as-in-t3-code), [F69](decisions-frontend.md#f69--the-more-menu-go-offline-agent-answers-every-message-and-close-go)):
   - settling replaces Close;
   - a snoozed Run shows a "Woke" badge when it wakes;

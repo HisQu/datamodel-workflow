@@ -3521,7 +3521,8 @@ change set for its curators, "once per version" (ADR-0037 D3; `server/src/dmw/ap
 the library's commit). Nothing withdraws the older offers, so each release that changed the library adds one more,
 and they all wait on him. Only the newest can matter: merging it makes the others pointless.
 **The intent it serves.** "nothing writes into a project's namespace without that project's review" (27 Oct, ADR-0037
-D2/D3) stays. What breaks is P-I: the inbox should lead the focus, not fill with offers that are already out of date.
+D2/D3). What breaks is P-I: the inbox should lead the focus, not fill with offers that are already out of date.
+**Superseded in part by his answer in F144:** library updates apply with the redeployment, so no offer waits at all.
 
 ## F143 · A review opens as a separate page, without its run or its reason (2 Nov)
 
@@ -3566,8 +3567,12 @@ next. They reach his inbox because he can approve RG's change sets (ADR-0031 D4)
 **What it asks.** A mechanical guard, at the strongest level available, that no test, check or agent run can write to
 the production server or its database, and that acceptance walks leave no clutter there. How is the orchestrator's
 design.
-**His question, open:** whether a newer DMW basis should keep needing RG's approval (his 27 Oct rule, ADR-0037 D2/D3)
-or apply on its own while RG hasn't changed those items.
+**His answer (2 Nov, about 10:43).** On why the offers wait for him: "OK tht should have been done with the
+redeployment automatically". A newer DMW library pin is applied with the redeployment, without an approval waiting in
+anyone's inbox. This changes ADR-0037 D3 ("Updates stay reviewed") and, for library updates, his 27 Oct rule that
+nothing writes into a project's namespace without its review; the ADR amendment is the orchestrator's to write and his
+to accept. Open for the orchestrator: what happens where a project has replaced a library item with its own, and how
+the update stays recorded for provenance.
 
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
