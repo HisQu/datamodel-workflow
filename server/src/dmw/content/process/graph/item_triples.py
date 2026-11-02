@@ -237,7 +237,9 @@ def _workflow(
     previous: Iri | None = None
     for use in workflow.steps:
         step_use = workflow_step_of(subject, use.key)
-        triples.types(step_use, DMWP.term("WorkflowStep"))
+        # Its most specific DMW class only (VR-7): an abstract step is a `dmwp:AbstractStep`.
+        placement = "AbstractStep" if isinstance(use, AbstractStepUse) else "WorkflowStep"
+        triples.types(step_use, DMWP.term(placement))
         triples.add(step_use, P_PLAN["isStepOfPlan"], subject)
         triples.add(step_use, DMWP.term("key"), Literal(use.key))
         if previous is not None:
@@ -309,7 +311,6 @@ def _abstract_step(
 ) -> None:
     """An abstract step: what may fill it, its contract and its own wires, but no definition
     (ADR-0043 D8)."""
-    triples.types(step_use, DMWP.term("AbstractStep"))
     triples.add(step_use, DMWP.term("startMode"), START_MODES[use.start])
     for accepted in use.accepts:
         triples.add(step_use, DMWP.term("acceptsDefinition"), Iri(accepted))

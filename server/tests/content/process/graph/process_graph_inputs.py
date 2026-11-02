@@ -48,6 +48,7 @@ from dmw.content.process.steps import (
 )
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
+from dmw.content.process.vocabulary_types import STEP_CLASS
 from dmw.content.process.work_areas import WorkArea
 from dmw.content.process.workflow_outcomes import ChangeSetMerged, CheckPasses, ChoiceMade
 from dmw.content.process.workflows import WorkflowContent
@@ -61,6 +62,8 @@ from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogu
 from tests.seed.seed_files import seed_items
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.content.process.definition_files import ProcessContent
     from dmw.kernel.checks import CheckReport, CompetencyQuestionCheck, ShapesCheck
     from dmw.kernel.config import DmwSettings
@@ -196,7 +199,69 @@ def fictional_versions() -> list[ProcessItemVersion]:
         for blob, content in fictional
     )
     versions.extend(_talk(seed))
+    versions.extend(_abstract_steps(seed))
     return versions
+
+
+def _abstract_steps(seed: list[ProcessItemVersion]) -> list[ProcessItemVersion]:
+    """A skeleton with an abstract step, and a Workflow that binds it to a seed step with a
+    wire of its own (ADR-0043 D8): the graph writes every term of abstract steps."""
+    step = next(version for version in seed if version.kind is ProjectItemKind.STEP)
+    abstract: JsonValue = {
+        "key": "produce",
+        "accepts": [STEP_CLASS],
+        "required": True,
+        "role": "main",
+        "start": "automatic",
+        "input_bindings": {},
+        "label": "Produce",
+        "description": "",
+    }
+    skeleton = ProcessItemVersion(
+        reference=VersionRef(item_id=ItemId.generate(), version=GitObjectId("b" * 40)),
+        content=WorkflowContent.model_validate(
+            {
+                "kind": "workflow",
+                "name": "Develop a fictional result",
+                "description": "",
+                "structure": {"kind": "sequence"},
+                "steps": [abstract],
+                "exports": {"result": {"from_step": "produce", "part": "result"}},
+                "derived_from": None,
+            }
+        ),
+    )
+    binding = {
+        "definition": str(step.reference),
+        "input_bindings": {"subject": {"from_step": "ask", "part": "result"}},
+    }
+    binder = WorkflowContent.model_validate(
+        {
+            "kind": "workflow",
+            "name": "Bind a fictional result",
+            "description": "",
+            "structure": {"kind": "sequence"},
+            "steps": [
+                {
+                    "key": "ask",
+                    "step": str(step.reference),
+                    "role": "main",
+                    "start": "automatic",
+                    "input_bindings": {},
+                },
+                {
+                    "key": "develop",
+                    "workflow": str(skeleton.reference),
+                    "role": "main",
+                    "definitions": {"produce": binding},
+                },
+            ],
+            "exports": {},
+            "derived_from": None,
+        }
+    )
+    reference = VersionRef(item_id=ItemId.generate(), version=GitObjectId("c" * 40))
+    return [skeleton, ProcessItemVersion(reference=reference, content=binder)]
 
 
 def _instructed(agent: StepContent) -> StepContent:

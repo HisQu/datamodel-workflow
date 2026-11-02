@@ -94,10 +94,13 @@ dmwpc:ModuleDependencies a sh:NodeShape ;
 
 # ---------------------------------------------------------------- workflows and steps
 
-dmwpc:WorkflowStepCardinality a sh:NodeShape ;
-    sh:targetClass dmwp:WorkflowStep ;
+dmwpc:WorkflowStepPlacement a sh:NodeShape ;
+    sh:targetClass dmwp:WorkflowStep , dmwp:AbstractStep ;
     sh:xone ( dmwpc:ConcreteWorkflowStep dmwpc:AbstractWorkflowStep ) ;
-    sh:message "A workflow step places exactly one step definition or Workflow version, or is an abstract step that accepts at least one class of definitions and places none (ADR-0043 D8)." ;
+    sh:message "A workflow step places exactly one step definition or Workflow version, or is an abstract step that accepts a class of definitions and places none (ADR-0043 D8)." .
+
+dmwpc:WorkflowStepCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:WorkflowStep , dmwp:AbstractStep ;
     sh:property [ sh:path p-plan:isStepOfPlan ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dmwp:Workflow ] ,
         [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
         [ sh:path dmwp:stepRole ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( dmwp:MainStep dmwp:InputStep ) ;
@@ -137,7 +140,8 @@ dmwpc:AbstractWorkflowStep a sh:NodeShape ;
 
 dmwpc:DefinitionBindingCardinality a sh:NodeShape ;
     sh:targetClass dmwp:DefinitionBinding ;
-    sh:property [ sh:path dmwp:bindsAbstractStep ; sh:minCount 1 ; sh:maxCount 1 ] ,
+    sh:property [ sh:path dmwp:bindsAbstractStep ; sh:minCount 1 ; sh:maxCount 1 ;
+            sh:message "A definition binding fills exactly one abstract step (ADR-0043 D8)." ] ,
         [ sh:path dmwp:bindsDefinition ; sh:minCount 1 ; sh:maxCount 1 ;
             sh:message "A definition binding fills one abstract step with exactly one step or Workflow version (ADR-0043 D8)." ] ;
     sh:sparql [

@@ -10,6 +10,8 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+import pytest
+
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.graph.declaration_reader import (
@@ -199,6 +201,7 @@ def test_a_definition_bindings_own_wires_read_back() -> None:
     assert MappingProxyType(dict(develop.wires)) == {}
 
 
+@pytest.mark.asyncio
 async def test_the_amended_shapes_accept_abstract_steps_and_ps6_follows_bindings(
     settings: DmwSettings,
 ) -> None:
