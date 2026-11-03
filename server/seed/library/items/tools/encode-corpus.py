@@ -46,7 +46,7 @@
 # ///
 # /// script
 # requires-python = "==3.12.*"
-# dependencies = ["embedding[encode]==0.5.0"]
+# dependencies = ["embedding[encode]==0.5.1"]
 # [tool.uv]
 # exclude-newer = "2026-10-20T00:00:00Z"
 # ///
@@ -191,7 +191,7 @@ def main():
             "revision": cached.revision,
             "dimension": dimension,
         },
-        "package": "embedding 0.5.0",
+        "package": "embedding 0.5.1",
         "preprocessing": PREPROCESSING,
         "normalisation": "l2",
         "abbreviation_table": reference["manifest"]["table"],

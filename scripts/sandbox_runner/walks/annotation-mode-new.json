@@ -13,10 +13,10 @@
           "shot": "an-01-workflows-side-by-side",
           "wait": 4000
         },
-        {"hover": "Annotation mode: annotate the entry (new)"},
+        {"hover": "Annotation mode: annotate the entry"},
         {"exact": true, "hover": "Annotation mode: annotate the entry"},
         {
-          "click": "Annotation mode: annotate the entry (new)",
+          "click": "Annotation mode: annotate the entry",
           "dump": true,
           "full": true,
           "shot": "an-02-new-root",
@@ -50,7 +50,7 @@
           "shot": "an-04-workflows-de",
           "wait": 4000
         },
-        {"hover": "Annotationsmodus: den Eintrag annotieren (neu)"}
+        {"hover": "Annotationsmodus: den Eintrag annotieren"}
       ],
       "as": "historian",
       "locale": "de-DE"

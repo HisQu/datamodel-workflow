@@ -26,7 +26,7 @@
       "key": "check_findings",
       "role": "main",
       "start": "automatic",
-      "step": "01a17af9-081d-72ed-bd7f-bcfa8b567804@fa2a6e7e5d18b4c9d6d2ebd8b14cd8af5e4357c9"
+      "step": "01a17af9-081d-72ed-bd7f-bcfa8b567804@91113318fd1f678c5f219d783323d022e4912419"
     }
   ],
   "structure": {"kind": "sequence"},

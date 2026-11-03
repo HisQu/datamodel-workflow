@@ -1,0 +1,9 @@
+{
+  "format": "dmw-seed/2",
+  "items": ["../../items"],
+  "replaces": {
+    "01a17e05-1359-74dd-8b90-55c3032147a8": "c425c4969ab68a81d4c907eb7f6d3bfef31013c3",
+    "01a17e05-1489-7423-9af4-b66ced44ced2": "dc8e01eca0f9fce1c9f5b2bf8080715281f32c32",
+    "01a17e05-15ef-720c-a5f8-015f9240d418": "bc19bbfacf234baff8bb9aa75598bfaeb0cf72c8"
+  }
+}

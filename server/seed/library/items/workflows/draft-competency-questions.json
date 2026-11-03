@@ -1,53 +1,39 @@
 {
   "derived_from": null,
-  "description": "Draft questions with expected answers and test data from your request and reviewed entries, then check them and submit them for curator review.",
+  "description": "Turn a request and the entries into plain-language competency questions, flag repeats and possible duplicates, and merge what the curators approve.",
   "exports": {
     "merged": {"from_step": "merge", "part": "merged"},
-    "questions": {"from_step": "draft", "part": "result"}
+    "questions": {"from_step": "questions", "part": "questions"}
   },
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28bcd4532639",
   "name": "Draft competency questions",
   "outcome_conditions": [
-    {"kind": "check_passes", "part": "report", "step": "check"},
     {"kind": "change_set_merged", "part": "result", "step": "review"}
   ],
+  "proven": false,
   "purpose": "draft_questions",
   "steps": [
     {
       "input_bindings": {},
-      "key": "describe",
+      "key": "intent",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b12a22ea7a@855fc3817c4046d35b34cff726571773d230d2bd"
+      "step": "01a19dab-0fba-766e-8fb2-e0a46f2f37ea@cbc355ac561c5c83ae47eb30d5c8b35225d55be5"
+    },
+    {
+      "key": "questions",
+      "role": "main",
+      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@f7dee4ccd9cc6b094fb918ec038d11f783bcfdda"
     },
     {
       "input_bindings": {
-        "evidence": {"from_step": "@fork_point", "part": "result"},
-        "request": {"from_step": "describe", "part": "comment"}
-      },
-      "key": "draft",
-      "role": "main",
-      "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@226b686bfe36229b45d81dc14c8c3acb1387dbb5"
-    },
-    {
-      "input_bindings": {
-        "change_set": {"from_step": "draft", "part": "result"}
-      },
-      "key": "check",
-      "role": "main",
-      "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
-    },
-    {
-      "input_bindings": {
-        "change_set": {"from_step": "draft", "part": "result"}
+        "change_set": {"from_step": "questions", "part": "proposed"}
       },
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-076154dd7a86@ecd81743144d2cb2b7aac4dee9ba075345ccd9d5"
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@0271e63a5dd6f151ef171e7b3b91bf8f34f8383e"
     },
     {
       "input_bindings": {
@@ -63,7 +49,7 @@
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Entwerfen Sie aus Ihrem Anliegen und geprüften Einträgen Fragen mit erwarteten Antworten und Testdaten, prüfen Sie sie und reichen Sie sie zur Kuration ein.",
+      "description": "Machen Sie aus einem Anliegen und den Einträgen Kompetenzfragen in einfacher Sprache, markieren Sie Wiederholungen und mögliche Dubletten und übernehmen Sie, was die Kuration genehmigt.",
       "name": "Kompetenzfragen entwerfen"
     }
   }

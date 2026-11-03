@@ -47,7 +47,7 @@
 # ///
 # /// script
 # requires-python = "==3.12.*"
-# dependencies = ["embedding[encode,faiss]==0.5.0"]
+# dependencies = ["embedding[encode,faiss]==0.5.1"]
 # [tool.uv]
 # exclude-newer = "2026-10-20T00:00:00Z"
 # ///

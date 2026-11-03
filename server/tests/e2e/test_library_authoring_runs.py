@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.process.steps import AgentStepDefinition, ChangeSetOutput
-from dmw.kernel.checks import CheckKind, CheckStatus
+from dmw.kernel.checks import CheckStatus
 from dmw.kernel.json_forms import compact_json_text, readable_json_text
 from tests.api.library_extraction import finish_tool, upload_output
 from tests.api.threads_setup import accept_turn
@@ -57,48 +57,17 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.mongo_integration
 
-QUESTIONS: Final = "01a15806-d722-75c5-a78e-28bcd4532639"
 SHAPES: Final = "01a15989-1bda-77a6-93be-234f644fb1e9"
 IMPROVE: Final = "01a15806-d722-75c5-a78e-28bea5f6905b"
 EDIT: Final = "01a17d13-e68d-74dd-9105-66113a0dc4c8"
 IMPORT: Final = "01a15b43-5293-75c7-aaba-5d84084f72a8"
 RELEASE: Final = "01a1838a-3aba-7b53-92a2-410ec1cd53f6"
 EX: Final = FICTIONAL_NAMESPACE
-QUESTION: Final = "Which persons does the register name?"
 COMMIT: Final = "0123456789abcdef0123456789abcdef01234567"
 UPSTREAM: Final = "019a0000-0000-7000-8000-000000000201"
 """The upstream module's item ID, as the pin manifest gives it."""
 PINS: Final = "019a0000-0000-7000-8000-000000000202"
 """The pins artifact the agent proposes."""
-
-
-def test_draft_competency_questions_merges_a_question_that_passes(
-    library_world: ApiWorld, seeded_library: SeededLibrary
-) -> None:
-    project = pinned_project(library_world, seeded_library.library_project_id)
-    question: JsonValue = {
-        "kind": "competency_question",
-        "question": QUESTION,
-        "sparql": f"PREFIX ex: <{EX}>\nSELECT ?person WHERE {{ ?person a ex:Person . }}\n",
-        "example_answer": "Ortwin Fabelmann",
-        "expected_result": {"kind": "at_least_one_solution"},
-        "inference": "owl_2_rl",
-        "tags": ["persons"],
-    }
-    request = "We need to know which persons the register names."
-    with current_connector(library_world) as connector:
-        run = _describe_propose_merge(
-            project, connector, QUESTIONS, request, step_key="draft", edit=_create(question)
-        )
-
-    (checked,) = (
-        result
-        for result in each(run.report, "results")
-        if at(result, "kind") == CheckKind.COMPETENCY_QUESTION and at(result, "title") == QUESTION
-    )
-    assert at(checked, "status") == CheckStatus.PASSED, checked
-    (item,) = run.items
-    assert at(item_made(project.demo, item), "competency_question", "question") == QUESTION
 
 
 def test_draft_shapes_merges_the_drafted_shapes(
@@ -437,7 +406,6 @@ def _bound(project: PinnedProject, role: str) -> str:
 
 
 RUNS: Final = {
-    QUESTIONS: test_draft_competency_questions_merges_a_question_that_passes,
     SHAPES: test_draft_shapes_merges_the_drafted_shapes,
     IMPROVE: test_improve_this_process_merges_the_described_label_list_change,
     EDIT: test_edit_an_item_merges_the_persons_edit,
