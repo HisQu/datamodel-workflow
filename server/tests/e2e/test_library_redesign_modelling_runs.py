@@ -157,8 +157,9 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
 
     _reads_the_raw_entry(proposing)
     assert drafted.change_set in proposing, "propose reads the reviewed questions' change set"
-    slice_inputs = as_object(at(requested(demo, thread, "tool_turn_requested", "slice"), "tool"))
-    assert "expanded" not in as_object(slice_inputs["inputs"]), "the slice reads raw text"
+    # The slice is a built-in: its request names what it runs on in `run`, not in a `tool`.
+    sliced = requested(demo, thread, "tool_turn_requested", "slice")
+    assert "expanded" not in as_object(at(sliced, "run", "inputs")), "the slice reads raw text"
     for consolidated in (first, second):
         given = str(at(consolidated.start, "tool", "inputs", "coverage", "value"))
         assert drafted.question in given, "the coverage record names the reviewed question"

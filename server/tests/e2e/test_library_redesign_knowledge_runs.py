@@ -214,7 +214,7 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
         planned = step_outputs(demo, thread, "plan")
         answer(demo, thread, "review_plan", result=planned["plan"], comment="One unit.")
         run_when_due(demo, thread, "run_units")
-        first = demo.next_start(connector, thread)
+        first = _unit_start(demo, connector, thread)
         extract = _examples_ranked(demo, connector, first, ranking)
         assert at(extract, "step_key") == "extract"
         unit_run = str(at(extract, "thread_id"))
@@ -369,6 +369,33 @@ def _failed(demo: Demo, thread_id: str, step_key: str) -> str:
         ]
 
     return eventually(failures, demo, thread_id)[-1]
+
+
+def _unit_start(demo: Demo, connector: WebSocketTestSession, thread: str) -> dict[str, JsonValue]:
+    """The first turn of the unit Run the step started. If none comes, the failure also names
+    the project's batches: each one's state and its units' states, problems and child Runs."""
+    try:
+        return demo.next_start(connector, thread)
+    except AssertionError as missing:
+        client, headers = demo.world.client, demo.world.headers
+        listed = client.get(f"/api/projects/{demo.project_id}/batches", headers=headers).json()
+        found: list[dict[str, object]] = []
+        for batch in listed:
+            items = client.get(f"/api/batches/{batch['batch_id']}/items", headers=headers).json()
+            for item in items:
+                child = item.get("thread_id")
+                progress = step_progress(demo.get(f"/threads/{child}")) if child else None
+                found.append(
+                    {
+                        "batch": batch.get("state"),
+                        "item": item.get("state"),
+                        "problem": item.get("problem"),
+                        "child": child,
+                        "steps": progress,
+                    }
+                )
+        message = f"{missing}; batches: {found or listed}"
+        raise AssertionError(message) from missing
 
 
 def _examples_ranked(
