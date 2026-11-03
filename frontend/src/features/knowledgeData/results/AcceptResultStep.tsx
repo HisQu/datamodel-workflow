@@ -10,6 +10,7 @@ import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { decidedResultOf } from "../../threads/entries/humanStepResponse";
+import { namedPerson } from "../../threads/data/namedPerson";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import LineageNotice from "../extractions/LineageNotice";
 import AcceptVitaStep from "./AcceptVitaStep";
@@ -59,7 +60,7 @@ function AcceptResultForm({ threadId, entry, extraction }: { threadId: string; e
           {extraction.decisions.map((decision) => (
             <li key={decision.decisionId}>
               <span className="font-semibold">{t(`data.curation.kinds.${decision.kind}`)}</span>{" "}
-              {t("data.curation.by", { name: people.nameOf(decision.curator), time: formatTimeAgo(decision.at, i18n.resolvedLanguage) })}
+              {t("data.curation.by", { ...namedPerson(people, decision.curator), time: formatTimeAgo(decision.at, i18n.resolvedLanguage) })}
               {decision.comment !== "" ? <span> — {decision.comment}</span> : null}
             </li>
           ))}
