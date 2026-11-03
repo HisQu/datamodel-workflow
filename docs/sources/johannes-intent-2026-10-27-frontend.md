@@ -2104,3 +2104,7 @@ On F156 (one overview of a project's accepted data, recommended) and F158 (an im
 (11:18):
 
 > note: Only the 4 ttl files i meant by few shot examples
+
+On the version mismatch (RG's model pinned at Daniel's commit of 14 Oct, FCO 0.7.0 and RGO 0.5.0; `core` newer; either repin to `core` or use the older files) (11:22):
+
+> Ok then please makesure we udpate to the newest version as well!

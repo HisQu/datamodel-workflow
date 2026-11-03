@@ -3858,6 +3858,9 @@ extraction, how can i add the few shot exampels from my disk, on my PC?"
   `rgi_RG_VI_02029.ttl`, `rgi_RG_IX_00185.ttl`, `rgi_instances.ttl`. The ABox-only extraction with few-shot examples
   replaces the current extraction Workflow. The failed extraction of RG 3/1482 is removed, the Run included. Handled
   by an Opus package the companion guides, landing through the orchestrator.
+- **Repin decided (11:22):** "Ok then please makesure we udpate to the newest version as well!" RG's ontology moves
+  from Daniel's commit of 14 Oct (`d084bad`, FCO 0.7.0, RGO 0.5.0) to the newest `core`, through the existing repin
+  path ("Import pinned ontology modules"); this changes CO-7's pin, on his word.
 
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
