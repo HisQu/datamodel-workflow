@@ -1,6 +1,6 @@
 {
   "content": {
-    "description": "Daniel Motz's ontology stack for the RG path: FCO 0.8.0, FCX 0.3.0 and RGO 0.6.0, branch core of HisQu/Ontology-Development, pinned by commit until Daniel tags a release (core has no tag yet). RGO is one ontology in four files, pinned together at one commit. The imports are not pinned: FCO imports PROV-O and Web Annotation, FCX imports FCO, PROV-O and HiCO, RGO imports PROV-O and FCO; upstream's catalog-v001.xml maps only FCO and FCX to local files, so PROV-O, Web Annotation and HiCO resolve online. DMW does not follow owl:imports (content spec D-8).",
+    "description": "Daniel Motz's ontology stack for the RG path: FCO 0.8.0, FCX 0.3.0 and RGO 0.6.0, branch core of HisQu/Ontology-Development, pinned by commit until Daniel tags a release (core has no tag yet). RGO is one ontology in four files, pinned together at one commit. The imports are not pinned: FCO imports PROV-O and Web Annotation, FCX imports FCO, PROV-O and HiCO, RGO imports PROV-O and FCO; upstream's catalog-v001.xml maps only FCO and FCX to local files, so PROV-O, Web Annotation and HiCO resolve online. DMW does not follow owl:imports (content spec D-8). W3C OWL-Time is pinned beside them: FCX writes its date records in it (fcx:dateRecord, time:GeneralDateTimeDescription, time:hasTRS, time:year) without importing it, so without the module no extraction is offered those terms. Its pin is rdf/time.ttl of w3c/sdw-time at the commit whose file http://www.w3.org/2006/time serves (owl:versionIRI time#2016), not the editors' draft.",
     "modules": [
       {
         "commit": "c73ab7067b9c80aa1eb0851929c8f5c76606803b",
@@ -55,12 +55,21 @@
         "path": "src/ontology/rgo_geo.ttl",
         "repository": "https://github.com/HisQu/Ontology-Development",
         "sha256": "4c793d3ee76c1b2106f7720c66cd21470696760c27b2a134c6c67b53121d63a9"
+      },
+      {
+        "commit": "dfe369f0e5e513a7809bc7b97a7b43f6b6c468f0",
+        "item_sha256": "cee036141e94765da94ae969776545aa079a1b6eb55dec2334a4d5403843600f",
+        "licence": "CC BY 4.0",
+        "module": "01a1a1dd-fc0e-71bd-93de-1ac06cfe5641",
+        "path": "rdf/time.ttl",
+        "repository": "https://github.com/w3c/sdw-time",
+        "sha256": "251bd6970b0d7a5efa97ff681afe81a297df85deab3d860fa4f8eeba72d8f16c"
       }
     ],
     "transformation": "Each module item is its source file read as UTF-8 with line ends normalised to LF, parsed and stored as canonical Turtle under the item's comment header (dmw-ontology-module/1, content spec D-9): the same triples in other bytes. No triple is added, removed or changed."
   },
   "derived_from": [],
-  "description": "Where each of Daniel Motz's module files comes from: repository, commit, path, SHA-256 and licence.",
+  "description": "Where each upstream module file comes from, Daniel Motz's and W3C OWL-Time: repository, commit, path, SHA-256 and licence.",
   "format": "dmw-artifact/1",
   "item_id": "01a15b45-dd91-7656-b182-e9889e3b91b3",
   "media_type": "application/json",

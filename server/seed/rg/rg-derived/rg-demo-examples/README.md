@@ -1,0 +1,55 @@
+# RG demo examples: a demo shortcut
+
+Johannes, 3 Nov 2026, 13:53: "this is only for a demo, and that it is sufficient for now (I know
+it is a shortcut) to just hard code those examples for a set of demo workflows. For the demo
+workflows, use always these three examples."
+
+This seed is loaded into the RG project after RG itself (`just seed-rg-demo <email>`; on a
+deployed server `just deploy-load https://<domain> seed-rg-demo <email>`). It only adds its
+items: no corpus, no history, no library pin. It holds:
+
+- **Three few-shot examples**, tagged `demo`, so no ranked pool of the library reads them:
+  Daniel Motz's worked vitae RG III 01482, RG VI 02029 and RG IX 00185
+  (HisQu/Ontology-Development `core@c73ab706`, `src/ontology/mockup/`, CC BY 4.0), each with
+  its entry's text (RG_data `b5b325e8`). Each example's notes name its file, its SHA-256 and
+  what was changed.
+- **"Extract instance data with Daniel's worked vitae (demo)"**, derived from the library's
+  "Extract instance data from the entry": its examples are these three, pinned, not a ranking
+  through the corpus index. Its input budget is 96,000 tokens (the library's is 32,000), as
+  the three examples alone are about 43,000; it asks for a context of 128,000 tokens. No
+  example is ever cut: an input over the budget (many entries at once) is refused instead.
+  Its extraction guideline is RG's modelling conventions (role `ontology_conventions`), not
+  the annotation guideline: they say how a regest's date is written in OWL-Time (rule 2.9).
+  A server that holds F163's first versions moves by `../rg-demo-update`.
+- **"Extraktion: Instanzdaten einer Einheit gewinnen (Demo, Daniels drei Beispiele)"**, derived
+  from "Extraction: extract a unit's instance data (new)": the same steps without "Select
+  similar examples" and its three inputs, with the demo step in place of the extraction.
+
+The ranked path stays as the library has it. A Run on one of the three vitae also shows that
+vita's own example; the ranked path leaves it out (V-7), this shortcut does not.
+
+## What was adjusted
+
+- **RG III 01482 and RG VI 02029:** none; the triples are Daniel's, stored as canonical Turtle,
+  with the inputs F158 prepared (III: the whole entry; VI: the file's own fragment texts, as
+  it encodes one joint petition of a long vita).
+- **RG IX 00185:** its claims used a provisional profile (`rgx:` at `example.org`, reified
+  `rdf:Statement`s), outside the bound model and clashing with RG's own `rgx:` prefix. They
+  now follow RG III 01482's pattern, one `fco:Factoid` asserting an RGO state or event:
+  - rector: `rgo:BeneficeHoldingState`, Andreas in the role of the benefice;
+  - benefice and church: `rgo:attachedToInstitution`, `rgo:locatedIn` and `rgo:inDiocese` on
+    the entities, as RG III 01482 does; the separate "church context" claim went;
+  - the mandate: `rgo:ProvisionEvent` acknowledging the vacancy, Johannes in the role of the
+    benefice; no title state, as the provision is prescribed, not executed;
+  - the vacancy, the priest and the value: the RGO terms the profile already wrapped;
+  - left out, as the model has no term: Andreas's 82nd year of life and his pension of 28 fl.;
+  - the expedition date stays only the regest's date record, as the conventions say;
+  - as the conventions ask and III 01482 does: a 0-based position selector beside each quote
+    (Daniel's file had quotes only), and an entity evidence set per attested entity, which the
+    claims use;
+  - the input is the entry's head and regest; its last line (the bull at the Camera) is not
+    encoded, so it is left out.
+
+Checked (F163): consistent under OWL 2 RL with RG's model, no shapes violation; two warnings
+"a provision names who petitioned for it" (III and IX), where the mockups name no petitioner.
+`tests/seed/test_rg_demo_examples.py` keeps the rest.
