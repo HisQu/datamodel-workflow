@@ -240,12 +240,16 @@ class _Consolidated:
 
 
 def _consolidated(
-    tmp_path: Path, *, record: JsonValue = None, coverage: str = "none"
+    tmp_path: Path,
+    *,
+    record: JsonValue = None,
+    coverage: str = "none",
+    staged: tuple[JsonValue, ...] = (),
 ) -> _Consolidated:
     """The model asks PERSONS (`…31`), of a monastery (`…32`) and of a date (`…33`). The change
     set changes `…32`, drops `…33`, asks PERSONS again as `…41`, asks it in other words as `…42`
     and asks a new question `…43` that has no expected answer yet; with `record`, it holds
-    propose's coverage artifact too."""
+    propose's coverage artifact too, and `staged` holds what an earlier run staged in it."""
     existing = [
         _unit(ASKED, PERSONS),
         _unit(f"{QUESTION_ITEM}32@{'2' * 40}", "Where does a person live?"),
@@ -258,6 +262,7 @@ def _consolidated(
         _changed("42", "added", "5", "Which persons are named in the register?"),
         _changed("43", "added", "6", "Which benefice did a cleric ask for?"),
     ]
+    items.extend(staged)
     if record is not None:
         items.append(_coverage_artifact(record))
     candidates: JsonValue = {"change_set_id": CHANGE_SET, "head": HEAD, "items": items}
@@ -385,6 +390,28 @@ def test_the_coverage_step_reads_the_coverage_artifact_and_stages_the_suggested_
         str(at(found, "rule")): at(found, "focus") for found in each(made.by_item["ge"], "findings")
     }
     assert rules == {"unknown_question": f"{QUESTION_ITEM}99"}
+
+
+def test_a_rerun_of_the_coverage_step_stages_a_suggested_question_once(tmp_path: Path) -> None:
+    """Spec: 0.4, Modelling step 11, "Talk with the agent, which loops back to 9": the coverage
+    step runs again on the change set where its first run staged the agent's suggestion. The
+    record still names the suggestion by its words (Sol r1 S1); the staged question is that
+    suggestion, so it is covered and not staged twice."""
+    office = _changed("51", "added", "9", OFFICE)
+    content = office["content"]
+    assert isinstance(content, dict)
+    content["tags"] = ["suggested-by-agent"]
+    rows: list[JsonValue] = [
+        _row(f"{QUESTION_ITEM}{item}", "A reviewed question.") for item in ("32", "42", "43")
+    ]
+    rows.append(_row(None, OFFICE))
+    record: JsonValue = {"entries": ["fictional-entry@1"], "questions": rows}
+
+    made = _consolidated(tmp_path, record=record, coverage="required", staged=(office,))
+
+    assert made.edits == [REMOVE_REPEAT], "the suggestion is staged already"
+    assert [at(found, "rule") for found in each(made.by_item["51"], "findings")] == []
+    assert at(made.by_item["-1"], "consolidation") == "staged_already"
 
 
 def test_the_coverage_step_fails_closed_without_the_coverage_artifact(tmp_path: Path) -> None:
