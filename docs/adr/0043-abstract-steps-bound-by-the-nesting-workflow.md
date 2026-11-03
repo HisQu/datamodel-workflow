@@ -1,6 +1,9 @@
 # ADR-0043: A Workflow may leave steps abstract; the Workflow that nests it binds them, and one typed fit rule checks the result
 
-- Status: Proposed. To be built provisionally, awaiting acceptance (workflow design proposal §0.1).
+- Status: Accepted on 3 Nov 2026 at 09:06, with its four provisional decisions and the six D8 term names as
+  built (`0b98f1c46`, later `1cedc9a3f`): "I take all the recommendations here"
+  ([his words](../sources/johannes-intent-2026-10-27-frontend.md#his-answers-in-the-orchestrators-thread-3-nov-0028-to-0906)).
+  Was: proposed, built provisionally (workflow design proposal §0.1).
 - Date: 2026-11-02. Revised the same evening after two Sol reviews (r1 `9ddea1bd`: block, seven
   contract gaps; r2 `24362fc0`: one left, at the export boundary; all closed here), the
   proposal's §0.8 (O3) and a case from the Workflows lead (acceptance 16).

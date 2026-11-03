@@ -192,14 +192,39 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **The current step:**
   - comes first, open, with prefilled input cards; the other steps are collapsed ([F33](decisions-frontend.md#f33--the-thread-view-of-a-running-workflow-the-current-step-first), [F56](decisions-frontend.md#f56--the-current-step-generated-input-cards-prefilled), [F100](decisions-frontend.md#f100--the-steps-the-current-one-open-the-rest-collapsed-run-step-by-step-like-a-notebook));
   - you can run one step, run to here, or run all ([F100](decisions-frontend.md#f100--the-steps-the-current-one-open-the-rest-collapsed-run-step-by-step-like-a-notebook)).
+  - **Nothing runs by itself.** The person picks a step; only its dependencies run on their own, and only those
+    whose inputs are all filled; one with an open input stops and asks. A per-Run "Stop before agent steps" switch
+    stops agent steps to show their filled inputs and prompt first (O4, decided 3 Nov 00:27,
+    [proposal 0.8](workflow-design-proposal.md), "His answers").
+- **An agent step shows what it runs with:** its prompt template is an input, with its placeholders and their filled
+  values, not behind "Technical"; its tools, skills and LLM route show with their defaults. Changing any of them in a
+  Run is a recorded step edit, and the Run derives. When the Run is saved as a derived Workflow, each filled input is
+  either kept as default or left open, the person's choice ("it needs to be configurable if they are kept as defaults
+  or stay open not just always become defaults", 09:37); left open may mean the step asks a person ("Leave open could
+  also be human input at that step", 09:40).
 - **The header:** one level, with nothing crucial under More ([F67](decisions-frontend.md#f67--the-thread-view-round-3)).
 - **A review is a step of its Run** and opens there, never as a separate page (ADR-0031 D4). It says why it exists,
   what changes in readable terms, and what is asked of the person. It fits the change: a small one shows the obvious
   first, not the whole review apparatus ("the page overkill for this step … it hide the obvious", [F143](decisions-frontend.md#f143--a-review-opens-as-a-separate-page-without-its-run-or-its-reason-2-nov), 2 Nov).
   It opens on what is reviewed; each word has one meaning ("Prüfung" is not both review and checks); each fact is said
   once; empty sections go; only the checks that bear on the change show ([F145](decisions-frontend.md#f145--the-review-page-content-first-one-meaning-per-word-nothing-repeated-no-empty-boxes), 2 Nov).
+  - **Every review can simply be approved and done;** talking with the agent is an option on it, never a
+    requirement (O1, 3 Nov). All reviews share one common review part (the reviewed input, the comment and the Talk
+    option), and each kind adds only its own decisions ("modular abuild and not throw away", 00:49; built as the E2
+    follow-up, 3 Nov 09:06).
+  - **A check that cannot run says why,** names the owner layer of the cause, and offers that fix as the next
+    action (a Workflow edit, an administrator setting, back to the producing step, Talk, or "Improve this
+    process"). Acknowledging is the last, recorded way through: "we need to avoid the human jsut being stuck" (O5,
+    3 Nov). A merge with no check run is refused.
 - **Every part a prompt fills itself** (corpus description, guideline, label list, entries, examples) is an
   expandable input before the step runs, changeable for this Run, and visible in the run graph ([F148](decisions-frontend.md#f148--the-filled-prompt-and-its-parts-are-visible-and-changeable-before-a-step-runs), 2 Nov).
+  Parts filled from a project setting (guideline, label list, corpus description) are step inputs that default to
+  the project's setting (Q1 = A, 3 Nov 09:06). Order: the value picked for the Run, then the project's setting, then
+  the Workflow's fixed default; a default can itself be "the project's setting" ("Defaults don't overrule project
+  settings. Defaults can be that it is a project setting", 09:40; ADR-0032 amendment 2).
+  - **Parts built by tools from the ontology (the guideline first) rebuild by themselves** with the ontology change,
+    in the same change set, as in v1; never a stale card asking for a manual rebuild ("its no agent eunning and just
+    tooling, why was that not done like in v1 … update all the parts that depend on ontology together", 09:42).
 - **What the Run shows:**
   - the Workflow instance with every input it runs with, the guideline included ([F103](decisions-frontend.md#f103--the-thread-as-a-workflow-instance-which-inputs-it-runs-with-including-the-guideline)). The guideline is one of
     the Run's inputs, prefilled from the project's binding with that source named (ADR-0032 D4), and changeable
@@ -409,6 +434,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - product names;
   - this PC first, other PCs second;
   - no badge claims more than is true.
+- **The connector is agnostic of tooling:** it mainly provides the LLM support and the sandbox; new library tools
+  never need a new connector ("The connector needs to be agnostic for any tooling", 3 Nov 09:02).
 - **Pairing** writes the configuration and starts the connector ([F57](decisions-frontend.md#f57--the-connector-flow-and-the-demos-revoked-connectors)). A tray icon keeps it in the user's control
   ([F50](decisions-frontend.md#f50--the-connector-in-the-tray-always-visible-in-the-users-control)).
 - **Your own Claude Code and Codex** are found and offered, never downloaded again ([F117](decisions-frontend.md#f117--the-connector-offers-to-download-claude-code-he-already-has-29-oct), 29 Oct).
@@ -468,6 +495,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **A project's own items** live in it. The DMW basis is inherited by default, shown, and swappable ([F63](decisions-frontend.md#f63--project-specific-tooling-lives-in-its-project-the-dmw-basis-is-inherited-and-swappable)).
   There is no "RG library" project; a library project holds only what several projects share. Built on 29 Oct
   (`e3c404cb`); live with the morning update's fresh RG load ([F120](decisions-frontend.md#f120--rg-library-on-the-server-f63-built-tonight-not-yet-deployed-29-oct)).
+  A library pin move that only changes the ontology is applied automatically and announced to the project
+  (3 Nov 09:06, "I take all the recommendations here").
 - **Permissions** ([F10](decisions-frontend.md#f10--permissions-on-screen), [F17](decisions-frontend.md#f17--a-permission-of-its-own-for-releases), [F18](decisions-frontend.md#f18--permission-groups)):
   - split as GitHub and GitLab do: the installation sets defaults and limits, each project chooses within them, and
     each person decides for their own PC;
