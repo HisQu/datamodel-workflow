@@ -76,7 +76,7 @@ def _plan(
         ),
         exports=MappingProxyType({}),
         sub_workflows=MappingProxyType({}),
-        outcome_conditions=None,
+        resolved_outcomes=None,
     )
     facts = WiringFacts(
         values=MappingProxyType({f"annotate.{k}": v for k, v in (values or {}).items()}),

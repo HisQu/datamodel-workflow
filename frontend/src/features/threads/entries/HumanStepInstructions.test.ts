@@ -73,3 +73,27 @@ it("shows the pinned step's instructions in the viewer's language and keeps the 
     await i18n.changeLanguage("en");
   }
 });
+
+// Spec: P1 of the F143 lead's run-frame proposal, for Johannes's "my focus is scattered" (F143; IM-THREAD: each fact said
+// once). While the current step shows this request, its log entry leaves the instructions to the step, as it already
+// leaves its inputs (F104), and keeps only the way to the step.
+it("leaves a request's instructions to the current step while that step shows the request", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const instructions = "Review the fictional change set.";
+  const payload = { kind: "human_step_requested", step: "fictional-step@1234", instructions, inputs: [], translations: null } as unknown as HumanStepRequestedPayload;
+  const shown = { overview: { viewer: { actions: [] }, projection: {} }, nameOf: () => "Hanna", supersededRequests: new Set(), requestInStep: 1, currentStep: { current: null } } as unknown as ThreadContextValue;
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(ThreadContext.Provider, { value: shown }, createElement(HumanStepRequestedBody, { entry: { number: 1 } as ThreadEntry, payload }))); await Promise.resolve(); });
+    expect(container.textContent).not.toContain(instructions);
+    expect(container.textContent).not.toContain(i18n.t("threads.humanStep.requested"));
+    expect(container.querySelector("button")?.textContent).toBe(i18n.t("threads.humanStep.inCurrentStep"));
+
+    const answered = { ...shown, requestInStep: null } as unknown as ThreadContextValue;
+    await act(async () => { root.render(createElement(ThreadContext.Provider, { value: answered }, createElement(HumanStepRequestedBody, { entry: { number: 1 } as ThreadEntry, payload }))); await Promise.resolve(); });
+    expect(container.textContent).toContain(instructions);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});

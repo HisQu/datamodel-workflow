@@ -13,6 +13,7 @@ of a commit without committing (P-12); `render_skill` gives a skill's Agent Skil
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cache
 from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.change_sets import ChangeSetState
@@ -20,6 +21,7 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.flattening import step_part_kinds
 from dmw.content.process.label_lists import LabelListContent
@@ -288,6 +290,7 @@ class ProcessItemService(ItemResolution):
                 codec=self._context.item_files,
                 catalogue=self._context.step_catalogue,
                 item_id=item_id,
+                types=cache(lambda: version_types(self._context, *own)) if own else core_types,
             )
 
         return await in_worker_thread(problems)

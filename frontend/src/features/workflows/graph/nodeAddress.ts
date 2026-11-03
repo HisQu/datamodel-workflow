@@ -12,6 +12,8 @@ export function nodeAddress(node: GraphNode): string | null {
       return appPaths.item(node.reference);
     case "sub_workflow":
       return node.workflow === null ? null : appPaths.workflow(node.reference);
+    case "abstract_step":
+      return null;
     case "artifact":
       return appPaths.item(node.artifact.reference);
     case "selection":

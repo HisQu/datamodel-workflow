@@ -6,7 +6,7 @@ import type { VitaAssembly } from "../../../api/threads/batchesApi";
 import { useLoad } from "../../../shared/loading/useLoad";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ABoxView from "../abox/ABoxView";
-import { assembleResults } from "../abox/aboxViewModel";
+import { assembledVita, assembleResults } from "../abox/aboxViewModel";
 import ResultDecision from "./ResultDecision";
 import { recordedVitaDecision } from "./resultChoice";
 
@@ -14,6 +14,8 @@ interface AcceptVitaStepProps {
   readonly threadId: string;
   readonly entry: ThreadEntry;
   readonly assembly: VitaAssembly;
+  /** The review asks for a comment with every decision (the common review part's rule, O1). */
+  readonly commentRequired: boolean;
 }
 
 /**
@@ -21,22 +23,23 @@ interface AcceptVitaStepProps {
  * from its parts' results, and one answer that decides every part. Accepting needs a vita
  * assembled from all its parts, current; the server checks it again when it decides.
  */
-export default function AcceptVitaStep({ threadId, entry, assembly }: AcceptVitaStepProps) {
+export default function AcceptVitaStep({ threadId, entry, assembly, commentRequired }: AcceptVitaStepProps) {
   const { t } = useTranslation();
   const headingId = useId();
   const load = useCallback(async (signal: AbortSignal) => {
     const results = await Promise.all(assembly.partOutputs.map((source) => getExtraction(source, signal)));
-    return { results, assembled: assembleResults(assembly, results) };
+    const assembled = assembleResults(assembly, results);
+    return { results, assembled, vita: assembledVita(assembly.vita, results, assembled.statements) };
   }, [assembly]);
   const { state, reload } = useLoad(load);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
-  const { results, assembled } = state.value;
+  const { results, vita } = state.value;
   // A decision begun on some parts is finished with the same answer, never decided afresh.
   const recorded = recordedVitaDecision(results);
   return (
     <div className="space-y-3">
       {!assembly.complete ? <p role="status" className="app-card p-3">{t("batches.partial")}: {t("batches.missingUnits")} {assembly.missingUnits.join(", ")}</p> : null}
-      <ABoxView extraction={{ document: assembly.vita, instanceStatements: assembled.statements }} />
+      <ABoxView extraction={vita} />
       <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
         <h3 id={headingId} className="app-title text-base font-semibold">{t("data.curation.title")}</h3>
         <ResultDecision
@@ -47,6 +50,7 @@ export default function AcceptVitaStep({ threadId, entry, assembly }: AcceptVita
           merge={{ newerCount: results.reduce((count, result) => count + result.lineage.pending.filter((pending) => pending.newer).length, 0) }}
           notCurator={recorded === undefined && results.some((result) => result.state === "proposed") ? t("data.lineage.notCurator") : null}
           recorded={recorded}
+          commentRequired={commentRequired}
         />
       </section>
     </div>

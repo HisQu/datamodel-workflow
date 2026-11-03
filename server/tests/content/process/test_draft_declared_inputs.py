@@ -57,7 +57,7 @@ def _flat(*keys: str) -> FlatWorkflow:
         ),
         exports=MappingProxyType({}),
         sub_workflows=MappingProxyType({}),
-        outcome_conditions=None,
+        resolved_outcomes=None,
     )
 
 

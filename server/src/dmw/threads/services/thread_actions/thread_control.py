@@ -169,11 +169,18 @@ class Hosting:
         return await self._after(thread_id)
 
     async def close(
-        self, thread_id: ThreadId, actor: UserId, *, actor_administers_project: bool
+        self,
+        thread_id: ThreadId,
+        actor: UserId,
+        *,
+        actor_administers_project: bool,
+        expected_last_entry: int | None = None,
     ) -> LoadedThread:
-        """The host or a project administrator closes; no turn may be open."""
+        """Host or administrator, no turn open; only after `expected_last_entry` if given."""
 
         def closes(view: PathView) -> HostingChangedPayload:
+            if expected_last_entry is not None and view.last_number != expected_last_entry:
+                raise log_conflict(view.last_number)
             if not actor_administers_project:
                 require_host(view, actor)
             require_no_open_turn(view)
@@ -187,12 +194,15 @@ class Hosting:
         return await self._after(thread_id)
 
     async def reopen(self, thread_id: ThreadId, actor: UserId) -> LoadedThread:
+        """The host reopens; under the Thread's lock, as an imported Run's retirement decides."""
+
         def reopens(view: PathView) -> HostingChangedPayload:
             require_host(view, actor)
             THREAD_STATE_MACHINE.apply(view.state, ThreadEvent.REOPEN)
             return _hosting_change(HostingChange.REOPENED, HostingReason.REOPENED_BY_HOST)
 
-        await self._hosting_entry(thread_id, actor, reopens)
+        async with self._context.runner.locks.held(thread_id):  # released before `_after`
+            await self._hosting_entry(thread_id, actor, reopens)
         return await self._after(thread_id)
 
     async def change_settings(

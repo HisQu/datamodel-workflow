@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import type { VitaAssembly } from "../../../api/threads/batchesApi";
-import { assembleResults, evidenceRanges } from "./aboxViewModel";
+import { assembleResults } from "./aboxViewModel";
 
 const vita = "vita@version";
 const triple = '<urn:person> <urn:name> "Invented" .';
@@ -16,7 +16,7 @@ describe("vita ABox assembly", () => {
     const union = assembleResults(manifest, [...results].reverse());
     expect(union.statements).toHaveLength(1);
     expect(union.membership).toEqual(manifest.membership);
-    expect(evidenceRanges(vita, union.statements)).toEqual([{ start: 0, end: 3, statement: 1 }, { start: 5, end: 8, statement: 1 }]);
+    expect(union.statements[0]?.evidence.map((span) => [span.segment, span.start, span.end])).toEqual([[`${vita}#head`, 0, 3], [`${vita}#head`, 5, 8]]);
   });
   it("retains partial and complete manifest state", () => {
     expect(assembleResults(manifest, results)).toMatchObject({ complete: false, missingUnits: ["u3"] });

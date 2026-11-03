@@ -23,7 +23,12 @@ from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.steps import AgentStepDefinition, StepContent
 from dmw.content.process.tool_steps import ToolStepDefinition
-from dmw.content.process.workflows import StepUse, WorkflowContent
+from dmw.content.process.workflows import (
+    StepUse,
+    SubWorkflowUse,
+    WorkflowContent,
+    pinned_versions,
+)
 from dmw.content.project.item_kinds import item_paths
 from dmw.content.project.project_repository import list_item_files, read_item_version
 from dmw.content.services.process.process_repository import MAXIMUM_REVIEWED_HISTORY
@@ -180,7 +185,12 @@ class _ReadScan:
                     ItemReadKind.STEP, (use.step for use in steps if isinstance(use, StepUse))
                 ) or self._through(
                     ItemReadKind.SUB_WORKFLOW,
-                    (use.workflow for use in steps if not isinstance(use, StepUse)),
+                    (
+                        pinned
+                        for use in steps
+                        if isinstance(use, SubWorkflowUse)
+                        for pinned in pinned_versions(use)
+                    ),
                 )
             case _:
                 return None

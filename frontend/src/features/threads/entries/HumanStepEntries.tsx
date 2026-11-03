@@ -32,6 +32,7 @@ import { requestWaitText, workflowLeftText } from "../status/requestWaitWords";
 import TalkAnswer from "../talk/TalkAnswer";
 import TalkWithAgent from "../talk/TalkWithAgent";
 import { requestTranslation, responseDefinition, reviewedInputOf, type HumanStepInput } from "./humanStepResponse";
+import { ProposedInstanceData } from "./InstanceDataOutput";
 
 /**
  * Human steps (workflows.md W-11): the frozen instructions and inputs in the log, and, while
@@ -61,8 +62,13 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
     : t("threads.humanStep.answerInCurrentStep");
   return (
     <div className="space-y-2">
-      <p className="app-text-muted text-xs">{t("threads.humanStep.requested")}</p>
-      <MarkdownRenderer content={instructions} className="app-markdown text-sm" />
+      {/* Shown in the current step, its instructions are said there, as its inputs are (F104; run-frame P1). */}
+      {inStep ? null : (
+        <>
+          <p className="app-text-muted text-xs">{t("threads.humanStep.requested")}</p>
+          <MarkdownRenderer content={instructions} className="app-markdown text-sm" />
+        </>
+      )}
       {superseded ? <p className="app-text-muted text-xs">{t("threads.humanStep.superseded")}</p> : null}
       {inStep ? (
         <button type="button" className="app-link text-xs underline" onClick={() => { showCurrentStep(currentStep); }}>
@@ -99,17 +105,21 @@ export function HumanStepInputs({ inputs, edited }: { inputs: readonly HumanStep
   ));
 }
 
-/** A tool's text (such as a converter's findings) reads as Markdown; a change set links to
- * its review; everything else as the text the server rendered. */
+/** A tool's text (such as a converter's findings) reads as Markdown; instance data in its one
+ * view, the regest (F154); a change set links to its review; everything else as the text the
+ * server rendered. */
 function HumanStepInputView({ input }: { input: HumanStepInput }) {
   const { t } = useTranslation();
-  const { overview } = useThreadContext();
+  const { overview, threadId } = useThreadContext();
   const value = input.value;
   if (value?.output_kind === "value" && value.value_kind === "text" && typeof value.value === "string") {
     return <MarkdownRenderer content={value.value} className="app-markdown app-surface-muted mt-1 max-h-96 overflow-auto rounded p-2 text-sm" />;
   }
   if (value?.output_kind === "annotations") {
     return <AnnotationSetView output={value} />;
+  }
+  if (value?.output_kind === "instance_data") {
+    return <ProposedInstanceData set={value} entry={input.from_entry === null ? null : `${threadId}#${String(input.from_entry)}`} projectId={overview.projectId} />;
   }
   const release = readReleaseRequest(value);
   if (release !== null) {

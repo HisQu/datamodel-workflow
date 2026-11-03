@@ -31,6 +31,8 @@ from dmw.threads.events import (
     TurnProgressed,
 )
 from dmw.threads.frozen_scopes.service import SourceInputs
+from dmw.threads.import_retirements.persistence.records import ImportedRunRecords
+from dmw.threads.import_retirements.service import ImportRetirements
 from dmw.threads.knowledge_recording.wiring import build_knowledge_recording
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.memories import MEMORY_REPLY_TOOLS, build_thread_memories
@@ -444,6 +446,12 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         tool_upload_tokens=upload_tokens,
         workflow_saving=WorkflowSaving(context),
         imports=ThreadImports(context),
+        import_retirements=ImportRetirements(
+            context,
+            records=ImportedRunRecords(connection),
+            hosting=hosting,
+            knowledge=knowledge,
+        ),
         knowledge=recording,
         batches=batches,
         memories=memories,

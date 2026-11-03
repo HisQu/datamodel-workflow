@@ -374,7 +374,8 @@
       "compaction": "Context compaction",
       "destinations": {
         "content_change_set": "to a content change set (data modelling)",
-        "knowledge_data": "to knowledge data (extraction)"
+        "knowledge_data": "to knowledge data (extraction)",
+        "thread_log": "kept in the Run, for a later step"
       },
       "existingPrompt": "Existing prompt",
       "instructions": "Agent instructions",

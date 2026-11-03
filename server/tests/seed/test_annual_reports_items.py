@@ -30,7 +30,7 @@ from dmw.content.process.definition_rules import (
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.steps import AgentStepDefinition, HumanStepDefinition, StepContent
-from dmw.content.process.workflows import StepUse, WorkflowContent, WorkflowRole
+from dmw.content.process.workflows import StepUse, WorkflowContent, WorkflowRole, placed_version
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.refs import VersionRef
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
@@ -330,10 +330,7 @@ def test_link_steps_are_the_same_versions_in_both_workflows_that_use_them() -> N
     }
 
     def pinned(name: str) -> dict[str, str]:
-        return {
-            step.key: str(step.step if isinstance(step, StepUse) else step.workflow)
-            for step in workflows[name].steps
-        }
+        return {step.key: str(placed_version(step)) for step in workflows[name].steps}
 
     linking = pinned("Link disclosures across parts and years")
     analysing = pinned("Analyse a chapter")
