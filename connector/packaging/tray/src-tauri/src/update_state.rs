@@ -5,16 +5,22 @@
 //! person chooses "Install", and the connector stops once its turns ended (`stop_when_idle`, the
 //! connector's own decision), then it installs. Installing without the person's click stays off
 //! until Johannes approves that policy (`install_when_idle`).
+//!
+//! Install can also be chosen before anything is downloaded: the Connectors page's Update button
+//! (F159) reaches the tray at any moment. Then the choice rides on the check and the download
+//! (`then_install`), and what they find installs as soon as it is verified, in one go.
 
 use std::time::Duration;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum UpdateState {
-    /// No check yet, or this build has no update key.
+    /// No check yet.
     Idle,
-    Checking,
+    /// `then_install`: the person already chose Install, so a release this check finds installs
+    /// once it is downloaded and verified.
+    Checking { then_install: bool },
     UpToDate,
-    Downloading { version: String },
+    Downloading { version: String, then_install: bool },
     /// Downloaded and verified; waits for the person.
     Staged { version: String },
     /// Chosen: the connector finishes its turns and stops, then the release installs.
@@ -43,15 +49,24 @@ impl UpdateState {
             // An install ends only by its own failure; a check's failure leaves it running.
             (_, UpdateEvent::InstallFailed { reason }) => Failed { reason },
             (Installing { .. }, _) => self.clone(),
-            (_, UpdateEvent::CheckStarted) => Checking,
+            // A check that starts while another runs or downloads keeps the person's choice.
+            (_, UpdateEvent::CheckStarted) => Checking { then_install: self.install_chosen() },
             (_, UpdateEvent::NothingNewer) => UpToDate,
-            (_, UpdateEvent::Found { version }) => Downloading { version },
+            (_, UpdateEvent::Found { version }) => Downloading { version, then_install: self.install_chosen() },
+            (Downloading { then_install: true, .. }, UpdateEvent::Downloaded { version }) => Installing { version },
             (_, UpdateEvent::Downloaded { version }) => Staged { version },
             (Staged { .. }, UpdateEvent::Failed { .. }) => self.clone(),
             (_, UpdateEvent::Failed { reason }) => Failed { reason },
             (Staged { version }, UpdateEvent::InstallChosen) => Installing { version: version.clone() },
-            (state, UpdateEvent::InstallChosen) => state.clone(),
+            (Downloading { version, .. }, UpdateEvent::InstallChosen) => Downloading { version: version.clone(), then_install: true },
+            // Nothing downloaded yet: the choice starts a check that installs what it finds.
+            (Idle | Checking { .. } | UpToDate | Failed { .. }, UpdateEvent::InstallChosen) => Checking { then_install: true },
         }
+    }
+
+    /// Whether the person chose Install before the release was downloaded.
+    fn install_chosen(&self) -> bool {
+        matches!(self, UpdateState::Checking { then_install: true } | UpdateState::Downloading { then_install: true, .. })
     }
 
     /// The version already downloaded, which a check need not offer again.
@@ -66,9 +81,9 @@ impl UpdateState {
     pub fn words(&self) -> String {
         match self {
             UpdateState::Idle => "Updates: not checked yet".into(),
-            UpdateState::Checking => "Updates: checking…".into(),
+            UpdateState::Checking { .. } => "Updates: checking…".into(),
             UpdateState::UpToDate => "Updates: up to date".into(),
-            UpdateState::Downloading { version } => format!("Updates: downloading {version}…"),
+            UpdateState::Downloading { version, .. } => format!("Updates: downloading {version}…"),
             UpdateState::Staged { version } => format!("Install update {version} and restart"),
             UpdateState::Installing { version } => format!("Update {version} installs once the current turns end…"),
             UpdateState::Failed { .. } => "Updates: the last check failed; trying again later".into(),
@@ -105,8 +120,8 @@ pub fn recovery_version(current_version: &str, last_working_version: Option<&str
 
 /// Whether the recovery route takes the release the server offers for the version the person
 /// chose to go back to.
-pub fn recovery_release_accepted(current_version: &str, _chosen_version: &str, offered_version: &str) -> bool {
-    offered_version != current_version
+pub fn recovery_release_accepted(current_version: &str, chosen_version: &str, offered_version: &str) -> bool {
+    offered_version == chosen_version && offered_version != current_version
 }
 
 #[cfg(test)]
@@ -133,8 +148,34 @@ mod tests {
     fn a_failed_check_keeps_a_staged_update_and_otherwise_says_it_failed() {
         let staged = UpdateState::Staged { version: "0.2.0".into() };
         assert_eq!(staged.next(UpdateEvent::Failed { reason: "offline".into() }), staged);
-        assert!(matches!(UpdateState::Checking.next(UpdateEvent::Failed { reason: "offline".into() }), UpdateState::Failed { .. }));
-        assert_eq!(UpdateState::Idle.next(UpdateEvent::InstallChosen), UpdateState::Idle);
+        assert!(matches!(UpdateState::Checking { then_install: false }.next(UpdateEvent::Failed { reason: "offline".into() }), UpdateState::Failed { .. }));
+    }
+
+    /// F159: the Connectors page's Update reaches the tray before anything is downloaded; one
+    /// click then checks, downloads, verifies and installs, with no second click.
+    #[test]
+    fn install_chosen_before_the_download_installs_what_the_check_finds() {
+        for before in [UpdateState::Idle, UpdateState::UpToDate, UpdateState::Failed { reason: "offline".into() }, UpdateState::Checking { then_install: false }] {
+            let chosen = before.next(UpdateEvent::InstallChosen);
+            assert_eq!(chosen, UpdateState::Checking { then_install: true }, "from {before:?}");
+            let installing = chosen
+                .next(UpdateEvent::CheckStarted)
+                .next(UpdateEvent::Found { version: "0.2.0".into() })
+                .next(UpdateEvent::Downloaded { version: "0.2.0".into() });
+            assert_eq!(installing, UpdateState::Installing { version: "0.2.0".into() });
+        }
+        // Chosen while it downloads: it installs once verified.
+        let downloading = UpdateState::Downloading { version: "0.2.0".into(), then_install: false };
+        assert_eq!(downloading.next(UpdateEvent::InstallChosen).next(UpdateEvent::Downloaded { version: "0.2.0".into() }), UpdateState::Installing { version: "0.2.0".into() });
+        // Nothing newer, or a failure, ends the choice: the next release waits for a click again.
+        let chosen = UpdateState::Checking { then_install: true };
+        assert_eq!(chosen.next(UpdateEvent::NothingNewer), UpdateState::UpToDate);
+        assert!(matches!(chosen.next(UpdateEvent::Failed { reason: "offline".into() }), UpdateState::Failed { .. }));
+        let later = chosen.next(UpdateEvent::NothingNewer).next(UpdateEvent::CheckStarted).next(UpdateEvent::Found { version: "0.3.0".into() }).next(UpdateEvent::Downloaded { version: "0.3.0".into() });
+        assert_eq!(later, UpdateState::Staged { version: "0.3.0".into() });
+        // Without the choice, a found release waits for the person, as before.
+        let unchosen = UpdateState::Idle.next(UpdateEvent::CheckStarted).next(UpdateEvent::Found { version: "0.2.0".into() }).next(UpdateEvent::Downloaded { version: "0.2.0".into() });
+        assert_eq!(unchosen, UpdateState::Staged { version: "0.2.0".into() });
     }
 
     #[test]

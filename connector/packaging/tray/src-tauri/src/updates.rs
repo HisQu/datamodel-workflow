@@ -9,14 +9,17 @@
 //!   a conditional request in the updater's own terms.
 //! - Checks: after startup, then every four minutes while online (T3 Code's rhythm), with jitter,
 //!   and backoff after failures (`update_state::next_check_after`).
-//! - Every update is signed by HisQu's release job and bound to its version; the public key is
-//!   built in (`DMW_UPDATER_PUBLIC_KEY`). A build without one checks nothing. The server can't
-//!   forge an update, only withhold one.
+//! - Every update is signed with DMW's updater key and bound to its version; the public key is
+//!   built in from `tauri.conf.json` (`plugins.updater.pubkey`, docs/connector-release.md RE-1).
+//!   The server can't forge an update, only withhold one.
 //! - A newer release downloads in the background and waits; it installs when the person chooses
-//!   Install, after the connector finished its turns and stopped (its own `stop_when_idle`).
-//!   Installing without the click is a setting that stays off until Johannes approves it.
+//!   Install, in the tray menu or with Update on the web app's Connectors page (the connector
+//!   passes that on, F159), after the connector finished its turns and stopped (its own
+//!   `stop_when_idle`). Installing without the click is a setting that stays off until Johannes
+//!   approves it.
 //! - Recovery: when a new version's connector keeps failing before it ever ran, the tray offers
-//!   the last version that ran, as a signed release from `/connectors/releases/versions/<v>/`.
+//!   the last version that ran, as a signed release from `/connectors/releases/versions/<v>/`,
+//!   and installs that version only.
 //!
 //! The release job's hourly candidate check and the fleet canary come later; they only change
 //! what the channel publishes, not this file.
@@ -24,8 +27,7 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 
-use tauri::plugin::TauriPlugin;
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Manager};
 use tauri_plugin_updater::{Update, UpdaterExt};
 use url::Url;
 
@@ -34,17 +36,7 @@ use crate::status::Level;
 use crate::tray_state::TrayState;
 use crate::update_state::{next_check_after, recovery_release_accepted, recovery_version, UpdateEvent, UpdateState, FIRST_CHECK_AFTER};
 
-/// The release job's public key (minisign, base64), set when the tray is built.
-const PUBLIC_KEY: Option<&str> = option_env!("DMW_UPDATER_PUBLIC_KEY");
 const REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
-
-pub fn plugin<R: Runtime>() -> Option<TauriPlugin<R, tauri_plugin_updater::Config>> {
-    PUBLIC_KEY.filter(|key| !key.is_empty()).map(|key| tauri_plugin_updater::Builder::new().pubkey(key).build())
-}
-
-fn enabled() -> bool {
-    PUBLIC_KEY.is_some_and(|key| !key.is_empty())
-}
 
 pub struct Updates {
     state: Mutex<UpdateState>,
@@ -135,9 +127,6 @@ pub fn recovery_offer(app: &AppHandle) -> Option<String> {
 
 /// Checks after startup, then at the configured interval while online, with jitter and backoff.
 pub fn start_checking(app: &AppHandle) {
-    if !enabled() {
-        return;
-    }
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(FIRST_CHECK_AFTER);
@@ -175,10 +164,13 @@ async fn check(app: &AppHandle, asked: bool) {
             crate::tray::notify(app, "DMW Connector updates", text);
         }
     };
-    if !enabled() {
-        return say("This build has no update key, so it doesn't look for updates.");
-    }
-    let Some(server) = online_server(app) else { return say("The connector isn't connected to a DMW server, so there is nowhere to ask.") };
+    let Some(server) = online_server(app) else {
+        // A chosen install needs the check it was waiting for; without a server it ends here.
+        if matches!(app.state::<Updates>().state(), UpdateState::Checking { then_install: true }) {
+            apply(app, UpdateEvent::Failed { reason: "not connected".into() });
+        }
+        return say("The connector isn't connected to a DMW server, so there is nowhere to ask.");
+    };
     let updates = app.state::<Updates>();
     // While an install waits for the connector's turns, nothing else is fetched.
     if matches!(updates.state(), UpdateState::Installing { .. }) {
@@ -217,10 +209,12 @@ async fn stage(app: &AppHandle, update: Update, asked: bool) {
     match update.download(|_, _| {}, || {}).await {
         Ok(bytes) => {
             *app.state::<Updates>().staged.lock().unwrap() = Some((update, bytes));
-            apply(app, UpdateEvent::Downloaded { version: version.clone() });
-            crate::tray::notify(app, "A DMW Connector update is ready", &format!("Version {version} installs when you choose Install in the tray menu."));
-            if crate::settings::load(app).install_when_idle {
-                choose_install(app);
+            // Install already chosen: `apply` starts it.
+            if let UpdateState::Staged { .. } = apply(app, UpdateEvent::Downloaded { version: version.clone() }) {
+                crate::tray::notify(app, "A DMW Connector update is ready", &format!("Version {version} installs when you choose Install in the tray menu."));
+                if crate::settings::load(app).install_when_idle {
+                    choose_install(app);
+                }
             }
         }
         Err(error) => {
@@ -234,9 +228,21 @@ async fn stage(app: &AppHandle, update: Update, asked: bool) {
     }
 }
 
-/// The person chose Install.
+/// The person chose Install in the tray menu, with a release downloaded.
 pub fn choose_install(app: &AppHandle) {
     apply(app, UpdateEvent::InstallChosen);
+}
+
+/// The person chose Update on the web app's Connectors page (F159), passed on by the connector:
+/// whatever the tray has so far, it ends installed. A downloaded release installs now; one that
+/// is downloading installs once verified; otherwise a check starts that installs what it finds.
+pub fn install_when_ready(app: &AppHandle) {
+    let checking_already = matches!(app.state::<Updates>().state(), UpdateState::Checking { .. });
+    if let UpdateState::Checking { .. } = apply(app, UpdateEvent::InstallChosen) {
+        if !checking_already {
+            check_now(app);
+        }
+    }
 }
 
 /// Lets the connector finish its turns and stop (its executable is replaced), then installs the
