@@ -222,8 +222,7 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
         assert at(consolidated.written, "consolidated", "edits") == [], "nothing to stage"
     assert talked, "the talk reran propose, then the coverage step and the checks"
     assert at(rechecked, "change_set_id") == drafted.change_set
-    saved = step_outputs(demo, thread, "save")["change_set"]
-    assert at(saved, "change_set_id") == drafted.change_set, "the set is saved with the model"
+    _saved_on_the_latest_head(demo, thread, drafted, second)
     view = demo.get(f"/content/change-sets/{drafted.change_set}")
     kinds = sorted(str(at(item, "kind")) for item in each(view, "items"))
     assert kinds == [
@@ -246,6 +245,24 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
     )
     assert at(done, "workflow") == project.library_reference(MODELLING)
     assert project.library_reference(OLD_MODELLING), "the old root runs beside it"
+
+
+def _saved_on_the_latest_head(
+    demo: Demo, thread: str, drafted: _Drafted, after_talk: _Consolidated
+) -> None:
+    """Save puts the reviewed set in the questions' change set, and the talk reran it on
+    propose's new head: the coverage step after the talk reads the head that save's rerun gave,
+    which holds the set (save_annotations S1: a rerun on a given change set)."""
+    saved = step_outputs(demo, thread, "save")["change_set"]
+    assert at(saved, "change_set_id") == drafted.change_set, "the set is saved with the model"
+    reread = at(after_talk.start, "tool", "inputs", "candidates", "value")
+    assert at(reread, "head") == at(saved, "head"), "coverage reads save's latest head"
+    schemas = [
+        at(item, "content", "schema")
+        for item in each(reread, "items")
+        if at(item, "kind") == "artifact"
+    ]
+    assert ANNOTATION_SET in schemas, "the set is in the head coverage reads after the talk"
 
 
 def _reads_the_raw_entry(text: str) -> None:
