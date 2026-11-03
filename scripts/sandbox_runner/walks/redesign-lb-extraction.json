@@ -13,7 +13,6 @@
           "shot": "lb-01-workflows-side-by-side",
           "wait": 4000
         },
-        {"hover": "Extraction: extract instance data"},
         {"exact": true, "hover": "Extraction: extract instance data"},
         {"hover": "Extraction: extract a unit's instance data"},
         {
@@ -87,8 +86,8 @@
           "shot": "lb-07-workflows-de",
           "wait": 4000
         },
-        {"hover": "Extraktion: Instanzdaten gewinnen (neu)"},
-        {"hover": "Extraktion: Instanzdaten einer Einheit gewinnen (neu)"}
+        {"exact": true, "hover": "Extraktion: Instanzdaten gewinnen"},
+        {"hover": "Extraktion: Instanzdaten einer Einheit gewinnen"}
       ],
       "as": "historian",
       "locale": "de-DE"

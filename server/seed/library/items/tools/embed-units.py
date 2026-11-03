@@ -36,7 +36,7 @@
 # ///
 # /// script
 # requires-python = "==3.12.*"
-# dependencies = ["embedding[encode,faiss]==0.5.1"]
+# dependencies = ["embedding[encode,faiss]==0.5.0"]
 # [tool.uv]
 # exclude-newer = "2026-10-20T00:00:00Z"
 # ///
@@ -81,7 +81,7 @@ from dmw_tool_sdk import (
 )
 
 # The package's CLI gives one vector per whole text (the model reads its first 128
-# tokens). Sub-entry vectors and selection_logic are Python-API only in embedding 0.5.1;
+# tokens). Sub-entry vectors and selection_logic are Python-API only in embedding 0.5.0;
 # the aggregation is recorded so an index built either way is never mistaken for the other.
 AGGREGATION = "whole-document"
 INDEX_FILE, MANIFEST_FILE = "units.faiss", "units.manifest.json"
