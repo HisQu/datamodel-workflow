@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
@@ -216,36 +217,41 @@ class Offers:
         source = offer.observed_state(context.now())
         decided = await self._decide(offer, event, connector_id)
         previous_thread = loaded.thread.thread_id
-        try:
-            appended = await context.log.append(
-                loaded.thread,
-                EntryDraft(
-                    author=user_author(actor),
-                    payload=HostChangedPayload(
-                        kind="host_changed",
-                        from_user=str(offer.from_user),
-                        to_user=str(taker),
-                        connector_id=str(connector_id),
-                        offer_id=str(offer.offer_id),
+        changes = settings is not None and settings != loaded.view.settings
+        # With the taker's settings, held, so no woken advance decides between the host change
+        # and them: no turn runs on the old host's route and profile (Sol r2 R2-1, F162).
+        locks = context.runner.locks
+        async with locks.held(previous_thread) if changes else contextlib.nullcontext():
+            try:
+                appended = await context.log.append(
+                    loaded.thread,
+                    EntryDraft(
+                        author=user_author(actor),
+                        payload=HostChangedPayload(
+                            kind="host_changed",
+                            from_user=str(offer.from_user),
+                            to_user=str(taker),
+                            connector_id=str(connector_id),
+                            offer_id=str(offer.offer_id),
+                        ),
                     ),
-                ),
-                expected_last=expected_last_entry,
-            )
-        except DmwError as error:
-            # Only a conflict is sure to have written nothing; anything else leaves it decided.
-            if error.code is ErrorCode.THREAD_LOG_CONFLICT:
-                await context.storage.offers.reopen(
-                    HostOfferId(offer.offer_id), decided=decided.stored_state, source=source
+                    expected_last=expected_last_entry,
                 )
-            raise
-        await context.require_hub().close_thread_sessions(
-            previous_thread, AgentSessionCloseReason.HOST_CHANGED
-        )
-        if settings is not None and settings != loaded.view.settings:
-            # Before the runner advances, so no turn runs on the old host's route and profile.
-            await self._set_takers_settings(
-                previous_thread, settings, after=appended.entry.number, taker=taker
+            except DmwError as error:
+                # Only a conflict is sure to have written nothing; anything else leaves it
+                # decided.
+                if error.code is ErrorCode.THREAD_LOG_CONFLICT:
+                    await context.storage.offers.reopen(
+                        HostOfferId(offer.offer_id), decided=decided.stored_state, source=source
+                    )
+                raise
+            await context.require_hub().close_thread_sessions(
+                previous_thread, AgentSessionCloseReason.HOST_CHANGED
             )
+            if changes and settings is not None:
+                await self._set_takers_settings(
+                    previous_thread, settings, after=appended.entry.number, taker=taker
+                )
         context.wakes.wake(previous_thread)
         return await context.runner.load(previous_thread)
 
