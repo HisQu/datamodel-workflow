@@ -248,12 +248,12 @@ async def test_a_re_import_does_not_bring_back_a_folded_question(
     assert again is None, "the folded question's original ID counts as present"
 
 
-async def test_an_edit_that_never_read_the_folds_keeps_them(
+async def test_an_edit_that_never_read_the_history_keeps_it(
     content_module: ContentModule,
 ) -> None:
-    """Sol r1 S1: an editor working from the MCP question card, which has no `folded`,
-    replaces the kept question without it. The record stays, so a re-import still doesn't
-    bring the folded question back."""
+    """Sol r1 S1 and its follow-up: an editor working from the MCP question card, which has
+    neither `folded` nor `provenance`, replaces the kept question without them. Both stay, so
+    a re-import still brings back neither the kept question nor the folded one."""
     project = ProjectId.generate()
     changes = content_module.project_change_sets
     csv = FIXTURE.read_text(encoding="utf-8")
@@ -277,7 +277,11 @@ async def test_an_edit_that_never_read_the_folds_keeps_them(
             ReplaceItem(
                 first,
                 kept.model_copy(
-                    update={"question": "Which fictional dragons live in Cloudvale?", "folded": ()}
+                    update={
+                        "question": "Which fictional dragons live in Cloudvale?",
+                        "folded": (),
+                        "provenance": None,
+                    }
                 ),
             )
         ],
@@ -288,7 +292,8 @@ async def test_an_edit_that_never_read_the_folds_keeps_them(
     after = await _kept(content_module, edited, first)
     assert after.question == "Which fictional dragons live in Cloudvale?"
     assert after.folded == kept.folded
+    assert after.provenance == kept.provenance
     again = await changes.propose_question_import(
         project_id=project, actor=PROPOSER, csv=csv, export_date=EXPORT_DATE
     )
-    assert again is None, "the folded question's original ID still counts as present"
+    assert again is None, "both original IDs still count as present"

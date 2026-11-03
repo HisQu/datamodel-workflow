@@ -128,3 +128,16 @@ def test_kept_folds_never_make_a_question_its_file_refuses() -> None:
 
     assert refused.value.code is ErrorCode.INVALID_VALUE
     assert refused.value.details["field"] == "folded"
+
+
+def test_an_edit_that_never_read_the_provenance_keeps_it() -> None:
+    """The MCP question card has no `provenance` either: a replacement without it keeps the
+    stored question's, so a re-import still finds the question present."""
+    imported = QuestionProvenance(export_date=date(2026, 10, 30), original_id="CQ-17")
+    stored = _question_folding().model_copy(update={"provenance": imported})
+    edited = _question_folding().model_copy(update={"question": "Which monks lived there?"})
+
+    kept = with_kept_history(edited, stored)
+
+    assert kept.provenance == imported
+    assert kept.question == "Which monks lived there?"
