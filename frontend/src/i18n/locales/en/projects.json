@@ -59,12 +59,13 @@
     },
     "export": {
       "gitBundle": "Git bundle",
-      "hint": "Download what this project publishes, or the whole project. Releases are made here or on the Data model page.",
-      "latestRelease": "Latest release",
-      "title": "Export",
+      "hint": "Download what this project publishes, or the whole project. Data releases are made here or on the Data model page.",
+      "latestRelease": "Latest data release",
+      "title": "Download",
       "wholeProject": "The whole project"
     },
     "members": {"person": "Person", "throughGroup": "through {{group}}"},
+    "name": "Project name",
     "rules": {
       "fromDefaults": "The installation's defaults when the project was created ({{at}}): {{rules}}",
       "history": "Rule history",
@@ -76,16 +77,16 @@
         "new_member_role": "Default group when adding people",
         "personal_skills_in_shared_threads": "Personal skills in shared Runs",
         "pinning_projects": "Projects that may pin this library",
-        "publish_to_researchspace": "Publish releases to ResearchSpace",
-        "release_roles": "Who may make releases",
+        "publish_to_researchspace": "Publish data releases to ResearchSpace",
+        "release_roles": "Who may make data releases",
         "server_key_groups": "Who may use the server's API keys"
       },
       "otherAuthors": "Other authors",
-      "pinningProjectOther": "Project {{id}}",
+      "pinningProjectOther": "Unavailable project",
       "pinningProjectsDefaultsHint": "On: a new project starts with an empty list, so nobody can pin it as a library until its administrators list projects.",
       "pinningProjectsHint": "Off: whoever can read this library may pin it into any project where they may propose changes. On: only the projects listed here may add a pin or move it to another version. Pins already in place keep their version and keep working.",
       "pinningProjectsOnly": "Only the projects listed here may pin this project as a library",
-      "publishToResearchSpaceHint": "Releases can then be published to the installation's ResearchSpace, where the project gets its own graphs and pages. Switching it off takes the project's pages out; its published graphs stay. Applies once an administrator has connected ResearchSpace.",
+      "publishToResearchSpaceHint": "Data releases can then be published to the installation's ResearchSpace, where the project gets its own graphs and pages. Switching it off takes the project's pages out; its published graphs stay. Applies once an administrator has connected ResearchSpace.",
       "secondCurator": "Tools and skills with code need a second curator",
       "title": "Rules"
     },

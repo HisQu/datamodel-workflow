@@ -46,10 +46,16 @@ fn item(app: &AppHandle, id: &str, text: &str, enabled: bool) -> tauri::Result<M
     MenuItem::with_id(app, id, text, enabled, None::<&str>)
 }
 
+/// The menu's first line names the tray's own version (F160): "DMW Connector 0.1.7 · Connected".
+fn first_line(version: &str, label: &str) -> String {
+    format!("DMW Connector {version} · {label}")
+}
+
 fn menu(app: &AppHandle, state: &TrayState) -> tauri::Result<Menu<Wry>> {
     let (label, detail) = state.words();
     let status = state.status();
-    let mut items: Vec<Box<dyn IsMenuItem<Wry>>> = vec![Box::new(item(app, "status", &label, false)?)];
+    let first = first_line(&app.package_info().version.to_string(), &label);
+    let mut items: Vec<Box<dyn IsMenuItem<Wry>>> = vec![Box::new(item(app, "status", &first, false)?)];
     if let Some(detail) = detail {
         items.push(Box::new(item(app, "detail", &detail, false)?));
     }
@@ -207,4 +213,15 @@ fn icon(app: &AppHandle, state: TrayIcon) -> Option<Image<'static>> {
     };
     let scale = app.primary_monitor().ok().flatten().map_or(1.0, |monitor| monitor.scale_factor());
     Image::from_bytes(if scale >= 1.5 { large } else { small }).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// F160: "how to know which version is deployed/running?" The tray's first line says it.
+    #[test]
+    fn the_first_line_names_the_running_version() {
+        assert_eq!(first_line("0.1.7", "Connected to https://dmw.example.invalid"), "DMW Connector 0.1.7 · Connected to https://dmw.example.invalid");
+    }
 }

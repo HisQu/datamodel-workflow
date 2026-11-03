@@ -71,7 +71,7 @@ describe("an agent's model catalogue in the report (R2-4, R2-5)", () => {
     expect(status.agents.map((reported) => reported.catalogue)).toEqual([{ state: "read", reported: 3, invalid: 2, overBudget: 5 }, null]);
     expect(status.agents.map((reported) => reported.problem)).toEqual([null, null]);
     const t = ((key: string, values?: Record<string, unknown>) => `${key} ${JSON.stringify(values ?? {})}`) as unknown as TFunction;
-    expect(catalogueNote(t, status.agents[0]?.catalogue ?? null)).toBe('connectors.routes.catalogueLeftOut {"reported":3,"invalid":2,"overBudget":5}');
+    expect(catalogueNote(t, status.agents[0]?.catalogue ?? null)).toBe('connectors.routes.catalogueLeftOut {"reported":"connectors.routes.factCount {\\"count\\":3}","invalid":2,"overBudget":5}');
     expect(catalogueNote(t, { state: "read", reported: 4, invalid: 0, overBudget: 0 })).toBeNull();
     expect(catalogueNote(t, { state: "failed", reported: 0, invalid: 0, overBudget: 0 })).toBe("connectors.routes.catalogueFailed {}");
     // Optional facts the shared limit left out are said, never a block; older connectors report none (R4-2).

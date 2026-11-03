@@ -3,7 +3,7 @@
 The **data model** describes the project's world: the kinds of things (classes, such as
 *Benefice*), their relations (properties, such as *holds office*), the shapes data must
 follow, and the competency questions it must answer. **Data model** shows its terms; the
-page's header shows the version's checks and lists its releases.
+page's header shows the version's checks and lists its data releases.
 
 ## Browse a version {#versions}
 
@@ -12,7 +12,7 @@ the others, newest first. Choose one to see the data model as it was then: its c
 relations, attributes, annotations and individuals, each kind in its own tree beside the
 chosen term's details, or as Turtle text.
 
-Every term has its own web address (IRI). The data model is kept in modules: the project's
+Every term has its own web address (IRI). The data model is kept in ontology modules: the project's
 own first, then what it inherits, such as the **DMW basis**, which you can open but not change.
 
 ## Propose a change {#propose}
@@ -30,8 +30,8 @@ whether data fits the shapes, and whether the competency questions get answers. 
 see each check. A term a check fails on carries a warning sign. The same checks run on every
 change set before it is merged.
 
-## Releases {#releases}
+## Data releases {#releases}
 
-A **release** freezes accepted results as a checked, licensed set that never changes. It is
+A **data release** freezes accepted results as a checked, licensed set that never changes. It is
 checked as a whole against the data model at one content version: each result's terms, then the shapes and
-the consistency. **Releases** in the header lists them; see [Release and export](/help/data#export).
+the consistency. The list of data releases in the header shows them; see [Publish and download](/help/data#export).

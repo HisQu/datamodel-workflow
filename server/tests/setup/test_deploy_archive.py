@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import json
 import subprocess
 import tarfile
 from pathlib import Path
@@ -86,3 +87,7 @@ def test_deploy_archive_creates_its_missing_output_folder(
             content = archive.extractfile(name)
             assert content is not None
             assert content.read() == expected
+        # F160: the deploy names its commit, which the server image carries to the help menu.
+        build = archive.extractfile("dmw/server/build.json")
+        assert build is not None
+        assert json.loads(build.read()) == {"commit": commit}

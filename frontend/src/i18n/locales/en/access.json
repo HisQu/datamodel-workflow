@@ -23,7 +23,7 @@
     "inProjects": "In every project that includes this group",
     "installation": "In the installation",
     "management": "Management",
-    "releases": "Releases"
+    "releases": "Data releases"
   },
   "chips": {
     "curateEvery": "Curate every kind",
@@ -133,7 +133,7 @@
     "manage_people": "Manage people and groups below your highest group",
     "manage_server_keys": "Manage server keys and budgets",
     "propose": "Propose changes",
-    "release": "Make and publish releases",
+    "release": "Make and publish data releases",
     "restore_projects": "Restore and purge deleted projects",
     "server_keys": "Run agents on the server's API keys",
     "view": "View, comment and clone"
@@ -175,7 +175,7 @@
     "manage_people": "Manage",
     "manage_server_keys": "Key budgets",
     "propose": "Propose",
-    "release": "Releases",
+    "release": "Data releases",
     "restore_projects": "Deleted projects",
     "server_keys": "Server keys",
     "view": "View"

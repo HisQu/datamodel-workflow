@@ -24,7 +24,7 @@
     "openBeside": "Open beside",
     "openNewTab": "Open in new tab",
     "page": {
-      "batch": "Batch run",
+      "batch": "Batch",
       "importProposal": "Import proposal",
       "item": "Item",
       "problemReport": "Report a problem",
@@ -34,6 +34,6 @@
     "recentlyClosed": "Recently closed",
     "resize": "Resize the groups",
     "retry": "Try again",
-    "workflowTitle": "Workflow: {{name}}"
+    "workflowTitle": "Process schema: {{name}}"
   }
 }

@@ -24,16 +24,16 @@
     "openBeside": "Daneben öffnen",
     "openNewTab": "In neuem Tab öffnen",
     "page": {
-      "batch": "Lauf",
+      "batch": "Stapelverarbeitung",
       "importProposal": "Importvorschlag",
       "item": "Element",
       "problemReport": "Problem melden",
-      "review": "Prüfung"
+      "review": "Review"
     },
     "preparationTitle": "{{heading}}: {{name}}",
     "recentlyClosed": "Kürzlich geschlossen",
     "resize": "Größe der Gruppen ändern",
     "retry": "Erneut versuchen",
-    "workflowTitle": "Workflow: {{name}}"
+    "workflowTitle": "Prozessschema: {{name}}"
   }
 }

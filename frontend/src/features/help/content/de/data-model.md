@@ -4,7 +4,7 @@ Das **Datenmodell** beschreibt die Welt des Projekts: die Arten von Dingen (Klas
 etwa *Pfründe*), ihre Beziehungen (Eigenschaften, etwa *hat Amt inne*), die Shapes, denen
 Daten folgen müssen, und die Kompetenzfragen, die es beantworten muss. **Datenmodell** zeigt
 seine Begriffe; der Kopf der Seite zeigt die Prüfungen der Version und listet ihre
-Veröffentlichungen.
+Datenveröffentlichungen.
 
 ## Eine Version ansehen {#versions}
 
@@ -13,7 +13,7 @@ listet die anderen, die neueste zuerst. Wählen Sie eine, um das Datenmodell so 
 es damals war: seine Klassen, Beziehungen, Attribute, Annotationen und Individuen, jede Art in
 ihrem eigenen Baum neben den Details des gewählten Begriffs, oder als Turtle-Text.
 
-Jeder Begriff hat eine eigene Webadresse (IRI). Das Datenmodell ist in Modulen abgelegt: zuerst
+Jeder Begriff hat eine eigene Webadresse (IRI). Das Datenmodell ist in Ontologiemodulen abgelegt: zuerst
 die eigenen des Projekts, dann was es erbt, etwa die **DMW-Basis**, die Sie öffnen, aber nicht
 ändern können.
 
@@ -34,9 +34,9 @@ ob Daten zu den Shapes passen und ob die Kompetenzfragen Antworten bekommen. Ein
 jede Prüfung. Ein Begriff, an dem eine Prüfung fehlschlägt, trägt ein Warnzeichen. Dieselben
 Prüfungen laufen an jedem Änderungssatz, bevor er übernommen wird.
 
-## Veröffentlichungen {#releases}
+## Datenveröffentlichungen {#releases}
 
-Eine **Veröffentlichung** friert angenommene Ergebnisse als geprüfte, lizenzierte Menge ein,
+Eine **Datenveröffentlichung** friert angenommene Ergebnisse als geprüfte, lizenzierte Menge ein,
 die sich nie ändert. Sie wird als Ganzes gegen das Datenmodell einer Inhaltsversion geprüft: die
 Begriffe jedes Ergebnisses, dann die Shapes und die Widerspruchsfreiheit.
-**Veröffentlichungen** im Kopf der Seite listet sie; siehe [Veröffentlichen und exportieren](/help/data#export).
+Die Liste der Datenveröffentlichungen im Kopf der Seite zeigt sie; siehe [Veröffentlichen und herunterladen](/help/data#export).

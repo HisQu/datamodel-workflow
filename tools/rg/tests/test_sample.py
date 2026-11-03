@@ -3,6 +3,7 @@ documents saved example runs name."""
 
 from __future__ import annotations
 
+import argparse
 import json
 import shutil
 from typing import TYPE_CHECKING
@@ -12,7 +13,14 @@ import pytest
 from dmw_rg.conversion_output import open_conversion
 from dmw_rg.prepare import converted
 from dmw_rg.prepare import main as prepare_main
-from dmw_rg.sample import SampleError, SampleRequest, main, recording_keys, write_sample
+from dmw_rg.sample import (
+    SampleError,
+    SampleRequest,
+    main,
+    recording_keys,
+    sample_request,
+    write_sample,
+)
 from dmw_rg.source import SourceError
 from tests.conftest import FIXTURE_SOURCE_DIRECTORY
 
@@ -64,6 +72,40 @@ def test_keys_of_saved_runs_are_added_from_any_volume(
 
     assert _keys(output) == [keys[volumes[0]][0], wanted]
     assert result.included_keys_found == 1
+
+
+def test_the_documents_the_seeds_examples_name_as_their_source_are_added(
+    converted_directory: Path, tmp_path: Path
+) -> None:
+    """Spec (DMW's orchestrator and F158's coder, 3 Nov): `just seed-rg` loads the documents
+    the RG seed's few-shot examples name as their `source`, selected as
+    seed/rg/document_records.py selects them (a document record whose version an example
+    names), so a sample-loaded RG keeps its examples (seeding/document_versions.py: a source
+    the corpus lacks gets no loaded version). A record no example names adds nothing."""
+    keys = _all_keys(converted_directory)
+    volumes = sorted(keys)
+    named, unnamed = keys[volumes[-1]][-1], keys[volumes[-1]][-2]
+    seed = tmp_path / "seed"
+    examples = seed / "rg-derived" / "items" / "few-shot-examples"
+    examples.mkdir(parents=True)
+    digest = "sha256:" + "0" * 64
+    records = [
+        {"key": named, "text_sha256": digest, "version": f"named@{'1' * 40}"},
+        {"key": unnamed, "text_sha256": digest, "version": f"unnamed@{'2' * 40}"},
+    ]
+    document_records = {"format": "dmw-seed-document-records/1", "documents": records}
+    (seed / "document-records.json").write_text(json.dumps(document_records), encoding="utf-8")
+    for name, source in (("an-example", f"named@{'1' * 40}"), ("sourceless", None)):
+        (examples / f"{name}.json").write_text(json.dumps({"source": source}), encoding="utf-8")
+    arguments = argparse.Namespace(
+        per_volume=1, include_keys_from=None, include_example_sources=seed, all=False
+    )
+    conversion = open_conversion(converted_directory)
+    output = tmp_path / "sample.jsonl"
+
+    write_sample(conversion, sample_request(conversion, arguments, (volumes[0],)), output)
+
+    assert _keys(output) == [keys[volumes[0]][0], named]
 
 
 def test_a_key_the_conversion_lacks_is_refused_and_nothing_is_left(

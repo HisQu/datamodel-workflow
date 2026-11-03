@@ -27,11 +27,11 @@ beforeEach(async () => {
 describe("an open request's log entry says what it waits for (W-22 slice 1)", () => {
   // Spec: the product lead's brief, slice 1: "Leaving the Workflow keeps a waiting person request open; the Run then says so plainly."
   it("tells the host who left the Workflow that the step still waits and how to answer it", () => {
-    expect(shown({ audience: "host", workflowLeft: true, refusal: null, viewerIsHost: true })).toContain("Left the Workflow; this step still waits. Resume the Workflow to answer it.");
+    expect(shown({ audience: "host", workflowLeft: true, refusal: null, viewerIsHost: true })).toContain("Left the process schema; this step still waits. Resume the process schema to answer it.");
   });
 
   it("tells a participant of a live Run that only the host's resume brings the step back", () => {
-    expect(shown({ audience: "participants", workflowLeft: true, refusal: null, viewerIsHost: false })).toContain("Waits for Hanna to resume the Workflow.");
+    expect(shown({ audience: "participants", workflowLeft: true, refusal: null, viewerIsHost: false })).toContain("Waits for Hanna to resume the process schema.");
   });
 
   it("tells someone who can't answer a saved Run's request whom it waits for", () => {
@@ -43,7 +43,7 @@ describe("an open request's log entry says what it waits for (W-22 slice 1)", ()
   // Taste round 1 (Sol T1): someone who can't answer a request the Workflow left is told what brings it back, not only whom it waits for.
   it("tells someone who can't answer a left Workflow's request that it waits for the host to resume", () => {
     const markup = shown({ audience: "host", workflowLeft: true, refusal: "saved_not_host", viewerIsHost: false });
-    expect(markup).toContain("Waits for Hanna to resume the Workflow.");
+    expect(markup).toContain("Waits for Hanna to resume the process schema.");
     expect(markup).not.toContain("Waits for Hanna&#x27;s answer.");
   });
 

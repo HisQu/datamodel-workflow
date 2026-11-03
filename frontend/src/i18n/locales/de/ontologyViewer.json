@@ -5,7 +5,8 @@
       "fail_other": "Prüfungen: {{count}} schlagen fehl",
       "failed": "Prüfungen: nicht ladbar",
       "hint": "Schlussfolgern, Konsistenz, Shapes und Kompetenzfragen, auf dieser Version ausgeführt",
-      "notChecked": "Prüfungen: {{count}} nicht geprüft",
+      "notChecked_one": "Prüfungen: {{count}} nicht geprüft",
+      "notChecked_other": "Prüfungen: {{count}} nicht geprüft",
       "notRun": "Prüfungen: nicht gelaufen",
       "pass": "Prüfungen: alle bestanden",
       "running": "Prüfungen: laufen…"
@@ -19,15 +20,15 @@
   "children": "Untergeordnet",
   "chooseVersion": "Version wählen …",
   "collapseEntity": "{{name}} zuklappen",
-  "copyModule": "Genaue Referenz dieses Moduls kopieren",
+  "copyModule": "Genaue Referenz dieses Ontologiemoduls kopieren",
   "cycleReference": "Zyklus",
-  "declaredIn": "Deklariert in",
+  "declaredIn": "Im Ontologiemodul",
   "definitions": "Definitionen",
   "details": "Details",
   "displayMode": "Ansicht",
   "domain": "Gilt für (Domain)",
   "empty": {
-    "body": "Diese Version hat kein Ontologie-Modul. Ihre Begriffe erscheinen hier, sobald ein Änderungssatz eines hinzufügt.",
+    "body": "Diese Version hat kein Ontologiemodul. Ihre Begriffe erscheinen hier, sobald ein Änderungssatz eines hinzufügt.",
     "inherits": "Dieses Projekt hat noch kein eigenes Ontologiemodul.",
     "title": "Noch kein Datenmodell"
   },
@@ -58,12 +59,12 @@
   "loadingVersions": "Versionen werden geladen …",
   "modules": {
     "all": "Alle ({{count}})",
-    "allHint": "Die Begriffe der eigenen Module des Projekts zeigen",
+    "allHint": "Die Begriffe der eigenen Ontologiemodule des Projekts zeigen",
     "dmwBasis": "DMW-Basis",
     "library": "Festgelegte Bibliothek",
-    "none": "Diese Version hat kein Ontologie-Modul.",
-    "title": "Module",
-    "turtleOf": "Turtle des Moduls {{name}}"
+    "none": "Diese Version hat kein Ontologiemodul.",
+    "title": "Ontologiemodule",
+    "turtleOf": "Turtle des Ontologiemoduls {{name}}"
   },
   "noChildren": "Nichts untergeordnet.",
   "noDefinitions": "Keine Definitionen.",
@@ -118,7 +119,7 @@
       "unchanged": "Der Text ist unverändert."
     },
     "propose": "Vorschlagen",
-    "subtitle": "Ihre Änderung wird Teil eines Änderungssatzes. Kuratoren prüfen ihn, bevor er in die Ontologie übernommen wird.",
+    "subtitle": "Ihre Änderung wird Teil eines Änderungssatzes. Kuratierende sehen ihn im Review durch, bevor er in die Ontologie übernommen wird.",
     "target": "Änderungssatz",
     "title": "Titel des Änderungssatzes",
     "titles": {
@@ -165,7 +166,7 @@
   },
   "slice": {
     "close": "Ganzes Datenmodell zeigen",
-    "editInReview": "In der Prüfung bearbeiten",
+    "editInReview": "Im Review bearbeiten",
     "loading": "Ausschnitt wird geladen…",
     "missingBody": "Der Link nennt einen Durchlauf-Eintrag ohne Ontologiebegriffe, oder der Durchlauf ist nicht lesbar.",
     "missingTitle": "Hier ist kein Ausschnitt",
@@ -187,7 +188,7 @@
   "title": "Datenmodell",
   "usage": {
     "inTheData": "In den Daten",
-    "none": "In dieser Version verwenden keine Shapes, Fragen, Beispiele, Schritte oder anderen Module diesen Begriff.",
+    "none": "In dieser Version verwendet nichts diesen Begriff.",
     "title": "Wo er verwendet wird",
     "via": "über"
   },
