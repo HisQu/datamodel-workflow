@@ -2035,6 +2035,10 @@ On the orchestrator's recommendation not to rebuild by itself but to flag an out
 > No, it should be possible to have that rebuild as the default subworkflow it should ofc run byitself its no agent eunning and just tooling, why was that not done like in v1
 > Either the guideline should be updated with the ontology update or it should be updated as dependency. The update all the parts that depend on ontology together would make most sense
 
+On deploying before the final gates, review rounds and loops are through (10:15):
+
+> just deploy what we have now and you can do the actual sol review rounds etc afterwards and deploy for real again in the afternoon, just wanna talk with my college about the current state of the workflow
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
