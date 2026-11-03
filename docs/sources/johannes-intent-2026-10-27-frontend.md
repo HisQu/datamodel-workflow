@@ -2159,3 +2159,7 @@ On a screenshot of the tray menu (Connected to datamodel.hisqu.de, Server, Agent
 On a screenshot of "Diesen PC verbinden" after signing Claude Agent in (still "Anmeldung nötig", with "Die Anmeldung ist auf Kraris-GPTler geöffnet. Schließen Sie sie dort im Browser ab.") (12:49):
 
 > I did the claude connection and clicked through to authorize and it showed close page but my DMW page didnt udpate after recieving the signal, can we fix that too?
+
+On F160 (the tray names its version; the web app shows the server's version and deploy date; the Connectors page flags an outdated connector with the update action) (12:52):
+
+> yes

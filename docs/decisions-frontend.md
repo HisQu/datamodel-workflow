@@ -3907,7 +3907,7 @@ His words (12:48): "how to know which version is deployed/running?" (screenshot 
 - Checked at 12:48 on Kraris-GPTler: his tray runs 0.1.6 since 12:47.
 - *Proposed: the tray's first menu line names its version ("DMW Connector 0.1.6 · Connected to …"); the web app shows
   the server's version and deploy date in one quiet place (the help or profile menu), and the Connectors page flags a
-  connector older than the server offers, with the update action of F159. Open: his word.*
+  connector older than the server offers, with the update action of F159.* **Decided (12:52): "yes".**
 
 ### F161 · After an agent's sign-in, the Connectors page doesn't update
 
