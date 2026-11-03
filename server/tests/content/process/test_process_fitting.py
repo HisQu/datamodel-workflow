@@ -15,13 +15,13 @@ from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
 from dmw.content.process.declarations.fitting import (
     DisabledCode,
     gives,
-    readiness,
     value_fits,
     workflow_eligible,
 )
 from dmw.content.process.declarations.form_schema import form_schema
 from dmw.content.process.declarations.model import OutputDeclaration, WorkflowInputDeclaration
 from dmw.content.process.declarations.value_sources import ValueSource
+from dmw.content.process.declarations.workflow_readiness import readiness
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.public.project import CreateItem, ReplaceItem

@@ -344,7 +344,7 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
         )
         if source is ValueSource.WIRED_PENDING and wire is not None and wire[0] not in waits_for:
             waits_for.append(wire[0])
-        reason = _reason_of(declaration, source, value, types)
+        reason = input_reason(declaration, source, value, types)
         if reason is not None:
             reasons.append(reason)
     return StepPlan(
@@ -399,9 +399,12 @@ def _source(  # noqa: PLR0913 - one input and everything that may fill it
     return ValueSource.MISSING, None
 
 
-def _reason_of(
+def input_reason(
     declaration: InputDeclaration, source: ValueSource, value: JsonValue, types: TypeModel
 ) -> DisabledReason | None:
+    """Why an input keeps its step, or its Workflow's start, from running: a value given or
+    defaulted that doesn't fit, unless it picks an item version (F38), or a required input
+    that has none."""
     if (
         source in GIVEN_SOURCES
         and not value_fits(declaration, value, types)

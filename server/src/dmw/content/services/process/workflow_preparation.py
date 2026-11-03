@@ -24,8 +24,6 @@ from dmw.content.process.declarations.fitting import (
     Readiness,
     is_context_input,
     offered_output,
-    readiness,
-    unresolved,
 )
 from dmw.content.process.declarations.form_schema import form_schema
 from dmw.content.process.declarations.input_sources import (
@@ -36,7 +34,9 @@ from dmw.content.process.declarations.input_sources import (
     step_plans,
 )
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
+from dmw.content.process.declarations.step_declarations import item_read_inputs
 from dmw.content.process.declarations.value_sources import ValueSource
+from dmw.content.process.declarations.workflow_readiness import readiness, unresolved
 from dmw.content.services.process.process_listing import step_version_declarations
 from dmw.content.services.process.project_libraries import searched_modules
 from dmw.content.services.process.run_versions import definition_reader
@@ -169,9 +169,13 @@ def prepared_workflow(
     intent: PrepareIntent,
     types: TypeModel,
     offered: tuple[Offered, ...],
+    *,
+    bound_roles: frozenset[str] | None = None,
 ) -> PreparedWorkflow:
     """One Workflow prepared for the intent; `offered`: `intent.made` as the types each may
-    be (`offered_outputs`)."""
+    be (`offered_outputs`); `bound_roles`: the roles the project assigns at the intent's
+    version, which order a part read from the project as a run orders it (Q1 option A;
+    `None`: as `WiringFacts.bound_roles`)."""
     exposed = entry.declarations.inputs
     by_name, by_destination = by_name_and_destination(exposed, intent.values)
     step_defaults: dict[str, JsonValue] = {
@@ -183,13 +187,19 @@ def prepared_workflow(
     plans: tuple[StepPlan, ...] = ()
     carried: tuple[CarriedInput, ...] = ()
     unfit: tuple[DisabledReason, ...] = ()
+    item_reads: frozenset[str] = frozenset()
     flat = entry.flat
     if flat is not None:
         values = {
             **by_destination,
             **{item.destination: by_name[item.name] for item in exposed if item.name in by_name},
         }
-        facts = WiringFacts(available=intent.available, values=values)
+        facts = WiringFacts(available=intent.available, values=values, bound_roles=bound_roles)
+        item_reads = frozenset(
+            f"{step.key}{DESTINATION_SEPARATOR}{name}"
+            for step in flat.steps
+            for name in item_read_inputs(step.definition)
+        )
 
         def plan(facts: WiringFacts) -> tuple[StepPlan, ...]:
             return step_plans(
@@ -209,6 +219,8 @@ def prepared_workflow(
         entry.workflow_defaults,
         types=types,
         carried=_previews(carried, intent),
+        item_reads=item_reads,
+        bound_roles=bound_roles,
     )
     asked = _asked_at_start(plans, frozenset(item.destination for item in exposed), types)
     reasons = (
