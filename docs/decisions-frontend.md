@@ -3882,7 +3882,16 @@ actually have that feature". The tray said "This build has no update key, so it 
   by hand once, and updates work from then on.
 - Now: 0.1.6 is installed by hand from the server's download (unsigned, so Windows warns).
 - *Proposed: he does RE-1 (about 10 minutes, steps in the doc); the orchestrator then makes the next connector release
-  a signed one and checks a real tray updates from it. Open: his word.*
+  a signed one and checks a real tray updates from it.*
+- **Decided (12:42):** "just make sure the update works seemless from within the app, thats the point i dont care if
+  its signed". So:
+  - The goal is a seamless update from within the app: the connector finds the server's newer release, and it
+    installs with one action from the tray or from the web app's Connectors page, which today has no update control.
+  - Windows code signing is not required (he accepts the warning).
+  - The updater's own signature key is a technical need of the tray's updater, not his concern. The orchestrator sets
+    it up itself under rule.credentials-never-in-logs: generated, stored as the GitHub environment's secrets, never
+    printed, with a backup whose location it tells him.
+  - Proven by a real tray going from one release to the next without a manual install, after one last manual install.
 
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 

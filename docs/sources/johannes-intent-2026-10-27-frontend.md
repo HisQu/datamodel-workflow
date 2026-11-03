@@ -2143,3 +2143,7 @@ On a screenshot of the tray's notice "DMW Connector updates — This build has n
 With a screenshot of the tray tooltip "DMW Connector: Connected to datamodel.hisqu.de" (12:39):
 
 > the connector is running
+
+On the companion's answer (install 0.1.6 by hand once; for self-updates he sets up the updater key, RE-1) (12:42):
+
+> just make sure the update works seemless from within the app, thats the point i dont care if its signed
