@@ -2015,3 +2015,9 @@ On whether he or the orchestrator places the CUDA build of torch on Kraris-GPTle
 On the reasons for the Workflows' departures D1 to D7 and the orchestrator's recommendations (keep D1, check that an approved annotation set is saved; D2 with O4's pull execution; D3 with E1; D4 and D5 together now that the change-set tool is in; D6 folded into one review with E2's common review class; D7 kept for this deploy, lifted after a pilot) (09:15):
 
 > For D1 to D7 i like your recommendations please make sure they are all respected and made right
+
+On ADR-0032 amendment 2 (a part a prompt reads from the project is a step input; a picked value is the Run's; a Workflow's default comes before the project's setting; recommendation: accept as written), after asking to see it now "especially if it changes current implementation" (09:35, 09:37):
+
+> Please add thst adr to current deploy target
+
+> But for the inputs it needs to be configurable if they are kept as defaults or stay open not just always become defaults that is just how it will go most likely
