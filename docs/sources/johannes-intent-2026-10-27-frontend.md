@@ -2006,3 +2006,12 @@ On the two ways forward (A: deploy with connector 0.1.6 now and build the agnost
 On the orchestrator's open points, each with its recommendation: removing the seeded RG Runs nobody built on, at a quiet load; accepting ADR-0043 with its four provisional decisions and six term names; Q1 option A, a project's filled parts as step inputs defaulting to the project's setting; keeping the Workflows' departures D1 to D7 and the change to the old "Build the annotation guideline"; one common review class in the next E2 package; ontology-only library pin moves applied automatically and announced; O4 and O5 restarted once the deploy path is clear (09:06):
 
 > I take all the recommendations here
+
+On whether he or the orchestrator places the CUDA build of torch on Kraris-GPTler, and on deleting two stopped review-loop sandbox folders (09:13):
+
+> You do it, make sure it is just like any other tooling built with DNW working in the sandbox
+> And yes you may delete those older folders
+
+On the reasons for the Workflows' departures D1 to D7 and the orchestrator's recommendations (keep D1, check that an approved annotation set is saved; D2 with O4's pull execution; D3 with E1; D4 and D5 together now that the change-set tool is in; D6 folded into one review with E2's common review class; D7 kept for this deploy, lifted after a pilot) (09:15):
+
+> For D1 to D7 i like your recommendations please make sure they are all respected and made right
