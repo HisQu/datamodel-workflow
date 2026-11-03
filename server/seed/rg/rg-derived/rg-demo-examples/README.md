@@ -14,13 +14,14 @@ items: no corpus, no history, no library pin. It holds:
   its entry's text (RG_data `b5b325e8`). Each example's notes name its file, its SHA-256 and
   what was changed.
 - **"Extract instance data with Daniel's worked vitae (demo)"**, derived from the library's
-  "Extract instance data from the entry": its examples are these three, pinned, not a ranking
-  through the corpus index. Its input budget is 96,000 tokens (the library's is 32,000), as
-  the three examples alone are about 43,000; it asks for a context of 128,000 tokens. No
-  example is ever cut: an input over the budget (many entries at once) is refused instead.
-  Its extraction guideline is RG's modelling conventions (role `ontology_conventions`), not
-  the annotation guideline: they say how a regest's date is written in OWL-Time (rule 2.9).
-  A server that holds F163's first versions moves by `../rg-demo-update`.
+  "Extract instance data from the entry": no example is pinned in its prompt. It requests
+  RG's skill **"rg-worked-vitae"**, which names exactly the three vitae above and has the agent
+  find them with `find_process_items` and read the closest with `read_process_item`, never a
+  mockup (Johannes, 3 Nov 18:44: "not hard dump"). Its guideline is RG's modelling conventions
+  (role `ontology_conventions`): they say how a regest's date is written in OWL-Time (rule
+  2.9). Measured on 4 Nov against the pinned route on two entries: the same claims, dates and
+  passages, with fewer input tokens. A server that holds the pinned version moves by
+  `../rg-demo-workflows`.
 - **"Extract a regest's instance data (demo)"** ("Instanzdaten eines Regests gewinnen
   (Demo)", the ABox demo), derived from the library's "Extraction: extract a unit's instance
   data" and "Extraction: extract instance data": select the slice, extract with the demo step,
