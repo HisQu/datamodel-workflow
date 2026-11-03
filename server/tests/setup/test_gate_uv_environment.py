@@ -5,6 +5,7 @@ test_gate.py with the Windows case, which would have taken that file over its si
 from __future__ import annotations
 
 import os
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -60,14 +61,25 @@ def test_a_windows_fleet_gate_gives_uv_dmws_own_folders(gate: ModuleType, tmp_pa
     assert gate.uv_folders(fleet_job=True, platform="linux", cache=cache) == {}
 
 
-# Spec: as above; they hold from before the gate's first uv call, for all the run starts.
+# Spec: as above; they hold from before the gate's first uv call, for all the run starts, from
+# what the run is: a fleet job, this platform, the host's DMW cache.
 @pytest.mark.parametrize("gate", ["local_run"], indirect=True)
 def test_the_gate_run_starts_with_its_uv_folders(
-    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    gate: ModuleType, fleet: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    cache = tmp_path / "dmw-gate"
     monkeypatch.setattr(gate, "ROOT", tmp_path)
+    monkeypatch.setattr(fleet, "HOST_CACHE", cache)
+    monkeypatch.setattr(fleet, "HOST_SNAPSHOTS", cache / "gate-snapshots")
+    monkeypatch.setenv("FLEET_OUT", str(tmp_path / "out"))
     monkeypatch.setenv("UV_CACHE_DIR", "the host user's own")
-    monkeypatch.setattr(gate, "uv_folders", lambda **_kwargs: {"UV_CACHE_DIR": "dmw's own"})
+    asked: list[dict[str, object]] = []
+
+    def folders(**run: object) -> dict[str, str]:
+        asked.append(run)
+        return {"UV_CACHE_DIR": "dmw's own"}
+
+    monkeypatch.setattr(gate, "uv_folders", folders)
     seen: list[str | None] = []
 
     def gate_body(*_args: object, **_kwargs: object) -> int:
@@ -77,5 +89,6 @@ def test_the_gate_run_starts_with_its_uv_folders(
     monkeypatch.setattr(gate, "gate", gate_body)
     monkeypatch.setattr(gate, "windows_leftovers", lambda **_kwargs: None)
 
-    assert gate.local_gate(gate_unit(), fleet_job=False) == 0
+    assert gate.local_gate(gate_unit("tray"), fleet_job=True) == 0
+    assert asked == [{"fleet_job": True, "platform": sys.platform, "cache": cache}]
     assert seen == ["dmw's own"]
