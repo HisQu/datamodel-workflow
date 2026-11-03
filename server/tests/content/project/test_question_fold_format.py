@@ -23,7 +23,7 @@ from dmw.content.project.item_contents import (
     CompetencyQuestionContent,
     FoldedQuestion,
 )
-from dmw.content.project.question_folds import QuestionFold, with_kept_folds
+from dmw.content.project.question_folds import QuestionFold, with_kept_history
 from dmw.content.project.question_provenance import QuestionProvenance
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -124,7 +124,7 @@ def test_kept_folds_never_make_a_question_its_file_refuses() -> None:
     full = _question_folding(*(ItemId.generate() for _ in range(MAXIMUM_FOLDED_QUESTIONS)))
 
     with pytest.raises(DmwError) as refused:
-        with_kept_folds(full, stored)
+        with_kept_history(full, stored)
 
     assert refused.value.code is ErrorCode.INVALID_VALUE
     assert refused.value.details["field"] == "folded"

@@ -126,11 +126,11 @@ def fold_edits(
     )
 
 
-def with_kept_folds(
+def with_kept_history(
     replacement: CompetencyQuestionContent, stored: CompetencyQuestionContent
 ) -> CompetencyQuestionContent:
-    """`replacement` with every fold `stored` records: the record is history, so an edit
-    that never read it, such as one from the MCP question card, doesn't drop it."""
+    """`replacement` with the history `stored` records, every fold: it is history, so an
+    edit that never read it, such as one from the MCP question card, doesn't drop it."""
     named = {entry.item_id for entry in replacement.folded}
     missing = tuple(entry for entry in stored.folded if entry.item_id not in named)
     if not missing:
