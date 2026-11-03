@@ -36,7 +36,21 @@ const environment = { ...process.env };
 for (const name of ["TAURI_SIGNING_PRIVATE_KEY", "TAURI_SIGNING_PRIVATE_KEY_PATH", "TAURI_SIGNING_PRIVATE_KEY_PASSWORD"]) delete environment[name];
 const tauriConfigFile = options["tauri-config"] === undefined ? null : path.resolve(options["tauri-config"]);
 if (tauriConfigFile?.includes('"')) throw new Error("The --tauri-config path may not hold a double quote.");
+if (tauriConfigFile !== null) refuseInsecureProductUpdates(JSON.parse(fs.readFileSync(tauriConfigFile, "utf8")));
 const tauriConfig = tauriConfigFile === null ? "" : ` --config "${tauriConfigFile}"`;
+
+/**
+ * A test identity's proof may fetch its updates from a disposable server over plain HTTP; the
+ * product never does: an overlay that allows it must give its own identifier too, so such a build
+ * can't be the product's release (F159).
+ */
+function refuseInsecureProductUpdates(overlay) {
+  const insecure = overlay?.plugins?.updater?.dangerousInsecureTransportProtocol === true;
+  const product = JSON.parse(fs.readFileSync(path.join(tray, "src-tauri", "tauri.conf.json"), "utf8")).identifier;
+  if (insecure && (typeof overlay.identifier !== "string" || overlay.identifier === product)) {
+    throw new Error(`--tauri-config allows plain-HTTP updates: only a test identity may, never ${product}.`);
+  }
+}
 
 /** npm and npx are .cmd files on Windows, which only a shell runs. */
 function run(directory, command) {
