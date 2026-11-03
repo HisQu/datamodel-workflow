@@ -21,6 +21,7 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.process.artifacts import MAXIMUM_DERIVED_FROM, ArtifactContent, BuiltRecord
 from dmw.content.process.maintained_items import (
     BuildCycle,
+    build_dependencies,
     build_digest,
     declaration_problems,
     rebuild_levels,
@@ -105,12 +106,7 @@ class MaintainedItemService:
                 for role, declaration in sorted(bindings.maintained.items())
             ]
         )
-        order = rebuild_levels(
-            {
-                verdict.item_id: frozenset(read.item_id for read in verdict.reads)
-                for verdict in verdicts
-            }
-        )
+        order = rebuild_levels({verdict.item_id: verdict.depends_on for verdict in verdicts})
         return MaintainedItemsAt(version=version, verdicts=verdicts, order=order)
 
     async def rebuilds_due(self, limit: int) -> list[RebuildDue]:
@@ -375,6 +371,7 @@ class MaintainedItemService:
             reads=reads,
             expected=expected,
             name=name,
+            depends_on=build_dependencies(definition, inputs),
         )
 
     async def _producer_problem(

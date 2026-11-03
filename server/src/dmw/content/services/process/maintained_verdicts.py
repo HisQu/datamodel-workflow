@@ -42,6 +42,8 @@ class MaintainedVerdict:
     problem: str | None = None
     name: str | None = None
     """The item's name, as people see it; `None` where the item is missing."""
+    depends_on: frozenset[ItemId] = frozenset()
+    """The items whose change moves its build (`build_dependencies`); what orders it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,7 +51,7 @@ class MaintainedItemsAt:
     version: CollectionVersionRef
     verdicts: tuple[MaintainedVerdict, ...]
     order: tuple[tuple[ItemId, ...], ...] | BuildCycle
-    """The items in the order their rebuilds run: an item after every one it reads."""
+    """The items in the order their rebuilds run: an item after every one it depends on."""
 
     @property
     def not_fresh(self) -> tuple[MaintainedVerdict, ...]:

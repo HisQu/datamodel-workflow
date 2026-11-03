@@ -21,11 +21,13 @@ from dmw.content.process.artifacts import (
 from dmw.content.process.bindings import MaintainedItem, ProjectBindings
 from dmw.content.process.maintained_items import (
     BuildCycle,
+    build_dependencies,
     build_digest,
     declaration_problems,
     rebuild_levels,
 )
 from dmw.content.process.steps import StepContent
+from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.tools import ToolContent
 from dmw.content.public.project import read_item_file
 from dmw.kernel.ids import ItemId
@@ -123,6 +125,32 @@ def test_rebuilds_run_after_every_maintained_item_they_read() -> None:
         {third: frozenset({second, other}), second: frozenset({first}), first: frozenset({other})}
     )
     assert levels == ((first,), (second,), (third,))
+
+
+@pytest.mark.parametrize("pinned", [True, False], ids=["a pinned version", "as it is now"])
+def test_a_step_may_read_an_earlier_version_of_its_own_item_it_pins(*, pinned: bool) -> None:
+    """Sol round 1, S3: a pinned read stays the same whatever its item holds now, so it
+    orders no rebuild; reading the item as it is now is a cycle."""
+    guideline = VersionRef.parse(f"{GUIDELINE}@{'4' * 40}")
+    fields = json.loads((ITEMS / "steps/render-the-annotation-guideline.json").read_bytes())
+    fields["inputs"]["previous"] = {
+        "source": "selector",
+        "selector": {
+            "kind": "item",
+            "version": 1,
+            "item": {"version": str(guideline)} if pinned else {"item": GUIDELINE},
+        },
+    }
+    step = read_item_file(readable_json_bytes(fields)).content
+    assert isinstance(step, StepContent)
+    assert isinstance(step.definition, ToolStepDefinition)
+    reads = [*READS, ("previous", guideline)]
+
+    depends_on = build_dependencies(step.definition, reads)
+
+    assert (guideline.item_id in depends_on) is not pinned
+    levels = rebuild_levels({guideline.item_id: depends_on})
+    assert isinstance(levels, BuildCycle) is not pinned
 
 
 @pytest.mark.parametrize("self_read", [True, False], ids=["reads itself", "two read each other"])

@@ -19,6 +19,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.definition_values import PinnedItemSelector
 from dmw.content.process.selectors import (
     ItemValueSelector,
     LabelListSelector,
@@ -101,6 +102,30 @@ def build_digest(declaration: MaintainedItem, reads: Iterable[tuple[str, Version
     )
 
 
+def build_dependencies(
+    definition: ToolStepDefinition, reads: Iterable[tuple[str, VersionRef]]
+) -> frozenset[ItemId]:
+    """The items whose change moves a maintained item's build: every item its step reads,
+    but through a version the step pins. A pinned read stays the same whatever its item
+    holds now, so a step may read an earlier version of its own item without a cycle."""
+    pinned: set[tuple[str, VersionRef]] = set()
+    for name, source in definition.inputs.items():
+        if isinstance(source, InputSource):
+            continue
+        match source.selector:
+            case (
+                LabelListSelector(label_list=PinnedItemSelector() as named)
+                | ItemValueSelector(item=PinnedItemSelector() as named)
+                | OntologyTermsSelector(annotation_properties_from=PinnedItemSelector() as named)
+            ):
+                pinned.add((name, named.reference))
+            case _:
+                pass
+    return frozenset(
+        reference.item_id for name, reference in reads if (name, reference) not in pinned
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class BuildCycle:
     """Maintained items that read each other, directly or through others."""
@@ -111,8 +136,8 @@ class BuildCycle:
 def rebuild_levels(
     reads: Mapping[ItemId, frozenset[ItemId]],
 ) -> tuple[tuple[ItemId, ...], ...] | BuildCycle:
-    """The maintained items (`reads`' keys, with the item IDs each reads) in levels: an item
-    comes after every maintained item it reads. A cycle, a self-read included, is
+    """The maintained items (`reads`' keys, with their `build_dependencies`) in levels: an
+    item comes after every maintained item it depends on. A cycle, a self-read included, is
     `BuildCycle`."""
     remaining = {item: read & reads.keys() for item, read in reads.items()}
     levels: list[tuple[ItemId, ...]] = []
