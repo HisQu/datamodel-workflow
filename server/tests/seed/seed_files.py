@@ -41,6 +41,7 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.project_items import ProjectItemVersion
     from dmw.content.process.definition_files import ProcessContent
+    from dmw.threads.protocol.run_files import StagedFileSet
 
 SEED_DIRECTORY: Final = Path(__file__).resolve().parents[2] / "seed" / "processes"
 ITEMS_DIRECTORY: Final = SEED_DIRECTORY / "items"
@@ -152,27 +153,37 @@ def seed_file(relative: str) -> bytes:
 
 
 def run_seed_tool(
-    tool_file: str, request: Mapping[str, object], folder: Path, items: Path = ITEMS_DIRECTORY
+    tool_file: str,
+    request: Mapping[str, object],
+    folder: Path,
+    items: Path = ITEMS_DIRECTORY,
+    *,
+    request_text: str | None = None,
+    file_sets: Mapping[str, StagedFileSet] | None = None,
 ) -> dict[str, JsonValue]:
     """A seed tool's outputs: the checked-in tool of the seed's `items` (this slice's by
     default) run as the connector starts it (`_launch`), in `folder` as a run folder
     (dmw-tool-io/1): `request` gives its inputs' values and its parameters, and its derived
-    data stays under `folder / "derived"`. A Node tool is skipped where Node is not installed."""
+    data stays under `folder / "derived"`. A run the server sent gives its `request.json` as
+    `request_text` and the file sets staged for it (`tests/api/connector_runs.py`), which the
+    connector names in `run.json`. A Node tool is skipped where Node is not installed."""
     for part in ("out", "tmp", "derived", "models"):
         (folder / part).mkdir(parents=True, exist_ok=True)
     tool = (items / "tools" / tool_file).read_bytes()
     (folder / tool_file).write_bytes(tool)
     command, launch_environment = _launch(tool_file, tool, folder)
-    inputs = request.get("inputs", {})
-    assert isinstance(inputs, dict)
-    document = {
-        "format": REQUEST_FORMAT,
-        "tool": {"name": Path(tool_file).stem, "ref": tool_file},
-        "parameters": request.get("parameters", {}),
-        "inputs": {name: {"value": value} for name, value in inputs.items()},
-        "model": None,
-    }
-    (folder / "request.json").write_text(compact_json_text(document), encoding="utf-8")
+    if request_text is None:
+        inputs = request.get("inputs", {})
+        assert isinstance(inputs, dict)
+        document = {
+            "format": REQUEST_FORMAT,
+            "tool": {"name": Path(tool_file).stem, "ref": tool_file},
+            "parameters": request.get("parameters", {}),
+            "inputs": {name: {"value": value} for name, value in inputs.items()},
+            "model": None,
+        }
+        request_text = compact_json_text(document)
+    (folder / "request.json").write_text(request_text, encoding="utf-8")
     run = RunFile(
         format="dmw-run/1",
         run_folder=str(folder),
@@ -183,7 +194,7 @@ def run_seed_tool(
         model_folder=str(folder / "models"),
         workspace=None,
         workspace_files={},
-        file_sets={},
+        file_sets=dict(file_sets or {}),
     )
     (folder / "run.json").write_text(run.model_dump_json(), encoding="utf-8")
     errors = folder / "stderr.txt"

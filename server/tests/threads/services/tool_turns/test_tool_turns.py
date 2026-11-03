@@ -2,18 +2,18 @@
 completes a tool turn whose outputs are recorded per output; a proposing tool step opens a
 change set that appears in reviews; the built-in check step runs on the server and shows
 the checks in the Thread; an unmerged tool is refused with a `problem` entry and nothing
-runs; a connector without `tool_runs/1` never gets a tool turn. Fictional data only."""
+runs; a connector without `tool_runs/2`, as 0.1.6 is, never gets a tool turn (decision O-1).
+Fictional data only."""
 
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 import pytest
 
 from dmw.content.process.bindings import ModuleKind
 from dmw.kernel.ids import TurnId
-from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.domain.tool_turn_entries import (
@@ -21,10 +21,7 @@ from dmw.threads.domain.tool_turn_entries import (
     ToolTurnRequestedPayload,
 )
 from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload, ToolValueOutput
-from dmw.threads.protocol.tool_turns import (
-    ToolRunRequest,
-    tool_input_digest,
-)
+from dmw.threads.protocol.tool_runs import tool_run_input_digest
 from tests.content.process.test_project_libraries import bindings_artifact, fictional_library
 from tests.support import at, each
 from tests.threads.hub_support import connected
@@ -38,27 +35,16 @@ from tests.threads.process_support import (
     use,
     workflow,
 )
+from tests.threads.tool_run_support import finish_run, request_of, run_of
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.kernel.refs import CollectionVersionRef
     from dmw.threads import LoadedThread, ThreadEntry
-    from tests.threads.support import FakeConnectorSocket, World
+    from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
-
-SDK: Final = {"runtime": "node", "runtime_version": "24.3.0", "sdk_version": "1.0.0"}
-NO_USAGE: Final = {
-    "records": [],
-    "total": {
-        "input_tokens": None,
-        "output_tokens": None,
-        "cached_input_tokens": None,
-        "reasoning_tokens": None,
-        "cost": None,
-    },
-}
 
 
 @pytest.fixture
@@ -82,40 +68,6 @@ async def _start(
 
 async def _entries(world: World, loaded: LoadedThread) -> list[ThreadEntry]:
     return list(await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200))
-
-
-def _value(kind: str, value: JsonValue) -> JsonValue:
-    return {"kind": kind, "value": value, "digest": jcs_digest(value)}
-
-
-async def _finish(
-    socket: FakeConnectorSocket,
-    start: object,
-    outputs: JsonValue,
-    runtime: JsonValue = None,
-) -> None:
-    turn_id = str(at(start, "turn_id"))
-    socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
-    message_id = socket.push(
-        "turn.finished",
-        {
-            "turn_id": turn_id,
-            "attempt": 1,
-            "outcome": "completed",
-            "tool_run": {
-                "runtime": runtime if runtime is not None else SDK,
-                "run_digest": at(start, "tool", "run_digest"),
-                "memoized": False,
-                "outputs": outputs,
-                "usage": NO_USAGE,
-            },
-            "provider_contact": "none",
-            "problem": None,
-            "started_at": "2026-10-20T09:00:00.000Z",
-            "finished_at": "2026-10-20T09:00:01.000Z",
-        },
-    )
-    await socket.wait_for("turn.finished.ack", in_reply_to=message_id)
 
 
 async def test_a_reviewed_tool_step_cannot_pin_a_library_module_a_refuses(world: World) -> None:
@@ -148,10 +100,8 @@ async def test_a_reviewed_tool_step_cannot_pin_a_library_module_a_refuses(world:
     async with connected(world, features=[TOOL_RUNS]) as socket:
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
-        await _finish(
-            socket,
-            at(socket.of_type("turn.start")[0], "payload"),
-            {"guideline": _value("item", bindings)},
+        await finish_run(
+            socket, at(socket.of_type("turn.start")[0], "payload"), {"guideline": bindings}
         )
 
     finished = [
@@ -185,7 +135,8 @@ async def test_a_fake_connector_completes_a_tool_turn_and_each_output_is_recorde
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
         start = at(socket.of_type("turn.start")[0], "payload")
-        request = ToolRunRequest.model_validate(at(start, "tool"))
+        run = run_of(start)
+        request = request_of(start)
         assert at(start, "route") == {"kind": "tool_runtime", "runtime": "node"}
         # Who wrote and reviewed the version, for the PC owner's consent (security H-1):
         # this test merges without an approval, so nobody reviewed it.
@@ -196,13 +147,11 @@ async def test_a_fake_connector_completes_a_tool_turn_and_each_output_is_recorde
         assert isinstance(start, dict)
         assert "library" not in start, "the project's own tool comes from no library"
         assert at(start, "step_key") == "expand"
-        assert at(start, "input_digest") == tool_input_digest(request)
-        assert request.tool.ref == tool
-        assert request.tool.text.startswith("// /// dmw-tool")
-        assert request.parameters == {"case_sensitive": False}, "the declared default"
-        units = request.inputs["units"]
-        assert "Ortwin Fabelmann" in str(units.value)
-        assert units.digest == jcs_digest(units.value)
+        assert at(start, "input_digest") == tool_run_input_digest(run)
+        assert run.tool.ref == tool
+        assert run.tool.text.startswith("// /// dmw-tool")
+        assert at(request, "parameters") == {"case_sensitive": False}, "the declared default"
+        assert "Ortwin Fabelmann" in str(at(request, "inputs", "units", "value"))
 
         expanded: JsonValue = [
             {
@@ -212,7 +161,7 @@ async def test_a_fake_connector_completes_a_tool_turn_and_each_output_is_recorde
                 "source_map": [],
             }
         ]
-        await _finish(socket, start, {"expanded": _value("text_units", expanded)})
+        await finish_run(socket, start, {"expanded": expanded})
         await asyncio.sleep(0.2)
 
     entries = await _entries(world, loaded)
@@ -273,10 +222,8 @@ async def test_a_proposal_appears_in_reviews_and_the_check_step_reports_the_chec
     async with connected(world, features=[TOOL_RUNS]) as socket:
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
-        await _finish(
-            socket,
-            at(socket.of_type("turn.start")[0], "payload"),
-            {"guideline": _value("item", guideline)},
+        await finish_run(
+            socket, at(socket.of_type("turn.start")[0], "payload"), {"guideline": guideline}
         )
         await asyncio.sleep(0.5)
 
@@ -360,16 +307,20 @@ async def test_a_tool_only_in_an_open_change_set_is_refused_and_nothing_runs(
     assert problems[0].concerns.step_key == "expand"
 
 
-async def test_a_connector_without_tool_runs_fails_the_turn_without_running_it(
+async def test_a_connector_of_tool_runs_1_gets_no_tool_turn_and_is_told_to_update(
     world: World,
 ) -> None:
+    """Decision O-1: from this server on, a connector that lists only `tool_runs/1` (0.1.6)
+    gets the existing "update the connector" refusal for tool turns, naming `tool_runs/2`."""
     proposal = Proposal(world)
     tool = await proposal.add(expand_tool())
     step = await proposal.add(tool_step(tool))
     pipeline = await proposal.add(workflow([use("expand", step)]))
     loaded = await _start(world, pipeline, await proposal.merge())
 
-    async with connected(world) as socket:
+    async with connected(world, features=["tool_runs/1"]) as socket:
+        welcome = at(socket.of_type("connection.welcome")[0], "payload", "features")
+        assert welcome == [], "the server no longer speaks tool_runs/1"
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await asyncio.sleep(0.5)
         assert socket.of_type("turn.start") == []
@@ -380,6 +331,7 @@ async def test_a_connector_without_tool_runs_fails_the_turn_without_running_it(
     assert finished.problem is not None
     assert finished.problem.code == "tool_runtime_unavailable"
     assert finished.problem.details["reason"] == "connector_outdated"
+    assert finished.problem.details["feature"] == "tool_runs/2"
     assert finished.problem.details["connector_id"] == str(world.connector_id)
     turn = await world.threads.storage.turns.find(TurnId.parse(finished.turn_id))
     assert turn is not None

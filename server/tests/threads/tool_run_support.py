@@ -11,7 +11,7 @@ import json
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
-from dmw.threads.protocol.tool_runs import TOOL_RUNS_V2_FEATURE, ToolRun, sdk_digest
+from dmw.threads.protocol.tool_runs import ToolRun, sdk_digest
 from tests.support import at
 
 if TYPE_CHECKING:
@@ -20,9 +20,6 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from tests.threads.connector_socket import FakeConnectorSocket
-
-TOOL_RUNS: Final = TOOL_RUNS_V2_FEATURE
-"""The feature a connector lists to get tool runs."""
 
 NO_USAGE: Final[JsonValue] = {
     "records": [],

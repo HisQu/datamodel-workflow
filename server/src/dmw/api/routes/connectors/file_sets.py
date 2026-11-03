@@ -1,6 +1,6 @@
 """A running tool run's frozen inputs as files, for its own connector (`tool_runs/2`).
 
-Authenticated by the turn's bearer, as the source reads are: a listing in pages, file contents
+Authenticated by the turn's bearer, as the output uploads are: a listing in pages, file contents
 in pages, and one large file on its own. Nothing outside the turn's own inputs is readable.
 """
 

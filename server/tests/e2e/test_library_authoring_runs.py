@@ -45,6 +45,7 @@ from tests.e2e.library_project import (
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.support import at, each
+from tests.threads.tool_run_support import input_value
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -242,12 +243,12 @@ def test_import_pinned_ontology_modules_merges_the_files_and_their_pins(
         go_live(demo, thread)
         answer(demo, thread, "name_manifest", comment="upstream/pins.json")
         read = demo.next_start(connector)
-        assert (at(read, "step_key"), at(read, "tool", "inputs", "manifest", "value")) == (
+        assert (at(read, "step_key"), input_value(read, "manifest")) == (
             "read_files",
             "upstream/pins.json",
         )
         texts = {"modules": modules, "pins": pins, "report": report}
-        finish_tool(connector, read, {name: ("text", text) for name, text in texts.items()})
+        finish_tool(connector, read, texts)
         start = demo.next_start(connector)
         assert at(start, "step_key") == "propose_modules"
         given = input_text(requested(demo, thread, "turn_requested", "propose_modules"))
@@ -289,7 +290,7 @@ def test_release_an_ontology_module_publishes_the_confirmed_page_as_a_dry_run(
         assert at(documentation, "step_key") == "documentation"
         uploaded = upload_output(library_world, documentation, "page", page)
         rendered: JsonValue = {"title": "Fictional register ontology", "page": uploaded}
-        finish_tool(connector, documentation, {"page": ("html_page", rendered)})
+        finish_tool(connector, documentation, {"page": rendered})
         shown = step_outputs(demo, thread, "documentation")["page"]
         answer(demo, thread, "review", result=shown, comment="The page shows the release.")
         done = completed(demo, thread)

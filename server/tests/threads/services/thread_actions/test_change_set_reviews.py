@@ -42,7 +42,7 @@ from tests.threads.process_support import (
     use,
     workflow,
 )
-from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
+from tests.threads.tool_run_support import finish_run
 from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
@@ -123,10 +123,8 @@ async def _review_waiting(
     async with connected(world, features=[TOOL_RUNS]) as socket:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
-        await _finish(
-            socket,
-            at(socket.of_type("turn.start")[0], "payload"),
-            {"guideline": _value("item", GUIDELINE)},
+        await finish_run(
+            socket, at(socket.of_type("turn.start")[0], "payload"), {"guideline": GUIDELINE}
         )
         reloaded = await wait_until(review_requested, "the review's request")
     request = reloaded.view.open_human_step

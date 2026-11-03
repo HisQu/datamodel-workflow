@@ -41,6 +41,7 @@ from tests.e2e.library_project import (
     EXAMPLE,
     current_connector,
     pinned_project,
+    run_output_kinds,
     run_shipped_tool,
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
@@ -193,7 +194,7 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
         drafted = _draft_questions(demo, connector, thread, tmp_path)
         candidates = demo.next_start(connector)
         assert at(candidates, "step_key") == "term_candidates"
-        finish_tool(connector, candidates, {"candidates": ("text", CANDIDATES)})
+        finish_tool(connector, candidates, {"candidates": CANDIDATES})
         propose = _after_examples(demo, connector, "equivalent_terms.", "examples.")
         example = _propose_into(demo, connector, propose, drafted)
         proposing = input_text(requested(demo, thread, "turn_requested", "propose"))
@@ -450,7 +451,9 @@ def _consolidate(
     """The connector runs the shipped consolidation tool on what the server sent it."""
     start = demo.next_start(connector)
     assert at(start, "step_key") == step_key, start
-    written = run_shipped_tool(connector, start, "consolidate-competency-questions.py", folder)
+    written = run_shipped_tool(
+        demo.world.client, connector, start, "consolidate-competency-questions.py", folder
+    )
     return _Consolidated(start, written)
 
 
@@ -464,25 +467,18 @@ def _after_examples(
         start = demo.next_start(connector)
         if not any(str(at(start, "step_key")).startswith(prefix) for prefix in prefixes):
             return start
-        _finish_empty(connector, start)
+        _finish_empty(demo, connector, start)
 
 
-def _finish_empty(connector: WebSocketTestSession, start: dict[str, JsonValue]) -> None:
-    outputs = as_object(at(start, "tool", "outputs"))
+def _finish_empty(demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue]) -> None:
     empty: dict[str, JsonValue] = {
         "item_refs": [],
         "text": "",
         "text_units": [],
         "derived": {"kind": "embedding-index/1", "digest": "sha256:" + "0" * 64, "manifest": {}},
     }
-    finish_tool(
-        connector,
-        start,
-        {
-            name: (str(at(output, "kind")), empty.get(str(at(output, "kind")), {}))
-            for name, output in outputs.items()
-        },
-    )
+    kinds = run_output_kinds(demo, start)
+    finish_tool(connector, start, {name: empty.get(kind, {}) for name, kind in kinds.items()})
 
 
 RUNS: Final = {

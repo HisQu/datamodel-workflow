@@ -18,12 +18,11 @@ from dmw.content.process.definition_references import ReferencePurpose, structur
 from dmw.content.process.lifecycle import lifecycle_transition_problem
 from dmw.content.public.project import read_item_file
 from dmw.kernel.checks import CheckStatus
-from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.seeding.process_seed import git_blob_id
 from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, review_path
 from dmw.seeding.saved_runs import ReplayedChangeSet
-from dmw.threads.protocol.tool_turns import TOOL_RUNS_FEATURE
+from dmw.threads.protocol.tool_runs import TOOL_RUNS_V2_FEATURE
 from tests.api.routes.data.test_instance_data_routes import (
     MODEL,
     _ok,
@@ -31,7 +30,8 @@ from tests.api.routes.data.test_instance_data_routes import (
 from tests.api.threads_setup import SERVER_ORIGIN, SUBPROTOCOL, message, receive_until
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
 from tests.support import at, each, facts_of
-from tests.threads.fictional_threads import capability_report, finished_payload
+from tests.threads.fictional_threads import capability_report
+from tests.threads.tool_run_support import input_value, run_finished
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
@@ -51,7 +51,7 @@ WORKFLOW = "01a15e6f-3a8e-702a-97f7-3ac811a95a50"
 
 @contextmanager
 def connected_connector(
-    world: ApiWorld, features: Sequence[str] = (TOOL_RUNS_FEATURE,)
+    world: ApiWorld, features: Sequence[str] = (TOOL_RUNS_V2_FEATURE,)
 ) -> Iterator[WebSocketTestSession]:
     """The fake connector supports both tool turns and agent turns, and speaks `features`; a
     current connector speaks every feature the server does (`SERVER_FEATURES`)."""
@@ -97,9 +97,9 @@ def prepare(
 ) -> None:
     """The connector finishes the expand tool's turn with `expanded`; without it, with the
     units unchanged, the answer of an empty abbreviation table."""
-    units = at(start, "tool", "inputs", "units", "value") if expanded is None else expanded
+    units = input_value(start, "units") if expanded is None else expanded
     assert isinstance(units, list)
-    finish_tool(socket, start, {"expanded": ("text_units", units)})
+    finish_tool(socket, start, {"expanded": units})
 
 
 def upload_output(
@@ -119,47 +119,17 @@ def upload_output(
 def finish_tool(
     socket: WebSocketTestSession,
     start: dict[str, JsonValue],
-    outputs: Mapping[str, tuple[str, JsonValue]],
+    outputs: Mapping[str, JsonValue],
 ) -> None:
-    """The connector accepts a tool turn and finishes it with `outputs`, each output's kind
-    and value by its name, as the tool wrote them, in the runtime and with the embedding model
-    the turn asked for; then the server's ack."""
+    """The connector accepts a tool run and finishes it with `outputs`, each output's value by
+    its name as the tool wrote it, in the runtime and with the embedding model the run asked
+    for (`tool_run_support.run_finished`); then the server's ack."""
     assert at(start, "route", "kind") == "tool_runtime"
-    turn: dict[str, JsonValue] = {"turn_id": start["turn_id"], "attempt": start["attempt"]}
-    socket.send_text(message("turn.accepted", turn))
-    written: dict[str, JsonValue] = {
-        name: {"kind": kind, "value": value, "digest": jcs_digest(value)}
-        for name, (kind, value) in outputs.items()
-    }
-    runtime: dict[str, JsonValue] = {
-        "runtime": str(at(start, "route", "runtime")),
-        "runtime_version": "24.3.0",
-        "sdk_version": "1.0.0",
-    }
-    tool = at(start, "tool")
-    assert isinstance(tool, dict)
-    if (model := tool.get("model")) is not None:
-        runtime["model"] = model
+    finished = run_finished(start, outputs)
     socket.send_text(
-        message(
-            "turn.finished",
-            {
-                **turn,
-                "outcome": "completed",
-                "tool_run": {
-                    "runtime": runtime,
-                    "run_digest": str(at(start, "tool", "run_digest")),
-                    "memoized": False,
-                    "outputs": written,
-                    "usage": finished_payload(str(start["turn_id"]))["usage"],
-                },
-                "provider_contact": "none",
-                "problem": None,
-                "started_at": "2026-10-20T09:00:00.000Z",
-                "finished_at": "2026-10-20T09:00:01.000Z",
-            },
-        )
+        message("turn.accepted", {"turn_id": finished["turn_id"], "attempt": finished["attempt"]})
     )
+    socket.send_text(message("turn.finished", finished))
     receive_until(socket, "turn.finished.ack")
 
 
