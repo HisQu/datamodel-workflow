@@ -94,9 +94,10 @@ Verbatim in the sources file.
   4. Stapelverarbeitung, whose members are Durchläufe.
   5. Datenveröffentlichung, In ResearchSpace veröffentlichen, Herunterladen, Veröffentlichungsanfrage.
   8. Rows 4–6 and 8–30 and the minor findings, as recommended.
-- **Open:**
-  - 6, "Workflow-Exporte": "I am not to fond of that, what is the actual thing that is done here?"
-  - 7, Agentenzug: "Also a bit torn, what is this solving".
+- **Decided at 16:51:**
+  - 6: "Workflow-Exporte" → **Ergebnisse des Prozessschemas / Ergebnis hinzufügen** (results a nested schema hands
+    back to the one using it). "A is fine then".
+  - 7: no change; the current Zug/Turn wording stays. "I think the current wording suffices no?"
 - **Plain-English pass:** the help, glossary and onboarding texts go to Lotta's review and PR.
 
 **Owner and level.** Johannes chooses the user vocabulary; the process ontology owns concept labels (prefLabel);

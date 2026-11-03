@@ -2210,3 +2210,9 @@ On the review's eight decisions (1 Workflow → Prozessschema; 2 Review vs Prüf
 > And for the trivia and glossary and overall understanding for the onboarding we might need to make sure the formulations are plain english and on point enough. I have Lotta review that and write some new stuff as a PR, has that been committed yet?
 >
 > Also can we confirm that we have reasoning level default be on high for anthropic models and xhigh for openAI and that people can choose that reasoning level if they want? What would be an elegant change there to include that?
+
+On 6 (A "Ergebnisse des Prozessschemas"; B "Gibt zurück"), 7 (A describe it, "nächste Antwort des Agenten"; B Agentenzug; C Turn) and the proposed preferred reasoning level per agent (installation default High for Claude agents and Extra high for Codex, personal override, the Run's choice wins, applied only where the agent offers it) (16:51):
+
+> 6. A is fine then
+> 7. I think the current wording suffices no?
+> And yes for the reasoning level pass on
