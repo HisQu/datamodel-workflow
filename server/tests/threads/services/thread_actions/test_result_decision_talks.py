@@ -9,7 +9,7 @@ path over a disposable MongoDB with a fake connector; fictional entries only."""
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
@@ -36,6 +36,9 @@ if TYPE_CHECKING:
     from tests.threads.support import FakeConnectorSocket, World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+LOCK_WAIT: Final = 10.0
+"""Seconds a test waits for work that takes the Thread's lock, so a deadlock fails fast."""
 
 
 async def _waiting_decision(world: World, socket: FakeConnectorSocket) -> ThreadId:
@@ -162,9 +165,9 @@ async def test_a_talk_waits_for_an_acceptance_under_way_and_is_then_refused(
         # under the decision; with it, it waits for the answer.
         await asyncio.wait({talking}, timeout=1)
         release.set()
-        answer = await accepting
+        answer = await asyncio.wait_for(accepting, LOCK_WAIT)
         with pytest.raises(DmwError) as refused:
-            await talking
+            await asyncio.wait_for(talking, LOCK_WAIT)
         assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
         assert isinstance(answer.payload, HumanInputPayload)
         assert answer.payload.answers_entry == review_entry

@@ -37,6 +37,9 @@ if TYPE_CHECKING:
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
+LOCK_WAIT: Final = 10.0
+"""Seconds a test waits for work that takes the Thread's lock, so a deadlock fails fast."""
+
 DESCRIBE_STEP: Final = StepContent(
     kind="step",
     definition=HumanStepDefinition(
@@ -159,9 +162,12 @@ async def test_concurrent_answers_commit_only_one_valid_answer(world: World) -> 
     waiting = (await world.threads.runner.load(thread_id)).view.open_human_step
     assert waiting is not None
 
-    outcomes = await asyncio.gather(
-        *(_answer_request(world, thread_id, waiting.request_entry, index) for index in range(2)),
-        return_exceptions=True,
+    outcomes = await asyncio.wait_for(
+        asyncio.gather(
+            *(_answer_request(world, thread_id, waiting.request_entry, i) for i in range(2)),
+            return_exceptions=True,
+        ),
+        LOCK_WAIT,
     )
 
     errors = [outcome for outcome in outcomes if isinstance(outcome, DmwError)]
@@ -212,7 +218,9 @@ async def test_another_processs_answer_meanwhile_makes_this_answer_conflict(
 
     monkeypatch.setattr(Runner, "load", load)
     with pytest.raises(DmwError) as conflicted:
-        await _answer_request(world, thread_id, waiting.request_entry, 0)
+        await asyncio.wait_for(
+            _answer_request(world, thread_id, waiting.request_entry, 0), LOCK_WAIT
+        )
     monkeypatch.undo()
 
     assert conflicted.value.code is ErrorCode.THREAD_LOG_CONFLICT

@@ -12,7 +12,7 @@ MongoDB with a fake connector; fictional entries only."""
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
@@ -46,6 +46,9 @@ if TYPE_CHECKING:
     from tests.threads.support import FakeConnectorSocket, World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+LOCK_WAIT: Final = 10.0
+"""Seconds a test waits for work that takes the Thread's lock, so a deadlock fails fast."""
 
 
 async def _shown(world: World, thread_id: ThreadId, request_entry: int) -> AnnotationSet:
@@ -200,9 +203,9 @@ async def test_an_answer_sent_while_the_rerun_is_prepared_waits_and_lands_late(
             return await original_draft(runner, current, plan)
 
         monkeypatch.setattr(Runner, "turn_draft", draft)
-        rerun = await _rerun(world, thread_id)
+        rerun = await asyncio.wait_for(_rerun(world, thread_id), LOCK_WAIT)
         monkeypatch.undo()
-        (late,) = await asyncio.gather(*answering)
+        (late,) = await asyncio.wait_for(asyncio.gather(*answering), LOCK_WAIT)
 
         assert isinstance(rerun.payload, TurnRequestedPayload)
         assert rerun.payload.supersedes == waiting.request_entry
@@ -263,7 +266,7 @@ async def test_another_processs_answer_landing_first_makes_the_rerun_conflict(
 
         monkeypatch.setattr(Runner, "turn_draft", draft)
         with pytest.raises(DmwError) as conflicted:
-            await _rerun(world, thread_id)
+            await asyncio.wait_for(_rerun(world, thread_id), LOCK_WAIT)
         monkeypatch.undo()
         # The answering process advances its Run after its answer, as an answer does.
         await world.threads.runner.advance(thread_id)
