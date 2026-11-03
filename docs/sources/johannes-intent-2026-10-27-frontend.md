@@ -2080,6 +2080,16 @@ On the rebuilt erasure for the 3/1482 Run (the removal list and the new operatio
 
 > yes i mean i already agreed and i would look forward to a mostly clean and not convoluted with half broken runs/threads or overly deprecated workflows. I want a clean state that can be used by the actual users tmr
 
+On the duplicate "RG" project (the one that isn't `01a18638-…`) and his availability, at 18:10:
+
+> Just rename it for me please as RG (Bärbel)
+
+> I ll be back this evening at like 22:00 or so on khaleesi is that enough?
+
+On closing the three broken Runs of today ("Korpus einbetten" after the server timeout, the "Zu groß" extraction, the Opus extraction without a running connector), at 18:13:
+
+> Maybe a way to do that in app without much work would be nice, but maybe jsut do that before the demo for ynow to see what is necessary and add that as a required feature for later
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
