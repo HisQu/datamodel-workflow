@@ -62,7 +62,7 @@
     dcterms:description "The kinds of DMW process items, their versions, pins, inputs and outputs, and the data types steps pass, aligned with PROV-O, P-Plan, wfdesc, Bioschemas and schema.org."@en ,
         "Die Arten der DMW-Prozesselemente, ihre Versionen, Festlegungen, Ein- und Ausgaben und die Datentypen, die Schritte weitergeben, ausgerichtet an PROV-O, P-Plan, wfdesc, Bioschemas und schema.org."@de ;
     dcterms:created "2026-10-20"^^xsd:date ;
-    dcterms:modified "2026-10-31"^^xsd:date ;
+    dcterms:modified "2026-11-03"^^xsd:date ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:publisher <https://hisqu.de> ;
     # VR-8 (decided 28 Oct): Johannes alone is the creator; no contributors.
@@ -71,8 +71,8 @@
     dcterms:bibliographicCitation "DMW process ontology, development version 1.2.0-dev, after release 1.1.0; cite a release. HisQu project, 2026. https://w3id.org/hisqu/dmw/process" ;
     vann:preferredNamespacePrefix "dmwp" ;
     vann:preferredNamespaceUri "https://w3id.org/hisqu/dmw/process#" ;
-    skos:changeNote "1.2.0-dev: labels, definitions and notes use run (Durchlauf in German) for a Workflow execution, following ADR-0041; IRIs and semantics are unchanged. New: a Workflow's declared outcome (dmwp:OutcomeCondition and its kinds, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); the two step axes, whether a placement needs a person's input (dmwp:needsPersonInput) and whether an LLM carries out part of a step (dmwp:involvesLlm); an agent step's own agent instructions (dmwp:usesAgentInstructions); a recorded result as a data type (dmwp:RecordedResult), so a step input takes one by its name; the common class of the review response kinds (dmwp:ReviewResponseKind), so every review may offer a talk step and ask for a comment, and the talk goes to the agent whose output the reviewed input derives from, also through tool steps (dmwp:offersTalk)."@en ,
-        "1.2.0-dev: Bezeichnungen, Definitionen und Hinweise verwenden nach ADR-0041 Durchlauf (run auf Englisch) für eine Workflow-Ausführung; IRIs und Semantik bleiben unverändert. Neu: das erklärte Ergebnis eines Workflows (dmwp:OutcomeCondition und ihre Arten, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); die beiden Achsen eines Schritts, ob eine Platzierung die Eingabe einer Person braucht (dmwp:needsPersonInput) und ob ein LLM einen Teil eines Schritts ausführt (dmwp:involvesLlm); die eigenen Agentenanweisungen eines Agentenschritts (dmwp:usesAgentInstructions); ein erfasstes Ergebnis als Datentyp (dmwp:RecordedResult), sodass eine Schritt-Eingabe eines über seinen Namen erhält; die gemeinsame Klasse der Antwortarten einer Prüfung (dmwp:ReviewResponseKind), sodass jede Prüfung einen Gesprächsschritt anbieten und einen Kommentar verlangen kann, und das Gespräch geht an den Agenten, aus dessen Ausgabe die geprüfte Eingabe hervorgeht, auch über Werkzeugschritte hinweg (dmwp:offersTalk)."@de ,
+    skos:changeNote "1.2.0-dev: labels, definitions and notes use run (Durchlauf in German) for a Workflow execution, following ADR-0041; IRIs and semantics are unchanged. Display words (skos:prefLabel, Johannes, 3 Nov 2026): a Workflow and its kinds are a process schema (Prozessschema in German), a workflow step a process schema step, an input slot an input (Eingabe), capability overrides capability corrections (Fähigkeitskorrekturen). New: a Workflow's declared outcome (dmwp:OutcomeCondition and its kinds, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); the two step axes, whether a placement needs a person's input (dmwp:needsPersonInput) and whether an LLM carries out part of a step (dmwp:involvesLlm); an agent step's own agent instructions (dmwp:usesAgentInstructions); a recorded result as a data type (dmwp:RecordedResult), so a step input takes one by its name; the common class of the review response kinds (dmwp:ReviewResponseKind), so every review may offer a talk step and ask for a comment, and the talk goes to the agent whose output the reviewed input derives from, also through tool steps (dmwp:offersTalk)."@en ,
+        "1.2.0-dev: Bezeichnungen, Definitionen und Hinweise verwenden nach ADR-0041 Durchlauf (run auf Englisch) für eine Workflow-Ausführung; IRIs und Semantik bleiben unverändert. Anzeigewörter (skos:prefLabel, Johannes, 3. Nov. 2026): ein Workflow und seine Arten sind ein Prozessschema (process schema auf Englisch), ein Workflow-Schritt ein Prozessschemaschritt, ein Eingang eine Eingabe, Capability-Overrides Fähigkeitskorrekturen. Neu: das erklärte Ergebnis eines Workflows (dmwp:OutcomeCondition und ihre Arten, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); die beiden Achsen eines Schritts, ob eine Platzierung die Eingabe einer Person braucht (dmwp:needsPersonInput) und ob ein LLM einen Teil eines Schritts ausführt (dmwp:involvesLlm); die eigenen Agentenanweisungen eines Agentenschritts (dmwp:usesAgentInstructions); ein erfasstes Ergebnis als Datentyp (dmwp:RecordedResult), sodass eine Schritt-Eingabe eines über seinen Namen erhält; die gemeinsame Klasse der Antwortarten einer Prüfung (dmwp:ReviewResponseKind), sodass jede Prüfung einen Gesprächsschritt anbieten und einen Kommentar verlangen kann, und das Gespräch geht an den Agenten, aus dessen Ausgabe die geprüfte Eingabe hervorgeht, auch über Werkzeugschritte hinweg (dmwp:offersTalk)."@de ,
         "1.1.0: the LLM route is no longer data; it is what a run of an agent step runs with (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), and a step states what it needs of it (dmwp:CapabilityRequirement, dmwp:requiresCapability). By the version rule that redefinition would be major; it ships as a minor release by Johannes's decision of 28 Oct 2026, because no step and no stored data used it as data. New: the talk step (dmwp:TalkStepDefinition, dmwp:offersTalk); agent session modes (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); an item is the class of its versions and may be a more specific kind of another (rdfs:subClassOf between items); six Workflow purpose classes (accept results, draft questions, edit an item, keep a memory, present documents, review memories); the state of data attached to a document (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); preferred labels for the four step kinds."@en ,
         "1.1.0: Die LLM-Route ist keine Daten mehr; sie ist das, womit ein Lauf eines Agentenschritts läuft (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), und ein Schritt gibt an, was er von ihr braucht (dmwp:CapabilityRequirement, dmwp:requiresCapability). Nach der Versionsregel wäre diese Neudefinition eine Hauptversion; sie erscheint nach Johannes' Entscheidung vom 28. Oktober 2026 als Nebenversion, weil kein Schritt und keine gespeicherten Daten sie als Daten nutzten. Neu: der Gesprächsschritt (dmwp:TalkStepDefinition, dmwp:offersTalk); Sitzungsarten der Agenten (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); ein Element ist die Klasse seiner Versionen und kann eine speziellere Art eines anderen sein (rdfs:subClassOf zwischen Elementen); sechs Klassen für Workflow-Zwecke (Ergebnisse annehmen, Fragen entwerfen, ein Element bearbeiten, eine Erinnerung behalten, Dokumente darstellen, Erinnerungen prüfen); der Stand der an ein Dokument angehängten Daten (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); Vorzugsbezeichnungen für die vier Schrittarten."@de ,
         "1.0.0, the first release: names follow P-Plan and CWL (step definition, workflow step, uses definition); plain values are XML Schema datatypes; near-synonyms replaced by PROV and schema.org terms; step definitions and tools no longer entail p-plan:Step; new content version and memory types; every term defined and exemplified in English and German; restrictions moved to SHACL."@en ,
@@ -1707,7 +1707,26 @@ dmwp:proven a owl:DatatypeProperty ;
 
 # ---------------------------------------------------------------- display words (F95, W-09)
 # The words views show where they differ from rdfs:label (the label rule in the header). A
-# Workflow card names a step's kind, not its definition.
+# Workflow card names a step's kind, not its definition. A Workflow is a process schema on
+# screen, and what runs is a Run (Johannes, 3 Nov 2026; docs/vocabulary-review-2026-11-03.md).
+
+dmwp:Workflow skos:prefLabel "process schema"@en , "Prozessschema"@de .
+
+dmwp:WorkflowStep skos:prefLabel "process schema step"@en , "Prozessschemaschritt"@de .
+
+dmwp:EditItemWorkflow skos:prefLabel "item edit process schema"@en , "Prozessschema zur Elementbearbeitung"@de .
+
+dmwp:KeepMemoryWorkflow skos:prefLabel "memory keeping process schema"@en , "Prozessschema zum Festhalten von Erinnerungen"@de .
+
+dmwp:ReviewMemoriesWorkflow skos:prefLabel "memory review process schema"@en , "Prozessschema zum Review von Erinnerungen"@de .
+
+dmwp:DraftQuestionsWorkflow skos:prefLabel "question drafting process schema"@en , "Prozessschema zum Entwerfen von Kompetenzfragen"@de .
+
+dmwp:AcceptResultsWorkflow skos:prefLabel "result acceptance process schema"@en , "Prozessschema zur Annahme von Ergebnissen"@de .
+
+dmwp:PresentDocumentsWorkflow skos:prefLabel "document presentation process schema"@en , "Prozessschema zur Präsentation von Dokumenten"@de .
+
+dmwp:bindsWorkflow skos:prefLabel "binds library process schema"@en , "bindet Bibliotheks-Prozessschema"@de .
 
 dmwp:AgentStepDefinition skos:prefLabel "agent step"@en , "Agentenschritt"@de .
 
@@ -1723,9 +1742,9 @@ dmwp:ExtractionResult skos:prefLabel "statements"@en , "Aussagen"@de .
 
 dmwp:RecordedResult skos:prefLabel "result"@en , "Ergebnis"@de .
 
-dmwp:hasSlot skos:prefLabel "input slot"@en , "Eingang"@de .
+dmwp:hasSlot skos:prefLabel "input"@en , "Eingabe"@de .
 
-dmwp:CapabilityOverrides skos:prefLabel "capability overrides"@en , "Capability-Overrides"@de .
+dmwp:CapabilityOverrides skos:prefLabel "capability corrections"@en , "Fähigkeitskorrekturen"@de .
 
 # ---------------------------------------------------------------- talk with the agent (F105)
 

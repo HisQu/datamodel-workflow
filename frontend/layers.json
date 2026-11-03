@@ -1848,11 +1848,6 @@
       },
       {
         "file": "features/workflows/edit/WorkflowChangeList.tsx",
-        "imports": "features/items",
-        "reason": "import ItemReferenceName from \"../../items/ItemReferenceName\"; export these bindings from features/items/index.ts."
-      },
-      {
-        "file": "features/workflows/edit/WorkflowChangeList.tsx",
         "imports": "features/threads",
         "reason": "import { shownValue } from \"../../threads/stepPlans/planText\"; export these bindings from features/threads/index.ts."
       },

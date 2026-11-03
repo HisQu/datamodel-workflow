@@ -169,7 +169,7 @@ describe("Lokal", () => {
     await act(async () => { await Promise.resolve(); });
 
     expect(document.body.textContent).toContain("Ingest letters");
-    expect(document.body.textContent).toContain("Uploads into this corpus run the Workflow its first upload chose");
+    expect(document.body.textContent).toContain("Uploads into this corpus run the process schema its first upload chose");
     expect(document.body.querySelector("select option[value='ingest@pinned']")).toBeNull();
     await pick([file("a.txt", "a")], false);
     await click("Upload and run the import");

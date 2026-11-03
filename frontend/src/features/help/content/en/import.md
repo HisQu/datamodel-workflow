@@ -1,12 +1,12 @@
 # Import documents
 
-Documents come in through an import Workflow, like any other work in DMW: it runs in a
+Documents come in through an import process schema, like any other work in DMW: it is used in a
 Run, and a curator reviews the result before it becomes the corpus's new version.
 
 ## How an import runs {#how}
 
 **Import** above the document list opens the import beside the page. It names the import
-Workflow that runs and its tool. A new project has one from the start: **Ingest text
+process schema used and its tool. A new project has one from the start: **Ingest text
 documents** from the DMW library, with its tool `convert_text_documents`.
 
 1. Choose **Local** or **Cloud**, the corpus, and what to import.
@@ -15,10 +15,10 @@ documents** from the DMW library, with its tool `convert_text_documents`.
 4. A curator of the corpus merges the result as the corpus's new version.
 
 How documents are cut into segments follows the project's **Segmentation rules**, which the
-Workflow reads. Change them through a change set to fit your documents.
+process schema reads. Change them through a change set to fit your documents.
 
 If **Start** is grey, the reason stands beside it: choose files, give an address, name the
-corpus, or the project has no import Workflow yet.
+corpus, or the project has no import process schema yet.
 
 > [!NOTE/Changing the import]
 > **Open the tool** shows how the tool works. To change it, edit it like any other item:
@@ -32,7 +32,7 @@ pick the corpus, or name a new one.
 - **One JSON Lines file** (`.jsonl`) is imported at once, as a new version of the corpus.
   Each line is one document: `{"key": "…", "text": "…", "metadata": {…}}`. Keys must be
   unique.
-- **Text documents** are uploaded, and the import Workflow converts them in a Run.
+- **Text documents** are uploaded, and the import process schema converts them in a Run.
 
 ### What the folder must look like {#folder}
 
@@ -59,7 +59,7 @@ imported **automatically** or **on request**. Under **Advanced** are the branch 
 and how often DMW looks for new commits.
 
 DMW keeps its own copy of the repository and only reads from the original. Each new commit
-runs the import Workflow in a Run and is reviewed, as for an upload. The connected
+runs the import process schema in a Run and is reviewed, as for an upload. The connected
 sources are listed on Documents, with **Update now**.
 
 > [!NOTE/Private repositories]

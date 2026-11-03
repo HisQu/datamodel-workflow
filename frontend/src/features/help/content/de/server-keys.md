@@ -1,6 +1,6 @@
 # Serverschlüssel
 
-Mit Serverschlüsseln arbeiten Menschen im Browser, ohne Connector auf ihrem PC: Ihre Agenten
+Mit Serverschlüsseln arbeiten Menschen im Browser, ohne DMW Connector auf ihrem PC: Ihre Agenten
 laufen über API-Schlüssel, die der Server hält. Wer sie nutzen darf, ist eine Berechtigung von
 Gruppen, die nur vergibt, wer Server-Schlüssel verwaltet, und jeder Schlüssel hat ein
 Monatsbudget.
@@ -8,7 +8,7 @@ Monatsbudget.
 ## Einen Schlüssel hinzufügen {#add-a-key}
 
 1. Öffnen Sie **Administration › Serverschlüssel** und füllen Sie **Schlüssel hinzufügen**
-   aus: einen Routennamen, den Anbieter und den API-Schlüssel.
+   aus: einen LLM-Routennamen, den Anbieter und den API-Schlüssel.
 2. Geben Sie dem Schlüssel ein Budget in Aufrufen und Tokens je Monat, oder lassen Sie ein
    Feld leer für keine Grenze. DMW zählt jeden Turn dagegen und lehnt einen Turn ab, sobald
    das Budget aufgebraucht ist.
@@ -34,10 +34,10 @@ verwaltet, mit Begründung; danach entscheiden die Verwaltenden der Gruppe, wer 
    Projekts, unter **Einstellungen › Zugriff** des Projekts, gilt sie in diesem Projekt.
 2. Ausschalten beendet sie sofort.
 
-Jede dieser Personen bekommt einen **DMW-Server** unter ihren Connectoren und kann Durchläufe
-darauf live schalten. Alle anderen nutzen den Connector auf ihrem eigenen PC. In einem
+Jede dieser Personen bekommt einen **DMW-Server** unter ihren DMW Connectors und kann Durchläufe
+damit verbinden. Alle anderen nutzen den DMW Connector auf ihrem eigenen PC. In einem
 geteilten Durchlauf laufen die Nachrichten jeder Person als ihre eigenen: Auf einem DMW-Server
-wird abgelehnt, wer die Berechtigung nicht hat, und nutzt stattdessen den eigenen Connector.
+wird abgelehnt, wer die Berechtigung nicht hat, und nutzt stattdessen den eigenen DMW Connector.
 
 Eine Person behält den Zugang zum DMW-Server, solange mindestens eine ihrer Gruppen ihr die
 Berechtigung irgendwo gibt.

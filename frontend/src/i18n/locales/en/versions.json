@@ -3,15 +3,15 @@
   "confirmed": {"bump": "{{subject}}: {{bump}}", "changeLine": "Change line: {{line}}"},
   "contentVersions": {
     "loading": "Reading the content versions…",
-    "none": "No content version has changed what this Workflow reads."
+    "none": "No content version has changed what this process schema reads."
   },
   "corpus": "Corpus",
   "edit": {
-    "derive": "Save as a new Workflow derived from {{workflow}} {{version}}",
-    "deriveUnlabelled": "Save as a new Workflow derived from {{workflow}}",
-    "loading": "Reading how this Workflow can be changed…",
+    "derive": "Save as a new process schema derived from {{workflow}} {{version}}",
+    "deriveUnlabelled": "Save as a new process schema derived from {{workflow}}",
+    "loading": "Reading how this process schema can be changed…",
     "unavailable": {
-      "library": "This Workflow comes from a library, which updates it. Save your change as a new Workflow."
+      "library": "This process schema comes from a library, which updates it. Save your change as a derived process schema."
     },
     "update": "Update {{workflow}} to {{version}}",
     "updateUnlabelled": "Update {{workflow}}"

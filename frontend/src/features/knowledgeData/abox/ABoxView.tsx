@@ -33,7 +33,7 @@ export default function ABoxView({ extraction, statementParts }: { extraction: A
   const regest = <><ABoxRegest subject={extraction} statementParts={statementParts} /><ABoxTechnicalDetails extraction={recorded ?? extraction} /></>;
   return (
     <section className="app-card space-y-3 p-3" aria-label={t("data.abox.title")}>
-      <h3 className="app-title font-semibold">{t("data.abox.counts", { statements: extraction.instanceStatements.length, individuals })}</h3>
+      <h3 className="app-title font-semibold">{t("data.abox.counts", { statements: t("data.counts.statements", { count: extraction.instanceStatements.length }), individuals: t("data.counts.individuals", { count: individuals }) })}</h3>
       {recorded === null ? regest : (
         <Tabs label={t("data.abox.title")} options={TABS.map((name) => ({ key: name, label: t(`data.abox.${name}`) }))} selected={tab} onSelect={setTab}>
           {tab === "overview" ? regest : <ProvenancePanel extraction={recorded} />}

@@ -1,7 +1,13 @@
-import { useTranslation } from "react-i18next";
+import type { ReactElement } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
+import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
 import ChangeRow from "../../../ui/content/ChangeRow";
 import type { ChangeKind } from "../../../ui/styles/changeStyles";
-import ItemReferenceName from "../../items/ItemReferenceName";
+import { ItemReferenceName } from "../../items";
+import StepPortName, { StepName } from "../model/StepPortName";
+import { expandableNodeIds, workflowGraph, type GraphNode } from "../model/workflowGraph";
+import { definitionOfDraft } from "../model/workflowDraft";
 import type { PlacedUse, WorkflowChange } from "../model/workflowChanges";
 import { shownValue } from "../../threads/stepPlans/planText";
 
@@ -25,18 +31,34 @@ const KIND: Readonly<Record<WorkflowChange["kind"], ChangeKind>> = {
   defaultRemoved: "removed",
 };
 
-/** A Workflow's changes, one line each: "+ binding gather.annotations ← find.annotations" (AU-6). */
-export default function WorkflowChangeList({ changes }: { changes: readonly WorkflowChange[] }) {
+interface WorkflowChangeListProps {
+  changes: readonly WorkflowChange[];
+  before: WorkflowContent;
+  after: WorkflowContent;
+  catalogue: ProcessCatalogue;
+}
+
+/** The draft's changes, naming pinned steps and the ports their cards show (AU-6). */
+export default function WorkflowChangeList({ changes, before, after, catalogue }: WorkflowChangeListProps) {
   const { t } = useTranslation();
   if (changes.length === 0) {
     return <p className="app-text-muted text-xs">{t("workflows.changes.none")}</p>;
   }
+  const nestedDefaults = changes.some((change) => "destination" in change && change.destination.split(".").length > 2);
+  const nodesOf = (content: WorkflowContent) => {
+    const workflow = definitionOfDraft(content, "draft");
+    const closed = workflowGraph(workflow, catalogue, new Set(), { allOutputs: true }).nodes;
+    // Closed groups name their exported ports; opened groups also name nested input defaults.
+    return nestedDefaults ? [...closed, ...workflowGraph(workflow, catalogue, expandableNodeIds(workflow, catalogue), { allOutputs: true }).nodes] : closed;
+  };
+  const old = nodesOf(before);
+  const now = nodesOf(after);
   return (
     <ul className="space-y-0.5 text-xs">
       {changes.map((change, index) => {
         return (
           <ChangeRow key={index} kind={KIND[change.kind]}>
-            <ChangeText change={change} />
+            <ChangeText change={change} before={old} after={now} />
           </ChangeRow>
         );
       })}
@@ -44,59 +66,57 @@ export default function WorkflowChangeList({ changes }: { changes: readonly Work
   );
 }
 
-function ChangeText({ change }: { change: WorkflowChange }) {
+function ChangeText({ change, before, after }: { change: WorkflowChange; before: readonly GraphNode[]; after: readonly GraphNode[] }) {
   const { t } = useTranslation();
+  const node = (nodes: readonly GraphNode[], key: string) => nodes.find((candidate) => candidate.id === key);
+  const step = (key: string, nodes = after, showVersion = false) => <StepName node={node(nodes, key)} stepKey={key} showVersion={showVersion} />;
+  const port = (key: string, name: string, direction: "input" | "output", nodes = after) => <StepPortName node={node(nodes, key)} stepKey={key} name={name} direction={direction} />;
+  const source = (from: { from_step: string; part: string }, nodes = after) => port(from.from_step, from.part, "output", nodes);
+  const destination = (address: string, nodes = after) => {
+    const at = address.lastIndexOf(".");
+    return at < 0 ? <code>{address}</code> : port(address.slice(0, at), address.slice(at + 1), "input", nodes);
+  };
+  const line = (components: Record<string, ReactElement>, values?: Record<string, unknown>, key: string = change.kind) => <Trans i18nKey={`workflows.changes.${key}`} components={components} values={values} />;
   switch (change.kind) {
     case "stepAdded":
-      return (
-        <>
-          {t(ADDED[change.use.kind], { key: change.key, role: t(`workflows.edit.roles.${change.role}`) })} <PlacedUseName use={change.use} />
-        </>
-      );
+      return line({ step: step(change.key) }, { role: t(`workflows.edit.roles.${change.role}`) }, ADDED[change.use.kind]);
     case "stepRemoved":
-      return <>{t("workflows.changes.stepRemoved", { key: change.key })}</>;
+      return line({ step: step(change.key, before) });
     case "stepRepinned":
-      return (
-        <>
-          {t("workflows.changes.stepRepinned", { key: change.key })} <ItemReferenceName reference={change.before} /> → <ItemReferenceName reference={change.after} />
-        </>
-      );
+      return line({ before: step(change.key, before, true), after: step(change.key, after, true) });
     case "definitionBound":
-      return (
-        <>
-          {t("workflows.changes.definitionBound", { key: change.key, abstractStep: change.abstractStep })} <BoundName reference={change.before} /> → <BoundName reference={change.after} />
-        </>
-      );
+      return line({ step: step(change.key), before: <BoundName reference={change.before} />, after: <BoundName reference={change.after} /> }, { abstractStep: change.abstractStep });
     case "roleChanged":
-      return <>{t("workflows.changes.roleChanged", { key: change.key, before: t(`workflows.edit.roles.${change.before}`), after: t(`workflows.edit.roles.${change.after}`) })}</>;
+      return line({ step: step(change.key) }, { before: t(`workflows.edit.roles.${change.before}`), after: t(`workflows.edit.roles.${change.after}`) });
     case "startChanged":
-      return <>{t("workflows.changes.startChanged", { key: change.key, before: t(`workflows.edit.starts.${change.before}`), after: t(`workflows.edit.starts.${change.after}`) })}</>;
+      return line({ step: step(change.key) }, { before: t(`workflows.edit.starts.${change.before}`), after: t(`workflows.edit.starts.${change.after}`) });
     case "stepMoved":
-      return <>{t("workflows.changes.stepMoved", { key: change.key })}</>;
+      return line({ step: step(change.key) });
     case "bindingAdded":
     case "bindingRemoved":
-      return <span className="font-mono">{t(`workflows.changes.${change.kind}`, { target: `${change.key}.${change.slot}`, source: `${change.from.from_step}.${change.from.part}` })}</span>;
+      return line({ target: port(change.key, change.slot, "input", change.kind === "bindingRemoved" ? before : after), source: source(change.from, change.kind === "bindingRemoved" ? before : after) });
     case "bindingChanged":
-      return <span className="font-mono">{t("workflows.changes.bindingChanged", { target: `${change.key}.${change.slot}`, before: `${change.before.from_step}.${change.before.part}`, after: `${change.after.from_step}.${change.after.part}` })}</span>;
+      return line({ target: port(change.key, change.slot, "input"), before: source(change.before, before), after: source(change.after) });
     case "exportAdded":
     case "exportRemoved":
-      return <span className="font-mono">{t(`workflows.changes.${change.kind}`, { name: change.name, source: `${change.from.from_step}.${change.from.part}` })}</span>;
+      return line({ source: source(change.from, change.kind === "exportRemoved" ? before : after) }, { name: change.name });
     case "exportChanged":
-      return <span className="font-mono">{t("workflows.changes.exportChanged", { name: change.name, before: `${change.before.from_step}.${change.before.part}`, after: `${change.after.from_step}.${change.after.part}` })}</span>;
+      return line({ before: source(change.before, before), after: source(change.after) }, { name: change.name });
     case "textsChanged":
       return <>{t("workflows.changes.textsChanged")}</>;
     case "defaultAdded":
     case "defaultRemoved":
-      return <span className="font-mono">{t(`workflows.changes.${change.kind}`, { target: change.destination, value: shownValue(change.value) })}</span>;
+      return line({ target: destination(change.destination, change.kind === "defaultRemoved" ? before : after) }, { value: shownValue(change.value) });
     case "defaultChanged":
-      return <span className="font-mono">{t("workflows.changes.defaultChanged", { target: change.destination, before: shownValue(change.before), after: shownValue(change.after) })}</span>;
+      return line({ target: destination(change.destination) }, { before: shownValue(change.before), after: shownValue(change.after) });
   }
 }
 
+/** The `workflows.changes` line of each kind of added placement (ADR-0043 D1). */
 const ADDED: Readonly<Record<PlacedUse["kind"], string>> = {
-  step: "workflows.changes.stepAdded",
-  workflow: "workflows.changes.subWorkflowAdded",
-  abstract: "workflows.changes.abstractStepAdded",
+  step: "stepAdded",
+  workflow: "subWorkflowAdded",
+  abstract: "abstractStepAdded",
 };
 
 /** A placement's pinned version, or an abstract step's label (ADR-0043 D1). */

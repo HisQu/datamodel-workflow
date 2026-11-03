@@ -5,7 +5,7 @@ sie wissen, was Sie gelernt haben: eine Konvention, eine Falle, eine Entscheidun
 Erinnerung verweist auf die Stellen, aus denen sie stammt.
 
 Erinnerungen sind persönlich: Nur Sie sehen sie, und nur Ihre eigenen Agenten lesen sie. Was
-das ganze Projekt wissen soll, gehört in ein geprüftes Element, einen Skill oder ein Artefakt.
+das ganze Projekt wissen soll, gehört in ein freigegebenes Element, einen Skill oder ein Artefakt.
 
 ## Eine Erinnerung behalten {#keep}
 
@@ -13,23 +13,23 @@ Markieren Sie Text in einem Durchlauf und wählen Sie **Als Erinnerung behalten*
 Titel und eine optionale Notiz an. Die markierten Stellen werden ihre Quellen. Sie gilt
 sofort.
 
-Eine Erinnerung zu behalten ist ein eigener kleiner Durchlauf, des Workflows „Keep a memory“, der
+Eine Erinnerung zu behalten ist ein eigener kleiner Durchlauf des Prozessschemas „Keep a memory“, das
 mit DMW kommt. Er ist in beide Richtungen mit dem Durchlauf verknüpft, aus dem er stammt.
 
 Auch der Agent kann Erinnerungen für Sie behalten, wenn ein Schritt oder der
 Erinnerungs-Skill ihn darum bittet. Der Durchlauf zeigt dann, dass der Agent eine persönliche
 Erinnerung behalten oder vorgeschlagen hat.
 
-## Erinnerungen prüfen {#review}
+## Erinnerungen im Review durchsehen {#review}
 
 Ihre eigene Einstellung im Profil entscheidet, was mit einer Erinnerung geschieht, die ein
 Agent für Sie behält:
 
 | Einstellung | Die Erinnerung des Agenten |
 |---|---|
-| keep | gilt sofort (Standard) |
-| confirm | wartet auf Sie |
-| off | wird abgelehnt |
+| Sofort behalten | gilt sofort (Standard) |
+| Erst mich fragen | wartet auf Sie |
+| Dürfen nicht speichern | wird abgelehnt |
 
 Eine wartende Erinnerung ist ein Review-Schritt in ihrem kleinen Durchlauf und steht unter
 **Wartet auf Sie**. Nur Sie bestätigen oder verwerfen sie.

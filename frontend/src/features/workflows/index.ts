@@ -3,6 +3,6 @@
  * outside the folder imports only what is exported here (DR-A-08).
  */
 export { useItemFacts } from "./inputCards/itemFacts";
-export { itemKindText, spaced } from "./inputCards/typeWords";
+export { itemKindText, spaced, stepKindText } from "./inputCards/typeWords";
 export { RunStepDetails } from "./graph/runStepDetails";
 export { default as WorkflowsSidebar } from "./library/WorkflowsSidebar";

@@ -23,7 +23,7 @@ export default function WorkflowsIndexPage() {
     <div className="mx-auto max-w-3xl space-y-4 py-4">
       <h2 className="app-title text-xl font-bold">{t("sections.workflows")}</h2>
       {projectId === null ? (
-        <Link to={appPaths.projects()} className="app-link text-sm underline">{t("threads.list.chooseProject")}</Link>
+        <Link to={appPaths.projects()} className="app-link text-sm underline">{t("projects.needed.title")}</Link>
       ) : (
         <>
           <p className="app-text-muted text-sm">{t("workflows.index.intro")}</p>
