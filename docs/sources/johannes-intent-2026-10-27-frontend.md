@@ -2103,6 +2103,14 @@ On the DMW Connector's tool approval prompts, at 18:47:
 
 > Can we add one more thing: the tool approval thing is bugging me to no end, i would like that to just be an in app setting like with all the things in t3 code or providers where you just autoapprove or have approval at least be in app i can't have that always pop upnon some remote PC where i am not at when i am using the app
 
+On the Workflow sweep moving to the next evening (21:16), then on his seven open Runs in RG and the sweep (21:32):
+
+> That is sad i would have thought we can do it
+
+> Close them all make the overall cleanup complete and also drename the workflows from (new) to the actual oens and deprecate the old ones i don'T want dublicated or old vworkflows runnign around
+
+> you have a full night to get all that done it should be viable
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
