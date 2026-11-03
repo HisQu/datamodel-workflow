@@ -198,7 +198,7 @@ function StepOutputContent({ payload, entry }: { payload: StepOutputPayload; ent
     );
   }
   if (output.output_kind === "instance_data") {
-    return <InstanceDataOutput output={output} />;
+    return <InstanceDataOutput output={output} entry={entry} />;
   }
   return <AnnotationSetView output={output} />;
 }

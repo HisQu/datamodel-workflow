@@ -72,7 +72,8 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
         const root = layout?.getRootDiv();
         if (root == null) return;
         const focusTab = (event: FocusEvent) => {
-          if (!(event.target instanceof HTMLElement) || !event.target.matches('[role="tab"]')) return;
+          // The layout's own tabs only: a tab inside a pane's panel is the page's (a result's Provenance).
+          if (!(event.target instanceof HTMLElement) || !event.target.matches('[role="tab"]') || event.target.closest('[role="tabpanel"]') !== null) return;
           const focus = tooltip.focusProps(event.target.getAttribute("aria-label") ?? "");
           event.target.setAttribute("data-tooltip-owner", focus["data-tooltip-owner"]);
           focus.onFocus({ currentTarget: event.target });

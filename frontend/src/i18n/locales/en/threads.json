@@ -433,8 +433,7 @@
     "annotations_one": "{{count}} annotation of <document/> with labels from <labels/>",
     "annotations_other": "{{count}} annotations of <document/> with labels from <labels/>",
     "changeSetProposed": "Proposed a change set.",
-    "instanceData_one": "{{count}} statement about <document/> against the data model <model/>",
-    "instanceData_other": "{{count}} statements about <document/> against the data model <model/>",
+    "instanceDataAbout": "About <document/> against the data model <model/>",
     "openReview": "Open review",
     "stepResult": "{{step}}: result",
     "title": "Step output"
