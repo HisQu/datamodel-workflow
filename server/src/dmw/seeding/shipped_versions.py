@@ -1,31 +1,78 @@
-"""The versions of its items a project seed has ever shipped (F158 part 2c).
+"""Whether a project's version of an item is one its seed wrote itself (F158 part 2c).
 
 A load of a seed with a history replaces an item whose content differs from the seed's
 (`ExistingItemPolicy.REPLACE_CHANGED`). That is right for a version an earlier load wrote, and
-wrong for one a person made on the server since: their edit would be overwritten. The seed's
-own versions are the blobs of its item files now, those its history recorded, and every earlier
-blob of its item files in the Git history of the checkout the loader runs from: a load (D-7
-included) runs from a checkout of the seed's repository. Outside one, only the first two are
-known, and a load keeps every item the server holds at another version.
+wrong for one a person made on the server since: their edit would be overwritten. A version is
+the seed's when its blob is one the seed shipped (its item files now, the versions its history
+recorded, and every earlier blob of its item files in the Git history of the checkout the
+loader runs from), or when the change set that made it is the seed's own: one its loader
+titled (`Seed <name>: …`) or a replay of its history. The second covers what the server
+stores in another form than the file, RDF items and examples in canonical form. Anything else
+a person made, and the load keeps it; so does a version whose maker cannot be read.
 """
 
 from __future__ import annotations
 
 import subprocess
-from typing import TYPE_CHECKING
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, final
 
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.seeding.change_set_history import recorded_titles
+from dmw.seeding.loader_change_sets import change_set_title
 from dmw.seeding.process_seed import git_blob_id
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from dmw.seeding.api_client import DmwApiClient
     from dmw.seeding.process_seed import ProcessSeed
 
 _GIT_TIMEOUT_SECONDS = 60
 
 
-def shipped_versions(seed: ProcessSeed) -> frozenset[str]:
-    """Blob IDs of every version of the seed's item files it has ever shipped."""
+@final
+@dataclass(frozen=True, slots=True)
+class SeedVersions:
+    blobs: frozenset[str]
+    """Blob IDs of every version of its item files the seed shipped."""
+    titles: frozenset[str]
+    """Titles of the change sets its history replays."""
+    title_prefix: str
+    """How its loader begins the titles of its own change sets."""
+
+    def wrote(self, api: DmwApiClient, project_id: str, reference: str) -> bool:
+        """Whether the project's version `reference` is the seed's own."""
+        version = VersionRef.parse(reference)
+        if str(version.version) in self.blobs:
+            return True
+        latest = CollectionVersionRef.parse(api.project_content(project_id).latest_version)
+        for origin in api.item_origins(project_id, str(version.item_id), str(latest.commit)):
+            if origin.reference == reference and origin.made_by is not None:
+                read = api.json("GET", f"/content/change-sets/{origin.made_by.change_set_id}")
+                change_set = read.get("change_set") if isinstance(read, dict) else None
+                title = change_set.get("title") if isinstance(change_set, dict) else None
+                return isinstance(title, str) and (
+                    title.startswith(self.title_prefix) or title in self.titles
+                )
+        return False
+
+    def including(self, blobs: frozenset[str]) -> SeedVersions:
+        return SeedVersions(
+            blobs=self.blobs | blobs, titles=self.titles, title_prefix=self.title_prefix
+        )
+
+
+def seed_versions(seed: ProcessSeed) -> SeedVersions:
+    """What the seed wrote itself; its shipped blobs as `seed.shipped` gives them if set."""
+    return SeedVersions(
+        blobs=seed.shipped if seed.shipped is not None else _shipped_blobs(seed),
+        titles=recorded_titles(seed.history),
+        title_prefix=change_set_title(seed.name, ""),
+    )
+
+
+def _shipped_blobs(seed: ProcessSeed) -> frozenset[str]:
     current = {item.blob for item in seed.items}
     recorded = {
         git_blob_id(item.file.encode())
