@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { sentenceCase, spaced } from "../../../api/content/processTermWords";
 import { Link } from "react-router";
-import type { HumanInputPayload, HumanStepRequestedPayload, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
+import type { HumanInputPayload, HumanStepRequestedPayload, InstanceDataSet, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
 import { answerHumanStep, newClientKey, type HumanInputRequest } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { clearPreparedAnswer, readPreparedAnswer } from "../prepare/preparedAnswer";
@@ -21,6 +21,8 @@ import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { useAnnotationSetEditing } from "../../annotation/useAnnotationSetEditing";
 import { useProjects } from "../../../projects/projectContext";
 import BlockedState from "../../../ui/feedback/BlockedState";
+import ABoxView from "../../knowledgeData/abox/ABoxView";
+import { proposedStatements, type UnrecordedInstanceData } from "../../knowledgeData/abox/aboxViewModel";
 import { releaseDecision } from "../../knowledgeData/releases/releasePermission";
 import ReleasePartAnswer from "../../knowledgeData/releases/ReleasePartAnswer";
 import { readReleaseRequest, type ReleasePart } from "../../knowledgeData/releases/releaseRequest";
@@ -104,17 +106,21 @@ export function HumanStepInputs({ inputs, edited }: { inputs: readonly HumanStep
   ));
 }
 
-/** A tool's text (such as a converter's findings) reads as Markdown; a change set links to
- * its review; everything else as the text the server rendered. */
+/** A tool's text (such as a converter's findings) reads as Markdown; instance data in its one
+ * view, the regest (F154); a change set links to its review; everything else as the text the
+ * server rendered. */
 function HumanStepInputView({ input }: { input: HumanStepInput }) {
   const { t } = useTranslation();
-  const { overview } = useThreadContext();
+  const { overview, threadId } = useThreadContext();
   const value = input.value;
   if (value?.output_kind === "value" && value.value_kind === "text" && typeof value.value === "string") {
     return <MarkdownRenderer content={value.value} className="app-markdown app-surface-muted mt-1 max-h-96 overflow-auto rounded p-2 text-sm" />;
   }
   if (value?.output_kind === "annotations") {
     return <AnnotationSetView output={value} />;
+  }
+  if (value?.output_kind === "instance_data") {
+    return <ProposedInstanceData set={value} entry={input.from_entry === null ? null : `${threadId}#${String(input.from_entry)}`} projectId={overview.projectId} />;
   }
   const release = readReleaseRequest(value);
   if (release !== null) {
@@ -138,6 +144,19 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
     );
   }
   return <SourceView label={inputName(input, t)} language="plaintext" value={input.text} className="mt-1" />;
+}
+
+/** A proposed set as the instance-data view draws it, asked about as the entry that holds it where the step names one. */
+function ProposedInstanceData({ set, entry, projectId }: { set: InstanceDataSet; entry: string | null; projectId: string }) {
+  const subject = useMemo((): UnrecordedInstanceData => ({
+    source: entry ?? set.document,
+    projectId: entry === null ? undefined : projectId,
+    document: set.document,
+    model: set.model,
+    accepted: false,
+    instanceStatements: proposedStatements(set),
+  }), [set, entry, projectId]);
+  return <ABoxView extraction={subject} />;
 }
 
 /** The answer to the person step that waits: the current step shows it (F33). A release
