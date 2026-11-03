@@ -81,9 +81,18 @@ export function signFile(key, file, version) {
   }));
 }
 
-/** This user alone may read the folder: no inherited entries, full control for this user. */
+/**
+ * PowerShell that leaves folder `$d` to this user alone (no inherited entries, full control for
+ * the session's own identity, which an SSH session names too, unlike USERDOMAIN) and fails
+ * unless that user's entry is the only one left.
+ */
+const RESTRICT_TO_THIS_USER = "$me = [Security.Principal.WindowsIdentity]::GetCurrent().Name; "
+  + "icacls $d /inheritance:r /grant:r \"${me}:(OI)(CI)F\" | Out-Null; "
+  + "$others = @((Get-Acl -LiteralPath $d).Access | Where-Object { $_.IdentityReference.Value -ne $me }); "
+  + "if ($LASTEXITCODE -ne 0 -or $others.Count -ne 0) { throw 'The folder could not be made readable by this user alone.' }";
+
 function restrictToThisUser(folder) {
-  execFileSync("icacls", [folder, "/inheritance:r", "/grant:r", `${process.env.USERDOMAIN}\\${process.env.USERNAME}:(OI)(CI)F`], { stdio: "ignore" });
+  powershell("Making the key folder user-only", `$d = [Console]::In.ReadToEnd().Trim(); ${RESTRICT_TO_THIS_USER}`, folder);
 }
 
 function generate() {
@@ -124,9 +133,10 @@ function backup(host, dryRun) {
   if (existing.startsWith("exists")) throw new Error("A backup is there already; nothing was changed. Compare its public key before replacing it.");
   if (dryRun) return;
   // The secrets travel on stdin, inside the SSH connection; the script itself holds none.
+  // The folder is this user's alone before anything is written into it.
   const write = `${target}; $in = [Console]::In.ReadToEnd() | ConvertFrom-Json; `
     + "New-Item -ItemType Directory -Path $d -Force | Out-Null; "
-    + "icacls $d /inheritance:r /grant:r \"$($env:USERDOMAIN)\\$($env:USERNAME):(OI)(CI)F\" | Out-Null; "
+    + `${RESTRICT_TO_THIS_USER}; `
     + `Set-Content -LiteralPath (Join-Path $d '${KEY}') -Value $in.key -NoNewline -Encoding ASCII; `
     + `Set-Content -LiteralPath (Join-Path $d '${PUBLIC_KEY}') -Value $in.publicKey -NoNewline -Encoding ASCII; `
     + "Set-Content -LiteralPath (Join-Path $d 'password.txt') -Value $in.password -NoNewline -Encoding ASCII; "
