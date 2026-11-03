@@ -313,7 +313,6 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
                 results=results,
                 tool_results=tool_results,
                 runner=runner,
-                wakes=wakes,
                 hosting=hosting,
                 identity=identity,
                 tokens=tokens,
@@ -324,7 +323,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         sender,
     )
     runner.connect_dispatcher(hub)
-    access.connect(hub, runner, wakes)
+    access.connect(hub, runner)
     context.hub = hub
     reads = ThreadReads(context)
     memories = build_thread_memories(
@@ -359,7 +358,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     events.subscribe(TurnProgressed, live.on_turn_progressed)
     if removed_projects is not None:
         # A restored project's Threads go on from where its deletion held them (F121).
-        restores = ProjectRestores(wakes, storage, removed_projects)
+        restores = ProjectRestores(runner, storage, removed_projects)
         events.subscribe(ProjectLifecycleChanged, restores.on_lifecycle_changed)
     events.subscribe(ConnectorRevoked, hub.on_connector_revoked)
     recording = build_knowledge_recording(
@@ -434,7 +433,6 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
                 hosting=hosting,
                 results=results,
                 runner=runner,
-                wakes=wakes,
                 now=now,
             )
         ),

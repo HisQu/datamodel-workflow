@@ -63,7 +63,7 @@ async def _start_on_human_steps(world: World, keys: list[str]) -> LoadedThread:
     step = await proposal.add(DESCRIBE_STEP)
     pipeline = await proposal.add(workflow([use(key, step) for key in keys]))
     version = await proposal.merge()
-    loaded = await world.threads.starts.start(
+    return await world.threads.starts.start(
         project_id=world.project_id,
         title="Describe a fictional change",
         workflow=VersionRef.parse(pipeline),
@@ -72,8 +72,6 @@ async def _start_on_human_steps(world: World, keys: list[str]) -> LoadedThread:
         actor=world.host,
         client_key="start",
     )
-    await world.threads.wakes.settled()  # the first step is requested once the runner is woken
-    return loaded
 
 
 async def _answer(world: World, loaded: LoadedThread, comment: str, key: str) -> None:
@@ -88,7 +86,6 @@ async def _answer(world: World, loaded: LoadedThread, comment: str, key: str) ->
         client_key=key,
         actor=world.host,
     )
-    await world.threads.wakes.settled()  # what the answer made due is requested
 
 
 async def _run_step(world: World, loaded: LoadedThread, step_key: str, key: str) -> None:
@@ -101,7 +98,6 @@ async def _run_step(world: World, loaded: LoadedThread, step_key: str, key: str)
         client_key=key,
         actor=world.host,
     )
-    await world.threads.wakes.settled()
 
 
 async def test_running_a_done_human_step_again_asks_the_participants_again(world: World) -> None:

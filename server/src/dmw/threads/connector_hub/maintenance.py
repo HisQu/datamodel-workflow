@@ -35,7 +35,6 @@ if TYPE_CHECKING:
     from dmw.threads.services.turns.presence import ConnectorPresence
     from dmw.threads.services.turns.runner import Runner
     from dmw.threads.services.turns.turn_results import TurnResults
-    from dmw.threads.services.turns.wakes import RunnerWakes
 
 _SENT_STATES: Final = (TurnState.DISPATCHED, TurnState.RUNNING, TurnState.CANCELLING)
 
@@ -49,7 +48,6 @@ class MaintenanceParts:
     hosting: Hosting
     results: TurnResults
     runner: Runner
-    wakes: RunnerWakes
     now: Callable[[], datetime]
 
 
@@ -64,7 +62,7 @@ class HubMaintenance:
         await self._save_threads_after_grace()
         await self._fail_orphans()
         for thread_id in await self._parts.results.recover(kept_only=True):
-            self._parts.wakes.wake(thread_id)
+            await self._parts.runner.advance(thread_id)
         await self._send_again()
         await self._dispatch_queued()
 
@@ -102,7 +100,7 @@ class HubMaintenance:
                 ErrorCode.CONNECTOR_LOST, "The host's connector did not return during the turn."
             )
             if await parts.results.fail(turn, lost, end=ServerEnd(sent_only=True)) is not None:
-                parts.wakes.wake(turn.thread_id)
+                await parts.runner.advance(turn.thread_id)
 
     async def _send_again(self) -> None:
         parts = self._parts

@@ -150,7 +150,7 @@ class Conversation:
                 expected_last=None,
             )
         if appended.created:
-            context.wakes.wake(thread_id)
+            await context.runner.advance(thread_id)
         return appended.entry
 
     async def request_turn(  # noqa: PLR0913 - keyword-only facts of one request
@@ -272,9 +272,9 @@ class Conversation:
             # The projection names the open turn, which the MCP endpoint looks up for
             # every tool call of this turn; write it before the turn is dispatched.
             await runner.refresh(thread_id)
-        # The woken runner runs a built-in turn with its claim, then dispatches the rest (F162):
-        # the hub's dispatch alone skips server turns, so a requested built-in would wait.
-        context.wakes.wake(thread_id)
+        # The runner runs a built-in turn with its claim, then dispatches the rest: the hub's
+        # dispatch alone skips server turns, so a requested built-in would stay queued.
+        await runner.advance(thread_id)
         return entry
 
     async def _request_human_step(
@@ -329,7 +329,7 @@ class Conversation:
         await publish_state_changed(context.events, context.storage.threads, thread_id)
         if decision.record.completion is not None:
             await context.results.deliver(decision.record)
-            context.wakes.wake(thread_id)
+            await context.runner.advance(thread_id)
         found = await context.storage.turns.find(turn_id)
         return found if found is not None else decision.record
 
@@ -449,7 +449,7 @@ class Conversation:
                 ),
                 expected_last=loaded.view.last_number,
             )
-        context.wakes.wake(thread_id)
+        await context.runner.advance(thread_id)
         return appended.entry
 
     async def _answer_result(  # noqa: PLR0913 - keyword-only parts of one answer

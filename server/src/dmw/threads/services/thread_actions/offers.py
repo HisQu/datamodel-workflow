@@ -252,7 +252,7 @@ class Offers:
                 await self._set_takers_settings(
                     previous_thread, settings, after=appended.entry.number, taker=taker
                 )
-        context.wakes.wake(previous_thread)
+        await context.runner.advance(previous_thread)
         return await context.runner.load(previous_thread)
 
     async def _set_takers_settings(
