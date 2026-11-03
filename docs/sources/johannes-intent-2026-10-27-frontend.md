@@ -2155,3 +2155,7 @@ On the companion's answer (install 0.1.6 by hand once; for self-updates he sets 
 On a screenshot of the tray menu (Connected to datamodel.hisqu.de, Server, Agents, Tool approvals…, Open DMW, Pause, Start at sign-in, Show logs, "Updates: not checked yet", Check for updates now) (12:48):
 
 > how to know which version is deployed/running?
+
+On a screenshot of "Diesen PC verbinden" after signing Claude Agent in (still "Anmeldung nötig", with "Die Anmeldung ist auf Kraris-GPTler geöffnet. Schließen Sie sie dort im Browser ab.") (12:49):
+
+> I did the claude connection and clicked through to authorize and it showed close page but my DMW page didnt udpate after recieving the signal, can we fix that too?

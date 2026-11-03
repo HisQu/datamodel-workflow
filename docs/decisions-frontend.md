@@ -3909,6 +3909,20 @@ His words (12:48): "how to know which version is deployed/running?" (screenshot 
   the server's version and deploy date in one quiet place (the help or profile menu), and the Connectors page flags a
   connector older than the server offers, with the update action of F159. Open: his word.*
 
+### F161 · After an agent's sign-in, the Connectors page doesn't update
+
+His words (12:49): "I did the claude connection and clicked through to authorize and it showed close page but my DMW
+page didnt udpate after recieving the signal, can we fix that too?"
+- The connector did its part: its log shows `agent_sign_in_started` 12:48:52 and `agent_sign_in_ended`, outcome
+  `finished`, 12:49:10 (Berlin), after which it re-checks the agent and reports
+  (`connector/src/runtime/runtimeAgentControl.ts:195-212`).
+- The page never asks again: `ConnectorsPage.tsx:32` refreshes only while no PC has reported
+  (`reportedPcsOf(...).length === 0`), and the sign-in button (`pcPage/OpenOnPc.tsx`) starts the sign-in and then
+  shows its text without waiting for the result.
+- **Decided (12:49): "can we fix that too?"** The page follows an open sign-in by itself and shows the agent's new
+  state ("Bereit", or why not) as soon as the connector reports it, with no reload, through the existing refresh
+  (the 3-second waiting poll while a sign-in is open) or a live push, whichever owner fits.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
