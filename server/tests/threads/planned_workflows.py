@@ -70,7 +70,7 @@ def planned(*steps: PlannedStep, workflow: VersionRef = WORKFLOW) -> PlannedOutl
         ),
         exports=MappingProxyType({}),
         sub_workflows=MappingProxyType({}),
-        outcome_conditions=None,
+        resolved_outcomes=None,
     )
     return PlannedOutline(
         outline=WorkflowOutline(

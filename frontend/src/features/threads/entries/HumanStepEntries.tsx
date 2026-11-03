@@ -61,8 +61,13 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
     : t("threads.humanStep.answerInCurrentStep");
   return (
     <div className="space-y-2">
-      <p className="app-text-muted text-xs">{t("threads.humanStep.requested")}</p>
-      <MarkdownRenderer content={instructions} className="app-markdown text-sm" />
+      {/* Shown in the current step, its instructions are said there, as its inputs are (F104; run-frame P1). */}
+      {inStep ? null : (
+        <>
+          <p className="app-text-muted text-xs">{t("threads.humanStep.requested")}</p>
+          <MarkdownRenderer content={instructions} className="app-markdown text-sm" />
+        </>
+      )}
       {superseded ? <p className="app-text-muted text-xs">{t("threads.humanStep.superseded")}</p> : null}
       {inStep ? (
         <button type="button" className="app-link text-xs underline" onClick={() => { showCurrentStep(currentStep); }}>

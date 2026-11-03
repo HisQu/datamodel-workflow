@@ -48,6 +48,10 @@ UNCHECKED_INPUT_KINDS: Final = {
     ValueKind.ANNOTATIONS: "An annotations input is the submitted object (label_list and its"
     " annotations, as ontology_slice_tool reads it); value_problems checks the list a tool"
     " produces, and the server has no check of the input form.",
+    ValueKind.CHANGE_SET: "A change_set input is the change set and head the step was given,"
+    " with the items it changes there (G-C1, change_set_inputs.py); value_problems checks what a"
+    " tool produces, and a tool produces a change set only as a staged revision"
+    " (output_value_problems).",
 }
 
 

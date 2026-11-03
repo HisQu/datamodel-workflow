@@ -22,18 +22,23 @@ interface ResultDecisionProps {
   readonly notCurator: string | null;
   /** The decision already made while the step still waits (a stop between the two writes). */
   readonly recorded: { readonly kind: ResultChoice; readonly comment: string } | undefined;
+  /** The review asks for a comment with every decision (the common review part's rule, O1). */
+  readonly commentRequired: boolean;
 }
 
 /**
  * The answer of an acceptance step (ADR-0026 slice 3a): Accept (Merge, for a correction) or
  * Reject with a reason, for whoever may decide; otherwise why not, or recording a decision
  * already made. One answer, whatever it decides: one result or every part of a vita (E4).
+ * Where the review asks for a comment, no decision goes without one.
  */
-export default function ResultDecision({ threadId, entry, canDecide, acceptable, merge, notCurator, recorded }: ResultDecisionProps) {
+export default function ResultDecision({ threadId, entry, canDecide, acceptable, merge, notCurator, recorded, commentRequired }: ResultDecisionProps) {
   const { t } = useTranslation();
   const submission = useSubmission();
   const [comment, setComment] = useState("");
   const busy = submission.state.status === "submitting" || submission.state.status === "succeeded";
+  const commentMissing = comment.trim() === "";
+  const commentLabel = commentRequired ? t("threads.humanStep.commentRequired") : t("data.curation.comment");
   const decide = (choice: ResultChoice, reason: string = comment) => {
     submission.submit(async () => {
       // One key per request and decision, so a retry replays a decision the server already made.
@@ -47,21 +52,21 @@ export default function ResultDecision({ threadId, entry, canDecide, acceptable,
           className={FORM_COMPACT_CONTROL_CLASS}
           rows={2}
           value={comment}
-          aria-label={t("data.curation.comment")}
-          placeholder={t("data.curation.comment")}
+          aria-label={commentLabel}
+          placeholder={commentLabel}
           onChange={(event) => {
             setComment(event.target.value);
           }}
         />
         <div className="flex gap-2">
           {merge !== null ? (
-            <MergeActions newerCount={merge.newerCount} disabled={busy || !acceptable} onMerge={() => { decide("accept"); }} />
+            <MergeActions newerCount={merge.newerCount} disabled={busy || !acceptable || (commentRequired && commentMissing)} onMerge={() => { decide("accept"); }} />
           ) : (
-            <AppButton size="sm" variant="primary" disabled={busy || !acceptable} onClick={() => { decide("accept"); }}>
+            <AppButton size="sm" variant="primary" disabled={busy || !acceptable || (commentRequired && commentMissing)} onClick={() => { decide("accept"); }}>
               {t("data.curation.accept")}
             </AppButton>
           )}
-          <AppButton size="sm" variant="danger" disabled={busy || comment.trim() === ""} onClick={() => { decide("reject"); }}>
+          <AppButton size="sm" variant="danger" disabled={busy || commentMissing} onClick={() => { decide("reject"); }}>
             {t("data.curation.reject")}
           </AppButton>
         </div>

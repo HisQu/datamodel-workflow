@@ -115,8 +115,8 @@ class ExpectedOutput(ThreadsModel):
     allowed_item_kinds: tuple[KeyName, ...]
     """For change sets, and for `reply` turns: item kinds `propose_change_set` may touch."""
     destination: AnnotationDestination | None = None
-    """For annotations: content change set or knowledge data (Q-43). `None` in turns
-    requested before the field existed, which went to knowledge data."""
+    """For annotations: content change set, knowledge data (Q-43) or the Thread log (G2).
+    `None` in turns requested before the field existed, which went to knowledge data."""
 
 
 class PlaceholderUse(ThreadsModel):

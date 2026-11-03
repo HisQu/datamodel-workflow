@@ -277,8 +277,9 @@ Wiring still checks the part's kinds, not the declaration.
 | `start` | `automatic` or `on_request` | `automatic`: the runner starts it as soon as the previous step is done; `on_request`: it waits until a participant starts it. Required, no default (NFR-13): whether a step may spend money unasked is the author's explicit choice. |
 | `input_bindings` | map slot → `{"from_step": key, "part": part name}` | wires the step's inputs to earlier steps' output parts |
 
-- Validation on save: keys unique; every `from_step` names an *earlier* key; the bound
-  part's kind is accepted by the slot; every required slot is bound, or given by a person:
+- Validation on save: keys unique; every `from_step` names an *earlier* key; the input takes
+  every type the bound part may give (amended by ADR-0043 D6, below); every required slot is
+  bound, or given by a person:
   the Workflow declares it as an input (`declared_inputs`, destination `<step key>.<slot>`).
   An unbound required slot the Workflow does not declare is refused. DMW asks for a
   person-given input where it is needed: at its step, which does not start by itself until
@@ -333,7 +334,42 @@ web app renders the start's and the Thread's step plans (`POST
 a run's draft values, so Run follows module B's answer for them) and decides none of it.
 Started from documents, the chooser offers only the Workflows module B finds take them at
 their first step (`POST /projects/{id}/threads/start-workflows`, F28, F123), before a pick.
- · NER-like annotation and OPA-like proposal are two configurations
+
+**As built: abstract steps and typed wiring ([ADR-0043](../adr/0043-abstract-steps-bound-by-the-nesting-workflow.md)
+E1, E6; accepted by Johannes, 3 Nov 2026).** A `WorkflowStep` may also be a sub-workflow use or
+an abstract step, which the Workflow that nests it binds
+([processes.md P-13](processes.md#p-13--sub-workflows-and-input-processes)). Validation on save
+(`workflow_rules.py`) runs three groups of checks (ADR-0043 D4's two layers, the flat one split by
+what an abstract Workflow can be checked for):
+
+1. **Structural, for every Workflow:** keys unique, every wire points back, pins resolve, an
+   abstract step accepts classes of definitions, and each use binds as P-13 says. The Workflow is
+   flattened (an abstract one with its own abstract steps left open), so collisions, rewires and
+   leftover wires are refused for both.
+2. **On the flattened plan, for every Workflow:**
+   - every flat wire fits by [ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D7: the
+     input takes every type its source may give. This replaces the kind-overlap check. A wire
+     from the fork point stays exempt; the runtime checks it. An abstract Workflow checks only
+     its own wires between concrete steps: a wire into or out of one of its abstract steps is
+     checked in every Workflow that binds it, where the bound definition is known;
+   - each outcome condition's kind, and every export of every Workflow of the tree (the part
+     its resolved step gives; an export of an abstract step is checked where it is bound).
+3. **On the flattened plan, for a concrete Workflow only:** every required slot is wired, a
+   stored declared input of the Workflow or of one around its step, or defaulted (option B
+   above); the review chain; and the destinations of the Workflow's own stored declared
+   inputs.
+
+A problem inside a nested version is reported at the draft's use that made the combination,
+with where it is written. Wiring is typed by the content version's type model: the pinned
+closure, and at save the ontology modules the commit writes (`DefinitionContext.types`).
+
+Recorded Workflow versions that the typed rule refuses keep their validity (invariant 5),
+because a fresh install replays them from the library's history: `typed_wiring_baseline.toml`
+lists exactly those versions by content digest, and only their wiring is exempt. It is a
+ratchet: an entry that fits, or that no seed holds, fails its test. A new version is checked in
+full and fixed in content, never added to the list.
+
+### W-8 · NER-like annotation and OPA-like proposal are two configurations
 
 FR-WF-1's acceptance criterion. Both use the format above and no step-specific code.
 
@@ -482,6 +518,15 @@ asks for:
 - `review_memory`: a participant who may approve confirms or discards a proposed memory
   (ADR-0031 D5).
 
+**The common review part** (Johannes, 3 Nov: "review steps share a common class right?";
+workflow design proposal 0.8, O1). `review_output`, `review_change_set`, `decide_results`
+and `review_memory` are one review (`ReviewResponse`, `dmwp:ReviewResponseKind`) with its own
+decisions: the reviewed `input`, a `comment` rule (`required`: every answer carries a comment;
+absent: the kind's own decisions say, such as a reason to reject; `review_output` names it,
+as every stored one does) and the one `talk` it may offer (TA-2). Module C checks the comment
+rule once for every kind, the change set review's answers included. A review stored before
+the common part reads and writes back unchanged.
+
 Human steps cost nothing, so `automatic` makes them due at once. Who may answer: any
 participant who may write in the Thread (Q-42); the answer records its author.
 
@@ -491,7 +536,8 @@ participant who may write in the Thread (Q-42); the answer records its author.
   with `details.problems: [{path, message}]`): placeholders match the prompt exactly;
   pinned `VersionRef`s resolve in the same repository to an item of the right kind;
   selectors, compaction methods and tool names exist (through the port below); outputs,
-  tools and capabilities agree (W-6, W-10); Workflow wiring (W-7).
+  tools and capabilities agree (W-6, W-10); Workflow wiring (W-7), typed on the flattened
+  plan with abstract steps and their bindings resolved (amended by ADR-0043 D4, D6).
 - **Step catalogue port** (`StepCatalogue`, injected at composition like the check
   engine): the tool names and which output kinds they submit, the selector kinds and
   versions, the compaction methods and their parameter schemas. B never imports the MCP
@@ -815,7 +861,9 @@ and [mcp-endpoint.md](mcp-endpoint.md#what-each-tool-needs-from-the-modules).
    placeholder.
 3. A selector of a given kind and version, over the same content versions and subject,
    renders the same text.
-4. Every bound input part has a kind the slot accepts.
+4. Every flat wire's input takes every type its source part may give (ADR-0032 D7; amended
+   by ADR-0043 D6, 3 Nov 2026). Versions recorded before keep the rule of their commit
+   (invariant 5; `typed_wiring_baseline.toml`).
 5. A committed step, prompt, label list or Workflow passed validation at its commit.
 
 ## Configuration
@@ -1433,9 +1481,9 @@ reviewed item, after any review step.
   pinned prompt whose placeholders are exactly `changes` and `request`, its declared inputs
   (both text). It gives no output of its own and pins no tools: those of the reviewed agent
   step apply, so one talk step fits any review. The library ships "Talk with the agent".
-- **TA-2 · Attachment.** A `review_output`, `review_change_set` or `decide_results` response
-  may name a talk step (`talk`, `dmwp:offersTalk`; E2 of the workflow design proposal,
-  2 Nov). The agent step it talks with is the one whose output the reviewed input derives
+- **TA-2 · Attachment.** Every review response (the common review part, W-11) may name a
+  talk step (`talk`, `dmwp:offersTalk`; E2 of the workflow design proposal, 2 Nov, and its
+  0.8, O1). The agent step it talks with is the one whose output the reviewed input derives
   from: the output it is wired to, or, where tool steps (consolidate, check) stand between,
   the agent output those tool turns read, as each recorded its inputs
   (`talk_turns.reviewed_agent_turn`). A person's answer or a fork point's result ends that

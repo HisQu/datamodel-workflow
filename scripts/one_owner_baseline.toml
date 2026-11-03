@@ -477,6 +477,20 @@ path = "server/src/dmw/content/services/change_sets/check_runs.py"
 count = 1
 reason = "B's base_check_run cache refreshes a stored base-version check after a transient engine stop (reviews.md R-3/R-5). This reads CannotRunReason.is_transient for cache freshness, not Thread output admission; distinct job, stays."
 
+# value-kind-fit (ADR-0043, its Consequences): counted at 1cedc9a3f on 3 Nov 2026. The Workflow
+# wiring's kind-overlap check this rule was written against is gone (ADR-0043 E6).
+[[sites]]
+rule = "value-kind-fit"
+path = "server/src/dmw/content/process/tool_step_checks.py"
+count = 1
+reason = "A tool step's slot may accept only kinds its tool input accepts: the tool-step subset rule, which ADR-0043 D6 leaves out of E6 and ADR-0032's Consequences keep as a follow-up. Goes when that rule asks fitting."
+
+[[sites]]
+rule = "value-kind-fit"
+path = "server/src/dmw/content/process/steps.py"
+count = 1
+reason = "A decide_results response's slot accepts only result kinds: a format rule of one step definition, checked as the file is read, not a fit between an output and an input. Stays unless fitting takes format rules."
+
 # The workflow design's reuse rules (scripts/one_owner_reuse.py; docs/workflow-design-proposal.md
 # §0, "Mechanical guard"), counted at origin/v2 05ce7fb60 on 2 Nov 2026. slice-selection lists no
 # sites. A package that removes a site lowers or deletes its own row in the same commit.

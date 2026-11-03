@@ -15,6 +15,10 @@ which holds the turn's claim: the batch owner's `BatchSteps` (E4).
 every submission passes, and outputs that as a `check_report` (`annotation_check_tool.py`);
 it reads only, so it is run again after a stop.
 
+`builtin:save_annotations@1` stages the reviewed annotation set's artifact as a revision of a
+change set, which `ToolProposals.revise` commits or proposes (`save_annotations_tool.py`); it
+writes nothing itself, so it is run again after a stop.
+
 `builtin:merge_change_set@1` merges what a curator asked to merge in a review step
 (`ChangeSetMerges`, ADR-0026-D2).
 
@@ -43,6 +47,7 @@ memory.md MEM-6) run in the Thread's project through `MemoryCleanupTools`.
 from __future__ import annotations
 
 import logging
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import BuiltinToolRef
@@ -60,6 +65,7 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
     CHECK_ANNOTATIONS,
     MERGE_CHANGE_SET,
     RUN_CHECKS,
+    SAVE_ANNOTATIONS,
 )
 from dmw.threads.preparation.step_catalogue.derived_records_catalogue import (
     PUBLISH_DERIVED_RECORDS,
@@ -85,6 +91,7 @@ from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTo
 from dmw.threads.services.tool_turns.ontology_release_effects import OntologyReleaseEffects
 from dmw.threads.services.tool_turns.ontology_slice_tool import ontology_slice_outputs
 from dmw.threads.services.tool_turns.release_effects import ReleaseEffects
+from dmw.threads.services.tool_turns.save_annotations_tool import save_annotations_outputs
 from dmw.threads.services.tool_turns.tool_turn_results import (
     TOOL_OUTPUT_KEY_PREFIX,
     tool_turn_request,
@@ -92,7 +99,7 @@ from dmw.threads.services.tool_turns.tool_turn_results import (
 from dmw.threads.services.turns.turn_results import EMPTY_USAGE
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Awaitable, Callable, Mapping
     from datetime import datetime
 
     from dmw.content import ContentModule
@@ -118,6 +125,7 @@ _RECONCILED_BY_OWNER: Final = frozenset(
     {
         RUN_CHECKS,
         CHECK_ANNOTATIONS,
+        SAVE_ANNOTATIONS,
         MERGE_CHANGE_SET,
         SELECT_ONTOLOGY_SLICE,
         RUN_PLAN_UNITS,
@@ -359,19 +367,44 @@ class BuiltinToolRunner:
             return await self._releases.run(tool, claim.turn, request)
         if tool in ONTOLOGY_RELEASE_TOOLS:
             return await self._ontology_releases.run(claim.turn, request)
-        if tool == SELECT_ONTOLOGY_SLICE:
-            return await ontology_slice_outputs(self._content, request)
-        if tool == PUBLISH_DERIVED_RECORDS:
-            return await publish_derived_records_outputs(self._content, turn, request)
-        if tool == CHECK_ANNOTATIONS:
-            return await annotation_check_outputs(self._content, request)
-        if tool != RUN_CHECKS:
+        content_tool = _CONTENT_TOOLS.get(tool)
+        if content_tool is None:
             raise DmwError(
                 ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
                 "This server has no such built-in tool.",
                 details={"tool": request.run.tool},
             )
-        return await check_outputs(self._content, request)
+        return await content_tool(self._content, turn, request)
+
+
+type _ContentTool = Callable[
+    [ContentModule, TurnRecord, ToolTurnRequestedPayload], Awaitable[dict[str, ToolValue]]
+]
+
+
+async def _save_annotations(
+    content: ContentModule, turn: TurnRecord, request: ToolTurnRequestedPayload
+) -> dict[str, ToolValue]:
+    return await save_annotations_outputs(
+        content, request, project_id=turn.project_id, thread_id=turn.thread_id
+    )
+
+
+_CONTENT_TOOLS: Final[Mapping[BuiltinToolRef, _ContentTool]] = MappingProxyType(
+    {
+        RUN_CHECKS: lambda content, _turn, request: check_outputs(content, request),
+        CHECK_ANNOTATIONS: lambda content, _turn, request: annotation_check_outputs(
+            content, request
+        ),
+        SELECT_ONTOLOGY_SLICE: lambda content, _turn, request: ontology_slice_outputs(
+            content, request
+        ),
+        PUBLISH_DERIVED_RECORDS: publish_derived_records_outputs,
+        SAVE_ANNOTATIONS: _save_annotations,
+    }
+)
+"""The built-ins that only read or stage through the content module: by tool, each run with
+the content module, its turn and its request."""
 
 
 def _left_to_newer_claim(claim: BuiltinTurnClaim) -> None:

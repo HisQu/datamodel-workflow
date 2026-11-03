@@ -25,4 +25,5 @@ one step. Everything else in `server/seed/rg/` holds no RG text: the corpus is l
 
 The recorded example runs and the campaign's four annotation sets left the seed on 2 Nov
 (decision 4A): both example pools start empty. The history still holds the change sets that
-made the sets, so `seed.json` retires them after its layers.
+made the sets, so `seed.json` retires them after its layers, and names the recordings it
+retired (`retired_runs`), so a project's next load removes the Runs imported from them.

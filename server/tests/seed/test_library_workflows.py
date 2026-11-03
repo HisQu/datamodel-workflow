@@ -69,6 +69,16 @@ UNPLACED: Final = {
     "Rank the examples by vector similarity": "as Embed the candidate examples, until CS-10",
 }
 """Steps no current library Workflow places, and why."""
+UNREVIEWABLE: Final = {
+    "Annotation mode: annotate the entry (new): review": (
+        "the curator's review reads the change set save made of the reviewed set, so a "
+        "send-back reruns save on that same set; real changes happen in review_annotations "
+        "(edit, Talk with the agent) before it (D1 corrected, 3 Nov; accepted as temporary "
+        "by Johannes, 3 Nov 12:14). Removed when D6 lands: E2's common review class folds both "
+        "reviews into one"
+    ),
+}
+"""Reviews whose change set no send-back can make anew, with why and when that ends."""
 
 
 def _library() -> tuple[dict[str, StepDefinition], tuple[WorkflowContent, ...]]:
@@ -174,7 +184,10 @@ def test_every_proposed_change_set_is_checked_reviewed_and_merged_in_its_workflo
                 unreviewable.append(f"{workflow.name}: {use.key}")
 
     assert missing == {name: lacking for name, (lacking, _) in WITHOUT_TAIL.items()}
-    assert unreviewable == [], "a review reads the change set of a step a send-back reaches"
+    assert sorted(unreviewable) == sorted(UNREVIEWABLE), (
+        "a review reads the change set of a step a send-back reaches"
+    )
+    assert all(reason.strip() for reason in UNREVIEWABLE.values())
 
 
 def test_no_person_step_waits_for_a_start() -> None:

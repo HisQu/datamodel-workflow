@@ -132,10 +132,19 @@ def conflict_outcome(  # noqa: PLR0913 - the inputs and bounds of one pure check
     counts = {
         level: sum(1 for finding in findings if finding.level is level) for level in ConflictLevel
     }
+    regression_counts = {
+        level: sum(
+            1
+            for finding in findings
+            if finding.level is level and finding.kind is FindingKind.CHECK_REGRESSED
+        )
+        for level in ConflictLevel
+    }
     return ConflictOutcome(
         term_changes=tuple(term_changes),
         findings=tuple(findings[:maximum_listed]),
         counts=counts,
+        regression_counts={level: count for level, count in regression_counts.items() if count},
     )
 
 

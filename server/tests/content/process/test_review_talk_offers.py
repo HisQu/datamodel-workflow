@@ -1,8 +1,8 @@
 """Spec: E2 of the workflow design proposal (2 Nov, section 10.2, 10.4 item 3; WI-10.4 "that
-shoudl be somethign that can be done on any review step"). A change-set review and a result
-decision offer Talk with the agent as an input review does: the step definition takes the
-same pinned `talk`, keeps it when written out, and the process graph states it with
-`dmwp:offersTalk`. Pure."""
+shoudl be somethign that can be done on any review step"; 0.8, O1, "How E2 is built"). A
+change-set review, a result decision and a memory review offer Talk with the agent as an
+input review does: the step definition takes the same pinned `talk`, keeps it when written
+out, and the process graph states it with `dmwp:offersTalk`. Pure."""
 
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ TALK: Final = VersionRef(ItemId.generate(), GitObjectId("d" * 40))
 REVIEWS: Final[tuple[tuple[str, str, list[str]], ...]] = (
     ("review_change_set", "change_set", ["change_set"]),
     ("decide_results", "result", ["annotations", "instance_data", "result"]),
+    ("review_memory", "memory", ["memory"]),
 )
 
 

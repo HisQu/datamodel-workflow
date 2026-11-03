@@ -79,6 +79,9 @@ class ProjectedHumanStep(ThreadsModel):
     """Who may answer it (W-22 slice 1)."""
     workflow_left: bool = False
     """The Run left its Workflow while it waits; the request stays open."""
+    change_set_id: str | None = None
+    """The change set a review request decides: the review's identity, which a step key isn't,
+    as another Workflow may use the same key."""
 
 
 class ProjectedWorkflow(ThreadsModel):
@@ -310,6 +313,7 @@ def thread_projection(
                 response_kind=human.response_kind,
                 audience=request_audience(human.response_kind, folded.state),
                 workflow_left=workflow is not None and not workflow.active,
+                change_set_id=human.change_set_id,
             )
             if human is not None
             else None

@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { classNames } from "../../../ui/styles/classNames";
 import { CARD, type CardGeometry, type Point, type PortRow } from "../model/cardGeometry";
-import type { GraphNode, GraphPort, PortNeed } from "../model/workflowGraph";
+import { isPlacementNode, type GraphNode, type GraphPort, type PortNeed } from "../model/workflowGraph";
 import { THEN_HANDLES } from "./flowElements";
 import { portFacts, portTooltip, portWords } from "./nodeText";
 
@@ -166,7 +166,7 @@ function TopTab({ node, port, x, width, connectable }: { node: GraphNode; port: 
 function BottomDot({ node, port, at: point, connectable = false }: { node: GraphNode; port: GraphPort; at: Point; connectable?: boolean }) {
   const { t } = useTranslation();
   // A source's one output needs no words: its card says its type (F61); a sub-workflow's exports need their names and types.
-  const named = node.kind === "step" || node.kind === "sub_workflow";
+  const named = isPlacementNode(node);
   const words = named ? <PortWords node={node} port={port} /> : null;
   return (
     <>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readMemory } from "../../../api/threads/memoriesApi";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
@@ -8,8 +8,8 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
-import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
-import { reviewedMemoryOf } from "../../threads/entries/humanStepResponse";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
+import { responseDefinition, reviewedMemoryOf, reviewPartOf } from "../../threads/entries/humanStepResponse";
 import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import PassageList from "../keep/PassageList";
 import { notifyMemoriesChanged, onMemoriesChanged } from "../memoryEvents";
@@ -33,6 +33,9 @@ type MemoryDecision = "confirm" | "discard";
 export default function ReviewMemoryStep({ threadId, projectId, entry, payload }: ReviewMemoryStepProps) {
   const { t } = useTranslation();
   const memoryId = reviewedMemoryOf(payload);
+  // The common review part's comment rule (proposal 0.8, O1): with it, the decision carries a comment.
+  const commentRequired = reviewPartOf(responseDefinition(payload.response))?.commentRequired === true;
+  const [comment, setComment] = useState("");
   const load = useCallback((signal: AbortSignal) => (memoryId === null ? Promise.resolve(null) : readMemory(projectId, memoryId, signal)), [projectId, memoryId]);
   const { state, reload, refresh } = useLoad(load);
   // An edit of this memory elsewhere (its Thread's list, the other pane) shows here before a decision.
@@ -43,9 +46,10 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
   const memory = state.value;
   if (memory === null) return null;
   const busy = answer.status === "submitting" || answer.status === "succeeded";
+  const blocked = busy || (commentRequired && comment.trim() === "");
   const decide = (choice: MemoryDecision) => {
     submit(async () => {
-      await answerHumanStep(threadId, { answersEntry: entry.number, comment: null, choice, result: null, clientRequestId: newClientKey() });
+      await answerHumanStep(threadId, { answersEntry: entry.number, comment: comment.trim() === "" ? null : comment.trim(), choice, result: null, clientRequestId: newClientKey() });
       notifyMemoriesChanged();
     });
   };
@@ -54,9 +58,21 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
       <MemoryWording projectId={projectId} memory={memory} onChanged={refresh} />
       <PassageList full={true} passages={memory.sources.map((source) => ({ key: `${source.entry}:${source.text}`, quote: source.text, entry: parseThreadEntryRef(source.entry)?.number ?? source.entry }))} />
       {memory.mayConfirm ? (
-        <div className="flex flex-wrap gap-2">
-          <AppButton variant="primary" size="sm" disabled={busy} onClick={() => { decide("confirm"); }}>{t("memories.action.confirm")}</AppButton>
-          <AppButton variant="secondary" size="sm" disabled={busy} onClick={() => { decide("discard"); }}>{t("memories.action.discard")}</AppButton>
+        <div className="space-y-2">
+          {commentRequired ? (
+            <textarea
+              className={FORM_COMPACT_CONTROL_CLASS}
+              rows={2}
+              value={comment}
+              aria-label={t("threads.humanStep.commentRequired")}
+              placeholder={t("threads.humanStep.commentRequired")}
+              onChange={(event) => { setComment(event.target.value); }}
+            />
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <AppButton variant="primary" size="sm" disabled={blocked} onClick={() => { decide("confirm"); }}>{t("memories.action.confirm")}</AppButton>
+            <AppButton variant="secondary" size="sm" disabled={blocked} onClick={() => { decide("discard"); }}>{t("memories.action.discard")}</AppButton>
+          </div>
         </div>
       ) : (
         <p className={FORM_HELP_TEXT_CLASS}>{t("memories.step.waitsForOwner")}</p>

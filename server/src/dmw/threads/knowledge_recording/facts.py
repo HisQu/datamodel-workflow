@@ -24,7 +24,10 @@ from dmw.data import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
-from dmw.threads.domain.content_annotations import goes_to_content, reviews_content_annotations
+from dmw.threads.domain.content_annotations import (
+    kept_from_knowledge_data,
+    reviews_annotations_kept_from_data,
+)
 from dmw.threads.domain.entries import (
     ForkOriginPayload,
     HumanInputPayload,
@@ -106,7 +109,7 @@ def data_output_at(  # noqa: PLR0911 - one return per entry kind
                 return None
             if answers in superseded_requests(path):
                 return None  # it answered an older output (RF-03)
-            if reviews_content_annotations(path, request.payload):
+            if reviews_annotations_kept_from_data(path, request.payload):
                 return None
             return HumanOutput(entry=entry, request=request, annotations=annotations)
         case _:
@@ -236,8 +239,8 @@ def _agent_output(
     if finished.outcome is not TurnOutcome.COMPLETED or finished.output_entry is None:
         return None
     request = by_number.get(finished.request_entry)
-    if request is not None and goes_to_content(request.payload):
-        return None  # content annotations go to a change set of project content (Q-43)
+    if request is not None and kept_from_knowledge_data(request.payload):
+        return None  # to a change set of project content (Q-43), or kept in the Thread (G2)
     output = by_number.get(finished.output_entry)
     if output is None or not isinstance(output.payload, StepOutputPayload):
         return None

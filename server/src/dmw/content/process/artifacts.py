@@ -56,6 +56,7 @@ from dmw.content.process.lifecycle import (
     OptionalLifecycle,
     lifecycle_from_header,
 )
+from dmw.content.process.question_coverage import QUESTION_COVERAGE_SCHEMA, QuestionCoverage
 from dmw.content.process.reference_vocabularies import (
     REFERENCE_VOCABULARIES_SCHEMA,
     ReferenceVocabularies,
@@ -88,6 +89,7 @@ ARTIFACT_CONTENT_MODELS: Final[Mapping[str, type[DefinitionModel]]] = MappingPro
         TERM_PROPERTIES_SCHEMA: TermProperties,
         BINDINGS_SCHEMA: ProjectBindings,
         REFERENCE_VOCABULARIES_SCHEMA: ReferenceVocabularies,
+        QUESTION_COVERAGE_SCHEMA: QuestionCoverage,
     }
 )
 """The artifact schemas whose content DMW checks when an artifact is committed or read."""

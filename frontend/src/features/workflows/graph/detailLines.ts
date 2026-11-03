@@ -81,6 +81,8 @@ function linesOf(node: GraphNode, context: DetailContext, t: TFunction): DetailL
         { key: "holds", values: node.stepNames.map((name) => ({ text: name })) },
         line("version", shortReference("version", node.reference)),
       ];
+    case "abstract_step":
+      return [line("does", node.description)];
     case "artifact":
       return [
         line("madeBy", node.producedBy === "declared" && node.producer !== null ? t("workflows.node.builtBy", { workflow: node.producer.name }) : (nodeText(node, null, t).fact ?? "")),

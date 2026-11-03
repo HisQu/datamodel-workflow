@@ -1,4 +1,4 @@
-import { referenceOfStep, type ProcessCatalogue, type WorkflowDefinition } from "../../../api/content/processDefinitions";
+import { placementName, placementsAt, type BoundDefinitions, type ProcessCatalogue, type WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { FLATTENED_KEY_SEPARATOR } from "../../workflows/model/workflowGraph";
 import type { LoadedProcess } from "../../workflows/data/processCatalogue";
 
@@ -20,21 +20,21 @@ export function stepNamesOf(process: LoadedProcess): StepNames {
   for (const [reference, step] of process.catalogue.steps) {
     byReference.set(reference, step.name);
   }
-  collectKeys(process.workflow, process.catalogue, "", byKey, new Set());
+  collectKeys(process.workflow, null, process.catalogue, "", byKey, new Set());
   return { byKey, byReference };
 }
 
-function collectKeys(workflow: WorkflowDefinition, catalogue: ProcessCatalogue, prefix: string, byKey: Map<string, string>, seen: Set<string>): void {
-  for (const use of workflow.steps) {
+/** Names by flat key, through the definitions each use binds (ADR-0043 D5), as the runner flattens them. */
+function collectKeys(workflow: WorkflowDefinition, bound: BoundDefinitions | null, catalogue: ProcessCatalogue, prefix: string, byKey: Map<string, string>, seen: Set<string>): void {
+  for (const use of placementsAt(workflow, bound, catalogue)) {
     const key = prefix + use.key;
-    const reference = referenceOfStep(use);
-    const name = use.kind === "step" ? catalogue.steps.get(reference)?.name : catalogue.workflows.get(reference)?.name;
+    const name = placementName(use, catalogue);
     if (name !== undefined) {
       byKey.set(key, name);
     }
-    const inner = use.kind === "workflow" ? catalogue.workflows.get(reference) : undefined;
-    if (inner !== undefined && !seen.has(reference)) {
-      collectKeys(inner, catalogue, key + FLATTENED_KEY_SEPARATOR, byKey, new Set([...seen, reference]));
+    const inner = use.kind === "workflow" ? catalogue.workflows.get(use.workflow) : undefined;
+    if (use.kind === "workflow" && inner !== undefined && !seen.has(use.workflow)) {
+      collectKeys(inner, use.definitions, catalogue, key + FLATTENED_KEY_SEPARATOR, byKey, new Set([...seen, use.workflow]));
     }
   }
 }

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.bindings import LibraryUnavailableError, ModuleKind, UnavailableLibrary
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.requirements import requirement_problems
 from dmw.content.process.vocabulary_types import no_model_classes
 from dmw.content.project.project_repository import item_version_from
@@ -17,6 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from dmw.content.process.catalogue import StepCatalogue
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.requirements import CapabilityRequirement
     from dmw.content.process.vocabulary_types import ModelClasses
@@ -57,6 +59,9 @@ type ItemResolver = Callable[[VersionRef], ResolvedItem | UnavailableLibrary | N
 it: in the project's repository, then in the library versions it pins (PG-5). A library
 that cannot be searched is `UnavailableLibrary`, not `None` (absent)."""
 
+type TypeModelReader = Callable[[], TypeModel]
+"""The data types the definitions are checked against, read when first needed."""
+
 type BlobReader = Callable[[GitObjectId], bytes | None]
 """Reads a blob from the repositories a reference may name; `None` if none holds it."""
 
@@ -81,6 +86,9 @@ class DefinitionContext:
     model_classes: ModelClasses = no_model_classes
     """The classes of the model at the commit, for `types` (P-18); read only when a
     definition has types."""
+    types: TypeModelReader = core_types
+    """The data types of the content version being validated, read when a Workflow's wiring
+    is checked (ADR-0043 D6); a library's are the core vocabulary's."""
 
     def floating_target_missing(self, kind: ProjectItemKind, item_id: ItemId) -> bool:
         """Whether a floating item ID is a definition problem: in a project, when no item

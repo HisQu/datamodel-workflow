@@ -29,5 +29,52 @@
     {"item_id": "01a158e2-12df-7654-a0b9-a8537f281223", "kind": "artifact"},
     {"item_id": "01a158e3-7313-7135-acd1-afebea5ce84e", "kind": "artifact"},
     {"item_id": "01a158e4-3391-71e0-b25f-7bdf4acfe89b", "kind": "artifact"}
+  ],
+  "retired_runs": [
+    {
+      "connector_version": "0.1.0",
+      "model": "no agent: tool steps only",
+      "recorded_at": "2026-10-20T06:56:27.068000Z"
+    },
+    {
+      "connector_version": "0.1.0",
+      "model": "@agentclientprotocol/claude-agent-acp 0.93.0, model default",
+      "recorded_at": "2026-10-20T06:59:36.056000Z"
+    },
+    {
+      "connector_version": "0.1.0",
+      "model": "@agentclientprotocol/codex-acp 2.2.2, model gpt-6.1-sol",
+      "recorded_at": "2026-10-20T10:05:27.306000Z"
+    },
+    {
+      "connector_version": "0.1.0",
+      "model": "@agentclientprotocol/codex-acp 2.2.2, model gpt-6.1-sol",
+      "recorded_at": "2026-10-20T10:23:34.263000Z"
+    },
+    {
+      "connector_version": "0.1.0",
+      "model": "@agentclientprotocol/codex-acp 2.2.2, model gpt-6.1-sol",
+      "recorded_at": "2026-10-20T10:23:36.515000Z"
+    },
+    {
+      "connector_version": "0.1.0",
+      "model": "@agentclientprotocol/codex-acp 2.2.2, model gpt-6.1-sol",
+      "recorded_at": "2026-10-20T10:23:38.215000Z"
+    },
+    {
+      "connector_version": "0.1.0",
+      "model": "@agentclientprotocol/codex-acp 2.2.2, model gpt-6.1-sol",
+      "recorded_at": "2026-10-20T11:40:29.441000Z"
+    },
+    {
+      "connector_version": "0.1.0",
+      "model": "@agentclientprotocol/codex-acp 2.2.2, model gpt-6.1-sol",
+      "recorded_at": "2026-10-20T11:29:21.840000Z"
+    },
+    {
+      "connector_version": "0.1.0",
+      "model": "@agentclientprotocol/codex-acp 2.2.2, model gpt-6.1-sol",
+      "recorded_at": "2026-10-20T22:39:33.399000Z"
+    }
   ]
 }

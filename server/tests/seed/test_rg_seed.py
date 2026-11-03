@@ -262,6 +262,17 @@ def test_the_seed_ships_no_saved_run_and_retires_the_annotation_sets_its_history
     assert {item.item_id: item.kind.value for item in seed.retired} == made_by_history
 
 
+def test_the_seed_retires_every_recording_it_shipped_as_a_saved_run(seed: ProcessSeed) -> None:
+    """Decision 4A, option 2 (2 Nov): the Runs servers imported from the seed's recordings
+    leave at its next load, unless people built on them. The seed names each recording it
+    ever shipped in `rg-derived/saved-runs/`, by its provenance: the six of 0.5 and three that
+    left it earlier (20 and 28 Oct). No two are the same recording."""
+    retired = [(run.recorded_at, run.model, run.connector_version) for run in seed.retired_runs]
+
+    assert len(retired) == len(set(retired)) == 9
+    assert all(recorded_at.tzinfo is not None for recorded_at, _model, _version in retired)
+
+
 def test_the_document_records_are_of_the_corpus_commit_the_seed_pins() -> None:
     """F158 (the orchestrator, 3 Nov): the examples' document records hold the texts' digests
     as the converter makes them from the RG_data commit corpus/source.json pins, so a load maps

@@ -5,7 +5,7 @@ import { agentStepSummary } from "../../workflows/model/processFixtures";
 import { nameOfStep, NO_STEP_NAMES, stepNamesOf } from "./stepNames";
 
 const stepUse = (key: string, step: string): StepUse => ({ kind: "step", key, role: "main", step, start: "automatic", inputBindings: {} });
-const subWorkflow = (key: string, workflow: string): SubWorkflowUse => ({ kind: "workflow", key, role: "main", workflow });
+const subWorkflow = (key: string, workflow: string): SubWorkflowUse => ({ kind: "workflow", key, role: "main", workflow, inputBindings: {}, definitions: {} });
 const workflow = (reference: string, name: string, steps: WorkflowDefinition["steps"]): WorkflowDefinition => ({ reference, name, description: "", steps, exports: {} });
 const step = (reference: string, name: string): StepSummary => ({ ...agentStepSummary(reference), name });
 

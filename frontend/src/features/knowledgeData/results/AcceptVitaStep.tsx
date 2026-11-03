@@ -14,6 +14,8 @@ interface AcceptVitaStepProps {
   readonly threadId: string;
   readonly entry: ThreadEntry;
   readonly assembly: VitaAssembly;
+  /** The review asks for a comment with every decision (the common review part's rule, O1). */
+  readonly commentRequired: boolean;
 }
 
 /**
@@ -21,7 +23,7 @@ interface AcceptVitaStepProps {
  * from its parts' results, and one answer that decides every part. Accepting needs a vita
  * assembled from all its parts, current; the server checks it again when it decides.
  */
-export default function AcceptVitaStep({ threadId, entry, assembly }: AcceptVitaStepProps) {
+export default function AcceptVitaStep({ threadId, entry, assembly, commentRequired }: AcceptVitaStepProps) {
   const { t } = useTranslation();
   const headingId = useId();
   const load = useCallback(async (signal: AbortSignal) => {
@@ -47,6 +49,7 @@ export default function AcceptVitaStep({ threadId, entry, assembly }: AcceptVita
           merge={{ newerCount: results.reduce((count, result) => count + result.lineage.pending.filter((pending) => pending.newer).length, 0) }}
           notCurator={recorded === undefined && results.some((result) => result.state === "proposed") ? t("data.lineage.notCurator") : null}
           recorded={recorded}
+          commentRequired={commentRequired}
         />
       </section>
     </div>

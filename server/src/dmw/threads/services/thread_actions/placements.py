@@ -150,8 +150,10 @@ class ThreadPlacements:
         # Under the lock turns are requested under, from the folded log (Sol S4): no turn can
         # start between the check and the write, and a turn requested after it wakes the snooze.
         async with runner.locks.held(thread.thread_id):
+            # Read again under the lock: the Thread may have gone meanwhile (an imported Run's
+            # retirement removes it under this lock), and `load` then refuses.
+            loaded = await runner.load(thread.thread_id)
             if event in NEEDS_AN_IDLE_THREAD:
-                loaded = await runner.load(thread.thread_id)
                 waits = await _turn_awaits_approval(self._context.storage, loaded.view)
                 require_idle_for(event, activity_of(loaded.view, turn_awaits_approval=waits))
 
@@ -230,9 +232,10 @@ class ThreadPlacements:
         """Auto-settle, decided when it writes (BA12-01): under the Thread's lock, the one the
         person's own placements are written under, from the folded log and the placement as
         they are now. A pin, snooze or return made since the page was read, or new work,
-        keeps the Thread where it is. Entries are appended outside the lock (a person's
-        message), so the log is read again after the write: one appended meanwhile puts the
-        placement back (Sol round 1, S1); one appended later is activity after the settle."""
+        keeps the Thread where it is. Most entries are appended outside the lock (a turn's;
+        a person's message takes it), so the log is read again after the write: one appended
+        meanwhile puts the placement back (Sol round 1, S1); one appended later is activity
+        after the settle."""
         runner = self._context.runner
         async with runner.locks.held(thread.thread_id):
             loaded = await runner.load(thread.thread_id)

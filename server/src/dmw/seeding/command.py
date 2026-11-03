@@ -195,6 +195,19 @@ def _report_text(project_name: str, report: SeedReport) -> str:
         ),
         *(f"Library pinned: {pin}" for pin in report.library_pins),
         *(
+            ()
+            if report.runs_retired is None
+            else (
+                f"Retired Runs: {report.runs_retired.retired} removed, "
+                f"{report.runs_retired.kept} kept as people built on them"
+                + "".join(
+                    f", {count} {kind}"
+                    for kind, count in report.runs_retired.built_on.items()
+                    if count
+                ),
+            )
+        ),
+        *(
             f"Hosted source {source.name!r} ({source.repository_id}): {source.commit}, "
             + source.outcome
             for source in report.hosted_sources

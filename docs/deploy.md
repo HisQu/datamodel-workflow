@@ -187,6 +187,9 @@ a local server; over the internet expect longer. `seed-rg` loads the 40-per-volu
 instead. Other projects load the same way (`seed-text-corpus`, `seed-dmw-process-ontology`, or
 `just load-project` from a source package).
 
+A load also removes the Runs imported from recordings the seed retired (`retired_runs` in its
+`seed.json`), unless people built on them, and prints `Retired Runs: <n> removed, <n> kept`.
+
 **Into an existing corpus** a load imports only documents of the source commit the corpus
 records: its import upserts by key, so another commit's documents would replace the texts under
 everything made on them (F158). Before such a load, print what the server records, which writes

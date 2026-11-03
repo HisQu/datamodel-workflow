@@ -1,5 +1,5 @@
 import type { WorkflowContent, WorkflowInputDeclaration } from "../../../api/content/authoring/processContentDecoders";
-import { isStepUse, referenceOf, type Binding, type StepStart, type WorkflowRole, type WorkflowStepEntry } from "./workflowDraft";
+import { isSubWorkflowUse, referenceOf, type Binding, type StepStart, type WorkflowRole, type WorkflowStepEntry } from "./workflowDraft";
 
 /**
  * What changed between two versions of a Workflow, in the Workflow's own words (AU-6
@@ -8,10 +8,21 @@ import { isStepUse, referenceOf, type Binding, type StepStart, type WorkflowRole
  * graph editor lists these for its draft; the review page draws them for a change set.
  */
 
+/** What a placement names (ADR-0043 D1): a pinned step or Workflow version, or an abstract step by its label. */
+export type PlacedUse = { readonly kind: "step" | "workflow"; readonly reference: string } | { readonly kind: "abstract"; readonly label: string };
+
+export function placedUseOf(step: WorkflowStepEntry): PlacedUse {
+  if ("step" in step) return { kind: "step", reference: step.step };
+  if ("workflow" in step) return { kind: "workflow", reference: step.workflow };
+  return { kind: "abstract", label: step.label };
+}
+
 export type WorkflowChange =
-  | { readonly kind: "stepAdded"; readonly key: string; readonly reference: string; readonly role: WorkflowRole; readonly subWorkflow: boolean }
-  | { readonly kind: "stepRemoved"; readonly key: string; readonly reference: string }
+  | { readonly kind: "stepAdded"; readonly key: string; readonly use: PlacedUse; readonly role: WorkflowRole }
+  | { readonly kind: "stepRemoved"; readonly key: string }
   | { readonly kind: "stepRepinned"; readonly key: string; readonly before: string; readonly after: string }
+  /** What a sub-workflow use binds to one of its Workflow's abstract steps; `null` where it binds nothing (ADR-0043 D2). */
+  | { readonly kind: "definitionBound"; readonly key: string; readonly abstractStep: string; readonly before: string | null; readonly after: string | null }
   | { readonly kind: "roleChanged"; readonly key: string; readonly before: WorkflowRole; readonly after: WorkflowRole }
   | { readonly kind: "startChanged"; readonly key: string; readonly before: StepStart; readonly after: StepStart }
   | { readonly kind: "stepMoved"; readonly key: string }
@@ -39,7 +50,7 @@ export function workflowChanges(before: WorkflowContent, after: WorkflowContent)
   for (const step of after.steps) {
     const old = beforeByKey.get(step.key);
     if (old === undefined) {
-      changes.push({ kind: "stepAdded", key: step.key, reference: referenceOf(step), role: step.role, subWorkflow: !isStepUse(step) });
+      changes.push({ kind: "stepAdded", key: step.key, use: placedUseOf(step), role: step.role });
     } else {
       changes.push(...stepChanges(old, step), ...(moved.has(step.key) ? [{ kind: "stepMoved" as const, key: step.key }] : []));
     }
@@ -47,7 +58,7 @@ export function workflowChanges(before: WorkflowContent, after: WorkflowContent)
   }
   for (const step of before.steps) {
     if (!afterKeys.has(step.key)) {
-      changes.push({ kind: "stepRemoved", key: step.key, reference: referenceOf(step) });
+      changes.push({ kind: "stepRemoved", key: step.key });
     }
   }
   for (const [name, from] of Object.entries(after.exports)) {
@@ -92,16 +103,31 @@ function defaultChanges(before: readonly WorkflowInputDeclaration[] | null | und
 
 function stepChanges(before: WorkflowStepEntry, after: WorkflowStepEntry): WorkflowChange[] {
   const changes: WorkflowChange[] = [];
-  if (referenceOf(before) !== referenceOf(after)) {
-    changes.push({ kind: "stepRepinned", key: after.key, before: referenceOf(before), after: referenceOf(after) });
+  const [pinnedBefore, pinnedAfter] = [referenceOf(before), referenceOf(after)];
+  if (pinnedBefore !== null && pinnedAfter !== null && pinnedBefore !== pinnedAfter) {
+    changes.push({ kind: "stepRepinned", key: after.key, before: pinnedBefore, after: pinnedAfter });
   }
+  changes.push(...definitionChanges(after.key, boundOf(before), boundOf(after)));
   if (before.role !== after.role) {
     changes.push({ kind: "roleChanged", key: after.key, before: before.role, after: after.role });
   }
-  if (isStepUse(before) && isStepUse(after) && before.start !== after.start) {
+  if (!isSubWorkflowUse(before) && !isSubWorkflowUse(after) && before.start !== after.start) {
     changes.push({ kind: "startChanged", key: after.key, before: before.start, after: after.start });
   }
   return changes;
+}
+
+function definitionChanges(key: string, before: Readonly<Record<string, string>>, after: Readonly<Record<string, string>>): WorkflowChange[] {
+  const abstractSteps = [...new Set([...Object.keys(before), ...Object.keys(after)])];
+  return abstractSteps.flatMap((abstractStep) => {
+    const [old, now] = [before[abstractStep] ?? null, after[abstractStep] ?? null];
+    return old === now ? [] : [{ kind: "definitionBound" as const, key, abstractStep, before: old, after: now }];
+  });
+}
+
+/** The version a sub-workflow use binds to each abstract step, by its key. */
+function boundOf(step: WorkflowStepEntry): Readonly<Record<string, string>> {
+  return isSubWorkflowUse(step) ? Object.fromEntries(Object.entries(step.definitions ?? {}).map(([abstractStep, binding]) => [abstractStep, binding.definition])) : {};
 }
 
 function bindingChanges(key: string, before: Readonly<Record<string, Binding>>, after: Readonly<Record<string, Binding>>): WorkflowChange[] {
@@ -131,8 +157,9 @@ function movedKeys(before: WorkflowContent, after: WorkflowContent): ReadonlySet
   return new Set(keptAfter.filter((key, index) => keptBefore[index] !== key));
 }
 
+/** The wires a placement writes: a step's or abstract step's slots, a sub-workflow use's declared inputs by name (ADR-0043 D3). */
 function bindingsOf(step: WorkflowStepEntry): Readonly<Record<string, Binding>> {
-  return isStepUse(step) ? step.input_bindings : {};
+  return step.input_bindings ?? {};
 }
 
 function sameBinding(left: Binding, right: Binding): boolean {
@@ -143,9 +170,8 @@ export type DiffStatus = "added" | "removed" | "changed" | "same";
 
 export interface GraphDiffNode {
   readonly key: string;
-  readonly reference: string;
+  readonly use: PlacedUse;
   readonly role: WorkflowRole;
-  readonly subWorkflow: boolean;
   readonly status: DiffStatus;
 }
 
@@ -163,10 +189,10 @@ export interface GraphDiffEdge {
  */
 export function workflowGraphDiff(before: WorkflowContent, after: WorkflowContent): { readonly nodes: readonly GraphDiffNode[]; readonly edges: readonly GraphDiffEdge[] } {
   const changes = workflowChanges(before, after);
-  const changedKeys = new Set(changes.flatMap((change) => (change.kind === "stepRepinned" || change.kind === "roleChanged" || change.kind === "startChanged" || change.kind === "stepMoved" ? [change.key] : [])));
+  const changedKeys = new Set(changes.flatMap((change) => (change.kind === "stepRepinned" || change.kind === "definitionBound" || change.kind === "roleChanged" || change.kind === "startChanged" || change.kind === "stepMoved" ? [change.key] : [])));
   const afterKeys = new Set(after.steps.map((step) => step.key));
   const beforeKeys = new Set(before.steps.map((step) => step.key));
-  const node = (step: WorkflowStepEntry, status: DiffStatus): GraphDiffNode => ({ key: step.key, reference: referenceOf(step), role: step.role, subWorkflow: !isStepUse(step), status });
+  const node = (step: WorkflowStepEntry, status: DiffStatus): GraphDiffNode => ({ key: step.key, use: placedUseOf(step), role: step.role, status });
 
   const nodes: GraphDiffNode[] = after.steps.map((step) => node(step, !beforeKeys.has(step.key) ? "added" : changedKeys.has(step.key) ? "changed" : "same"));
   before.steps.forEach((step, index) => {

@@ -27,6 +27,7 @@ from dmw.threads.domain.entries import (
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
+from dmw.threads.persistence.threads import THREADS_COLLECTION_NAME
 from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
 from tests.support import at
 from tests.threads.hub_support import connected
@@ -459,3 +460,33 @@ async def test_the_review_routes_answer_in_the_step_that_decides_the_change_set(
         )
         is None
     ), "no Thread step decides it"
+
+
+async def test_a_runs_list_line_names_the_change_set_its_waiting_review_decides(
+    world: World,
+) -> None:
+    """Sol r2 R1 on P3 (batch 73): the list line's waiting person step names the change set it
+    decides, so the sidebar matches the inbox's review by that change set. A record of the
+    shape before it reads none, and is written with it at startup."""
+    loaded, _request, change_set = await _review_waiting(world)
+    thread_id = loaded.thread.thread_id
+    listed = await world.threads.reads.listing(thread_id)
+    assert listed is not None
+    assert listed.projection.open_human_step is not None
+    assert listed.projection.open_human_step.change_set_id == change_set.change_set_id
+
+    collection = world.connection.document_collection(THREADS_COLLECTION_NAME)
+    await collection.update_many(
+        {"_id": thread_id.value},
+        {"$unset": {"open_human_step_change_set": ""}, "$set": {"projection_version": 4}},
+    )
+    older = await world.threads.reads.listing(thread_id)
+    assert older is not None
+    assert older.projection.open_human_step is not None
+    assert older.projection.open_human_step.change_set_id is None
+
+    restarted = world.restarted()
+    await restarted.recover()
+    recovered = await restarted.reads.listing(thread_id)
+    assert recovered is not None
+    assert recovered.projection.open_human_step == listed.projection.open_human_step
