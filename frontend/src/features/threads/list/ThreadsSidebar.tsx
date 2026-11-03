@@ -12,7 +12,7 @@ import { useThreadPlacements } from "../data/useThreadPlacements";
 import HostOfferInbox from "../hosting/HostOfferInbox";
 import { useNewThread } from "../prepare";
 import NewThreadBlocked, { CoreReadOnlyReason } from "./NewThreadBlocked";
-import { useReviewInbox } from "../../reviews/inbox/useReviewInbox";
+import { useReviewInbox } from "../../reviews";
 import { runsTheInboxLeadsInto } from "./inboxRuns";
 import ProjectInbox from "./ProjectInbox";
 import SidebarShelf from "./SidebarShelf";

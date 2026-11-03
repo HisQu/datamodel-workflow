@@ -1,5 +1,5 @@
 import type { Inbox } from "../../../api/content/reviewCollaborationApi";
-import { waitingReviewStep } from "../../reviews/inbox/reviewAddress";
+import { waitingReviewStep } from "../../reviews";
 
 /**
  * The Runs the inbox's "Waiting for you" leads into: those whose open step decides a change set the person is asked to
