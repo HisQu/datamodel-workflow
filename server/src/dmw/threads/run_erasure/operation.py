@@ -75,8 +75,15 @@ class ErasureOperation:
     """The Runs' turns, whose tool uploads go with them."""
     records: dict[str, int]
     """How many records of each kind the inventory counted, by collection."""
+    boundary: dict[ThreadId, int]
+    """Each Run's last entry the confirmed list holds: the fence closes on exactly that one,
+    so an entry written since refuses (Sol r2 S7)."""
     closed: tuple[ThreadId, ...] = ()
-    """The Runs this erasure closed; reopen them after a refusal."""
+    """The Runs this erasure closes or closed, written before each close; reopen them after a
+    refusal."""
+    fenced: dict[ThreadId, int] = field(default_factory=dict)
+    """Each closed Run's last entry once fenced: a Run that moved on since is never erased
+    (Sol r2 S8)."""
     kept: dict[str, tuple[str, ...]] = field(default_factory=dict)
     """What kept the Runs, by kind, when it was refused."""
 

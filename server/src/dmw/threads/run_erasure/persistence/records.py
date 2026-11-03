@@ -199,12 +199,28 @@ class ErasureRecords:
             raise DmwError(ErrorCode.CONTENT_VERSION_CONFLICT, message)
         return moved
 
-    async def closed(self, operation: ErasureOperation, run: ThreadId) -> ErasureOperation:
-        """Record that this erasure closed `run`, before anything else happens to it."""
+    async def closing(self, operation: ErasureOperation, run: ThreadId) -> ErasureOperation:
+        """Record that this erasure closes `run`, before it does (Sol r2 S9)."""
         await self._collection(ERASURES_COLLECTION_NAME).update_one(
             {"_id": operation.digest}, {"$addToSet": {"closed": run.value}}
         )
         return replace(operation, closed=(*operation.closed, run))
+
+    async def not_closed(self, operation: ErasureOperation, run: ThreadId) -> ErasureOperation:
+        """Withdraw `closing` for a close that did not happen."""
+        await self._collection(ERASURES_COLLECTION_NAME).update_one(
+            {"_id": operation.digest}, {"$pull": {"closed": run.value}}
+        )
+        return replace(operation, closed=tuple(r for r in operation.closed if r != run))
+
+    async def fenced(
+        self, operation: ErasureOperation, run: ThreadId, last_entry: int
+    ) -> ErasureOperation:
+        """Record `run`'s last entry once it is closed."""
+        await self._collection(ERASURES_COLLECTION_NAME).update_one(
+            {"_id": operation.digest}, {"$set": {f"fenced.{run}": last_entry}}
+        )
+        return replace(operation, fenced={**operation.fenced, run: last_entry})
 
     async def entry_numbers(self, thread_ids: Sequence[ThreadId]) -> list[tuple[str, int]]:
         found = await self._collection(ENTRIES_COLLECTION_NAME).find_many(
@@ -248,7 +264,9 @@ class _StoredErasure(BaseModel):
     results: tuple[str, ...]
     turns: tuple[str, ...]
     records: dict[str, int]
+    boundary: dict[uuid.UUID, int]
     closed: tuple[uuid.UUID, ...] = ()
+    fenced: dict[uuid.UUID, int] = {}
     kept: dict[str, tuple[str, ...]] = {}
 
 
@@ -266,7 +284,9 @@ def _document(operation: ErasureOperation) -> Document:
         "results": list(operation.results),
         "turns": list(operation.turns),
         "records": dict(operation.records),
+        "boundary": {str(run): number for run, number in operation.boundary.items()},
         "closed": [run.value for run in operation.closed],
+        "fenced": {str(run): number for run, number in operation.fenced.items()},
         "kept": {kind: list(ids) for kind, ids in operation.kept.items()},
     }
 
@@ -286,7 +306,9 @@ def _operation(document: Document) -> ErasureOperation:
         results=stored.results,
         turns=stored.turns,
         records=stored.records,
+        boundary={ThreadId(run): number for run, number in stored.boundary.items()},
         closed=tuple(ThreadId(run) for run in stored.closed),
+        fenced={ThreadId(run): number for run, number in stored.fenced.items()},
         kept=stored.kept,
     )
 

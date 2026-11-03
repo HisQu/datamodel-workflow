@@ -13,6 +13,7 @@ are patched at their owners' classes.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -232,12 +233,85 @@ def test_a_refusal_after_the_runs_are_closed_erases_nothing_and_names_them(
 
     assert (status, at(refused, "code")) == (409, "illegal_state_transition"), refused
     assert at(refused, "details", "kept", "releases") == [RELEASE]
-    assert set(each(at(refused, "details", "closed"))) <= {root, unit}
+    assert set(each(at(refused, "details", "closed"))) == {root, unit}
     for run in (root, unit):
         assert _state(library_world, run) == "closed", "it stays closed for the operator"
     assert {root, unit} & _result_runs(library_world), "nothing was erased"
     status, again = _erasure(library_world, confirmed)
     assert (status, at(again, "details", "kept")) == (409, at(refused, "details", "kept"))
+
+
+def test_an_entry_newer_than_the_confirmed_list_refuses_at_the_fence(
+    library_world: ApiWorld, seeded_library: SeededLibrary, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol r2 S7: the fence closes each Run on exactly the last entry the list holds. Here
+    the root has one more entry than its confirmed boundary, as when a host writes between the
+    confirmation and the fence: it refuses, the unit Run it closed is named, nothing goes."""
+    extract_a_vita(library_world, seeded_library)
+    root = _root(library_world)
+    dry, confirmed = _confirmed(library_world, root)
+    [unit] = [str(run) for run in each(at(dry, "inventory", "sub_runs"))]
+    start = ErasureRecords.start
+
+    async def written_since(
+        records: ErasureRecords, operation: ErasureOperation
+    ) -> ErasureOperation:
+        earlier = {
+            run: number - 1 if str(run) == root else number
+            for run, number in operation.boundary.items()
+        }
+        return await start(records, replace(operation, boundary=earlier))
+
+    monkeypatch.setattr(ErasureRecords, "start", written_since)
+
+    status, refused = _erasure(library_world, confirmed)
+
+    assert (status, at(refused, "code")) == (409, "illegal_state_transition"), refused
+    assert at(refused, "details", "kept", "written since the list") == [root]
+    assert each(at(refused, "details", "closed")) == [unit]
+    assert _state(library_world, root) != "closed"
+    assert {root, unit} & _result_runs(library_world), "nothing was erased"
+
+
+def test_a_resumed_erasure_checks_again_before_any_result_goes(
+    library_world: ApiWorld, seeded_library: SeededLibrary, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol r2 S8: a call stops right after the fence; before it is resumed, someone keeps a
+    memory from the closed root's entry. The resumed call reads everything again first and
+    refuses, so no result goes."""
+    extract_a_vita(library_world, seeded_library)
+    root = _root(library_world)
+    said = library_world.client.post(
+        f"/api/threads/{root}/messages",
+        json={"text": "Ortwin's vita names Lübeck.", "client_message_id": "before-the-list"},
+        headers=library_world.headers,
+    )
+    assert said.status_code in {200, 201}, said.text
+    _dry, confirmed = _confirmed(library_world, root)
+
+    async def stops(*_arguments: object) -> int:
+        message = "The server stopped."
+        raise RuntimeError(message)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(ResultErasure, "erase", stops)
+        with pytest.raises(RuntimeError, match="stopped"):
+            _erasure(library_world, confirmed)
+    kept = library_world.client.post(
+        f"/api/projects/{library_world.project_id}/memories",
+        json={
+            "title": "Lübeck",
+            "sources": [{"entry": f"{root}#{at(said.json(), 'number')}", "quote": "Lübeck"}],
+        },
+        headers=library_world.headers,
+    )
+    assert kept.status_code == 201, kept.text
+
+    status, refused = _erasure(library_world, confirmed)
+
+    assert (status, at(refused, "code")) == (409, "illegal_state_transition"), refused
+    assert each(at(refused, "details", "kept", "memories"))
+    assert root in _result_runs(library_world), "no result went"
 
 
 def test_an_erasure_stopped_part_way_is_finished_by_the_same_call(

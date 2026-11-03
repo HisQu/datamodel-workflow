@@ -181,14 +181,10 @@ class RunErasure:
         actor: UserId,
         backup: str,
     ) -> ErasureOperation:
-        """The operation with the confirmed IDs frozen, before anything changes."""
-        inventory = await self.inventory(project_id, roots)
-        if inventory.digest != confirmed:
-            raise DmwError(
-                ErrorCode.CONTENT_VERSION_CONFLICT,
-                "What these Runs hold changed since the list was confirmed; nothing was erased.",
-                details={"confirmed": confirmed, "now": inventory.digest},
-            )
+        """The operation with the confirmed IDs and entries frozen, before anything changes.
+        The digest is read again after each Run's last entry: one written in between refuses
+        here, one written later refuses at the fence (Sol r2 S7)."""
+        inventory = await self._confirmed(project_id, roots, confirmed)
         if not inventory.erasable:
             raise DmwError(
                 ErrorCode.ILLEGAL_STATE_TRANSITION,
@@ -196,6 +192,8 @@ class RunErasure:
                 details={"digest": inventory.digest},
             )
         runs = [ThreadId.parse(run) for run in (*inventory.sub_runs, *inventory.roots)]
+        boundary = {run: (await self._context.runner.load(run)).view.last_number for run in runs}
+        await self._confirmed(project_id, roots, confirmed)
         return await self._records.start(
             ErasureOperation(
                 digest=inventory.digest,
@@ -210,34 +208,74 @@ class RunErasure:
                 results=inventory.results,
                 turns=tuple(await self._records.turn_ids(runs)),
                 records=dict(inventory.records),
+                boundary=boundary,
             )
         )
 
+    async def _confirmed(
+        self, project_id: ProjectId, roots: Sequence[ThreadId], confirmed: str
+    ) -> ErasureInventory:
+        inventory = await self.inventory(project_id, roots)
+        if inventory.digest != confirmed:
+            raise DmwError(
+                ErrorCode.CONTENT_VERSION_CONFLICT,
+                "What these Runs hold changed since the list was confirmed; nothing was erased.",
+                details={"confirmed": confirmed, "now": inventory.digest},
+            )
+        return inventory
+
     async def _fence(self, operation: ErasureOperation, actor: UserId) -> ErasureOperation:
-        """Close every Run, so no turn, message or step writes to it any more; then read what
-        keeps them once more and compare the selection with the frozen one. Nothing is
-        erased here."""
+        """Close every Run on exactly the last entry the confirmed list holds, so no turn,
+        message or step writes to it any more, and one written since refuses. The close is
+        recorded before it happens and withdrawn if it does not (Sol r2 S9). Nothing is
+        erased here; the check comes right before the results go."""
         for run in operation.runs:
-            loaded = await self._context.runner.load(run)
-            if loaded.view.state is ThreadState.CLOSED:
+            if run in operation.fenced:
                 continue
-            if loaded.view.open_turn is not None:
+            view = (await self._context.runner.load(run)).view
+            if view.state is ThreadState.CLOSED:
+                if run not in operation.closed and view.last_number != operation.boundary[run]:
+                    return await self._refuse(operation, {"written since the list": (str(run),)})
+                operation = await self._records.fenced(operation, run, view.last_number)
+                continue
+            if view.open_turn is not None:
                 return await self._refuse(operation, {"running": (str(run),)})
+            operation = await self._records.closing(operation, run)
             try:
-                await self._hosting.close(
+                closed = await self._hosting.close(
                     run,
                     actor,
                     actor_administers_project=True,
-                    expected_last_entry=loaded.view.last_number,
+                    expected_last_entry=operation.boundary[run],
                 )
             except DmwError as error:
                 if error.code not in {ErrorCode.THREAD_LOG_CONFLICT, ErrorCode.THREAD_BUSY}:
                     raise
+                operation = await self._records.not_closed(operation, run)
                 return await self._refuse(operation, {"written since the list": (str(run),)})
-            operation = await self._records.closed(operation, run)
+            operation = await self._records.fenced(operation, run, closed.view.last_number)
+        return await self._records.move(operation, ErasureState.ERASING_RESULTS)
+
+    async def _moved(self, operation: ErasureOperation) -> tuple[str, ...]:
+        """The Runs still held that are no longer as the fence left them: reopened, written
+        to or running (Sol r2 S8). A Run already removed has not moved."""
+        moved: list[str] = []
+        for run in operation.runs:
+            if await self._context.storage.threads.find(run) is None:
+                continue
+            view = (await self._context.runner.load(run)).view
+            closed = view.state is ThreadState.CLOSED and view.open_turn is None
+            if not closed or view.last_number != operation.fenced.get(run):
+                moved.append(str(run))
+        return tuple(moved)
+
+    async def _check(self, operation: ErasureOperation) -> Kept:
+        """Everything that keeps the frozen Runs, read now, right before their results go:
+        each call, a resume hours later too (Sol r2 S8)."""
+        kept: Kept = {}
+        if moved := await self._moved(operation):
+            kept["moved on since the fence"] = moved
         batches, sub_runs = await self._records.started_by(operation.roots)
-        results = await self._results.results_of_runs(operation.project_id, operation.runs)
-        kept = await self._kept(operation.project_id, operation.runs, operation.batches, results)
         if set(sub_runs) != set(operation.sub_runs) or set(batches) != set(operation.batches):
             kept["Runs or batches started since the list"] = tuple(
                 sorted(
@@ -245,15 +283,19 @@ class RunErasure:
                     | {str(b) for b in batches} ^ {str(b) for b in operation.batches}
                 )
             )
-        if set(results.results) != set(operation.results):
-            kept["results recorded since the list"] = tuple(
-                sorted(set(results.results) ^ set(operation.results))
-            )
-        if kept:
-            return await self._refuse(operation, kept)
-        return await self._records.move(operation, ErasureState.ERASING_RESULTS)
+        results = await self._results.results_of_runs(operation.project_id, operation.runs)
+        if new := sorted(set(results.results) - set(operation.results)):
+            kept["results recorded since the list"] = tuple(new)
+        kept.update(
+            await self._kept(operation.project_id, operation.runs, operation.batches, results)
+        )
+        if kept and (erased := sorted(set(operation.results) - set(results.results))):
+            kept["results already erased by an earlier call"] = tuple(erased)
+        return kept
 
     async def _erase_results(self, operation: ErasureOperation) -> ErasureOperation:
+        if kept := await self._check(operation):
+            return await self._refuse(operation, kept)
         try:
             await self._results.erase(operation.project_id, operation.results)
         except DmwError as error:  # a release or lineage result made since: none erased
@@ -271,6 +313,13 @@ class RunErasure:
         return await self._records.move(operation, ErasureState.REMOVING_RUNS)
 
     async def _remove_runs(self, operation: ErasureOperation, actor: UserId) -> ErasureOperation:
+        if moved := await self._moved(operation):
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "A Run was reopened or written to since the fence; its results are gone, the "
+                "Runs stay. Close it again, then call again to finish.",
+                details={"moved": list(moved)},
+            )
         for run in operation.runs:
             kept = await self._removal.remove_unless_kept(
                 run,
@@ -360,10 +409,12 @@ class RunErasure:
 
 
 def _refusal(operation: ErasureOperation) -> DmwError:
+    erased = "results already erased by an earlier call" in operation.kept
     return DmwError(
         ErrorCode.ILLEGAL_STATE_TRANSITION,
-        "Something keeps these Runs; nothing was erased. The Runs this erasure closed stay "
-        "closed: reopen those that should go on.",
+        "Something keeps these Runs; "
+        + ("only the results named were erased" if erased else "nothing was erased")
+        + ". The Runs this erasure closed stay closed: reopen those that should go on.",
         details={
             "digest": operation.digest,
             "kept": {kind: list(ids) for kind, ids in operation.kept.items()},
