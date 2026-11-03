@@ -299,8 +299,9 @@ def read_process_seed(
         layers = [only_replaced(layers[0], targeted, directory)]
     prepared = directory / PREPARED_DIRECTORY
     if with_prepared:
-        if targeted is not None or not prepared.is_dir():  # a targeted seed checks one layer
-            message = f"The seed {directory} has no {PREPARED_DIRECTORY}/ layer to load."
+        if targeted is not None or not prepared.is_dir():
+            what = "folder" if targeted is None else "layer: a targeted seed checks one"
+            message = f"The seed {directory} has no {PREPARED_DIRECTORY}/ {what} to load."
             raise SeedingFailedError(message)
         layers.append(
             _seed_layer(PREPARED_DIRECTORY, (prepared,), ExistingItemPolicy.REPLACE_DEFINITION)
