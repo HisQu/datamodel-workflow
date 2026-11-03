@@ -12,16 +12,27 @@ import pytest
 
 from dmw.content.public.process import HumanStepDefinition, StepContent, TextResponse
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.events import EventBus
 from dmw.kernel.refs import VersionRef
-from dmw.threads.domain.entries import HumanStepRequestedPayload, UserAuthor
+from dmw.threads.domain.entries import (
+    HumanInputPayload,
+    HumanStepRequestedPayload,
+    UserAuthor,
+    user_author,
+)
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.protocol.turns import TurnKind
+from dmw.threads.services.thread_actions.conversation import HUMAN_INPUT_KEY_PREFIX
+from dmw.threads.services.thread_log.log import EntryDraft, ThreadLog
 from dmw.threads.services.turns.runner import Runner
 from tests.threads.process_support import Proposal, use, workflow
 
 if TYPE_CHECKING:
+    from collections.abc import Coroutine
+
     from dmw.kernel.ids import ThreadId
     from dmw.threads import LoadedThread
+    from dmw.threads.domain.entries import ThreadEntry
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -126,47 +137,88 @@ async def test_a_human_step_is_not_requested_while_another_one_waits(world: Worl
     assert after.open_human_step == view.open_human_step, "a human rerun supersedes nothing"
 
 
-async def test_concurrent_answers_commit_only_one_valid_answer(
-    world: World, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def _answer_request(
+    world: World, thread_id: ThreadId, request_entry: int, index: int
+) -> Coroutine[object, object, ThreadEntry]:
+    return world.threads.conversation.record_human_input(
+        thread_id,
+        answers_entry=request_entry,
+        comment=f"Fictional answer {index}",
+        choice=None,
+        result=None,
+        client_key=f"answer-{index}",
+        actor=world.host,
+    )
+
+
+async def test_concurrent_answers_commit_only_one_valid_answer(world: World) -> None:
+    """One request takes one answer (W-11). In one server process answers take the Thread's
+    lock in turn (E2, Sol round 2), so the second finds the request answered."""
     loaded = await _start_on_human_steps(world, ["describe"])
-    waiting = (await world.threads.runner.load(loaded.thread.thread_id)).view.open_human_step
+    thread_id = loaded.thread.thread_id
+    waiting = (await world.threads.runner.load(thread_id)).view.open_human_step
     assert waiting is not None
-    original = Runner.load
-    barrier = asyncio.Barrier(2)
-    reads = 0
 
-    async def load(self: Runner, thread_id: ThreadId) -> LoadedThread:
-        nonlocal reads
-        snapshot = await original(self, thread_id)
-        reads += 1
-        if reads <= 2:
-            await barrier.wait()
-        return snapshot
-
-    monkeypatch.setattr(Runner, "load", load)
     outcomes = await asyncio.gather(
-        *(
-            world.threads.conversation.record_human_input(
-                loaded.thread.thread_id,
-                answers_entry=waiting.request_entry,
-                comment=f"Fictional answer {index}",
-                choice=None,
-                result=None,
-                client_key=f"answer-{index}",
-                actor=world.host,
-            )
-            for index in range(2)
-        ),
+        *(_answer_request(world, thread_id, waiting.request_entry, index) for index in range(2)),
         return_exceptions=True,
     )
+
     errors = [outcome for outcome in outcomes if isinstance(outcome, DmwError)]
     assert len(errors) == 1
-    assert errors[0].code is ErrorCode.THREAD_LOG_CONFLICT
-    final = await original(world.threads.runner, loaded.thread.thread_id)
+    assert errors[0].code is ErrorCode.ILLEGAL_STATE_TRANSITION
+    final = await world.threads.runner.load(thread_id)
     assert final.view.open_human_step is None
     assert final.view.step_progress["describe"].state is StepProgressState.DONE
     assert sum(entry.kind.value == "human_input" for entry in final.path) == 1
+
+
+async def test_another_processs_answer_meanwhile_makes_this_answer_conflict(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One request takes one answer (W-11) across server processes too: the Thread's lock
+    holds in one process, and another one's answer landing after this one read the Run makes
+    this one's append, conditional on what it read, conflict."""
+    loaded = await _start_on_human_steps(world, ["describe"])
+    thread_id = loaded.thread.thread_id
+    waiting = (await world.threads.runner.load(thread_id)).view.open_human_step
+    assert waiting is not None
+    original = Runner.load
+    other_process = ThreadLog(
+        world.threads.storage, events=EventBus(), now=world.clock.now, retry_limit=10
+    )
+    answered: list[int] = []
+
+    async def load(self: Runner, loaded_id: ThreadId) -> LoadedThread:
+        snapshot = await original(self, loaded_id)
+        if loaded_id == thread_id and not answered:
+            appended = await other_process.append(
+                snapshot.thread,
+                EntryDraft(
+                    author=user_author(world.host),
+                    payload=HumanInputPayload(
+                        kind="human_input",
+                        answers_entry=waiting.request_entry,
+                        comment="Answered in another process",
+                        choice=None,
+                        result=None,
+                    ),
+                    idempotency_key=f"{HUMAN_INPUT_KEY_PREFIX}other-process",
+                ),
+                expected_last=snapshot.view.last_number,
+            )
+            answered.append(appended.entry.number)
+        return snapshot
+
+    monkeypatch.setattr(Runner, "load", load)
+    with pytest.raises(DmwError) as conflicted:
+        await _answer_request(world, thread_id, waiting.request_entry, 0)
+    monkeypatch.undo()
+
+    assert conflicted.value.code is ErrorCode.THREAD_LOG_CONFLICT
+    final = await world.threads.runner.load(thread_id)
+    assert final.view.step_progress["describe"].state is StepProgressState.DONE
+    assert [entry.number for entry in final.path if entry.kind.value == "human_input"] == answered
 
 
 async def test_fork_at_waiting_human_step_keeps_an_answerable_request(world: World) -> None:

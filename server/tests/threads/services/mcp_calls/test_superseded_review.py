@@ -3,9 +3,11 @@
 withdraws the waiting request (`supersedes`), so the withdrawal never takes effect without
 the rerun. An answer to that request stays in the history and settles nothing, and once the
 rerun finishes the review is asked again against the new output, whose answer alone is
-proposed. A refused rerun withdraws nothing, an answer that lands first makes the rerun's
-append conflict, and a rerun pinned to the step's version supersedes too. Through the real
-path over a disposable MongoDB with a fake connector; fictional entries only."""
+proposed. A refused rerun withdraws nothing, and a rerun pinned to the step's version
+supersedes too. In one server process an answer and a rerun take the Thread's lock in turn,
+so an answer sent during the rerun's preparation lands late; another process's answer that
+lands first makes the rerun's append conflict. Through the real path over a disposable
+MongoDB with a fake connector; fictional entries only."""
 
 from __future__ import annotations
 
@@ -15,11 +17,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload
+from dmw.kernel.events import EventBus
+from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload, user_author
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import AnnotationSet, TurnRequestedPayload
 from dmw.threads.protocol.turns import TurnKind
-from dmw.threads.services.thread_log.log import ThreadLog
+from dmw.threads.services.thread_actions.conversation import HUMAN_INPUT_KEY_PREFIX
+from dmw.threads.services.thread_log.log import EntryDraft, ThreadLog
 from dmw.threads.services.turns.runner import Runner
 from tests.threads.batch_support import (
     annotate_and_finish,
@@ -38,9 +42,7 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import VersionRef
     from dmw.threads import LoadedThread
     from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.preparation.turn_builder import TurnPlan
-    from dmw.threads.services.thread_log.log import AppendedEntry, EntryDraft
     from tests.threads.support import FakeConnectorSocket, World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -171,45 +173,100 @@ async def test_a_refused_rerun_keeps_the_waiting_review(world: World) -> None:
         assert final.view.step_progress["review"].state is StepProgressState.DONE
 
 
-async def test_an_answer_landing_first_makes_the_rerun_conflict(
+async def test_an_answer_sent_while_the_rerun_is_prepared_waits_and_lands_late(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """R2-01, the review's second probe: the old review is answered while the rerun is
-    being prepared. The rerun's append, conditional on the head it was prepared from,
-    conflicts; the answer settles the review, and nothing is left withdrawn. Run again,
-    the rerun reopens the settled review, which is asked again."""
+    """In one server process an answer and a rerun take the Thread's lock in turn (E2, Sol
+    round 2: a decision is never made on a request withdrawn meanwhile). An answer sent while
+    the rerun is being prepared waits for it: the rerun withdraws the review, and the answer
+    then lands late, in the history, settling nothing (RF-03); the review asks again for the
+    new output."""
     async with connected(world) as socket:
         waiting_thread = await _waiting_review(world, socket)
         thread_id = waiting_thread.thread.thread_id
         waiting = waiting_thread.view.open_human_step
         assert waiting is not None
         original_draft = Runner.turn_draft
-        original_append = ThreadLog.append
-        answered = asyncio.Event()
         answering: list[asyncio.Task[ThreadEntry]] = []
-
-        async def append(
-            log: ThreadLog, thread: ThreadRecord, draft: EntryDraft, *, expected_last: int
-        ) -> AppendedEntry:
-            appended = await original_append(log, thread, draft, expected_last=expected_last)
-            if isinstance(draft.payload, HumanInputPayload):
-                answered.set()
-            return appended
 
         async def draft(runner: Runner, current: LoadedThread, plan: TurnPlan) -> EntryDraft:
             if current.thread.thread_id == thread_id and not answering:
-                answering.append(
-                    asyncio.create_task(_confirm(world, thread_id, waiting.request_entry, "racing"))
+                answer = asyncio.create_task(
+                    _confirm(world, thread_id, waiting.request_entry, "meanwhile")
                 )
-                await asyncio.wait_for(answered.wait(), 5)
+                answering.append(answer)
+                done, _ = await asyncio.wait({answer}, timeout=0.5)
+                assert not done, "the answer waits for the rerun, which holds the lock"
             return await original_draft(runner, current, plan)
 
-        monkeypatch.setattr(ThreadLog, "append", append)
+        monkeypatch.setattr(Runner, "turn_draft", draft)
+        rerun = await _rerun(world, thread_id)
+        monkeypatch.undo()
+        (late,) = await asyncio.gather(*answering)
+
+        assert isinstance(rerun.payload, TurnRequestedPayload)
+        assert rerun.payload.supersedes == waiting.request_entry
+        assert isinstance(late.payload, HumanInputPayload)
+        assert late.number > rerun.number
+        assert late.payload.answers_entry == waiting.request_entry
+        after = await world.threads.runner.load(thread_id)
+        assert after.view.superseded_requests == frozenset({waiting.request_entry})
+        assert after.view.step_progress["review"].state is not StepProgressState.DONE
+
+        await socket.wait_for("turn.start", count=2)
+        await annotate_and_finish(world, socket, started_turns(socket)[1], place="Fabelmann")
+        await settle(world, socket)
+        asked = (await world.threads.runner.load(thread_id)).view.open_human_step
+        assert asked is not None
+        assert asked.request_entry > late.number
+
+
+async def test_another_processs_answer_landing_first_makes_the_rerun_conflict(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R2-01, the review's second probe, across server processes: the Thread's lock holds in
+    one process, so another one's answer may still land while this one prepares the rerun.
+    The rerun's append, conditional on the head it was prepared from, conflicts; the answer
+    settles the review, and nothing is left withdrawn. Run again, the rerun reopens the
+    settled review, which is asked again."""
+    async with connected(world) as socket:
+        waiting_thread = await _waiting_review(world, socket)
+        thread_id = waiting_thread.thread.thread_id
+        waiting = waiting_thread.view.open_human_step
+        assert waiting is not None
+        shown = await _shown(world, thread_id, waiting.request_entry)
+        original_draft = Runner.turn_draft
+        other_process = ThreadLog(
+            world.threads.storage, events=EventBus(), now=world.clock.now, retry_limit=10
+        )
+        answered: list[int] = []
+
+        async def draft(runner: Runner, current: LoadedThread, plan: TurnPlan) -> EntryDraft:
+            if current.thread.thread_id == thread_id and not answered:
+                appended = await other_process.append(
+                    current.thread,
+                    EntryDraft(
+                        author=user_author(world.host),
+                        payload=HumanInputPayload(
+                            kind="human_input",
+                            answers_entry=waiting.request_entry,
+                            comment=None,
+                            choice=None,
+                            result=shown,
+                        ),
+                        idempotency_key=f"{HUMAN_INPUT_KEY_PREFIX}other-process",
+                    ),
+                    expected_last=current.view.last_number,
+                )
+                answered.append(appended.entry.number)
+            return await original_draft(runner, current, plan)
+
         monkeypatch.setattr(Runner, "turn_draft", draft)
         with pytest.raises(DmwError) as conflicted:
             await _rerun(world, thread_id)
-        await asyncio.gather(*answering)
         monkeypatch.undo()
+        # The answering process advances its Run after its answer, as an answer does.
+        await world.threads.runner.advance(thread_id)
 
         assert conflicted.value.code is ErrorCode.THREAD_LOG_CONFLICT
         after = await world.threads.runner.load(thread_id)
