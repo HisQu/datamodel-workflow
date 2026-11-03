@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from dmw.api.routes.content.project_content.process_contracts import (
+from dmw.api.routes.content.project_content.process_listing_bodies import (
     StepListingBody,
     WorkflowListingEntryBody,
 )

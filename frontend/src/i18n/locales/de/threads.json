@@ -438,8 +438,7 @@
     "annotations_one": "{{count}} Annotation von <document/> mit Labels aus <labels/>",
     "annotations_other": "{{count}} Annotationen von <document/> mit Labels aus <labels/>",
     "changeSetProposed": "Hat einen Änderungssatz vorgeschlagen.",
-    "instanceData_one": "{{count}} Aussage zu <document/> nach dem Datenmodell <model/>",
-    "instanceData_other": "{{count}} Aussagen zu <document/> nach dem Datenmodell <model/>",
+    "instanceDataAbout": "Zu <document/> nach dem Datenmodell <model/>",
     "openReview": "Prüfung öffnen",
     "stepResult": "{{step}}: Ergebnis",
     "title": "Ergebnis des Schritts"
@@ -467,6 +466,7 @@
     },
     "prompt": {"label": "Prompt", "source": "Im Schritt vorgeschrieben."},
     "reasons": {
+      "abstract_workflow": "Dieser Workflow läuft nur in einem Workflow, der seine abstrakten Schritte füllt",
       "does_not_resolve": "Die Schritte des Workflows lassen sich nicht auflösen",
       "invalid_value": "„{{input}}“ passt nicht ({{kinds}})",
       "missing_context": "Dieser Durchlauf braucht noch {{kinds}}",

@@ -94,12 +94,12 @@
     {
       "key": "annotation",
       "role": "main",
-      "workflow": "01a19d9d-f145-73fd-a634-17761e41772b@6ef59893da887a4857a85def119b03e9a1041a6a"
+      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@99be021dfc88b61e26e38fd5548ac6524ba3444b"
     },
     {
       "key": "questions",
       "role": "main",
-      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@c98ab2d9ecd8402b5e2ce697fab243a41ea6f58a"
+      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@290fd439c61a137ecc2cab77bd15ecc2b3dad747"
     },
     {
       "input_bindings": {
@@ -143,27 +143,35 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@41deb1986a2c3cd11ba7019ec95858b17f2ae1b5"
+      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@3d88958bd207766a2e178c5daa839bef66598bf4"
     },
     {
       "input_bindings": {
+        "annotations": {"from_step": "annotation", "part": "annotations"},
         "change_set": {"from_step": "propose", "part": "result"}
+      },
+      "key": "save",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1a0df-4f92-7311-89c3-39c95a8242c9@538a5a05686ca602e98718e8fa544c999f8b3028"
+    },
+    {
+      "input_bindings": {
+        "candidates": {"from_step": "save", "part": "change_set"}
+      },
+      "key": "coverage",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1a085-e143-704d-917c-b1c53d89f30f@65242515f3190ffa56bb27ed50e296e312d78c25"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "coverage", "part": "consolidated"}
       },
       "key": "check",
       "role": "main",
       "start": "automatic",
       "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
-    },
-    {
-      "input_bindings": {
-        "coverage": {"from_step": "propose", "part": "answer"},
-        "current": {"from_step": "questions", "part": "current"},
-        "proposed": {"from_step": "check", "part": "report"}
-      },
-      "key": "coverage",
-      "role": "main",
-      "start": "automatic",
-      "step": "01a19d9d-f145-73fd-a634-177e58df9da6@7391897228d620814df04032640224e2f83170f7"
     },
     {
       "input_bindings": {

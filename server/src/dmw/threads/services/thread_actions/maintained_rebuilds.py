@@ -48,7 +48,7 @@ from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTu
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
 from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 from dmw.threads.services.thread_actions.conversation import TURN_REQUEST_KEY_PREFIX
-from dmw.threads.services.tool_turns.tool_proposals import item_output_content
+from dmw.threads.services.tool_turns.item_outputs import item_output_content
 from dmw.threads.services.turns.turn_results import turn_finished_key
 
 if TYPE_CHECKING:

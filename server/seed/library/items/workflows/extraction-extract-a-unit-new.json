@@ -84,7 +84,7 @@
   },
   "format": "dmw-workflow/2",
   "item_id": "01a19d9d-f145-73fd-a634-177940a5c90e",
-  "name": "Extraction: extract a unit's instance data (new)",
+  "name": "Extraction: extract a unit's instance data",
   "outcome_conditions": [
     {"kind": "check_passes", "part": "report", "step": "check"}
   ],
@@ -136,12 +136,12 @@
     "de": {
       "description": "Gewinnen Sie aus dem Rohtext einer Einheit Individuen und belegte Aussagen, mit dem Ontologieausschnitt und ähnlichen Beispielen, und prüfen Sie sie.",
       "input_labels": {"subject": "Dokument oder Auswahl"},
-      "name": "Extraktion: Instanzdaten einer Einheit gewinnen (neu)"
+      "name": "Extraktion: Instanzdaten einer Einheit gewinnen"
     },
     "en": {
       "description": "Extract a unit's individuals and evidenced statements from its raw text, with the ontology slice and similar examples, then check and review them.",
       "input_labels": {"subject": "Document or selection"},
-      "name": "Extraction: extract a unit's instance data (new)"
+      "name": "Extraction: extract a unit's instance data"
     }
   }
 }

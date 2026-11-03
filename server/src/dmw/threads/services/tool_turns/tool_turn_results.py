@@ -316,6 +316,7 @@ class ToolTurnResults:
         proposed_run = ProposedRun(
             project_id=turn.project_id,
             host=turn.host,
+            thread_id=turn.thread_id,
             turn_id=turn.turn_id,
             request=request,
             runtime=run.runtime,

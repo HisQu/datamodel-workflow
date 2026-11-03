@@ -1,0 +1,136 @@
+{
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "destination": "annotate.subject",
+      "label": "Subject",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": "annotation",
+      "description": "Which accepted results the similar examples come from.",
+      "destination": "examples.eligible.pool",
+      "label": "Example pool",
+      "name": "example_pool",
+      "parameter": {
+        "default": "modelling",
+        "description": null,
+        "type": "enum",
+        "values": ["annotation", "modelling", "abox"]
+      },
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#integer"}
+      ],
+      "default": 5,
+      "description": "How many similar examples the agent sees.",
+      "destination": "examples.rank.count",
+      "label": "Number of examples",
+      "name": "example_count",
+      "parameter": {
+        "default": 5,
+        "description": null,
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": "mean_pooling",
+      "description": "How the examples are ranked by their corpus vectors.",
+      "destination": "examples.rank.policy",
+      "label": "Ranking",
+      "name": "ranking_policy",
+      "parameter": {
+        "default": "mean_pooling",
+        "description": null,
+        "type": "enum",
+        "values": ["mean_pooling", "subentry_selection"]
+      },
+      "required": false
+    }
+  ],
+  "derived_from": null,
+  "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, and have a participant review them; the Workflow that nests it saves them.",
+  "exports": {
+    "annotations": {"from_step": "review_annotations", "part": "result"},
+    "comment": {"from_step": "review_annotations", "part": "comment"},
+    "intent": {"from_step": "intent", "part": "comment"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a1a0df-4f92-7311-89c3-39c8e93fc9df",
+  "name": "Annotation mode: annotate the entry (part)",
+  "proven": false,
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "intent",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dab-0fba-766e-8fb2-e0a46f2f37ea@cbc355ac561c5c83ae47eb30d5c8b35225d55be5"
+    },
+    {
+      "key": "examples",
+      "role": "input",
+      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@da5f694f97ce7ca19fe5e301b8c485e6ef6ad120"
+    },
+    {
+      "input_bindings": {
+        "examples": {"from_step": "examples", "part": "examples"},
+        "intent": {"from_step": "intent", "part": "comment"}
+      },
+      "key": "annotate",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@4aa7189f10efada11a33120c9753f7140dcf0621"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotate", "part": "result"}
+      },
+      "key": "check_annotations",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dc0-add1-73be-8896-9631ca6a47fb@cc51078ac5222d10a7f0bfa6c4407392e9f45f4d"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotate", "part": "result"}
+      },
+      "key": "review_annotations",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b7e115c966@eb30f85585b49c5dba931a8935d9a9e4616e6c56"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Annotieren Sie die Einträge im Originaltext mit ähnlichen Beispielen und dem Forschungsanliegen und lassen Sie sie prüfen; der umgebende Workflow speichert sie.",
+      "input_labels": {"subject": "Dokument oder Auswahl"},
+      "name": "Annotationsmodus: den Eintrag annotieren (Teil)"
+    },
+    "en": {
+      "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, and have a participant review them; the Workflow that nests it saves them.",
+      "input_labels": {"subject": "Document or selection"},
+      "name": "Annotation mode: annotate the entry (part)"
+    }
+  }
+}

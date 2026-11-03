@@ -5,8 +5,7 @@ Every write carries the client's idempotency key, so a retry returns the entry w
 first time. Messages are unconditional appends; an explicit turn request is a conditional
 one, prepared like the runner's, and refused while a turn is open (`thread_busy`). A
 request for a human step asks the participants again instead; it is refused while another
-human step waits.
-"""
+human step waits."""
 
 from __future__ import annotations
 
@@ -17,11 +16,15 @@ from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.threads.domain.answering import (
     DECIDE_RESULTS_RESPONSE,
     REVIEW_MEMORY_RESPONSE,
-    decides_results,
     own_messages,
     request_audience,
 )
-from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload, user_author
+from dmw.threads.domain.entries import (
+    HumanInputPayload,
+    HumanStepRequestedPayload,
+    decides_results,
+    user_author,
+)
 from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, TurnEvent
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
@@ -134,19 +137,23 @@ class Conversation:
                 details={"field": "text", "setting": "threads.maximum_message_characters"},
             )
         context.screening.reject_secrets(text, field="message")
-        loaded = await context.runner.load(thread_id)
-        require_writer(loaded.view, actor)
-        await check_mentions(context, loaded.thread.project_id, mentions)
-        appended = await context.log.append(
-            loaded.thread,
-            EntryDraft(
-                author=user_author(actor),
-                payload=MessagePayload(kind="message", text=text, mentions=tuple(mentions)),
-                idempotency_key=f"{MESSAGE_KEY_PREFIX}{client_key}",
-                search_text=text,
-            ),
-            expected_last=None,
-        )
+        # The check and the append under the Thread's own lock, released before the runner
+        # takes it: a close or an imported Run's retirement (import_retirements) decided under
+        # it either sees the message or comes before its check.
+        async with context.runner.locks.held(thread_id):
+            loaded = await context.runner.load(thread_id)
+            require_writer(loaded.view, actor)
+            await check_mentions(context, loaded.thread.project_id, mentions)
+            appended = await context.log.append(
+                loaded.thread,
+                EntryDraft(
+                    author=user_author(actor),
+                    payload=MessagePayload(kind="message", text=text, mentions=tuple(mentions)),
+                    idempotency_key=f"{MESSAGE_KEY_PREFIX}{client_key}",
+                    search_text=text,
+                ),
+                expected_last=None,
+            )
         if appended.created:
             await context.runner.advance(thread_id)
         return appended.entry
@@ -174,8 +181,7 @@ class Conversation:
         with DMW only" (agent-profiles.md AP-6). An agent turn is the participant's own: it
         hands over their messages only, and runs only where their route may run it (R2).
         `talk` runs the agent step a waiting review reviews, in its session (F105).
-        `propose` False: a tool step's own proposal is not made; the request records that,
-        and the caller commits the output itself (a maintained item's rebuild, ADR-0044)."""
+        `propose` False: the step proposes nothing; the caller commits its output (ADR-0044)."""
         context = self._context
         key = f"{TURN_REQUEST_KEY_PREFIX}{client_key}"
         runner = context.runner
@@ -294,10 +300,9 @@ class Conversation:
         return entry
 
     async def cancel_turn(self, thread_id: ThreadId, turn_id: TurnId, actor: UserId) -> TurnRecord:
-        """Cancel a turn: at once if it was never sent, its result kept on its record before
-        any send can take it (M3, `cancelled`, `provider_contact: none`); otherwise through
-        the connector, whose result then finishes it. A turn being cancelled, or whose result
-        was decided, is left as it is."""
+        """Cancel a turn: at once if it was never sent, its result kept on its record before any
+        send can take it (M3, `cancelled`, `provider_contact: none`); else through the connector,
+        whose result finishes it. One being cancelled, or whose result was decided, stays as is."""
         context = self._context
         loaded = await context.runner.load(thread_id)
         require_writer(loaded.view, actor)
@@ -466,9 +471,8 @@ class Conversation:
         memory: KeepMemoryAnswer | None,
         actor: UserId,
     ) -> tuple[StructuredOutput | None, bool]:
-        """The answer's `result` as recorded, and whether it ends the Workflow. A memory
-        step writes through the memories service; a `propose_change` step names the
-        person's change set (ADR-0031 D2, D5)."""
+        """The `result` recorded and whether it ends the Workflow. A memory step writes through the
+        memories service; a `propose_change` one names the person's change set (ADR-0031 D2, D5)."""
         kind = request.response.get("kind")
         if memory is not None and kind != KEEP_MEMORY_RESPONSE:
             raise DmwError(

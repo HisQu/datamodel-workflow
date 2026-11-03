@@ -4,7 +4,7 @@ import type { StepDisplayState } from "../../../api/threads/liveMessages";
 import { stepStateText } from "../../threads/status/stepStateWords";
 import type { Selector } from "../../../api/content/authoring/selectorDecoders";
 import type { HumanStepDefinition } from "../../../api/content/authoring/stepDecoders";
-import type { GraphNode, GraphPort, SelectionGraphNode, SourceGraphNode, StepGraphNode, TermsGraphNode } from "../model/workflowGraph";
+import { isPlacementNode, type GraphNode, type GraphPort, type SelectionGraphNode, type SourceGraphNode, type StepGraphNode, type TermsGraphNode } from "../model/workflowGraph";
 import { inputCardMeta, sourceCardFacts } from "../inputCards/inputCardFacts";
 import { itemTypeText, kindsText, spaced, stepKindText } from "../inputCards/typeWords";
 
@@ -30,7 +30,7 @@ export interface NodeText {
 
 export function nodeText(node: GraphNode, state: StepDisplayState | null, t: TFunction): NodeText {
   const { title, kind, fact, does } = parts(node, t);
-  const number = node.kind === "step" || node.kind === "sub_workflow" ? node.number : null;
+  const number = isPlacementNode(node) ? node.number : null;
   const optional = node.kind === "step" && node.start === "on_request" ? t("workflows.node.onRequest") : null;
   const inputs = node.ports.filter((port) => port.direction === "input").map((port) => portSpoken(node, port, t));
   const outputs = node.ports.filter((port) => port.direction === "output" && port.name !== "out").map((port) => portSpoken(node, port, t));
@@ -138,6 +138,9 @@ function parts(node: GraphNode, t: TFunction): Pick<NodeText, "title" | "kind" |
         fact: t("workflows.node.facts.subWorkflow", { count: node.stepNames.length, steps: node.stepNames.join(", ") }),
         does: node.workflow.description === "" ? null : node.workflow.description,
       };
+    case "abstract_step":
+      // No definition yet: the Workflow that nests this one binds it (ADR-0043 D1).
+      return { title: node.label, kind: t("workflows.node.kinds.abstract_step"), fact: node.required ? null : t("workflows.node.facts.unboundOptional"), does: node.description === "" ? null : node.description };
     case "artifact":
       return sourceParts(node, node.artifact.name, null, t);
     case "selection":

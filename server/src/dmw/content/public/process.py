@@ -97,7 +97,7 @@ from dmw.content.process.definition_values import (
 )
 from dmw.content.process.discovery.index import ProcessUsage
 from dmw.content.process.discovery.ranking import DiscoverableItem, RankedItem
-from dmw.content.process.flattening import KEY_SEPARATOR, FlatStep, FlatStepKey, FlatWorkflow
+from dmw.content.process.flattening import KEY_SEPARATOR, FlatStep, FlatStepKey, ResolvedOutcome
 from dmw.content.process.graph.dmw_vocabularies import (
     DmwVocabularySummary,
     dmw_vocabulary_summaries,
@@ -161,6 +161,7 @@ from dmw.content.process.skills import BundledArtifact, BundledTool, SkillConten
 from dmw.content.process.step_inputs import InputSlot, InputSource, SelectorSource
 from dmw.content.process.step_responses import (
     ChoiceResponse,
+    CommentRule,
     DecideResultsResponse,
     KeepMemoryResponse,
     ReleasePart,
@@ -169,7 +170,6 @@ from dmw.content.process.step_responses import (
     ReviewOutputResponse,
     TextResponse,
     WorkspaceFileResponse,
-    offered_talk,
 )
 from dmw.content.process.steps import (
     AgentStepDefinition,
@@ -319,6 +319,7 @@ __all__ = [
     "CheckPasses",
     "ChoiceMade",
     "ChoiceResponse",
+    "CommentRule",
     "CompactionMethod",
     "CompetencyQuestionsSelector",
     "CoreOrigin",
@@ -338,7 +339,6 @@ __all__ = [
     "FewShotExamplesSelector",
     "FlatStep",
     "FlatStepKey",
-    "FlatWorkflow",
     "FloatingItemSelector",
     "GivenType",
     "HtmlPageValue",
@@ -399,6 +399,7 @@ __all__ = [
     "ReleasedOntology",
     "RenderedSkill",
     "RequiredCapabilities",
+    "ResolvedOutcome",
     "ReviewMemoryResponse",
     "ReviewOutputResponse",
     "RoleItemSelector",
@@ -475,7 +476,6 @@ __all__ = [
     "input_target",
     "listed_references",
     "offered_each",
-    "offered_talk",
     "packaged_term_words",
     "parameter_value_problem",
     "parse_tool_reference",

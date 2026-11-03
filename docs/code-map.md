@@ -61,6 +61,7 @@ Owner: DMW server.
       - **`datatypes/`** Data types: open classes over the base types the runtime holds (ADR-0032 D1).
       - **`declarations/`** Typed inputs and outputs of steps and Workflows (ADR-0032 D2, D3, D7).
       - **`discovery/`** Versioned lexical discovery and reverse references for reuse before authoring.
+      - **`flattening/`** Flattening a Workflow version into one sequence of steps (processes.md P-13, ADR-0043 D5). Pure but for the definition reads it is given.
       - **`graph/`** The process graph: the DMW process ontology and the graph of a content version (process-governance.md PG-1, PG-2).
     - **`project/`** A project's content repository: item kinds and their files, item edits and diffs, RDF patches, competency question imports and the check requests of a model version (D-8 to D-13).
     - **`public/`** The public surface of project content (module B), one module per area (Q-132).
@@ -107,6 +108,8 @@ Owner: DMW server.
     - **`domain/`** Threads' domain layer: entries, paths, lifecycles and the runner's decisions, with no storage.
     - **`extraction_planning/`** Batch planning and vita assembly for extraction runs (workflows.md W-14): pure, deterministic functions. The built-in tool steps that call them are in `threads/services/tool_turns/batch_tools.py`; the batch runner executes a plan unit by unit (`threads/batches/services/plan_execution.py`).
     - **`frozen_scopes/`** Frozen source manifests and bounded turn-scoped delivery.
+    - **`import_retirements/`** Retiring imported example Runs a seed no longer ships, unless people built on them.
+      - **`persistence/`** Stored records only the retirement of imported Runs reads and removes.
     - **`knowledge_recording/`** Handing Thread outputs that are data to module D: which entries hold them and the facts recorded for each (knowledge-data.md K-1, K-2).
     - **`live/`** Live updates to the browser: the hub, the message shapes and the project feed.
     - **`memories/`** Memories: notes and verbatim Thread passages kept at hand (C-C2, memory.md).
@@ -276,7 +279,7 @@ Baseline: 13 imports against the order, each with its reason. It only shrinks.
 | `i18n/locales.test.ts` | `shell/` | import { APP_SECTIONS } from "../shell/appSections"; move the shared bindings below features or move this caller to the feature layer. |
 | `shared/routing/appPaths.ts` | `features/` | import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs"; move the shared bindings below features or move this caller to the feature layer. |
 
-Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 422 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
+Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 419 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
 
 ### Connector
 

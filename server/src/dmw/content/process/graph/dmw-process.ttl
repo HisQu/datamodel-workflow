@@ -71,8 +71,8 @@
     dcterms:bibliographicCitation "DMW process ontology, development version 1.2.0-dev, after release 1.1.0; cite a release. HisQu project, 2026. https://w3id.org/hisqu/dmw/process" ;
     vann:preferredNamespacePrefix "dmwp" ;
     vann:preferredNamespaceUri "https://w3id.org/hisqu/dmw/process#" ;
-    skos:changeNote "1.2.0-dev: labels, definitions and notes use run (Durchlauf in German) for a Workflow execution, following ADR-0041; IRIs and semantics are unchanged. New: a Workflow's declared outcome (dmwp:OutcomeCondition and its kinds, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); the two step axes, whether a placement needs a person's input (dmwp:needsPersonInput) and whether an LLM carries out part of a step (dmwp:involvesLlm); an agent step's own agent instructions (dmwp:usesAgentInstructions); a recorded result as a data type (dmwp:RecordedResult), so a step input takes one by its name. Widened: a change set review and a result decision may offer a talk step too, and the talk goes to the agent whose output the reviewed input derives from, also through tool steps (dmwp:offersTalk)."@en ,
-        "1.2.0-dev: Bezeichnungen, Definitionen und Hinweise verwenden nach ADR-0041 Durchlauf (run auf Englisch) für eine Workflow-Ausführung; IRIs und Semantik bleiben unverändert. Neu: das erklärte Ergebnis eines Workflows (dmwp:OutcomeCondition und ihre Arten, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); die beiden Achsen eines Schritts, ob eine Platzierung die Eingabe einer Person braucht (dmwp:needsPersonInput) und ob ein LLM einen Teil eines Schritts ausführt (dmwp:involvesLlm); die eigenen Agentenanweisungen eines Agentenschritts (dmwp:usesAgentInstructions); ein erfasstes Ergebnis als Datentyp (dmwp:RecordedResult), sodass eine Schritt-Eingabe eines über seinen Namen erhält. Erweitert: Auch die Prüfung eines Änderungssatzes und die Entscheidung über ein Ergebnis können einen Gesprächsschritt anbieten, und das Gespräch geht an den Agenten, aus dessen Ausgabe die geprüfte Eingabe hervorgeht, auch über Werkzeugschritte hinweg (dmwp:offersTalk)."@de ,
+    skos:changeNote "1.2.0-dev: labels, definitions and notes use run (Durchlauf in German) for a Workflow execution, following ADR-0041; IRIs and semantics are unchanged. New: a Workflow's declared outcome (dmwp:OutcomeCondition and its kinds, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); the two step axes, whether a placement needs a person's input (dmwp:needsPersonInput) and whether an LLM carries out part of a step (dmwp:involvesLlm); an agent step's own agent instructions (dmwp:usesAgentInstructions); a recorded result as a data type (dmwp:RecordedResult), so a step input takes one by its name; the common class of the review response kinds (dmwp:ReviewResponseKind), so every review may offer a talk step and ask for a comment, and the talk goes to the agent whose output the reviewed input derives from, also through tool steps (dmwp:offersTalk)."@en ,
+        "1.2.0-dev: Bezeichnungen, Definitionen und Hinweise verwenden nach ADR-0041 Durchlauf (run auf Englisch) für eine Workflow-Ausführung; IRIs und Semantik bleiben unverändert. Neu: das erklärte Ergebnis eines Workflows (dmwp:OutcomeCondition und ihre Arten, dmwp:outcomeCondition, dmwp:readsOutput, dmwp:expectedChoice); die beiden Achsen eines Schritts, ob eine Platzierung die Eingabe einer Person braucht (dmwp:needsPersonInput) und ob ein LLM einen Teil eines Schritts ausführt (dmwp:involvesLlm); die eigenen Agentenanweisungen eines Agentenschritts (dmwp:usesAgentInstructions); ein erfasstes Ergebnis als Datentyp (dmwp:RecordedResult), sodass eine Schritt-Eingabe eines über seinen Namen erhält; die gemeinsame Klasse der Antwortarten einer Prüfung (dmwp:ReviewResponseKind), sodass jede Prüfung einen Gesprächsschritt anbieten und einen Kommentar verlangen kann, und das Gespräch geht an den Agenten, aus dessen Ausgabe die geprüfte Eingabe hervorgeht, auch über Werkzeugschritte hinweg (dmwp:offersTalk)."@de ,
         "1.1.0: the LLM route is no longer data; it is what a run of an agent step runs with (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), and a step states what it needs of it (dmwp:CapabilityRequirement, dmwp:requiresCapability). By the version rule that redefinition would be major; it ships as a minor release by Johannes's decision of 28 Oct 2026, because no step and no stored data used it as data. New: the talk step (dmwp:TalkStepDefinition, dmwp:offersTalk); agent session modes (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); an item is the class of its versions and may be a more specific kind of another (rdfs:subClassOf between items); six Workflow purpose classes (accept results, draft questions, edit an item, keep a memory, present documents, review memories); the state of data attached to a document (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); preferred labels for the four step kinds."@en ,
         "1.1.0: Die LLM-Route ist keine Daten mehr; sie ist das, womit ein Lauf eines Agentenschritts läuft (dmwp:LlmRoute, dmwp:runsWith, dmwp:AgentRoute, dmwp:ApiKeyRoute), und ein Schritt gibt an, was er von ihr braucht (dmwp:CapabilityRequirement, dmwp:requiresCapability). Nach der Versionsregel wäre diese Neudefinition eine Hauptversion; sie erscheint nach Johannes' Entscheidung vom 28. Oktober 2026 als Nebenversion, weil kein Schritt und keine gespeicherten Daten sie als Daten nutzten. Neu: der Gesprächsschritt (dmwp:TalkStepDefinition, dmwp:offersTalk); Sitzungsarten der Agenten (dmwp:SessionMode, dmwp:ThreadSession, dmwp:IsolatedSession, dmwp:sessionMode); ein Element ist die Klasse seiner Versionen und kann eine speziellere Art eines anderen sein (rdfs:subClassOf zwischen Elementen); sechs Klassen für Workflow-Zwecke (Ergebnisse annehmen, Fragen entwerfen, ein Element bearbeiten, eine Erinnerung behalten, Dokumente darstellen, Erinnerungen prüfen); der Stand der an ein Dokument angehängten Daten (dmwp:AttachmentState, dmwp:Accepted, dmwp:Proposed, dmwp:developmentStage); Vorzugsbezeichnungen für die vier Schrittarten."@de ,
         "1.0.0, the first release: names follow P-Plan and CWL (step definition, workflow step, uses definition); plain values are XML Schema datatypes; near-synonyms replaced by PROV and schema.org terms; step definitions and tools no longer entail p-plan:Step; new content version and memory types; every term defined and exemplified in English and German; restrictions moved to SHACL."@en ,
@@ -274,6 +274,29 @@ dmwp:WorkflowStep a owl:Class ;
         "ex:items/wf-tag-places/v2/steps/tag p-plan:isStepOfPlan ex:items/wf-tag-places/v2 . Schritt „tag“ dieses Workflows."@de ;
     skos:scopeNote "Exactly P-Plan's Step and CWL's WorkflowStep. Not an execution: the provenance of knowledge data records an agent turn's run of it as a p-plan:Activity that p-plan:correspondsToStep it, where the recorded Workflow version places it itself (V6, W-13). A run of a step inside a sub-workflow names no workflow step yet, because its sub-workflow's version is not recorded."@en ,
         "Genau P-Plans Step und CWLs WorkflowStep. Keine Ausführung: Die Provenienz der Wissensdaten hält den Lauf eines Agentenzugs davon als p-plan:Activity fest, die mit p-plan:correspondsToStep darauf zeigt, wo die festgehaltene Workflow-Version ihn selbst platziert (V6, W-13). Der Lauf eines Schritts in einem Unter-Workflow nennt noch keinen Workflow-Schritt, weil die Version seines Unter-Workflows nicht festgehalten ist."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:AbstractStep a owl:Class ;
+    rdfs:subClassOf dmwp:WorkflowStep ;
+    rdfs:label "abstract step"@en , "abstrakter Schritt"@de ;
+    obo:IAO_0000115 "A workflow step with no definition of its own, typed by the classes of definition that may fill it; a Workflow that nests its Workflow binds it to an exact step or Workflow version."@en ,
+        "Ein Workflow-Schritt ohne eigene Definition, typisiert durch die Klassen von Definitionen, die ihn füllen dürfen; ein Workflow, der seinen Workflow verschachtelt, bindet ihn an eine genaue Schritt- oder Workflow-Version."@de ;
+    obo:IAO_0000112 "ex:items/wf-develop/v1/steps/produce a dmwp:AbstractStep ; dmwp:acceptsDefinition dmwp:StepDefinition , dmwp:Workflow . Produce the result."@en ,
+        "ex:items/wf-develop/v1/steps/produce a dmwp:AbstractStep ; dmwp:acceptsDefinition dmwp:StepDefinition , dmwp:Workflow . Das Ergebnis erzeugen."@de ;
+    skos:scopeNote "Wings' abstract component: a template step typed by a component class, specialised to a concrete one. Not the annotation dmwp:abstract, which marks a class without direct instances. It has no dmwp:usesDefinition; a Workflow with a required one never starts a run (ADR-0043)."@en ,
+        "Wings' abstrakte Komponente: ein Vorlagenschritt, typisiert durch eine Komponentenklasse und zu einer konkreten spezialisiert. Nicht die Annotation dmwp:abstract, die eine Klasse ohne direkte Instanzen markiert. Er hat kein dmwp:usesDefinition; ein Workflow mit einem erforderlichen startet nie einen Lauf (ADR-0043)."@de ;
+    rdfs:comment "ADR-0043 D1, D8."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:DefinitionBinding a owl:Class ;
+    rdfs:label "definition binding"@en , "Definitionsbindung"@de ;
+    obo:IAO_0000115 "What a sub-workflow's workflow step fills one abstract step of the nested Workflow with: an exact step or Workflow version, and the wires to its open inputs."@en ,
+        "Womit der Workflow-Schritt eines Unter-Workflows einen abstrakten Schritt des verschachtelten Workflows füllt: eine genaue Schritt- oder Workflow-Version und die Verdrahtung ihrer offenen Eingaben."@de ;
+    obo:IAO_0000112 "ex:items/wf-annotate/v1/steps/develop dmwp:hasDefinitionBinding ex:items/wf-annotate/v1/steps/develop/definitions/produce ."@en ,
+        "ex:items/wf-annotate/v1/steps/develop dmwp:hasDefinitionBinding ex:items/wf-annotate/v1/steps/develop/definitions/produce ."@de ;
+    skos:scopeNote "A node, so its own wiring has a subject for its wfdesc:DataLinks. Only a Workflow version binds; no run, value or agent answer does (ADR-0032 D11)."@en ,
+        "Ein Knoten, damit seine eigene Verdrahtung ein Subjekt für ihre wfdesc:DataLinks hat. Nur eine Workflow-Version bindet; kein Lauf, Wert oder Agentenantwort (ADR-0032 D11)."@de ;
+    rdfs:comment "ADR-0043 D2, D8."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:OutcomeCondition a owl:Class ;
@@ -711,6 +734,8 @@ dmwp:Annotation a owl:Class , dmwp:BaseType ;
         "Eine Annotation einer Dokumentstelle mit Label und Beleg, wie ein Schritt sie vorschlägt."@de ;
     obo:IAO_0000112 "ex:threads/t5/values/a1 a dmwp:Annotation . \"Lübeck\" tagged as town."@en ,
         "ex:threads/t5/values/a1 a dmwp:Annotation . „Lübeck“ als Stadt markiert."@de ;
+    skos:scopeNote "What an annotation step proposes when its annotations stay in the Thread (destination thread_log): a later step of its run reviews them and saves them into a change set. Not dmwp:AnnotationSet, the artifact that holds saved ones."@en ,
+        "Was ein Annotationsschritt vorschlägt, wenn seine Annotationen im Thread bleiben (Ziel thread_log): Ein späterer Schritt seines Laufs prüft sie und speichert sie in einen Änderungssatz. Nicht dmwp:AnnotationSet, das Artefakt, das gespeicherte enthält."@de ;
     rdfs:comment "K-3 exports these as Web Annotations."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
@@ -1220,6 +1245,53 @@ dmwp:usesDefinition a owl:ObjectProperty ;
         "Der Wertebereich ist dmwp:ItemVersion, weil Schrittdefinition und Workflow keine engere gemeinsame Klasse haben; SHACL erlaubt nur diese beiden. CWL nennt es run, DMW behält Laufwörter aber für Läufe."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
+dmwp:acceptsDefinition a owl:ObjectProperty ;
+    rdfs:domain dmwp:AbstractStep ;
+    rdfs:label "accepts definition"@en , "akzeptiert Definition"@de ;
+    obo:IAO_0000115 "Links an abstract step to a class of definitions that may fill it: a bound version must be of one of them."@en ,
+        "Verknüpft einen abstrakten Schritt mit einer Klasse von Definitionen, die ihn füllen dürfen: Eine gebundene Version muss zu einer davon gehören."@de ;
+    obo:IAO_0000112 "ex:items/wf-develop/v1/steps/review dmwp:acceptsDefinition dmwp:HumanStepDefinition . Only a person step reviews."@en ,
+        "ex:items/wf-develop/v1/steps/review dmwp:acceptsDefinition dmwp:HumanStepDefinition . Nur ein Personenschritt prüft."@de ;
+    skos:scopeNote "No rdfs:range: its values are classes, named as individuals (OWL 2 punning), as dmwp:valueType names data types; an rdfs:range owl:Class would take the file into OWL Full. For definitions, never data: each reaches dmwp:StepDefinition or dmwp:Workflow."@en ,
+        "Kein rdfs:range: Seine Werte sind Klassen, als Individuen benannt (OWL-2-Punning), wie dmwp:valueType Datentypen nennt; ein rdfs:range owl:Class führte die Datei in OWL Full. Für Definitionen, nie für Daten: Jede erreicht dmwp:StepDefinition oder dmwp:Workflow."@de ;
+    rdfs:comment "ADR-0043 D1, D8."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:hasDefinitionBinding a owl:ObjectProperty ;
+    rdfs:domain dmwp:WorkflowStep ;
+    rdfs:range dmwp:DefinitionBinding ;
+    rdfs:label "has definition binding"@en , "hat Definitionsbindung"@de ;
+    obo:IAO_0000115 "Links a sub-workflow's workflow step to a definition binding it makes for the nested Workflow."@en ,
+        "Verknüpft den Workflow-Schritt eines Unter-Workflows mit einer Definitionsbindung, die er für den verschachtelten Workflow vornimmt."@de ;
+    obo:IAO_0000112 "ex:items/wf-annotate/v1/steps/develop dmwp:hasDefinitionBinding ex:items/wf-annotate/v1/steps/develop/definitions/produce . The step fills the nested Workflow's step \"produce\"."@en ,
+        "ex:items/wf-annotate/v1/steps/develop dmwp:hasDefinitionBinding ex:items/wf-annotate/v1/steps/develop/definitions/produce . Der Schritt füllt den Schritt \"produce\" des verschachtelten Workflows."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:bindsAbstractStep a owl:ObjectProperty ;
+    rdfs:domain dmwp:DefinitionBinding ;
+    rdfs:range dmwp:AbstractStep ;
+    rdfs:label "binds abstract step"@en , "bindet abstrakten Schritt"@de ;
+    obo:IAO_0000115 "Links a definition binding to the abstract step of the nested Workflow version that it fills."@en ,
+        "Verknüpft eine Definitionsbindung mit dem abstrakten Schritt der verschachtelten Workflow-Version, den sie füllt."@de ;
+    obo:IAO_0000112 "ex:items/wf-annotate/v1/steps/develop/definitions/produce dmwp:bindsAbstractStep ex:items/wf-develop/v1/steps/produce . It fills the skeleton's step \"produce\"."@en ,
+        "ex:items/wf-annotate/v1/steps/develop/definitions/produce dmwp:bindsAbstractStep ex:items/wf-develop/v1/steps/produce . Sie füllt den Schritt \"produce\" des Gerüsts."@de ;
+    skos:scopeNote "Read backwards, it finds every specialisation of a skeleton."@en ,
+        "Rückwärts gelesen, findet es jede Spezialisierung eines Gerüsts."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:bindsDefinition a owl:ObjectProperty ;
+    rdfs:subPropertyOf dmwp:pins ;
+    rdfs:domain dmwp:DefinitionBinding ;
+    rdfs:range dmwp:ItemVersion ;
+    rdfs:label "binds definition"@en , "bindet Definition"@de ;
+    obo:IAO_0000115 "Links a definition binding to the exact step or Workflow version that fills its abstract step."@en ,
+        "Verknüpft eine Definitionsbindung mit der genauen Schritt- oder Workflow-Version, die ihren abstrakten Schritt füllt."@de ;
+    obo:IAO_0000112 "ex:items/wf-annotate/v1/steps/develop/definitions/produce dmwp:bindsDefinition ex:items/annotate/v3 . The step version that fills it."@en ,
+        "ex:items/wf-annotate/v1/steps/develop/definitions/produce dmwp:bindsDefinition ex:items/annotate/v3 . Die Schrittversion, die ihn füllt."@de ;
+    skos:scopeNote "Not dmwp:usesDefinition, whose domain dmwp:WorkflowStep would type the binding as a workflow step. SHACL allows only a step or a Workflow version."@en ,
+        "Nicht dmwp:usesDefinition, dessen Definitionsbereich dmwp:WorkflowStep die Bindung zum Workflow-Schritt machte. SHACL erlaubt nur eine Schritt- oder Workflow-Version."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
 dmwp:usesPrompt a owl:ObjectProperty ;
     rdfs:subPropertyOf dmwp:pins ;
     rdfs:domain dmwp:StepDefinition ;
@@ -1666,8 +1738,8 @@ dmwp:TalkStepDefinition a owl:Class ;
         "Eine Schrittdefinition, die die Änderungen einer Prüfung und die Bitte einer Person an den Agenten des geprüften Agentenschritts sendet, in dessen eigener Sitzung, der dann eine neue Ausgabe für das geprüfte Element einreicht."@de ;
     obo:IAO_0000112 "ex:items/step-review-tags/v2 dmwp:offersTalk ex:items/step-talk/v1 . While the review waits, the person can talk with the tagging agent."@en ,
         "ex:items/step-review-tags/v2 dmwp:offersTalk ex:items/step-talk/v1 . Während die Prüfung wartet, kann die Person mit dem Markierungs-Agenten sprechen."@de ;
-    skos:scopeNote "Not placed in a Workflow: a person step that reviews an agent's work offers it, as an input review, a change set review or a result decision (dmwp:ReviewOutputResponse, dmwp:ReviewChangeSetResponse, dmwp:DecideResultsResponse). Its inputs are the review's changes and the person's request; its prompt frames them; the tools, output and limits are the reviewed agent step's. A run of it is a run of the reviewed agent step: it resumes that step's agent session where the agent can, otherwise a new session gets the earlier exchange."@en ,
-        "Wird nicht in einen Workflow gesetzt: Ein Personenschritt, der die Arbeit eines Agenten prüft, bietet ihn an, als Prüfung einer Eingabe, Prüfung eines Änderungssatzes oder Entscheidung über ein Ergebnis (dmwp:ReviewOutputResponse, dmwp:ReviewChangeSetResponse, dmwp:DecideResultsResponse). Seine Eingaben sind die Änderungen der Prüfung und die Bitte der Person; sein Prompt rahmt sie; Werkzeuge, Ausgabe und Grenzen sind die des geprüften Agentenschritts. Ein Lauf davon ist ein Lauf des geprüften Agentenschritts: Er setzt dessen Agentensitzung fort, wo der Agent es kann, sonst erhält eine neue Sitzung den früheren Austausch."@de ;
+    skos:scopeNote "Not placed in a Workflow: a person step whose response kind is a review offers it (dmwp:ReviewResponseKind), one talk step for every kind of review. Its inputs are the review's changes and the person's request; its prompt frames them; the tools, output and limits are the reviewed agent step's. A run of it is a run of the reviewed agent step: it resumes that step's agent session where the agent can, otherwise a new session gets the earlier exchange."@en ,
+        "Wird nicht in einen Workflow gesetzt: Ein Personenschritt, dessen Antwortart eine Prüfung ist, bietet ihn an (dmwp:ReviewResponseKind), ein Gesprächsschritt für jede Art von Prüfung. Seine Eingaben sind die Änderungen der Prüfung und die Bitte der Person; sein Prompt rahmt sie; Werkzeuge, Ausgabe und Grenzen sind die des geprüften Agentenschritts. Ein Lauf davon ist ein Lauf des geprüften Agentenschritts: Er setzt dessen Agentensitzung fort, wo der Agent es kann, sonst erhält eine neue Sitzung den früheren Austausch."@de ;
     rdfs:comment "F105 (Johannes, 28 Oct 2026); workflows.md, As built: talk with the agent."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
@@ -1706,13 +1778,13 @@ dmwp:offersTalk a owl:ObjectProperty ;
     rdfs:domain dmwp:HumanStepDefinition ;
     rdfs:range dmwp:TalkStepDefinition ;
     rdfs:label "offers talk"@en , "bietet Gespräch an"@de ;
-    obo:IAO_0000115 "Links a person step definition that reviews an agent's work (an input review, a change set review or a result decision) to the exact talk step version a person may use, while the review waits, to talk with the agent whose output it reviews."@en ,
-        "Verknüpft eine Personen-Schrittdefinition, die die Arbeit eines Agenten prüft (Prüfung einer Eingabe, Prüfung eines Änderungssatzes oder Entscheidung über ein Ergebnis), mit der genauen Version des Gesprächsschritts, mit dem eine Person, während die Prüfung wartet, mit dem Agenten sprechen kann, dessen Ausgabe sie prüft."@de ;
+    obo:IAO_0000115 "Links a person step definition whose response kind is a review (dmwp:ReviewResponseKind) to the exact talk step version a person may use, while the review waits, to talk with the agent whose output it reviews."@en ,
+        "Verknüpft eine Personen-Schrittdefinition, deren Antwortart eine Prüfung ist (dmwp:ReviewResponseKind), mit der genauen Version des Gesprächsschritts, mit dem eine Person, während die Prüfung wartet, mit dem Agenten sprechen kann, dessen Ausgabe sie prüft."@de ;
     obo:IAO_0000112 "ex:items/step-review-change/v2 dmwp:offersTalk ex:items/step-talk/v1 . The curators can talk with the modelling agent about the proposed change."@en ,
         "ex:items/step-review-change/v2 dmwp:offersTalk ex:items/step-talk/v1 . Die Kurator:innen können mit dem Modellierungs-Agenten über die vorgeschlagene Änderung sprechen."@de ;
     skos:scopeNote "The agent step it talks with is the one whose output the reviewed input derives from: the output it is wired to, or, through tool steps between them, the agent output those tool runs used (prov:used). A review whose input no agent made, or more than one agent made, offers no talk."@en ,
         "Der Agentenschritt, mit dem gesprochen wird, ist der, aus dessen Ausgabe die geprüfte Eingabe hervorgeht: die Ausgabe, an die sie angeschlossen ist, oder, über Werkzeugschritte dazwischen, die Agentenausgabe, die diese Werkzeugläufe verwendet haben (prov:used). Eine Prüfung, deren Eingabe kein Agent oder mehr als ein Agent gemacht hat, bietet kein Gespräch an."@de ;
-    rdfs:comment "F105; E2 of the workflow design proposal (2 Nov 2026)."@en ;
+    rdfs:comment "F105; E2 of the workflow design proposal (2 Nov 2026) and its 0.8, O1 (3 Nov 2026)."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:sessionMode a owl:ObjectProperty ;
@@ -1743,6 +1815,19 @@ dmwp:ResponseKind a owl:Class ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     dmwp:abstract true .
 
+dmwp:ReviewResponseKind a owl:Class ;
+    rdfs:subClassOf dmwp:ResponseKind ;
+    rdfs:label "review response kind"@en , "Antwortart einer Prüfung"@de ;
+    obo:IAO_0000115 "A response kind in which a person reviews a result: it names the input it reviews, may ask for a comment with every answer, and may offer a talk with the agent that made the result; each review kind adds its own decisions."@en ,
+        "Eine Antwortart, in der eine Person ein Ergebnis prüft: Sie nennt die Eingabe, die sie prüft, kann zu jeder Antwort einen Kommentar verlangen und kann ein Gespräch mit dem Agenten anbieten, der das Ergebnis gemacht hat; jede Art der Prüfung fügt ihre eigenen Entscheidungen hinzu."@de ;
+    obo:IAO_0000112 "dmwp:ReviewChangeSetResponse a dmwp:ReviewResponseKind . A change set review may offer a talk, as every review may."@en ,
+        "dmwp:ReviewChangeSetResponse a dmwp:ReviewResponseKind . Eine Prüfung eines Änderungssatzes kann ein Gespräch anbieten, wie jede Prüfung."@de ;
+    skos:scopeNote "The one common part of every review (dmwp:offersTalk names it): there is one talk step for all of them, never one per kind. The decisions stay with each kind: confirm or edit, approve, send back, scrap or merge, accept or reject, confirm or discard."@en ,
+        "Der eine gemeinsame Teil jeder Prüfung (dmwp:offersTalk nennt ihn): Es gibt einen Gesprächsschritt für alle, nie einen je Art. Die Entscheidungen bleiben bei jeder Art: bestätigen oder bearbeiten, genehmigen, zurückgeben, verwerfen oder zusammenführen, annehmen oder ablehnen, bestätigen oder verwerfen."@de ;
+    rdfs:comment "Johannes, 3 Nov 2026: \"review steps share a common class right?\"; workflow design proposal 0.8, O1."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
 dmwp:TextResponse a owl:NamedIndividual , dmwp:ResponseKind ;
     rdfs:label "free text"@en , "freier Text"@de ;
     obo:IAO_0000115 "The person answers with a free text."@en ,
@@ -1759,14 +1844,12 @@ dmwp:ChoiceResponse a owl:NamedIndividual , dmwp:ResponseKind ;
         "ex:items/step-triage/v1 dmwp:responseKind dmwp:ChoiceResponse . „Behalten“ oder „Überspringen“."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-dmwp:ReviewOutputResponse a owl:NamedIndividual , dmwp:ResponseKind ;
+dmwp:ReviewOutputResponse a owl:NamedIndividual , dmwp:ResponseKind , dmwp:ReviewResponseKind ;
     rdfs:label "input review"@en , "Prüfung einer Eingabe"@de ;
     obo:IAO_0000115 "The person confirms or corrects a structured input, such as the annotations an agent step proposed; the corrected result is checked like the agent's own."@en ,
         "Die Person bestätigt oder korrigiert eine strukturierte Eingabe, etwa die Annotationen, die ein Agentenschritt vorgeschlagen hat; das korrigierte Ergebnis wird wie das des Agenten geprüft."@de ;
     obo:IAO_0000112 "ex:items/step-check/v1 dmwp:responseKind dmwp:ReviewOutputResponse . A person checks the tags."@en ,
         "ex:items/step-check/v1 dmwp:responseKind dmwp:ReviewOutputResponse . Eine Person prüft die Markierungen."@de ;
-    skos:scopeNote "A review of this kind may offer a talk step (dmwp:offersTalk), as a change set review and a result decision may."@en ,
-        "Eine Prüfung dieser Art kann einen Gesprächsschritt anbieten (dmwp:offersTalk), wie es eine Prüfung eines Änderungssatzes und eine Entscheidung über ein Ergebnis können."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:WorkspaceFileResponse a owl:NamedIndividual , dmwp:ResponseKind ;
@@ -1777,7 +1860,7 @@ dmwp:WorkspaceFileResponse a owl:NamedIndividual , dmwp:ResponseKind ;
         "ex:items/step-pick-scan/v1 dmwp:responseKind dmwp:WorkspaceFileResponse . scans/brief-3.pdf."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-dmwp:ReviewChangeSetResponse a owl:NamedIndividual , dmwp:ResponseKind ;
+dmwp:ReviewChangeSetResponse a owl:NamedIndividual , dmwp:ResponseKind , dmwp:ReviewResponseKind ;
     rdfs:label "change set review"@en , "Prüfung eines Änderungssatzes"@de ;
     obo:IAO_0000115 "Curators review the change set an input names: each approves it, requests changes, scraps it or merges it at its exact head."@en ,
         "Kurator:innen prüfen den Änderungssatz, den eine Eingabe nennt: Jede Person genehmigt ihn, fordert Änderungen an, verwirft ihn oder führt ihn bei seinem genauen Stand zusammen."@de ;
@@ -1787,7 +1870,7 @@ dmwp:ReviewChangeSetResponse a owl:NamedIndividual , dmwp:ResponseKind ;
         "Das Zusammenführen wird abgelehnt, solange das Modell beim Stand logisch widersprüchlich ist oder seine Shapes eine Verletzung finden, die die Basis des Änderungssatzes nicht hat; keine Bestätigung hebt das auf. Die Kurator:innen senden ihn zurück: Der Schritt, der den Änderungssatz erzeugt hat, ist mit ihrem Kommentar wieder fällig."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-dmwp:DecideResultsResponse a owl:NamedIndividual , dmwp:ResponseKind ;
+dmwp:DecideResultsResponse a owl:NamedIndividual , dmwp:ResponseKind , dmwp:ReviewResponseKind ;
     rdfs:label "result decision"@en , "Entscheidung über ein Ergebnis"@de ;
     obo:IAO_0000115 "Curators accept a knowledge-data result an input names, or reject it with a reason."@en ,
         "Kurator:innen nehmen ein Wissensdaten-Ergebnis an, das eine Eingabe nennt, oder lehnen es mit einer Begründung ab."@de ;
@@ -1819,7 +1902,7 @@ dmwp:KeepMemoryResponse a owl:NamedIndividual , dmwp:ResponseKind ;
         "ex:items/step-keep-memory/v1 dmwp:responseKind dmwp:KeepMemoryResponse . „Anna datiert Briefe nach Heiligentagen.“"@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-dmwp:ReviewMemoryResponse a owl:NamedIndividual , dmwp:ResponseKind ;
+dmwp:ReviewMemoryResponse a owl:NamedIndividual , dmwp:ResponseKind , dmwp:ReviewResponseKind ;
     rdfs:label "memory review"@en , "Prüfung einer Erinnerung"@de ;
     obo:IAO_0000115 "The memory's owner confirms or discards a proposed memory an input names."@en ,
         "Wem die Erinnerung gehört, bestätigt oder verwirft eine vorgeschlagene Erinnerung, die eine Eingabe nennt."@de ;

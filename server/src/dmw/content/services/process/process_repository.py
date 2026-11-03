@@ -10,6 +10,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.bindings import module_of
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES, parse_definition
 from dmw.content.process.definition_rules import (
     DefinitionContext,
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
 
     from dmw.content.process.bindings import BindingsAt, ProjectBindings
     from dmw.content.process.catalogue import StepCatalogue
+    from dmw.content.process.definition_context import TypeModelReader
     from dmw.content.process.vocabulary_types import ClassParents
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ProjectItemKind
@@ -100,6 +102,7 @@ def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads
     codec: ItemFileCodec,
     catalogue: StepCatalogue,
     item_id: ItemId,
+    types: TypeModelReader = core_types,
 ) -> list[DefinitionProblem]:
     """Every problem saving `raw_content` as item `item_id` on top of the version with the
     `stored_bindings` would report: its shape, its size limits and the cross-item rules
@@ -136,6 +139,7 @@ def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads
         vocabulary=codec.capability_vocabulary,
         module=module_of(after.bindings),
         model_classes=lambda: _own_model_classes(modules, codec) if modules else {},
+        types=types,
     )
     return definition_problems(content, "content", context, item_id=item_id)
 

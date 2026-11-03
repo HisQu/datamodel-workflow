@@ -10,7 +10,7 @@ import { layoutWorkflowGraph, type GraphOrientation, type NodeBox } from "../mod
 import type { GraphRun } from "../model/graphRun";
 import { bindingOfConnection, type DrawnConnection } from "../model/graphPorts";
 import type { PlacementAxes } from "../model/placementAxes";
-import { isExpandable, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
+import { isExpandable, isPlacementNode, type WorkflowGraph } from "../model/workflowGraph";
 import { connectionAllowed, type CanvasEditing } from "./canvasEditing";
 import { cardInteraction } from "./cardInteraction";
 import { GraphActionsContext } from "./graphActions";
@@ -319,23 +319,20 @@ function detailContextsOf(graph: WorkflowGraph, catalogue: ProcessCatalogue, ope
       continue;
     }
     const siblings = graph.nodes.filter((candidate) => candidate.parentId === node.parentId);
-    const numbers = new Map(siblings.flatMap((sibling): [string, string][] => (stepNode(sibling) && sibling.number !== null ? [[sibling.stepKey, sibling.number]] : [])));
-    const pipeline = siblings.filter((sibling) => sibling.band === "main" && stepNode(sibling));
+    const numbers = new Map(siblings.flatMap((sibling): [string, string][] => (isPlacementNode(sibling) && sibling.number !== null ? [[sibling.stepKey, sibling.number]] : [])));
+    const pipeline = siblings.filter((sibling) => sibling.band === "main" && isPlacementNode(sibling));
     const index = pipeline.findIndex((sibling) => sibling.id === id);
     const previous = index > 0 ? pipeline[index - 1] : undefined;
     contexts.set(id, {
       catalogue,
       numberOf: (stepKey) => numbers.get(stepKey) ?? null,
-      previousStep: previous !== undefined && stepNode(previous) ? previous.stepKey : null,
+      previousStep: previous !== undefined && isPlacementNode(previous) ? previous.stepKey : null,
       axes: axes.get(id) ?? null,
     });
   }
   return contexts;
 }
 
-function stepNode(node: GraphNode): node is Extract<GraphNode, { kind: "step" | "sub_workflow" }> {
-  return node.kind === "step" || node.kind === "sub_workflow";
-}
 
 /** The height that fills the window below `element`, followed as the window resizes. */
 function usePageHeight(element: HTMLElement | null): number {

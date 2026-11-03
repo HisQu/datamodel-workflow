@@ -8,10 +8,11 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from dmw.kernel.ids import TurnId
+from dmw.kernel.ids import ChangeSetId, TurnId
 from dmw.threads.domain.lifecycles import StepProgressState, TurnState
 from dmw.threads.domain.path_types import NO_PERSON_INPUTS
 from dmw.threads.domain.path_view import fold_path
+from dmw.threads.domain.status_projection import thread_projection
 from dmw.threads.domain.thread_status import (
     FoldedStatus,
     FoldedStep,
@@ -26,6 +27,7 @@ from dmw.threads.domain.thread_status import (
     turn_display_state,
     turn_wait_kinds,
 )
+from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.protocol.turns import TurnOutcome
 from tests.threads.log_builder import OUTLINE, LogBuilder
@@ -171,6 +173,29 @@ def test_leaving_the_workflow_keeps_the_waiting_person_request() -> None:
     assert not folded.workflow.active
     assert folded.current_step is None
     assert display_status(folded, open_turn_state=None, waits=()) is ThreadDisplayStatus.INPUT
+
+
+def test_a_waiting_review_names_the_change_set_it_decides() -> None:
+    """Sol r2 R1 on P3 (batch 73): the Run's open person step names the change set it decides,
+    read from the request's own change-set input, so a list matches a review by that change set,
+    never by a step key another Workflow may use too. Any other request decides none."""
+    change_set = ChangeSetResult(
+        output_kind="change_set", change_set_id=str(ChangeSetId.generate()), head="a" * 40
+    )
+    reviewing = LogBuilder().started(workflow=True)
+    reviewing.attached()
+    reviewing.change_set_review("review", change_set)
+    asking = LogBuilder().started(workflow=True)
+    asking.attached()
+    asking.human_step("review")
+
+    decided = []
+    for log in (reviewing, asking):
+        folded, _ = _status(log)
+        projection = thread_projection(folded, revision=1, open_turn_state=None, waits=())
+        assert projection.open_human_step is not None
+        decided.append(projection.open_human_step.change_set_id)
+    assert decided == [change_set.change_set_id, None]
 
 
 def test_a_person_step_waiting_for_its_answer_reads_input_not_running() -> None:

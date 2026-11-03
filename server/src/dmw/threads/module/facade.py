@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.maintenance import HubMaintenance
     from dmw.threads.connector_hub.tool_approvals import ToolApprovals
     from dmw.threads.frozen_scopes.service import SourceInputs
+    from dmw.threads.import_retirements.service import ImportRetirements
     from dmw.threads.knowledge_recording.wiring import KnowledgeRecording
     from dmw.threads.live.hub import LiveHub
     from dmw.threads.memories import ThreadMemories
@@ -88,6 +89,8 @@ class ThreadsModule:
     workflow_saving: WorkflowSaving
     imports: ThreadImports
     """Recorded Threads imported as saved example runs."""
+    import_retirements: ImportRetirements
+    """Imported example Runs a seed retired, removed unless people built on them."""
     knowledge: KnowledgeRecording
     """Thread outputs that are data, to module D, and each result's acceptance step
     (knowledge-data.md K-2; ADR-0026 slice 3a)."""

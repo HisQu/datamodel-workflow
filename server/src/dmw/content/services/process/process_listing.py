@@ -23,7 +23,7 @@ from dmw.content.process.declarations.workflow_declarations import (
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.flattening import tool_interface
 from dmw.content.process.graph.item_classes import WORK_AREAS
-from dmw.content.process.graph.item_triples import version_class
+from dmw.content.process.graph.item_terms import version_class
 from dmw.content.process.steps import StepContent, reads_source_version
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
@@ -125,6 +125,9 @@ class WorkflowListingEntry:
     none."""
     translations: Mapping[str, Translation] = MappingProxyType({})
     """Its name and description in more languages, by language (P-21)."""
+    abstract: bool = False
+    """It leaves a required step abstract (ADR-0043 D1): it never starts a Run, so no entry
+    point offers it; the library shows it under the Workflows that use it (`part_of`)."""
 
     @property
     def first_step_inputs(self) -> tuple[InputDeclaration, ...]:
@@ -247,9 +250,13 @@ def _parents(
             translations=MappingProxyType(dict(workflow.translations or {})),
         )
         children = {
-            str(VersionRef.parse(step.workflow).item_id)
+            str(VersionRef.parse(pinned).item_id)
             for step in workflow.steps
             if isinstance(step, SubWorkflowUse)
+            for pinned in (
+                step.workflow,
+                *(binding.definition for binding in (step.definitions or {}).values()),
+            )
         }
         for child in children:
             found.setdefault(child, []).append(parent)
@@ -292,6 +299,7 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
         kind_of=_general_item(workflow.kind_of, read),
         theme=None if workflow.theme is None else WORK_AREAS[workflow.theme].value,
         translations=MappingProxyType(dict(workflow.translations or {})),
+        abstract=workflow.is_abstract,
     )
 
 

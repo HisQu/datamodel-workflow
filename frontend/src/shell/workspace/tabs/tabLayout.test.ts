@@ -96,6 +96,25 @@ describe("the tab layout (F90)", () => {
     expect(document.querySelector(".app-anchored-tooltip")).toBeNull();
   });
 
+  // Spec: F154 oversight item 3 (orchestrator, 3 Nov 16:46): a result's own tabs (Overview, Provenance) showed an
+  // empty hint box once one had focus: the workspace took every tab inside its panes for one of its own. Only the
+  // workspace's tabs show their title on focus; a page's tabs inside a pane are the page's.
+  it("leaves the tabs of a page inside a pane to the page", async () => {
+    await i18n.changeLanguage("en");
+    const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
+    const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "f154-page-tab");
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
+    const pane = host.querySelector('[role="tabpanel"]');
+    if (pane === null) throw new Error("no pane shown");
+    const pageTab = document.createElement("button");
+    pageTab.setAttribute("role", "tab");
+    pageTab.textContent = "Provenance";
+    pane.append(pageTab);
+    await act(async () => { pageTab.focus(); await Promise.resolve(); });
+    expect(document.activeElement).toBe(pageTab);
+    expect(document.querySelector(".app-anchored-tooltip")).toBeNull();
+  });
+
   it("keeps every group in view when a tab is double-clicked, so a drag to an edge can still split", async () => {
     const model = freshLayout("/workflows");
     const [workflows] = tabsOf(model);

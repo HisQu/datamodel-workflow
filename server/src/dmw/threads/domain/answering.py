@@ -15,13 +15,10 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from dmw.threads.domain.entries import HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import ThreadState
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-
-    from dmw.threads.domain.entries import ThreadEntry
 
 REVIEW_CHANGE_SET_RESPONSE: Final = "review_change_set"
 DECIDE_RESULTS_RESPONSE: Final = "decide_results"
@@ -54,15 +51,6 @@ _OWNED_BY: Final = {
     DECIDE_RESULTS_RESPONSE: RequestAudience.RESULT_CURATORS,
     REVIEW_MEMORY_RESPONSE: RequestAudience.MEMORY_OWNER,
 }
-
-
-def decides_results(request: ThreadEntry | None) -> bool:
-    """Whether the entry asks curators to accept or reject a result (`decide_results`)."""
-    return (
-        request is not None
-        and isinstance(request.payload, HumanStepRequestedPayload)
-        and request.payload.response.get("kind") == DECIDE_RESULTS_RESPONSE
-    )
 
 
 def request_audience(response_kind: str, state: ThreadState) -> RequestAudience:

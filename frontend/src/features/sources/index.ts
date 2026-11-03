@@ -3,8 +3,9 @@
  * folder imports only what is exported here (DR-A-08).
  */
 export { default as SourcesSidebar } from "./sidebar/SourcesSidebar";
+export { default as DocumentVersionName } from "./document/DocumentVersionName";
 export { default as TextWithStatements } from "./document/regest/TextWithStatements";
 export type { PlacedStatement, RegestResult } from "./document/regest/regestParts";
-export { SourceDocumentContext, useSourceDocument } from "./document/useSourceDocument";
+export { SourceDocumentContext, useDocumentName, useSourceDocument } from "./document/useSourceDocument";
 /** The document reader without a cache, for a host that gives none (a test's). */
 export { READ_THROUGH } from "./document/sourceDocumentCache";

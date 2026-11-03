@@ -27,6 +27,7 @@ from dmw.threads.domain.entries import (
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
+from dmw.threads.persistence.threads import THREADS_COLLECTION_NAME
 from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
 from tests.support import at
 from tests.threads.hub_support import connected
@@ -47,6 +48,7 @@ from tests.threads.waiting import wait_until
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.content.public.process import StepContent
     from dmw.threads import LoadedThread
     from tests.threads.support import World
 
@@ -72,10 +74,11 @@ def world(processes_world: World) -> World:
 
 
 async def _review_waiting(
-    world: World, *, then_merge: bool = False
+    world: World, *, then_merge: bool = False, review_step: StepContent | None = None
 ) -> tuple[LoadedThread, int, ChangeSetResult]:
     """Render proposes a change set, the checks run, and the curators' review waits; with
-    `then_merge`, a merge step follows the review."""
+    `then_merge`, a merge step follows the review. `review_step` is the review's own step,
+    if not the plain one."""
     proposal = Proposal(world)
     tool = await proposal.add(guideline_tool())
     render = await proposal.add(
@@ -89,7 +92,7 @@ async def _review_waiting(
         )
     )
     check = await proposal.add(check_step())
-    review = await proposal.add(change_set_review_step())
+    review = await proposal.add(review_step or change_set_review_step())
     from_render: JsonValue = {"change_set": {"from_step": "render", "part": "result"}}
     steps = [
         use("render", render),
@@ -110,16 +113,22 @@ async def _review_waiting(
         actor=world.host,
         client_key="start",
     )
+    thread_id = loaded.thread.thread_id
+
+    async def review_requested() -> LoadedThread | None:
+        current = await world.threads.runner.load(thread_id)
+        waiting = current.view.open_human_step
+        return current if waiting is not None and waiting.step_key == "review" else None
+
     async with connected(world, features=[TOOL_RUNS]) as socket:
-        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
         await _finish(
             socket,
             at(socket.of_type("turn.start")[0], "payload"),
             {"guideline": _value("item", GUIDELINE)},
         )
-        await asyncio.sleep(0.5)
-    reloaded = await world.threads.runner.load(loaded.thread.thread_id)
+        reloaded = await wait_until(review_requested, "the review's request")
     request = reloaded.view.open_human_step
     assert request is not None
     (payload,) = (
@@ -459,3 +468,33 @@ async def test_the_review_routes_answer_in_the_step_that_decides_the_change_set(
         )
         is None
     ), "no Thread step decides it"
+
+
+async def test_a_runs_list_line_names_the_change_set_its_waiting_review_decides(
+    world: World,
+) -> None:
+    """Sol r2 R1 on P3 (batch 73): the list line's waiting person step names the change set it
+    decides, so the sidebar matches the inbox's review by that change set. A record of the
+    shape before it reads none, and is written with it at startup."""
+    loaded, _request, change_set = await _review_waiting(world)
+    thread_id = loaded.thread.thread_id
+    listed = await world.threads.reads.listing(thread_id)
+    assert listed is not None
+    assert listed.projection.open_human_step is not None
+    assert listed.projection.open_human_step.change_set_id == change_set.change_set_id
+
+    collection = world.connection.document_collection(THREADS_COLLECTION_NAME)
+    await collection.update_many(
+        {"_id": thread_id.value},
+        {"$unset": {"open_human_step_change_set": ""}, "$set": {"projection_version": 4}},
+    )
+    older = await world.threads.reads.listing(thread_id)
+    assert older is not None
+    assert older.projection.open_human_step is not None
+    assert older.projection.open_human_step.change_set_id is None
+
+    restarted = world.restarted()
+    await restarted.recover()
+    recovered = await restarted.reads.listing(thread_id)
+    assert recovered is not None
+    assert recovered.projection.open_human_step == listed.projection.open_human_step

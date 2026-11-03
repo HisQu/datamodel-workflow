@@ -1,5 +1,6 @@
-"""Spec: F102 §7 B-E (W-01), CP-12/13/17, C-09 and ADR-0026-D6 require jobs to
-stay at their owner. Each pair below reproduces a real past site and a clean look-alike.
+"""Spec: F102 §7 B-E (W-01), CP-12/13/17, C-09, ADR-0026-D6 and ADR-0043 (its Consequences)
+require jobs to stay at their owner. Each pair below reproduces a real past site and a clean
+look-alike.
 """
 
 from __future__ import annotations
@@ -142,6 +143,20 @@ def _write(root: Path, relative: str, text: str) -> None:
             '@router.api_route("/a", methods=["GET"])\nasync def read(): ...\n',
             2,
         ),
+        (  # The Workflow wiring's kind-overlap check, which ADR-0043 E6 replaced (fe91d9225).
+            "value-kind-fit",
+            "server/src/dmw/content/process/workflow_rules.py",
+            "fits = not part_kinds.isdisjoint(input_slot.accepts)\n",
+            "ready = not earlier.isdisjoint(unit.depends_on)\n",
+            1,
+        ),
+        (  # ... and the same by an order operator; a batch's unit membership is no fit.
+            "value-kind-fit",
+            "server/src/dmw/content/process/tool_step_checks.py",
+            "fits = frozenset(slot.accepts) <= accepts\n",
+            "ready = set(unit.depends_on) <= earlier\n",
+            1,
+        ),
     ],
 )
 def test_a_past_site_is_refused_and_its_look_alike_is_allowed(
@@ -192,3 +207,14 @@ def test_the_declared_owners_can_do_their_job(
     outsider = "server/src/dmw/api/outsider.py"
     _write(tmp_path, outsider, text)
     assert check.find(tmp_path) == {(rule, outsider): [1]}
+
+
+def test_only_fitting_compares_value_kinds(check: ModuleType, tmp_path: Path) -> None:
+    """Spec: ADR-0043's Consequences: `declarations/fitting.py` decides whether an input takes
+    what it is given; the same comparison elsewhere in the process code is a site."""
+    text = "fits = frozenset(slot.accepts) <= accepts\n"
+    _write(tmp_path, "server/src/dmw/content/process/declarations/fitting.py", text)
+    assert check.find(tmp_path) == {}
+    outsider = "server/src/dmw/content/process/workflow_rules.py"
+    _write(tmp_path, outsider, text)
+    assert check.find(tmp_path) == {("value-kind-fit", outsider): [1]}

@@ -92,7 +92,6 @@ HELD_ROOTS: Final = frozenset(
     {
         "01a19cb5-642f-75be-9be3-20a90ebb1882",  # Annotation mode: annotate the entry
         "01a15806-d722-75c5-a78e-28ba8305c95a",  # Modelling mode: annotate and model
-        "01a15e6f-3a8e-702a-97f7-3ac811a95a50",  # Extraction: extract instance data
         "01a15806-d722-75c5-a78e-28bcd4532639",  # Draft competency questions
     }
 )
@@ -100,7 +99,9 @@ HELD_ROOTS: Final = frozenset(
 Runs stay as they were while their counterparts marked "(new)" pin the revised steps beside
 them (docs/workflow-design-proposal.md 0.2, Johannes 2 Nov: "I take all recommendations").
 Their files are kept canonical, never repinned; the versions they pin stay in `history/`.
-They leave this set when CS-10 retires them. Built provisionally, awaiting acceptance."""
+They leave this set when CS-10 retires them: "Extraction: extract instance data" retired on
+3 Nov (F158), and "Build the annotation guideline" is no longer held since O2 changed its
+render step (3 Nov). Built provisionally, awaiting acceptance."""
 
 
 def problems_after_one_round(

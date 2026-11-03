@@ -153,7 +153,8 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const workflows = listing.status === "loaded"
     ? (listing.value?.workflows ?? []).filter((candidate) => {
         const item = itemIdOf(candidate.reference);
-        const offered = candidate.purpose === null || STARTS_HERE.has(candidate.purpose);
+        // An abstract Workflow runs only nested in one that binds its steps (ADR-0043 D1).
+        const offered = !candidate.abstract && (candidate.purpose === null || STARTS_HERE.has(candidate.purpose));
         return item === askedFor || item === pickedItem || (offered && fits(candidate));
       })
     : [];

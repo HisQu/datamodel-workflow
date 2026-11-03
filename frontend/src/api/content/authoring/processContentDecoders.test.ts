@@ -43,6 +43,68 @@ describe("decodeWorkflowContent", () => {
   });
 });
 
+const PROCESS = "https://w3id.org/hisqu/dmw/process#";
+
+/**
+ * A fictional Workflow in ADR-0043's format: a use of a skeleton that wires one of its declared
+ * inputs and binds two abstract steps (one binding with wires of its own, one without), a plain
+ * use with neither, an optional abstract step of its own, a nested choice and abstract step texts.
+ */
+const NESTING_WORKFLOW: JsonObject = {
+  kind: "workflow",
+  name: "Fictional nesting",
+  description: "Nests a fictional skeleton.",
+  structure: { kind: "sequence" },
+  steps: [
+    { key: "intent", role: "main", step: "step-intent@1", start: "automatic", input_bindings: {} },
+    {
+      key: "develop",
+      role: "main",
+      workflow: "workflow-skeleton@1",
+      input_bindings: { intent: { from_step: "intent", part: "result" } },
+      definitions: { produce: { definition: "step-produce@1", input_bindings: { notes: { from_step: "intent", part: "notes" } } }, review: { definition: "step-review@1" } },
+    },
+    { key: "plain", role: "input", workflow: "workflow-plain@1" },
+    { key: "refine", role: "main", accepts: [`${PROCESS}StepDefinition`, `${PROCESS}Workflow`], required: false, start: "on_request", input_bindings: { draft: { from_step: "develop", part: "result" } }, label: "Refine the result", description: "Refines what was developed." },
+  ],
+  exports: { result: { from_step: "develop", part: "result" } },
+  derived_from: null,
+  translations: { de: { name: "Fiktiv einbetten", description: "Bettet ein fiktives Gerüst ein.", abstract_steps: { refine: { label: "Ergebnis verfeinern", description: "Verfeinert das Ergebnis." } } } },
+  outcome_conditions: [{ kind: "choice_made", step: "develop", part: "decision", choice: "accept" }],
+};
+
+describe("decodeWorkflowContent with abstract steps (ADR-0043)", () => {
+  // Spec: ADR-0032 D8, the editor keeps what it does not edit; ADR-0043's interface ledger, row "web app".
+  it("keeps abstract steps, a use's wiring and bindings, a nested choice's part and abstract step texts when saving an edit", async () => {
+    const content = workflowDraft(decodeWorkflowContent(NESTING_WORKFLOW), { type: "setStart", key: "intent", start: "on_request" });
+    const edit = await itemEditAt("fictional-project", null, { itemId: "fictional-nesting", base: null }, content);
+    const [intent, ...rest] = NESTING_WORKFLOW["steps"] as readonly JsonObject[];
+    expect(edit).toEqual({ operation: "create", item_id: "fictional-nesting", content: { ...NESTING_WORKFLOW, steps: [{ ...intent, start: "on_request" }, ...rest] } });
+  });
+
+  // Spec: ADR-0043 D2, an unset `input_bindings` or `definitions` is left out of the file, never written empty.
+  it("leaves unset wiring and bindings out", () => {
+    const steps = decodeWorkflowContent(NESTING_WORKFLOW).steps;
+    expect(Object.keys(steps[2] ?? {}).sort()).toEqual(["key", "role", "workflow"]);
+    const develop = steps[1];
+    expect(develop !== undefined && "definitions" in develop ? Object.keys(develop.definitions?.["review"] ?? {}) : null).toEqual(["definition"]);
+  });
+
+  // Spec: workflowDraft, a removed step takes the bindings that named it; ADR-0043 B-6 (a wire names an earlier step) and D2 (an empty set is left out).
+  it("takes a removed step's wires out of a use's wiring and bindings, leaving out what empties", () => {
+    const removed = workflowDraft(decodeWorkflowContent(NESTING_WORKFLOW), { type: "remove", key: "intent" });
+    expect(removed.steps[0]).toEqual({ key: "develop", role: "main", workflow: "workflow-skeleton@1", definitions: { produce: { definition: "step-produce@1" }, review: { definition: "step-review@1" } } });
+    expect(Object.keys(removed.steps[0] ?? {})).not.toContain("input_bindings");
+  });
+
+  // Spec: jsonDecoding rejects malformed API members; an abstract step's `required` is a boolean (ADR-0043 D1).
+  it("rejects an abstract step without its required flag", () => {
+    const [intent, develop, plain, refine] = NESTING_WORKFLOW["steps"] as readonly JsonObject[];
+    const { required: _required, ...withoutRequired } = refine ?? {};
+    expect(() => decodeWorkflowContent({ ...NESTING_WORKFLOW, steps: [intent, develop, plain, withoutRequired] })).toThrow(JsonContractError);
+  });
+});
+
 const STORED_MEMBERS = {
   description: "Describes fictional letters, including ä and preserved spacing. ",
   lifecycle: { state: "deprecated", reason: "Use the successor. ", replaced_by: "none" },

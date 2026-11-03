@@ -29,6 +29,8 @@ export interface WorkflowSummary {
   readonly readsSourceVersion: boolean;
   /** The project runs it: one of its own, or a library Workflow its bindings name; pickers offer these first. */
   readonly runsInProject: boolean;
+  /** It leaves a required step for the Workflow that nests it to bind, so it never starts a Run itself (ADR-0043 D1). */
+  readonly abstract: boolean;
   /** What it takes to start (ADR-0032 D3, F28): declared, or derived from its steps. */
   readonly inputs: readonly WorkflowInputSummary[];
   /** The job a shipped Workflow does, so the app finds it without its name or ID (ADR-0031 D3); `null` for any other. */
@@ -124,6 +126,7 @@ export function decodeWorkflowListing(body: unknown): WorkflowListing {
         stepCount: readInteger(workflow, "step_count"),
         readsSourceVersion: readBoolean(workflow, "reads_source_version"),
         runsInProject: readBoolean(workflow, "runs_in_project"),
+        abstract: readBoolean(workflow, "abstract"),
         inputs: readArray(workflow["inputs"], "Workflow inputs", (value) => {
           const input = readObject(value, "Workflow input");
           return { label: readString(input, "label"), accepts: readArray(input["accepts"], "accepted types", readTypeRef), required: readBoolean(input, "required") };

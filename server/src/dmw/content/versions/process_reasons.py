@@ -18,7 +18,14 @@ from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent, PromptTemplate
 from dmw.content.process.steps import StepContent
 from dmw.content.process.tools import ToolContent
-from dmw.content.process.workflows import StepUse, WorkflowContent, WorkflowStep
+from dmw.content.process.workflows import (
+    AbstractStepUse,
+    StepUse,
+    SubWorkflowUse,
+    WorkflowContent,
+    WorkflowStep,
+    placed_version,
+)
 from dmw.content.versions.reasons import ChangeReason
 from dmw.kernel.refs import VersionRef
 
@@ -163,7 +170,9 @@ def _workflow_reasons(
     wiring = False
     for key in kept_before:
         old_pin, new_pin = _pinned(old_steps[key]), _pinned(new_steps[key])
-        if old_pin.item_id != new_pin.item_id:
+        if (old_pin is None) != (new_pin is None) or (
+            old_pin is not None and new_pin is not None and old_pin.item_id != new_pin.item_id
+        ):
             reasons.add(ChangeReason.STEPS_REPLACED)
         elif old_pin != new_pin:
             reasons.add(ChangeReason.STEP_VERSIONS_CHANGED)
@@ -183,14 +192,21 @@ def _workflow_reasons(
     return reasons or {ChangeReason.WIRING_CHANGED}
 
 
-def _pinned(step: WorkflowStep) -> VersionRef:
-    return VersionRef.parse(step.step if isinstance(step, StepUse) else step.workflow)
+def _pinned(step: WorkflowStep) -> VersionRef | None:
+    placed = placed_version(step)
+    return None if placed is None else VersionRef.parse(placed)
 
 
 def _wiring(step: WorkflowStep) -> object:
-    if isinstance(step, StepUse):
-        return (step.role, step.start, step.input_bindings)
-    return step.role
+    """What a placement says besides its own pin; a sub-workflow use's bindings and wires
+    and an abstract step's contract included (ADR-0043)."""
+    match step:
+        case StepUse():
+            return (step.role, step.start, step.input_bindings)
+        case SubWorkflowUse():
+            return (step.role, step.input_bindings, step.definitions)
+        case AbstractStepUse():
+            return (step.role, step.start, step.input_bindings, step.accepts, step.required)
 
 
 def _label_list_reasons(before: LabelListContent, after: LabelListContent) -> set[ChangeReason]:

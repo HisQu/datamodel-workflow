@@ -404,6 +404,7 @@
     "title": "Entscheidungen"
   },
   "graphDiff": {
+    "abstractStep": "abstrakter Schritt",
     "binding": "Verbindung {{target}} ← {{source}}",
     "bindings": "Verbindungen",
     "inputs": "Eingaben",

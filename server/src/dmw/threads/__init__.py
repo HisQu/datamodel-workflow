@@ -105,6 +105,7 @@ from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.frozen_scopes.models import TextPage, TextRead, UnitPage
 from dmw.threads.frozen_scopes.schema_export import write_frozen_source_scope_schema
 from dmw.threads.frozen_scopes.versions import FrozenSourceVersion, SourceTreePage
+from dmw.threads.import_retirements.service import RetirementReport
 from dmw.threads.knowledge_recording.service import KnowledgeDataIntake, KnowledgeHandoff
 from dmw.threads.live.hub import BrowserSocket, LiveConnection
 from dmw.threads.live.messages import (
@@ -359,6 +360,7 @@ __all__ = [
     "RequirementOutcome",
     "ResolvedCapability",
     "ResolvedSource",
+    "RetirementReport",
     "ReviewAnswer",
     "RouteCapabilities",
     "RouteCondition",

@@ -63,6 +63,58 @@
         "title": "AboxBatchContent",
         "type": "object"
       },
+      "AbstractStepText": {
+        "additionalProperties": false,
+        "description": "An abstract step's label and description in one more language (ADR-0043 D1).",
+        "properties": {
+          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "label": {"$ref": "#/components/schemas/ItemName"}
+        },
+        "required": ["label", "description"],
+        "title": "AbstractStepText",
+        "type": "object"
+      },
+      "AbstractStepUse": {
+        "additionalProperties": false,
+        "description": "A place in this Workflow whose definition the Workflow that nests it binds (ADR-0043\nE1, D1).",
+        "properties": {
+          "accepts": {
+            "items": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Accepts",
+            "type": "array"
+          },
+          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "input_bindings": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/InputBinding"}
+            },
+            "title": "Input Bindings",
+            "type": "object"
+          },
+          "key": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Key", "type": "string"},
+          "label": {"$ref": "#/components/schemas/ItemName"},
+          "required": {"title": "Required", "type": "boolean"},
+          "role": {"$ref": "#/components/schemas/WorkflowRole"},
+          "start": {"$ref": "#/components/schemas/StepStart"}
+        },
+        "required": [
+          "key",
+          "accepts",
+          "required",
+          "role",
+          "start",
+          "input_bindings",
+          "label",
+          "description"
+        ],
+        "title": "AbstractStepUse",
+        "type": "object"
+      },
       "AcceptForkOfferBody": {
         "additionalProperties": false,
         "properties": {
@@ -1202,7 +1254,7 @@
       },
       "AnnotationDestination": {
         "description": "Where an annotation step's result goes (Q-43).",
-        "enum": ["content_change_set", "knowledge_data"],
+        "enum": ["content_change_set", "knowledge_data", "thread_log"],
         "title": "AnnotationDestination",
         "type": "string"
       },
@@ -3642,6 +3694,13 @@
         "properties": {
           "choice": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Choice", "type": "string"},
           "kind": {"const": "choice_made", "title": "Kind", "type": "string"},
+          "part": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Part"
+          },
           "step": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Step", "type": "string"}
         },
         "required": ["kind", "step", "choice"],
@@ -5526,6 +5585,12 @@
         "additionalProperties": false,
         "description": "Curators accept the knowledge-data result the input `input` names, or reject it with\na reason (ADR-0026 slice 3a, D2), through module D's curation rules: the part `choice`\nis `accept` or `reject`. The input is the reviewed result the step before produced\n(`annotations` or `instance_data`), the result's key as text in a run started for it,\nor an assembled vita's `dmw-abox-batch/1` manifest (`item`), whose parts it decides\ntogether (E4). The answer settles the step; only a curator of the result answers.",
         "properties": {
+          "comment": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/CommentRule"},
+              {"type": "null"}
+            ]
+          },
           "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
           "kind": {"const": "decide_results", "title": "Kind", "type": "string"},
           "talk": {
@@ -5536,7 +5601,7 @@
             "title": "Talk"
           }
         },
-        "required": ["kind", "input"],
+        "required": ["input", "kind"],
         "title": "DecideResultsResponse",
         "type": "object"
       },
@@ -5719,6 +5784,29 @@
         },
         "required": ["reason"],
         "title": "DeclineReviewRequestBody",
+        "type": "object"
+      },
+      "DefinitionBinding": {
+        "additionalProperties": false,
+        "description": "What fills one abstract step of a nested Workflow (ADR-0043 D2).",
+        "properties": {
+          "definition": {"title": "Definition", "type": "string"},
+          "input_bindings": {
+            "anyOf": [
+              {
+                "minProperties": 1,
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/InputBinding"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Input Bindings"
+          }
+        },
+        "required": ["definition"],
+        "title": "DefinitionBinding",
         "type": "object"
       },
       "DefinitionProblemBody": {
@@ -6107,7 +6195,8 @@
           "invalid_value",
           "unknown_input",
           "does_not_resolve",
-          "not_a_value_input"
+          "not_a_value_input",
+          "abstract_workflow"
         ],
         "title": "DisabledCode",
         "type": "string"
@@ -6753,7 +6842,7 @@
               {"$ref": "#/components/schemas/AnnotationDestination"},
               {"type": "null"}
             ],
-            "description": "For annotations: content change set or knowledge data (Q-43). `None` in turns\nrequested before the field existed, which went to knowledge data."
+            "description": "For annotations: content change set, knowledge data (Q-43) or the Thread log (G2).\n`None` in turns requested before the field existed, which went to knowledge data."
           },
           "document": {
             "anyOf": [
@@ -8954,6 +9043,43 @@
         "enum": ["replace_all", "upsert"],
         "title": "ImportMode",
         "type": "string"
+      },
+      "ImportRetirementBody": {
+        "additionalProperties": false,
+        "properties": {
+          "recordings": {
+            "description": "The recordings a seed retired, by the provenance their import recorded.",
+            "items": {"$ref": "#/components/schemas/RecordingProvenanceBody"},
+            "maxItems": 100,
+            "title": "Recordings",
+            "type": "array"
+          }
+        },
+        "required": ["recordings"],
+        "title": "ImportRetirementBody",
+        "type": "object"
+      },
+      "ImportRetirementResultBody": {
+        "additionalProperties": false,
+        "properties": {
+          "built_on": {
+            "$ref": "#/components/schemas/RetirementCountsBody",
+            "description": "What was added on top of the kept Runs."
+          },
+          "kept": {
+            "description": "Runs people or agents built on: kept, with all they hold.",
+            "title": "Kept",
+            "type": "integer"
+          },
+          "retired": {
+            "description": "Runs imported from these recordings that were removed.",
+            "title": "Retired",
+            "type": "integer"
+          }
+        },
+        "required": ["retired", "kept", "built_on"],
+        "title": "ImportRetirementResultBody",
+        "type": "object"
       },
       "ImportedActorBody": {
         "additionalProperties": false,
@@ -14345,6 +14471,14 @@
             "$ref": "#/components/schemas/RequestAudience",
             "description": "Who may answer it (W-22 slice 1)."
           },
+          "change_set_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The change set a review request decides: the review's identity, which a step key isn't,\nas another Workflow may use the same key.",
+            "title": "Change Set Id"
+          },
           "request_entry": {"title": "Request Entry", "type": "integer"},
           "response_kind": {"title": "Response Kind", "type": "string"},
           "step_key": {"title": "Step Key", "type": "string"},
@@ -16349,6 +16483,29 @@
         "title": "RetainedStep",
         "type": "object"
       },
+      "RetirementCountsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "added_entries": {"title": "Added Entries", "type": "integer"},
+          "discussions": {"title": "Discussions", "type": "integer"},
+          "forks": {"title": "Forks", "type": "integer"},
+          "knowledge_data": {"title": "Knowledge Data", "type": "integer"},
+          "memories": {"title": "Memories", "type": "integer"},
+          "pins": {"title": "Pins", "type": "integer"},
+          "references": {"title": "References", "type": "integer"}
+        },
+        "required": [
+          "forks",
+          "added_entries",
+          "memories",
+          "pins",
+          "references",
+          "discussions",
+          "knowledge_data"
+        ],
+        "title": "RetirementCountsBody",
+        "type": "object"
+      },
       "ReviewAction": {
         "additionalProperties": false,
         "description": "One review action and whether the caller may take it now; a refusal that is module A's\npermission or module C's review step carries its owner's code.",
@@ -16439,6 +16596,12 @@
         "additionalProperties": false,
         "description": "Curators review the change set the input `input` names (ADR-0026-D2): each answers\napprove, request changes, scrap or merge on its exact head, through module B's review\nrules. The step settles on a merge, a send-back or a scrap; a send-back makes the step\nthat produced the change set due again.",
         "properties": {
+          "comment": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/CommentRule"},
+              {"type": "null"}
+            ]
+          },
           "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
           "kind": {"const": "review_change_set", "title": "Kind", "type": "string"},
           "talk": {
@@ -16449,7 +16612,7 @@
             "title": "Talk"
           }
         },
-        "required": ["kind", "input"],
+        "required": ["input", "kind"],
         "title": "ReviewChangeSetResponse",
         "type": "object"
       },
@@ -16579,10 +16742,23 @@
         "additionalProperties": false,
         "description": "The memory's owner confirms or discards the proposed memory the input `input` names\n(ADR-0031 D5, built provisionally): the part `choice` is `confirm` or `discard`, applied\nthrough module C's memories service.",
         "properties": {
+          "comment": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/CommentRule"},
+              {"type": "null"}
+            ]
+          },
           "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
-          "kind": {"const": "review_memory", "title": "Kind", "type": "string"}
+          "kind": {"const": "review_memory", "title": "Kind", "type": "string"},
+          "talk": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Talk"
+          }
         },
-        "required": ["kind", "input"],
+        "required": ["input", "kind"],
         "title": "ReviewMemoryResponse",
         "type": "object"
       },
@@ -16601,7 +16777,7 @@
             "title": "Talk"
           }
         },
-        "required": ["kind", "input", "comment"],
+        "required": ["input", "comment", "kind"],
         "title": "ReviewOutputResponse",
         "type": "object"
       },
@@ -19251,8 +19427,34 @@
       },
       "SubWorkflowUse": {
         "additionalProperties": false,
-        "description": "Runs every step of a pinned Workflow version, in its place. Its steps take their\ninputs from their own selectors and bindings; its exports are its parts here.",
+        "description": "Runs every step of a pinned Workflow version, in its place. Its steps take their\ninputs from their own selectors and bindings, and from what this Workflow wires into its\nstored declared inputs; its exports are its parts here.",
         "properties": {
+          "definitions": {
+            "anyOf": [
+              {
+                "minProperties": 1,
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/DefinitionBinding"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Definitions"
+          },
+          "input_bindings": {
+            "anyOf": [
+              {
+                "minProperties": 1,
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/InputBinding"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Input Bindings"
+          },
           "key": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Key", "type": "string"},
           "role": {"$ref": "#/components/schemas/WorkflowRole"},
           "workflow": {"title": "Workflow", "type": "string"}
@@ -22210,6 +22412,18 @@
       "Translation": {
         "additionalProperties": false,
         "properties": {
+          "abstract_steps": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/AbstractStepText"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Abstract Steps"
+          },
           "choice_labels": {
             "anyOf": [
               {
@@ -24156,6 +24370,12 @@
       "WorkflowListingEntryBody": {
         "additionalProperties": false,
         "properties": {
+          "abstract": {
+            "default": false,
+            "description": "It leaves a required step abstract, which a Workflow nesting it binds: it never starts a run, so no entry point offers it; a list shows it under the Workflows that use it (`part_of`; ADR-0043 D1).",
+            "title": "Abstract",
+            "type": "boolean"
+          },
           "description": {"title": "Description", "type": "string"},
           "from_basis": {
             "default": false,
@@ -24345,7 +24565,8 @@
       "WorkflowStep": {
         "anyOf": [
           {"$ref": "#/components/schemas/StepUse"},
-          {"$ref": "#/components/schemas/SubWorkflowUse"}
+          {"$ref": "#/components/schemas/SubWorkflowUse"},
+          {"$ref": "#/components/schemas/AbstractStepUse"}
         ]
       },
       "WorkflowStepPlansBody": {
@@ -45906,6 +46127,102 @@
           }
         },
         "summary": "Import a recorded Thread as a saved example run (again: the same Thread)",
+        "tags": ["threads"]
+      }
+    },
+    "/api/projects/{project_id}/threads/imports/retirements": {
+      "post": {
+        "operationId": "retire_imports_api_projects__project_id__threads_imports_retirements_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ImportRetirementBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ImportRetirementResultBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Remove the Runs imported from recordings a seed retired, unless built on",
         "tags": ["threads"]
       }
     },
