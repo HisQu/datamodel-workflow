@@ -1,0 +1,116 @@
+"""A targeted seed (`seed.json` `replaces`): it loads only the items it names, and only over
+the exact versions it names, so it never overwrites a version someone made on the server.
+
+Spec: the DMW orchestrator's brief of 3 Nov 2026 for the RG repin to Ontology-Development
+`core`'s head on the live server: "Never overwrite a module someone edited on live. [...] the
+live step must first verify, through the API, that each live module item is exactly the
+version the seed shipped before, and refuse otherwise." A load run again after it succeeded
+finds the seed's own versions and changes nothing. Fictional modules only.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.kernel.json_forms import compact_json_text
+from dmw.seeding import SeedingFailedError, read_process_seed, seed_processes
+from dmw.seeding.item_replacement import written_reference
+from dmw.seeding.process_seed import ExistingItemPolicy
+from dmw.seeding.targeted_seed import require_replaced_versions
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from dmw.seeding import ProcessSeed
+
+KEPT: Final = "01a1a1dd-0000-7000-8000-000000000001"
+REPINNED: Final = "01a1a1dd-0000-7000-8000-000000000002"
+ADDED: Final = "01a1a1dd-0000-7000-8000-000000000003"
+EARLIER: Final = "0" * 40
+"""The version of REPINNED the seed shipped before, as the project holds it."""
+PROJECT: Final = "01a18638-0000-7000-8000-000000000000"
+
+
+def _module(item_id: str, name: str) -> str:
+    return (
+        f"# dmw-ontology-module/1\n# item_id: {item_id}\n# name: {name}\n\n"
+        "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n\n"
+        f"<https://example.invalid/{name}#Term> a owl:Class .\n"
+    )
+
+
+def _targeted_seed(tmp_path: Path, replaces: dict[str, str | None]) -> ProcessSeed:
+    folder = tmp_path / "shared" / "items" / "ontology-modules"
+    folder.mkdir(parents=True)
+    for item_id, name in ((KEPT, "kept"), (REPINNED, "repinned"), (ADDED, "added")):
+        (folder / f"{name}.ttl").write_text(_module(item_id, name), encoding="utf-8")
+    seed = tmp_path / "repin"
+    seed.mkdir()
+    manifest = {"format": "dmw-seed/2", "items": ["../shared/items"], "replaces": replaces}
+    (seed / "seed.json").write_text(compact_json_text(manifest), encoding="utf-8")
+    return read_process_seed(seed)
+
+
+class _Api:
+    """The server's item heads, read through the API; any write fails the test."""
+
+    def __init__(self, heads: dict[str, str]) -> None:
+        self.heads = heads
+        self.reads: list[str] = []
+
+    def item_reference(self, project_id: str, item_id: str) -> str | None:
+        assert project_id == PROJECT
+        self.reads.append(item_id)
+        return self.heads.get(item_id)
+
+    def __getattr__(self, name: str) -> object:
+        message = f"the load called {name} before it checked the versions it replaces"
+        raise AssertionError(message)
+
+
+def _reference(seed: ProcessSeed, item_id: str) -> str:
+    (item,) = (item for item in seed.items if str(item.file.item_id) == item_id)
+    return written_reference(item)
+
+
+def test_a_targeted_seed_holds_only_the_items_it_names_and_replaces_them(tmp_path: Path) -> None:
+    seed = _targeted_seed(tmp_path, {REPINNED: EARLIER, ADDED: None})
+
+    assert {str(item.file.item_id) for item in seed.items} == {REPINNED, ADDED}
+    assert [layer.existing_items for layer in seed.layers] == [ExistingItemPolicy.REPLACE_CHANGED]
+    assert {kind.value for kind in seed.curated_kinds} == {"ontology_module"}
+
+
+def test_a_targeted_seed_naming_an_item_its_folders_lack_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(SeedingFailedError, match="01a1a1dd-0000-7000-8000-00000000000f"):
+        _targeted_seed(tmp_path, {"01a1a1dd-0000-7000-8000-00000000000f": EARLIER})
+
+
+def test_the_versions_it_replaces_or_its_own_let_the_load_go_on(tmp_path: Path) -> None:
+    seed = _targeted_seed(tmp_path, {REPINNED: EARLIER, ADDED: None})
+
+    require_replaced_versions(_Api({REPINNED: f"{REPINNED}@{EARLIER}"}), PROJECT, seed)  # type: ignore[arg-type]
+    loaded_before = {REPINNED: _reference(seed, REPINNED), ADDED: _reference(seed, ADDED)}
+    require_replaced_versions(_Api(loaded_before), PROJECT, seed)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "heads",
+    [
+        {REPINNED: f"{REPINNED}@{'1' * 40}"},
+        {},
+        {REPINNED: f"{REPINNED}@{EARLIER}", ADDED: f"{ADDED}@{'2' * 40}"},
+    ],
+    ids=["edited on the server", "missing", "added by someone else"],
+)
+def test_any_other_version_stops_the_load_before_it_writes(
+    tmp_path: Path, heads: dict[str, str]
+) -> None:
+    seed = _targeted_seed(tmp_path, {REPINNED: EARLIER, ADDED: None})
+    api = _Api(heads)
+
+    with pytest.raises(SeedingFailedError, match="nothing was loaded"):
+        seed_processes(api, seed, project_name=PROJECT, user=None, project_id=PROJECT)  # type: ignore[arg-type]
+    assert sorted(api.reads) == sorted([REPINNED, ADDED])

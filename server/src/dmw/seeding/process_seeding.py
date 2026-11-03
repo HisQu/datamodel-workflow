@@ -34,6 +34,7 @@ from dmw.seeding.loader_change_sets import (
 from dmw.seeding.process_seed import ExistingItemPolicy, SeedLayer, read_process_seed
 from dmw.seeding.project_curators import curate_seeded_kinds
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs
+from dmw.seeding.targeted_seed import require_replaced_versions
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -139,17 +140,16 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     project_id: str | None = None,
     origin: str | None = None,
 ) -> SeedReport:
-    """Seed the project named `project_name`, creating it if `user` sees none by that name;
-    or the project `project_id`, as the server loads the DMW library into its own project.
-    `origin` is the server's, for the Git pushes of the hosted sources the seed carries.
-    `SeedingFailedError` if a step fails; what was done before stays (and is skipped on
-    the next run)."""
+    """Seed the project named `project_name`, creating it if `user` sees none by that name, or
+    the project `project_id`. `origin` is the server's, for the hosted sources' Git pushes.
+    `SeedingFailedError` if a step fails; what was done before stays (and is skipped next run)."""
     loads_by_name = project_id is None
     if loads_by_name and any(library.project == DMW_LIBRARY_NAME for library in seed.libraries):
         api.wait_for_dmw_library()  # its items and pins build on the version this start ships
     project_id, project_created = (
         (project_id, False) if project_id is not None else _project(api, project_name)
     )
+    require_replaced_versions(api, project_id, seed)  # a targeted seed, before any write
     curated_kinds_added = _make_curator(api, project_id, user, seed)
     corpus = None if seed.corpus is None else _import_corpus(api, project_id, seed.corpus)
     seed, loaded = loaded_seed(api, seed, None if corpus is None else corpus.corpus_version)

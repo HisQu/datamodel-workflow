@@ -59,8 +59,11 @@ from dmw.seeding.hosted_sources import HostedSourceSeed
 from dmw.seeding.manifest_upgrades import upgrade_manifest
 from dmw.seeding.saved_runs import SavedRun, read_saved_run, recorded_heads
 from dmw.seeding.source_provenance import corpus_source
+from dmw.seeding.targeted_seed import ReplacedVersions, only_replaced
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from dmw.content.public.project import ItemFile
 
 ITEM_DIRECTORY_KINDS: Final = {
@@ -161,6 +164,8 @@ class SeedManifest(BaseModel):
     document_records: str | None = None
     """A `dmw-seed-document-records/1` file: documents its items name that no saved run
     records, so a load maps them to the loaded corpus too (document_versions.py)."""
+    replaces: ReplacedVersions | None = None
+    """A targeted seed's items and the versions they replace (targeted_seed.py)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -253,6 +258,8 @@ class ProcessSeed:
     """The DMW process ontology it ships as its project's core: its released modules of graph
     `process`, also in `items/`. A load brings the one a project holds to the release before
     anything else, since every change set's checks read it (M-4)."""
+    replaces: Mapping[str, str | None] | None = None
+    """A targeted seed's items and the versions they replace; `None` for any other seed."""
 
     @property
     def items(self) -> tuple[SeedItem, ...]:
@@ -279,13 +286,17 @@ def read_process_seed(
     history = (
         read_history_folder(directory / manifest.history) if manifest.history is not None else ()
     )
-    items_policy = ExistingItemPolicy.REPLACE_CHANGED if history else ExistingItemPolicy.KEEP
+    targeted = manifest.replaces
+    replacing = bool(history) or targeted is not None
+    items_policy = ExistingItemPolicy.REPLACE_CHANGED if replacing else ExistingItemPolicy.KEEP
     released = [(module, _released_item(module)) for module in manifest.released_modules]
     layers = [
         _seed_layer(
             ITEMS_DIRECTORY, items_directories, items_policy, tuple(item for _m, item in released)
         )
     ]
+    if targeted is not None:
+        layers = [only_replaced(layers[0], targeted, directory)]
     prepared = directory / PREPARED_DIRECTORY
     if with_prepared:
         if not prepared.is_dir():
@@ -309,7 +320,9 @@ def read_process_seed(
         )
         if corpus_directory.is_dir()
         else None,
-        curated_kinds=_kinds_in((*items_directories, prepared))
+        curated_kinds=frozenset(item.kind for item in layers[0].items)
+        if targeted is not None
+        else _kinds_in((*items_directories, prepared))
         | {ProjectItemKind.CAPABILITY_OVERRIDES}
         | ({ProjectItemKind.ONTOLOGY_MODULE} if manifest.released_modules else set()),
         saved_runs=() if without_saved_runs else _saved_runs(run_files),
@@ -323,6 +336,7 @@ def read_process_seed(
             *_document_records(directory, manifest),
         ),
         core=tuple(item for module, item in released if module.graph is CheckedGraph.PROCESS),
+        replaces=targeted,
     )
 
 
