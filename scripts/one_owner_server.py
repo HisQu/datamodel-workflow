@@ -3,6 +3,9 @@
 Line patterns carry the original ratchet's deliberately narrow syntactic witnesses.
 Write routes are inventoried, including step adapters: ADR-0026-D6 requires each write
 to act through a step command or have a reason, and syntax alone cannot prove delegation.
+`value-kind-fit` (ADR-0043, its Consequences): only `declarations/fitting.py` decides whether
+an input takes what it is given; a set of value kinds compared elsewhere in the process code
+decides a fit a second way.
 """
 
 from __future__ import annotations
@@ -127,6 +130,45 @@ def sidecar_write_sites(path: Path) -> Iterator[int]:
             yield node.lineno
 
 
+_SET_METHODS: Final = frozenset({"isdisjoint", "issubset", "issuperset"})
+_ORDER: Final = (ast.Lt, ast.LtE, ast.Gt, ast.GtE)
+
+
+def _reads_kinds(node: ast.AST) -> bool:
+    """Whether an expression reads value kinds: something named `accepts`, or with `kind`."""
+    for part in ast.walk(node):
+        name = part.attr if isinstance(part, ast.Attribute) else getattr(part, "id", None)
+        if isinstance(name, str) and (name == "accepts" or "kind" in name):
+            return True
+    return False
+
+
+def _is_set(node: ast.AST) -> bool:
+    return isinstance(node, ast.Set | ast.SetComp) or (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id in {"set", "frozenset"}
+    )
+
+
+def kind_set_fit_sites(path: Path) -> Iterator[int]:
+    """A set of value kinds compared, which decides a fit: by `isdisjoint`, `issubset` or
+    `issuperset`, or by an order operator with a set operand, where a side reads kinds."""
+    tree = _tree(path)
+    if tree is None:
+        return
+    lines: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if node.func.attr in _SET_METHODS and _reads_kinds(node):
+                lines.add(node.lineno)
+        elif isinstance(node, ast.Compare) and any(isinstance(op, _ORDER) for op in node.ops):
+            operands = (node.left, *node.comparators)
+            if any(map(_is_set, operands)) and any(map(_reads_kinds, operands)):
+                lines.add(node.lineno)
+    yield from sorted(lines)
+
+
 _WRITE_METHODS: Final = {"post", "put", "patch", "delete"}
 
 
@@ -221,5 +263,13 @@ SERVER_RULES: Final = (
         (),
         "act through the step command (ADR-0026-D6), or list why the route writes beside it",
         write_route_sites,
+    ),
+    (
+        "value-kind-fit",
+        ("server/src/dmw/content/process",),
+        ("server/src/dmw/content/process/declarations/fitting.py",),
+        "ask declarations/fitting.py whether an input takes what it is given (ADR-0032 D7, "
+        "ADR-0043 D6); never compare sets of value kinds",
+        kind_set_fit_sites,
     ),
 )
