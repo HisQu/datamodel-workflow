@@ -16,11 +16,13 @@ from dmw.threads.frozen_scopes.manifests import ManifestBuilder, open_manifest
 from dmw.threads.frozen_scopes.models import (
     PAGE_UNITS,
     AcceptedDataScope,
+    CorpusDocumentsScope,
     DerivedRecordsScope,
     FrozenScope,
     FrozenUnit,
     ReferenceVocabulariesScope,
     UnitPage,
+    holds_corpus_documents,
     holds_records,
     holds_reference_vocabularies,
 )
@@ -40,6 +42,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
+    from dmw.content.public.corpus import CorpusDocumentsSelector
     from dmw.content.public.process import SourceScopeSelector
     from dmw.kernel.ids import ConnectorId, ProjectId, TurnId
     from dmw.threads.domain.settings import ThreadBindings
@@ -47,9 +50,18 @@ if TYPE_CHECKING:
     from dmw.threads.ports import AcceptedInstanceDataReads
 
 FROZEN_SCOPE_SELECTORS: Final = frozenset(
-    {"source_scope", "accepted_instance_data", "reference_vocabularies", "derived_records"}
+    {
+        "source_scope",
+        "accepted_instance_data",
+        "reference_vocabularies",
+        "derived_records",
+        "corpus_documents",
+    }
 )
 """The selectors whose value is a frozen scope (`source_read` pages its units)."""
+DOCUMENT_FILE_CHUNK: Final = 4000
+"""Document files read and named per opening of the corpus's repository while a whole corpus
+is frozen: few openings, and only that many files' bytes held at once."""
 
 
 class RunningTurnAccess(Protocol):
@@ -89,6 +101,56 @@ class SourceInputs:
             return await _published(manifest, table, scope, bindings)
         finally:
             manifest.close()
+
+    async def freeze_documents(
+        self, selector: CorpusDocumentsSelector, bindings: ThreadBindings
+    ) -> FrozenScope:
+        """The bound corpus version as its document files (`corpus_documents@1`, F162): one
+        `corpus_document` unit each, listed from the version's tree, without those holding a
+        record of `without_records` (one records query), their stored files read in chunks
+        from one opened repository each and named by their SHA-256. No document is opened on
+        its own, however large the corpus."""
+        if bindings.corpus_version is None:
+            raise DmwError(
+                ErrorCode.DEFINITION_INVALID, "The corpus documents need a bound corpus version."
+            )
+        version = CollectionVersionRef.parse(bindings.corpus_version)
+        corpora = self._content.corpora
+        documents = sorted(await corpora.document_references(version), key=str)
+        if selector.without_records is not None:
+            missing = await corpora.derived_records.without_records(
+                version.collection_id, selector.without_records, documents
+            )
+            documents = [document for document in documents if document in missing]
+        manifest = ManifestBuilder(self._directory, self._maximum_units)
+        try:
+            table = manifest.table()
+            for start in range(0, len(documents), DOCUMENT_FILE_CHUNK):
+                chunk = documents[start : start + DOCUMENT_FILE_CHUNK]
+                files = await corpora.document_files(version, chunk)
+                for reference, data in zip(chunk, files, strict=True):
+                    manifest.add(table, str(reference), "corpus_document", data.decode("utf-8"))
+            scope = CorpusDocumentsScope(
+                without_records=selector.without_records, segments=selector.segments
+            )
+            return await _published(manifest, table, scope.model_dump(mode="json"), bindings)
+        finally:
+            manifest.close()
+
+    async def frozen_units(self, scope: FrozenScope) -> tuple[FrozenUnit, ...]:
+        """Every unit of a frozen scope, in its order."""
+        return await asyncio.to_thread(self._page, scope, 0, scope.unit_count)
+
+    async def unit_texts(self, scope: FrozenScope, units: Sequence[FrozenUnit]) -> list[str]:
+        """The texts of `units` of one frozen scope, in their order: a whole corpus's document
+        files read together from one opened repository, any other unit as `unit_text` gives
+        it. The caller checks each against its unit's `text_sha256`."""
+        if holds_corpus_documents(scope.scope) and scope.corpus_version is not None:
+            version = CollectionVersionRef.parse(scope.corpus_version)
+            references = [VersionRef.parse(unit.unit) for unit in units]
+            files = await self._content.corpora.document_files(version, references)
+            return [data.decode("utf-8") for data in files]
+        return [await self.unit_text(scope, unit) for unit in units]
 
     async def freeze_accepted(
         self, project_id: ProjectId, document: VersionRef | None, bindings: ThreadBindings
@@ -277,6 +339,12 @@ class SourceInputs:
                 )
             case "statement":
                 return await self._statement_text(scope, unit)
+            case "corpus_document":
+                if not holds_corpus_documents(scope.scope):
+                    raise DmwError(
+                        ErrorCode.STORED_CONTENT_INVALID, "A document file outside a whole corpus."
+                    )
+                return (await self.unit_texts(scope, (unit,)))[0]
             case "record":
                 if not holds_records(scope.scope):
                     raise DmwError(

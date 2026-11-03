@@ -1,6 +1,7 @@
 """F162: a step that takes the whole corpus freezes the bound corpus version as its document
-files, one unit per document, read from one opened repository however large the corpus is, and
-without the documents that already hold a record of the named kind (workflow design 0.4: "Embed
+files, one unit per document, read with one opening of its repository per few thousand files,
+never one per document, and without the documents that already hold a record of the named kind
+(workflow design 0.4: "Embed
 the corpus" encodes only what has no vectors). Live, the same step froze every head and
 subentry one by one: each document opened again, with its own repository and database lookup,
 for about six minutes, and then stopped at `maximum_scope_units`. Fictional documents only."""
@@ -14,13 +15,13 @@ import pytest
 
 from dmw.content.corpus.serialisation import parse_document
 from dmw.content.public.corpus import (
+    CorpusDocumentsSelector,
     CorpusImportRecord,
     CorpusImportRequest,
     DerivedRecord,
     ImportMode,
     RecordIdentity,
 )
-from dmw.content.public.process import CorpusDocumentsSelector
 from dmw.content.versioning.pygit2_store import Pygit2VersionStoreProvider
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION

@@ -33,7 +33,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
-from dmw.content.public.corpus import DerivedRecordsSelector
+from dmw.content.public.corpus import CorpusDocumentsSelector, DerivedRecordsSelector
 from dmw.content.public.process import (
     TERM_PROPERTIES_SCHEMA,
     AcceptedInstanceDataSelector,
@@ -110,6 +110,8 @@ class SelectorValueReader:
         match selector:
             case SourceScopeSelector() | SourceVersionSelector():
                 return await self._frozen(kind, selector, bindings)
+            case CorpusDocumentsSelector():
+                return await self._corpus_documents(kind, selector, bindings)
             case SubjectTextSelector():
                 if selector.scope == "selection" and subject is not None:
                     entries = await SelectorReader(self._content).selection(bindings)
@@ -205,6 +207,19 @@ class SelectorValueReader:
         document = subject.document_reference
         frozen, results = await self._source_inputs.freeze_accepted(project_id, document, bindings)
         return RenderedValue(kind, frozen.model_dump(mode="json"), (str(document), *results))
+
+    async def _corpus_documents(
+        self, kind: ValueKind, selector: CorpusDocumentsSelector, bindings: ThreadBindings
+    ) -> RenderedValue:
+        """The bound corpus version as its document files, frozen by reference (F162)."""
+        if self._source_inputs is None:
+            raise DmwError(ErrorCode.DEFINITION_INVALID, "Source input delivery is unavailable.")
+        frozen = await self._source_inputs.freeze_documents(selector, bindings)
+        read = (
+            bindings.content_version,
+            *((bindings.corpus_version,) if bindings.corpus_version else ()),
+        )
+        return RenderedValue(kind, frozen.model_dump(mode="json"), read)
 
     async def _reference_vocabularies(
         self, kind: ValueKind, bindings: ThreadBindings

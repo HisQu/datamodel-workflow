@@ -291,6 +291,7 @@
     "kinds": {
       "accepted_instance_data": "Accepted instance data",
       "competency_questions": "Competency questions",
+      "corpus_documents": "Corpus documents",
       "derived_records": "Derived records",
       "earlier_results": "Earlier parts (reference context)",
       "few_shot_examples": "Few-shot examples",

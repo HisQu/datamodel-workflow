@@ -64,7 +64,7 @@ from dmw.content.domain.segmentation import (
     SegmentSource,
     SplitRule,
 )
-from dmw.content.process.selectors import DerivedRecordsSelector
+from dmw.content.process.selectors import CorpusDocumentsSelector, DerivedRecordsSelector
 from dmw.content.process.value_kinds import DerivedRecordsValue
 from dmw.content.search.attached import (
     AttachedChoices,
@@ -93,6 +93,7 @@ __all__ = [
     "AttachedWith",
     "ChangeCounts",
     "CorpusDocument",
+    "CorpusDocumentsSelector",
     "CorpusImportProvenance",
     "CorpusImportRecord",
     "CorpusImportRequest",

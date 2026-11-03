@@ -28,6 +28,7 @@ export const SELECTOR_KINDS = enumMembers<SelectorKind>({
   accepted_instance_data: true,
   reference_vocabularies: true,
   derived_records: true,
+  corpus_documents: true,
   subject_text: true,
   label_list: true,
   ontology_terms: true,
@@ -112,6 +113,14 @@ export function decodeSelector(value: unknown): Selector {
     case "derived_records":
       if (version !== 1) throw new JsonContractError("Unknown derived_records version.");
       return { kind, version, record_kind: readRecordKind(selector, "record_kind"), documents_of: readString(selector, "documents_of") };
+    case "corpus_documents":
+      if (version !== 1) throw new JsonContractError("Unknown corpus_documents version.");
+      return {
+        kind,
+        version,
+        without_records: selector["without_records"] == null ? null : readRecordKind(selector, "without_records"),
+        segments: selector["segments"] == null ? null : readStrings(selector["segments"], "segments"),
+      };
     case "source_scope":
       if (version !== 1) throw new JsonContractError("Unknown source_scope version.");
       return { kind, version, scope: decodeSourceScope(selector["scope"]) };
