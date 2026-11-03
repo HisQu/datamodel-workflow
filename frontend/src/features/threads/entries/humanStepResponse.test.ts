@@ -19,3 +19,22 @@ it("names the result an acceptance step decides: the reviewed output's path entr
   expect(decidedResultOf(started)).toEqual({ key: "thread-b#7/r1" });
   expect(decidedResultOf({ ...started, response: { kind: "text" } })).toBeNull();
 });
+
+it("names an assembled vita an acceptance step decides by its manifest, never as a key", () => {
+  // Spec: E4, review_vita; the server's `decided_assembly` reads a `dmw-abox-batch/1` item.
+  const vita = `fictional-vita@${"c".repeat(40)}`;
+  const assembled = request({
+    slot: "result", from_entry: 17, part: "assembly", text: "Assembled vita",
+    value: {
+      output_kind: "value", value_kind: "item", digest: `sha256-jcs:${"e".repeat(64)}`,
+      value: { ref: null, kind: "artifact", content: { kind: "artifact", name: "Assembled vita", media_type: "application/json", schema: "dmw-abox-batch/1", derived_from: [], content: {
+        format: "dmw-abox-batch/1", vita, plan_digest: `sha256-jcs:${"a".repeat(64)}`, required_units: ["u1", "u2"], part_outputs: ["unit-run#9"],
+        complete: false, missing_units: ["u2"], membership: [["unit-run#9"]], digest: `sha256-jcs:${"b".repeat(64)}`, assembly_tool: "assemble_vita_abox@1",
+      } } },
+    },
+  });
+
+  expect(decidedResultOf(assembled)).toEqual({
+    assembly: { vita, complete: false, missingUnits: ["u2"], partOutputs: ["unit-run#9"], membership: [["unit-run#9"]], digest: `sha256-jcs:${"b".repeat(64)}` },
+  });
+});
