@@ -319,7 +319,10 @@ def _start_on(
             "workflow": workflow,
             "bindings": bindings,
             "settings": facts_of(demo.world.thread_body)["settings"],
-            "client_request_id": f"start-{len(selection)}-{title.replace(' ', '-')}",
+            # A request key takes letters, digits and `_.:-` only; the title may hold others.
+            "client_request_id": (
+                f"start-{len(selection)}-{hashlib.sha256(title.encode()).hexdigest()[:16]}"
+            ),
             "input_values": {},
         },
     )
