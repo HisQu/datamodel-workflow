@@ -19,7 +19,11 @@ from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from dmw.threads.domain.maintained_rebuilds import RebuildState
 from dmw.threads.services.turns.turn_results import turn_finished_key
 from tests.content.fictional_definitions import LABELS
-from tests.content.process.test_maintained_rebuilds import AUTHOR, _properties, _world
+from tests.content.process.maintained_support import (
+    AUTHOR,
+    fictional_world,
+    properties_artifact,
+)
 from tests.support import admit_any_pins, at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS
@@ -31,7 +35,7 @@ if TYPE_CHECKING:
 
     from dmw.content.public.project import ChangeSetView
     from dmw.threads.domain.maintained_rebuilds import MaintainedRebuild
-    from tests.content.process.test_maintained_rebuilds import World as Rebuilt
+    from tests.content.process.maintained_support import World as Rebuilt
     from tests.threads.support import FakeConnectorSocket, World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -63,7 +67,7 @@ def _guideline(text: str) -> JsonValue:
 async def _changed(world: World) -> tuple[Rebuilt, ChangeSetView, ConnectorId]:
     """`main` holds a fresh guideline kept up to date from the label list; a change set
     edits the label list. The author has a connector of their own."""
-    rebuilt = await _world(world.content)
+    rebuilt = await fictional_world(world.content)
     view = await rebuilt.propose(
         [
             ReplaceItem(
@@ -157,7 +161,7 @@ async def test_a_head_that_moves_while_its_rebuild_runs_cancels_it_and_rebuilds_
             edits=[
                 ReplaceItem(
                     rebuilt.items["properties"],
-                    _properties("http://www.w3.org/2000/01/rdf-schema#comment"),
+                    properties_artifact("http://www.w3.org/2000/01/rdf-schema#comment"),
                 )
             ],
             actor=AUTHOR,
