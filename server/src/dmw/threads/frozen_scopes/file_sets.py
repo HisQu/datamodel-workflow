@@ -11,7 +11,9 @@ here and in the SDK that reads it.
 
 A set's digest is `sha256:` over each entry's RFC 8785 form and a line feed, in path order. It
 is computed when a turn is sent, streaming, and kept in memory by scope digest or by commit and
-selection, so nothing stored changes. Reads answer only the running turn's own inputs
+selection, so nothing stored changes. The same pass over a scope's manifest keeps every
+`ORDINAL_STRIDE`th unit key, so a listing page or a file is found by its index near where it
+sits (`units_from`). Reads answer only the running turn's own inputs
 (`SourceInputs.allowed_input`).
 """
 
@@ -23,12 +25,18 @@ import hashlib
 import re
 from collections import OrderedDict
 from contextlib import closing
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
-from dmw.threads.frozen_scopes.manifests import open_manifest
+from dmw.threads.frozen_scopes.manifests import (
+    ORDINAL_STRIDE,
+    open_manifest,
+    ordered_units,
+    units_from,
+)
 from dmw.threads.frozen_scopes.models import FrozenScope, FrozenUnit
 from dmw.threads.frozen_scopes.versions import SOURCE_VERSION_FORMAT, FrozenSourceVersion
 from dmw.threads.protocol.tool_runs import (
@@ -65,39 +73,45 @@ type FrozenInput = FrozenScope | FrozenSourceVersion
 type Read = Callable[[], Awaitable[bytes]]
 
 
+@dataclass(frozen=True, slots=True)
+class _KnownSet:
+    reference: FileSetReference
+    kept: tuple[str, ...] = ()
+    """A scope's every `ORDINAL_STRIDE`th unit key, in order (`units_from`)."""
+
+
 @final
 class FileSets:
     """Listings and bytes of the file sets a running tool run reads."""
 
-    __slots__ = ("_content", "_directory", "_references", "_sources")
+    __slots__ = ("_content", "_directory", "_known", "_sources")
 
     def __init__(self, sources: SourceInputs, content: ContentModule, *, directory: Path) -> None:
         self._sources = sources
         self._content = content
         self._directory = directory.resolve()
-        self._references: OrderedDict[str, FileSetReference] = OrderedDict()
+        self._known: OrderedDict[str, _KnownSet] = OrderedDict()
 
     async def reference(self, value: JsonValue) -> FileSetReference | None:
         """The file set of a frozen input value, for its turn's `run`; `None` for a value that
         is not a frozen scope or source version."""
         frozen = _frozen(value)
-        if frozen is None:
-            return None
+        return None if frozen is None else (await self._known_set(frozen)).reference
+
+    async def _known_set(self, frozen: FrozenInput) -> _KnownSet:
         key = _cache_key(frozen)
-        known = self._references.get(key)
+        known = self._known.get(key)
         if known is not None:
-            self._references.move_to_end(key)
+            self._known.move_to_end(key)
             return known
         if isinstance(frozen, FrozenScope):
-            reference = await asyncio.to_thread(
-                _summary, (_unit_entry(index, unit) for index, unit in self._units(frozen, 0))
-            )
+            known = await asyncio.to_thread(self._scope_set, frozen)
         else:
-            reference = _summary(_file_entries(await self._tree(frozen)))
-        self._references[key] = reference
-        if len(self._references) > _CACHED_SETS:
-            self._references.popitem(last=False)
-        return reference
+            known = _KnownSet(_summary(_file_entries(await self._tree(frozen))))
+        self._known[key] = known
+        if len(self._known) > _CACHED_SETS:
+            self._known.popitem(last=False)
+        return known
 
     async def page(
         self,
@@ -114,15 +128,12 @@ class FileSets:
                 f"Listing pages need offset >= 0 and limit between 1 and {FILE_SET_PAGE_ENTRIES}.",
             )
         frozen = await self._sources.allowed_input(turn_id, connector_id, input_name)
-        reference = await self.reference(frozen.model_dump(mode="json"))
-        if reference is None or offset > reference.file_count:
+        known = await self._known_set(frozen)
+        reference = known.reference
+        if offset > reference.file_count:
             raise DmwError(ErrorCode.INVALID_VALUE, "The offset is past the end of the listing.")
         if isinstance(frozen, FrozenScope):
-            entries = await asyncio.to_thread(
-                lambda: [
-                    _unit_entry(index, unit) for index, unit in self._units(frozen, offset, limit)
-                ]
-            )
+            entries = await asyncio.to_thread(self._unit_page, frozen, known.kept, offset, limit)
         else:
             entries = list(_file_entries(await self._tree(frozen), offset, limit))
         end = offset + len(entries)
@@ -170,38 +181,43 @@ class FileSets:
         ((_, read),) = await self._located(frozen, [path])
         return await read()
 
-    def _units(
-        self, scope: FrozenScope, offset: int, limit: int | None = None
-    ) -> Iterator[tuple[int, FrozenUnit]]:
-        """The manifest's units in order from `offset`, with their index; runs in a thread."""
-        with closing(open_manifest(self._directory, scope.scope_digest)) as connection:
-            rows = connection.execute(
-                "SELECT unit, kind, text_sha256, size_bytes FROM units ORDER BY unit "
-                "LIMIT ? OFFSET ?",
-                (-1 if limit is None else limit, offset),
-            )
-            for index, row in enumerate(rows, start=offset):
-                yield index, FrozenUnit.model_validate(dict(row))
+    def _scope_set(self, scope: FrozenScope) -> _KnownSet:
+        """A scope's file set and kept unit keys, from one pass over its manifest; runs in a
+        thread."""
+        kept: list[str] = []
 
-    def _units_at(self, scope: FrozenScope, indexes: Sequence[int]) -> list[FrozenUnit | None]:
+        def entries(units: Iterable[FrozenUnit]) -> Iterator[FileSetEntry]:
+            for index, unit in enumerate(units):
+                if index % ORDINAL_STRIDE == 0:
+                    kept.append(unit.unit)
+                yield _unit_entry(index, unit)
+
+        with closing(open_manifest(self._directory, scope.scope_digest)) as connection:
+            reference = _summary(entries(ordered_units(connection)))
+        return _KnownSet(reference, tuple(kept))
+
+    def _unit_page(
+        self, scope: FrozenScope, kept: Sequence[str], offset: int, limit: int
+    ) -> list[FileSetEntry]:
+        """A listing page of a scope from `offset`; runs in a thread."""
+        with closing(open_manifest(self._directory, scope.scope_digest)) as connection:
+            units = units_from(connection, kept, offset, limit)
+        return [_unit_entry(offset + number, unit) for number, unit in enumerate(units)]
+
+    def _units_at(
+        self, scope: FrozenScope, kept: Sequence[str], indexes: Sequence[int]
+    ) -> list[FrozenUnit | None]:
         """The units at `indexes`, read in one opening of the manifest; runs in a thread."""
         with closing(open_manifest(self._directory, scope.scope_digest)) as connection:
-            found: list[FrozenUnit | None] = []
-            for index in indexes:
-                row = connection.execute(
-                    "SELECT unit, kind, text_sha256, size_bytes FROM units ORDER BY unit "
-                    "LIMIT 1 OFFSET ?",
-                    (index,),
-                ).fetchone()
-                found.append(None if row is None else FrozenUnit.model_validate(dict(row)))
-            return found
+            return [next(iter(units_from(connection, kept, index, 1)), None) for index in indexes]
 
     async def _located(self, frozen: FrozenInput, paths: Sequence[str]) -> list[tuple[str, Read]]:
         """Each path with how to read it; `RESOURCE_NOT_FOUND` before any read if one is not
         in the set."""
         if isinstance(frozen, FrozenScope):
             indexes = [_unit_index(frozen, path) for path in paths]
-            units = await asyncio.to_thread(self._units_at, frozen, indexes)
+            kept = (await self._known_set(frozen)).kept
+            units = await asyncio.to_thread(self._units_at, frozen, kept, indexes)
             if any(unit is None for unit in units):
                 raise _outside_the_set()
             return [
