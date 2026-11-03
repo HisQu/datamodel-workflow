@@ -42,8 +42,8 @@ def test_the_shipped_manifest_pins_the_embedding_package_tools_use() -> None:
     packages = module.read_manifest(module.MANIFEST_FILE.read_text(encoding="utf-8"))
 
     embedding = next(package for package in packages if package.name == "embedding")
-    assert embedding.version == "0.5.1"
-    assert embedding.commit == "803a4617e3afebee08c1a5cc4f6edb46afae8177"
+    assert embedding.version == "0.5.0"
+    assert embedding.commit == "7144980daa9232c85c7efe5f08cb27fd3ee4aed4"
     assert embedding.git.startswith("ssh://git@github.com/HisQu/")
 
 
