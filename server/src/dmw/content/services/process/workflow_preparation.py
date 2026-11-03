@@ -24,8 +24,6 @@ from dmw.content.process.declarations.fitting import (
     Readiness,
     is_context_input,
     offered_output,
-    readiness,
-    unresolved,
 )
 from dmw.content.process.declarations.form_schema import form_schema
 from dmw.content.process.declarations.input_sources import (
@@ -37,6 +35,7 @@ from dmw.content.process.declarations.input_sources import (
 )
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.declarations.value_sources import ValueSource
+from dmw.content.process.declarations.workflow_readiness import readiness, unresolved
 from dmw.content.services.process.process_listing import step_version_declarations
 from dmw.content.services.process.project_libraries import searched_modules
 from dmw.content.services.process.run_versions import definition_reader
