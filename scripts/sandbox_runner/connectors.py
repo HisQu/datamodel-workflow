@@ -42,6 +42,10 @@ SEVEN_ZIP: Final = Path(r"C:\Program Files\7-Zip\7z.exe")
 PROGRAMS: Final = ("--program", "codex=bundled", "--program", "claude-code=own")
 # Only an installed connector's own setting differs: no browser ever opens.
 CONFIGURATION: Final = '[tool_consent.page]\nopen_browser = "never"\n'
+# The wheels `just tool-wheels` builds into a checkout (its `.local/dmw/wheels`): the release
+# carries only this repository's own tool wheels, not `embedding`, which comes from a private Git
+# repository (connector-installer.md, D-14). A developer's connector finds it there.
+TOOL_WHEELS: Final = Path(".local") / "dmw" / "wheels"
 # On a fleet host the connector reaches the job's own keychain through its D-Bus session, which
 # the connector passes on to its agents. Codex is given a bus that leads nowhere instead, so it
 # can never move the host's sign-in out of its home's auth.json into the job's keyring, which
@@ -121,6 +125,18 @@ def extracted(releases: Path, version: str, into: Path) -> Path:
             message = f"7-Zip could not take dmw-connector.exe out of {setup.name}"
             raise SandboxError(message)
     return executable
+
+
+def with_tool_wheels(configuration: str, checkout: Path) -> str:
+    """`configuration` with the checkout's tool wheels as uv's find_links, when it has them, so
+    a library tool that pins `embedding` installs as on a developer's PC; unchanged otherwise."""
+    wheels = (checkout / TOOL_WHEELS).as_posix()
+    if not any(Path(wheels).glob("*.whl")):
+        return configuration
+    if "'" in wheels:
+        message = f"{wheels}: a folder with a quote can't be a TOML literal string"
+        raise SandboxError(message)
+    return f"{configuration}\n[tool_runtimes.python]\nfind_links = ['{wheels}']\n"
 
 
 def dedicated_logins(logins: Path) -> dict[str, Path]:
