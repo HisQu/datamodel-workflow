@@ -22,15 +22,11 @@ from dmw.content.process.definition_files import DefinitionLimits
 from dmw.content.project.item_files import ItemFileCodec
 from dmw.content.project.rdf_item_files import RdfItemCodec, RdfItemLimits
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
-from dmw.content.search.adapters import SearchAdapters, light_search_adapters
-from dmw.content.search.mongo_corpus_search import (
-    DOCUMENTS_COLLECTION,
-    VERSIONS_COLLECTION,
-    MongoCorpusSearch,
-)
+from dmw.content.search.adapters import search_adapters
 from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.change_sets.collection_versions import CollectionVersionService
 from dmw.content.services.change_sets.instance_data import InstanceDataService
+from dmw.content.services.change_sets.merge_admissions import all_admissions
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
 from dmw.content.services.context import (
     NO_RECORDED_RESULTS,
@@ -46,6 +42,7 @@ from dmw.content.services.corpus.impact import FewShotDependents, ImpactReportSe
 from dmw.content.services.corpus.seed_sources import SeedSourceService
 from dmw.content.services.corpus.source_scopes import SourceScopeService
 from dmw.content.services.process.library_updates import LibraryUpdates
+from dmw.content.services.process.maintained_items import MaintainedItemService
 from dmw.content.services.process.model_closure import ModelClosureService
 from dmw.content.services.process.process_contracts import ProcessContractService
 from dmw.content.services.process.process_discovery import ProcessDiscoveryService
@@ -79,7 +76,6 @@ from dmw.content.services.versions.version_labels import VersionLabelService
 from dmw.content.upgrades.process_ontology_1.upgrade import ProcessOntologyUpgrade
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
 from dmw.content.versioning.repository_layout import branch_reference
-from dmw.kernel.config import SearchEngine
 from dmw.kernel.events import ChangeSetOutcomeRecorded
 from dmw.kernel.instance_iris import InstanceIris
 
@@ -123,6 +119,8 @@ class ContentModule:
     project_content: ProjectContentService
     project_change_sets: ProjectChangeSetService
     process_items: ProcessItemService
+    maintained_items: MaintainedItemService
+    """Items a tool step keeps up to date, their rebuilds and merge gate (ADR-0044)."""
     process_contracts: ProcessContractService
     """What steps and Workflows take and give, and which fit (ADR-0032 D7)."""
     type_contracts: TypeContractService
@@ -240,22 +238,6 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     )
 
 
-def search_adapters(settings: ContentSettings, connection: DatabaseConnection) -> SearchAdapters:
-    """The engine `content.search_engine` names, and the entry index, which is SQLite in
-    both modes (D-16)."""
-    light = light_search_adapters(settings.search_index_directory)
-    if settings.search_engine is SearchEngine.SQLITE_FTS5:
-        return light
-    return {
-        "corpus_search": MongoCorpusSearch(
-            connection.document_collection(DOCUMENTS_COLLECTION),
-            connection.document_collection(VERSIONS_COLLECTION),
-            ready_timeout_seconds=settings.search_ready_timeout_seconds,
-        ),
-        "corpus_entry_index": light["corpus_entry_index"],
-    }
-
-
 def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected by keyword
     settings: ContentSettings,
     *,
@@ -349,6 +331,13 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     )
     discussions = DiscussionService(context)
     process_items = ProcessItemService(context, project_content, project_libraries)
+    maintained_items = MaintainedItemService(
+        context,
+        process_items=process_items,
+        ontology=ontology,
+        libraries=project_libraries,
+        change_sets=project_change_sets,
+    )
     review_requests = ReviewRequestService(context, change_sets=change_sets)
     version_labels = VersionLabelService(context, process_items)
     reviews = ReviewService(
@@ -402,7 +391,9 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         change_sets=change_sets,
         system_changes=system_changes,
     )
-    change_sets.admit_merges_with(process_ontology.require_mergeable)
+    change_sets.admit_merges_with(
+        all_admissions(process_ontology.require_mergeable, maintained_items.require_mergeable)
+    )
     if events is not None:
         events.subscribe(ChangeSetOutcomeRecorded, process_ontology.after_outcome)
     return ContentModule(
@@ -419,6 +410,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_content=project_content,
         project_change_sets=project_change_sets,
         process_items=process_items,
+        maintained_items=maintained_items,
         process_contracts=process_contracts,
         type_contracts=TypeContractService(context, process_contracts),
         model_closures=ModelClosureService(context),

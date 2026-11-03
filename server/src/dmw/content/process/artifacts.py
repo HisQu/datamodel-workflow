@@ -19,6 +19,10 @@ Structured artifacts are canonical JSON, `artifacts/<shard>/<item id>.json`, wit
 `derived_from` lists the exact versions the artifact was made from (a content version, a
 label list version), so "bound to the ontology version" (Q-43) is part of the item
 version and the conflict check sees what it was made from.
+
+`built` (ADR-0044) says which declared step built a maintained item and the digest of what it
+built it from: `<!-- built: <step version> <digest> -->` in text, an object in JSON. Only
+DMW's rebuild writes it (`content/process/maintained_items.py`).
 """
 
 from __future__ import annotations
@@ -50,7 +54,11 @@ from dmw.content.process.batch_artifacts import (
     BatchRunContent,
 )
 from dmw.content.process.bindings import BINDINGS_SCHEMA, ProjectBindings
-from dmw.content.process.definition_values import DefinitionModel, OptionalOneLineText
+from dmw.content.process.definition_values import (
+    DefinitionModel,
+    OptionalOneLineText,
+    is_unset,
+)
 from dmw.content.process.lifecycle import (
     LIFECYCLE_HEADER_KEYS,
     OptionalLifecycle,
@@ -65,6 +73,7 @@ from dmw.content.process.vocabulary_types import KIND_OF_FIELD, KindOf
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
+from dmw.kernel.reference_texts import VersionRefText
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 
 if TYPE_CHECKING:
@@ -75,10 +84,21 @@ ANNOTATION_SET_SCHEMA: Final = "dmw-annotation-set/1"
 """The reviewed annotations a run's step proposed as content (processes.md P-7): the record
 of that run. Once merged, `few_shot_examples@1` may read it as an annotation example."""
 ARTIFACT_TEXT_FILE_START: Final = f"<!-- {ARTIFACT_FORMAT} -->\n".encode()
-MAXIMUM_DERIVED_FROM: Final = 50
+MAXIMUM_DERIVED_FROM: Final = 1000
+"""Bounded, and large enough for a maintained item that reads every module of a large
+ontology (ADR-0044); a rebuild that would need more fails with its reason."""
+BUILT_FIELD: Final = "built"
 _COMMENT_END: Final = "-->"
 _HEADER_LINE: Final = re.compile(r"<!-- (?P<key>[a-z_]+): (?P<value>.*) -->")
-_SINGLE_KEYS: Final = ("item_id", "name", "description", "media_type", "schema", KIND_OF_FIELD)
+_SINGLE_KEYS: Final = (
+    "item_id",
+    "name",
+    "description",
+    "media_type",
+    "schema",
+    KIND_OF_FIELD,
+    BUILT_FIELD,
+)
 
 ARTIFACT_CONTENT_MODELS: Final[Mapping[str, type[DefinitionModel]]] = MappingProxyType(
     {
@@ -118,6 +138,22 @@ class ArtifactMediaType(StrEnum):
     JSON = "application/json"
 
 
+class BuiltRecord(DefinitionModel):
+    """What built a maintained item (ADR-0044): the declared step version, and the digest of
+    the declaration and every item version it read (`maintained_items.build_digest`)."""
+
+    step: VersionRefText
+    digest: Annotated[str, StringConstraints(pattern=r"^sha256-jcs:[0-9a-f]{64}$")]
+
+    def header_value(self) -> str:
+        return f"{self.step} {self.digest}"
+
+    @classmethod
+    def from_header(cls, value: str) -> Self:
+        step, _, digest = value.partition(" ")
+        return cls(step=step, digest=digest)
+
+
 class ArtifactContent(DefinitionModel):
     kind: Literal["artifact"]
     name: ItemName
@@ -132,6 +168,8 @@ class ArtifactContent(DefinitionModel):
     """`None` is active (process-governance.md PG-6)."""
     kind_of: KindOf = None
     """The more general item this one is a kind of (processes.md P-19); `None` for none."""
+    built: Annotated[BuiltRecord | None, Field(exclude_if=is_unset)] = None
+    """For a maintained item: the step and digest it was built with (ADR-0044); else `None`."""
 
     model_config = DefinitionModel.model_config | {"populate_by_name": True}
 
@@ -255,6 +293,11 @@ def serialise_artifact(item_id: ItemId, artifact: ArtifactContent) -> bytes:
                 if artifact.kind_of is None
                 else (f"<!-- {KIND_OF_FIELD}: {artifact.kind_of} -->",)
             ),
+            *(
+                ()
+                if artifact.built is None
+                else (f"<!-- {BUILT_FIELD}: {artifact.built.header_value()} -->",)
+            ),
         ]
         assert isinstance(artifact.content, str)  # noqa: S101 - the model validator holds
         return ("\n".join(lines) + "\n\n").encode() + artifact.content.encode()
@@ -307,6 +350,7 @@ def _text_fields(text: str) -> tuple[str, dict[str, JsonValue]]:
         else:
             raise _stored_invalid([f"Header line {number} has an unknown or repeated key."])
     item_id = single.pop("item_id", "")
+    built = single.pop(BUILT_FIELD, None)
     lifecycle = lifecycle_from_header(single)
     header = {key: value for key, value in single.items() if key not in LIFECYCLE_HEADER_KEYS}
     return item_id, {
@@ -314,6 +358,7 @@ def _text_fields(text: str) -> tuple[str, dict[str, JsonValue]]:
         "derived_from": derived_from,
         "content": body,
         "lifecycle": lifecycle,
+        **({} if built is None else {BUILT_FIELD: BuiltRecord.from_header(built).model_dump()}),
     }
 
 

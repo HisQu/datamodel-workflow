@@ -199,6 +199,14 @@
       "message": "The checks find shape violations that the version before this change did not have. No acknowledgement merges them: send the change back so its data model or its shapes are revised.",
       "title": "The change adds shape violations"
     },
+    "merge_blocked_by_maintained_items": {
+      "message": "This change alters what an item that is kept up to date is built from, and the item is not rebuilt yet. It merges once the rebuild is in the change.",
+      "title": "Waits for a rebuild"
+    },
+    "maintained_item_edited": {
+      "message": "This item is built from other items and kept up to date. Change what it is built from, or stop keeping it up to date.",
+      "title": "This item is kept up to date"
+    },
     "method_not_allowed": {
       "message": "The app and the server may be out of step. Reload the page and try again.",
       "title": "The server does not allow this action"

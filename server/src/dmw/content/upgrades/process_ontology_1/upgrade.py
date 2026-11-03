@@ -229,13 +229,17 @@ class ProcessOntologyUpgrade:
             "Until they are resolved, only an edit Thread of one of these items starts in it.",
         )
 
-    async def require_mergeable(self, record: ChangeSetRecord) -> None:
+    async def require_mergeable(
+        self, record: ChangeSetRecord, head: GitObjectId, target_head: GitObjectId | None
+    ) -> None:
         """Refuses a merge in a held project unless the change set edits only the items
         the hold names (its repair) or leaves the project current (the system change); and,
         in a current project, a change set opened on an earlier basis whose own items are not
         current yet. A project waiting for its system change merges: that change moves what
         merged. The DMW library is exempt: the installation's seed load, which replays its
-        history, is its system change."""
+        history, is its system change. A merge admission (`merge_admissions.py`): the heads
+        are not read here."""
+        del head, target_head
         collection = await self._context.collection(record.collection_id)
         if (
             collection.kind is not CollectionKind.PROJECT_CONTENT

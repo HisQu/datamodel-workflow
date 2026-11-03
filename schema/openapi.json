@@ -1405,10 +1405,16 @@
       "ArtifactContent": {
         "additionalProperties": false,
         "properties": {
+          "built": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/BuiltRecord"},
+              {"type": "null"}
+            ]
+          },
           "content": {"$ref": "#/components/schemas/JsonValue"},
           "derived_from": {
             "items": {"maxLength": 4096, "minLength": 1, "type": "string"},
-            "maxItems": 50,
+            "maxItems": 1000,
             "title": "Derived From",
             "type": "array"
           },
@@ -2281,6 +2287,17 @@
         },
         "required": ["name", "version", "terms", "triples", "problem"],
         "title": "BoundVocabularyBody",
+        "type": "object"
+      },
+      "BuiltRecord": {
+        "additionalProperties": false,
+        "description": "What built a maintained item (ADR-0044): the declared step version, and the digest of\nthe declaration and every item version it read (`maintained_items.build_digest`).",
+        "properties": {
+          "digest": {"pattern": "^sha256-jcs:[0-9a-f]{64}$", "title": "Digest", "type": "string"},
+          "step": {"title": "Step", "type": "string"}
+        },
+        "required": ["step", "digest"],
+        "title": "BuiltRecord",
         "type": "object"
       },
       "BuiltinToolBody": {
@@ -13490,6 +13507,8 @@
               "review_acknowledgement_required",
               "merge_blocked_by_inconsistency",
               "merge_blocked_by_shape_violations",
+              "merge_blocked_by_maintained_items",
+              "maintained_item_edited",
               "definition_invalid",
               "connector_limit_reached",
               "thread_log_conflict",

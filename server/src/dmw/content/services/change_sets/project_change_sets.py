@@ -67,7 +67,7 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.services.reviews.candidate_matching import CandidateMatcher
-    from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId, UserId
+    from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
 _EDITABLE_STATES: Final = frozenset({ChangeSetState.OPEN, ChangeSetState.SENT_BACK})
@@ -242,13 +242,15 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         client_key: str | None = None,
         admit_pins: PinAdmission,
         admit_kinds: KindAdmission = ANY_ITEM_KIND,
+        rebuilt: frozenset[ItemId] = frozenset(),
     ) -> ChangeSetView:
         """Commit `edits` on `expected_head` and check the new head. Edits that change
         nothing make no commit and no new check run. Without `run_checks` the caller runs
         them once it has recorded what the commit was for (a candidate resolution). The
         record keeps a `client_key` with the head this write left. `admit_pins` is asked
         about the pins the edits write anew on `expected_head` (JD-2), `admit_kinds` about
-        the kinds they write."""
+        the kinds they write. `rebuilt`: the maintained items the edits rebuild, given only
+        by `MaintainedItemService.commit_rebuilt` (ADR-0044)."""
         record, _ = await self.project_change_set(change_set_id)
         current_head = await self._change_sets.change_set_head(change_set_id)
         if current_head != expected_head:
@@ -258,7 +260,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
                 details={"change_set_id": str(change_set_id), "state": record.state.value},
             )
         plan = await self._planned(
-            record.collection_id, expected_head, edits, admit_pins, admit_kinds
+            record.collection_id, expected_head, edits, admit_pins, admit_kinds, rebuilt
         )
         head = await self._commit_plan(record, expected_head, plan, actor)
         await record_keyed_commit(self._context, record, client_key, head or expected_head)
@@ -367,13 +369,14 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             )
         return run
 
-    async def _planned(
+    async def _planned(  # noqa: PLR0913, PLR0917 - one plan and its admissions
         self,
         collection_id: CollectionId,
         at_commit: GitObjectId,
         edits: Sequence[ProjectEdit],
         admit_pins: PinAdmission,
         admit_kinds: KindAdmission,
+        rebuilt: frozenset[ItemId] = frozenset(),
     ) -> PlannedItemEdits:
         return await plan_project_edits(
             self._context,
@@ -383,6 +386,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             edits,
             admit_pins=admit_pins,
             admit_kinds=admit_kinds,
+            rebuilt=rebuilt,
         )
 
     async def _commit_plan(

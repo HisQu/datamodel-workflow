@@ -199,6 +199,14 @@
       "message": "Die Prüfungen finden Shapes-Verletzungen, die die Version vor dieser Änderung nicht hatte. Das lässt sich nicht bestätigen: Senden Sie die Änderung zurück, damit ihr Datenmodell oder ihre Shapes überarbeitet werden.",
       "title": "Die Änderung bringt neue Shapes-Verletzungen"
     },
+    "merge_blocked_by_maintained_items": {
+      "message": "Diese Änderung ändert, woraus ein aktuell gehaltenes Element erstellt wird, und das Element ist noch nicht neu erstellt. Sie lässt sich übernehmen, sobald die Neuerstellung in der Änderung ist.",
+      "title": "Wartet auf eine Neuerstellung"
+    },
+    "maintained_item_edited": {
+      "message": "Dieses Element wird aus anderen Elementen erstellt und aktuell gehalten. Ändern Sie, woraus es erstellt wird, oder halten Sie es nicht mehr aktuell.",
+      "title": "Dieses Element wird aktuell gehalten"
+    },
     "method_not_allowed": {
       "message": "App und Server passen womöglich nicht zusammen. Laden Sie die Seite neu und versuchen Sie es erneut.",
       "title": "Der Server erlaubt diese Aktion nicht"

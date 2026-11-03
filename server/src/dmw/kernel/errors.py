@@ -208,6 +208,14 @@ class ErrorCode(Enum):
         HTTPStatus.CONFLICT,
         "Merge blocked by shape violations",
     )
+    MERGE_BLOCKED_BY_MAINTAINED_ITEMS = ErrorCodeSpecification(
+        "merge_blocked_by_maintained_items",
+        HTTPStatus.CONFLICT,
+        "Merge blocked by maintained items",
+    )
+    MAINTAINED_ITEM_EDITED = ErrorCodeSpecification(
+        "maintained_item_edited", HTTPStatus.CONFLICT, "Maintained item edited"
+    )
     # Steps and Workflows (module B, docs/components/workflows.md W-12).
     DEFINITION_INVALID = ErrorCodeSpecification(
         "definition_invalid", HTTPStatus.UNPROCESSABLE_CONTENT, "Invalid definition"

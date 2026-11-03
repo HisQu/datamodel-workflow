@@ -83,6 +83,33 @@ def start_change_set_branch(
     return base_commit
 
 
+def prospective_merge(
+    store: VersionStore,
+    *,
+    target_head: GitObjectId,
+    change_set_head: GitObjectId,
+    description: CommitDescription,
+) -> GitObjectId | None:
+    """The commit merging `change_set_head` onto `target_head` would make, written but named
+    by no ref, so its tree can be read before the merge (ADR-0044's check of what lands);
+    `None` if the merge would conflict. Its tree is the merge's own: the same item merge."""
+    merge_base = store.merge_base(target_head, change_set_head)
+    outcome = merge_item_changes(
+        target_changes=store.changed_files(merge_base, target_head),
+        change_set_changes=store.changed_files(merge_base, change_set_head),
+    )
+    if outcome.conflicts:
+        return None
+    return store.write_commit(
+        NewCommit(
+            parents=(target_head, change_set_head),
+            tree_base=target_head,
+            changes=outcome.changes_onto_target,
+            description=description,
+        )
+    )
+
+
 def merge_change_set_branch(  # noqa: PLR0913 - one merge and the heads it was checked at
     store: VersionStore,
     *,

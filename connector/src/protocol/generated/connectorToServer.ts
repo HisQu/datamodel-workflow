@@ -140,6 +140,8 @@ export type Code =
   | "review_acknowledgement_required"
   | "merge_blocked_by_inconsistency"
   | "merge_blocked_by_shape_violations"
+  | "merge_blocked_by_maintained_items"
+  | "maintained_item_edited"
   | "definition_invalid"
   | "connector_limit_reached"
   | "thread_log_conflict"

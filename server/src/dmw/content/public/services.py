@@ -55,6 +55,7 @@ from dmw.content.services.process.process_listing import (
     WorkflowListingEntry,
     search_texts,
 )
+from dmw.content.services.process.term_card_reads import TermCardReads, term_card_reads
 from dmw.content.services.process.type_contracts import (
     TypeContract,
     TypeStatus,
@@ -198,6 +199,7 @@ __all__ = [
     "StoredCapabilityOverrides",
     "SystemMergeStanding",
     "TermAlignmentService",
+    "TermCardReads",
     "TermSearchResult",
     "TermSummary",
     "TypeContract",
@@ -209,4 +211,5 @@ __all__ = [
     "WorkflowListingEntry",
     "review_subjects",
     "search_texts",
+    "term_card_reads",
 ]
