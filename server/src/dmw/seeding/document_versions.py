@@ -89,6 +89,10 @@ class _DocumentRecords(BaseModel):
     format: Literal["dmw-seed-document-records/1"]
     description: str
     """Where the records come from."""
+    source_commit: str | None = None
+    """The corpus source commit whose converted texts the digests are of, when the records
+    were computed from a conversion (`python -m dmw_rg.document_records`), not a recording: a
+    seed keeps it equal to its corpus/source.json, so a load maps them (F158)."""
     documents: tuple[_Record, ...]
 
 

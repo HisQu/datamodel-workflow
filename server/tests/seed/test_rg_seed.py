@@ -262,6 +262,16 @@ def test_the_seed_ships_no_saved_run_and_retires_the_annotation_sets_its_history
     assert {item.item_id: item.kind.value for item in seed.retired} == made_by_history
 
 
+def test_the_document_records_are_of_the_corpus_commit_the_seed_pins() -> None:
+    """F158 (the orchestrator, 3 Nov): the examples' document records hold the texts' digests
+    as the converter makes them from the RG_data commit corpus/source.json pins, so a load maps
+    the sources; a repin without `seed/rg/document_records.py` would leave every one unmapped."""
+    pinned = json.loads((SEED_DIRECTORY / "corpus" / "source.json").read_bytes())["commit"]
+    records = json.loads((SEED_DIRECTORY / "document-records.json").read_bytes())
+
+    assert records["source_commit"] == pinned
+
+
 def test_the_instance_data_pool_holds_daniels_mockup_vitae_each_on_its_rg_document(
     seed: ProcessSeed,
 ) -> None:

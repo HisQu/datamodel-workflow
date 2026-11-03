@@ -1,5 +1,5 @@
 {
-  "description": "The RG documents the mockup few-shot examples name as their source (rg-derived/items/few-shot-examples/). No DMW corpus recorded them: each version is minted for this seed (a new document ID and the Git blob ID of the text), only so that a load names the loaded version in its place. Key and digest are those of RG's full corpus (HisQu/RG_data b5b325e810ce45c02a770bd26ef4c4d36f752cfa, the conversion of 29 Oct 2026). A load maps a source only where the loaded text has this digest (document_versions.py, TR-B4-04).",
+  "description": "The RG documents the mockup few-shot examples name as their source (rg-derived/items/few-shot-examples/). No DMW corpus recorded them: each version is minted for this seed (a new document ID and the Git blob ID of the text), only so that a load names the loaded version in its place. Each digest is the entry's text as the RG converter makes it from the commit corpus/source.json pins (source_commit); seed/rg/document_records.py recomputes them after a repin. A load maps a source only where the loaded text has this digest (document_versions.py, TR-B4-04).",
   "documents": [
     {
       "key": "10301482",
@@ -22,5 +22,6 @@
       "version": "01a1a0f9-76d6-75c9-9744-7ebe49b13bce@9cdfbbb0121440580b0bf40f02da1af7ae6a85d6"
     }
   ],
-  "format": "dmw-seed-document-records/1"
+  "format": "dmw-seed-document-records/1",
+  "source_commit": "b5b325e810ce45c02a770bd26ef4c4d36f752cfa"
 }
