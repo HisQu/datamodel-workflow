@@ -178,7 +178,10 @@ def main():
     documents = documents_of(units, parameters["header_type"], parameters["part_type"])
     identity_model = model()
     cached = resolve_cached_model(model_folder(), identity_model["id"], identity_model["revision"])
-    encoder = LocalSentenceTransformer(cached.path, batch_size=parameters["batch_size"])
+    # On the PC's graphics card when torch sees one, else on the CPU (Johannes, 3 Nov 2026).
+    encoder = LocalSentenceTransformer(
+        cached.path, device="auto", batch_size=parameters["batch_size"]
+    )
     dimension = encoder.dimension
     if dimension != identity_model["dimension"]:
         raise ValueError("The embedding model's dimension differs from the tool's header.")
