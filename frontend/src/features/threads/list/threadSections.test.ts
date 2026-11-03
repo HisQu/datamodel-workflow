@@ -24,8 +24,8 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
 const placement = (threadId: string, facts: Partial<ThreadPlacement>): ThreadPlacement => ({
   threadId, state: "active", pinnedAt: null, pinRank: null, settledAt: null, snoozedAt: null, snoozedUntil: null, wokeAt: null, returnedAt: null, ...facts,
 });
-const sectionsOf = (threads: readonly ThreadSummary[], placements: readonly ThreadPlacement[]) => {
-  const sections = threadSections(threads, new Map(placements.map((one) => [one.threadId, one])), NOW, "ada");
+const sectionsOf = (threads: readonly ThreadSummary[], placements: readonly ThreadPlacement[], inInbox: ReadonlySet<string> = new Set()) => {
+  const sections = threadSections(threads, new Map(placements.map((one) => [one.threadId, one])), NOW, "ada", inInbox);
   return Object.fromEntries(THREAD_SECTIONS.map((section) => [section, sections[section].map((placed) => placed.summary.threadId)]));
 };
 
@@ -126,4 +126,18 @@ it("shelves the Threads someone else hosts under Shared, unless pinned, snoozed 
       [placement("theirs-pinned", { pinnedAt: "2026-10-26T09:00:00Z" }), placement("theirs-settled", { state: "settled", settledAt: "2026-10-27T10:00:00Z" })],
     ),
   ).toMatchObject({ pinned: ["theirs-pinned"], active: ["mine"], shared: ["theirs", "theirs-working"], settled: ["theirs-settled"] });
+});
+
+// Spec: P3 of the F143 lead's run-frame proposal, for Johannes's "my focus is scattered" (F143; IM-THREADS, F108 "The
+// sidebar IS the Inbox"): one entrance per task. A Run whose open step decides a change set the inbox lists under
+// Waiting for you is reached through that inbox row, not a second row in Active or Shared; a pin, a snooze or a settle
+// keeps its own place.
+it("leaves a Run out of Active and Shared while the inbox leads into its open review", () => {
+  expect(
+    sectionsOf(
+      [thread("review"), thread("their-review", { host: "bo" }), thread("pinned-review"), thread("other")],
+      [placement("pinned-review", { pinnedAt: "2026-10-26T09:00:00Z" })],
+      new Set(["review", "their-review", "pinned-review"]),
+    ),
+  ).toMatchObject({ pinned: ["pinned-review"], active: ["other"], shared: [] });
 });
