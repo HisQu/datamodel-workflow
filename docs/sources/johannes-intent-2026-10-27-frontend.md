@@ -2158,6 +2158,14 @@ At 23:31:
 
 > also why do the gates take so long, maybe you can do a little bit of introspection and check and optimize the gate times a bit with a sol subagent so that it overall works more siftly and gates don't bottleneck progress
 
+On three questions: (1) bring back a bulk "Close (N)" beside "Settle (N)" for selected Runs (A) or only "Settle (N)" (B); (2) Ctrl/Cmd+Click to toggle a Run in the sidebar's selection against Q2's new-tab rule; (3) may a pull request to HisQu/RG_data fix its manifest's line-ending checksums, at 23:42:
+
+> Ok i don'T care about close the intent was to remove that accident of a run compeltely and have the ability to remove data from the datamodel or otherwise that is broken or was misguidedly added, i never asked for an alternative to settled runs
+> Do you understand the intent? And why this is necessary?
+>
+> 2. ok sure can select multiple runs if necessary for something, not sure. Runs should jsut be somethign that we can select in a workflow that works on runs. But thats not priority now. Not sure why that came up ata ll
+> 3. Also not sure what problem we try solving here
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
