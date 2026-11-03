@@ -13,7 +13,9 @@ import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import ConnectorDeviceDetails from "../ConnectorDeviceDetails";
 import ConnectorRoutes from "./ConnectorRoutes";
 import { GUIDE_STARTS_AT_PAIRING } from "../setup/useConnectorSetup";
+import type { UpdateOffer } from "./connectorUpdate";
 import PcRename from "./PcRename";
+import PcUpdate from "./PcUpdate";
 
 /** A button a PC line offers about this browser's PC (W-06): "I'm here", "Not this PC". */
 export interface PcLineAction {
@@ -25,6 +27,8 @@ interface ConnectorPcLineProps {
   connector: ListedConnector;
   /** The PC was renamed or revoked: the list is read again. */
   onChanged: () => void;
+  /** A newer release the server offers for this PC (F159), and the quiet re-read while it updates. */
+  update?: { readonly offer: UpdateOffer; readonly onRefresh: () => void } | undefined;
   /** Behind Details: correcting which PC this browser is on. */
   thisPcAction?: PcLineAction | undefined;
   /** In the row itself, as when the page asks which PC the person is at. */
@@ -36,7 +40,7 @@ interface ConnectorPcLineProps {
  * Rename, the computer's own name once renamed, system, version, key fingerprint, the routes it
  * reported (Q-93), Revoke and correcting which PC this browser is on wait behind Details.
  */
-export default function ConnectorPcLine({ connector, onChanged, thisPcAction, rowAction }: ConnectorPcLineProps) {
+export default function ConnectorPcLine({ connector, onChanged, update, thisPcAction, rowAction }: ConnectorPcLineProps) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [confirmingRevoke, setConfirmingRevoke] = useState(false);
@@ -47,6 +51,7 @@ export default function ConnectorPcLine({ connector, onChanged, thisPcAction, ro
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="app-title text-sm font-semibold">{connector.name}</span>
         <PcPresence connector={connector} />
+        {update === undefined ? null : <PcUpdate connectorId={connector.connectorId} offer={update.offer} onRefresh={update.onRefresh} />}
         {connector.status.online || device.platformOs !== "linux" ? null : (
           <ButtonLink to={appPaths.connectorSetup()} state={GUIDE_STARTS_AT_PAIRING} variant="primary" size="xs">
             {t("connectors.list.getConnector")}

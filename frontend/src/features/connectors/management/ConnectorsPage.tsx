@@ -11,7 +11,9 @@ import { useSession } from "../../../session/sessionContext";
 import AppButton from "../../../ui/buttons/AppButton";
 import { readThisPcMark, thisPcViewOf, writeThisPcMark, type ThisPcMark } from "../thisPc/thisPc";
 import { usePairedHere } from "../thisPc/usePairedHere";
+import { useConnectorDownloads } from "../useConnectorDownloads";
 import ConnectorPcLine, { type PcLineAction } from "./ConnectorPcLine";
+import { updateOffer } from "./connectorUpdate";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
@@ -39,14 +41,17 @@ export default function ConnectorsPage() {
       </div>
       {/* The server may well have answered: the list is what failed (TR-B5-04). */}
       <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} failedTitle={t("connectors.list.loadFailed")} />
-      {state.status === "loaded" ? <ConnectorsOverview connectors={state.value} onChanged={reload} /> : null}
+      {state.status === "loaded" ? <ConnectorsOverview connectors={state.value} onChanged={reload} onRefresh={refresh} /> : null}
     </div>
   );
 }
 
-function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly ListedConnector[]; onChanged: () => void }) {
+function ConnectorsOverview({ connectors, onChanged, onRefresh }: { connectors: readonly ListedConnector[]; onChanged: () => void; onRefresh: () => void }) {
   const { t } = useTranslation();
   const { session } = useSession();
+  // The server's offered release: a PC that runs an older one offers Update (F159).
+  const { downloads } = useConnectorDownloads();
+  const offeredVersion = downloads.status === "loaded" ? downloads.value.version : null;
   const userId = session.status === "signedIn" ? session.session.account.userId : "";
   const [mark, setMark] = useState<ThisPcMark>(() => readThisPcMark(userId));
   const remember = useCallback((next: ThisPcMark) => { writeThisPcMark(userId, next); setMark(next); }, [userId]);
@@ -55,9 +60,19 @@ function ConnectorsOverview({ connectors, onChanged }: { connectors: readonly Li
   // A "DMW server" host a key-use grant paired is not a PC: never this one, listed after the PCs.
   const hosts = connectors.filter((connector) => connector.state === "active" && connector.hostedByServer);
   const view = thisPcViewOf(pcs, mark);
-  const line = (connector: ListedConnector, thisPcAction?: PcLineAction, rowAction?: PcLineAction) => (
-    <ConnectorPcLine key={connector.connectorId} connector={connector} onChanged={onChanged} thisPcAction={thisPcAction} rowAction={rowAction} />
-  );
+  const line = (connector: ListedConnector, thisPcAction?: PcLineAction, rowAction?: PcLineAction) => {
+    const offer = updateOffer(connector, offeredVersion);
+    return (
+      <ConnectorPcLine
+        key={connector.connectorId}
+        connector={connector}
+        onChanged={onChanged}
+        update={offer === null ? undefined : { offer, onRefresh }}
+        thisPcAction={thisPcAction}
+        rowAction={rowAction}
+      />
+    );
+  };
   const iAmHere = (connector: ListedConnector): PcLineAction => ({ label: t("connectors.thisPc.iAmHere"), onClick: () => { remember(connector.connectorId); } });
   return (
     <>

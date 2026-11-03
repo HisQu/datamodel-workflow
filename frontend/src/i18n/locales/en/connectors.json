@@ -41,6 +41,7 @@
     "details": "Details",
     "enterCode": "Enter a code",
     "getConnector": "Get DMW Connector",
+    "getVersion": "Get {{version}}",
     "hideDetails": "Hide details",
     "intro": "Your PC runs the agents of your Runs, with your own accounts.",
     "lastSeen": "Last seen {{when}}",
@@ -61,6 +62,8 @@
     "startService": "Start it on {{pc}} with systemctl --user start dmw-connector; dmw-connector status there says why it isn't connected.",
     "thisPc": "This PC",
     "title": "Connect this PC",
+    "update": "Update to {{version}}",
+    "updating": "Updating…",
     "useComputerName": "Use the computer's name ({{name}})",
     "yourPcs": "Your PCs"
   },

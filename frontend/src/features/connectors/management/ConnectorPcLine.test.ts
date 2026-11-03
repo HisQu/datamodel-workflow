@@ -20,7 +20,7 @@ it.each([
     name: "Fictional laptop", givenName: null,
     device: { label: "fictional-device", platformOs: "linux", platformArch: "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
     pairedAt: "2026-10-21T08:00:00.000Z", revokedAt: null, hostedByServer: false,
-    status: { online: false, lastSeenAt: "2026-10-31T08:00:00.000Z", reportReceivedAt: null, agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: null, agentsAtOnce: null },
+    status: { online: false, lastSeenAt: "2026-10-31T08:00:00.000Z", reportReceivedAt: null, runningVersion: null, agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: null, agentsAtOnce: null },
   };
   const i18n = createInstance();
   await i18n.init({ lng: language, resources: { en: { translation: ENGLISH }, de: { translation: GERMAN } }, interpolation: { escapeValue: false } });
