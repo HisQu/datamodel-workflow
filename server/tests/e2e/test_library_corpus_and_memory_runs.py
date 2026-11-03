@@ -248,17 +248,18 @@ def test_clean_up_memories_runs_the_four_cleanup_tools_and_asks_the_owners(
 def test_embed_the_corpus_encodes_each_entry_once_and_publishes_the_vectors(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
-    """The corpus's one entry has no vectors: a Run expands its head and subentry, the encoder
+    """The corpus's one entry has no vectors: a Run gives the expand step that entry's document
+    (`corpus_documents@1`, F162; the tool reads its head and subentry from it), the encoder
     makes the entry's record, and the vectors are published complete. A second Run on the same
-    corpus version finds every entry encoded and expands nothing (Johannes, 2 Nov 2026: "done
-    already and in bulk and marked as completed")."""
+    corpus version finds every entry encoded and gives nothing to expand (Johannes, 2 Nov 2026:
+    "done already and in bulk and marked as completed")."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     with current_connector(library_world) as connector:
         first, expanded = _embed(project, connector, "Embed the corpus", [demo.entry])
         second, expanded_again = _embed(project, connector, "Embed the corpus again", [])
 
-    assert (expanded, expanded_again) == (2, 0), "the entry's head and subentry, then none"
+    assert (expanded, expanded_again) == (1, 0), "the entry's one document, then none"
     for step_key in ("expand", "index", "publish"):
         outputs = step_outputs(demo, first, step_key)
         assert recorded_kinds(outputs) == declared_outputs(EMBED, step_key), step_key
@@ -271,7 +272,7 @@ def _embed(
     project: PinnedProject, connector: WebSocketTestSession, title: str, encoded: list[str]
 ) -> tuple[str, int]:
     """A Run of "Embed the corpus" in which the fake encoder makes one record for each document
-    of `encoded`; the Run and how many units its expand step was given."""
+    of `encoded`; the Run and how many documents its expand step was given."""
     demo = project.demo
     thread = project.start(EMBED, title)
     expand = attach(demo, thread, connector)
