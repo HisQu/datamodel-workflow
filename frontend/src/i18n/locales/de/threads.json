@@ -474,6 +474,17 @@
       "not_a_value_input": "„{{input}}“ nimmt keinen Wert",
       "unknown_input": "„{{input}}“ ist keine Eingabe des Workflows"
     },
+    "roles": {
+      "abbreviation_table": "Abkürzungstabelle",
+      "annotation_guideline": "Annotationsleitfaden",
+      "corpus_description": "Korpusbeschreibung",
+      "label_list": "Labelliste",
+      "publication_target": "Veröffentlichungsziel",
+      "reference_vocabularies": "Referenzvokabulare",
+      "released_module": "Veröffentlichtes Modul",
+      "segmentation_rules": "Segmentierungsregeln",
+      "term_properties": "Begriffseigenschaften"
+    },
     "sources": {
       "carried_output": "Aus einem früheren Workflow übernommen",
       "context": "Aus diesem Durchlauf",
