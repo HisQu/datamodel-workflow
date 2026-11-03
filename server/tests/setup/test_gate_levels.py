@@ -258,15 +258,11 @@ def test_focused_tests_are_changed_test_modules_and_mirrored_folders() -> None:
     assert found.focused_tests == ("tests/content/versions", "tests/setup/test_gate.py")
 
 
-# Spec: the orchestrator, 3 Nov 2026, from the E4 lead's finding: `dmw-gate-focused-e38897f4-db27`
-# passed `tests/seed/test_tool_fixtures_baseline.toml` to pytest, which matched nothing there and
-# ran no test at all (exit 5). A test module is a Python file pytest collects (`test_*.py`); a data
-# file whose name starts with `test_` is not one, so it selects nothing.
+# Spec: the orchestrator, 3 Nov 2026, from the E4 lead: `dmw-gate-focused-e38897f4-db27` passed
+# tests/seed/test_tool_fixtures_baseline.toml to pytest, which then ran no test (exit 5). A test
+# module is a file pytest collects (`test_*.py`); a data file named `test_*` selects nothing.
 def test_a_data_file_named_like_a_test_selects_nothing() -> None:
-    paths = (
-        "server/tests/seed/test_tool_fixtures_baseline.toml",
-        "server/tests/setup/test_gate.py",
-    )
+    paths = ("server/tests/seed/test_fixtures.toml", "server/tests/setup/test_gate.py")
     tracked = frozenset(path.removeprefix("server/") for path in paths)
     found = levels.classify(change(*((path, 1) for path in paths)), RULES, tracked)
     assert found.focused_tests == ("tests/setup/test_gate.py",)
