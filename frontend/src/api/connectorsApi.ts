@@ -261,6 +261,23 @@ export function openConnectorPage(connectorId: string, section: ConnectorPageSec
   });
 }
 
+export type ConnectorUpdateOutcome = ApiSchema<"ConnectorUpdateBody">["outcome"];
+const UPDATE_OUTCOMES = enumMembers<ConnectorUpdateOutcome>({ sent: true, no_answer: true, update_needed: true });
+
+/**
+ * Ask a connected connector of yours to have its tray install the newer release (F159); the
+ * tray checks, downloads, verifies and installs it once the turns end. `update_needed`: it has
+ * no tray, or predates it, so its installer is the way. Fails with `connector_offline` when it
+ * is not connected.
+ */
+export function installConnectorUpdate(connectorId: string): Promise<ConnectorUpdateOutcome> {
+  return requestJson({
+    method: "POST",
+    path: `/connectors/${encodeURIComponent(connectorId)}/update`,
+    decodeResponse: (body) => readOneOf(readObject(body, "update request"), "outcome", UPDATE_OUTCOMES),
+  });
+}
+
 function decodeDeviceAuthorization(authorization: JsonObject): DeviceAuthorization {
   return {
     userCode: readString(authorization, "user_code"),

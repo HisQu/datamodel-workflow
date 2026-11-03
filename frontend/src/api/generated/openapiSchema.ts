@@ -1440,6 +1440,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connectors/{connector_id}/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask your connected connector's tray to install the newer connector release
+         * @description The connector passes it to its tray (F159), which asks this server's release channel, checks the newer release's signature against the key it was built with, and installs it once the connector's turns ended. The server chooses neither the release nor the moment. A connector without a tray answers `update_needed`: its installer is the way.
+         */
+        post: operations["install_connector_update_api_connectors__connector_id__update_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/change-sets/{change_set_id}": {
         parameters: {
             query?: never;
@@ -7803,6 +7823,17 @@ export interface components {
              * @description Each reported agent's and API-key route's availability, the one answer setup, the provider cards, the LLM picker and dispatch use (CP-11). A blocked route has a refused key or no credit left (Q-93): a turn skips it.
              */
             route_availability: components["schemas"]["RouteAvailabilityBody"][];
+        };
+        /**
+         * ConnectorUpdateBody
+         * @description What came of asking a connector's tray to install the newer release (F159).
+         */
+        ConnectorUpdateBody: {
+            /**
+             * Outcome
+             * @description `sent`: the connector passes it to its tray, which installs the newer signed release once the turns end; `no_answer` when its connection closed meanwhile; `update_needed` when it runs without a tray or predates `updates/1`, so its installer is the way to the new version.
+             */
+            outcome: components["schemas"]["UpdateRequested"] | components["schemas"]["PcRequestUnanswered"];
         };
         /**
          * ConnectorUpdateRequestBody
@@ -19196,6 +19227,12 @@ export interface components {
          */
         UpdateRequestState: "pending" | "started" | "proposed" | "failed";
         /**
+         * UpdateRequested
+         * @description What the server did with a person's Update.
+         * @enum {string}
+         */
+        UpdateRequested: "sent";
+        /**
          * UpdateUnavailable
          * @description Why "Update" can't be chosen here.
          * @enum {string}
@@ -26175,6 +26212,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectorPageOpenBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no connector of yours. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `connector_offline`: it is not connected now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    install_connector_update_api_connectors__connector_id__update_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorUpdateBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

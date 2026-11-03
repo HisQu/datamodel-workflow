@@ -14,6 +14,7 @@ import {
   agentSessionEvictionFeature,
   toolModelProvisioningFeature,
   stepInstructionsFeature,
+  updatesFeature,
   webSocketSubprotocol,
   type ConnectorPayloadOfType,
   type ConnectorToServerMessage,
@@ -52,6 +53,8 @@ export interface HubClientOptions {
   readonly reconnectMaximumDelayMilliseconds: number;
   readonly openSocket: HubSocketFactory;
   readonly logger: Logger;
+  /** A tray runs this connector (`run --tray`), so the owner's Update can reach it (`updates/1`, F159). */
+  readonly underTray?: boolean;
   readonly random?: () => number;
 }
 
@@ -187,7 +190,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [toolRunsFeature, toolRunsInTurnFeature, workspacesFeature, pagesFeature, agentSignInFeature, toolApprovalsFeature, agentSessionEvictionFeature, toolModelProvisioningFeature, stepInstructionsFeature],
+            features: [toolRunsFeature, toolRunsInTurnFeature, workspacesFeature, pagesFeature, agentSignInFeature, toolApprovalsFeature, agentSessionEvictionFeature, toolModelProvisioningFeature, stepInstructionsFeature, ...(this.options.underTray === true ? [updatesFeature] : [])],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;
@@ -244,6 +247,7 @@ export class HubClient {
       case "page.open":
       case "agent_sign_in.start":
       case "tool_approval.answer":
+      case "update.install":
         if (this.state === "greeting" || this.state === "ready") this.requireDelegate().handle(message);
         return;
     }

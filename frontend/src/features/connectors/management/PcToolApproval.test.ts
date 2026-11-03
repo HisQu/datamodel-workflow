@@ -19,7 +19,7 @@ it("shows a PC's tool approval and sends the other choice to the server", async 
     name: "Fictional laptop", givenName: null, toolApproval: "automatic",
     device: { label: "fictional-device", platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.7", keyFingerprint: "00:11" },
     pairedAt: "2026-10-21T08:00:00.000Z", revokedAt: null, hostedByServer: false,
-    status: { online: true, lastSeenAt: null, reportReceivedAt: null, agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: null, agentsAtOnce: null },
+    status: { online: true, lastSeenAt: null, reportReceivedAt: null, runningVersion: null, agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: null, agentsAtOnce: null },
   };
   api.setToolApproval.mockResolvedValue({ ...connector, toolApproval: "ask_in_app" });
   const changed = vi.fn();

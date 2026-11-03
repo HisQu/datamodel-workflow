@@ -43,7 +43,6 @@ pub struct ConnectorStatus {
     pub summary: Summary,
     pub server: Option<String>,
     pub turns_running: u32,
-    pub approvals_waiting: u32,
     pub agents: Vec<StatusAgent>,
     pub log_folder: String,
 }
@@ -54,6 +53,8 @@ pub struct ConnectorStatus {
 pub enum ConnectorLine {
     Status { status: ConnectorStatus },
     Reply { request: String, outcome: String },
+    /// The person chose Update for this PC on the web app's Connectors page (F159).
+    InstallUpdate,
 }
 
 /// A line that is not the channel's is ignored: the tray never guesses at text.
@@ -75,6 +76,7 @@ mod tests {
             parse_line(r#"{"kind":"reply","request":"open_page","outcome":"browser_never"}"#),
             Some(ConnectorLine::Reply { request: "open_page".into(), outcome: "browser_never".into() })
         );
+        assert_eq!(parse_line(r#"{"kind":"install_update"}"#), Some(ConnectorLine::InstallUpdate));
         assert_eq!(parse_line("Connecting to https://dmw.example.invalid"), None);
     }
 }
