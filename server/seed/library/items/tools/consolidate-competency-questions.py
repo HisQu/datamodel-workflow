@@ -195,6 +195,8 @@ def consolidate(change_set, units, coverage, similarity):
     added = [question for question in changed if question["change"] == "added"]
     rows = coverage_rows(items) if coverage == "required" else None
     named = {row.get("question") for row in rows or []}
+    # A suggestion a run before this one staged is named by its words, as the record holds it.
+    suggested_words = {normalised(str(row.get("text", ""))) for row in rows or [] if row.get("question") is None}
     edits, results, matches = [], [], []
     for question in changed:
         if question["change"] == "removed":
@@ -211,7 +213,8 @@ def consolidate(change_set, units, coverage, similarity):
                 summary = first_message(findings, kind) + " The repeat was taken out of the change set."
             elif kind == "possible_duplicate":
                 summary = first_message(findings, kind) + " Both stay; the reviewer decides."
-        if coverage == "required" and kind != "same_question" and question["item_id"] not in named:
+        covered = question["item_id"] in named or normalised(question["title"]) in suggested_words
+        if coverage == "required" and kind != "same_question" and not covered:
             findings.append(finding("The coverage record does not name this question.", None, "not_covered"))
         results.append(result_of(question, kind, findings, summary))
         matches.extend(links)
@@ -250,8 +253,15 @@ def coverage_results(rows, changed, existing, added, similarity, edits, matches)
         if item is None:
             text = str(row.get("text", ""))
             own = f"suggested-{len(suggested) + 1}"
-            kind, found, links = relation(text, own, existing, added, similarity)
             question = {"check_id": own, "title": text, "content": suggested_question(text)}
+            kind, found, links = relation(text, own, existing, added, similarity)
+            staged = next((other for other in added if normalised(other["title"]) == normalised(text)), None)
+            if kind != "same_question" and staged is not None:
+                # A run before this one staged it (the Talk loop reruns this step): it is that question.
+                message = f"Staged already as {staged['check_id']}."
+                found = [finding(message, staged["check_id"], "staged_already")]
+                suggested.append(result_of(question, "staged_already", found, message + " Not staged again.", origin=SUGGESTED))
+                continue
             if kind == "same_question":
                 summary = first_message(found, kind) + " Not staged."
             else:
@@ -326,7 +336,7 @@ def result_of(question, kind, findings, summary, origin="change_set"):
 
 
 def finding(message, focus, rule):
-    severity = {"same_question": "info", "no_record": "violation"}.get(rule, "warning")
+    severity = {"same_question": "info", "staged_already": "info", "no_record": "violation"}.get(rule, "warning")
     return {"message": message, "severity": severity, "focus": focus, "rule": rule}
 
 

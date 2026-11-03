@@ -219,7 +219,7 @@
       "source": "selector"
     }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@8d17008f9a81e74bf63c37e0348df2bfa27a6341",
+  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@ff0f224cb351f33861ae715f66debfccd8718522",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},

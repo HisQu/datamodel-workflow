@@ -99,7 +99,7 @@
     {
       "key": "questions",
       "role": "main",
-      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@7bc24c7c9c1ec627bb4f3b7ce5af5556fdab1954"
+      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@290fd439c61a137ecc2cab77bd15ecc2b3dad747"
     },
     {
       "input_bindings": {
@@ -143,7 +143,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@0131934c24a64ef0c22588dff08fc72320533310"
+      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@9b27996f86e59d1025dd2afefe1617c426c5a4da"
     },
     {
       "input_bindings": {
@@ -152,7 +152,7 @@
       "key": "coverage",
       "role": "main",
       "start": "automatic",
-      "step": "01a1a085-e143-704d-917c-b1c53d89f30f@e5602d2a4021bd892f961b30b4e194ea54e22195"
+      "step": "01a1a085-e143-704d-917c-b1c53d89f30f@65242515f3190ffa56bb27ed50e296e312d78c25"
     },
     {
       "input_bindings": {
@@ -165,7 +165,7 @@
     },
     {
       "input_bindings": {
-        "change_set": {"from_step": "coverage", "part": "consolidated"}
+        "change_set": {"from_step": "propose", "part": "result"}
       },
       "key": "review",
       "role": "main",
