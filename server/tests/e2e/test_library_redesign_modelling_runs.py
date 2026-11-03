@@ -144,7 +144,15 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
         first = _consolidate(demo, connector, "coverage", tmp_path)
         talked = _talk_once(demo, connector, thread, drafted, example)
         second = _consolidate(demo, connector, "coverage", tmp_path)
-        merge_in_review(demo, thread, drafted.change_set, "The model answers the question.")
+        # The drafted question is new, so it checks nothing yet: the curator acknowledges that
+        # (D-2) when merging it with the model.
+        merge_in_review(
+            demo,
+            thread,
+            drafted.change_set,
+            "The model answers the question.",
+            unchecked_questions=True,
+        )
         done = completed(demo, thread)
 
     _reads_the_raw_entry(proposing)

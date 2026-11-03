@@ -214,7 +214,8 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
         planned = step_outputs(demo, thread, "plan")
         answer(demo, thread, "review_plan", result=planned["plan"], comment="One unit.")
         run_when_due(demo, thread, "run_units")
-        extract = _examples_ranked(demo, connector, demo.next_start(connector), ranking)
+        first = demo.next_start(connector, thread)
+        extract = _examples_ranked(demo, connector, first, ranking)
         assert at(extract, "step_key") == "extract"
         unit_run = str(at(extract, "thread_id"))
         accept_turn(connector, extract)

@@ -10,6 +10,8 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
+from starlette.websockets import WebSocketDisconnect
+
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.seeding.review_reads import (
     WITHOUT_BLOCKS,
@@ -51,9 +53,19 @@ class Demo:
     """The MCP token of each agent session the fake connector holds, by session key: only the
     turn that opens a session carries it (`TurnSender._session_access`)."""
 
-    def next_start(self, connector: WebSocketTestSession) -> dict[str, JsonValue]:
-        """The connector's next turn, whose session's MCP token it keeps."""
-        start = as_object(receive_until(connector, "turn.start")["payload"])
+    def next_start(
+        self, connector: WebSocketTestSession, thread_id: str | None = None
+    ) -> dict[str, JsonValue]:
+        """The connector's next turn, whose session's MCP token it keeps. The server closes a
+        connector that stays silent (the hub's heartbeat bound), so a start that never comes
+        ends the wait; with `thread_id`, the failure names that Run's last entries."""
+        try:
+            start = as_object(receive_until(connector, "turn.start")["payload"])
+        except WebSocketDisconnect as closed:
+            if thread_id is None:
+                raise
+            message = f"no turn started; the Run's last entries: {_last(self, thread_id)}"
+            raise AssertionError(message) from closed
         if (access := start.get("mcp")) is not None:
             self.sessions[str(at(start, "agent_session", "key"))] = str(at(access, "token"))
         return start
