@@ -35,7 +35,6 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.process.declarations.fitting import (
     DisabledCode,
     DisabledReason,
-    ValueSource,
     is_context_input,
     offered_each,
     step_fits,
@@ -50,6 +49,7 @@ from dmw.content.process.declarations.input_sources import (
     WorkflowPlanner,
     with_prompts,
 )
+from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.declarations.workflow_declarations import draft_declared_inputs
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.steps import StepContent

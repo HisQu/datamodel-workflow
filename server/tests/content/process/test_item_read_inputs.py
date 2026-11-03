@@ -10,9 +10,9 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.datatypes.type_model import core_types, item_class
-from dmw.content.process.declarations.fitting import ValueSource
 from dmw.content.process.declarations.input_sources import NOTHING_RAN, WiringFacts, step_plans
 from dmw.content.process.declarations.step_declarations import step_declarations
+from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
 from dmw.content.process.steps import AgentStepDefinition
 from dmw.content.process.workflows import StepStart, WorkflowRole

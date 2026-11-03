@@ -36,11 +36,8 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.declarations.fitting import (
-    GIVEN_SOURCES,
     DisabledCode,
     DisabledReason,
-    ValueSource,
-    default_of,
     filled,
     is_context_input,
     takes,
@@ -58,6 +55,7 @@ from dmw.content.process.declarations.step_declarations import (
     input_target,
     value_inputs,
 )
+from dmw.content.process.declarations.value_sources import GIVEN_SOURCES, ValueSource, default_of
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.steps import AgentStepDefinition
 from dmw.content.process.workflows import FORK_POINT_STEP

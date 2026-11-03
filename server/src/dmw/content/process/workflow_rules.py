@@ -16,9 +16,9 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Final
 
-from dmw.content.process.declarations.fitting import ValueSource, default_of
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.declarations.step_declarations import value_inputs
+from dmw.content.process.declarations.value_sources import ValueSource, default_of
 from dmw.content.process.definition_context import DefinitionContext, DefinitionProblem, pinned
 from dmw.content.process.flattening import flatten_workflow, step_part_kinds
 from dmw.content.process.step_responses import ChoiceResponse, ReviewOutputResponse

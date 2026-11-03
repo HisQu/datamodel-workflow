@@ -9,7 +9,6 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.declarations.fitting import (
-    GIVEN_SOURCES,
     DisabledCode,
     DisabledReason,
 )
@@ -19,6 +18,7 @@ from dmw.content.process.declarations.step_declarations import (
     input_target,
     value_inputs,
 )
+from dmw.content.process.declarations.value_sources import GIVEN_SOURCES
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -26,9 +26,9 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.process.datatypes.type_model import TypeModel
-    from dmw.content.process.declarations.fitting import ValueSource
     from dmw.content.process.declarations.input_sources import Wire, WiringFacts
     from dmw.content.process.declarations.model import InputDeclaration
+    from dmw.content.process.declarations.value_sources import ValueSource
     from dmw.content.process.steps import StepDefinition
 
 _FILLED: Final[tuple[str, str]] = ("", "")

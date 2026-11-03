@@ -48,7 +48,6 @@ from dmw.content.process.declarations.fitting import (
     DisabledCode,
     DisabledReason,
     PreparedInput,
-    ValueSource,
     offered_each,
     value_fits,
     workflow_defaults_at,
@@ -84,6 +83,7 @@ from dmw.content.process.declarations.step_declarations import (
     step_declarations,
 )
 from dmw.content.process.declarations.step_values import StepValues, step_values
+from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.definition_files import ProcessContent
 from dmw.content.process.definition_rules import DefinitionProblem
 from dmw.content.process.definition_values import (
