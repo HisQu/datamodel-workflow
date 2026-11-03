@@ -34,12 +34,13 @@ use url::Url;
 use crate::connector::Connector;
 use crate::status::Level;
 use crate::tray_state::TrayState;
-use crate::update_state::{next_check_after, recovery_release_accepted, recovery_version, UpdateEvent, UpdateState, FIRST_CHECK_AFTER};
+use crate::update_state::{next_check_after, recovery_release_accepted, recovery_version, Progress, Then, UpdateEvent, UpdateState, FIRST_CHECK_AFTER};
 
 const REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 
 pub struct Updates {
-    state: Mutex<UpdateState>,
+    /// The state, and whether a check, download or recovery runs: one lock for both.
+    progress: Mutex<Progress>,
     /// The downloaded, verified release, while it waits to be installed.
     staged: Mutex<Option<(Update, Vec<u8>)>>,
     failed_checks: AtomicU32,
@@ -49,11 +50,34 @@ pub struct Updates {
 
 impl Updates {
     pub fn new() -> Self {
-        Self { state: Mutex::new(UpdateState::Idle), staged: Mutex::new(None), failed_checks: AtomicU32::new(0), connector_failures: AtomicU32::new(0) }
+        Self { progress: Mutex::new(Progress::new()), staged: Mutex::new(None), failed_checks: AtomicU32::new(0), connector_failures: AtomicU32::new(0) }
     }
 
     pub fn state(&self) -> UpdateState {
-        self.state.lock().unwrap().clone()
+        self.progress.lock().unwrap().state().clone()
+    }
+}
+
+/// The one check, download or recovery that runs, admitted by `Progress::begin`; its end, on
+/// every way out, may start the check an install chosen meanwhile still needs.
+struct Operation<'a>(&'a AppHandle);
+
+fn begin(app: &AppHandle) -> Option<Operation<'_>> {
+    app.state::<Updates>().progress.lock().unwrap().begin().then_some(Operation(app))
+}
+
+impl Drop for Operation<'_> {
+    fn drop(&mut self) {
+        let then = self.0.state::<Updates>().progress.lock().unwrap().end();
+        follow(self.0, then);
+    }
+}
+
+fn follow(app: &AppHandle, then: Then) {
+    match then {
+        Then::Nothing => {}
+        Then::Install => install(app),
+        Then::Check => check_now(app),
     }
 }
 
@@ -79,16 +103,14 @@ pub fn version_manifest_url(server_origin: &str, version: &str) -> Option<Url> {
 
 fn apply(app: &AppHandle, event: UpdateEvent) -> UpdateState {
     let updates = app.state::<Updates>();
-    let next = {
-        let mut state = updates.state.lock().unwrap();
-        *state = state.next(event);
-        state.clone()
+    let (then, next) = {
+        let mut progress = updates.progress.lock().unwrap();
+        let then = progress.apply(event);
+        (then, progress.state().clone())
     };
     crate::trace(&format!("update: {}", next.words()));
     crate::tray::show(app, &app.state::<Connector>().state());
-    if let UpdateState::Installing { .. } = next {
-        install(app);
-    }
+    follow(app, then);
     next
 }
 
@@ -164,20 +186,17 @@ async fn check(app: &AppHandle, asked: bool) {
             crate::tray::notify(app, "DMW Connector updates", text);
         }
     };
-    let Some(server) = online_server(app) else {
-        // A chosen install needs the check it was waiting for; without a server it ends here.
-        if matches!(app.state::<Updates>().state(), UpdateState::Checking { then_install: true }) {
+    let Some(_operation) = begin(app) else {
+        return say("An update check or install is already under way.");
+    };
+    let updates = app.state::<Updates>();
+    // A chosen install needs the check it was waiting for; without one it ends here, as Failed.
+    let Some(url) = online_server(app).and_then(|server| manifest_url(&server, &current_version(app), updates.state().staged_version())) else {
+        if matches!(updates.state(), UpdateState::Checking { then_install: true }) {
             apply(app, UpdateEvent::Failed { reason: "not connected".into() });
         }
         return say("The connector isn't connected to a DMW server, so there is nowhere to ask.");
     };
-    let updates = app.state::<Updates>();
-    // While an install waits for the connector's turns, nothing else is fetched.
-    if matches!(updates.state(), UpdateState::Installing { .. }) {
-        return say("An update is being installed.");
-    }
-    let staged = updates.state().staged_version().map(str::to_string);
-    let Some(url) = manifest_url(&server, &current_version(app), staged.as_deref()) else { return };
     apply(app, UpdateEvent::CheckStarted);
     let found = match app.updater_builder().endpoints(vec![url]).and_then(|builder| builder.timeout(REQUEST_TIMEOUT).build()) {
         Ok(updater) => updater.check().await,
@@ -191,7 +210,7 @@ async fn check(app: &AppHandle, asked: bool) {
         }
         Ok(Some(update)) => {
             updates.failed_checks.store(0, Ordering::SeqCst);
-            stage(app, update, asked).await;
+            stage(app, update, asked, false).await;
         }
         Err(error) => {
             updates.failed_checks.fetch_add(1, Ordering::SeqCst);
@@ -203,9 +222,10 @@ async fn check(app: &AppHandle, asked: bool) {
 }
 
 /// Downloads a release in the background; the updater verifies its signature before install.
-async fn stage(app: &AppHandle, update: Update, asked: bool) {
+/// `chosen`: the person already chose to install this one, so it installs once verified.
+async fn stage(app: &AppHandle, update: Update, asked: bool, chosen: bool) {
     let version = update.version.clone();
-    apply(app, UpdateEvent::Found { version: version.clone() });
+    apply(app, UpdateEvent::Found { version: version.clone(), chosen });
     match update.download(|_, _| {}, || {}).await {
         Ok(bytes) => {
             *app.state::<Updates>().staged.lock().unwrap() = Some((update, bytes));
@@ -228,21 +248,12 @@ async fn stage(app: &AppHandle, update: Update, asked: bool) {
     }
 }
 
-/// The person chose Install in the tray menu, with a release downloaded.
+/// The person chose Install in the tray menu, or Update on the web app's Connectors page (F159,
+/// passed on by the connector): whatever the tray has so far, it ends installed. A downloaded
+/// release installs now; one that is downloading installs once verified; otherwise the check
+/// that runs, or one started for it (`Then::Check`), installs what it finds.
 pub fn choose_install(app: &AppHandle) {
     apply(app, UpdateEvent::InstallChosen);
-}
-
-/// The person chose Update on the web app's Connectors page (F159), passed on by the connector:
-/// whatever the tray has so far, it ends installed. A downloaded release installs now; one that
-/// is downloading installs once verified; otherwise a check starts that installs what it finds.
-pub fn install_when_ready(app: &AppHandle) {
-    let checking_already = matches!(app.state::<Updates>().state(), UpdateState::Checking { .. });
-    if let UpdateState::Checking { .. } = apply(app, UpdateEvent::InstallChosen) {
-        if !checking_already {
-            check_now(app);
-        }
-    }
 }
 
 /// Lets the connector finish its turns and stop (its executable is replaced), then installs the
@@ -265,6 +276,9 @@ fn install(app: &AppHandle) {
 pub fn recover(app: &AppHandle, version: String) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
+        let Some(_operation) = begin(&app) else {
+            return crate::tray::notify(&app, "DMW Connector", "An update check or install is under way; choose going back again in a moment.");
+        };
         // The failing version may never have reported its server: the last one that ran did.
         let server = app.state::<Connector>().state().status().and_then(|status| status.server.clone()).or_else(|| crate::settings::load(&app).last_server);
         let Some(url) = server.as_deref().and_then(|server| version_manifest_url(server, &version)) else {
@@ -281,10 +295,8 @@ pub fn recover(app: &AppHandle, version: String) {
             Err(error) => Err(error),
         };
         match earlier {
-            Ok(Some(update)) => {
-                stage(&app, update, true).await;
-                choose_install(&app);
-            }
+            // Going back was chosen: it installs once downloaded and verified, and only then.
+            Ok(Some(update)) => stage(&app, update, true, true).await,
             _ => crate::tray::notify(&app, "DMW Connector", &format!("Version {version} is not on the server's release channel any more.")),
         }
     });
