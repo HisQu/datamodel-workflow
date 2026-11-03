@@ -49,9 +49,10 @@ Was ein Befund für das Übernehmen bedeutet:
   galten und jetzt scheitern. Keine Bestätigung übernimmt sie: Senden Sie die Änderung zurück,
   damit sie überarbeitet wird.
 - **Braucht eine Bestätigung:** andere fehlgeschlagene Prüfungen (etwa Verletzungen, die es schon
-  vorher gab), Prüfungen, die nicht laufen konnten, offene Konflikte und offene mögliche
-  Dubletten. Wer übernimmt, bestätigt, sie gesehen zu haben, und begründet, warum das Übernehmen
-  richtig ist; DMW hält das fest.
+  vorher gab), Prüfungen, die nicht laufen konnten oder noch nicht gelaufen sind, eine
+  Konfliktprüfung, die noch nicht gelaufen ist, offene Konflikte, eine geänderte Kompetenzfrage,
+  die keine Prüfung testet, und offene mögliche Dubletten. Wer übernimmt, bestätigt, sie gesehen
+  zu haben, und begründet, warum das Übernehmen richtig ist; DMW hält das fest.
 - **Info:** nichts zu tun.
 
 ## Mögliche Dubletten {#duplicates}

@@ -7,6 +7,8 @@ import type { HumanStepDefinition } from "../../../api/content/authoring/stepDec
 import type { GraphNode, GraphPort, SelectionGraphNode, SourceGraphNode, StepGraphNode, TermsGraphNode } from "../model/workflowGraph";
 import { inputCardMeta, sourceCardFacts } from "../inputCards/inputCardFacts";
 import { itemTypeText, kindsText, spaced, stepKindText } from "../inputCards/typeWords";
+import i18n from "../../../i18n";
+import { inputLabel } from "../../processAuthoring";
 
 /**
  * The words for one graph node, shared by the graph, the list view and the editor so all
@@ -48,8 +50,16 @@ export function nodeText(node: GraphNode, state: StepDisplayState | null, t: TFu
   return { title, kind, fact, does, number, optional, label: sentence.filter((part) => part !== null).join(". ") };
 }
 
-/** A port's name on its card: a slot as the step names it, a step's result by what it is. */
-export function portLabel(node: GraphNode, port: GraphPort, t: TFunction): string {
+/**
+ * A port's name wherever a port shows (cards, lists, context, change lists): an input by its declared label in the
+ * reader's language (vocabulary row 16), a step's result by what it is, else the slot as the step names it.
+ * `language` defaults to the app's current one, which `t` translates into.
+ */
+export function portLabel(node: GraphNode, port: GraphPort, t: TFunction, language: string | undefined = i18n.resolvedLanguage): string {
+  if (port.direction === "input" && node.kind === "step" && node.step !== null) {
+    const declared = inputLabel(node.step.definition, port.name, language);
+    if (declared !== null) return declared;
+  }
   if (port.direction === "output" && node.kind === "step" && node.step !== null) {
     if (port.name === "result") {
       const definition = node.step.definition;

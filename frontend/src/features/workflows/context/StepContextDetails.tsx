@@ -5,7 +5,7 @@ import { limitsText, readName, sizeText } from "./contextText";
 import type { ResourceAccess } from "./resourceAccess";
 import { tokens, type AgentContext, type StepContext, type ToolContext } from "./stepContext";
 import EmptyState from "../../../ui/feedback/EmptyState";
-import StepPortName, { PortName, StepName } from "../model/StepPortName";
+import { PortName, StepName } from "../model/StepPortName";
 import { portHandle, portOfHandle } from "../model/graphPorts";
 import type { StepGraphNode, WorkflowGraph } from "../model/workflowGraph";
 
@@ -66,7 +66,7 @@ function ReadRow({ read, node, graph }: { read: ResourceAccess } & Pick<StepCont
       </span>
       <span className="app-text-muted">{t(`workflows.context.resources.${read.resource}`)}</span>
       {read.reference === null ? (
-        <span className="app-title font-medium">{read.access === "step_input" && read.from !== null ? <StepPortName node={node} stepKey={node.stepKey} name={read.name} direction="input" /> : readName(read, t)}</span>
+        <span className="app-title font-medium">{read.access === "step_input" ? <PortName node={node} name={read.name} direction="input" /> : readName(read, t)}</span>
       ) : (
         <Link to={appPaths.item(read.reference)} className="app-link font-medium underline">{readName(read, t)}</Link>
       )}

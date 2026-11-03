@@ -44,8 +44,10 @@ What a finding means for the merge:
   brings in (one the version before it did not have), and test data that held before and fails
   now. No acknowledgement merges these: send the change back so it is revised.
 - **Needs an acknowledgement:** other failing checks (such as violations that were there
-  before), checks that could not run, open conflicts and open possible duplicates. Whoever
-  merges ticks that they have seen them and says why merging is right; DMW records it.
+  before), checks that could not run or have not run yet, a conflict check that has not run,
+  open conflicts, a changed competency question that no check tests, and open possible
+  duplicates. Whoever merges ticks that they have seen them and says why merging is right;
+  DMW records it.
 - **Info:** nothing to do.
 
 ## Possible duplicates {#duplicates}
