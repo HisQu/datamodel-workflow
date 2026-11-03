@@ -57,8 +57,6 @@ def test_a_windows_fleet_gate_gives_uv_dmws_own_folders(gate: ModuleType, tmp_pa
         "UV_CACHE_DIR": str(cache / "uv-cache"),
         "UV_PYTHON_PREFERENCE": "only-managed",
         "UV_PYTHON_INSTALL_BIN": "0",
-        "UV_TOOL_DIR": str(cache / "uv-tools"),
-        "UV_TOOL_BIN_DIR": str(cache / "uv-tools-bin"),
     }
     assert gate.uv_folders(fleet_job=False, platform="win32", cache=cache) == {}
     assert gate.uv_folders(fleet_job=True, platform="linux", cache=cache) == {}
@@ -91,6 +89,7 @@ def test_the_gate_run_starts_with_its_uv_folders(
 
     monkeypatch.setattr(gate, "gate", gate_body)
     monkeypatch.setattr(gate, "windows_leftovers", lambda **_kwargs: None)
+    monkeypatch.setattr(gate, "bring_own_just", lambda *_args: None)
 
     assert gate.local_gate(gate_unit("tray"), fleet_job=True) == 0
     assert asked == [{"fleet_job": True, "platform": sys.platform, "cache": cache}]
@@ -101,7 +100,7 @@ def test_the_gate_run_starts_with_its_uv_folders(
 # installed"), decision (a): the Windows lane brings its own `just` through uv (rust-just, the
 # version pinned) into the same DMW host cache as the uv folders, as the Linux lanes bring their
 # toolchain; the host stays untouched. versions.toml is the pin's one owner. Where the gate gives
-# uv no tool folders (a Linux lane, a person's own gate), it installs nothing.
+# uv no folders of DMW's (a Linux lane, a person's own gate), it installs nothing.
 @pytest.mark.parametrize("gate", ["local_run"], indirect=True)
 def test_a_windows_fleet_gate_brings_its_own_just_first_on_path(
     gate: ModuleType, fleet: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -110,33 +109,60 @@ def test_a_windows_fleet_gate_brings_its_own_just_first_on_path(
     pinned = tomllib.loads((repository / "versions.toml").read_text(encoding="utf-8"))
     just = next(entry["version"] for entry in pinned["tool"] if entry["name"] == "just")
     (tmp_path / "versions.toml").write_bytes((repository / "versions.toml").read_bytes())
+    cache = tmp_path / "dmw-gate"
     monkeypatch.setattr(gate, "ROOT", tmp_path)
-    monkeypatch.setattr(fleet, "HOST_CACHE", tmp_path / "dmw-gate")
-    monkeypatch.setattr(fleet, "HOST_SNAPSHOTS", tmp_path / "dmw-gate" / "gate-snapshots")
+    monkeypatch.setattr(fleet, "HOST_CACHE", cache)
+    monkeypatch.setattr(fleet, "HOST_SNAPSHOTS", cache / "gate-snapshots")
     monkeypatch.setenv("FLEET_OUT", str(tmp_path / "out"))
     host_path = os.environ.get("PATH", "")
     monkeypatch.setenv("PATH", host_path)
-    bin_folder = str(tmp_path / "dmw-gate" / "uv-tools-bin")
-    for variable in ("UV_TOOL_DIR", "UV_TOOL_BIN_DIR"):
+    for variable in ("UV_CACHE_DIR", "UV_TOOL_DIR", "UV_TOOL_BIN_DIR"):
         monkeypatch.delenv(variable, raising=False)
-    events: list[object] = []
-    monkeypatch.setattr(gate, "tool", lambda name: name)
-    monkeypatch.setattr(gate, "run", lambda argv, *_args, **_kwargs: events.append(argv) or "")
+    installs: list[tuple[list[str], Path, Path]] = []
+    starts: list[str] = []
+
+    def install(argv: list[str], *_args: object, **_kwargs: object) -> str:
+        tools = Path(os.environ["UV_TOOL_DIR"])
+        installs.append((argv, tools, Path(os.environ["UV_TOOL_BIN_DIR"])))
+        return ""
 
     def gate_body(*_args: object, **_kwargs: object) -> int:
-        events.append(os.environ["PATH"].split(os.pathsep)[0])
+        starts.append(os.environ["PATH"].split(os.pathsep)[0])
         return 0
 
+    monkeypatch.setattr(gate, "tool", lambda name: name)
+    monkeypatch.setattr(gate, "run", install)
     monkeypatch.setattr(gate, "gate", gate_body)
     monkeypatch.setattr(gate, "windows_leftovers", lambda **_kwargs: None)
 
-    windows = {"UV_TOOL_DIR": "tools", "UV_TOOL_BIN_DIR": bin_folder}
-    monkeypatch.setattr(gate, "uv_folders", lambda **_run: windows)
+    monkeypatch.setattr(gate, "uv_folders", lambda **_run: {"UV_CACHE_DIR": str(cache / "uv")})
     assert gate.local_gate(gate_unit("tray"), fleet_job=True) == 0
-    assert events == [["uv", "tool", "install", f"rust-just=={just}"], bin_folder]
+    [(argv, tools, tools_bin)] = installs
+    assert argv == ["uv", "tool", "install", f"rust-just=={just}"]
+    for folder in (tools, tools_bin):
+        assert folder.is_relative_to(cache)
+        assert just in folder.as_posix()
+    assert starts == [str(tools_bin)]
 
-    events.clear()
+    installs.clear()
+    starts.clear()
     monkeypatch.setenv("PATH", host_path)
     monkeypatch.setattr(gate, "uv_folders", lambda **_run: {})
     assert gate.local_gate(gate_unit("tray"), fleet_job=True) == 0
-    assert events == [host_path.split(os.pathsep)[0]]
+    assert installs == []
+    assert starts == [host_path.split(os.pathsep)[0]]
+
+
+# Spec: Sol r3 S3 on decision (a): two gates on one host at once whose commits pin different
+# versions of `just` each run their own, so neither runs the one the other installed.
+@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
+def test_each_just_pin_has_its_own_folders(gate: ModuleType, tmp_path: Path) -> None:
+    cache = tmp_path / "dmw-gate"
+    older, newer = gate.just_folders(cache, "1.43.0"), gate.just_folders(cache, "1.44.0")
+    folders = [Path(folder) for folder in (*older.values(), *newer.values())]
+    assert set(older) == set(newer) == {"UV_TOOL_DIR", "UV_TOOL_BIN_DIR"}
+    assert len(set(folders)) == len(folders)
+    assert all(folder.is_relative_to(cache) for folder in folders)
+    for one, other in ((older, newer), (newer, older)):
+        for folder in one.values():
+            assert not any(Path(folder).is_relative_to(theirs) for theirs in other.values())
