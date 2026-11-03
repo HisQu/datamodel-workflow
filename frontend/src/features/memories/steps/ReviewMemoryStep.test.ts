@@ -59,26 +59,39 @@ async function show(payload: HumanStepRequestedPayload): Promise<void> {
   });
 }
 
-function confirmButton(): HTMLButtonElement {
-  const found = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === i18n.t("memories.action.confirm"));
-  if (found === undefined) throw new Error("no confirm button");
+function button(label: string): HTMLButtonElement {
+  const found = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
+  if (found === undefined) throw new Error(`no button ${label}`);
   return found;
 }
 
-it("asks for the comment its review requires, and sends it with the decision", async () => {
-  await show(request("required"));
-  const area = container.querySelector("textarea");
-  expect(area?.getAttribute("placeholder")).toBe(i18n.t("threads.humanStep.commentRequired"));
-  expect(confirmButton().getAttribute("aria-disabled") === "true" || confirmButton().disabled).toBe(true);
+function confirmButton(): HTMLButtonElement {
+  return button(i18n.t("memories.action.confirm"));
+}
 
+function isOff(control: HTMLButtonElement): boolean {
+  return control.getAttribute("aria-disabled") === "true" || control.disabled;
+}
+
+async function typeComment(text: string): Promise<void> {
+  const area = container.querySelector("textarea");
+  if (area === null) throw new Error("no comment field");
   await act(async () => {
-    if (area === null) throw new Error("no comment field");
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(area, "Matches the fictional letters.");
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(area, text);
     area.dispatchEvent(new Event("input", { bubbles: true }));
     await Promise.resolve();
   });
-  await act(async () => { confirmButton().click(); await Promise.resolve(); });
-  expect(api.answerHumanStep).toHaveBeenCalledWith("thread-1", expect.objectContaining({ choice: "confirm", comment: "Matches the fictional letters." }));
+}
+
+it.each(["confirm", "discard"] as const)("asks for the comment its review requires, and sends it with %s", async (choice) => {
+  await show(request("required"));
+  expect(container.querySelector("textarea")?.getAttribute("placeholder")).toBe(i18n.t("threads.humanStep.commentRequired"));
+  const label = i18n.t(`memories.action.${choice}`);
+  expect(isOff(button(label))).toBe(true);
+
+  await typeComment("Matches the fictional letters.");
+  await act(async () => { button(label).click(); await Promise.resolve(); });
+  expect(api.answerHumanStep).toHaveBeenCalledWith("thread-1", expect.objectContaining({ choice, comment: "Matches the fictional letters." }));
 });
 
 it("keeps today's form, with no comment field, where the review names no rule", async () => {
