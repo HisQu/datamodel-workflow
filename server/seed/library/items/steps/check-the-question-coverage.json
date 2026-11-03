@@ -1,0 +1,101 @@
+{
+  "declared_inputs": [
+    {
+      "accepts": [
+        {
+          "holds": [
+            "https://w3id.org/hisqu/dmw/process#CompetencyQuestion",
+            "https://w3id.org/hisqu/dmw/process#Artifact"
+          ],
+          "type": "https://w3id.org/hisqu/dmw/process#ChangeSet"
+        }
+      ],
+      "default": null,
+      "description": "The change set whose questions are consolidated, with its items at its head.",
+      "label": "Proposed change",
+      "name": "candidates",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#decimal"}
+      ],
+      "default": 0.7,
+      "description": "",
+      "label": "Similarity",
+      "name": "similarity",
+      "parameter": {
+        "default": 0.7,
+        "description": null,
+        "maximum": 1,
+        "minimum": 0.5,
+        "type": "number"
+      },
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": "required",
+      "description": "",
+      "label": "Coverage",
+      "name": "coverage",
+      "parameter": {
+        "default": "none",
+        "description": null,
+        "type": "enum",
+        "values": ["none", "required"]
+      },
+      "required": false
+    }
+  ],
+  "description": "Consolidate the proposed change's questions and read its coverage record: every changed question named, the agent's suggested questions staged as new questions.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "candidates": {
+      "accepts": ["change_set"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "candidates": {"input": "candidates", "source": "input"},
+    "existing": {
+      "selector": {
+        "include_sparql": false,
+        "kind": "competency_questions",
+        "tags": [],
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a1a085-e143-704d-917c-b1c53d89f30f",
+  "kind": "tool",
+  "limits": null,
+  "name": "Check the question coverage",
+  "parameters": {"coverage": "required"},
+  "propose": null,
+  "requirements": [],
+  "tool": "01a19d9d-f145-73fd-a634-177d459e6a1c@593f7b3367cdf2eb11ca7b168879f3dded02bfa4",
+  "translations": {
+    "de": {
+      "description": "Führt die Fragen der vorgeschlagenen Änderung zusammen und liest ihren Abdeckungsnachweis: jede geänderte Frage genannt, vorgeschlagene Fragen als neue Fragen ergänzt.",
+      "input_labels": {
+        "candidates": "Vorgeschlagene Änderung",
+        "existing": "Fragen des Datenmodells",
+        "similarity": "Ähnlichkeit"
+      },
+      "name": "Abdeckung der Fragen prüfen"
+    },
+    "en": {
+      "description": "Consolidate the proposed change's questions and read its coverage record: every changed question named, the agent's suggested questions staged as new questions.",
+      "input_labels": {
+        "candidates": "Proposed change",
+        "existing": "The data model's questions",
+        "similarity": "Similarity"
+      },
+      "name": "Check the question coverage"
+    }
+  }
+}

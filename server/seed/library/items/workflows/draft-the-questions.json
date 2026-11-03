@@ -1,11 +1,10 @@
 {
   "derived_from": null,
-  "description": "Draft plain-language competency questions from a research intent and the entries, check them, flag repeats and possible duplicates, and have a person review them.",
+  "description": "Draft plain-language competency questions from a research intent and the entries, consolidate them with the data model's, check them, and have a person review them.",
   "exports": {
     "comment": {"from_step": "review", "part": "comment"},
-    "current": {"from_step": "current", "part": "report"},
     "matches": {"from_step": "consolidate", "part": "matches"},
-    "proposed": {"from_step": "draft", "part": "result"},
+    "proposed": {"from_step": "consolidate", "part": "consolidated"},
     "questions": {"from_step": "review", "part": "result"},
     "report": {"from_step": "consolidate", "part": "report"}
   },
@@ -13,13 +12,6 @@
   "item_id": "01a19d9d-f145-73fd-a634-177c6cf5f293",
   "name": "Draft the questions",
   "steps": [
-    {
-      "input_bindings": {},
-      "key": "current",
-      "role": "input",
-      "start": "automatic",
-      "step": "01a19db1-d76a-730c-8b34-2080403e3c08@7bff3aff253fedd0264195bdcc85098787b4cb99"
-    },
     {
       "input_bindings": {
         "evidence": {"from_step": "@fork_point", "part": "result"}
@@ -31,7 +23,16 @@
     },
     {
       "input_bindings": {
-        "change_set": {"from_step": "draft", "part": "result"}
+        "candidates": {"from_step": "draft", "part": "result"}
+      },
+      "key": "consolidate",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19d9d-f145-73fd-a634-177e58df9da6@78cd7fcc385b90512c23ba7dfbe26596a12842b2"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "consolidate", "part": "consolidated"}
       },
       "key": "check",
       "role": "main",
@@ -40,17 +41,7 @@
     },
     {
       "input_bindings": {
-        "current": {"from_step": "current", "part": "report"},
-        "proposed": {"from_step": "check", "part": "report"}
-      },
-      "key": "consolidate",
-      "role": "main",
-      "start": "automatic",
-      "step": "01a19d9d-f145-73fd-a634-177e58df9da6@7391897228d620814df04032640224e2f83170f7"
-    },
-    {
-      "input_bindings": {
-        "change_set": {"from_step": "draft", "part": "result"}
+        "change_set": {"from_step": "consolidate", "part": "consolidated"}
       },
       "key": "review",
       "role": "main",
@@ -62,7 +53,7 @@
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Entwerfen Sie aus einem Forschungsanliegen und den Einträgen Kompetenzfragen in einfacher Sprache, prüfen Sie sie, markieren Sie Wiederholungen und mögliche Dubletten und sehen Sie sie durch.",
+      "description": "Entwerfen Sie aus einem Forschungsanliegen und den Einträgen Kompetenzfragen in einfacher Sprache, führen Sie sie mit denen des Datenmodells zusammen, prüfen Sie sie und sehen Sie sie durch.",
       "name": "Fragen entwerfen"
     }
   }

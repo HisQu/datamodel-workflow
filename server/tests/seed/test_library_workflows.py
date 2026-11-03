@@ -28,6 +28,8 @@ from dmw.content.process.steps import (
 )
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
+from dmw.content.process.tools import ToolContent
+from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.workflows import StepStart, StepUse, SubWorkflowUse, WorkflowContent
 from dmw.kernel.refs import VersionRef
 from tests.seed.annual_reports_files import definitions_of, loaded_items
@@ -86,17 +88,28 @@ def _library() -> tuple[dict[str, StepDefinition], tuple[WorkflowContent, ...]]:
 
 
 def _proposes(definition: StepDefinition) -> bool:
-    """The step proposes a change set: an agent's change-set output, a tool's proposal or a
-    person's edit."""
+    """The step proposes a change set: an agent's change-set output, a tool's proposal, a
+    tool's staged revision of the change set it was given (G-C1: rerunning it makes that
+    revision again), or a person's edit."""
     match definition:
         case AgentStepDefinition(output=ChangeSetOutput()):
             return True
-        case ToolStepDefinition(propose=propose):
-            return propose is not None
+        case ToolStepDefinition(propose=propose, tool=tool):
+            return propose is not None or _stages_a_revision(tool)
         case HumanStepDefinition(response=ProposeChangeResponse()):
             return True
         case _:
             return False
+
+
+def _stages_a_revision(tool: str) -> bool:
+    """The item tool declares a `change_set` output: a revision of the change set it is given."""
+    if tool.startswith("builtin:"):
+        return False
+    content = _definitions().get(VersionRef.parse(tool))
+    return isinstance(content, ToolContent) and any(
+        output.kind is ValueKind.CHANGE_SET for output in content.outputs.values()
+    )
 
 
 def _tail_part(definition: StepDefinition) -> str | None:

@@ -5,8 +5,9 @@ questions come from his intent before modelling). Each test starts one new root 
 project's entry, runs every step with the fake connector over the real API, answers as the
 person where a step asks one, and checks what review loop L-A (0.7) checks: the agents read the
 raw entry and the research intent, never the written-out abbreviations; the modelling agent
-reads the reviewed questions and adds its model to their change set, with a coverage record;
-the one merge saves the model and the questions together. Fictional data only."""
+reads the reviewed questions and adds its model to their change set, with its coverage record
+as an artifact there (D4); the one merge saves the model, the questions and the record
+together. Fictional data only."""
 
 from __future__ import annotations
 
@@ -33,7 +34,7 @@ from tests.e2e.acceptance_demo import (
     step_outputs,
     waiting_step,
 )
-from tests.e2e.acceptance_script import check_report, mark
+from tests.e2e.acceptance_script import mark
 from tests.e2e.library_project import (
     ABBREVIATION,
     EXAMPLE,
@@ -111,13 +112,13 @@ def test_annotation_mode_new_annotates_the_raw_entry_for_the_research_intent(
 def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
     library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
 ) -> None:
-    """Annotation mode (new) runs first; the questions are drafted from the intent, checked,
-    consolidated and confirmed by a person; term candidates, equivalent terms, the slice and
-    similar examples follow; the agent proposes a new class and the entry's example into the
-    questions' change set and ends its answer with a coverage record naming the reviewed
-    question; the checks and the consolidation run; the curator talks with the agent once, which
-    reruns it, the checks and the consolidation; one curator merge saves the model and the
-    questions together (0.4, L-A)."""
+    """Annotation mode (new) runs first; the questions are drafted from the intent,
+    consolidated, checked and confirmed by a person; term candidates, equivalent terms, the
+    slice and similar examples follow; the agent proposes a new class, the entry's example and
+    the coverage record naming the reviewed question into the questions' change set; the
+    coverage step and then the checks run; the curator talks with the agent once, which reruns
+    it, the coverage step and the checks; one curator merge saves the model, the questions and
+    the record together (0.4, L-A, D4, D5)."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     with current_connector(library_world) as connector:
@@ -140,10 +141,11 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
         propose = _after_examples(demo, connector, "equivalent_terms.", "examples.")
         example = _propose_into(demo, connector, propose, drafted)
         proposing = input_text(requested(demo, thread, "turn_requested", "propose"))
-        report = check_report(demo, thread)
         first = _consolidate(demo, connector, "coverage", tmp_path)
+        report = as_object(at(step_outputs(demo, thread, "check")["report"], "value"))
         talked = _talk_once(demo, connector, thread, drafted, example)
         second = _consolidate(demo, connector, "coverage", tmp_path)
+        rechecked = as_object(at(step_outputs(demo, thread, "check")["report"], "value"))
         # The drafted question is new, so it checks nothing yet: the curator acknowledges that
         # (D-2) when merging it with the model.
         merge_in_review(
@@ -161,13 +163,22 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
     sliced = requested(demo, thread, "tool_turn_requested", "slice")
     assert "expanded" not in as_object(at(sliced, "run", "inputs")), "the slice reads raw text"
     for consolidated in (first, second):
-        given = str(at(consolidated.start, "tool", "inputs", "coverage", "value"))
-        assert drafted.question in given, "the coverage record names the reviewed question"
+        inputs = as_object(at(consolidated.start, "tool", "inputs"))
+        assert "coverage" not in inputs, "the record is no text in the answer (D4)"
+        (record,) = (
+            at(item, "content", "content")
+            for item in each(inputs, "candidates", "value", "items")
+            if at(item, "kind") == "artifact"
+        )
+        named = [at(row, "question") for row in each(record, "questions")]
+        assert named == [drafted.question], "the coverage record names the reviewed question"
         assert "not_covered" not in compact_json_text(consolidated.written), consolidated.written
-    assert talked, "the talk reran propose, then the checks and the consolidation"
+        assert at(consolidated.written, "consolidated", "edits") == [], "nothing to stage"
+    assert talked, "the talk reran propose, then the coverage step and the checks"
+    assert at(rechecked, "change_set_id") == drafted.change_set
     view = demo.get(f"/content/change-sets/{drafted.change_set}")
     kinds = sorted(str(at(item, "kind")) for item in each(view, "items"))
-    assert kinds == ["competency_question", "few_shot_example", "ontology_module"], kinds
+    assert kinds == ["artifact", "competency_question", "few_shot_example", "ontology_module"]
     assert at(view, "change_set", "state") == "merged", "the model and the questions together"
     assert (at(report, "change_set_id"), at(report, "status")) == (
         drafted.change_set,
@@ -202,9 +213,9 @@ class _Consolidated:
 def _draft_questions(
     demo: Demo, connector: WebSocketTestSession, thread: str, folder: Path
 ) -> _Drafted:
-    """Draft the questions, nested: the agent drafts one question from the intent; the checks
-    run; the shipped consolidation tool compares them; a person confirms the change set
-    without merging it."""
+    """Draft the questions, nested: the agent drafts one question from the intent; the shipped
+    consolidation tool consolidates it with the data model's; the checks run; a person confirms
+    the change set without merging it."""
     draft = demo.next_start(connector)
     assert at(draft, "step_key") == "questions.draft"
     accept_turn(connector, draft)
@@ -222,13 +233,16 @@ def _draft_questions(
     assert proposed["outcome"] == "proposed", proposed
     finish_agent(connector, draft, "Drafted one question from the intent.")
     _consolidate(demo, connector, "questions.consolidate", folder)
-    answer(demo, thread, "questions.review", result=last_result(demo, thread), comment="Fine.")
+    consolidated = step_outputs(demo, thread, "questions.consolidate")["consolidated"]
+    step_outputs(demo, thread, "questions.check")
+    answer(demo, thread, "questions.review", result=consolidated, comment="Fine.")
     (made,) = each(proposed, "items")
     return _Drafted(str(proposed["change_set_id"]), str(at(made, "item_id")))
 
 
-def _coverage(question: str) -> str:
-    """The question coverage record that ends the modelling agent's answer (0.4 step 8)."""
+def _coverage(demo: Demo, question: str) -> JsonValue:
+    """The question coverage record the modelling agent adds to its change set (0.4 step 8,
+    D4): an artifact of schema `dmw-question-coverage/1` naming the reviewed question."""
     row: JsonValue = {
         "question": question,
         "text": QUESTION,
@@ -236,18 +250,27 @@ def _coverage(question: str) -> str:
         "answer": "answers",
         "by": ["ex:Person"],
         "argument": "Ortwin is typed as a person.",
-        "evidence": [{"segment": "head", "quote": "Ortwin Fabelmann"}],
-        "check": "not_checked",
+        "evidence": [{"segment": f"{demo.entry}#head", "quote": "Ortwin Fabelmann"}],
     }
-    return "```json\n" + compact_json_text({"entries": [], "questions": [row]}) + "\n```"
+    return {
+        "operation": "create",
+        "content": {
+            "kind": "artifact",
+            "name": "Question coverage",
+            "media_type": "application/json",
+            "schema": "dmw-question-coverage/1",
+            "derived_from": [demo.entry],
+            "content": {"entries": [demo.entry], "questions": [row]},
+        },
+    }
 
 
 def _propose_into(
     demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue], drafted: _Drafted
 ) -> tuple[str, str]:
-    """The modelling agent adds a new class and the entry's example to the questions' change
-    set (propose_change_set with its ID and head) and ends its answer with the coverage record;
-    the example's item ID and new version."""
+    """The modelling agent adds a new class, the entry's example and the coverage record to the
+    questions' change set (propose_change_set with its ID and head); the example's item ID and
+    new version."""
     assert at(start, "step_key") == "propose"
     accept_turn(connector, start)
     head = str(demo.api.review(drafted.change_set).review.head)
@@ -260,7 +283,11 @@ def _propose_into(
         "remove_turtle": "",
     }
     example: JsonValue = {**EXAMPLE.content, "name": "Ortwin Fabelmann, reviewed"}
-    edits: list[JsonValue] = [patch, {"operation": "create", "content": example}]
+    edits: list[JsonValue] = [
+        patch,
+        {"operation": "create", "content": example},
+        _coverage(demo, drafted.question),
+    ]
     proposed = call(
         demo,
         start,
@@ -274,7 +301,7 @@ def _propose_into(
     )
     assert proposed["outcome"] == "proposed", proposed
     assert proposed["change_set_id"] == drafted.change_set, "into the questions' change set"
-    finish_agent(connector, start, f"Modelled the entry.\n{_coverage(drafted.question)}")
+    finish_agent(connector, start, "Modelled the entry; the record names the question.")
     (made,) = (item for item in each(proposed, "items") if at(item, "kind") == "few_shot_example")
     return str(at(made, "item_id")), str(at(made, "new_version"))
 
@@ -287,8 +314,9 @@ def _talk_once(
     example: tuple[str, str],
 ) -> bool:
     """The curator talks with the agent from the waiting review (E2, WI-10.4): the agent's step
-    runs again in its session, revises the example in the same change set, and ends its answer
-    with the record again; the checks run again. Whether the rerun was a talk of propose."""
+    runs again in its session and revises the example in the same change set, whose coverage
+    record stays; the coverage step and the checks run again after it. Whether the rerun was a
+    talk of propose."""
     review = waiting_step(demo, thread)
     assert at(review, "step_key") == "review"
     demo.post(
@@ -322,8 +350,7 @@ def _talk_once(
         },
     )
     assert proposed["outcome"] == "proposed", proposed
-    finish_agent(connector, rerun, f"Named him as written.\n{_coverage(drafted.question)}")
-    check_report(demo, thread)
+    finish_agent(connector, rerun, "Named him as written.")
     return at(requested(demo, thread, "turn_requested", "propose"), "talk") is not None
 
 
