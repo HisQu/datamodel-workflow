@@ -20,6 +20,7 @@ import pytest
 
 from dmw.data import RunResults
 from dmw.data.knowledge.services.result_erasure import ResultErasure
+from dmw.threads.run_erasure.operation import ErasureState
 from dmw.threads.run_erasure.persistence.records import ErasureRecords
 from dmw.threads.run_removal.service import RunRemoval
 from tests.api.library_extraction import extractions
@@ -312,6 +313,80 @@ def test_a_resumed_erasure_checks_again_before_any_result_goes(
     assert (status, at(refused, "code")) == (409, "illegal_state_transition"), refused
     assert each(at(refused, "details", "kept", "memories"))
     assert root in _result_runs(library_world), "no result went"
+
+
+def test_a_close_cut_short_admits_only_its_own_entry_on_resume(
+    library_world: ApiWorld, seeded_library: SeededLibrary, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol r3 S10: a call stops after its close, before it recorded the fence. On resume the
+    unit Run holds one entry more than its own close, as when its host wrote and closed it
+    again meanwhile: the resume refuses instead of taking that entry as fenced."""
+    extract_a_vita(library_world, seeded_library)
+    root = _root(library_world)
+    dry, confirmed = _confirmed(library_world, root)
+    [unit] = [str(run) for run in each(at(dry, "inventory", "sub_runs"))]
+    find = ErasureRecords.find
+
+    async def stops(*_arguments: object) -> ErasureOperation:
+        message = "The server stopped."
+        raise RuntimeError(message)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(ErasureRecords, "fenced", stops)
+        with pytest.raises(RuntimeError, match="stopped"):
+            _erasure(library_world, confirmed)
+
+    async def written_since(records: ErasureRecords, digest: str) -> ErasureOperation | None:
+        found = await find(records, digest)
+        if found is None:
+            return None
+        earlier = {run: n - 1 if str(run) == unit else n for run, n in found.boundary.items()}
+        return replace(found, boundary=earlier)
+
+    monkeypatch.setattr(ErasureRecords, "find", written_since)
+
+    status, refused = _erasure(library_world, confirmed)
+
+    assert (status, at(refused, "code")) == (409, "illegal_state_transition"), refused
+    assert at(refused, "details", "kept", "written since the list") == [unit]
+    assert {root, unit} & _result_runs(library_world), "nothing was erased"
+
+
+def test_a_run_that_moved_on_after_the_fence_is_kept_at_its_removal(
+    library_world: ApiWorld, seeded_library: SeededLibrary, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol r3 S11: the removal's own check, before any close and again under the Run's lock,
+    holds each Run to its fence. Here the root is no longer as fenced when its turn comes,
+    as when its host reopened it and wrote while the unit Run was being removed: the root
+    stays and is named; the unit Run before it went."""
+    extract_a_vita(library_world, seeded_library)
+    root = _root(library_world)
+    dry, confirmed = _confirmed(library_world, root)
+    [unit] = [str(run) for run in each(at(dry, "inventory", "sub_runs"))]
+    move = ErasureRecords.move
+
+    async def moved_on(
+        records: ErasureRecords,
+        operation: ErasureOperation,
+        to: ErasureState,
+        *,
+        kept: dict[str, tuple[str, ...]] | None = None,
+    ) -> ErasureOperation:
+        moved = await move(records, operation, to, kept=kept)
+        if to is not ErasureState.REMOVING_RUNS:
+            return moved
+        shifted = {run: n - 1 if str(run) == root else n for run, n in moved.fenced.items()}
+        return replace(moved, fenced=shifted)
+
+    monkeypatch.setattr(ErasureRecords, "move", moved_on)
+
+    status, kept = _erasure(library_world, confirmed)
+
+    assert (status, at(kept, "code")) == (409, "illegal_state_transition"), kept
+    assert at(kept, "details", "kept", "moved on since the fence") == [root]
+    assert _ok(library_world.client.get(f"/api/threads/{root}", headers=library_world.headers))
+    gone = library_world.client.get(f"/api/threads/{unit}", headers=library_world.headers)
+    assert gone.status_code == 404, gone.text
 
 
 def test_an_erasure_stopped_part_way_is_finished_by_the_same_call(

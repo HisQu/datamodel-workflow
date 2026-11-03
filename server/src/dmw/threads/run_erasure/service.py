@@ -24,6 +24,7 @@ cut short is finished by the same call; the operation is the one audit record.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import partial
 from typing import TYPE_CHECKING, final
 
 from dmw.content.public.reviews import DiscussionSubject, SubjectKind
@@ -234,7 +235,11 @@ class RunErasure:
                 continue
             view = (await self._context.runner.load(run)).view
             if view.state is ThreadState.CLOSED:
-                if run not in operation.closed and view.last_number != operation.boundary[run]:
+                # Closed before the list, or by this erasure's own close, which an earlier
+                # call recorded but could not see through: its one entry, nothing else
+                # (Sol r3 S10).
+                own_close = 1 if run in operation.closed else 0
+                if view.last_number != operation.boundary[run] + own_close:
                     return await self._refuse(operation, {"written since the list": (str(run),)})
                 operation = await self._records.fenced(operation, run, view.last_number)
                 continue
@@ -259,15 +264,14 @@ class RunErasure:
     async def _moved(self, operation: ErasureOperation) -> tuple[str, ...]:
         """The Runs still held that are no longer as the fence left them: reopened, written
         to or running (Sol r2 S8). A Run already removed has not moved."""
-        moved: list[str] = []
-        for run in operation.runs:
-            if await self._context.storage.threads.find(run) is None:
-                continue
-            view = (await self._context.runner.load(run)).view
-            closed = view.state is ThreadState.CLOSED and view.open_turn is None
-            if not closed or view.last_number != operation.fenced.get(run):
-                moved.append(str(run))
-        return tuple(moved)
+        return tuple([str(run) for run in operation.runs if await self._run_moved(operation, run)])
+
+    async def _run_moved(self, operation: ErasureOperation, run: ThreadId) -> bool:
+        if await self._context.storage.threads.find(run) is None:
+            return False
+        view = (await self._context.runner.load(run)).view
+        closed = view.state is ThreadState.CLOSED and view.open_turn is None
+        return not closed or view.last_number != operation.fenced.get(run)
 
     async def _check(self, operation: ErasureOperation) -> Kept:
         """Everything that keeps the frozen Runs, read now, right before their results go:
@@ -313,25 +317,20 @@ class RunErasure:
         return await self._records.move(operation, ErasureState.REMOVING_RUNS)
 
     async def _remove_runs(self, operation: ErasureOperation, actor: UserId) -> ErasureOperation:
-        if moved := await self._moved(operation):
-            raise DmwError(
-                ErrorCode.ILLEGAL_STATE_TRANSITION,
-                "A Run was reopened or written to since the fence; its results are gone, the "
-                "Runs stay. Close it again, then call again to finish.",
-                details={"moved": list(moved)},
-            )
+        """Each Run through the one removal of Runs; its check, before any close and again
+        under the Run's lock, holds the Run to its fence too (Sol r3 S11)."""
         for run in operation.runs:
             kept = await self._removal.remove_unless_kept(
                 run,
                 actor,
-                kept_by=lambda: self._kept_by_people(operation),
+                kept_by=partial(self._kept_at_removal, operation, run),
                 keeps=bool,
             )
             if kept is not None:  # `None` alone means removed; `{}` is a close that conflicted
                 raise DmwError(
                     ErrorCode.ILLEGAL_STATE_TRANSITION,
-                    "A Run was built on after the last check; its results are gone, the Run "
-                    "stays. Settle what keeps it, then call again to finish.",
+                    "A Run was built on, reopened or written to after the last check; its "
+                    "results are gone, the Run stays. Settle it, then call again to finish.",
                     details={"thread_id": str(run), "kept": {k: list(v) for k, v in kept.items()}},
                 )
             await self._records.remove_live_records(run)
@@ -364,10 +363,13 @@ class RunErasure:
             kept["results of other Runs in their lineages"] = results.built_on
         return kept
 
-    async def _kept_by_people(self, operation: ErasureOperation) -> Kept:
-        return await self._kept_by_people_of(
+    async def _kept_at_removal(self, operation: ErasureOperation, run: ThreadId) -> Kept:
+        kept = await self._kept_by_people_of(
             operation.project_id, operation.runs, operation.batches
         )
+        if await self._run_moved(operation, run):
+            kept["moved on since the fence"] = (str(run),)
+        return kept
 
     async def _kept_by_people_of(
         self, project_id: ProjectId, runs: Sequence[ThreadId], batches: Sequence[BatchId]
