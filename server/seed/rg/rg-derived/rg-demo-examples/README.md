@@ -21,9 +21,19 @@ items: no corpus, no history, no library pin. It holds:
   Its extraction guideline is RG's modelling conventions (role `ontology_conventions`), not
   the annotation guideline: they say how a regest's date is written in OWL-Time (rule 2.9).
   A server that holds F163's first versions moves by `../rg-demo-update`.
-- **"Extraktion: Instanzdaten einer Einheit gewinnen (Demo, Daniels drei Beispiele)"**, derived
-  from "Extraction: extract a unit's instance data (new)": the same steps without "Select
-  similar examples" and its three inputs, with the demo step in place of the extraction.
+- **"Extract a regest's instance data (demo)"** ("Instanzdaten eines Regests gewinnen
+  (Demo)", the ABox demo), derived from the library's "Extraction: extract a unit's instance
+  data" and "Extraction: extract instance data": select the slice, extract with the demo step,
+  check, then one human stop, "Accept the knowledge data", bound to the extraction's result in
+  the same Run. No ranking and no separate review: the curator accepts, rejects with a reason,
+  or talks with the agent, in the regest view. A server that holds the version F163's update
+  left moves by `../rg-demo-workflows`.
+- **"Model a new regest entry (demo)"** ("Einen neuen Regesteneintrag modellieren (Demo)", the
+  TBox demo), derived from the library's "Modelling mode: annotate and model (new)": the entry
+  and the research intent on the start form, annotate, the questions, term candidates, the
+  slice, the proposed model change, its checks, and the curator's review and merge. Without
+  "Match equivalent terms" (it needs the embedding LLM on the PC) and "Select similar examples"
+  (RG has no modelling examples).
 
 The ranked path stays as the library has it. A Run on one of the three vitae also shows that
 vita's own example; the ranked path leaves it out (V-7), this shortcut does not.
