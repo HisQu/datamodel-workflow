@@ -47,6 +47,7 @@ from tests.threads.waiting import wait_until
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.content.public.process import StepContent
     from dmw.threads import LoadedThread
     from tests.threads.support import World
 
@@ -72,10 +73,11 @@ def world(processes_world: World) -> World:
 
 
 async def _review_waiting(
-    world: World, *, then_merge: bool = False
+    world: World, *, then_merge: bool = False, review_step: StepContent | None = None
 ) -> tuple[LoadedThread, int, ChangeSetResult]:
     """Render proposes a change set, the checks run, and the curators' review waits; with
-    `then_merge`, a merge step follows the review."""
+    `then_merge`, a merge step follows the review. `review_step` is the review's own step,
+    if not the plain one."""
     proposal = Proposal(world)
     tool = await proposal.add(guideline_tool())
     render = await proposal.add(
@@ -89,7 +91,7 @@ async def _review_waiting(
         )
     )
     check = await proposal.add(check_step())
-    review = await proposal.add(change_set_review_step())
+    review = await proposal.add(review_step or change_set_review_step())
     from_render: JsonValue = {"change_set": {"from_step": "render", "part": "result"}}
     steps = [
         use("render", render),
@@ -110,16 +112,22 @@ async def _review_waiting(
         actor=world.host,
         client_key="start",
     )
+    thread_id = loaded.thread.thread_id
+
+    async def review_requested() -> LoadedThread | None:
+        current = await world.threads.runner.load(thread_id)
+        waiting = current.view.open_human_step
+        return current if waiting is not None and waiting.step_key == "review" else None
+
     async with connected(world, features=[TOOL_RUNS]) as socket:
-        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
         await _finish(
             socket,
             at(socket.of_type("turn.start")[0], "payload"),
             {"guideline": _value("item", GUIDELINE)},
         )
-        await asyncio.sleep(0.5)
-    reloaded = await world.threads.runner.load(loaded.thread.thread_id)
+        reloaded = await wait_until(review_requested, "the review's request")
     request = reloaded.view.open_human_step
     assert request is not None
     (payload,) = (
