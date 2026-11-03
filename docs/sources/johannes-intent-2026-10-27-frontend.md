@@ -2195,3 +2195,18 @@ On a screenshot of the Run "Korpus einbetten" (started 12:55, "Läuft bis 3. Die
 > Workflow for example is often ambigue and would be better named Process Schema, that way we also don't get anyone confused who wants to run that, because instead they run a Durchlauf or Run of a process schema which makes more sense
 >
 > Like can you have one subagent review the current vocabulary and for the ones that might be ambigue ir not very substatiated also with the process ontology, raise the list with me for review in the end so we can sharpen the UI and UX experineces feom a users perspective
+
+On the review's eight decisions (1 Workflow → Prozessschema; 2 Review vs Prüfung; 3 gesichtet / freigeben / übernehmen; 4 Stapelverarbeitung; 5 release, publish, download; 6 "Workflow-Exporte" → Ausgaben des Prozessschemas; 7 Agentenzug; 8 the rest as recommended), see `docs/vocabulary-review-2026-11-03.md` (16:43):
+
+> 1. A
+> 2. A
+> 3. A
+> 4. A
+> 5. A
+> 6. I am not to fond of that, what is the actual thing that is done here?
+> 7. Also a bit torn, what is this solving
+> 8. True i agree
+>
+> And for the trivia and glossary and overall understanding for the onboarding we might need to make sure the formulations are plain english and on point enough. I have Lotta review that and write some new stuff as a PR, has that been committed yet?
+>
+> Also can we confirm that we have reasoning level default be on high for anthropic models and xhigh for openAI and that people can choose that reasoning level if they want? What would be an elegant change there to include that?
