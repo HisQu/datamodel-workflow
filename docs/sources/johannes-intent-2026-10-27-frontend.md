@@ -2079,3 +2079,7 @@ On the companion's answer (the statements become the project's knowledge data, s
 On the companion's open items F151 (the toggle beside the Run's other settings), F153 (the Connectors page's tray advice) and F155 (raw IDs and "von Sie" on the result page) (10:58):
 
 > yes pass all those on to the orchestrator
+
+On accepting the extraction result (11:02):
+
+> if i accept this in the database, do they get into the context of further prompted extractions? Or can i exclude them, so for example i want to run the same example for a demonstration, if its already an example in the data then its pointless
