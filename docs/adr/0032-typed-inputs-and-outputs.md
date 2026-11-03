@@ -227,6 +227,29 @@ Option A.
   bullet "projects and libraries extend it with reviewed ontology modules that only add" is true
   of extensions; replacements follow ADR-0029 Amendment 1.
 
+## Amendment 2 (3 Nov): a part a prompt reads from the project is a step input (D4)
+
+- Status: **proposed**, for Johannes to accept. Built provisionally, awaiting acceptance, in
+  package `q1-run-parts`.
+- **Why:** Johannes chose Q1 option A on 3 Nov, 09:06: a step's project-filled parts (its
+  guideline, label list, corpus description) become step inputs that default to the project's
+  role, so each can be changed for one Run. IM-THREAD already read it so on 29 Oct: "changeable
+  per Run like any input".
+- **What D4 gains:**
+  - Each placeholder of an agent step whose selector reads one item (`item`, `label_list`)
+    takes that item as an optional input, derived on read. Its default is what the selector
+    names: the item the project binds to the role (PG-5), the item itself, or the pinned
+    version. Its source is named `project_item`, "the project's ‹role›" on screen.
+  - D4's order is unchanged. This is the step's own default: a Workflow's default comes before
+    it, and this run's value before both. The "project's saved preset (later)" stays a separate,
+    later idea.
+- **Changing it for a Run** is a run value, recorded like any other: the turn freezes
+  `input_values`, and `versions_used.placeholders[*].references_read` names the version read.
+  The step and its Workflow stay the same. A step edit, which derives a Workflow (WI-12.5),
+  remains the way to change the step itself.
+- **No stored definition changes.** The inputs are derived, as D2's are. Steps, Workflows and
+  their versions keep their bytes, and nothing is repinned.
+
 ## Revision, 28 Oct: data, types and values (V2, V15)
 
 **Built provisionally, awaiting acceptance.** Johannes agreed V2 on 27 Oct and decided V15 on
