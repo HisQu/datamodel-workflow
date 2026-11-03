@@ -2040,3 +2040,7 @@ On the orchestrator's recommendation not to rebuild by itself but to flag an out
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
 
 > Vor Agentenschritten anhalten, is a setting that i would expect global for the thread not for individual steps? Maybe there is a valid reason for the toggle to be there though?
+
+On a screenshot of the seeded example Run "Draft competency questions: petitions, mandates and dispensations" (recorded 20 Oct; the request, the agent's turn of 25 tool calls, two proposed change sets, the agent's closing message) (10:24):
+
+> What was going on here, explain the draft workflow for CQs?
