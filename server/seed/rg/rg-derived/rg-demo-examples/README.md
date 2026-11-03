@@ -22,7 +22,7 @@ items: no corpus, no history, no library pin. It holds:
   the annotation guideline: they say how a regest's date is written in OWL-Time (rule 2.9).
   A server that holds F163's first versions moves by `../rg-demo-update`.
 - **"Extraktion: Instanzdaten einer Einheit gewinnen (Demo, Daniels drei Beispiele)"**, derived
-  from "Extraction: extract a unit's instance data (new)": the same steps without "Select
+  from "Extraction: extract a unit's instance data": the same steps without "Select
   similar examples" and its three inputs, with the demo step in place of the extraction.
 
 The ranked path stays as the library has it. A Run on one of the three vitae also shows that
