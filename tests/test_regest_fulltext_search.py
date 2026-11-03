@@ -545,18 +545,18 @@ def test_branch_storage_forwards_ontology_fulltext_functions(monkeypatch):
 
     results = asyncio.run(
         branch_storage.get_ontology_by_fulltext(
-            context, query, 2, 10, scoring_option="StableTf"
+            context, query, 2, 10, scoring_option="Bm_25"
         )
     )
     total = asyncio.run(
         branch_storage.count_ontology_by_fulltext(
-            context, query, scoring_option="StableTf"
+            context, query, scoring_option="Bm_25"
         )
     )
 
     assert calls == {
-        "get": (query, 2, 10, "StableTf"),
-        "count": (query, "StableTf"),
+        "get": (query, 2, 10, "Bm_25"),
+        "count": (query, "Bm_25"),
     }
     assert results == [{"regest_id": "9001", "score": 9.1}]
     assert total == 1

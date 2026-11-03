@@ -156,7 +156,7 @@ def create_regests_router(
         regest_type: Optional[str] = None,
         header_annotation_labels: list[str] = Query(default=[]),
         subentry_annotation_labels: list[str] = Query(default=[]),
-        scoring_option: Literal["constant", "Bm_25", "StableTf"] = "constant",
+        scoring_option: Literal["constant", "Bm_25"] = "constant",
         branch: str = branch_storage.MAIN_BRANCH,
     ):
         """Search regests by full-text query, optionally filtering annotation labels."""
@@ -304,7 +304,7 @@ def create_regests_router(
         known_total: Optional[int] = None,
         header_annotation_labels: list[str] = Query(default=[]),
         subentry_annotation_labels: list[str] = Query(default=[]),
-        scoring_option: Literal["constant", "Bm_25", "StableTf"] = "constant",
+        scoring_option: Literal["constant", "Bm_25"] = "constant",
         branch: str = branch_storage.MAIN_BRANCH,
     ):
         """Search T-box and A-box ontology content by full-text query."""

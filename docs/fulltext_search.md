@@ -193,18 +193,13 @@ operator. For example, a `constant` score gives all matches the same score and
 therefore ignores differences in term frequency and field length.
 
 For `string` and `autocomplete` fields, the index definition can instead set
-`similarity.type` to one of these alternatives:
+`similarity.type` to `boolean`, which assigns one point for each distinct query
+term found in a document. It ignores term frequency, field length, and term
+rarity. Queries with multiple terms can still produce different scores.
 
-- **`boolean`** assigns one point for each distinct query term found in a
-  document. It ignores term frequency, field length, and term rarity. Queries
-  with multiple terms can still produce different scores.
-- **`stableTfl`** estimates term rarity from word length rather than corpus
-  statistics. Longer terms are treated as rarer, following Zipf's law. Term
-  frequency still contributes to the score with diminishing gains.
-
-These alternatives are recommended when scores need to remain consistent
-across search nodes, for example during pagination. BM25 remains the default,
-but its scores can differ between nodes.
+This alternative can be useful when scores need to remain consistent across
+search nodes, for example during pagination. BM25 remains the default, but its
+scores can differ between nodes.
 
 Fuzzy search needs separate consideration: a constant score removes the score
 difference between exact and fuzzy matches, and the behavior of `constant` with
