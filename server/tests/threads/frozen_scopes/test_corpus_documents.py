@@ -225,11 +225,11 @@ async def test_the_running_connector_reads_the_document_files_page_by_page(
     read: list[int] = []
     document_files = CorpusService.document_files
 
-    async def counted(
+    def counted(
         corpora: CorpusService, version: CollectionVersionRef, references: Sequence[VersionRef]
-    ) -> list[bytes]:
+    ) -> AsyncIterator[list[tuple[VersionRef, bytes]]]:
         read.append(len(references))
-        return await document_files(corpora, version, references)
+        return document_files(corpora, version, references)
 
     async with connected(world, features=[TOOL_RUNS_V2_FEATURE]) as socket:
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)

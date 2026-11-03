@@ -45,7 +45,7 @@ from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, expand_tool, tool_step, use, workflow
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Coroutine
+    from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine
 
     from pydantic import JsonValue
 
@@ -106,6 +106,26 @@ def _timed[**P, R](
     return timed
 
 
+def _timed_batches[**P, T](
+    meter: Meter, name: str, method: Callable[P, AsyncIterator[T]]
+) -> Callable[P, AsyncIterator[T]]:
+    """Each batch's read timed as one call, the last one finding none included."""
+
+    async def timed(*args: P.args, **kwargs: P.kwargs) -> AsyncIterator[T]:
+        batches = method(*args, **kwargs)
+        while True:
+            start = perf_counter()
+            try:
+                batch = await anext(batches)
+            except StopAsyncIteration:
+                return
+            finally:
+                meter.add(name, perf_counter() - start)
+            yield batch
+
+    return timed
+
+
 def _timed_sync[**P, R](meter: Meter, name: str, method: Callable[P, R]) -> Callable[P, R]:
     def timed(*args: P.args, **kwargs: P.kwargs) -> R:
         start = perf_counter()
@@ -119,9 +139,12 @@ def _timed_sync[**P, R](meter: Meter, name: str, method: Callable[P, R]) -> Call
 
 def _measure(monkeypatch: pytest.MonkeyPatch, meter: Meter) -> None:
     patch = monkeypatch.setattr
+    files = _timed_batches(
+        meter, "CorpusService.document_files batches", CorpusService.document_files
+    )
+    patch(CorpusService, "document_files", files)
     for owner, name in (
         (CorpusService, "document_references"),
-        (CorpusService, "document_files"),
         (CorpusService, "open_document"),
         (DerivedRecordService, "without_records"),
         (SourceInputs, "freeze_documents"),
