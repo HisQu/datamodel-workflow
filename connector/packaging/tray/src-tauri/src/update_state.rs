@@ -14,6 +14,7 @@
 //! keeps both under one lock: one such operation at a time, and a release starts installing only
 //! when the state enters `Installing` (Sol r1 S2, F159).
 
+use std::sync::Mutex;
 use std::time::Duration;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -126,8 +127,8 @@ impl Progress {
     }
 
     /// Admits an operation: none runs and no install is under way, since nothing else is
-    /// fetched while an install waits for the connector's turns.
-    pub fn begin(&mut self) -> bool {
+    /// fetched while an install waits for the connector's turns. Only `admit` calls it.
+    fn begin(&mut self) -> bool {
         if self.running || matches!(self.state, UpdateState::Installing { .. }) {
             return false;
         }
@@ -136,8 +137,8 @@ impl Progress {
     }
 
     /// Ends the running operation. A choice to install that came after its last event finds no
-    /// operation to carry it, so it asks for a check.
-    pub fn end(&mut self) -> Then {
+    /// operation to carry it, so it asks for a check. Only `Admitted`'s drop calls it.
+    fn end(&mut self) -> Then {
         self.running = false;
         self.follow_choice()
     }
@@ -157,6 +158,27 @@ impl Progress {
         } else {
             Then::Nothing
         }
+    }
+}
+
+/// A running check, download or recovery, admitted by `admit`. Dropping it, on every way out of
+/// the operation, ends it and hands what follows to `then`.
+pub struct Admitted<'a, F: FnMut(Then)> {
+    progress: &'a Mutex<Progress>,
+    then: F,
+}
+
+/// Admits an operation if none runs. The lock is let go before anything else happens, and a
+/// refusal builds nothing, so it leaves the running operation alone (Sol r2 S4).
+pub fn admit<F: FnMut(Then)>(progress: &Mutex<Progress>, then: F) -> Option<Admitted<'_, F>> {
+    let admitted = progress.lock().unwrap().begin();
+    admitted.then(|| Admitted { progress, then })
+}
+
+impl<F: FnMut(Then)> Drop for Admitted<'_, F> {
+    fn drop(&mut self) {
+        let then = self.progress.lock().unwrap().end();
+        (self.then)(then);
     }
 }
 
@@ -337,6 +359,36 @@ mod tests {
         after.apply(UpdateEvent::NothingNewer);
         assert_eq!(after.apply(UpdateEvent::InstallChosen), Then::Nothing);
         assert_eq!(after.end(), Then::Check);
+    }
+
+    /// Sol r2 S4 (F159): "Check for updates now" while a download runs is refused at once; the
+    /// refusal neither blocks nor ends the running operation, and only that operation's own end
+    /// ends it and hands on what follows.
+    #[test]
+    fn a_refused_admission_returns_and_leaves_the_running_operation_alone() {
+        use std::sync::{mpsc, Arc};
+        let progress = Arc::new(Mutex::new(Progress::new()));
+        let ends = Arc::new(Mutex::new(Vec::new()));
+        let recorded = ends.clone();
+        let running = admit(&progress, move |then| recorded.lock().unwrap().push(then)).expect("nothing runs yet");
+        let (sender, receiver) = mpsc::channel();
+        let (shared, recorded) = (progress.clone(), ends.clone());
+        std::thread::spawn(move || {
+            let refused = admit(&shared, move |then| recorded.lock().unwrap().push(then)).is_none();
+            sender.send(refused).unwrap();
+        });
+        let answer = receiver.recv_timeout(Duration::from_secs(5));
+        if answer != Ok(true) {
+            // Its drop would wait for the lock a stuck admission holds: fail now, not hang.
+            std::mem::forget(running);
+            panic!("a second admission while one runs must return, refused; got {answer:?}");
+        }
+        assert!(ends.lock().unwrap().is_empty(), "the refusal ended nothing");
+        assert!(admit(&progress, |_| {}).is_none(), "the first operation still runs");
+        assert_eq!(progress.lock().unwrap().apply(UpdateEvent::InstallChosen), Then::Nothing);
+        drop(running);
+        assert_eq!(*ends.lock().unwrap(), vec![Then::Check], "its end starts the check the late choice needs");
+        assert!(admit(&progress, |_| {}).is_some());
     }
 
     /// Sol r1 S3 (F159): going back installs the earlier release once it is downloaded and

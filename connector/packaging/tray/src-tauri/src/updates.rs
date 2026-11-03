@@ -34,7 +34,7 @@ use url::Url;
 use crate::connector::Connector;
 use crate::status::Level;
 use crate::tray_state::TrayState;
-use crate::update_state::{next_check_after, recovery_release_accepted, recovery_version, Progress, Then, UpdateEvent, UpdateState, FIRST_CHECK_AFTER};
+use crate::update_state::{admit, next_check_after, recovery_release_accepted, recovery_version, Admitted, Progress, Then, UpdateEvent, UpdateState, FIRST_CHECK_AFTER};
 
 const REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 
@@ -58,19 +58,10 @@ impl Updates {
     }
 }
 
-/// The one check, download or recovery that runs, admitted by `Progress::begin`; its end, on
-/// every way out, may start the check an install chosen meanwhile still needs.
-struct Operation<'a>(&'a AppHandle);
-
-fn begin(app: &AppHandle) -> Option<Operation<'_>> {
-    app.state::<Updates>().progress.lock().unwrap().begin().then_some(Operation(app))
-}
-
-impl Drop for Operation<'_> {
-    fn drop(&mut self) {
-        let then = self.0.state::<Updates>().progress.lock().unwrap().end();
-        follow(self.0, then);
-    }
+/// The one check, download or recovery that runs (`update_state::admit`); its end, on every way
+/// out, may start the check an install chosen meanwhile still needs.
+fn begin(app: &AppHandle) -> Option<Admitted<'_, impl FnMut(Then) + '_>> {
+    admit(&app.state::<Updates>().inner().progress, move |then| follow(app, then))
 }
 
 fn follow(app: &AppHandle, then: Then) {
