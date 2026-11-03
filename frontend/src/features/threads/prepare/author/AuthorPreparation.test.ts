@@ -21,7 +21,7 @@ vi.mock("../../../../api/content/changeSetsApi", () => ({ readChangeSetHead: vi.
 vi.mock("../../../../api/content/workflowsApi", () => ({
   listWorkflows: vi.fn().mockResolvedValue({
     version: "project@model",
-    workflows: [{ reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, inputs: [], purpose: "edit_item", library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }],
+    workflows: [{ reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "edit_item", library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" }],
   }),
   listWorkflowsGiving: vi.fn().mockResolvedValue(new Set()),
 }));

@@ -1,23 +1,33 @@
-import type { CurationDecision, Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
+import type { CurationDecision, CurationDecisionKind, Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 
 /**
  * The provenance of one extraction result, as rows the panel shows: the Thread entry that
- * holds it, the versions the step used, the model and the people (knowledge-data.md K-2,
- * K-3). Every value is a recorded fact; nothing is derived from what the model wrote. Each
- * statement's exact source is its span, which the result's view draws on the text (H-21).
- * Pure, so the panel only renders.
+ * holds it, the versions the step used, the LLM and the people (knowledge-data.md K-2, K-3).
+ * Every value is a recorded fact; nothing is derived from what the LLM wrote. Each row is
+ * shown by what it names (F155: the Run, the step, the review), and keeps the recorded ID,
+ * which Technical details show; a row that is an ID only (a digest, a step key) is shown
+ * there alone. Each statement's exact source is its span, which the result's view draws on
+ * the text (H-21). Pure, so the panel only renders.
  */
 
-export type ProvenanceLink =
-  | { readonly kind: "threadEntry"; readonly threadId: string; readonly entry: number }
+/** What a row names, which the panel shows by its name; `null`: the recorded ID is all there is. */
+export type ProvenanceShown =
+  | { readonly kind: "entry"; readonly threadId: string; readonly entry: number }
   | { readonly kind: "item"; readonly reference: string }
-  | { readonly kind: "person"; readonly userId: string };
+  | { readonly kind: "modelVersion"; readonly reference: string }
+  | { readonly kind: "person"; readonly userId: string }
+  | { readonly kind: "review"; readonly reviewer: string }
+  | { readonly kind: "curation"; readonly curator: string; readonly decision: CurationDecisionKind | "carried_forward" }
+  | { readonly kind: "generation"; readonly generation: "agent_turn" | "carried_forward" }
+  | { readonly kind: "time"; readonly at: string }
+  | { readonly kind: "text"; readonly text: string };
 
 export interface ProvenanceRow {
   /** The row's label key under `data.provenance.rows`. */
   readonly key: ProvenanceRowKey;
-  readonly value: string;
-  readonly link: ProvenanceLink | null;
+  readonly shown: ProvenanceShown | null;
+  /** The value as recorded, for Technical details. */
+  readonly recorded: string;
 }
 
 export type ProvenanceRowKey =
@@ -38,7 +48,6 @@ export type ProvenanceRowKey =
   | "finished"
   | "inputDigest"
   | "referencesRead"
-  | "reviewer"
   | "reviewedOutput"
   | "curator"
   | "mapping";
@@ -47,76 +56,76 @@ export function resultProvenance(extraction: Extraction): readonly ProvenanceRow
   return [
     {
       key: "threadEntry",
-      value: `${extraction.threadId}#${String(extraction.outputEntry)}`,
-      link: { kind: "threadEntry", threadId: extraction.threadId, entry: extraction.outputEntry },
+      shown: { kind: "entry", threadId: extraction.threadId, entry: extraction.outputEntry },
+      recorded: `${extraction.threadId}#${String(extraction.outputEntry)}`,
     },
     ...generationRows(extraction),
     ...curationRows(extraction.decisions),
-    { key: "mapping", value: extraction.mappingVersion, link: null },
+    { key: "mapping", shown: null, recorded: extraction.mappingVersion },
   ];
 }
+
+const row = (key: ProvenanceRowKey, shown: ProvenanceShown | null, recorded: string): ProvenanceRow => ({ key, shown, recorded });
+
+/** A row for a value that may not be recorded: none without it. */
+function optional(key: ProvenanceRowKey, recorded: string | null, shown: (value: string) => ProvenanceShown | null): ProvenanceRow[] {
+  return recorded === null ? [] : [row(key, shown(recorded), recorded)];
+}
+
+const item = (reference: string): ProvenanceShown => ({ kind: "item", reference });
+const text = (value: string): ProvenanceShown => ({ kind: "text", text: value });
+const time = (at: string): ProvenanceShown => ({ kind: "time", at });
+const person = (userId: string): ProvenanceShown => ({ kind: "person", userId });
+const idOnly = (): null => null;
 
 function generationRows(extraction: Extraction): ProvenanceRow[] {
   const generation = extraction.generation;
   if (generation.kind === "carried_forward") {
     return [
-      { key: "generatedBy", value: "carried_forward", link: null },
-      { key: "reviewedOutput", value: generation.revises, link: null },
-      { key: "curator", value: "carried_forward", link: { kind: "person", userId: generation.curator } },
-      { key: "finished", value: generation.at, link: null },
+      row("generatedBy", { kind: "generation", generation: "carried_forward" }, generation.kind),
+      row("reviewedOutput", entryOf(generation.revises), generation.revises),
+      row("curator", { kind: "curation", curator: generation.curator, decision: "carried_forward" }, generation.curator),
+      row("finished", time(generation.at), generation.at),
     ];
   }
   if (generation.kind === "human_review") {
-    const reviewed = generation.reviewedOutput === null ? null : parseEntry(generation.reviewedOutput);
     return [
-      { key: "generatedBy", value: "human_review", link: null },
-      { key: "stepKey", value: generation.stepKey, link: null },
-      { key: "step", value: generation.step, link: { kind: "item", reference: generation.step } },
-      { key: "reviewer", value: generation.reviewer, link: { kind: "person", userId: generation.reviewer } },
-      ...(generation.reviewedOutput !== null
-        ? [{ key: "reviewedOutput" as const, value: generation.reviewedOutput, link: reviewed }]
-        : []),
+      row("generatedBy", { kind: "review", reviewer: generation.reviewer }, generation.reviewer),
+      row("stepKey", null, generation.stepKey),
+      row("step", item(generation.step), generation.step),
+      ...optional("reviewedOutput", generation.reviewedOutput, entryOf),
     ];
   }
   const ran = generation.ran;
-  const model = ran?.model ?? generation.route.requestedModel ?? null;
-  const optional = (key: ProvenanceRowKey, value: string | null, link: ProvenanceLink | null = null): ProvenanceRow[] =>
-    value === null ? [] : [{ key, value, link }];
+  const agent = ran === null ? null : [ran.name, ran.version].filter((part) => part !== null).join(" ");
+  const route = `${generation.route.kind}: ${generation.route.name}`;
   return [
-    { key: "generatedBy", value: "agent_turn", link: null },
-    ...optional("stepKey", generation.stepKey),
-    ...optional("workflow", generation.workflow, itemLink(generation.workflow)),
-    ...optional("step", generation.step, itemLink(generation.step)),
-    ...optional("prompt", generation.prompt, itemLink(generation.prompt)),
-    { key: "contentVersion", value: generation.contentVersion, link: null },
-    ...optional("corpusVersion", generation.corpusVersion),
-    ...optional("model", model),
-    ...optional("agent", ran === null ? null : [ran.name, ran.version].filter((part) => part !== null).join(" ")),
-    { key: "route", value: `${generation.route.kind}: ${generation.route.name}`, link: null },
-    { key: "host", value: generation.host, link: { kind: "person", userId: generation.host } },
-    ...optional("requestedBy", generation.requestedBy, generation.requestedBy === null ? null : { kind: "person", userId: generation.requestedBy }),
-    ...optional("started", generation.startedAt),
-    ...optional("finished", generation.finishedAt),
-    { key: "inputDigest", value: generation.inputDigest, link: null },
-    { key: "referencesRead", value: String(generation.referencesRead.length), link: null },
+    row("generatedBy", { kind: "generation", generation: "agent_turn" }, generation.kind),
+    ...optional("stepKey", generation.stepKey, idOnly),
+    ...optional("workflow", generation.workflow, item),
+    ...optional("step", generation.step, item),
+    ...optional("prompt", generation.prompt, item),
+    row("contentVersion", { kind: "modelVersion", reference: generation.contentVersion }, generation.contentVersion),
+    ...optional("corpusVersion", generation.corpusVersion, idOnly),
+    ...optional("model", ran?.model ?? generation.route.requestedModel ?? null, text),
+    ...optional("agent", agent, text),
+    row("route", text(route), route),
+    row("host", person(generation.host), generation.host),
+    ...optional("requestedBy", generation.requestedBy, person),
+    ...optional("started", generation.startedAt, time),
+    ...optional("finished", generation.finishedAt, time),
+    row("inputDigest", null, generation.inputDigest),
+    row("referencesRead", text(String(generation.referencesRead.length)), generation.referencesRead.join(" ")),
   ];
 }
 
 function curationRows(decisions: readonly CurationDecision[]): ProvenanceRow[] {
-  return decisions.map((decision) => ({
-    key: "curator",
-    value: decision.kind,
-    link: { kind: "person", userId: decision.curator },
-  }));
+  return decisions.map((decision) => row("curator", { kind: "curation", curator: decision.curator, decision: decision.kind }, decision.curator));
 }
 
-function itemLink(reference: string | null): ProvenanceLink | null {
-  return reference === null ? null : { kind: "item", reference };
-}
-
-function parseEntry(text: string): ProvenanceLink | null {
-  // A carried revision (`<thread>#<n>/r<k>`) lives in its output entry.
-  const [threadId, reference = ""] = text.split("#");
-  const number = Number(reference.split("/r")[0]);
-  return threadId === undefined || !Number.isInteger(number) || number < 1 ? null : { kind: "threadEntry", threadId, entry: number };
+/** The entry a `<thread>#<n>` names; a carried revision (`<thread>#<n>/r<k>`) lives in its output entry. */
+function entryOf(reference: string): ProvenanceShown | null {
+  const [threadId, entry = ""] = reference.split("#");
+  const number = Number(entry.split("/r")[0]);
+  return threadId === undefined || threadId === "" || !Number.isInteger(number) || number < 1 ? null : { kind: "entry", threadId, entry: number };
 }

@@ -9,7 +9,7 @@ const inner: WorkflowDefinition = {
 };
 const outer: WorkflowDefinition = {
   reference: "outer@1", name: "Import with a check", description: "", exports: {},
-  steps: [{ kind: "workflow", key: "inner", role: "main", workflow: "inner@1" }],
+  steps: [{ kind: "workflow", key: "inner", role: "main", workflow: "inner@1", inputBindings: {}, definitions: {} }],
 };
 
 describe("importToolsOf", () => {

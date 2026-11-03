@@ -43,7 +43,7 @@ from dmw.content.process.definition_references import (
     structured_references,
 )
 from dmw.content.process.steps import StepContent
-from dmw.content.process.workflows import StepUse, WorkflowContent
+from dmw.content.process.workflows import WorkflowContent, placed_version
 from dmw.content.project.edit_operations import CarryCopies, CreateItem, DeriveItem, ReplaceItem
 from dmw.content.project.item_edits import stored_item_file
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -432,10 +432,12 @@ def _with_source[Content: AnyItemContent](content: Content, source: VersionRef) 
 
 
 def _placements(workflow: WorkflowContent) -> dict[str, VersionRef]:
-    """The exact version each of the Workflow's own placements runs, by its key."""
+    """The exact version each of the Workflow's own placements runs, by its key; an abstract
+    step runs none of its own."""
     return {
-        use.key: VersionRef.parse(use.step if isinstance(use, StepUse) else use.workflow)
+        use.key: VersionRef.parse(placed)
         for use in workflow.steps
+        if (placed := placed_version(use)) is not None
     }
 
 

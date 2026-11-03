@@ -88,6 +88,11 @@ class _ConflictCheckDocument(StoredDocument):
     term_changes: tuple[_TermChangeDocument, ...]
     findings: tuple[_FindingDocument, ...]
     counts: dict[ConflictLevel, int]
+    regression_counts: dict[ConflictLevel, int] = Field(
+        default_factory=dict, exclude_if=lambda counts: not counts
+    )
+    """Written only where a check regressed, so a server from before it still reads the rest;
+    a document stored before it has none."""
     base_checked: bool
 
 
@@ -182,6 +187,7 @@ def _document(run: ConflictCheckRun) -> _ConflictCheckDocument:
             for finding in outcome.findings
         ),
         counts=dict(outcome.counts),
+        regression_counts=dict(outcome.regression_counts),
         base_checked=run.base_checked,
     )
 
@@ -236,6 +242,7 @@ def _run(document: Document) -> ConflictCheckRun:
                 for finding in stored.findings
             ),
             counts=stored.counts,
+            regression_counts=stored.regression_counts,
         ),
         base_checked=stored.base_checked,
     )

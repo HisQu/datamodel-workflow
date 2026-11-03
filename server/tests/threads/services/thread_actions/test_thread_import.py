@@ -62,8 +62,11 @@ def world(processes_world: World) -> World:
     return processes_world
 
 
-async def _finished_thread(world: World, library_workflow: str | None = None) -> LoadedThread:
-    """A finished one-step Thread: of this project's own Workflow, or of a library's."""
+async def _finished_thread(
+    world: World, library_workflow: str | None = None, *, client_key: str = "start"
+) -> LoadedThread:
+    """A finished one-step Thread: of this project's own Workflow, or of a library's. Each
+    Thread a test starts takes its own `client_key`."""
     if library_workflow is None:
         proposal = Proposal(world)
         step = await proposal.add(DESCRIBE_STEP)
@@ -79,7 +82,7 @@ async def _finished_thread(world: World, library_workflow: str | None = None) ->
         bindings=world.bindings.model_copy(update={"content_version": str(version)}),
         settings=world.settings(),
         actor=world.host,
-        client_key="start",
+        client_key=client_key,
     )
     view = (await world.threads.runner.load(loaded.thread.thread_id)).view
     assert view.open_human_step is not None

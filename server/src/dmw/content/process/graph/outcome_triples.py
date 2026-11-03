@@ -4,7 +4,8 @@ A Workflow version `dmwp:outcomeCondition` each of its conditions, `<version>/ou
 from 1, typed with its kind's class. A condition `dmwp:readsOutput` the output part of the
 workflow step it tests, `<version>/steps/<key>/outputs/<part>`: the same node a data link
 from that part has. A choice condition reads the part `choice` and adds the option it expects
-(`dmwp:expectedChoice`). Whether a run met them is the run's, never the version's.
+(`dmwp:expectedChoice`); a choice of a sub-workflow use reads the export it names. Whether a
+run met them is the run's, never the version's.
 """
 
 from __future__ import annotations
@@ -39,7 +40,8 @@ def outcome_statements(subject: Iri, conditions: Iterable[OutcomeCondition]) -> 
         node = subject.child("outcome", str(position))
         yield subject, DMWP.term("outcomeCondition"), node
         yield node, RDF_TYPE, OUTCOME_CONDITION_CLASSES[condition.kind]
-        part = OutputPartName.CHOICE.value if isinstance(condition, ChoiceMade) else condition.part
+        # A choice of a sub-workflow reads the export holding it (ADR-0043 D7).
+        part = condition.part or OutputPartName.CHOICE.value
         producer = workflow_step_of(subject, condition.step)
         output = producer.child("outputs", part)
         yield output, RDF_TYPE, DMWP.term("Parameter")

@@ -155,14 +155,6 @@ reason = "unclear: RunTool.run raises TOOL_NOT_ALLOWED synchronously, but the te
 
 [[entries]]
 language = "python"
-path = "server/tests/threads/services/thread_actions/test_change_set_reviews.py"
-symbol = "_review_waiting"
-kind = "asyncio.sleep"
-count = 1
-reason = "removable: QLR1-W032: after _finish, poll runner.load(...).view.open_human_step until the review request exists."
-
-[[entries]]
-language = "python"
 path = "server/tests/threads/services/tool_turns/test_embedding_tool_turns.py"
 symbol = "test_a_connector_that_cant_fetch_the_model_is_told_older_and_nothing_runs"
 kind = "asyncio.sleep"

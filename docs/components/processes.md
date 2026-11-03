@@ -88,7 +88,7 @@ and W-11 link here.
 | `agent` | `dmwp:AgentStepDefinition` ("agent step") | A turn on the Thread's host, in an agent session or on an API-key route (threads T-4; W-3) | A Workflow's step, `automatic` or `on_request` (W-7) |
 | `human` | `dmwp:HumanStepDefinition` ("person step") | A request to the Thread's participants, settled by an answer of its response kind (W-11). Some answers act on the server through the module that owns the effect: a merge, an accepted result, a release part, a memory (ADR-0026 D2) | A Workflow's step; `automatic` makes it due at once |
 | `tool` | `dmwp:ToolStepDefinition` ("tool step") | A turn with a tool route: an item tool on the host's connector, a built-in in the module that owns its data (P-3, P-6) | A Workflow's step, `automatic` or `on_request` |
-| `talk` | `dmwp:TalkStepDefinition` ("talk step") | A run of the reviewed agent step, in that step's own session: the agent answers the person's changes and request with a new output for the reviewed item (F105; [workflows.md, As built: talk with the agent](workflows.md#as-built-talk-with-the-agent-f105-2026-10-28)) | Never in a Workflow: a `review_output`, `review_change_set` or `decide_results` response offers it (`talk`; `dmwp:offersTalk`), and the person starts it while the review waits (`workflow_rules.py` refuses it as a step) |
+| `talk` | `dmwp:TalkStepDefinition` ("talk step") | A run of the reviewed agent step, in that step's own session: the agent answers the person's changes and request with a new output for the reviewed item (F105; [workflows.md, As built: talk with the agent](workflows.md#as-built-talk-with-the-agent-f105-2026-10-28)) | Never in a Workflow: any review response offers it (the common review part, `ReviewResponse`; workflows.md W-11) (`talk`; `dmwp:offersTalk`), and the person starts it while the review waits (`workflow_rules.py` refuses it as a step) |
 
 - `dmw-step/2` adds `kind: "tool"` next to `agent` and `human`. `dmw-step/1` files stay
   readable; they are read as `/2` with no skills and their capability object mapped to
@@ -505,6 +505,45 @@ sequenceDiagram
   selectors. The link back is recorded: the artifact version's change set has an origin
   entry (R-8), which names the Workflow version that made it.
 
+**As built: abstract steps ([ADR-0043](../adr/0043-abstract-steps-bound-by-the-nesting-workflow.md)
+E1; accepted by Johannes, 3 Nov 2026).** A `WorkflowStep` is one of three placements, told
+apart by `step`, `workflow` or `accepts`:
+
+- **A step use** and **a sub-workflow use**, as above.
+- **An abstract step:** a place with no definition of its own, typed by the classes of
+  definition that may fill it (`accepts`, each reaching `dmwp:StepDefinition` or
+  `dmwp:Workflow`). It has its key, `required`, `role`, `start`, its own wires, a label and a
+  description. A Workflow with a required abstract step is abstract: it never starts a Run
+  (`abstract_workflow`), no entry point offers it, and the library lists it under the
+  Workflows that use it.
+
+A sub-workflow use fills what the nested version leaves open:
+
+- `definitions` binds each of its abstract steps to an exact step or Workflow version. The
+  version must be of an accepted class, no talk step and no abstract Workflow. Every required
+  abstract step is bound, and only abstract steps the nested version places.
+- `input_bindings` wires the nested version's stored declared inputs from the use's own
+  earlier steps; a binding's own `input_bindings` wires the bound definition's open inputs.
+- A parent fills only what its parts leave open. A destination wired twice, one the part
+  wires itself, a wire nothing takes, and a wire to anything but a slot are refused. A
+  nested input a parent wires is not exposed again, so a Run asks for it once.
+
+Flattening resolves it all into ordinary flat steps, still a pure function of the pinned
+versions; the runner is unchanged:
+
+- A bound step is one flat step at the abstract step's key. A bound Workflow is a nested
+  group there and counts one level of `maximum_workflow_depth`.
+- Every wire is resolved in the Workflow whose file holds it, never in a child's.
+- An unbound optional abstract step is absent: no flat step, no card, no skip. A wire from
+  it is dropped where its input is optional and refused where it is required, and an
+  absent export is left out of the Workflow's exports.
+- An outcome condition may name a sub-workflow use and one of its exports; flattening
+  resolves it to the flat step and part module C reads.
+
+Bindings live only in a Workflow version: no run value, start value or agent answer binds
+an abstract step ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D11 unchanged).
+Changing one is a new version. A new skeleton version repins nothing.
+
 ### P-14 · The Workflow view
 
 Johannes: the user stays in control, sees the main pipeline by default, and can expand
@@ -534,6 +573,15 @@ flowchart LR
 - **Pure graph model:** `workflowGraph(workflow, resolved sub-workflows, expanded keys) →
   {nodes, edges}` is plain TypeScript with tests; React Flow only renders. Editing in the
   graph comes later; the MVP edits through items and the agent (P-12).
+
+**As built: abstract steps ([ADR-0043](../adr/0043-abstract-steps-bound-by-the-nesting-workflow.md);
+accepted by Johannes, 3 Nov 2026).** An abstract step is drawn as a placement with its label
+and no definition. Inside a use, what the use binds opens in the abstract steps' places as a
+sub-workflow's steps do, and an unbound optional one is left out. A binding's wires are drawn
+where they are written: from the use's level into the use. The editor does not edit a use's
+bindings yet: it keeps them as stored, except that removing a step drops the wires that read
+it. It does not refuse a wire from a binding use's export on
+kinds: what that export gives depends on the bindings, which module B checks on save.
 
 ### P-15 · Local-first, lazy and memoised
 
@@ -942,7 +990,11 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
   output `report` (`check_report`, one result `annotations`); it runs the validator every
   submission and a person's edit pass, so a quote off its offsets, a label outside the
   label list and the same span with the same label twice fail, and overlapping spans pass
-  (0.8 O2, built provisionally, awaiting acceptance). Not memoised yet.
+  (0.8 O2, built provisionally, awaiting acceptance). `builtin:save_annotations@1` (G2,
+  Annotation mode step 5 and Modelling mode's save): inputs `annotations` and an optional
+  `change_set`, output `change_set`; it stages the set's artifact (`annotation_set_edit`) on
+  the change set given, else on the one this step opened in this Run, else as a new one, and
+  a rerun replaces the set of the same documents or stages nothing (3 Nov). Not memoised yet.
 - **Reviewed-only (P-5):** "reachable from `main`" is checked as "in `main`'s tree at its
   head or at a commit of its first-parent history". A definition check does not require
   bundled or pinned tools to be reviewed (a change set may propose a tool and its step
@@ -950,8 +1002,12 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
 - **Proposals (P-7, Q-43):** a proposed artifact's `derived_from` is set by the server to
   the content version and the item versions the run read; a rerun whose item equals
   `main`'s proposes nothing. Destinations by kind are explicit (`OUTPUT_DESTINATIONS`).
-  Agent annotation steps now declare `destination` (`content_change_set` or
-  `knowledge_data`, required; `/1` reads as `knowledge_data`). Content annotations are
+  Agent annotation steps now declare `destination` (`content_change_set`,
+  `knowledge_data` or `thread_log`, required; `/1` reads as `knowledge_data`). `thread_log`
+  annotations stay in the Thread for a later step of the Run, such as a review and
+  `builtin:save_annotations@1`: they are neither proposed in the background nor handed to
+  module D, nor is a review of them; the graph says such a step proposes `dmwp:Annotation`
+  (G2, 3 Nov; built provisionally, awaiting acceptance). Content annotations are
   proposed as an artifact (`dmw-annotation-set/1`) when the turn completes, origin the
   `step_output`; the K-1 handoff to module D skips them and their human review. Where a
   `review_output` step reviews them, the reviewed result is proposed at its answer
@@ -965,10 +1021,14 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
   staged revision `{change_set_id, head, edits}`, the edits in the item edit bodies HTTP and
   `propose_change_set` take (module B, `edit_bodies.py`). It is never proposed and needs a
   `change_set` input. When the run completes, the server commits the edits on that change
-  set, only if the run was given it from the Thread's log at that head, as the host, by
-  `commit_item_edits` (checks run again), keyed by turn and output; the output part is the
-  change set at its new head. No merge. `competency_questions@1` renders `text_units` for
-  tools, one unit per question.
+  set, only if the run was given it from the Thread's log at that head, or opened it under
+  this step's own key in this Run, as the host, by `commit_item_edits` (checks run again),
+  keyed by turn and output; the output part is the change set at its new head. A staged
+  revision naming no change set but a `title` opens one, as the host, under the key
+  `tool-step:<thread>:<step>:<output>` (one per Run, step and output), origin the entries the
+  run read; it is refused when the run was given a change set, or that key's change set was
+  merged or scrapped (3 Nov, G2). No merge. `competency_questions@1` renders `text_units`
+  for tools, one unit per question.
 - **Skills (P-8, P-10):** `render_skill` does not write bundled tool code into the folder;
   the generated Tools section says to call `run_tool` (W2-6). The turn records its
   skills (`skills` on `turn_requested`); the turn note names them and asks for requested

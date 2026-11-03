@@ -467,6 +467,7 @@
     },
     "prompt": {"label": "Prompt", "source": "Im Schritt vorgeschrieben."},
     "reasons": {
+      "abstract_workflow": "Dieser Workflow läuft nur in einem Workflow, der seine abstrakten Schritte füllt",
       "does_not_resolve": "Die Schritte des Workflows lassen sich nicht auflösen",
       "invalid_value": "„{{input}}“ passt nicht ({{kinds}})",
       "missing_context": "Dieser Durchlauf braucht noch {{kinds}}",

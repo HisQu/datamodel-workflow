@@ -57,7 +57,7 @@ from dmw.content.process.graph.item_classes import (
     WORK_AREAS,
     WORKFLOW_PURPOSE_CLASSES,
 )
-from dmw.content.process.graph.item_triples import (
+from dmw.content.process.graph.item_terms import (
     ANNOTATION_DESTINATION_CLASSES,
     IMPORT_MODES,
     MEDIA_TYPES,
@@ -304,7 +304,7 @@ def test_each_process_concept_maps_to_terms_or_is_a_listed_gap() -> None:
             if iri not in ontology.terms
         )
         if projection.members_of is not None:
-            under = ontology.members.get(projection.members_of, frozenset())
+            under = _values_under(ontology, projection.members_of)
             mapped = {iri.removeprefix(PROCESS_NAMESPACE) for iri in terms.values()}
             if under != mapped:
                 problems.append(
@@ -312,6 +312,19 @@ def test_each_process_concept_maps_to_terms_or_is_a_listed_gap() -> None:
                     f"the mapping {sorted(mapped)}"
                 )
     assert problems == []
+
+
+def _values_under(ontology: Ontology, name: str) -> frozenset[str]:
+    """The values a class holds: its individuals and subclasses, but not a subclass that only
+    groups some of its values, each typed with the class itself too, as
+    `dmwp:ReviewResponseKind` groups the review kinds under `dmwp:ResponseKind` (proposal 0.8,
+    O1). Such a subclass is no value of its own."""
+    members = ontology.members.get(name, frozenset())
+    return frozenset(
+        member
+        for member in members
+        if not (grouped := ontology.members.get(member, frozenset())) or not grouped <= members
+    )
 
 
 def test_the_baseline_lists_only_open_gaps() -> None:

@@ -2,13 +2,14 @@ import { useTranslation } from "react-i18next";
 import ChangeRow from "../../../ui/content/ChangeRow";
 import type { ChangeKind } from "../../../ui/styles/changeStyles";
 import ItemReferenceName from "../../items/ItemReferenceName";
-import type { WorkflowChange } from "../model/workflowChanges";
+import type { PlacedUse, WorkflowChange } from "../model/workflowChanges";
 import { shownValue } from "../../threads/stepPlans/planText";
 
 const KIND: Readonly<Record<WorkflowChange["kind"], ChangeKind>> = {
   stepAdded: "added",
   stepRemoved: "removed",
   stepRepinned: "changed",
+  definitionBound: "changed",
   roleChanged: "changed",
   startChanged: "changed",
   stepMoved: "changed",
@@ -49,7 +50,7 @@ function ChangeText({ change }: { change: WorkflowChange }) {
     case "stepAdded":
       return (
         <>
-          {t(change.subWorkflow ? "workflows.changes.subWorkflowAdded" : "workflows.changes.stepAdded", { key: change.key, role: t(`workflows.edit.roles.${change.role}`) })} <ItemReferenceName reference={change.reference} />
+          {t(ADDED[change.use.kind], { key: change.key, role: t(`workflows.edit.roles.${change.role}`) })} <PlacedUseName use={change.use} />
         </>
       );
     case "stepRemoved":
@@ -58,6 +59,12 @@ function ChangeText({ change }: { change: WorkflowChange }) {
       return (
         <>
           {t("workflows.changes.stepRepinned", { key: change.key })} <ItemReferenceName reference={change.before} /> → <ItemReferenceName reference={change.after} />
+        </>
+      );
+    case "definitionBound":
+      return (
+        <>
+          {t("workflows.changes.definitionBound", { key: change.key, abstractStep: change.abstractStep })} <BoundName reference={change.before} /> → <BoundName reference={change.after} />
         </>
       );
     case "roleChanged":
@@ -84,4 +91,20 @@ function ChangeText({ change }: { change: WorkflowChange }) {
     case "defaultChanged":
       return <span className="font-mono">{t("workflows.changes.defaultChanged", { target: change.destination, before: shownValue(change.before), after: shownValue(change.after) })}</span>;
   }
+}
+
+const ADDED: Readonly<Record<PlacedUse["kind"], string>> = {
+  step: "workflows.changes.stepAdded",
+  workflow: "workflows.changes.subWorkflowAdded",
+  abstract: "workflows.changes.abstractStepAdded",
+};
+
+/** A placement's pinned version, or an abstract step's label (ADR-0043 D1). */
+export function PlacedUseName({ use, link = true }: { use: PlacedUse; link?: boolean }) {
+  return use.kind === "abstract" ? <>{use.label}</> : <ItemReferenceName reference={use.reference} link={link} />;
+}
+
+function BoundName({ reference }: { reference: string | null }) {
+  const { t } = useTranslation();
+  return reference === null ? <>{t("workflows.changes.unbound")}</> : <ItemReferenceName reference={reference} />;
 }

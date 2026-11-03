@@ -89,6 +89,7 @@ describe("decodeWorkflowListing", () => {
           step_count: 2,
           reads_source_version: false,
           runs_in_project: true,
+          abstract: false,
           inputs: [],
           outputs: [{ name: "release", produces: [{ type: `${P}Release` }] }, { name: "page", produces: [{ type: `${P}HtmlPage`, many: true }] }, { name: "summary", produces: [{ type: STRING }] }],
           purpose: null,
@@ -103,5 +104,13 @@ describe("decodeWorkflowListing", () => {
       processTerm("Workflow"),
       { reference: "0192f0e2-aaaa-7000-8000-00000000000d@b10b0004", name: "Publish a dataset" },
     ]);
+    expect(listing.workflows[0]?.abstract).toBe(false);
+  });
+
+  // Spec: ADR-0043 D1, the listing says which Workflows leave a required step for the nesting Workflow to bind.
+  it("reads whether a Workflow is abstract, and refuses a listing that does not say", () => {
+    const workflow = { reference: "0192f0e2-aaaa-7000-8000-00000000000e@b10b0005", name: "Develop a result", description: "", step_count: 4, reads_source_version: false, runs_in_project: false, inputs: [], purpose: null, kind_class: `${P}Workflow`, search_text: "" };
+    expect(decodeWorkflowListing({ version: "c0ffee1", workflows: [{ ...workflow, abstract: true }] }).workflows[0]?.abstract).toBe(true);
+    expect(() => decodeWorkflowListing({ version: "c0ffee1", workflows: [workflow] })).toThrow(JsonContractError);
   });
 });

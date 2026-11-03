@@ -18,10 +18,12 @@ one step. Everything else in `server/seed/rg/` holds no RG text: the corpus is l
 | `items/artifacts/rg-abbreviations.json` | v1's table of 561 unambiguous RG abbreviations, built from the RG's abbreviation index | HisQu/Embedding `dev@581d7629`, `src/embedding/abbreviations/data/eindeutigeAbk.json` |
 | `items/artifacts/historians-taxonomy.md` | the historians' taxonomy, with RG word forms (`rg:stringInRG`) | HisQu/Ontology-Development `main@1390cd8`, `files/raw/rg_ontology.ttl` |
 | `items/label-lists/rg-core-labels.json` | v1's nine core labels and the campaign's, with RG word forms as triggers and quoted examples | the RG campaign, 2026-10-20, on HisQu/RG_data `335bd2dc` |
-| `items/ontology-modules/upstream-*.ttl` | Daniel Motz's six modules (FCO, FCX, RGO), unchanged; their usage examples quote short RG phrases | HisQu/Ontology-Development `core@946e76d4`, CC BY 4.0 |
+| `items/ontology-modules/upstream-*.ttl` | Daniel Motz's six modules (FCO, FCX, RGO), unchanged; their usage examples quote short RG phrases | HisQu/Ontology-Development `core@c73ab706`, CC BY 4.0 |
+| `items/few-shot-examples/rg-*.json` | Daniel Motz's mockup vitae RG III 01482, RG VI 02029, RG IX 00109 and RG IV 06680 as instance-data examples (F158): RG text as input and in the Turtle's fragment texts. Each example's notes pin its file by commit, path and SHA-256 | HisQu/Ontology-Development `core@c73ab706`, `src/ontology/mockup/`, CC BY 4.0; the 3/1482 input from RG's corpus at the seed's recorded commit (`HisQu/RG_data@b5b325e8`, `corpus/source.json`) |
 | `items/artifacts/`, `items/competency-questions/` (the rest) | the campaign's corpus description and questions, quoting entries | the RG campaign, 2026-10-20 |
 | `history/*.json` | every merged change set that made an earlier version of the RG items, with their files (`dmw-change-set-history/1`), including the old core's modules, shapes and the campaign's examples and starter set, which left `main` on 2026-10-21 ([phase 3](../../../../docs/demo/rg/ontology-move-phase-3.md)) | exported from the campaign's stack with `dmw-seed-export --with-history` |
 
 The recorded example runs and the campaign's four annotation sets left the seed on 2 Nov
 (decision 4A): both example pools start empty. The history still holds the change sets that
-made the sets, so `seed.json` retires them after its layers.
+made the sets, so `seed.json` retires them after its layers, and names the recordings it
+retired (`retired_runs`), so a project's next load removes the Runs imported from them.

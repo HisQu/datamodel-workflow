@@ -102,6 +102,7 @@ from dmw.threads.domain.turn_record import TurnRecord
 from dmw.threads.domain.viewer_actions import ThreadViewer, ViewerPermissions, thread_viewer
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.frozen_scopes.versions import FrozenSourceVersion
+from dmw.threads.import_retirements.service import RetirementReport
 from dmw.threads.knowledge_recording.service import KnowledgeDataIntake, KnowledgeHandoff
 from dmw.threads.live.hub import BrowserSocket, LiveConnection
 from dmw.threads.live.messages import (
@@ -354,6 +355,7 @@ __all__ = [
     "RequirementOutcome",
     "ResolvedCapability",
     "ResolvedSource",
+    "RetirementReport",
     "ReviewAnswer",
     "RouteCapabilities",
     "RouteCondition",

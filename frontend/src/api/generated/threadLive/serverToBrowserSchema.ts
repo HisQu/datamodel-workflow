@@ -198,7 +198,7 @@ export const serverToBrowserSchema: object = {
     },
     "AnnotationDestination": {
       "description": "Where an annotation step's result goes (Q-43).",
-      "enum": ["content_change_set", "knowledge_data"],
+      "enum": ["content_change_set", "knowledge_data", "thread_log"],
       "title": "AnnotationDestination",
       "type": "string"
     },
@@ -404,6 +404,14 @@ export const serverToBrowserSchema: object = {
       "properties": {
         "choice": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Choice", "type": "string"},
         "kind": {"const": "choice_made", "title": "Kind", "type": "string"},
+        "part": {
+          "anyOf": [
+            {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "title": "Part"
+        },
         "step": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Step", "type": "string"}
       },
       "required": ["kind", "step", "choice"],
@@ -608,7 +616,7 @@ export const serverToBrowserSchema: object = {
             {"type": "null"}
           ],
           "default": null,
-          "description": "For annotations: content change set or knowledge data (Q-43). `None` in turns\nrequested before the field existed, which went to knowledge data."
+          "description": "For annotations: content change set, knowledge data (Q-43) or the Thread log (G2).\n`None` in turns requested before the field existed, which went to knowledge data."
         },
         "document": {
           "anyOf": [
@@ -1604,6 +1612,15 @@ export const serverToBrowserSchema: object = {
         "audience": {
           "$ref": "#/$defs/RequestAudience",
           "description": "Who may answer it (W-22 slice 1)."
+        },
+        "change_set_id": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The change set a review request decides: the review's identity, which a step key isn't,\nas another Workflow may use the same key.",
+          "title": "Change Set Id"
         },
         "request_entry": {"title": "Request Entry", "type": "integer"},
         "response_kind": {"title": "Response Kind", "type": "string"},

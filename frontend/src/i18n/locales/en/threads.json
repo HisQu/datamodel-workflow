@@ -462,6 +462,7 @@
     },
     "prompt": {"label": "Prompt", "source": "Prewritten in the step."},
     "reasons": {
+      "abstract_workflow": "This Workflow runs only inside a Workflow that fills its abstract steps",
       "does_not_resolve": "The Workflow’s steps do not resolve",
       "invalid_value": "“{{input}}” does not fit ({{kinds}})",
       "missing_context": "This Run still needs {{kinds}}",

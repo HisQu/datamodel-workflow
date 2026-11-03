@@ -112,7 +112,12 @@ async def test_each_cardinality_shape_bites_on_its_broken_case(settings: DmwSett
         "A value type the process ontology or XML Schema names is a data type (a class under "
         "dmwp:Data) or a literal type the ontology lists (V2).",
         "schema:valueRequired and schema:defaultValue belong to inputs only.",
-        "A workflow step places exactly one step definition or Workflow version.",
+        "A workflow step places exactly one step definition or Workflow version, or is an "
+        "abstract step that accepts a class of definitions and places none (ADR-0043 D8).",
+        "A definition binding fills exactly one abstract step (ADR-0043 D8).",
+        "A definition binding fills one abstract step with exactly one step or Workflow version "
+        "(ADR-0043 D8).",
+        "A definition binding binds a step definition or a Workflow version.",
         "Among the item versions the graph describes, a Workflow version is derived only from "
         "Workflow versions.",
         "A deprecated, retired or withdrawn item is mirrored as owl:deprecated true.",

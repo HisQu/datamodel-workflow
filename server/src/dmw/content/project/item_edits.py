@@ -208,6 +208,7 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
             vocabulary=context.codec.capability_vocabulary,
             module=module_of(after.bindings),
             model_classes=cache(lambda: _model_classes(context, plan)),
+            types=cache(lambda: _types_after(context, plan)),
         ),
     )
     return PlannedItemEdits(
@@ -344,6 +345,18 @@ def _model_classes(context: ItemEditContext, plan: _Plan) -> ClassParents:
     return class_parents(
         triple
         for content in files.values()
+        if content is not None
+        for triple in context.codec.rdf.parse(content).graph.triples
+    )
+
+
+def _types_after(context: ItemEditContext, plan: _Plan) -> TypeModel:
+    """The data types of the tree after the edits, as a Workflow's wiring is checked
+    (ADR-0043 D6): the tree's, with the classes the ontology modules this commit writes
+    declare."""
+    return context.types().extended(
+        triple
+        for content in plan.modules.values()
         if content is not None
         for triple in context.codec.rdf.parse(content).graph.triples
     )
