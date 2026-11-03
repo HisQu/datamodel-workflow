@@ -3,12 +3,14 @@
   "segments": [
     {
       "actions": [
+        {"goto": "@guideline", "wait": 5000},
+        {"goto": "/threads", "wait": 3000},
         {
+          "click": "Neuer Durchlauf",
           "dump": true,
           "full": true,
-          "goto": "/threads/new",
           "shot": "de-01-run-start",
-          "wait": 4000
+          "wait": 5000
         },
         {
           "dump": true,
@@ -52,13 +54,9 @@
     },
     {
       "actions": [
-        {
-          "dump": true,
-          "full": true,
-          "goto": "/threads/new",
-          "shot": "en-01-run-start",
-          "wait": 4000
-        },
+        {"goto": "@guideline", "wait": 5000},
+        {"goto": "/threads", "wait": 3000},
+        {"click": "New run", "dump": true, "full": true, "shot": "en-01-run-start", "wait": 5000},
         {
           "dump": true,
           "full": true,

@@ -24,7 +24,7 @@ export default function MyMemoriesPage() {
         </p>
       </header>
       {projectId === null ? (
-        <Link to={appPaths.projects()} className="app-link text-sm underline">{t("threads.list.chooseProject")}</Link>
+        <Link to={appPaths.projects()} className="app-link text-sm underline">{t("projects.needed.title")}</Link>
       ) : (
         <MemoryCatalogue key={projectId} projectId={projectId} />
       )}
