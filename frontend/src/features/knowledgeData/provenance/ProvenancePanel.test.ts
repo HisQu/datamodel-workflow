@@ -42,7 +42,8 @@ it("names the Run, the step and the review in place of IDs, which only Technical
     await act(async () => { root.render(createElement(MemoryRouter, null, createElement(ProvenancePanel, { extraction }))); await Promise.resolve(); });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     const technical = container.querySelector("details");
-    const shown = [...container.querySelectorAll("dl")].filter((list) => technical?.contains(list) !== true).map((list) => list.textContent).join(" ");
+    // Each row's label and value apart, as a reader sees them.
+    const shown = [...container.querySelectorAll("dl")].filter((list) => technical?.contains(list) !== true).flatMap((list) => [...list.querySelectorAll("dt, dd")].map((cell) => cell.textContent)).join(" ");
     expect(shown).toContain("Fictional regest run · entry 70");
     expect(shown).toContain("Your review");
     expect(shown).toContain("Review the extraction");
