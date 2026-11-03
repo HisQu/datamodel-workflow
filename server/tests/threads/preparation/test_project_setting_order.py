@@ -18,6 +18,8 @@ from dmw.content.public.process import (
     WorkflowInputDeclaration,
     step_declarations,
 )
+from dmw.kernel.errors import ErrorCode
+from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 from tests.threads.fictional_threads import LABELS, annotation_step
 from tests.threads.process_support import Proposal, use, workflow
@@ -51,6 +53,19 @@ async def test_a_value_picked_for_the_run_comes_before_both(world: World) -> Non
     assert await _guideline(world, loaded, {"guideline": picked}) == PICKED
 
 
+async def test_a_fixed_default_the_run_cannot_read_is_its_parts_problem(world: World) -> None:
+    """Sol r1 S1: a Workflow default naming a version outside the Run's content version is
+    refused as a run's picked value is, never read."""
+    elsewhere = f"{ItemId.generate()}@{'c' * 40}"
+    loaded, _ = await _start(world, binds_role=False, fixed_default=elsewhere)
+    parts = await world.threads.reads.prompt_parts(loaded.thread.thread_id, "annotate")
+    (guideline,) = [part for part in parts.parts if part.use.placeholder == "guideline"]
+    assert guideline.text is None
+    assert guideline.problem is not None
+    assert guideline.problem.code == ErrorCode.RESOURCE_NOT_FOUND.identifier
+    assert parts.prompt is None
+
+
 async def _guideline(
     world: World, loaded: LoadedThread, values: dict[str, str] | None = None
 ) -> str | None:
@@ -62,7 +77,9 @@ async def _guideline(
     return guideline.text
 
 
-async def _start(world: World, *, binds_role: bool) -> tuple[LoadedThread, str]:
+async def _start(
+    world: World, *, binds_role: bool, fixed_default: str | None = None
+) -> tuple[LoadedThread, str]:
     """A Run whose step reads its guideline through the role `annotation_guideline`, in a
     Workflow whose fixed default is another guideline; the project's bindings assign the role
     (`binds_role`) or nothing. Returns the Run and a third guideline's version, to pick."""
@@ -83,12 +100,13 @@ async def _start(world: World, *, binds_role: bool) -> tuple[LoadedThread, str]:
         for declaration in step_declarations(step_content.definition, None).inputs
         if declaration.name == "guideline"
     ]
-    fixed_default = WorkflowInputDeclaration(
-        **{**guideline.model_dump(), "default": fixed}, destination="annotate.guideline"
+    declared = WorkflowInputDeclaration(
+        **{**guideline.model_dump(), "default": fixed_default or fixed},
+        destination="annotate.guideline",
     )
     pipeline = await proposal.add(
         workflow([use("annotate", step, start="on_request")]).model_copy(
-            update={"declared_inputs": (fixed_default,)}
+            update={"declared_inputs": (declared,)}
         )
     )
     version = await proposal.merge()
