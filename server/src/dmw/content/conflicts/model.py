@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, final
 
@@ -118,6 +118,17 @@ class ConflictOutcome:
     findings: tuple[ConflictFinding, ...]
     """Sorted and bounded; the counts are complete."""
     counts: Mapping[ConflictLevel, int]
+    regression_counts: Mapping[ConflictLevel, int] = field(default_factory=dict)
+    """The checks that regressed among `counts`, by level; none in a run stored before
+    they were counted apart."""
+
+    def counts_besides_regressions(self) -> Mapping[ConflictLevel, int]:
+        """The counts without the checks that regressed: the review list shows those once,
+        through its check status (R-9)."""
+        return {
+            level: count - self.regression_counts.get(level, 0)
+            for level, count in self.counts.items()
+        }
 
 
 @final
