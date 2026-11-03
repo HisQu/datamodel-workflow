@@ -2068,6 +2068,14 @@ On "Korpus einbetten" over RG being refused at 13:01 ("The source scope exceeds 
 
 > Sounds like it s fetching one by one, when it shoudl be a step that takes the whole corpus so i would expect a corpus fetch thats fast and simple
 
+On the three held packages (the rebuild runner, F159's update key and installer, D6's fold) and the Workflow list, at 17:05:
+
+> I give the go also on the three held items
+>
+> But one thing i need is, that all those built workflows that are not DMW but RG specific land as RG workflows and the naming with (new) is bad wr should have derived workflows replace their earlier versions so that it can be a new revision with version update not just another workflow. I feel like we have a flood of workflows that are all deprecated.
+>
+> A sweep to clean up and sort and properly name the workflows is advised and name them Process Schemas on the way there for the frontend even if i still call them workflows
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
