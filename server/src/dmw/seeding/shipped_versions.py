@@ -13,12 +13,13 @@ a person made, and the load keeps it; so does a version whose maker cannot be re
 
 from __future__ import annotations
 
-import subprocess
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.seeding.change_set_history import recorded_titles
+from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.git_commands import run_git
 from dmw.seeding.loader_change_sets import change_set_title
 from dmw.seeding.process_seed import git_blob_id
 
@@ -27,8 +28,6 @@ if TYPE_CHECKING:
 
     from dmw.seeding.api_client import DmwApiClient
     from dmw.seeding.process_seed import ProcessSeed
-
-_GIT_TIMEOUT_SECONDS = 60
 
 
 @final
@@ -89,7 +88,16 @@ def _shipped_blobs(seed: ProcessSeed) -> frozenset[str]:
 def _blobs_in_git(directory: Path) -> set[str]:
     """Every blob a file under `directory` has had in the checkout's history; none outside a
     checkout or when Git cannot say."""
-    log = _git(directory, "log", "--format=%x00%H", "--name-only", "--no-renames", "--", ".")
+    log = _git(
+        directory,
+        "log",
+        "--format=%x00%H",
+        "--name-only",
+        "--no-renames",
+        "--no-relative",
+        "--",
+        ".",
+    )
     if log is None:
         return set()
     wanted: list[str] = []
@@ -115,16 +123,13 @@ def _git(directory: Path, *arguments: str, stdin: str | None = None) -> str | No
     """Git's output (paths are from the repository root, as `cat-file` reads them); `None`
     if Git refuses or is absent."""
     try:
-        done = subprocess.run(  # noqa: S603 - a fixed Git command on the seed folder
-            ["git", "-c", "core.quotePath=false", *arguments],  # noqa: S607 - Git from PATH
-            cwd=directory,
-            input=stdin,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=_GIT_TIMEOUT_SECONDS,
-            check=False,
+        done = run_git(
+            "-c",
+            "core.quotePath=false",
+            *arguments,
+            directory=directory,
+            standard_input=None if stdin is None else stdin.encode(),
         )
-    except (OSError, subprocess.TimeoutExpired):
+    except (OSError, SeedingFailedError):
         return None
-    return done.stdout if done.returncode == 0 else None
+    return done.decode()
