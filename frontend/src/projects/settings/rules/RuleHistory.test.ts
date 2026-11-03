@@ -35,7 +35,7 @@ it("lists a reasoned change on its own and the rules still at the installation's
   expect(container.querySelector("details summary")?.textContent).toBe("Rule history");
   const lines = [...container.querySelectorAll("details li")].map((line) => line.textContent);
   expect(lines).toHaveLength(2);
-  expect(lines[0]).toContain("Who may make releases: changed by Ada Fiktiva");
+  expect(lines[0]).toContain("Who may make data releases: changed by Ada Fiktiva");
   expect(lines[0]).toContain("Contributors release too.");
   expect(lines[1]).toMatch(/^The installation's defaults when the project was created \(.+\): Default group when adding people, Who may merge their own change$/);
 });

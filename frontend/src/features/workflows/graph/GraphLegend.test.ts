@@ -76,8 +76,8 @@ describe("the Workflow graph's legend (F112)", () => {
   });
 
   it.each([
-    { language: "en", meanings: ["Asks someone to answer, check or decide. Person input needed · Without LLM.", "Updated glossary agent explanation. With LLM.", "Runs a reviewed program. Without LLM."] },
-    { language: "de", meanings: ["Bittet jemanden, zu antworten, zu prüfen oder zu entscheiden. Personeneingabe nötig · Ohne LLM.", "Gibt dem Agenten eine Aufgabe. Mit LLM.", "Führt ein geprüftes Programm aus. Ohne LLM."] },
+    { language: "en", meanings: ["Asks someone to answer, review or decide. Person input needed · Without LLM.", "Updated glossary agent explanation. With LLM.", "Runs a reviewed program. Without LLM."] },
+    { language: "de", meanings: ["Bittet jemanden, zu antworten, etwas im Review anzusehen oder zu entscheiden. Personeneingabe nötig · Ohne LLM.", "Gibt dem Agenten eine Aufgabe. Mit LLM.", "Führt ein freigegebenes Programm aus. Ohne LLM."] },
   ])("uses the $language glossary in both the collapsed and expanded legend", async ({ language, meanings }) => {
     await act(async () => { await i18n.changeLanguage(language); });
     expect(entries().slice(0, 3).map((entry) => entry.title)).toEqual(meanings);
