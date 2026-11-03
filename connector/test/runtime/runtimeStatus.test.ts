@@ -19,6 +19,7 @@ function facts(overrides: Partial<RunningFacts>): RunningFacts {
     hub: "ready",
     turnsRunning: 0,
     approvalsWaiting: 0,
+    toolRunsOff: false,
     agents: [agent("ready")],
     logFolder: "logs",
     ...overrides,
@@ -37,6 +38,15 @@ describe("the connector's status for the tray (F50, CI-4.4)", () => {
   it("is ready when connected with an agent ready, and says when it works", () => {
     expect(runningStatus(facts({})).summary).toEqual({ level: "ready", label: "Connected to dmw.example.invalid", detail: null });
     expect(runningStatus(facts({ turnsRunning: 2 })).summary).toMatchObject({ level: "ready", label: "Working on 2 turns" });
+  });
+
+  // Spec: design note §9 and A-22: a server that welcomes no tool_runs/2 is older than this
+  // connector; its own refusal names the wrong remedy, so the connector names the right one and
+  // agent turns go on.
+  it("says tool runs are off, and that the server needs an update, while connected to an older server", () => {
+    const off = "Tool runs are off: dmw.example.invalid is older than this connector and needs an update.";
+    expect(runningStatus(facts({ toolRunsOff: true })).summary).toEqual({ level: "ready", label: "Connected to dmw.example.invalid", detail: off });
+    expect(runningStatus(facts({ toolRunsOff: true, turnsRunning: 1 })).summary).toMatchObject({ level: "ready", label: "Working on a turn", detail: off });
   });
 
   it("needs the person when no agent is ready, with the program's own line; a waiting tool approval is the web app's, not this PC's", () => {

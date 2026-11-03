@@ -17,7 +17,7 @@ import type { Logger } from "../logging/logger.js";
 import { connectDmwTools } from "../mcp/dmwToolClient.js";
 import { buildConnectorMessage } from "../protocol/envelope.js";
 import { newMessageId } from "../protocol/identifiers.js";
-import { agentSessionEvictionFeature, toolModelProvisioningFeature, type PageOpening, type PageSection, type ToolApprovalOutcome } from "../protocol/messages.js";
+import { agentSessionEvictionFeature, toolModelProvisioningFeature, toolRunsFeature, type PageOpening, type PageSection, type ToolApprovalOutcome } from "../protocol/messages.js";
 import { AcpSessionRegistry } from "../routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../routes/acp/acpTurnRoute.js";
 import { ApiSessionStore } from "../routes/apiKey/apiSessionStore.js";
@@ -261,6 +261,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     hub.onStateChange((state) => {
       hubState = state;
       logger.log("info", "hub_state", { state });
+      if (state === "ready" && !hub.agrees(toolRunsFeature)) logger.log("warn", "tool_runs_off", { server: input.origin, reason: "server_older_than_connector" });
     });
     hub.start({
       hello: (reportMessageId) => ({
@@ -338,6 +339,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       hub: hubState,
       turnsRunning: turnRunner.runningTurns().length,
       approvalsWaiting: consentStore.openRequests().length,
+      toolRunsOff: hubState === "ready" && !hub.agrees(toolRunsFeature),
       agents: agentControl?.entries() ?? [],
       logFolder: path.join(input.dataDirectory, "logs"),
     }));

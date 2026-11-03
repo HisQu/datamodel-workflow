@@ -590,7 +590,9 @@ kind, value kind or SDK function. Protocol major version 1 stays.
   The server lists none of them; a connector without `tool_runs/2` gets the existing
   `tool_runtime_unavailable` with reason `connector_outdated` for tool turns, and agent turns
   keep working (decision O-1). A connector of `tool_runs/2` lists no `tool_runs/1`, so an older
-  server sends it no tool turn and refuses them with its own update remedy.
+  server sends it no tool turn and refuses them with its own update remedy, which names the
+  wrong side. The connector names the right one: welcomed without `tool_runs/2`, it logs
+  `tool_runs_off` and its tray status says tool runs are off until the server is updated.
 - Schemas and examples: `turn.start.tool_run.json`, `turn.finished.tool_run.json`,
   `file-set-page`, `file-contents-page`, `run-file` and `staged-file` in
   `schema/connector-protocol/` ([README-tool-runs.md](../../schema/README-tool-runs.md)).

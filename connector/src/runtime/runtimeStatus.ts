@@ -46,6 +46,8 @@ export interface RunningFacts {
   readonly hub: HubConnectionState;
   readonly turnsRunning: number;
   readonly approvalsWaiting: number;
+  /** The server welcomed this connector without `tool_runs/2`: it is older (design A-22). */
+  readonly toolRunsOff: boolean;
   readonly agents: readonly AgentPageEntry[];
   readonly logFolder: string;
 }
@@ -97,8 +99,10 @@ function summaryOf(facts: RunningFacts, agents: readonly StatusAgent[]): StatusS
     const line = agents.find((agent) => agent.program_line !== null)?.program_line ?? agents.find((agent) => agent.compatibility === "incompatible")?.compatibility_detail ?? null;
     return { level: "needs_you", label: "No agent is ready on this PC", detail: line ?? "Set up an agent: install it, then sign in on this PC's page." };
   }
-  if (facts.turnsRunning > 0) return { level: "ready", label: facts.turnsRunning === 1 ? "Working on a turn" : `Working on ${String(facts.turnsRunning)} turns`, detail: `Connected to ${host}` };
-  return { level: "ready", label: `Connected to ${host}`, detail: null };
+  // An older server's own refusal of tool turns names the wrong remedy; this names the right one (design A-22).
+  const toolRunsOff = facts.toolRunsOff ? `Tool runs are off: ${host} is older than this connector and needs an update.` : null;
+  if (facts.turnsRunning > 0) return { level: "ready", label: facts.turnsRunning === 1 ? "Working on a turn" : `Working on ${String(facts.turnsRunning)} turns`, detail: toolRunsOff ?? `Connected to ${host}` };
+  return { level: "ready", label: `Connected to ${host}`, detail: toolRunsOff };
 }
 
 function statusAgent(agent: AgentPageEntry): StatusAgent {
