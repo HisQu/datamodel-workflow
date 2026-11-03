@@ -62,6 +62,9 @@ too.
   input block of purpose `step_instructions` only to a connector that agreed to
   `step_instructions/1`; a turn carrying one fails before any contact elsewhere, with
   `agent_unavailable` (WD-1+3 D-2).
+- A feature is retired when a side stops listing it; its messages are then never sent to that
+  side, and the other side refuses the turn with the feature's update remedy (decision O-2,
+  3 Nov; first used for `tool_runs/1`, below).
 
 ## Connection lifecycle
 
@@ -189,13 +192,13 @@ at transport level. State is rebuilt from the hello:
 | `turn.cancel` | `turn_id`, `reason`: `participant`, `thread_closed`, `host_changed`, `timeout` | reliable |
 | `turn.finished.ack` | `turn_id`, `entry_number` | the number of the `turn_finished` entry |
 | `agent_session.close` | `session_key`, `reason`: `thread_saved`, `thread_closed`, `host_changed`, `settings_changed`, `reset`, `token_expiring` | reliable |
-| `turn.start` (tool, feature `source_versions/1`) | an input of kind `source_version` holds a frozen `dmw-source-version/1` descriptor; the connector reads its tree and selected files through `source_read` (`GET …/inputs/{name}/tree`, `GET …/inputs/{name}/blobs/{blob}`) and checks the commit ID before the run ([processes.md](processes.md#as-built-source_version-inputs-m3-1-2026-10-21)) | |
-| `turn.start` (tool, feature `statement_units/1`) | a frozen `dmw-source-scope/1` input whose `scope` is `{"kind": "accepted_instance_data", "document": <document version or null>}` holds units of kind `statement`, one K-9 statement of module D's accepted instance data each, read and hash-checked through `source_read` like any source unit ([connector.md](connector.md#as-built-statement-units-2026-10-28)); a connector without the feature is not sent one (`tool_runtime_unavailable`) | |
+| `turn.start` (tool run, feature `tool_runs/2`) | `ToolRunStart`: `run` holds the tool file, the server's tool SDK, the `request.json` that SDK reads, the workspace files to copy and each frozen input as a file set by digest; `input_digest` covers `run`; `approval`, the PC's tool approval setting; `file_read` gives the turn's reads of its file sets ([below](#as-built-the-tool-agnostic-connector-tool_runs2-3-nov-2026)) | reliable |
 | `workspace.changed` | feature `workspaces/1`: `project_id`, `workspace_id`, `revision`, `clone_path` (`/git/<id>.git`), `user_branch`, `device_branch`, `git_token` and `token_expires_at` (for this connector and project), `mounts`: `source_id`, `name`, `pinned`, `head`, `policy` (`automatic`, `on_demand`), `update_available`, `selection` (paths to materialise; empty: nothing) | sent after the welcome and after every change; the connector applies it between turns |
 | `workspace.source_moved` | feature `workspaces/1`: `workspace_id`, `source_id`, `old`, `new`, `policy` | a mounted source's pin moved (`automatic`) or has a newer commit (`on_demand`); `workspace.changed` carries the new state |
 | `page.open` | feature `pages/1`: `section`: `agents`, `approvals` | the person asked in the web app to open this PC's own page there (F85); lossy, answered once with `page.opened` |
 | `agent_sign_in.start` | feature `agent_sign_in/1`: `agent_id` | the person asked in the web app to sign one of this PC's agents in (F122); the connector starts the agent's own login, the one its page and `agents login` start, and only the person at the PC completes it; lossy, answered once with `agent_sign_in.started` |
 | `tool_approval.answer` | feature `tool_approvals/1`: `request_id`, `turn_id`, `tool_ref`, `input_digest`, `answer`: `approved`, `denied`; `answered_by` (user ID) | the host answered a waiting tool version in the Thread ([connector.md TA-6](connector.md#ta-6--answering-in-the-thread-relayed-by-the-server-29-oct)); the connector decides; lossy, answered once with `tool_approval.answered` |
+| `update.install` | feature `updates/1`: `{}` | the PC's owner chose Update on the Connectors page (F159); the connector lists the feature only under a tray (`run --tray`) and passes it on there as `{"kind":"install_update"}`; the tray asks the release channel, checks the newer release's signature against the key it was built with and installs it once the turns end. It names no release and no moment, so the server chooses neither; lossy and never answered: the report after the restart names the new version ([connector-release.md](../connector-release.md) RE-4) |
 | `heartbeat.ack` | `server_time` | |
 | `connector.revoked` | `{}` | then close 4403 |
 | `error` | `problem` | a non-fatal problem with the message `in_reply_to` |
@@ -228,7 +231,7 @@ at transport level. State is rebuilt from the hello:
 | `connector.hello` | `report: CapabilityReport`, `running_turns: [{turn_id, state}]`, `live_agent_sessions: [key]`, `pending_result_turn_ids: [id]` | reliable |
 | `capabilities.changed` | `report: CapabilityReport` | after configuration or login changes, or a refresh |
 | `turn.accepted` | `turn_id`, `attempt` | journaled before it is sent |
-| `turn.rejected` | `turn_id`, `attempt`, `retriable: bool`, `problem`; with `tool_consent_required` and feature `tool_approvals/1`, `pending_approval`: `request_id`, `input_digest`, `expires_at`, `web_app_answers`: `accepted`, `off`, and the `tool`'s details as the PC's page shows them | nothing was contacted; `retriable` means the same turn may be sent again unchanged, as the next attempt; the server shows `pending_approval` in the Thread and keeps no answer of its own (TA-6) |
+| `turn.rejected` | `turn_id`, `attempt`, `retriable: bool`, `problem`; with `tool_consent_required` and feature `tool_approvals/1`, `pending_approval`: `request_id`, `input_digest`, `expires_at` and the `tool`'s details as the PC's page shows them | nothing was contacted; `retriable` means the same turn may be sent again unchanged, as the next attempt; the server shows `pending_approval` in the Thread and keeps no answer of its own (TA-6) |
 | `turn.status` | `turn_id`, `state`: `accepted`, `running`, `cancelling`, `finishing`, `delivered`, `unknown` | answer to a repeated `turn.start` |
 | `turn.progress` | `turn_id`, `progress_sequence`, `events: [ProgressEvent]` | lossy; coalesced to at most `progress_events_per_second` |
 | `turn.finished` | `TurnFinished` (below) | reliable |
@@ -236,7 +239,7 @@ at transport level. State is rebuilt from the hello:
 | `agent_session.closed` | `session_key`, `reason`: `closed_by_server`, `agent_exited`, `connector_restarted`; with feature `agent_session_eviction/1`, `evicted` | `evicted`: the session was idle and gave its agent process slot to a new session, the least recently used first ([connector.md CN-14](connector.md#cn-14--agent-process-slots-an-idle-session-gives-way-x-2-29-oct)); the server closes its record, so the Thread's next turn is `fresh` |
 | `page.opened` | feature `pages/1`: `outcome`: `opened`, `too_soon`, `browser_never`, `no_browser`, `no_page` | `in_reply_to` the `page.open`; the connector makes the one-time sign-in link itself, so it never reaches the server; it is also printed in the connector's window |
 | `agent_sign_in.started` | feature `agent_sign_in/1`: `outcome`: `started`, `already_open`, `not_available` | `in_reply_to` the `agent_sign_in.start`; `not_available`: no such agent is on, or the connector is starting or stopping, so the web app opens the page instead; no credential reaches the server |
-| `tool_approval.answered` | feature `tool_approvals/1`: `outcome`: `recorded`, `not_pending`, `expired`, `off`, `not_owner` | `in_reply_to` the `tool_approval.answer`; `recorded` only for the paired account, for that exact waiting request, once, before it expires, and while the PC's owner allows answers from the web app |
+| `tool_approval.answered` | feature `tool_approvals/1`: `outcome`: `recorded`, `not_pending`, `expired`, `not_owner` | `in_reply_to` the `tool_approval.answer`; `recorded` only for the paired account, for that exact waiting request, once, before it expires |
 | `heartbeat` | `running_turn_ids`, `free_turn_slots` (`null`: unlimited) | lossy |
 | `error` | `problem` | |
 | `keychain.get`, `keychain.put` | (after the MVP) | below |
@@ -553,3 +556,44 @@ which the connector does not read.
   `called_in` no longer changes admission. A tool run never waits on another turn, so the
   tool run limit can delay one but not deadlock it. A connector without the feature gets no
   `called_in` and admits the run as any tool turn.
+
+## As built: the tool-agnostic connector (`tool_runs/2`, 3 Nov 2026)
+
+Johannes, 3 Nov 09:02: "The connector needs to be agnostic for any tooling while mainly
+providing the llm support, the sandbox and so on should just work as if the model are running
+tools on your computer in the sandbox area" ([source](../sources/johannes-intent-2026-11-03-connector.md)).
+The server now sends everything a tool run needs as files; the connector knows no content
+kind, value kind or SDK function. Protocol major version 1 stays.
+
+- **`turn.start`** of a tool run carries `ToolRunStart`. Its `run` holds the tool file with its
+  Git blob ID, the runtime, model use and model, the limits, `run_digest`, the declared outputs
+  (only an `upload` declaration, no kind), the server's tool SDK (`sdk`: version and files),
+  `request.json`'s text (`dmw-tool-request/2`, the server's format), the workspace files to
+  copy, and each frozen input as a file set (`digest`, `file_count`, `total_bytes`).
+  `input_digest` is `sha256-jcs:` of `run`. Beside `run`, outside the digest, `approval` is
+  the PC owner's tool approval setting, `automatic` or `ask_in_app` ([connector.md
+  TA-6](connector.md#ta-6--answering-in-the-thread-relayed-by-the-server-29-oct)): under
+  `automatic` a new tool and SDK version runs without asking, as in the agent's mode that never
+  asks; under `ask_in_app` it waits for an answer in the Run.
+- **File sets** are read with the turn's `file_read` access: `GET …/files/{input}?offset=` for
+  pages of the listing (`FileSetPage`, path order), `POST …/files/{input}/contents` with
+  `{paths}` for files (`FileContentsPage`, base64, in the order asked, at least one).
+  Entries are `{path, digest, size_bytes, label?}`; `digest` is `sha256:` or a Git blob ID
+  (`git-blob-sha1:`, `git-blob-sha256:`). A set's digest is `sha256:` over each entry's
+  RFC 8785 form and a line feed. The connector checks the listing against it and each file
+  against its entry before the tool starts.
+- **`turn.finished`** carries `ToolRunFinished`: `run_report` with each output's value and
+  digest, no kind (the server applies the declared kinds), and the runtime identity with
+  `sdk_digest`, the digest of the SDK files the connector staged. The server fails a completed
+  run whose `sdk_digest` is not the digest of the SDK it sent.
+- **Retired:** `tool_runs/1` (`ToolTurnStart`, `ToolTurnFinished`), `source_inputs/1`,
+  `source_versions/1`, `statement_units/1`, `record_units/1` and the `…/inputs/…` read routes.
+  The server lists none of them; a connector without `tool_runs/2` gets the existing
+  `tool_runtime_unavailable` with reason `connector_outdated` for tool turns, and agent turns
+  keep working (decision O-1). A connector of `tool_runs/2` lists no `tool_runs/1`, so an older
+  server sends it no tool turn and refuses them with its own update remedy, which names the
+  wrong side. The connector names the right one: welcomed without `tool_runs/2`, it logs
+  `tool_runs_off` and its tray status says tool runs are off until the server is updated.
+- Schemas and examples: `turn.start.tool_run.json`, `turn.finished.tool_run.json`,
+  `file-set-page`, `file-contents-page`, `run-file` and `staged-file` in
+  `schema/connector-protocol/` ([README-tool-runs.md](../../schema/README-tool-runs.md)).

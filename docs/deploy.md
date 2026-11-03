@@ -90,7 +90,9 @@ proxy says `X-Forwarded-Proto: https`. Then `nginx -t`, and only if it passes,
 Pack the commit on a PC that has the repository and can read the pinned GTA
 (`HisQu/GTA` over SSH), and copy it over. The archive carries the commit's tracked files and, in
 `server/gta/`, the pinned GTA the server image installs for server keys, so the server needs no
-GitHub access. A plain clone lacks `server/gta/`; `just deploy-check` refuses its image.
+GitHub access. A plain clone lacks `server/gta/`; `just deploy-check` refuses its image. It also
+names its commit in `server/build.json`, which the server image carries, so the help menu's last
+line says which commit runs and since when (F160); an image built from a clone names none.
 
 ```sh
 just deploy-archive                       # writes .local/dmw-<commit>.tar.gz
@@ -208,16 +210,19 @@ loader printed, and run `just deploy-restart server`.
 ## D-8 · Offer the connector
 
 People install the DMW Connector from the app's Connectors page; the server offers what is in
-`connector-releases/` (docs/connector-release.md, RE-3). Until the signed release job runs
-(RE-1), build an unsigned Windows release on a Windows PC with the development checkout:
+`connector-releases/` (docs/connector-release.md, RE-2, RE-3). Build the Windows release on a
+Windows PC with the development checkout (or as a fleet job), sign it on the PC that holds the
+updater key (RE-1), and copy it:
 
 ```sh
-just connector-release-unsigned          # writes .local/dmw/connector-releases/
+just connector-release                                   # writes .local/dmw/connector-releases/
+just connector-release-sign .local/dmw/connector-releases/<version>
 scp -r .local/dmw/connector-releases/* you@server:dmw/.local/deploy/connector-releases/
 ```
 
-No restart is needed. Windows warns once at install, because the installer is not code-signed
-yet (RE-4).
+No restart is needed. Trays from 0.1.7 on find it within minutes and install it on Install, or
+on Update on the Connectors page. Windows warns once at the first install, because the
+installer is not code-signed yet (RE-4).
 
 For Linux and macOS, run the same recipe on a Linux PC or a Mac (or in a Linux container with
 Node and uv) and copy its files into the same version folder: it adds that system's package
@@ -227,8 +232,8 @@ there is no installer for it yet.
 
 | System | Installer | How it is built |
 |---|---|---|
-| Windows x64 | yes, unsigned NSIS | `just connector-release-unsigned` on a Windows PC (Rust, Node); or the release job's Windows leg |
-| macOS Apple Silicon | not yet | only the `connector-release` job's macOS leg (GitHub, `macos-latest`), which needs the updater key (RE-1) and has never run; the connector's single executable is unverified on macOS |
+| Windows x64 | yes, NSIS without a code signature; updates signed with the updater key | `just connector-release` on a Windows PC (Rust, Node) or the release job's Windows leg, then `just connector-release-sign` |
+| macOS Apple Silicon | not yet | only the `connector-release` job's macOS leg (GitHub, `macos-latest`), which has never run (GitHub Actions refused it for billing, 29 Oct); the connector's single executable is unverified on macOS |
 | macOS Intel | no | no target in the release job |
 | Linux x64 | no | `just package-connector` builds the executable on Linux, but no installer format exists and the release channel offers none |
 

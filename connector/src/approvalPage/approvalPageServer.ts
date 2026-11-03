@@ -3,7 +3,6 @@ import type { AddressInfo } from "node:net";
 
 import type { ToolConsentConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { Logger } from "../logging/logger.js";
-import type { WebAppAnswers } from "../protocol/messages.js";
 import type { ToolConsentStore } from "../tools/consent/consentStore.js";
 import { agentPageActionOf, applyAgentPageAction, type AgentControl, type AgentPageEntry, type AgentsAtOnce } from "./agentControl.js";
 import { apiKeyActionOf, type ApiKeyControl, type ApiKeyPageEntry } from "./apiKeyControl.js";
@@ -217,11 +216,10 @@ export class ApprovalPageServer {
     this.send(response, 200, this.view(language));
   }
 
-  /** Everything the signed-in page shows, in its language: tool approvals and whether the web app may answer them (TA-6), the PC's agents (F49) and its tool runtimes. */
-  private view(language: PageLanguage): ApprovalPageView & { readonly web_app_answers: WebAppAnswers; readonly agents: readonly AgentPageEntry[]; readonly agents_at_once: AgentsAtOnce | null; readonly tool_runtimes: readonly ToolRuntimePageEntry[]; readonly api_keys: readonly ApiKeyPageEntry[] } {
+  /** Everything the signed-in page shows, in its language: tool approvals, the PC's agents (F49) and its tool runtimes. */
+  private view(language: PageLanguage): ApprovalPageView & { readonly agents: readonly AgentPageEntry[]; readonly agents_at_once: AgentsAtOnce | null; readonly tool_runtimes: readonly ToolRuntimePageEntry[]; readonly api_keys: readonly ApiKeyPageEntry[] } {
     return {
       ...approvalPageView(this.options.store, this.options.webAppOrigin, language),
-      web_app_answers: this.options.settings.web_app_answers,
       agents: this.options.agents?.entries() ?? [],
       agents_at_once: this.options.agents?.agentsAtOnce() ?? null,
       tool_runtimes: this.options.toolRuntimes?.entries() ?? [],

@@ -16,6 +16,7 @@ from dmw.accounts.domain.permissions import Action, InstallationResource, Projec
 from dmw.accounts.domain.project_lifecycle import REMOVED_PROJECT_STATES, ProjectState
 from dmw.accounts.domain.projects import Project
 from dmw.accounts.domain.users import AccountRole
+from dmw.accounts.services.project_names import require_available_project_name
 from dmw.accounts.services.shared_lookups import existing_project
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
@@ -78,6 +79,7 @@ class ProjectService:
         whether they asked for it to start pinning the DMW library (ADR-0037 D2)."""
         installation = await self._installed.current()
         await self._require_project_creation(principal, installation.member_project_limit)
+        await require_available_project_name(self._storage.projects, name)
         now = self._clock.now()
         project = Project(
             id=ProjectId.generate(),

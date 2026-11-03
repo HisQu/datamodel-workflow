@@ -106,11 +106,11 @@ it("tells the reader to update the connector on their own PC, by its name, in Ge
   ownConnectors.splice(0, ownConnectors.length, { connectorId: CONNECTOR_ID, name: "Fictional laptop", status: { online: false } });
   const german = await shownLoaded("de", outdated());
   expect(german).toContain("DMW Connector ist veraltet");
-  expect(german).toContain("Aktualisieren Sie den Connector auf Fictional laptop und führen Sie den Schritt erneut aus.");
+  expect(german).toContain("Aktualisieren Sie den DMW Connector auf Fictional laptop und führen Sie den Schritt erneut aus.");
   expect(german).not.toContain("Laufzeit des Werkzeugs");
   const english = await shownLoaded("en", outdated());
   expect(english).toContain("DMW Connector is out of date");
-  expect(english).toContain("Update the connector on Fictional laptop, then run the step again.");
+  expect(english).toContain("Update the DMW Connector on Fictional laptop, then run the step again.");
 });
 
 // Spec: PK2-T1 taste round (P3): the server's technical explanation folds under its own label, never a second bare "Details" beside the step's.
@@ -121,7 +121,7 @@ it("folds the server's explanation under its own label", async () => {
   expect(container.querySelector("summary")?.textContent).toBe("Technical details");
 });
 
-it("says the host's PC where the connector isn't the reader's own", async () => {
+it("says the PC the Run runs on where the connector isn't the reader's own", async () => {
   ownConnectors.splice(0, ownConnectors.length);
-  expect(await shownLoaded("en", outdated())).toContain("Update the connector on the host's PC, then run the step again.");
+  expect(await shownLoaded("en", outdated())).toContain("Update the DMW Connector on the PC this Run runs on, then run the step again.");
 });

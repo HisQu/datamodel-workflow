@@ -36,8 +36,8 @@ from tests.threads.process_support import (
     TOOL_RUNS,
 )
 from tests.threads.services.mcp_calls.run_tool_support import (
-    finish_run,
     nth_turn_start,
+    push_finished_run,
     reached,
     thread_entries,
     tool_context,
@@ -45,6 +45,7 @@ from tests.threads.services.mcp_calls.run_tool_support import (
     units,
 )
 from tests.threads.support import build_world, threads_settings_toml
+from tests.threads.tool_run_support import input_value, request_of
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -85,14 +86,10 @@ async def test_the_agent_runs_a_tool_its_step_gives_it_and_gets_the_outputs(worl
         tool_start = await nth_turn_start(socket, 2)
         assert at(tool_start, "step_key") == AD_HOC_TOOL_RUN_KEY
         assert at(tool_start, "called_in") == str(agent_turn), "it runs in its turn's slot"
-        assert at(tool_start, "tool", "tool", "ref") == tool, "the pinned version runs"
-        assert at(tool_start, "tool", "parameters") == {"case_sensitive": False}
-        assert at(tool_start, "tool", "inputs", "units", "digest") == jcs_digest(given)
-        finish_run(
-            socket,
-            tool_start,
-            {"expanded": {"kind": "text_units", "value": expanded, "digest": jcs_digest(expanded)}},
-        )
+        assert at(tool_start, "run", "tool", "ref") == tool, "the pinned version runs"
+        assert at(request_of(tool_start), "parameters") == {"case_sensitive": False}
+        assert input_value(tool_start, "units") == given
+        push_finished_run(socket, tool_start, {"expanded": expanded})
         result = await asyncio.wait_for(call, timeout=10)
 
     assert result.output.model_dump(mode="json")["outputs"] == {
@@ -211,12 +208,8 @@ async def test_a_participant_runs_a_tool_version_without_a_step(world: World) ->
         )
         start = await nth_turn_start(socket, 1)
         assert at(start, "step_key") == AD_HOC_TOOL_RUN_KEY
-        assert at(start, "tool", "parameters") == {"case_sensitive": True}
-        finish_run(
-            socket,
-            start,
-            {"expanded": {"kind": "text_units", "value": expanded, "digest": jcs_digest(expanded)}},
-        )
+        assert at(request_of(start), "parameters") == {"case_sensitive": True}
+        push_finished_run(socket, start, {"expanded": expanded})
         await socket.wait_for("turn.finished.ack")
 
     assert isinstance(requested.payload, ToolTurnRequestedPayload)
@@ -274,11 +267,7 @@ async def test_a_run_longer_than_the_wait_is_answered_timed_out_and_still_record
         tool_start = await nth_turn_start(socket, 2)
         assert isinstance(tool_start, dict)
         assert "called_in" not in tool_start, "a connector without tool_runs_in_turn/1 gets none"
-        finish_run(
-            socket,
-            tool_start,
-            {"expanded": {"kind": "text_units", "value": expanded, "digest": jcs_digest(expanded)}},
-        )
+        push_finished_run(socket, tool_start, {"expanded": expanded})
         await socket.wait_for("turn.finished.ack")
 
     assert timed_out.value.code is ErrorCode.TOOL_TIMED_OUT

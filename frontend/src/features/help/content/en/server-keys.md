@@ -1,12 +1,12 @@
 # Server keys
 
-Server keys let people work from the browser, without a connector on their PC: their agents
+Server keys let people work from the browser, without a DMW Connector on their PC: their agents
 run on API keys the server holds. Who may use them is a group permission that only those who
 manage server keys give, and each key has a monthly budget.
 
 ## Add a key {#add-a-key}
 
-1. Open **Administration › Server keys** and fill in **Add key**: a route name, the
+1. Open **Administration › Server keys** and fill in **Add key**: an LLM route name, the
    provider and the API key.
 2. Give the key a budget in calls and tokens per month, or leave a field empty for no
    limit. DMW counts each turn against it and refuses a turn once the budget is used up.
@@ -30,10 +30,10 @@ from then on, the group's managers decide who is in it:
    the project's **Settings › Access**, it applies in that project.
 2. Switching it off stops it at once.
 
-Each of them gets a **DMW server** among their connectors and can put Runs live on it.
-Everyone else runs on their own PC's connector. In a shared Run, each person's messages
+Each of them gets a **DMW server** among their DMW Connectors and can connect Runs to it.
+Everyone else runs on their own PC's DMW Connector. In a shared Run, each person's messages
 run as their own: on a DMW server, a participant without the permission is refused and runs
-on their own connector instead.
+on their own DMW Connector instead.
 
 A person keeps access to the DMW server while at least one of their groups gives them the
 permission somewhere.

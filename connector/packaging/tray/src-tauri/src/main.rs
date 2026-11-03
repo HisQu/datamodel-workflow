@@ -17,19 +17,18 @@ use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
 fn main() {
-    let mut builder = tauri::Builder::default()
-        // First: a second start, or a link on Windows and Linux, reaches the running tray.
-        .plugin(tauri_plugin_single_instance::init(|_app, _argv, _cwd| {}))
+    tauri::Builder::default()
+        // First: a second start, or a link on Windows and Linux, reaches the running tray; a
+        // second start from the Start menu runs a stopped connector (F153).
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| connector::on_another_start(app, &argv)))
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--autostarted"])));
-    if let Some(updater) = updates::plugin() {
-        builder = builder.plugin(updater);
-    }
-    builder
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--autostarted"])))
+        // The public key it trusts is the one in tauri.conf.json (docs/connector-release.md RE-1).
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(connector::Connector::new())
         .manage(updates::Updates::new())
         .setup(|app| {

@@ -35,6 +35,7 @@ from dmw.threads import (
     ThreadBindings,
     ThreadSettings,
     ThreadsStepCatalogue,
+    ToolApprovalName,
     ToolUploadGrant,
     TurnTools,
     build_threads_module,
@@ -91,6 +92,8 @@ class FakeIdentity:
     connectors: dict[ConnectorId, UserId] = field(default_factory=dict)
     revoked: set[ConnectorId] = field(default_factory=set)
     issued: list[str] = field(default_factory=list)
+    approvals: dict[ConnectorId, ToolApprovalName] = field(default_factory=dict)
+    """Each PC's tool approval setting; a PC not named here has the default, Automatic."""
 
     def issue_challenge(self) -> tuple[str, str]:
         nonce = f"nonce{len(self.issued)}"
@@ -109,6 +112,11 @@ class FakeIdentity:
 
     async def is_active(self, connector_id: ConnectorId) -> bool:
         return connector_id in self.connectors and connector_id not in self.revoked
+
+    async def tool_approval(self, connector_id: ConnectorId) -> ToolApprovalName:
+        if not await self.is_active(connector_id):
+            return "ask_in_app"
+        return self.approvals.get(connector_id, "automatic")
 
 
 @dataclass

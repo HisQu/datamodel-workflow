@@ -23,7 +23,7 @@
     "inProjects": "In jedem Projekt, das diese Gruppe aufnimmt",
     "installation": "In der Installation",
     "management": "Verwaltung",
-    "releases": "Veröffentlichungen"
+    "releases": "Datenveröffentlichungen"
   },
   "chips": {
     "curateEvery": "Kuratiert jede Art",
@@ -133,7 +133,7 @@
     "manage_people": "Personen und Gruppen unterhalb Ihrer höchsten Gruppe verwalten",
     "manage_server_keys": "Server-Schlüssel und Budgets verwalten",
     "propose": "Änderungen vorschlagen",
-    "release": "Veröffentlichungen erstellen und publizieren",
+    "release": "Datenveröffentlichungen erstellen und publizieren",
     "restore_projects": "Gelöschte Projekte wiederherstellen und endgültig löschen",
     "server_keys": "Agenten mit den API-Schlüsseln des Servers",
     "view": "Ansehen, kommentieren und klonen"
@@ -175,7 +175,7 @@
     "manage_people": "Verwalten",
     "manage_server_keys": "Schlüssel-Budgets",
     "propose": "Vorschlagen",
-    "release": "Veröffentlichungen",
+    "release": "Datenveröffentlichungen",
     "restore_projects": "Gelöschte Projekte",
     "server_keys": "Server-Schlüssel",
     "view": "Ansehen"

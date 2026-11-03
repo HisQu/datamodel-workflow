@@ -13,6 +13,8 @@ import pytest
 
 SCRIPT = Path(__file__).resolve().parents[3] / "scripts/check_typing_escapes.py"
 MISSING_TYPESCRIPT = importlib.import_module("check_typing_escapes").MISSING_TYPESCRIPT
+SDK_EXAMPLE = "server/src/dmw/threads/tool_runs/sdk/example.py"
+"""A file in the tool SDK, where the check counts `Any` itself (mypy owns it elsewhere)."""
 
 
 def write(root: Path, relative: str, text: str) -> None:
@@ -79,7 +81,7 @@ def test_only_requested_syntax_in_product_code_counts(
     repository: Path, python: str, typescript: str, kind: str | None
 ) -> None:
     """Spec: the remaining escape kinds count syntax, excluding strings and ordinary comments."""
-    write(repository, "connector/tool-sdk/python/example.py", python)
+    write(repository, SDK_EXAMPLE, python)
     if typescript:
         write(repository, "frontend/src/example.tsx", typescript)
     result = check(repository)
@@ -106,17 +108,13 @@ def test_mypy_owns_any_outside_the_sdk(repository: Path, path: str) -> None:
 @pytest.mark.parametrize("remaining", [0, 1])
 def test_a_lower_count_fails_until_tightened(repository: Path, remaining: int) -> None:
     """Spec: ratchet-baselines requires lowering/removing stale entries, preserving their reason."""
-    write(
-        repository,
-        "connector/tool-sdk/python/example.py",
-        "from typing import Any\n" + "x: Any\n" * remaining,
-    )
+    write(repository, SDK_EXAMPLE, "from typing import Any\n" + "x: Any\n" * remaining)
     write(
         repository,
         "scripts/typing_escapes_baseline.toml",
-        """[[entries]]
+        f"""[[entries]]
 language = "python"
-path = "connector/tool-sdk/python/example.py"
+path = "{SDK_EXAMPLE}"
 symbol = "<module>"
 kind = "any"
 count = 2
@@ -134,7 +132,7 @@ reason = "Fixture boundary awaits a typed input."
 
 def test_tighten_does_not_accept_growth(repository: Path) -> None:
     """Spec: tightening never admits a new escape, including one in an existing symbol."""
-    write(repository, "connector/tool-sdk/python/example.py", "from typing import Any\nx: Any\n")
+    write(repository, SDK_EXAMPLE, "from typing import Any\nx: Any\n")
     assert check(repository, "--tighten").returncode == 1
     assert check(repository).returncode == 1
 

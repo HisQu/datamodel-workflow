@@ -4,12 +4,13 @@
     "corpus": "Corpus: {{name}}",
     "details": "Details",
     "empty": "This project has no source connections.",
-    "host": "Host",
+    "host": "Runs on the PC of",
     "loading": "Loading source connections…",
     "none": "none yet",
     "policies": {"automatic": "Automatic", "on_demand": "On demand"},
     "policy": "Policy",
-    "sample": "sample of {{count}}",
+    "sample_one": "sample of {{count}}",
+    "sample_other": "sample of {{count}}",
     "states": {
       "failed": "Update failed",
       "pending": "Update queued",
@@ -17,8 +18,8 @@
       "running": "Update Run running",
       "up_to_date": "Up to date",
       "update_available": "Update available",
-      "waiting_for_approval": "Update waits for a tool's approval on the host's PC",
-      "waiting_for_host": "Waiting for the host's connector to come online",
+      "waiting_for_approval": "Update waits for a tool's approval on the PC it runs on",
+      "waiting_for_host": "Waiting for the DMW Connector of the PC it runs on to come online",
       "waiting_for_you": "Update waits for you"
     },
     "title": "Source connections",
@@ -70,7 +71,7 @@
   },
   "import": {
     "advanced": "Advanced",
-    "asDocuments": "The files are uploaded, and the import Workflow converts them in a Run. A curator reviews the result.",
+    "asDocuments": "The files are uploaded, and a Run of the import process schema converts them. A curator reviews the result.",
     "asJsonLines": "A JSON Lines file is imported directly, as a new corpus version.",
     "blockers": {
       "chooseFiles": "Choose a file or a folder first.",
@@ -79,10 +80,10 @@
       "enterRemote": "Give the repository's address first.",
       "installApp": "Install DMW's App on the repository first.",
       "nameCorpus": "Name the corpus first.",
-      "noContentYet": "This project has no content yet, so no import Workflow. DMW gives every project the DMW library, with “Ingest text documents”; the server adds it at its next start.",
-      "noImportWorkflow": "Choose a JSON Lines file or ask a project administrator to set up an import Workflow.",
-      "workflowsFailed": "The import Workflows could not be read; see the message above.",
-      "workflowsLoading": "Looking for the import Workflow…"
+      "noContentYet": "This project has no content yet, so no import process schema. DMW gives every project the DMW library, with “Ingest text documents”; the server adds it at its next start.",
+      "noImportWorkflow": "Choose a JSON Lines file or ask a project administrator to set up an import process schema.",
+      "workflowsFailed": "The import process schemas could not be read; see the message above.",
+      "workflowsLoading": "Looking for the import process schema…"
     },
     "button": "Import",
     "cloud": {
@@ -139,7 +140,7 @@
     "newCorpusName": "Name of the new corpus",
     "openTool": "Open the tool",
     "openToolHint": "See how it works; “Ask the agent” on its page makes a new version.",
-    "openWorkflow": "Open the Workflow",
+    "openWorkflow": "Open the process schema",
     "otherProject": "This import was prepared in another project. Choose that project in the top bar to continue, or start the import again here.",
     "replaceSegmentation": "Replace the segmentation of this corpus (re-segments every document)",
     "result": {
@@ -162,10 +163,10 @@
       "uploaded_other": "{{count}} files are now commit {{commit}} of “{{source}}”, for “{{corpus}}”."
     },
     "run": {
-      "failed": "The import Workflow could not start; Source connections say why.",
+      "failed": "The import Run could not start; Source connections say why.",
       "open": "Open the Run",
-      "started": "The import runs as a Workflow in a Run.",
-      "starting": "Starting the import Workflow in a Run…",
+      "started": "The import runs as a Run of the import process schema.",
+      "starting": "Starting the import Run…",
       "unknown": "The import's Run appears under Source connections."
     },
     "segmentation": "Segmentation",
@@ -180,9 +181,9 @@
     },
     "title": "Import documents",
     "tool": "Tool: {{name}}",
-    "workflow": "Import Workflow",
-    "workflowHint": "Runs in a Run: you check what it found there, and a curator merges the result.",
-    "workflowPinned": "Uploads into this corpus run the Workflow its first upload chose, in a Run."
+    "workflow": "Import process schema",
+    "workflowHint": "Runs in a Run: you review what it found there, and a curator merges the result.",
+    "workflowPinned": "Uploads into this corpus run the process schema its first upload chose, in a Run."
   },
   "index": {
     "intro": "Pick a document to read it or start a Run on it.",

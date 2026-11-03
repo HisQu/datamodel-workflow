@@ -130,12 +130,6 @@ class UnitPage(SourceInputModel):
     units: tuple[FrozenUnit, ...]
 
 
-class TextRead(SourceInputModel):
-    units: tuple[Annotated[str, Field(min_length=1, max_length=2000)], ...] = Field(
-        min_length=1, max_length=PAGE_UNITS
-    )
-
-
 class UnitText(SourceInputModel):
     unit: str
     text: str
@@ -149,7 +143,3 @@ class UnitText(SourceInputModel):
     def fits_a_page(self) -> bool:
         """Whether a text page can hold it."""
         return self.page_bytes() <= TEXT_PAGE_ROOM
-
-
-class TextPage(SourceInputModel):
-    units: tuple[UnitText, ...]

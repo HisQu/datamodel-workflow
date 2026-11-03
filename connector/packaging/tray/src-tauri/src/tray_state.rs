@@ -11,7 +11,7 @@ pub enum TrayState {
     Running(ConnectorStatus),
     /// Not running. `summary` says why; `last` is the connector's last report, if any.
     Stopped { summary: Summary, last: Option<ConnectorStatus> },
-    /// Stopped from the menu; only Resume starts it again.
+    /// Stopped from the menu; Resume, or starting DMW Connector again (F153), starts it again.
     Paused,
     /// Pairing with a server from a `dmw-connector://pair` link.
     Pairing { server: String },
@@ -108,6 +108,12 @@ impl TrayState {
     pub fn notifies(&self) -> bool {
         matches!(self.icon(), TrayIcon::NeedsYou | TrayIcon::Error)
     }
+
+    /// Whether starting DMW Connector again while the tray runs (from the Start menu, F153) runs
+    /// the connector: it was stopped or paused. One that runs, starts or pairs stays as it is.
+    pub fn runs_on_another_start(&self) -> bool {
+        matches!(self, TrayState::Paused | TrayState::Stopped { .. })
+    }
 }
 
 fn icon_of(level: Level) -> TrayIcon {
@@ -128,7 +134,6 @@ mod tests {
             summary: Summary { level, label: label.into(), detail: None, action: None },
             server: Some("https://dmw.example.invalid".into()),
             turns_running: 0,
-            approvals_waiting: 0,
             agents: vec![],
             log_folder: "logs".into(),
         }
@@ -162,6 +167,18 @@ mod tests {
         assert_eq!(paused.next(TrayEvent::Exited { code: Some(0), last_error: None }), TrayState::Paused);
         let pairing = TrayState::Starting.next(TrayEvent::PairingStarted { server: "https://dmw.example.invalid".into() });
         assert!(matches!(pairing.next(TrayEvent::Exited { code: Some(0), last_error: None }), TrayState::Pairing { .. }));
+    }
+
+    /// F153: while the connector isn't connected, the Connectors page says to start DMW Connector
+    /// from the Start menu, so that start must run it also when the tray already runs.
+    #[test]
+    fn another_start_runs_a_stopped_or_paused_connector_only() {
+        let stopped = TrayState::Running(status(Level::NeedsYou, "Not connected to DMW yet")).next(TrayEvent::Exited { code: Some(2), last_error: None });
+        assert!(stopped.runs_on_another_start());
+        assert!(TrayState::Paused.runs_on_another_start());
+        assert!(!TrayState::Running(status(Level::Ready, "Connected")).runs_on_another_start());
+        assert!(!TrayState::Starting.runs_on_another_start());
+        assert!(!TrayState::Pairing { server: "https://dmw.example.invalid".into() }.runs_on_another_start());
     }
 
     #[test]

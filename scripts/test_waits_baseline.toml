@@ -115,14 +115,6 @@ reason = "removable: QLR1-W024: after turn.accepted, wait until source_inputs.al
 
 [[entries]]
 language = "python"
-path = "server/tests/threads/frozen_scopes/test_accepted_data_units.py"
-symbol = "test_a_connector_that_reads_no_statement_units_is_told_to_update"
-kind = "asyncio.sleep"
-count = 1
-reason = "removable: QLR1-W025: await _entries containing ToolTurnFinishedPayload with failed outcome after hosting.attach."
-
-[[entries]]
-language = "python"
 path = "server/tests/threads/frozen_scopes/test_source_inputs.py"
 symbol = "test_workflow_scope_is_recorded_and_only_its_running_connector_can_read"
 kind = "asyncio.sleep"
@@ -188,14 +180,6 @@ reason = "removable: QLR1-W037: after _finish, await _entries containing the emb
 [[entries]]
 language = "python"
 path = "server/tests/threads/services/tool_turns/test_tool_turns.py"
-symbol = "test_a_connector_without_tool_runs_fails_the_turn_without_running_it"
-kind = "asyncio.sleep"
-count = 1
-reason = "removable: QLR1-W041: poll _entries for the unsupported-tool ProblemPayload after hosting.attach before checking no turn.start."
-
-[[entries]]
-language = "python"
-path = "server/tests/threads/services/tool_turns/test_tool_turns.py"
 symbol = "test_a_fake_connector_completes_a_tool_turn_and_each_output_is_recorded"
 kind = "asyncio.sleep"
 count = 1
@@ -252,7 +236,7 @@ reason = "real: 5 s watchdog kills the real Python child if closing stdin fails 
 [[entries]]
 language = "typescript"
 path = "connector/test/tools/toolRunner.test.ts"
-symbol = "the tool runner with the Node runtime.ends the tool when the connector's end of stdin closes"
+symbol = "the tool runner with the Node runtime.ends the tool when the connector's end of stdin closes, whatever SDK the run brought: the launcher's job (CN-12, A-9)"
 kind = "setTimeout"
 count = 1
 reason = "real: observes that the real Node child remains alive for 500 ms before stdin is closed; no event can notify that it will remain alive throughout the window."

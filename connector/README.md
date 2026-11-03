@@ -92,19 +92,25 @@ helpers such as `timing/`, `storage/` and `jsonSchema/` are at the bottom.
 
 `npm run check` also runs `scripts/check-provider-boundary.mjs` (lists in `scripts/provider-boundary.mjs`): it fails on a provider SDK among the direct dependencies, or a provider host or wire-format field in `src/` outside `src/gta/` and generated types, so only GTA calls provider APIs (ADR-0020).
 
-Every external library sits behind one file in its folder (NFR-12). `tool-sdk/<runtime>/` holds
-each runtime's SDK; it is not compiled, the connector copies it into each run folder as it is.
+Every external library sits behind one file in its folder (NFR-12). `tool-launchers/<runtime>/`
+holds each runtime's launcher, the sandbox's own part of a run; it is not compiled, the connector
+copies it into each run folder as it is. The tool SDK is not the connector's: the server sends it
+with every run.
 
 ## Tool runs
 
-A tool turn (feature `tool_runs/1`, [processes.md P-5, P-6](../docs/components/processes.md#p-6--the-tool-run))
-runs one reviewed tool version on the inputs the server froze. The connector checks the
-turn's digest, the tool file's Git blob ID and every input's digest, then the profile's
-`item_tools`. It journals the turn like an agent turn (accepted at most once; `running`
-before the process starts; `turn_interrupted` after a restart, never run again) and runs the
-tool in a new folder under the data folder's `tool-runs/`: `request.json`, the tool file
-and the runtime's SDK, with an empty `out/`. The tool writes `out/result.json`; the folder
-is deleted afterwards.
+A tool run (feature `tool_runs/2`, [processes.md P-5, P-6](../docs/components/processes.md#p-6--the-tool-run))
+runs one reviewed tool version on the inputs the server froze, as files the server sends: the
+tool, its SDK, the `request.json` that SDK reads, and each frozen input as a file set named by
+digest. The connector knows no content kind, value kind or input format. It checks the run's
+digest, the tool file's Git blob ID, the SDK's file names, its staging budget and the profile's
+`item_tools`, then the PC owner's consent. It journals the turn like an agent turn (accepted at
+most once; `running` before the process starts; `turn_interrupted` after a restart, never run
+again) and runs the tool in a new folder under the data folder's `tool-runs/`: the runtime's
+launcher, the SDK, the tool file and `request.json` as sent, the file sets staged and checked
+under `inputs/` with their listings under `listings/`, and its own `run.json`
+(`tools/fileSets/`, `tools/runFile.ts`). The tool writes `out/result.json`; the folder is deleted
+afterwards.
 
 | Limit | From | Failure |
 |---|---|---|

@@ -17,7 +17,6 @@ const PENDING = {
   request_id: "0192f0d0-6666-7000-8000-000000000060",
   input_digest: `sha256-jcs:${"64".repeat(32)}`,
   expires_at: "2026-10-29T14:12:00.000Z",
-  web_app_answers: "accepted",
   tool: {
     tool_ref: "01a15806-d722-75c5-a78e-28c1322e487b@7099b7a0df9a8e294f77fe395cda63ef20cc8585",
     tool_name: "expand_entry",

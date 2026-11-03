@@ -48,6 +48,7 @@ from .snapshot import claimed_snapshot, install_node_packages, refresh_snapshot,
 from .stale import DEFAULT_AGE_HOURS, stale_runs
 from .static_checks import SERVER_TESTS_RECIPE, check_recipes, leaf_table, run_static_checks
 from .watch import SAMPLE_SECONDS
+from .windows_toolchain import bring_own_just, uv_folders
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -76,6 +77,11 @@ def local_gate(unit: GateUnit, *, fleet_job: bool, dry_run: bool = False) -> int
     # projects each keep their own .venv (Sol r2 on slice 3). The gate runs uv nowhere else.
     for variable in ("UV_NO_SYNC", "UV_PROJECT_ENVIRONMENT"):
         os.environ.pop(variable, None)
+    cache = fleet.HOST_CACHE.expanduser()
+    folders = uv_folders(fleet_job=fleet_job, platform=sys.platform, cache=cache)
+    os.environ.update(folders)
+    if folders and not dry_run:
+        bring_own_just(cache)
     # A Windows fleet step is stopped by `taskkill /T /F`, so a cancelled or evicted gate's own
     # cleanup never runs there and nothing sweeps Docker (the fleet owner, until its F66 and F15
     # step 2): a gate starting on Windows removes its earlier runs' leftovers (the orchestrator,

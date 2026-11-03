@@ -4483,6 +4483,10 @@
             "title": "Revoked At"
           },
           "state": {"$ref": "#/components/schemas/ConnectorDeviceState"},
+          "tool_approval": {
+            "$ref": "#/components/schemas/ToolApprovalMode",
+            "description": "Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`)."
+          },
           "user_id": {"title": "User Id", "type": "string"}
         },
         "required": [
@@ -4491,6 +4495,7 @@
           "state",
           "name",
           "given_name",
+          "tool_approval",
           "device",
           "paired_at",
           "revoked_at"
@@ -4536,6 +4541,10 @@
           },
           "state": {"$ref": "#/components/schemas/ConnectorDeviceState"},
           "status": {"$ref": "#/components/schemas/ConnectorStatusBody"},
+          "tool_approval": {
+            "$ref": "#/components/schemas/ToolApprovalMode",
+            "description": "Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`)."
+          },
           "user_id": {"title": "User Id", "type": "string"}
         },
         "required": [
@@ -4544,6 +4553,7 @@
           "state",
           "name",
           "given_name",
+          "tool_approval",
           "device",
           "paired_at",
           "revoked_at",
@@ -4580,22 +4590,6 @@
         },
         "required": ["section"],
         "title": "ConnectorPageOpenRequestBody",
-        "type": "object"
-      },
-      "ConnectorRenameRequestBody": {
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "anyOf": [
-              {"maxLength": 80, "type": "string"},
-              {"type": "null"}
-            ],
-            "description": "The PC's new name, 1 to 80 characters; `null` or empty for the computer's own.",
-            "title": "Name"
-          }
-        },
-        "required": ["name"],
-        "title": "ConnectorRenameRequestBody",
         "type": "object"
       },
       "ConnectorServerAddressBody": {
@@ -4677,6 +4671,46 @@
           "route_availability"
         ],
         "title": "ConnectorStatusBody",
+        "type": "object"
+      },
+      "ConnectorUpdateBody": {
+        "additionalProperties": false,
+        "description": "What came of asking a connector's tray to install the newer release (F159).",
+        "properties": {
+          "outcome": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/UpdateRequested"},
+              {"$ref": "#/components/schemas/PcRequestUnanswered"}
+            ],
+            "description": "`sent`: the connector passes it to its tray, which installs the newer signed release once the turns end; `no_answer` when its connection closed meanwhile; `update_needed` when it runs without a tray or predates `updates/1`, so its installer is the way to the new version.",
+            "title": "Outcome"
+          }
+        },
+        "required": ["outcome"],
+        "title": "ConnectorUpdateBody",
+        "type": "object"
+      },
+      "ConnectorUpdateRequestBody": {
+        "additionalProperties": false,
+        "description": "What changes on one of your PCs: only the fields the body names.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {"maxLength": 80, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The PC's new name, 1 to 80 characters; `null` or empty for the computer's own. Left out: unchanged.",
+            "title": "Name"
+          },
+          "tool_approval": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ToolApprovalMode"},
+              {"type": "null"}
+            ],
+            "description": "Its tool approval setting (built provisionally, awaiting acceptance). Left out: unchanged."
+          }
+        },
+        "title": "ConnectorUpdateRequestBody",
         "type": "object"
       },
       "CoreOntology": {
@@ -7410,6 +7444,87 @@
         "title": "FileChangeKind",
         "type": "string"
       },
+      "FileContent": {
+        "properties": {
+          "base64": {"title": "Base64", "type": "string"},
+          "path": {"title": "Path", "type": "string"}
+        },
+        "required": ["path", "base64"],
+        "title": "FileContent",
+        "type": "object"
+      },
+      "FileContentsPage": {
+        "description": "As many of the asked-for files as fit a page, in the order asked; at least one.",
+        "properties": {
+          "files": {
+            "items": {"$ref": "#/components/schemas/FileContent"},
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": ["files"],
+        "title": "FileContentsPage",
+        "type": "object"
+      },
+      "FileContentsRead": {
+        "properties": {
+          "paths": {
+            "items": {"type": "string"},
+            "maxItems": 128,
+            "minItems": 1,
+            "title": "Paths",
+            "type": "array"
+          }
+        },
+        "required": ["paths"],
+        "title": "FileContentsRead",
+        "type": "object"
+      },
+      "FileSetEntry": {
+        "properties": {
+          "digest": {
+            "pattern": "^(sha256:[0-9a-f]{64}|git-blob-sha1:[0-9a-f]{40}|git-blob-sha256:[0-9a-f]{64})$",
+            "title": "Digest",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/JsonValue"},
+              {"type": "null"}
+            ],
+            "description": "What the server says about the file, passed through to the SDK unread."
+          },
+          "path": {"title": "Path", "type": "string"},
+          "size_bytes": {"minimum": 0, "title": "Size Bytes", "type": "integer"}
+        },
+        "required": ["path", "digest", "size_bytes"],
+        "title": "FileSetEntry",
+        "type": "object"
+      },
+      "FileSetPage": {
+        "description": "One page of a file set's listing, in path order.",
+        "properties": {
+          "digest": {"pattern": "^sha256:[0-9a-f]{64}$", "title": "Digest", "type": "string"},
+          "entries": {
+            "items": {"$ref": "#/components/schemas/FileSetEntry"},
+            "maxItems": 2000,
+            "title": "Entries",
+            "type": "array"
+          },
+          "file_count": {"minimum": 0, "title": "File Count", "type": "integer"},
+          "next_offset": {
+            "anyOf": [
+              {"minimum": 1, "type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Next Offset"
+          },
+          "offset": {"minimum": 0, "title": "Offset", "type": "integer"}
+        },
+        "required": ["digest", "file_count", "offset", "next_offset", "entries"],
+        "title": "FileSetPage",
+        "type": "object"
+      },
       "FindProcessItemsOutput": {
         "additionalProperties": false,
         "properties": {
@@ -7732,31 +7847,6 @@
         },
         "required": ["at_entry"],
         "title": "ForkRequestBody",
-        "type": "object"
-      },
-      "FrozenUnit": {
-        "additionalProperties": false,
-        "properties": {
-          "kind": {
-            "enum": ["document", "segment", "item", "term", "statement", "record"],
-            "title": "Kind",
-            "type": "string"
-          },
-          "size_bytes": {
-            "maximum": 1048576,
-            "minimum": 0,
-            "title": "Size Bytes",
-            "type": "integer"
-          },
-          "text_sha256": {
-            "pattern": "^sha256:[0-9a-f]{64}$",
-            "title": "Text Sha256",
-            "type": "string"
-          },
-          "unit": {"title": "Unit", "type": "string"}
-        },
-        "required": ["unit", "kind", "text_sha256", "size_bytes"],
-        "title": "FrozenUnit",
         "type": "object"
       },
       "GeneralItemBody": {
@@ -12555,10 +12645,9 @@
             "title": "Request Id",
             "type": "string"
           },
-          "tool": {"$ref": "#/components/schemas/ToolApprovalDetails"},
-          "web_app_answers": {"$ref": "#/components/schemas/WebAppAnswers"}
+          "tool": {"$ref": "#/components/schemas/ToolApprovalDetails"}
         },
-        "required": ["request_id", "input_digest", "expires_at", "web_app_answers", "tool"],
+        "required": ["request_id", "input_digest", "expires_at", "tool"],
         "title": "PendingToolApproval",
         "type": "object"
       },
@@ -14195,6 +14284,15 @@
         },
         "required": ["at", "held", "everyone", "curations", "item_curators"],
         "title": "ProjectPermissionsBody",
+        "type": "object"
+      },
+      "ProjectRenameBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {"maxLength": 200, "title": "Name", "type": "string"}
+        },
+        "required": ["name"],
+        "title": "ProjectRenameBody",
         "type": "object"
       },
       "ProjectRole": {
@@ -17732,6 +17830,28 @@
         "title": "SequenceStructure",
         "type": "object"
       },
+      "ServerBuildBody": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The deployed commit; `null` for a server run from a checkout.",
+            "title": "Commit"
+          },
+          "started_at": {
+            "description": "When this server started: the deploy, or its last restart.",
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": ["commit", "started_at"],
+        "title": "ServerBuildBody",
+        "type": "object"
+      },
       "ServerHostBody": {
         "additionalProperties": false,
         "description": "A person's \"DMW server\": a connector of theirs that runs their turns on the keys.",
@@ -18267,45 +18387,6 @@
         },
         "required": ["kind", "version", "scope"],
         "title": "SourceScopeSelector",
-        "type": "object"
-      },
-      "SourceTreeEntry": {
-        "additionalProperties": false,
-        "properties": {
-          "blob": {"title": "Blob", "type": "string"},
-          "mode": {
-            "enum": ["100644", "100755", "120000", "160000"],
-            "title": "Mode",
-            "type": "string"
-          },
-          "path": {"title": "Path", "type": "string"},
-          "size": {"minimum": 0, "title": "Size", "type": "integer"}
-        },
-        "required": ["path", "mode", "blob", "size"],
-        "title": "SourceTreeEntry",
-        "type": "object"
-      },
-      "SourceTreePage": {
-        "additionalProperties": false,
-        "properties": {
-          "entries": {
-            "items": {"$ref": "#/components/schemas/SourceTreeEntry"},
-            "title": "Entries",
-            "type": "array"
-          },
-          "entry_count": {"title": "Entry Count", "type": "integer"},
-          "next_offset": {
-            "anyOf": [
-              {"type": "integer"},
-              {"type": "null"}
-            ],
-            "title": "Next Offset"
-          },
-          "offset": {"title": "Offset", "type": "integer"},
-          "source": {"title": "Source", "type": "string"}
-        },
-        "required": ["source", "entry_count", "offset", "next_offset", "entries"],
-        "title": "SourceTreePage",
         "type": "object"
       },
       "SourceUploadBody": {
@@ -20229,34 +20310,6 @@
         "title": "TextOutput",
         "type": "object"
       },
-      "TextPage": {
-        "additionalProperties": false,
-        "properties": {
-          "units": {
-            "items": {"$ref": "#/components/schemas/UnitText"},
-            "title": "Units",
-            "type": "array"
-          }
-        },
-        "required": ["units"],
-        "title": "TextPage",
-        "type": "object"
-      },
-      "TextRead": {
-        "additionalProperties": false,
-        "properties": {
-          "units": {
-            "items": {"maxLength": 2000, "minLength": 1, "type": "string"},
-            "maxItems": 128,
-            "minItems": 1,
-            "title": "Units",
-            "type": "array"
-          }
-        },
-        "required": ["units"],
-        "title": "TextRead",
-        "type": "object"
-      },
       "TextReplacementBody": {
         "additionalProperties": false,
         "properties": {
@@ -21156,6 +21209,13 @@
             "type": "array"
           },
           "runtime": {"$ref": "#/components/schemas/ToolRuntimeKind"},
+          "sdk": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ToolApprovalSdk"},
+              {"type": "null"}
+            ],
+            "description": "The tool SDK this request also asks about; absent when the PC owner approved it\nalready, and from connectors before `tool_runs/2`."
+          },
           "tool_name": {
             "pattern": "^[a-z][a-z0-9_]{0,62}$",
             "title": "Tool Name",
@@ -21193,11 +21253,38 @@
         "title": "ToolApprovalDetails",
         "type": "object"
       },
+      "ToolApprovalMode": {
+        "description": "Whether a new tool or SDK version runs on the PC without asking: its owner's setting in\nthe web app (Johannes, 3 Nov 18:47). Built provisionally, awaiting acceptance.",
+        "enum": ["automatic", "ask_in_app"],
+        "title": "ToolApprovalMode",
+        "type": "string"
+      },
       "ToolApprovalOutcome": {
         "description": "What came of a `tool_approval.answer`, as the connector reports it.",
-        "enum": ["recorded", "not_pending", "expired", "off", "not_owner"],
+        "enum": ["recorded", "not_pending", "expired", "not_owner"],
         "title": "ToolApprovalOutcome",
         "type": "string"
+      },
+      "ToolApprovalSdk": {
+        "description": "The tool SDK a request also asks about (`tool_runs/2`): the server sends it with every\nrun, and the PC owner approves each version once, as a tool version (the tool-agnostic\nconnector's design, T-1 (a)).",
+        "properties": {
+          "digest": {
+            "description": "The SDK's identity, computed by the connector from its files.",
+            "pattern": "^sha256-jcs:[0-9a-f]{64}$",
+            "title": "Digest",
+            "type": "string"
+          },
+          "files": {
+            "description": "Its file names in the run folder.",
+            "items": {"type": "string"},
+            "title": "Files",
+            "type": "array"
+          },
+          "version": {"maxLength": 100, "minLength": 1, "title": "Version", "type": "string"}
+        },
+        "required": ["version", "digest", "files"],
+        "title": "ToolApprovalSdk",
+        "type": "object"
       },
       "ToolCallLine": {
         "additionalProperties": false,
@@ -21779,6 +21866,14 @@
             "enum": ["node", "python", "built_in"],
             "title": "Runtime",
             "type": "string"
+          },
+          "sdk_digest": {
+            "anyOf": [
+              {"pattern": "^sha256-jcs:[0-9a-f]{64}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The SDK the connector staged, by the identity the PC owner approved (`tool_runs/2`);\nabsent before it and for built-in tools.",
+            "title": "Sdk Digest"
           },
           "sdk_version": {
             "anyOf": [
@@ -22938,49 +23033,6 @@
         "title": "UnitKind",
         "type": "string"
       },
-      "UnitPage": {
-        "additionalProperties": false,
-        "properties": {
-          "next_offset": {
-            "anyOf": [
-              {"type": "integer"},
-              {"type": "null"}
-            ],
-            "title": "Next Offset"
-          },
-          "offset": {"title": "Offset", "type": "integer"},
-          "scope_digest": {
-            "pattern": "^sha256:[0-9a-f]{64}$",
-            "title": "Scope Digest",
-            "type": "string"
-          },
-          "unit_count": {"title": "Unit Count", "type": "integer"},
-          "units": {
-            "items": {"$ref": "#/components/schemas/FrozenUnit"},
-            "title": "Units",
-            "type": "array"
-          }
-        },
-        "required": ["scope_digest", "unit_count", "offset", "next_offset", "units"],
-        "title": "UnitPage",
-        "type": "object"
-      },
-      "UnitText": {
-        "additionalProperties": false,
-        "properties": {
-          "source_map": {"title": "Source Map", "type": "null"},
-          "text": {"title": "Text", "type": "string"},
-          "text_sha256": {
-            "pattern": "^sha256:[0-9a-f]{64}$",
-            "title": "Text Sha256",
-            "type": "string"
-          },
-          "unit": {"title": "Unit", "type": "string"}
-        },
-        "required": ["unit", "text", "text_sha256"],
-        "title": "UnitText",
-        "type": "object"
-      },
       "UnitsBody": {
         "additionalProperties": false,
         "properties": {
@@ -23032,6 +23084,12 @@
       "UpdateRequestState": {
         "enum": ["pending", "started", "proposed", "failed"],
         "title": "UpdateRequestState",
+        "type": "string"
+      },
+      "UpdateRequested": {
+        "description": "What the server did with a person's Update.",
+        "enum": ["sent"],
+        "title": "UpdateRequested",
         "type": "string"
       },
       "UpdateUnavailable": {
@@ -23790,12 +23848,6 @@
         "required": ["reference", "name"],
         "title": "WaitingTool",
         "type": "object"
-      },
-      "WebAppAnswers": {
-        "description": "Whether the PC's owner lets the web app answer for this PC (`[tool_consent]\nweb_app_answers`).",
-        "enum": ["accepted", "off"],
-        "title": "WebAppAnswers",
-        "type": "string"
       },
       "WireBody": {
         "additionalProperties": false,
@@ -29274,177 +29326,9 @@
         "tags": ["companion apps"]
       }
     },
-    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}": {
+    "/api/connector/tool-uploads/{turn_id}/files/{input_name}": {
       "get": {
-        "operationId": "source_page_api_connector_tool_uploads__turn_id__inputs__input_name__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "turn_id",
-            "required": true,
-            "schema": {"title": "Turn Id", "type": "string"}
-          },
-          {
-            "in": "path",
-            "name": "input_name",
-            "required": true,
-            "schema": {"title": "Input Name", "type": "string"}
-          },
-          {
-            "in": "query",
-            "name": "offset",
-            "required": false,
-            "schema": {"default": 0, "title": "Offset", "type": "integer"}
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {"default": 128, "title": "Limit", "type": "integer"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/UnitPage"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Source Page",
-        "tags": ["connectors"]
-      },
-      "post": {
-        "operationId": "source_texts_api_connector_tool_uploads__turn_id__inputs__input_name__post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "turn_id",
-            "required": true,
-            "schema": {"title": "Turn Id", "type": "string"}
-          },
-          {
-            "in": "path",
-            "name": "input_name",
-            "required": true,
-            "schema": {"title": "Input Name", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/TextRead"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/TextPage"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Source Texts",
-        "tags": ["connectors"]
-      }
-    },
-    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}/blobs/{blob}": {
-      "get": {
-        "operationId": "source_blob_api_connector_tool_uploads__turn_id__inputs__input_name__blobs__blob__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "turn_id",
-            "required": true,
-            "schema": {"title": "Turn Id", "type": "string"}
-          },
-          {
-            "in": "path",
-            "name": "input_name",
-            "required": true,
-            "schema": {"title": "Input Name", "type": "string"}
-          },
-          {
-            "in": "path",
-            "name": "blob",
-            "required": true,
-            "schema": {"title": "Blob", "type": "string"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Source Blob",
-        "tags": ["connectors"]
-      }
-    },
-    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}/tree": {
-      "get": {
-        "operationId": "source_tree_api_connector_tool_uploads__turn_id__inputs__input_name__tree_get",
+        "operationId": "file_set_page_api_connector_tool_uploads__turn_id__files__input_name__get",
         "parameters": [
           {
             "in": "path",
@@ -29475,7 +29359,7 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/SourceTreePage"}
+                "schema": {"$ref": "#/components/schemas/FileSetPage"}
               }
             },
             "description": "Successful Response"
@@ -29498,7 +29382,117 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Source Tree",
+        "summary": "File Set Page",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connector/tool-uploads/{turn_id}/files/{input_name}/contents": {
+      "post": {
+        "operationId": "file_contents_api_connector_tool_uploads__turn_id__files__input_name__contents_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {"title": "Turn Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "input_name",
+            "required": true,
+            "schema": {"title": "Input Name", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/FileContentsRead"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/FileContentsPage"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "File Contents",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connector/tool-uploads/{turn_id}/files/{input_name}/contents/{file_path}": {
+      "get": {
+        "operationId": "file_content_api_connector_tool_uploads__turn_id__files__input_name__contents__file_path__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {"title": "Turn Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "input_name",
+            "required": true,
+            "schema": {"title": "Input Name", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "file_path",
+            "required": true,
+            "schema": {"title": "File Path", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "File Content",
         "tags": ["connectors"]
       }
     },
@@ -30368,7 +30362,7 @@
         "tags": ["connectors"]
       },
       "patch": {
-        "operationId": "rename_connector_api_connectors__connector_id__patch",
+        "operationId": "update_connector_api_connectors__connector_id__patch",
         "parameters": [
           {
             "in": "path",
@@ -30380,7 +30374,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {"$ref": "#/components/schemas/ConnectorRenameRequestBody"}
+              "schema": {"$ref": "#/components/schemas/ConnectorUpdateRequestBody"}
             }
           },
           "required": true
@@ -30449,7 +30443,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Rename one of your PCs (F78); a null name goes back to the computer's own",
+        "summary": "Rename one of your PCs (F78; a null name goes back to the computer's own) or set its tool approval",
         "tags": ["connectors"]
       }
     },
@@ -30716,6 +30710,85 @@
           }
         },
         "summary": "Ask your connected connector to open its own page on its PC",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/{connector_id}/update": {
+      "post": {
+        "description": "The connector passes it to its tray (F159), which asks this server's release channel, checks the newer release's signature against the key it was built with, and installs it once the connector's turns ended. The server chooses neither the release nor the moment. A connector without a tray answers `update_needed`: its installer is the way.",
+        "operationId": "install_connector_update_api_connectors__connector_id__update_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_id",
+            "required": true,
+            "schema": {"title": "Connector Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorUpdateBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no connector of yours."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`connector_offline`: it is not connected now."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Ask your connected connector's tray to install the newer connector release",
         "tags": ["connectors"]
       }
     },
@@ -37580,7 +37653,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`project_limit_reached`: the member has created as many projects as the installation allows."
+            "description": "`project_limit_reached`: the member has created as many projects as the installation allows; `resource_already_exists`: an active project has this name."
           },
           "422": {
             "content": {
@@ -43925,6 +43998,92 @@
         "tags": ["memories"]
       }
     },
+    "/api/projects/{project_id}/name": {
+      "put": {
+        "operationId": "rename_project_api_projects__project_id__name_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ProjectRenameBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProjectBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no such project, or it is deleted already."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: the name is taken."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Rename a project (project administrators and administrators)",
+        "tags": ["projects"]
+      }
+    },
     "/api/projects/{project_id}/permission-history": {
       "get": {
         "operationId": "list_permission_history_api_projects__project_id__permission_history_get",
@@ -47179,6 +47338,50 @@
         "tags": ["server keys"]
       }
     },
+    "/api/server/build": {
+      "get": {
+        "operationId": "server_build_api_server_build_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ServerBuildBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The deployed commit this server runs, and when it started",
+        "tags": ["server"]
+      }
+    },
     "/api/sources/{source_id}/connections": {
       "get": {
         "operationId": "list_connections_api_sources__source_id__connections_get",
@@ -50332,7 +50535,7 @@
     },
     "/api/threads/{thread_id}/turns/{turn_id}/tool-approval": {
       "post": {
-        "description": "The server relays the answer to the PC's connector, which records it only for its own paired account and that exact waiting request, once, before it expires, and only while its owner allows answers from the web app (connector.md TA-6). The connector's page and terminal still answer; the first answer wins.",
+        "description": "The server relays the answer to the PC's connector, which records it only for its own paired account and that exact waiting request, once, before it expires (connector.md TA-6). The connector's page and terminal still answer; the first answer wins.",
         "operationId": "answer_tool_approval_api_threads__thread_id__turns__turn_id__tool_approval_post",
         "parameters": [
           {

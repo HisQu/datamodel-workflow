@@ -1070,33 +1070,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}": {
+    "/api/connector/tool-uploads/{turn_id}/files/{input_name}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Source Page */
-        get: operations["source_page_api_connector_tool_uploads__turn_id__inputs__input_name__get"];
-        put?: never;
-        /** Source Texts */
-        post: operations["source_texts_api_connector_tool_uploads__turn_id__inputs__input_name__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}/blobs/{blob}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Source Blob */
-        get: operations["source_blob_api_connector_tool_uploads__turn_id__inputs__input_name__blobs__blob__get"];
+        /** File Set Page */
+        get: operations["file_set_page_api_connector_tool_uploads__turn_id__files__input_name__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1105,15 +1087,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}/tree": {
+    "/api/connector/tool-uploads/{turn_id}/files/{input_name}/contents": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Source Tree */
-        get: operations["source_tree_api_connector_tool_uploads__turn_id__inputs__input_name__tree_get"];
+        get?: never;
+        put?: never;
+        /** File Contents */
+        post: operations["file_contents_api_connector_tool_uploads__turn_id__files__input_name__contents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connector/tool-uploads/{turn_id}/files/{input_name}/contents/{file_path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** File Content */
+        get: operations["file_content_api_connector_tool_uploads__turn_id__files__input_name__contents__file_path__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1377,8 +1376,8 @@ export interface paths {
         delete: operations["revoke_connector_api_connectors__connector_id__delete"];
         options?: never;
         head?: never;
-        /** Rename one of your PCs (F78); a null name goes back to the computer's own */
-        patch: operations["rename_connector_api_connectors__connector_id__patch"];
+        /** Rename one of your PCs (F78; a null name goes back to the computer's own) or set its tool approval */
+        patch: operations["update_connector_api_connectors__connector_id__patch"];
         trace?: never;
     };
     "/api/connectors/{connector_id}/agents/{agent_id}/sign-in": {
@@ -1435,6 +1434,26 @@ export interface paths {
          * @description The connector opens its page in its PC's browser at `section`, signed in with a one-time link it makes itself, and answers what came of it (F85). The server never sees the link. Opening the page approves nothing.
          */
         post: operations["open_connector_page_api_connectors__connector_id__page_open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connectors/{connector_id}/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask your connected connector's tray to install the newer connector release
+         * @description The connector passes it to its tray (F159), which asks this server's release channel, checks the newer release's signature against the key it was built with, and installs it once the connector's turns ended. The server chooses neither the release nor the moment. A connector without a tray answers `update_needed`: its installer is the way.
+         */
+        post: operations["install_connector_update_api_connectors__connector_id__update_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3676,6 +3695,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a project (project administrators and administrators) */
+        put: operations["rename_project_api_projects__project_id__name_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/permission-history": {
         parameters: {
             query?: never;
@@ -4233,6 +4269,23 @@ export interface paths {
          *     that fails says why and is never shown as zero.
          */
         get: operations["read_provider_spend_api_server_keys_provider_spend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/server/build": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The deployed commit this server runs, and when it started */
+        get: operations["server_build_api_server_build_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4811,7 +4864,7 @@ export interface paths {
         put?: never;
         /**
          * Answer the tool version a turn waits for, on your PC (host only)
-         * @description The server relays the answer to the PC's connector, which records it only for its own paired account and that exact waiting request, once, before it expires, and only while its owner allows answers from the web app (connector.md TA-6). The connector's page and terminal still answer; the first answer wins.
+         * @description The server relays the answer to the PC's connector, which records it only for its own paired account and that exact waiting request, once, before it expires (connector.md TA-6). The connector's page and terminal still answer; the first answer wins.
          */
         post: operations["answer_tool_approval_api_threads__thread_id__turns__turn_id__tool_approval_post"];
         delete?: never;
@@ -7668,6 +7721,8 @@ export interface components {
             /** Revoked At */
             revoked_at: string | null;
             state: components["schemas"]["ConnectorDeviceState"];
+            /** @description Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`). */
+            tool_approval: components["schemas"]["ToolApprovalMode"];
             /** User Id */
             user_id: string;
         };
@@ -7705,6 +7760,8 @@ export interface components {
             revoked_at: string | null;
             state: components["schemas"]["ConnectorDeviceState"];
             status: components["schemas"]["ConnectorStatusBody"];
+            /** @description Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`). */
+            tool_approval: components["schemas"]["ToolApprovalMode"];
             /** User Id */
             user_id: string;
         };
@@ -7723,14 +7780,6 @@ export interface components {
         ConnectorPageOpenRequestBody: {
             /** @description Where the connector's page opens. */
             section: components["schemas"]["PageSection"];
-        };
-        /** ConnectorRenameRequestBody */
-        ConnectorRenameRequestBody: {
-            /**
-             * Name
-             * @description The PC's new name, 1 to 80 characters; `null` or empty for the computer's own.
-             */
-            name: string | null;
         };
         /**
          * ConnectorServerAddressBody
@@ -7774,6 +7823,30 @@ export interface components {
              * @description Each reported agent's and API-key route's availability, the one answer setup, the provider cards, the LLM picker and dispatch use (CP-11). A blocked route has a refused key or no credit left (Q-93): a turn skips it.
              */
             route_availability: components["schemas"]["RouteAvailabilityBody"][];
+        };
+        /**
+         * ConnectorUpdateBody
+         * @description What came of asking a connector's tray to install the newer release (F159).
+         */
+        ConnectorUpdateBody: {
+            /**
+             * Outcome
+             * @description `sent`: the connector passes it to its tray, which installs the newer signed release once the turns end; `no_answer` when its connection closed meanwhile; `update_needed` when it runs without a tray or predates `updates/1`, so its installer is the way to the new version.
+             */
+            outcome: components["schemas"]["UpdateRequested"] | components["schemas"]["PcRequestUnanswered"];
+        };
+        /**
+         * ConnectorUpdateRequestBody
+         * @description What changes on one of your PCs: only the fields the body names.
+         */
+        ConnectorUpdateRequestBody: {
+            /**
+             * Name
+             * @description The PC's new name, 1 to 80 characters; `null` or empty for the computer's own. Left out: unchanged.
+             */
+            name?: string | null;
+            /** @description Its tool approval setting (built provisionally, awaiting acceptance). Left out: unchanged. */
+            tool_approval?: components["schemas"]["ToolApprovalMode"] | null;
         };
         /** CoreOntology */
         CoreOntology: {
@@ -9556,6 +9629,53 @@ export interface components {
          * @enum {string}
          */
         FileChangeKind: "added" | "modified" | "removed";
+        /** FileContent */
+        FileContent: {
+            /** Base64 */
+            base64: string;
+            /** Path */
+            path: string;
+        };
+        /**
+         * FileContentsPage
+         * @description As many of the asked-for files as fit a page, in the order asked; at least one.
+         */
+        FileContentsPage: {
+            /** Files */
+            files: components["schemas"]["FileContent"][];
+        };
+        /** FileContentsRead */
+        FileContentsRead: {
+            /** Paths */
+            paths: string[];
+        };
+        /** FileSetEntry */
+        FileSetEntry: {
+            /** Digest */
+            digest: string;
+            /** @description What the server says about the file, passed through to the SDK unread. */
+            label?: components["schemas"]["JsonValue"] | null;
+            /** Path */
+            path: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
+        /**
+         * FileSetPage
+         * @description One page of a file set's listing, in path order.
+         */
+        FileSetPage: {
+            /** Digest */
+            digest: string;
+            /** Entries */
+            entries: components["schemas"]["FileSetEntry"][];
+            /** File Count */
+            file_count: number;
+            /** Next Offset */
+            next_offset: number | null;
+            /** Offset */
+            offset: number;
+        };
         /** FindProcessItemsOutput */
         FindProcessItemsOutput: {
             /** Content Version */
@@ -9753,20 +9873,6 @@ export interface components {
             corpus_version?: string | null;
             /** Workflow */
             workflow?: string | null;
-        };
-        /** FrozenUnit */
-        FrozenUnit: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "document" | "segment" | "item" | "term" | "statement" | "record";
-            /** Size Bytes */
-            size_bytes: number;
-            /** Text Sha256 */
-            text_sha256: string;
-            /** Unit */
-            unit: string;
         };
         /** GeneralItemBody */
         GeneralItemBody: {
@@ -12820,7 +12926,6 @@ export interface components {
              */
             request_id: string;
             tool: components["schemas"]["ToolApprovalDetails"];
-            web_app_answers: components["schemas"]["WebAppAnswers"];
         };
         /** PerItemChangeSets */
         PerItemChangeSets: {
@@ -13742,6 +13847,11 @@ export interface components {
              * @description With item_kind and item_id: who could review that item then.
              */
             item_curators: components["schemas"]["PersonBody"][] | null;
+        };
+        /** ProjectRenameBody */
+        ProjectRenameBody: {
+            /** Name */
+            name: string;
         };
         /**
          * ProjectRole
@@ -16023,6 +16133,20 @@ export interface components {
              */
             kind: "sequence";
         };
+        /** ServerBuildBody */
+        ServerBuildBody: {
+            /**
+             * Commit
+             * @description The deployed commit; `null` for a server run from a checkout.
+             */
+            commit: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             * @description When this server started: the deploy, or its last restart.
+             */
+            started_at: string;
+        };
         /**
          * ServerHostBody
          * @description A person's "DMW server": a connector of theirs that runs their turns on the keys.
@@ -16360,33 +16484,6 @@ export interface components {
              * @constant
              */
             version: 1;
-        };
-        /** SourceTreeEntry */
-        SourceTreeEntry: {
-            /** Blob */
-            blob: string;
-            /**
-             * Mode
-             * @enum {string}
-             */
-            mode: "100644" | "100755" | "120000" | "160000";
-            /** Path */
-            path: string;
-            /** Size */
-            size: number;
-        };
-        /** SourceTreePage */
-        SourceTreePage: {
-            /** Entries */
-            entries: components["schemas"]["SourceTreeEntry"][];
-            /** Entry Count */
-            entry_count: number;
-            /** Next Offset */
-            next_offset: number | null;
-            /** Offset */
-            offset: number;
-            /** Source */
-            source: string;
         };
         /** SourceUploadBody */
         SourceUploadBody: {
@@ -17528,16 +17625,6 @@ export interface components {
              */
             kind: "text";
         };
-        /** TextPage */
-        TextPage: {
-            /** Units */
-            units: components["schemas"]["UnitText"][];
-        };
-        /** TextRead */
-        TextRead: {
-            /** Units */
-            units: string[];
-        };
         /** TextReplacementBody */
         TextReplacementBody: {
             /** Added */
@@ -18115,6 +18202,11 @@ export interface components {
             /** Reviewers */
             reviewers: string[];
             runtime: components["schemas"]["ToolRuntimeKind"];
+            /**
+             * @description The tool SDK this request also asks about; absent when the PC owner approved it
+             *     already, and from connectors before `tool_runs/2`.
+             */
+            sdk?: components["schemas"]["ToolApprovalSdk"] | null;
             /** Tool Name */
             tool_name: string;
             /** Tool Ref */
@@ -18126,11 +18218,38 @@ export interface components {
             workspace_files: string[];
         };
         /**
+         * ToolApprovalMode
+         * @description Whether a new tool or SDK version runs on the PC without asking: its owner's setting in
+         *     the web app (Johannes, 3 Nov 18:47). Built provisionally, awaiting acceptance.
+         * @enum {string}
+         */
+        ToolApprovalMode: "automatic" | "ask_in_app";
+        /**
          * ToolApprovalOutcome
          * @description What came of a `tool_approval.answer`, as the connector reports it.
          * @enum {string}
          */
-        ToolApprovalOutcome: "recorded" | "not_pending" | "expired" | "off" | "not_owner";
+        ToolApprovalOutcome: "recorded" | "not_pending" | "expired" | "not_owner";
+        /**
+         * ToolApprovalSdk
+         * @description The tool SDK a request also asks about (`tool_runs/2`): the server sends it with every
+         *     run, and the PC owner approves each version once, as a tool version (the tool-agnostic
+         *     connector's design, T-1 (a)).
+         */
+        ToolApprovalSdk: {
+            /**
+             * Digest
+             * @description The SDK's identity, computed by the connector from its files.
+             */
+            digest: string;
+            /**
+             * Files
+             * @description Its file names in the run folder.
+             */
+            files: string[];
+            /** Version */
+            version: string;
+        };
         /**
          * ToolCallLine
          * @description A tool call in one plain line, what it did and what came back, in each UI language.
@@ -18478,6 +18597,12 @@ export interface components {
              * @enum {string}
              */
             runtime: "node" | "python" | "built_in";
+            /**
+             * Sdk Digest
+             * @description The SDK the connector staged, by the identity the PC owner approved (`tool_runs/2`);
+             *     absent before it and for built-in tools.
+             */
+            sdk_digest?: string | null;
             /** Sdk Version */
             sdk_version: string | null;
             /**
@@ -19072,30 +19197,6 @@ export interface components {
          * @enum {string}
          */
         UnitKind: "conversation" | "term" | "item" | "affected" | "check";
-        /** UnitPage */
-        UnitPage: {
-            /** Next Offset */
-            next_offset: number | null;
-            /** Offset */
-            offset: number;
-            /** Scope Digest */
-            scope_digest: string;
-            /** Unit Count */
-            unit_count: number;
-            /** Units */
-            units: components["schemas"]["FrozenUnit"][];
-        };
-        /** UnitText */
-        UnitText: {
-            /** Source Map */
-            source_map?: null;
-            /** Text */
-            text: string;
-            /** Text Sha256 */
-            text_sha256: string;
-            /** Unit */
-            unit: string;
-        };
         /** UnitsBody */
         UnitsBody: {
             /** Head */
@@ -19125,6 +19226,12 @@ export interface components {
          * @enum {string}
          */
         UpdateRequestState: "pending" | "started" | "proposed" | "failed";
+        /**
+         * UpdateRequested
+         * @description What the server did with a person's Update.
+         * @enum {string}
+         */
+        UpdateRequested: "sent";
         /**
          * UpdateUnavailable
          * @description Why "Update" can't be chosen here.
@@ -19504,13 +19611,6 @@ export interface components {
              */
             reference: string;
         };
-        /**
-         * WebAppAnswers
-         * @description Whether the PC's owner lets the web app answer for this PC (`[tool_consent]
-         *     web_app_answers`).
-         * @enum {string}
-         */
-        WebAppAnswers: "accepted" | "off";
         /** WireBody */
         WireBody: {
             /**
@@ -24828,7 +24928,7 @@ export interface operations {
             };
         };
     };
-    source_page_api_connector_tool_uploads__turn_id__inputs__input_name__get: {
+    file_set_page_api_connector_tool_uploads__turn_id__files__input_name__get: {
         parameters: {
             query?: {
                 offset?: number;
@@ -24849,7 +24949,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UnitPage"];
+                    "application/json": components["schemas"]["FileSetPage"];
                 };
             };
             /** @description Validation Error */
@@ -24873,7 +24973,7 @@ export interface operations {
             };
         };
     };
-    source_texts_api_connector_tool_uploads__turn_id__inputs__input_name__post: {
+    file_contents_api_connector_tool_uploads__turn_id__files__input_name__contents_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -24885,7 +24985,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TextRead"];
+                "application/json": components["schemas"]["FileContentsRead"];
             };
         };
         responses: {
@@ -24895,7 +24995,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TextPage"];
+                    "application/json": components["schemas"]["FileContentsPage"];
                 };
             };
             /** @description Validation Error */
@@ -24919,14 +25019,14 @@ export interface operations {
             };
         };
     };
-    source_blob_api_connector_tool_uploads__turn_id__inputs__input_name__blobs__blob__get: {
+    file_content_api_connector_tool_uploads__turn_id__files__input_name__contents__file_path__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 turn_id: string;
                 input_name: string;
-                blob: string;
+                file_path: string;
             };
             cookie?: never;
         };
@@ -24939,51 +25039,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    source_tree_api_connector_tool_uploads__turn_id__inputs__input_name__tree_get: {
-        parameters: {
-            query?: {
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                turn_id: string;
-                input_name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SourceTreePage"];
                 };
             };
             /** @description Validation Error */
@@ -25880,7 +25935,7 @@ export interface operations {
             };
         };
     };
-    rename_connector_api_connectors__connector_id__patch: {
+    update_connector_api_connectors__connector_id__patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -25891,7 +25946,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConnectorRenameRequestBody"];
+                "application/json": components["schemas"]["ConnectorUpdateRequestBody"];
             };
         };
         responses: {
@@ -26157,6 +26212,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectorPageOpenBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no connector of yours. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `connector_offline`: it is not connected now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    install_connector_update_api_connectors__connector_id__update_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorUpdateBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */
@@ -32943,7 +33079,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `project_limit_reached`: the member has created as many projects as the installation allows. */
+            /** @description `project_limit_reached`: the member has created as many projects as the installation allows; `resource_already_exists`: an active project has this name. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -38789,6 +38925,91 @@ export interface operations {
             };
         };
     };
+    rename_project_api_projects__project_id__name_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectRenameBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no such project, or it is deleted already. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: the name is taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     list_permission_history_api_projects__project_id__permission_history_get: {
         parameters: {
             query?: {
@@ -41791,6 +42012,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProviderSpendOverviewBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    server_build_api_server_build_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerBuildBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

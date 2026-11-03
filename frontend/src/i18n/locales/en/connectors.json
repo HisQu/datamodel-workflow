@@ -18,7 +18,7 @@
     "keyFingerprint": "Key fingerprint",
     "label": "Computer name",
     "platform": "System",
-    "version": "Connector version"
+    "version": "DMW Connector version"
   },
   "download": {
     "button": "Download DMW Connector {{version}} for {{system}} ({{size}} MB)",
@@ -29,7 +29,7 @@
     "linuxNote": "After downloading, allow the file to run as a program.",
     "macNote": "Not signed by Apple: macOS blocks it the first time. Open System Settings › Privacy & Security and choose Open Anyway.",
     "none": "This server offers no installer yet.",
-    "noneAdministrator": "Publish a connector release in its release folder (threads.connector_hub.release_folder).",
+    "noneAdministrator": "Publish a DMW Connector release in its release folder (threads.connector_hub.release_folder).",
     "noneForSystem": "There is no installer for this system yet. Use a command instead, below.",
     "noneMember": "Ask your administrator to publish one.",
     "nothingOpened": "Nothing opened? Install the DMW Connector first, then try again.",
@@ -41,6 +41,7 @@
     "details": "Details",
     "enterCode": "Enter a code",
     "getConnector": "Get DMW Connector",
+    "getVersion": "Get {{version}}",
     "hideDetails": "Hide details",
     "intro": "Your PC runs the agents of your Runs, with your own accounts.",
     "lastSeen": "Last seen {{when}}",
@@ -52,15 +53,24 @@
     "pcName": "PC name",
     "rename": "Rename",
     "revoke": "Revoke",
-    "revokeConfirm": "Revoke connector",
+    "revokeConfirm": "Revoke DMW Connector",
     "revokeConfirmMessage": "Revoke “{{label}}”? It is disconnected and can no longer connect. This cannot be undone; to use the PC again, pair it anew.",
     "revokeConfirmTitle": "Revoke “{{label}}”",
     "revoking": "Revoking…",
     "saveName": "Save name",
-    "startOn": "Start it from the DMW Connector icon in {{pc}}'s taskbar; its menu says why it isn't connected.",
+    "startOn": "Start DMW Connector from the Start menu on {{pc}}.",
     "startService": "Start it on {{pc}} with systemctl --user start dmw-connector; dmw-connector status there says why it isn't connected.",
     "thisPc": "This PC",
     "title": "Connect this PC",
+    "toolApproval": {
+      "askInApp": "Ask in the app",
+      "askInAppHint": "A Run asks you before a new tool version runs on this PC.",
+      "automatic": "Automatic",
+      "automaticHint": "New tool versions run on this PC without asking.",
+      "label": "Tool approval"
+    },
+    "update": "Update to {{version}}",
+    "updating": "Updating…",
     "useComputerName": "Use the computer's name ({{name}})",
     "yourPcs": "Your PCs"
   },
@@ -72,24 +82,24 @@
       "note": "Where you read it",
       "notePlaceholder": "For example: the provider's page for this LLM",
       "question": "Enter the context window reported by the LLM provider.",
-      "reviewNotice": "Goes into a change set as a capability overrides item. Curators review it like any item.",
+      "reviewNotice": "Goes into a change set as a capability corrections item. Curators review it like any item.",
       "title": "Context size of {{model}} is unknown",
       "tokens": "Context size (tokens)"
     }
   },
   "pairCommand": {
-    "notConfigured": "This server has no connector address configured (threads.connector_hub.public_origin), so connectors cannot pair yet. Ask its administrator."
+    "notConfigured": "This server has no DMW Connector address configured (threads.connector_hub.public_origin), so DMW Connectors cannot pair yet. Ask its administrator."
   },
   "pairing": {
     "account": "Your account",
     "accountValue": "{{displayName}} ({{email}})",
     "approve": "Approve pairing",
-    "approvedMessage": "“{{label}}” is now paired with your account. The connector notices this on its own at its next check; you can close this page.",
-    "approvedTitle": "Connector paired",
+    "approvedMessage": "“{{label}}” is now paired with your account. The DMW Connector notices this on its own at its next check; you can close this page.",
+    "approvedTitle": "DMW Connector paired",
     "approving": "Approving…",
     "closed": {
       "approved": {
-        "message": "The pairing of “{{label}}” has been approved before. If you approved it, the connector is in your list of connectors.",
+        "message": "The pairing of “{{label}}” has been approved before. If you approved it, the DMW Connector is in your list of DMW Connectors.",
         "title": "This code was approved already"
       },
       "denied": {
@@ -104,23 +114,23 @@
     "code": "Code",
     "codeHelp": "Eight letters. Upper or lower case and the hyphen do not matter.",
     "codeInvalidCharacter": "“{{character}}” never appears in a code. Codes use only these letters: {{alphabet}}.",
-    "codeLabel": "Code from the connector",
+    "codeLabel": "Code from the DMW Connector",
     "codeWrongLength": "A code has eight letters; this one has {{letterCount}}.",
-    "deniedMessage": "Nothing was paired. The connector on “{{label}}” is told that the pairing was denied.",
+    "deniedMessage": "Nothing was paired. The DMW Connector on “{{label}}” is told that the pairing was denied.",
     "deniedTitle": "Pairing denied",
     "deny": "Deny",
     "denying": "Denying…",
     "expiresAt": "Code valid until",
-    "intro": "Your connector shows a code such as WDJB-MJHT. Enter it here to see which PC asks to be paired, then approve or deny it.",
+    "intro": "Your DMW Connector shows a code such as WDJB-MJHT. Enter it here to see which PC asks to be paired, then approve or deny it.",
     "lookUp": "Show the request",
     "lookingUp": "Looking up the code…",
     "otherCode": "Enter another code",
     "requestTitle": "This PC asks to be paired with your account",
     "requestedAt": "Requested",
-    "selfReported": "The PC name, system and version are what the connector reports about itself.",
+    "selfReported": "The PC name, system and version are what the DMW Connector reports about itself.",
     "server": "DMW server",
     "title": "Connect a PC: enter its code",
-    "warningMessage": "Approve only if you have just started the connector on your PC and it shows the code {{userCode}}. If someone sent you this link or code, deny it: approving would let their PC work under your account.",
+    "warningMessage": "Approve only if you have just started the DMW Connector on your PC and it shows the code {{userCode}}. If someone sent you this link or code, deny it: approving would let their PC work under your account.",
     "warningTitle": "Approve only a pairing you started yourself"
   },
   "pcPage": {
@@ -166,9 +176,11 @@
       "openai_compatible": "OpenAI-compatible"
     },
     "catalogueFailed": "Its LLM catalogue could not be read.",
-    "catalogueLeftOut": "LLM catalogue: {{reported}} facts reported; {{invalid}} invalid and {{overBudget}} over the report's limit left out.",
-    "factsOmitted_one": "{{count}} fact about it did not fit the report's limit, shared by every route of this PC, and was left out; it does not block turns.",
-    "factsOmitted_other": "{{count}} facts about it did not fit the report's limit, shared by every route of this PC, and were left out; they do not block turns.",
+    "catalogueLeftOut": "LLM catalogue: {{reported}}; {{invalid}} invalid and {{overBudget}} over the report's limit left out.",
+    "factCount_one": "{{count}} fact reported",
+    "factCount_other": "{{count}} facts reported",
+    "factsOmitted_one": "{{count}} fact about it did not fit the report's limit, shared by every LLM route of this PC, and was left out; it does not block turns.",
+    "factsOmitted_other": "{{count}} facts about it did not fit the report's limit, shared by every LLM route of this PC, and were left out; they do not block turns.",
     "gta": "API routes run through GTA {{version}} ({{revision}}).",
     "gtaNotStarted": "GTA, which runs the API routes, has not started yet.",
     "kind": "Runs through",
@@ -183,8 +195,8 @@
       "rate_limited": "rate limited",
       "unavailable": "provider unavailable"
     },
-    "route": "Route",
-    "skipped": "Turns skip this route and use the Run's next allowed route.",
+    "route": "LLM route",
+    "skipped": "Turns skip this LLM route and use the Run's next allowed LLM route.",
     "sources": "Capability facts",
     "status": "Status",
     "title": "Agents and API routes"
@@ -192,23 +204,23 @@
   "setup": {
     "agents": {"needOne": "You need at least one agent or API key that is ready."},
     "button": {
-      "cloudNeedsPermission": "Without a connector on your PC, cloud LLMs run only on the server's API keys, and only for the groups a project names in its settings. Ask a project administrator to add you, or connect your PC.",
+      "cloudNeedsPermission": "Without a DMW Connector on your PC, cloud LLMs run only on the server's API keys, and only for the groups a project names in its settings. Ask a project administrator to add you, or connect your PC.",
       "label": "Connect this PC",
       "nothingRunsTitle": "Nothing of yours is connected"
     },
     "check": "Check again",
     "continue": "Continue setup",
     "done": {
-      "body": "Your connector can run Runs now.",
-      "connectors": "Your connectors",
+      "body": "Your DMW Connector can run Runs now.",
+      "connectors": "Your DMW Connectors",
       "startThread": "Start a Run on a document",
       "title": "This PC is ready"
     },
     "followCurrent": "Go to the current step",
     "later": "Do this later",
-    "pair": {"waiting": "Waiting for your connector…"},
+    "pair": {"waiting": "Waiting for your DMW Connector…"},
     "serverAddress": {
-      "administrator": "Set threads.connector_hub.public_origin to this server's public address, then restart the server. Connectors pair with that address.",
+      "administrator": "Set threads.connector_hub.public_origin to this server's public address, then restart the server. DMW Connectors pair with that address.",
       "member": "Waiting for your administrator to set the server address."
     },
     "start": {"body": "The DMW Connector on {{pcs}} starts by itself after pairing and connects."},
@@ -222,7 +234,7 @@
     "steps": {
       "agents": "Agents and API keys",
       "done": "Done",
-      "pair": "Get the connector and pair it",
+      "pair": "Get the DMW Connector and pair it",
       "server_address": "Server address",
       "start": "Start it",
       "welcome": "Welcome"

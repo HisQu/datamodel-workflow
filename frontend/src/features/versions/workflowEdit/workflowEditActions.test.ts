@@ -21,7 +21,7 @@ describe("update or derive, as two named buttons (F33, ADR-0033 D4)", () => {
   it("names both actions with the versions, the default as the primary one", () => {
     expect(workflowEditActions(i18n.t, CHOICE, "Extract claims").map(({ edit, primary, text }) => ({ edit, primary, text }))).toEqual([
       { edit: "update", primary: true, text: "Update Extract claims to 1.3.0" },
-      { edit: "derive", primary: false, text: "Save as a new Workflow derived from Extract claims 1.2.0" },
+      { edit: "derive", primary: false, text: "Save as a new process schema derived from Extract claims 1.2.0" },
     ]);
   });
 

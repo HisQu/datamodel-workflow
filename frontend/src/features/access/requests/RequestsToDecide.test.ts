@@ -60,7 +60,7 @@ const press = (name: string) => act(async () => { button(name)?.click(); await P
 it("says who asks for what and why, and grants through the group that adds least, with what it adds", async () => {
   vi.mocked(grantRequest).mockResolvedValue({ ...CLARA.request, state: "granted" });
   expect(container.textContent).toContain("Clara Muster asks for “Propose changes” · “I'd like to correct three regests.”");
-  expect(container.textContent).toContain("adds Propose changes and Make and publish releases");
+  expect(container.textContent).toContain("adds Propose changes and Make and publish data releases");
 
   await press("Add to Contributors");
   expect(grantRequest).toHaveBeenCalledExactlyOnceWith("fictional-request", "fictional-contributors");

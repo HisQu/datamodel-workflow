@@ -57,6 +57,7 @@ from tests.e2e.acceptance_script import (
 from tests.e2e.extraction_script import EXTRACTED, EXTRACTION_WORKFLOW, extract_instance_data
 from tests.seed.seed_files import GUIDELINE_ITEM_ID, PETITIONS, SEED_DIRECTORY, run_seed_tool
 from tests.support import at, each
+from tests.threads.tool_run_support import request_of
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -109,7 +110,7 @@ def test_prepare_the_entry_writes_out_its_text_for_the_steps_that_read_it(
         thread = start_run(demo, workflow, "Prepare Ortwin's entry")
         start = attach(demo, thread, connector)
         assert at(start, "step_key") == "expand"
-        sent = as_object(at(start, "tool", "inputs"))
+        sent = as_object(at(request_of(start), "inputs"))
         request = {"inputs": {name: at(value, "value") for name, value in sent.items()}}
         written = run_seed_tool("expand_abbreviations.mjs", request, tmp_path)["expanded"]
         prepare(connector, start, written)

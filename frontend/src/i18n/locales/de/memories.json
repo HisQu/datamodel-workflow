@@ -15,7 +15,7 @@
   },
   "keep": {
     "explanation": "Die Erinnerung verlinkt diese Durchlauf-Passagen, damit Agenten den genauen Wortlaut lesen können.",
-    "fromEntry": "Eintrag #{{number}}",
+    "fromEntry": "Durchlauf-Eintrag #{{number}}",
     "note": "Notiz (optional)",
     "noteHelp": "In eigenen Worten, wenn die Passage allein nicht sagt, warum sie wichtig ist.",
     "skipped_one": "{{count}} markierter Teil lässt sich nicht zitieren und bleibt weg: Er ist kein Text einer Nachricht, Antwort oder eines Kommentars.",
@@ -38,7 +38,7 @@
     "keptPersonal": "Der Agent hat eine persönliche Erinnerung behalten.",
     "proposed": "Der Agent hat eine Erinnerung vorgeschlagen: {{title}}. Sie wartet auf die Bestätigung einer Person.",
     "proposedPersonal": "Der Agent hat eine persönliche Erinnerung vorgeschlagen. Sie wartet auf Ihre Bestätigung.",
-    "review": "In ihrem Durchlauf prüfen"
+    "review": "Review in ihrem Durchlauf"
   },
   "state": {
     "active": "Aktiv",
@@ -48,7 +48,7 @@
   },
   "stateFilter": "Zustand der Erinnerung",
   "step": {
-    "noMemory": "Dieser Prüfschritt nennt keine Erinnerung.",
+    "noMemory": "Dieser Review-Schritt nennt keine Erinnerung.",
     "noPassages": "Dieser Schritt nennt keine Passagen zum Behalten.",
     "waitsForOwner": "Nur die Person, der diese Erinnerung gehört, kann sie bestätigen oder verwerfen."
   },
@@ -58,7 +58,7 @@
   "wording": {
     "discardDraft": "Entwurf verwerfen",
     "edit": "Bearbeiten",
-    "notSaved": "Ihr Entwurf wurde nicht gespeichert: Den Wortlaut hat der Prüfschritt übernommen.",
+    "notSaved": "Ihr Entwurf wurde nicht gespeichert: Den Wortlaut hat der Review-Schritt übernommen.",
     "save": "Wortlaut speichern"
   }
 }

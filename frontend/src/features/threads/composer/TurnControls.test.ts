@@ -22,7 +22,7 @@ const approval: ToolApproval = {
   answerable: {
     threadId: "fictional-thread", turnId: "tool-turn",
     pending: {
-      request_id: "fictional-request", input_digest: "sha256:fictional", expires_at: "2026-10-30T00:00:00Z", web_app_answers: "accepted",
+      request_id: "fictional-request", input_digest: "sha256:fictional", expires_at: "2026-10-30T00:00:00Z",
       tool: { tool_ref: "tool@fictional", tool_name: "expand_abbreviations", description: null, runtime: "node", requires_python: null, dependencies: [], author: "Fictional author", reviewers: [], provenance_known: true, model_use: "none", model: null, limits: null, input_kinds: [], workspace_files: [], reads_sources: false },
     },
   },
@@ -60,13 +60,13 @@ it("says a turn waiting for a free slot waits on the host's PC, never that the a
   context.runApprovals = new Map();
   context.openTurn = { turnId: "agent-turn", executor: "agent", state: "queued", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, displayState: "slot", waitingForSlotSince: "2026-10-29T00:00:05Z" };
   const markup = renderToStaticMarkup(createElement(TurnControls));
-  expect(markup).toContain("Waiting for a free slot on Desk PC");
+  expect(markup).toContain("Waiting for free capacity on Desk PC");
   expect(markup).not.toContain("Agent working");
   expect(markup).not.toContain("animate-spin");
   expect(markup).toContain(">Cancel<");
 
   context.viewerIsHost = false;
-  expect(renderToStaticMarkup(createElement(TurnControls))).toContain("Waiting for a free slot on the host&#x27;s PC");
+  expect(renderToStaticMarkup(createElement(TurnControls))).toContain("Waiting for free capacity on the PC this Run runs on");
 });
 
 // Spec: Sol code review c1 C1-03 / c2 I1 (WD-4 L-2a): a turn whose record ended before its result entry, as a cancel
@@ -82,7 +82,7 @@ it("says a turn of a Run whose host's PC is offline waits for it to reconnect, w
   context.runApprovals = new Map();
   context.openTurn = { turnId: "agent-turn", executor: "agent", state: "queued", stepKey: null, requestedAt: "2026-10-29T00:00:00Z", work: null, modelBytes: null, displayState: "offline", waitingForSlotSince: "2026-10-29T00:00:05Z" };
   const markup = renderToStaticMarkup(createElement(TurnControls));
-  expect(markup).toContain("Waiting for the host’s PC to reconnect");
-  expect(markup).not.toContain("Waiting for a free slot");
+  expect(markup).toContain("Waiting for the PC this Run runs on to reconnect");
+  expect(markup).not.toContain("Waiting for free capacity");
   expect(markup).not.toContain("animate-spin");
 });
