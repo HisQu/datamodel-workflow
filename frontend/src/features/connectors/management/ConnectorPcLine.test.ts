@@ -59,7 +59,7 @@ it.each([
 ])("points an offline Windows PC to the Start menu and offers the installer in %s", async (language, startMenu, trayIcon, installer) => {
   const connector: ListedConnector = {
     connectorId: "fictional-pc", userId: "fictional-owner", state: "active",
-    name: "Fictional laptop", givenName: null,
+    name: "Fictional laptop", givenName: null, toolApproval: "automatic",
     device: { label: "fictional-device", platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.6", keyFingerprint: "00:11" },
     pairedAt: "2026-10-21T08:00:00.000Z", revokedAt: null, hostedByServer: false,
     status: { online: false, lastSeenAt: "2026-11-03T08:00:00.000Z", reportReceivedAt: null, agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: null, agentsAtOnce: null },

@@ -35,7 +35,7 @@ function claude(status: ReportedAgent["status"]): ReportedAgent {
 function pcWith(agent: ReportedAgent): ListedConnector {
   return {
     connectorId: "fictional-pc", userId: "fictional-owner", state: "active",
-    name: "Fictional laptop", givenName: null,
+    name: "Fictional laptop", givenName: null, toolApproval: "automatic",
     device: { label: "fictional-device", platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.6", keyFingerprint: "00:11" },
     pairedAt: AT, revokedAt: null, hostedByServer: false,
     status: { online: true, lastSeenAt: AT, reportReceivedAt: AT, agents: [agent], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: "http://127.0.0.1:40123/", agentsAtOnce: 5 },
