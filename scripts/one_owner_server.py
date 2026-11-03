@@ -5,7 +5,9 @@ Write routes are inventoried, including step adapters: ADR-0026-D6 requires each
 to act through a step command or have a reason, and syntax alone cannot prove delegation.
 `value-kind-fit` (ADR-0043, its Consequences): only `declarations/fitting.py` decides whether
 an input takes what it is given; a set of value kinds compared elsewhere in the process code
-decides a fit a second way.
+decides a fit a second way. The witness is syntactic and conservative: it counts every such
+comparison, whatever it decides, so a format rule over kinds is a site too and stays in the
+baseline with its reason.
 """
 
 from __future__ import annotations
