@@ -233,9 +233,9 @@ def _draft_questions(
     assert proposed["outcome"] == "proposed", proposed
     finish_agent(connector, draft, "Drafted one question from the intent.")
     _consolidate(demo, connector, "questions.consolidate", folder)
-    consolidated = step_outputs(demo, thread, "questions.consolidate")["consolidated"]
     step_outputs(demo, thread, "questions.check")
-    answer(demo, thread, "questions.review", result=consolidated, comment="Fine.")
+    drafted = step_outputs(demo, thread, "questions.draft")["result"]
+    answer(demo, thread, "questions.review", result=drafted, comment="Fine.")
     (made,) = each(proposed, "items")
     return _Drafted(str(proposed["change_set_id"]), str(at(made, "item_id")))
 
@@ -257,6 +257,8 @@ def _coverage(demo: Demo, question: str) -> JsonValue:
         "content": {
             "kind": "artifact",
             "name": "Question coverage",
+            # PS-1: every process item version has a one-sentence description.
+            "description": "The change answers which persons the register names.",
             "media_type": "application/json",
             "schema": "dmw-question-coverage/1",
             "derived_from": [demo.entry],

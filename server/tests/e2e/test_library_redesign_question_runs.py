@@ -87,7 +87,7 @@ def test_draft_the_questions_takes_out_a_repeated_question_and_merges_nothing(
             demo,
             thread,
             "review",
-            result=consolidated.change_set,
+            result=consolidated.drafted,
             comment="The new one stays.",
         )
         done = completed(demo, thread)
@@ -105,7 +105,7 @@ def test_draft_the_questions_takes_out_a_repeated_question_and_merges_nothing(
     assert consolidated.staged == [
         {"operation": "remove", "kind": "competency_question", "item_id": consolidated.repeat}
     ]
-    assert at(consolidated.change_set, "head") != consolidated.drafted_head, "a new revision"
+    assert at(consolidated.change_set, "head") != at(consolidated.drafted, "head"), "a revision"
     assert str(demo.api.review(change_set).review.head) == at(consolidated.change_set, "head")
     assert at(consolidated.checked, "change_set_id") == change_set
     checked_on = at(requested(demo, thread, "tool_turn_requested", "check"), "run", "inputs")
@@ -150,7 +150,7 @@ def test_competency_questions_merges_the_reviewed_questions_as_not_checked(
             demo,
             thread,
             "questions.review",
-            result=consolidated.change_set,
+            result=consolidated.drafted,
             comment="Both are needed.",
         )
         reason = "Named and asked are two questions."
@@ -243,8 +243,9 @@ def _draft(
 class _Consolidated:
     """What the consolidation step was given and wrote, and the checks that followed it."""
 
-    drafted_head: str
-    """The head of the change set the draft proposed, which the tool was given."""
+    drafted: dict[str, JsonValue]
+    """The draft step's result, which the tool was given and the review shows (a send-back
+    reaches the agent that made it, Sol r1 S2)."""
     staged: list[JsonValue]
     """The edits the tool staged on it."""
     change_set: dict[str, JsonValue]
@@ -291,7 +292,7 @@ def _consolidate(
     change_set = step_outputs(demo, thread, f"{prefix}consolidate")["consolidated"]
     checked = as_object(at(step_outputs(demo, thread, f"{prefix}check")["report"], "value"))
     return _Consolidated(
-        drafted_head=str(at(drafted, "head")),
+        drafted=drafted,
         staged=staged,
         change_set=change_set,
         report=as_object(written["report"]),

@@ -15,6 +15,7 @@ from starlette.websockets import WebSocketDisconnect
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.seeding.review_reads import (
     WITHOUT_BLOCKS,
+    nested_value,
     review_path,
     unchecked_questions_acknowledgement,
 )
@@ -221,7 +222,8 @@ def merge_in_review(
     if unchecked_questions:
         seen = demo.api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
         acknowledged = unchecked_questions_acknowledgement(seen)
-        assert acknowledged is not None, "only questions that check nothing are open"
+        open_findings = nested_value(seen, "open_findings")
+        assert acknowledged is not None, f"only unchecked questions may be open: {open_findings}"
         decision["acknowledgement"] = acknowledged
     return answer(demo, thread_id, step_key, review=decision, comment=reason)
 
