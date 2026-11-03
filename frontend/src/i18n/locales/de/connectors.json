@@ -136,7 +136,7 @@
       "tooSoon": "{{pc}} wurde eben schon gefragt: Schauen Sie dort nach, oder versuchen Sie es in ein paar Sekunden noch einmal.",
       "updateNeeded": "Aktualisieren Sie den DMW Connector auf {{pc}}, um seine Seite von hier zu öffnen."
     },
-    "asking": "Frage {{pc}} …"
+    "asking": "{{pc}} wird gefragt …"
   },
   "providers": {
     "addKeyOn": "Schlüssel auf {{pc}} hinterlegen",
@@ -211,7 +211,7 @@
     },
     "followCurrent": "Zum aktuellen Schritt",
     "later": "Später erledigen",
-    "pair": {"waiting": "Warte auf Ihren DMW Connector …"},
+    "pair": {"waiting": "Warten auf Ihren DMW Connector …"},
     "serverAddress": {
       "administrator": "Setzen Sie threads.connector_hub.public_origin auf die öffentliche Adresse dieses Servers und starten Sie den Server neu. DMW Connectors koppeln sich mit dieser Adresse.",
       "member": "Ihre Administration muss erst die Serveradresse festlegen."

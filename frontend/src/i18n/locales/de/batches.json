@@ -88,8 +88,8 @@
     "perItem": "Ein Änderungssatz pro Durchlauf",
     "preview": "Zeigen, worauf sie läuft",
     "problem": {
-      "noDocuments": "Nenne mindestens einen Dokumentschlüssel.",
-      "noMetadata": "Nenne ein Metadatenfeld und seinen Wert.",
+      "noDocuments": "Nennen Sie mindestens einen Dokumentschlüssel.",
+      "noMetadata": "Nennen Sie ein Metadatenfeld und seinen Wert.",
       "segmentType": "Ein Segmenttyp besteht aus Kleinbuchstaben, Ziffern und Unterstrichen."
     },
     "route": "LLM-Route",

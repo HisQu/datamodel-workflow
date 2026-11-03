@@ -12,8 +12,8 @@ export default function MergeBlocksNotice({ review, technical }: { review: Revie
   const blocks = review.mergeBlocks;
   const shapes = blocks.shapeViolations;
   const labels = withItemNames(useConflictTermNames(review.conflictCheck), review.items, [...shapes.introduced, ...shapes.preExisting]);
-  const checks = checkNames(review, blocks.inconsistencyCheckIds);
-  const uncompared = checkNames(review, shapes.uncomparedCheckIds);
+  const checks = checkNames(review, blocks.inconsistencyCheckIds, t);
+  const uncompared = checkNames(review, shapes.uncomparedCheckIds, t);
   if (!blocks.blocked && shapes.preExisting.length === 0 && uncompared.length === 0) return null;
   const violations = (entries: readonly ShapeViolation[]) => (
     <ul className="space-y-2">
