@@ -11,28 +11,14 @@ fails a turn. Pure: the turn builder and the route options call it with their ow
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from dmw.threads.protocol.turns import AgentRoute, AgentSessionMode
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
+    from dmw.threads.ports import PreferredReasoningLevels
     from dmw.threads.protocol.capabilities import CapabilityReport
     from dmw.threads.protocol.turns import TurnRoute
-
-
-@dataclass(frozen=True, slots=True)
-class PreferredReasoningLevels:
-    """Module A's preferred levels, by agent ID: the person's, then the installation's."""
-
-    personal: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
-    installation: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
-
-
-NO_PREFERRED_LEVELS = PreferredReasoningLevels()
 
 
 def standard_reasoning_effort(

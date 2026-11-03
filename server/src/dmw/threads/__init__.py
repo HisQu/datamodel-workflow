@@ -29,7 +29,6 @@ from dmw.threads.batches import (
     UsageSum,
 )
 from dmw.threads.capabilities.matching import RequirementEvaluation
-from dmw.threads.capabilities.reasoning_levels import PreferredReasoningLevels
 from dmw.threads.capabilities.resolution import (
     CapabilityClaim,
     ResolvedCapability,
@@ -148,6 +147,7 @@ from dmw.threads.ports import (
     MemoryRights,
     ParticipantDirectory,
     PersonalMemoryPolicyName,
+    PreferredReasoningLevels,
     ReleasePullRequest,
     RemovedProjects,
     SessionTokens,

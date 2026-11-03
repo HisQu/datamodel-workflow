@@ -20,7 +20,7 @@ from dmw.content.public.process import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import VersionRef
-from dmw.threads.capabilities.reasoning_levels import NO_PREFERRED_LEVELS, with_preferred_effort
+from dmw.threads.capabilities.reasoning_levels import with_preferred_effort
 from dmw.threads.capabilities.route_status import RouteChoice, choose_route
 from dmw.threads.domain.turn_entries import (
     StepPlacement,
@@ -28,6 +28,7 @@ from dmw.threads.domain.turn_entries import (
     TurnSkill,
     VersionsUsed,
 )
+from dmw.threads.ports import NO_PREFERRED_LEVELS
 from dmw.threads.preparation.given_tools import GivenTool, step_item_tools, turn_item_tools
 from dmw.threads.preparation.instruction_blocks import session_opening_blocks, step_instructions
 from dmw.threads.preparation.preamble import (

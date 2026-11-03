@@ -8,11 +8,8 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import Final
 
-from dmw.threads import AgentRoute, ApiKeyRoute, CapabilityReport
-from dmw.threads.capabilities.reasoning_levels import (
-    PreferredReasoningLevels,
-    with_preferred_effort,
-)
+from dmw.threads import AgentRoute, ApiKeyRoute, CapabilityReport, PreferredReasoningLevels
+from dmw.threads.capabilities.reasoning_levels import with_preferred_effort
 from dmw.threads.protocol.turns import AgentSessionMode
 from tests.threads.fictional_threads import AGENT_ID, capability_report
 

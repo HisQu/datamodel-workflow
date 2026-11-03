@@ -3,8 +3,9 @@ interfaces). Module C never imports module A; the composition root adapts A to t
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta  # noqa: TC003 - used in runtime dataclass annotations
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, Protocol
 
 if TYPE_CHECKING:
@@ -24,7 +25,6 @@ if TYPE_CHECKING:
     from dmw.kernel.checks import ReasoningProfile
     from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
     from dmw.kernel.refs import VersionRef
-    from dmw.threads.capabilities.reasoning_levels import PreferredReasoningLevels
 
 
 type PersonalMemoryPolicyName = Literal["keep", "confirm", "off"]
@@ -56,6 +56,17 @@ class MemoryPermissions(Protocol):
     async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:
         """What becomes of a memory the person's agent saves for them."""
         ...
+
+
+@dataclass(frozen=True, slots=True)
+class PreferredReasoningLevels:
+    """Module A's preferred levels, by agent ID: the person's, then the installation's."""
+
+    personal: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
+    installation: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
+
+
+NO_PREFERRED_LEVELS = PreferredReasoningLevels()
 
 
 class ReasoningLevelPreferences(Protocol):
