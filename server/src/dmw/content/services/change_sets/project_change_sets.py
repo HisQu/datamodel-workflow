@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ChangeSetView, NothingToChange
+from dmw.content.project.item_kinds import item_location_of_path
 from dmw.content.services.change_sets.change_set_heads import (
     touched_items,
 )
@@ -46,8 +47,10 @@ from dmw.content.services.change_sets.proposal_retries import (
 )
 from dmw.content.services.change_sets.question_imports import propose_question_import
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.project_libraries import ProjectLibraryService
+from dmw.content.services.process.project_libraries import ProjectLibraryService, read_bindings
+from dmw.content.versioning.branch_operations import update_branch_from_target
 from dmw.content.versioning.ports import CommitDescription
+from dmw.content.versioning.repository_layout import change_set_branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
@@ -67,6 +70,7 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.services.reviews.candidate_matching import CandidateMatcher
+    from dmw.content.versioning.ports import RepositoryPath
     from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -265,6 +269,47 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         head = await self._commit_plan(record, expected_head, plan, actor)
         await record_keyed_commit(self._context, record, client_key, head or expected_head)
         if head is not None and run_checks:
+            await self.run_checks(change_set_id)
+        return await self.change_set_view(change_set_id)
+
+    async def update_from_main(
+        self, change_set_id: ChangeSetId, *, expected_head: GitObjectId, actor: UserId
+    ) -> ChangeSetView:
+        """Merge `main` into the change set's branch, item by item (ADR-0044): what landed on
+        `main` since joins the change set, which is then checked; its maintained items are
+        rebuilt there. A conflict on a maintained item takes `main`'s side, for the rebuild
+        makes it anew; any other is `CHANGE_SET_MERGE_CONFLICT`. Nothing to take, no commit.
+        `CONTENT_VERSION_CONFLICT` if the head moved."""
+        record, _ = await self.project_change_set(change_set_id)
+        record.require_takes_commits()
+        store = self._context.open_store(record.collection_id)
+
+        def update() -> GitObjectId | None:
+            target = store.read_reference(self._context.main_branch)
+            if target is None:
+                return None
+            maintained = {
+                item
+                for commit in (target, expected_head)
+                for found in (read_bindings(store, commit),)
+                if found is not None
+                for item in found.bindings.maintained_targets()
+            }
+
+            def take_main(path: RepositoryPath) -> bool:
+                location = item_location_of_path(path)
+                return location is not None and location.item_id in maintained
+
+            return update_branch_from_target(
+                store,
+                branch=change_set_branch_reference(change_set_id),
+                expected_head=expected_head,
+                target_head=target,
+                take_target=take_main,
+                description=CommitDescription(message="Update from main", author=actor),
+            )
+
+        if await in_worker_thread(update) is not None:
             await self.run_checks(change_set_id)
         return await self.change_set_view(change_set_id)
 

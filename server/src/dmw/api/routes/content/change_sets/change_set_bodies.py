@@ -45,6 +45,10 @@ class ChangeSetProposalBody(_Body):
     )
 
 
+class UpdateFromMainBody(_Body):
+    expected_head: str = Field(description="The change set's head the caller saw.")
+
+
 class ChangeSetCommitBody(_Body):
     expected_head: str = Field(description="The head the edits were made on.")
     edits: list[ChangeSetEditBody] = Field(min_length=1)

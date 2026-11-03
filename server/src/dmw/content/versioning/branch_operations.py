@@ -12,7 +12,13 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.versioning.item_merge import merge_item_changes
-from dmw.content.versioning.ports import CommitDescription, NewCommit, ReferenceUpdate
+from dmw.content.versioning.ports import (
+    CommitDescription,
+    NewCommit,
+    PlaceBlob,
+    ReferenceUpdate,
+    RemoveFile,
+)
 from dmw.content.versioning.repository_layout import (
     ChangeSetArchiveOutcome,
     change_set_archive_reference,
@@ -21,11 +27,16 @@ from dmw.content.versioning.repository_layout import (
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from pydantic import JsonValue
 
-    from dmw.content.versioning.ports import ReferenceName, TreeChange, VersionStore
+    from dmw.content.versioning.ports import (
+        ReferenceName,
+        RepositoryPath,
+        TreeChange,
+        VersionStore,
+    )
     from dmw.kernel.ids import ChangeSetId
     from dmw.kernel.refs import GitObjectId
 
@@ -81,6 +92,60 @@ def start_change_set_branch(
         ]
     )
     return base_commit
+
+
+def update_branch_from_target(  # noqa: PLR0913 - one update and the heads it was asked at
+    store: VersionStore,
+    *,
+    branch: ReferenceName,
+    expected_head: GitObjectId,
+    target_head: GitObjectId,
+    take_target: Callable[[RepositoryPath], bool],
+    description: CommitDescription,
+) -> GitObjectId | None:
+    """Merge the target's head into a change set's branch, item by item, as a merge would
+    the other way (ADR-0044, "Update from main"): a commit with both heads as parents on top
+    of `expected_head`; `None` if the branch holds the target's head already. A conflict on
+    a path `take_target` admits takes the target's side; any other refuses with
+    `CHANGE_SET_MERGE_CONFLICT`, listing the items, and changes nothing."""
+    merge_base = store.merge_base(target_head, expected_head)
+    if merge_base == target_head:
+        return None
+    target_changes = store.changed_files(merge_base, target_head)
+    outcome = merge_item_changes(
+        target_changes=store.changed_files(merge_base, expected_head),
+        change_set_changes=target_changes,
+    )
+    target_by_path = {change.path: change for change in target_changes}
+    taken: list[TreeChange] = []
+    refused: list[JsonValue] = []
+    for conflict in outcome.conflicts:
+        if take_target(conflict.path):
+            blob = target_by_path[conflict.path].new_blob
+            taken.append(
+                RemoveFile(conflict.path)
+                if blob is None
+                else PlaceBlob(path=conflict.path, blob=blob)
+            )
+        else:
+            refused.append({"path": conflict.path.text})
+    if refused:
+        raise DmwError(
+            ErrorCode.CHANGE_SET_MERGE_CONFLICT,
+            f"{len(refused)} item(s) were changed both in the change set and in the target "
+            "since the change set started; nothing was updated.",
+            details={"conflicting_items": refused},
+        )
+    commit = store.write_commit(
+        NewCommit(
+            parents=(expected_head, target_head),
+            tree_base=expected_head,
+            changes=(*outcome.changes_onto_target, *taken),
+            description=description,
+        )
+    )
+    store.update_references([ReferenceUpdate(name=branch, expected=expected_head, new=commit)])
+    return commit
 
 
 def prospective_merge(

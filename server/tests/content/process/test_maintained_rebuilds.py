@@ -567,3 +567,55 @@ async def test_a_change_fresh_at_its_head_but_not_on_main_is_sent_to_update_from
     assert refused.value.code is ErrorCode.MERGE_BLOCKED_BY_MAINTAINED_ITEMS
     fixes = {item["role"]: item["fix"] for item in _blocked_items(refused.value)}
     assert fixes == {"second_guideline": "update_from_main"}
+
+    # Update from main: the change set takes what landed, rebuilds there, and then merges.
+    updated = await content_module.project_change_sets.update_from_main(
+        second.record.change_set_id, expected_head=second.diff.head, actor=AUTHOR
+    )
+    assert updated.diff.head != second.diff.head
+    due = await content_module.maintained_items.rebuilds_due(limit=50)
+    assert [(d.change_set_id, [i.item_id for i in d.items]) for d in due] == [
+        (second.record.change_set_id, [second_item])
+    ]
+    await world.merge(await world.rebuild(updated, "# Second, from the new module", item="second"))
+
+
+@pytest.mark.asyncio
+async def test_update_from_main_takes_mains_side_of_a_maintained_item_both_rebuilt(
+    content_module: ContentModule,
+) -> None:
+    """Both change sets rebuilt the guideline. Its content is a function of what it reads, so
+    the update takes main's and the change set rebuilds it from both changes; any other item
+    both changed still conflicts."""
+    world = await _world(content_module)
+    labels = await world.propose(
+        [
+            ReplaceItem(
+                world.items["label list"], LABELS.model_copy(update={"description": "Changed."})
+            )
+        ]
+    )
+    labels = await world.rebuild(labels, "# From the new labels")
+    module = await world.propose(
+        [
+            ReplaceItem(
+                world.items["module"],
+                OntologyModuleContent(
+                    kind="ontology_module",
+                    name="Core",
+                    turtle=CORE_TURTLE + EXTRA_MODULE[len(PREFIXES) :],
+                ),
+            )
+        ]
+    )
+    await world.merge(await world.rebuild(module, "# From the new module"))
+    with pytest.raises(DmwError) as conflict:
+        await world.merge(labels)
+    assert conflict.value.code is ErrorCode.CHANGE_SET_MERGE_CONFLICT
+
+    updated = await content_module.project_change_sets.update_from_main(
+        labels.record.change_set_id, expected_head=labels.diff.head, actor=AUTHOR
+    )
+    (verdict,) = (await content_module.maintained_items.at(await world.head(updated))).verdicts
+    assert verdict.state is MaintainedState.STALE, "built from one side only, so rebuilt anew"
+    await world.merge(await world.rebuild(updated, "# From both"))

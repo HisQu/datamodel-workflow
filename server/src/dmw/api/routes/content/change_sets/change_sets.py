@@ -24,6 +24,7 @@ from dmw.api.routes.content.change_sets.change_set_bodies import (
     CheckRunBody,
     NothingToChangeBody,
     TransitionBody,
+    UpdateFromMainBody,
     VersionChecksBody,
 )
 from dmw.api.routes.content.change_sets.term_alignment_bodies import ChangeSetAlignmentsBody
@@ -147,6 +148,24 @@ async def commit_item_edits(
         actor=caller.principal.user_id,
         client_key=body.client_key,
         admit_pins=caller.pin_admission(project),
+    )
+    return ChangeSetViewBody.of(view)
+
+
+@change_sets_router.post(
+    "/content/change-sets/{change_set_id}/update-from-main",
+    summary="Take what landed on main since into the change set, item by item; the new head "
+    "is checked and its kept-up-to-date items are rebuilt there (ADR-0044)",
+    responses=CHANGE_SET_WRITE_RESPONSES,
+)
+async def update_from_main(
+    change_set_id: str, body: UpdateFromMainBody, caller: Caller
+) -> ChangeSetViewBody:
+    change_set, _ = await _permitted_change_set(change_set_id, caller, Action.PROPOSE_CHANGE)
+    view = await caller.content.project_change_sets.update_from_main(
+        change_set,
+        expected_head=GitObjectId.parse(body.expected_head),
+        actor=caller.principal.user_id,
     )
     return ChangeSetViewBody.of(view)
 
