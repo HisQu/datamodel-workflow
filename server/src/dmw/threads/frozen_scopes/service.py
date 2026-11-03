@@ -8,6 +8,7 @@ import asyncio
 from contextlib import closing
 from typing import TYPE_CHECKING, Final, Protocol
 
+from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.domain.lifecycles import TurnState
@@ -124,7 +125,9 @@ class SourceInputs:
         try:
             table = manifest.table()
             async for files in corpora.document_files(version, documents):
-                await asyncio.to_thread(_add_document_files, manifest, table, files)
+                # Cancelled, the worker still finishes before `close` removes the manifest.
+                adding = asyncio.to_thread(_add_document_files, manifest, table, files)
+                await finish_despite_cancellation(adding)
             scope = CorpusDocumentsScope(
                 without_records=selector.without_records, segments=selector.segments
             )
