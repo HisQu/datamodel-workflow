@@ -16,7 +16,6 @@ import { WorkspaceLink } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import { FORM_SELECT_CLASS } from "../../../../ui/styles/formStyles";
-import type { AcceptedResult } from "../../../../api/knowledgeData/lensDecoders";
 import type { AnnotationLabelOption } from "../../../annotation/annotationLabels";
 import { groupByDocument } from "../../../annotation/annotationPlacement";
 import { useLabelListNames } from "../../../annotation/useLabelListNames";
@@ -26,6 +25,7 @@ import { proposalPath } from "../../../knowledgeData/extractions/proposalPath";
 import OpenReview from "../../../knowledgeData/results/OpenReview";
 import { useLiveProject } from "../../../threads/live/threadLiveContext";
 import DocumentVersionName from "../DocumentVersionName";
+import type { RegestResult } from "../regest/regestParts";
 import TextWithStatements from "../regest/TextWithStatements";
 import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStatements, type AddedTarget } from "./addedItems";
 import AnnotationSetEdit from "./AnnotationSetEdit";
@@ -61,7 +61,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
       listDocumentResults(projectId, documentId, signal),
       listAcceptedStatements(projectId, shown, signal),
     ]);
-    return { ...addedToDocument(sets, results), accepted };
+    return { ...addedToDocument(sets, results), accepted: accepted.map((result): RegestResult => ({ ...result, accepted: true })) };
   }, [projectId, documentId, shown]);
   const { state, reload, refresh } = useLoad(load);
   // A Thread about this document moved (a render, an acceptance): read what it shows again.
@@ -177,7 +177,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
 
 const NO_ANNOTATIONS: readonly AddedAnnotations[] = [];
 const NO_STATEMENTS: readonly AddedStatements[] = [];
-const NO_ACCEPTED: readonly AcceptedResult[] = [];
+const NO_ACCEPTED: readonly RegestResult[] = [];
 const NO_LABEL_NAMES: ReadonlyMap<string, string> = new Map();
 const NO_LABEL_OPTIONS: AnnotationLabelOption[] = [];
 

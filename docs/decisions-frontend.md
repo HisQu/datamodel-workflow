@@ -3864,10 +3864,77 @@ extraction, how can i add the few shot exampels from my disk, on my PC?"
   - *Corrected (11:23, the coder):* RG was already repinned to `core@946e76d4` on 27 Oct (`63467667f`); CO-7's text was
     stale. The remaining step to `c73ab706` changes definition texts only (175 terms before and after). Done in
     `28f03c3a4`; examples in `de341eb6e` (3/1482, 6/2029, IX 00109 and IV 06680 from `rgi_instances.ttl`).
-    `rgi_RG_IX_00185.ttl` uses its own provisional `rgx:` vocabulary: held, *recommended: leave out. Open: his word.*
+    `rgi_RG_IX_00185.ttl` uses its own provisional `rgx:` vocabulary: left out (his answer 12:32, "whats the point", read as A).
 - **Removal of 3/1482 decided (11:44, in the orchestrator's thread, `517bb92a5`):** "Yes go ahead on removing the
   3/1482 run". Removal, not withdrawal; it is new deletion code, proven on a disposable copy. The exact list goes to him
   once as a scope check before the live run; anything another Run or person built on is kept and named.
+
+### F159 · The connector can't update itself: no release was ever signed with the updater key
+
+His words (12:39): "ok how to udpate i checked for updates no can you do it once and make sure future connectors
+actually have that feature". The tray said "This build has no update key, so it doesn't look for updates."
+- The updater is built (`connector/packaging/tray/src-tauri/src/updates.rs`, since 27 Oct), but every release so far
+  was built without HisQu's updater key (`docs/connector-release.md` RE-6, `build-unsigned-release.mjs`). Such a tray
+  never checks, and the server has no `latest.json` to offer.
+- The fix is RE-1, once: an updater key pair, the private key and its password as secrets of the GitHub environment
+  `connector-release`, the public key as its variable, an offline backup. Key custody is his (credentials, an
+  outward action). Then the next release goes through the signed `connector-release` job; each PC installs that one
+  by hand once, and updates work from then on.
+- Now: 0.1.6 is installed by hand from the server's download (unsigned, so Windows warns).
+- *Proposed: he does RE-1 (about 10 minutes, steps in the doc); the orchestrator then makes the next connector release
+  a signed one and checks a real tray updates from it.*
+- **Decided (12:42):** "just make sure the update works seemless from within the app, thats the point i dont care if
+  its signed". So:
+  - The goal is a seamless update from within the app: the connector finds the server's newer release, and it
+    installs with one action from the tray or from the web app's Connectors page, which today has no update control.
+  - Windows code signing is not required (he accepts the warning).
+  - The updater's own signature key is a technical need of the tray's updater, not his concern. The orchestrator sets
+    it up itself under rule.credentials-never-in-logs: generated, stored as the GitHub environment's secrets, never
+    printed, with a backup whose location it tells him.
+  - Proven by a real tray going from one release to the next without a manual install, after one last manual install.
+  - **Added (12:43):** "if a signing process is necessary make one up ourselves we certainly can do that for the
+    proper way". The updater key is exactly that: DMW's own key pair, no outside authority. Windows code signing stays
+    the university certificate before real users (memory `connector-code-signing`); a self-made code-signing
+    certificate would only silence the warning on PCs that are told to trust it.
+
+### F160 · Neither the tray nor the web app says which version runs
+
+His words (12:48): "how to know which version is deployed/running?" (screenshot of the tray menu).
+- The tray menu names no version of its own (`tray.rs` shows only agent versions and a "go back to version" offer).
+  The connector's version is only on "Diesen PC verbinden" → Details → "Connector-Version"
+  (`ConnectorDeviceDetails.tsx:36`).
+- The web app shows no version of the deployed server anywhere.
+- Checked at 12:48 on Kraris-GPTler: his tray runs 0.1.6 since 12:47.
+- *Proposed: the tray's first menu line names its version ("DMW Connector 0.1.6 · Connected to …"); the web app shows
+  the server's version and deploy date in one quiet place (the help or profile menu), and the Connectors page flags a
+  connector older than the server offers, with the update action of F159.* **Decided (12:52): "yes".**
+
+### F162 · "Run to here" on "Embed the corpus": "Der Server antwortet nicht", and nothing runs
+
+His words (12:57): "Is it running?" (Run "Korpus einbetten", started 12:55 on Kraris-GPTler, connector 0.1.6
+connected; "Läuft bis 3. Die Korpusvektoren veröffentlichen"; step 1 still offers "Ausführen"; notice "Der Server
+antwortet nicht").
+- Not running: his connector logged no tool request after 12:49 (`connector.jsonl`, event names only).
+- The server answered in 0.1 s at 12:58, so the click's request timed out or hung on the server, while the Run already
+  shows the run-to target. Live is `73c110e82`. A known thread-action hang (E2's deadlock fix) may be the cause.
+- The step would fail next anyway: the embedding model download (11 GB) exceeds the connector's 8 GB cap until batch
+  73's fetch fix (`b04019f2`).
+- *For the orchestrator: find why the run-to request didn't answer and whether the Run is stuck; after batch 73 he
+  reruns the embedding.*
+
+### F161 · After an agent's sign-in, the Connectors page doesn't update
+
+His words (12:49): "I did the claude connection and clicked through to authorize and it showed close page but my DMW
+page didnt udpate after recieving the signal, can we fix that too?"
+- The connector did its part: its log shows `agent_sign_in_started` 12:48:52 and `agent_sign_in_ended`, outcome
+  `finished`, 12:49:10 (Berlin), after which it re-checks the agent and reports
+  (`connector/src/runtime/runtimeAgentControl.ts:195-212`).
+- The page never asks again: `ConnectorsPage.tsx:32` refreshes only while no PC has reported
+  (`reportedPcsOf(...).length === 0`), and the sign-in button (`pcPage/OpenOnPc.tsx`) starts the sign-in and then
+  shows its text without waiting for the result.
+- **Decided (12:49): "can we fix that too?"** The page follows an open sign-in by itself and shows the agent's new
+  state ("Bereit", or why not) as soon as the connector reports it, with no reload, through the existing refresh
+  (the 3-second waiting poll while a sign-in is open) or a live push, whichever owner fits.
 
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 

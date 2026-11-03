@@ -78,22 +78,29 @@ const body = {
 describe("resultProvenance", () => {
   const extraction = readExtraction(body);
 
-  it("links a result to its Thread entry, its model and its curator", () => {
-    const rows = resultProvenance(extraction);
-    const byKey = new Map(rows.map((row) => [row.key, row]));
+  it("shows a result's Run entry, step, versions, LLM and people by what they are, and keeps each ID for Technical details", () => {
+    // Spec: FR-DATA-3 (the entry, versions, LLM and people of the step that produced it); F155 (3 Nov, decided
+    // 10:58): names and links instead of raw IDs, the raw IDs under "Technische Details" only.
+    const byKey = new Map(resultProvenance(extraction).map((row) => [row.key, row]));
 
-    expect(byKey.get("threadEntry")?.link).toEqual({ kind: "threadEntry", threadId: THREAD, entry: 7 });
-    expect(byKey.get("model")?.value).toBe("fictional-model-1");
-    expect(byKey.get("host")?.link).toEqual({ kind: "person", userId: HOST });
-    expect(byKey.get("curator")?.link).toEqual({ kind: "person", userId: CURATOR });
+    expect(byKey.get("threadEntry")).toEqual({ key: "threadEntry", shown: { kind: "entry", threadId: THREAD, entry: 7 }, recorded: `${THREAD}#7` });
+    expect(byKey.get("step")?.shown).toEqual({ kind: "item", reference: body.facts.generation.step });
+    expect(byKey.get("contentVersion")?.shown).toEqual({ kind: "modelVersion", reference: body.facts.generation.content_version });
+    expect(byKey.get("model")?.shown).toEqual({ kind: "text", text: "fictional-model-1" });
+    expect(byKey.get("host")?.shown).toEqual({ kind: "person", userId: HOST });
+    expect(byKey.get("curator")?.shown).toEqual({ kind: "curation", curator: CURATOR, decision: "accept" });
     expect(byKey.has("workflow")).toBe(false);
+    // A step key, a digest and the mapping are recorded facts, not names: Technical details alone show them.
+    for (const key of ["stepKey", "inputDigest", "mapping"] as const) expect(byKey.get(key)?.shown).toBeNull();
+    expect(byKey.get("inputDigest")?.recorded).toBe(`sha256:${"a".repeat(64)}`);
   });
 
-  it("links a review of a carried revision to the revision's output entry", () => {
+  it("names a review by its reviewer once, and links the reviewed output of a carried revision to its output entry", () => {
     const generation = { kind: "human_review", step_request_entry: 9, step_key: "review", step: body.facts.generation.step, reviewer: CURATOR, reviewed_output: `${THREAD}#7/r1` };
-    const reviewed = readExtraction({ ...body, facts: { ...body.facts, generation } });
-    const rows = resultProvenance(reviewed);
+    const rows = resultProvenance(readExtraction({ ...body, facts: { ...body.facts, generation } }));
 
-    expect(rows.find((row) => row.key === "reviewedOutput")?.link).toEqual({ kind: "threadEntry", threadId: THREAD, entry: 7 });
+    expect(rows.find((row) => row.key === "generatedBy")?.shown).toEqual({ kind: "review", reviewer: CURATOR });
+    expect(rows.map((row) => row.key)).not.toContain("reviewer");
+    expect(rows.find((row) => row.key === "reviewedOutput")).toMatchObject({ shown: { kind: "entry", threadId: THREAD, entry: 7 }, recorded: `${THREAD}#7/r1` });
   });
 });

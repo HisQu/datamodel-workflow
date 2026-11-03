@@ -1,12 +1,6 @@
 import { parseNTriple, RDF_TYPE, type RdfTerm } from "../rdf/nTriples";
 import { iriLocalName } from "../references/shortReferences";
 
-/** `<http://x/y#Person>` as `Person`; literals and anything else as written. */
-export function shortTerm(term: string): string {
-  const iri = /^<([^>]*)>$/.exec(term);
-  return iri?.[1] === undefined ? term : iriLocalName(iri[1]);
-}
-
 /** One N-Triples line as `subject predicate object`, each term shortened; `rdf:type` by its IRI as `a`. */
 export function readableTriple(line: string): string {
   const triple = parseNTriple(line);
