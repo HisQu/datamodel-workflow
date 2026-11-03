@@ -85,8 +85,7 @@ function ChangeText({ change, before, after }: { change: WorkflowChange; before:
     case "stepRepinned":
       return line({ before: step(change.key, before, true), after: step(change.key, after, true) });
     case "definitionBound":
-      // The abstract step's key, in mono as unknown keys are: its name is in the nested version, which this list doesn't open.
-      return line({ step: step(change.key), abstractStep: <code>{change.abstractStep}</code>, before: <BoundName reference={change.before} />, after: <BoundName reference={change.after} /> });
+      return line({ step: step(change.key), abstractStep: abstractStepName(node(after, change.key) ?? node(before, change.key), change.abstractStep), before: <BoundName reference={change.before} />, after: <BoundName reference={change.after} /> });
     case "roleChanged":
       return line({ step: step(change.key) }, { before: t(`workflows.edit.roles.${change.before}`), after: t(`workflows.edit.roles.${change.after}`) });
     case "startChanged":
@@ -123,6 +122,12 @@ const ADDED: Readonly<Record<PlacedUse["kind"], string>> = {
 /** A placement's pinned version, or an abstract step's label (ADR-0043 D1). */
 export function PlacedUseName({ use, link = true }: { use: PlacedUse; link?: boolean }) {
   return use.kind === "abstract" ? <>{use.label}</> : <ItemReferenceName reference={use.reference} link={link} />;
+}
+
+/** An abstract step a use binds, by its label in the nested process schema; its key, kept technical, where that schema isn't read. */
+function abstractStepName(use: GraphNode | undefined, abstractStep: string): ReactElement {
+  const declared = use?.kind === "sub_workflow" ? use.workflow?.steps.find((step) => step.kind === "abstract" && step.key === abstractStep) : undefined;
+  return declared?.kind === "abstract" ? <>{declared.label}</> : <code>{abstractStep}</code>;
 }
 
 function BoundName({ reference }: { reference: string | null }) {
