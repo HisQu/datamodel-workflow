@@ -20522,7 +20522,6 @@
               {"type": "null"}
             ]
           },
-          "may_remove": {"title": "May Remove", "type": "boolean"},
           "parent": {
             "anyOf": [
               {"type": "string"},
@@ -20534,15 +20533,7 @@
           "thread_id": {"title": "Thread Id", "type": "string"},
           "viewer": {"$ref": "#/components/schemas/ThreadViewer"}
         },
-        "required": [
-          "thread_id",
-          "project_id",
-          "parent",
-          "first_own_number",
-          "facts",
-          "viewer",
-          "may_remove"
-        ],
+        "required": ["thread_id", "project_id", "parent", "first_own_number", "facts", "viewer"],
         "title": "ThreadBody",
         "type": "object"
       },
@@ -23923,7 +23914,8 @@
           "switch_workflow",
           "run_on_many",
           "fork",
-          "save_as_workflow"
+          "save_as_workflow",
+          "remove"
         ],
         "title": "ViewerActionName",
         "type": "string"

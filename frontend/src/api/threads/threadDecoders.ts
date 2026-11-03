@@ -1,7 +1,7 @@
 import { REFUSAL_CONCERNS, readRemedy } from "../access/decisions";
 import { enumMembers, type ApiSchema } from "../apiSchema";
 import type { RouteUnavailability } from "../connectorStatus";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readArray, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
 import {
   readThreadEntry,
   readThreadFacts,
@@ -75,6 +75,7 @@ const VIEWER_ACTIONS = enumMembers<ViewerActionName>({
   run_on_many: true,
   fork: true,
   save_as_workflow: true,
+  remove: true,
 });
 /** Module C's refusals of a Run action, and module A's for a permission the viewer lacks. */
 type ViewerRefusal = NonNullable<ViewerAction["refusal"]>;
@@ -121,8 +122,6 @@ export interface ThreadOverview {
   readonly firstOwnNumber: number;
   /** Set when the Thread is a saved example run imported from a recording, not run here. */
   readonly importedExample: ImportedExample | null;
-  /** The viewer may remove the Run with everything it wrote, by the erasure route's own guard (Johannes, 3 Nov 23:45). */
-  readonly mayRemove: boolean;
   readonly title: string;
   readonly state: ThreadState;
   /** User ID. */
@@ -163,8 +162,8 @@ export function stepDisplayStatesOf(detail: ThreadDetail): Readonly<Record<strin
   return Object.fromEntries((detail.steps ?? []).map((step) => [step.step_key, step.display_state] as const));
 }
 
-/** What the live state never changes about a Thread: the overview without its facts and viewer actions. */
-export type ThreadIdentity = Pick<ThreadOverview, "threadId" | "projectId" | "parent" | "firstOwnNumber" | "importedExample" | "mayRemove">;
+/** What never changes about a Thread: the overview without its facts. */
+export type ThreadIdentity = Pick<ThreadOverview, "threadId" | "projectId" | "parent" | "firstOwnNumber" | "importedExample">;
 
 /** A kept step read an item that has a newer version now: a quiet note, never a reason to rerun it. */
 export interface KeptInputNote {
@@ -271,7 +270,6 @@ export function decodeThreadOverview(body: unknown): ThreadOverview {
     parent: readNullableString(thread, "parent"),
     firstOwnNumber: readInteger(thread, "first_own_number"),
     importedExample: decodeImportedExample(thread["imported_example"]),
-    mayRemove: readBoolean(thread, "may_remove"),
   };
   return withFacts(identity, readThreadFacts(thread["facts"]), readThreadViewer(thread["viewer"]));
 }
@@ -301,7 +299,6 @@ export function withFacts(identity: ThreadIdentity, facts: ThreadFacts, viewer: 
     parent: identity.parent,
     firstOwnNumber: identity.firstOwnNumber,
     importedExample: identity.importedExample,
-    mayRemove: identity.mayRemove,
     title: facts.title,
     state: facts.state,
     host: facts.host,

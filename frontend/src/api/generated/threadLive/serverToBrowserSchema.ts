@@ -4555,7 +4555,8 @@ export const serverToBrowserSchema: object = {
         "switch_workflow",
         "run_on_many",
         "fork",
-        "save_as_workflow"
+        "save_as_workflow",
+        "remove"
       ],
       "title": "ViewerActionName",
       "type": "string"

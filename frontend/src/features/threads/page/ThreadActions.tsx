@@ -62,8 +62,7 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
     handOff: may("offer_hosting"),
     leaveWorkflow: may("leave_workflow"),
     resumeWorkflow: may("resume_workflow"),
-    // The erasure route's own guard, as the server says it for this viewer.
-    remove: overview.mayRemove,
+    remove: may("remove"),
     mayWrite: may("post_message"),
   });
   const runnerBusy = runner.state.status === "submitting";

@@ -1262,7 +1262,8 @@ export type ViewerActionName =
   | "switch_workflow"
   | "run_on_many"
   | "fork"
-  | "save_as_workflow";
+  | "save_as_workflow"
+  | "remove";
 /**
  * Set from `refusal`, never on its own.
  */

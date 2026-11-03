@@ -369,15 +369,9 @@ class ThreadBody(_Body):
     facts: ThreadFacts
     viewer: ThreadViewer
     """What the caller may do now (W-22 slice 2); built for this caller, never shared."""
-    may_remove: bool
-    """The caller may remove the Run with everything it wrote, by the erasure route's own
-    guard (`ThreadCaller.may_erase_runs`; Johannes, 3 Nov 23:45); what keeps the Run is the
-    route's dry run's to say."""
 
     @classmethod
-    def of(
-        cls, overview: ThreadOverview, viewer: ThreadViewer, *, may_remove: bool = False
-    ) -> Self:
+    def of(cls, overview: ThreadOverview, viewer: ThreadViewer) -> Self:
         thread = overview.loaded.thread
         return cls(
             thread_id=str(thread.thread_id),
@@ -387,18 +381,13 @@ class ThreadBody(_Body):
             imported_example=overview.imported_example,
             facts=thread_facts(overview),
             viewer=viewer,
-            may_remove=may_remove,
         )
 
 
 async def overview_body(caller: ThreadCaller, thread_id: ThreadId) -> ThreadBody:
     """The Run's overview with the viewer section built for `caller`."""
     overview = await caller.threads.reads.overview(thread_id)
-    return ThreadBody.of(
-        overview,
-        await caller.viewer(overview),
-        may_remove=await caller.may_erase_runs(overview.loaded.thread.project_id),
-    )
+    return ThreadBody.of(overview, await caller.viewer(overview))
 
 
 class EntriesPageBody(_Body):

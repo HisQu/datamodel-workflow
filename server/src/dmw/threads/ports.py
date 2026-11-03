@@ -219,6 +219,13 @@ class PeoplePermissions(Protocol):
         """The active ones among `people` who may propose changes in the project."""
         ...
 
+    async def may_remove(
+        self, project_id: ProjectId, people: Collection[UserId]
+    ) -> frozenset[UserId]:
+        """The active ones among `people` who may erase the project's Runs with everything
+        they wrote, as the erasure route admits them (F158 part 3)."""
+        ...
+
     async def missing_remedies(
         self,
         project_id: ProjectId,

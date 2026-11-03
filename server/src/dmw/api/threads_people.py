@@ -4,7 +4,7 @@ other ports C's composition root fills from A."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts import Action, ProjectResource
 from dmw.api.threads_ports import people_curating
@@ -17,6 +17,11 @@ if TYPE_CHECKING:
     from dmw.content.public.project import ItemLocation
     from dmw.kernel.action_decisions import AccessRemedy
     from dmw.kernel.ids import ProjectId, UserId
+
+RUN_ERASURE_NEEDS: Final = (Action.MANAGE_MEMBERS, Action.DELETE_PROJECT)
+"""Who may erase Runs with everything they wrote (F158 part 3): who manages the project's people
+and may delete it. The erasure route requires each (`ThreadCaller.require_erasing_runs`); a Run's
+viewer offers Remove by the same, in its overview and its live state."""
 
 
 @final
@@ -39,6 +44,14 @@ class AccountsPeoplePermissions:
         self, project_id: ProjectId, people: Collection[UserId]
     ) -> frozenset[UserId]:
         return await self._permitted(Action.PROPOSE_CHANGE, project_id, people)
+
+    async def may_remove(
+        self, project_id: ProjectId, people: Collection[UserId]
+    ) -> frozenset[UserId]:
+        allowed = frozenset(people)
+        for action in RUN_ERASURE_NEEDS:
+            allowed &= await self._permitted(action, project_id, allowed)
+        return allowed
 
     async def missing_remedies(
         self,
