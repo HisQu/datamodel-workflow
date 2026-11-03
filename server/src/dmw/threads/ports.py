@@ -19,6 +19,7 @@ if TYPE_CHECKING:
         DecidedExtraction,
         ExtractionRecord,
         ResultReference,
+        RunResults,
     )
     from dmw.kernel.action_decisions import AccessRemedy
     from dmw.kernel.checks import ReasoningProfile
@@ -107,6 +108,21 @@ class ChangeSetCuration(Protocol):
         decision: ReviewDecisionKind,
     ) -> CuratorStanding:
         """For an active `actor`; `PERMISSION_DENIED` if they curate none of `touched`."""
+        ...
+
+
+class RunResultErasure(Protocol):
+    """Module D's results a set of Runs recorded, for their erasure (F158 part 3)."""
+
+    async def results_of_runs(
+        self, project_id: ProjectId, thread_ids: Sequence[ThreadId]
+    ) -> RunResults:
+        """Their results, and what keeps them: a release that holds one, or a result of
+        another Run in their lineages."""
+        ...
+
+    async def erase(self, project_id: ProjectId, results: Sequence[str]) -> int:
+        """Exactly these results, with their graphs; how many went."""
         ...
 
 

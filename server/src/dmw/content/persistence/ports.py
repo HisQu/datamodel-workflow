@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from dmw.content.reviews.model import ReviewDecision, ReviewDecisionId
     from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId
     from dmw.content.reviews.subjects import ReviewSubject
-    from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
+    from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, ThreadId, UserId
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
 
@@ -81,6 +81,10 @@ class ChangeSetRecords(Protocol):
         ...
 
     async def find(self, change_set_id: ChangeSetId) -> ChangeSetRecord | None: ...
+
+    async def list_from_threads(self, thread_ids: Sequence[ThreadId]) -> list[ChangeSetRecord]:
+        """The change sets proposed from entries of these Threads (their origin)."""
+        ...
 
     async def list_for_collection(
         self,
@@ -236,6 +240,10 @@ class ReviewSubjectRecords(Protocol):
         ...
 
     async def find(self, change_set_id: ChangeSetId) -> ReviewSubject | None: ...
+
+    async def list_of_threads(self, thread_ids: Sequence[ThreadId]) -> list[ReviewSubject]:
+        """The subjects these Threads' review steps claimed."""
+        ...
 
 
 class CommentRecords(Protocol):
