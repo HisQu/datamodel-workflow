@@ -51,15 +51,19 @@ def _core_file(turtle: bytes, name: str) -> bytes:
     return header.encode() + turtle
 
 
-def _older_core() -> bytes:
-    """The released ontology without the triples about `DROPPED`."""
+def older_core_turtle() -> bytes:
+    """The released ontology without the triples about `DROPPED`: an older release's core."""
     store = pyoxigraph.Store()
     store.load(released_ontology("dmw-process").turtle, format=pyoxigraph.RdfFormat.TURTLE)
     dropped = pyoxigraph.NamedNode(DMWP.term(DROPPED).value)
     kept = [quad.triple for quad in store if quad.subject != dropped]
     turtle = pyoxigraph.serialize(kept, format=pyoxigraph.RdfFormat.TURTLE)
     assert turtle is not None
-    return _core_file(turtle, "DMW process ontology, an older release")
+    return turtle
+
+
+def older_core_file() -> bytes:
+    return _core_file(older_core_turtle(), "DMW process ontology, an older release")
 
 
 def _seed(tmp_path: Path) -> Path:
@@ -104,7 +108,7 @@ def _hold_the_older_core(
 ) -> None:
     """The project as an older server left it: its core lacks `DROPPED`, which that server did
     not write yet."""
-    content = _older_core()
+    content = older_core_file()
     item = SeedItem(
         path=Path("older-core.ttl"),
         file=read_item_file(content),
