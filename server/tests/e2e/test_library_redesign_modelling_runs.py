@@ -296,8 +296,10 @@ def _talk_once(
     item_id, version = example
     head = str(demo.api.review(drafted.change_set).review.head)
     revised: JsonValue = {**EXAMPLE.content, "name": "Ortwinus Fabelmann, reviewed"}
+    # `based_on` is the Git object ID of the version replaced, the part after `@`.
+    based_on = version.split("@")[1]
     edits: list[JsonValue] = [
-        {"operation": "replace", "item_id": item_id, "content": revised, "based_on": version}
+        {"operation": "replace", "item_id": item_id, "content": revised, "based_on": based_on}
     ]
     proposed = call(
         demo,

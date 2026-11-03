@@ -27,6 +27,7 @@ from tests.e2e.acceptance_demo import (
     input_text,
     item_made,
     merge_in_review,
+    payload_of,
     requested,
     step_outputs,
 )
@@ -80,7 +81,9 @@ def test_draft_the_questions_flags_a_repeated_question_and_merges_nothing(
         change_set = _draft(project, connector, "draft", [PERSONS, BENEFICE])
         consolidated = _consolidate(project, connector, thread, "", tmp_path)
         drafted = step_outputs(demo, thread, "draft")["result"]
-        answer(demo, thread, "review", result=drafted, comment="Both stay apart for now.")
+        reviewed = answer(
+            demo, thread, "review", result=drafted, comment="Both stay apart for now."
+        )
         done = completed(demo, thread)
 
     given = input_text(requested(demo, thread, "turn_requested", "draft"))
@@ -97,7 +100,8 @@ def test_draft_the_questions_flags_a_repeated_question_and_merges_nothing(
     assert str(review.head) == at(drafted, "head"), "consolidating changed nothing in it"
     view = demo.get(f"/content/change-sets/{change_set}")
     assert at(view, "change_set", "state") == "open", "Draft the questions merges nothing"
-    assert at(step_outputs(demo, thread, "review")["result"], "change_set_id") == change_set
+    # A person's answer is its own entry, and its result is the review step's export.
+    assert at(payload_of(demo, thread, reviewed)["result"], "change_set_id") == change_set
     texts = [
         str(at(item_made(demo, item), "competency_question", "question"))
         for item in each(view, "items")
@@ -133,7 +137,10 @@ def test_competency_questions_merges_the_reviewed_questions_as_not_checked(
         drafted = step_outputs(demo, thread, "questions.draft")["result"]
         answer(demo, thread, "questions.review", result=drafted, comment="Both are needed.")
         reason = "Named and asked are two questions."
-        merge_in_review(demo, thread, change_set, reason, step_key="review")
+        # The questions are new, so they check nothing yet: the curator acknowledges that (D-2).
+        merge_in_review(
+            demo, thread, change_set, reason, step_key="review", unchecked_questions=True
+        )
         done = completed(demo, thread)
 
     worded = consolidated.question(REWORDED)

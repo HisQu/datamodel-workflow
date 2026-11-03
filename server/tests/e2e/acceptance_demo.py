@@ -11,6 +11,11 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
+from dmw.seeding.review_reads import (
+    WITHOUT_BLOCKS,
+    review_path,
+    unchecked_questions_acknowledgement,
+)
 from tests.api.routes.threads.test_threads_routes import _tool
 from tests.api.threads_setup import _ok, message, receive_until
 from tests.seed.seed_files import SEED_DIRECTORY
@@ -187,12 +192,25 @@ def person_request(demo: Demo, thread_id: str, step_key: str) -> dict[str, JsonV
 
 
 def merge_in_review(
-    demo: Demo, thread_id: str, change_set_id: str, reason: str, step_key: str = "review"
+    demo: Demo,
+    thread_id: str,
+    change_set_id: str,
+    reason: str,
+    step_key: str = "review",
+    *,
+    unchecked_questions: bool = False,
 ) -> int:
     """A curator asks, in the Run's review step, to merge the head of the change set she
-    reviewed (ADR-0026-D2, FR-VERSION-3: with her reason); the answer's entry."""
+    reviewed (ADR-0026-D2, FR-VERSION-3: with her reason); the answer's entry. With
+    `unchecked_questions` she acknowledges the questions the change brings that check nothing
+    yet (D-2), which must be all that is open (`unchecked_questions_acknowledgement`)."""
     head = str(demo.api.review(change_set_id).review.head)
-    decision: JsonValue = {"decision": "merge", "reviewed_head": head}
+    decision: dict[str, JsonValue] = {"decision": "merge", "reviewed_head": head}
+    if unchecked_questions:
+        seen = demo.api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
+        acknowledged = unchecked_questions_acknowledgement(seen)
+        assert acknowledged is not None, "only questions that check nothing are open"
+        decision["acknowledgement"] = acknowledged
     return answer(demo, thread_id, step_key, review=decision, comment=reason)
 
 
