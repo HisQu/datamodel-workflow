@@ -45,25 +45,37 @@ _ITEM_FILES: Final = ":(glob)**/items/**"
 @final
 class SeedVersions:
     """The versions a seed wrote: its files' blobs at once, their stored forms and bindings
-    when a version is not one of those blobs (the first such question computes them)."""
+    when a version is not one of those blobs (the first such question computes them), and
+    those this load made that no file holds (`made`)."""
 
-    __slots__ = ("_bindings", "_blobs", "_files", "_stored")
+    __slots__ = ("_bindings", "_blobs", "_files", "_made", "_stored")
 
     def __init__(self, files: Iterable[bytes]) -> None:
         self._files = tuple(dict.fromkeys(files))
         self._blobs = frozenset(git_blob_id(file) for file in self._files)
         self._stored: frozenset[str] | None = None
         self._bindings: frozenset[str] | None = None
+        self._made: set[str] = set()
+
+    @property
+    def files(self) -> tuple[bytes, ...]:
+        return self._files
 
     def wrote(self, api: DmwApiClient, reference: str) -> bool:
         """Whether the project's version `reference` is one the seed wrote."""
         version = str(VersionRef.parse(reference).version)
-        if version in self._blobs or version in self._stored_blobs():
+        if version in self._blobs or version in self._made or version in self._stored_blobs():
             return True
         bindings = _bindings_but_pins(api.item_file(reference))
         return bindings is not None and bindings in self._shipped_bindings()
 
+    def made(self, reference: str) -> None:
+        """Count the version `reference` as the seed's: this load made it from the seed's
+        files, as the pins make the bindings a project lacks (Sol r4 S8)."""
+        self._made.add(str(VersionRef.parse(reference).version))
+
     def including(self, files: Iterable[bytes]) -> SeedVersions:
+        """These versions with `files`; call it before the load writes anything."""
         return SeedVersions((*self._files, *files))
 
     def _stored_blobs(self) -> frozenset[str]:

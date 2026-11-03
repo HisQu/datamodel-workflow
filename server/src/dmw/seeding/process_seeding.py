@@ -21,7 +21,7 @@ from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ModuleK
 from dmw.content.public.project import read_item_file
 from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.corpus_loading import CorpusSeedReport, import_corpus, record_seed_source
-from dmw.seeding.document_versions import loaded_seed
+from dmw.seeding.document_versions import file_with_loaded_documents, loaded_seed
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.hosted_sources import HostedSourceReport, seed_hosted_sources
 from dmw.seeding.item_replacement import bindings_keeping_pins, replaces, written_reference
@@ -161,11 +161,12 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     # library load (`project_id`) replaces as before.
     own = seed_versions(seed) if loads_by_name else None
     seed, loaded = loaded_seed(api, seed, None if corpus is None else corpus.corpus_version)
-    if own is not None:  # as the load maps them, too
-        own = own.including(item.content for item in seed.items)
+    if own is not None:  # every version as the load maps it, earlier ones too (Sol r4 S9)
+        versions = {} if loaded is None else loaded.by_recorded_version
+        own = own.including(file_with_loaded_documents(file, versions) for file in own.files)
     core = _update_core(api, project_id, seed)
     _declare_library(api, project_id, seed)
-    pins = _project_pins(seed)
+    pins = _project_pins(seed, own)
     retired = frozenset(item.item_id for item in seed.retired)
     history = tuple(
         replay_history(api, project_id, past, pins, retired=retired, own=own)
@@ -354,13 +355,16 @@ def _require_stored_as_written(
         raise SeedingFailedError(message)
 
 
-def _project_pins(seed: ProcessSeed) -> ProjectPins | None:
+def _project_pins(seed: ProcessSeed, own: SeedVersions | None = None) -> ProjectPins | None:
     """Where a project seed that pins libraries restores their recorded states (PG-5)."""
     item = seed_bindings(seed)
     if not seed.libraries or item is None or not isinstance(item.file.content, ArtifactContent):
         return None
     return ProjectPins(
-        seed_name=seed.name, item_id=str(item.file.item_id), bindings=item.file.content
+        seed_name=seed.name,
+        item_id=str(item.file.item_id),
+        bindings=item.file.content,
+        made=None if own is None else own.made,
     )
 
 
