@@ -5568,6 +5568,12 @@
         "additionalProperties": false,
         "description": "Curators accept the knowledge-data result the input `input` names, or reject it with\na reason (ADR-0026 slice 3a, D2), through module D's curation rules: the part `choice`\nis `accept` or `reject`. The input is the reviewed result the step before produced\n(`annotations` or `instance_data`), the result's key as text in a run started for it,\nor an assembled vita's `dmw-abox-batch/1` manifest (`item`), whose parts it decides\ntogether (E4). The answer settles the step; only a curator of the result answers.",
         "properties": {
+          "comment": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/CommentRule"},
+              {"type": "null"}
+            ]
+          },
           "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
           "kind": {"const": "decide_results", "title": "Kind", "type": "string"},
           "talk": {
@@ -5578,7 +5584,7 @@
             "title": "Talk"
           }
         },
-        "required": ["kind", "input"],
+        "required": ["input", "kind"],
         "title": "DecideResultsResponse",
         "type": "object"
       },
@@ -16377,6 +16383,12 @@
         "additionalProperties": false,
         "description": "Curators review the change set the input `input` names (ADR-0026-D2): each answers\napprove, request changes, scrap or merge on its exact head, through module B's review\nrules. The step settles on a merge, a send-back or a scrap; a send-back makes the step\nthat produced the change set due again.",
         "properties": {
+          "comment": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/CommentRule"},
+              {"type": "null"}
+            ]
+          },
           "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
           "kind": {"const": "review_change_set", "title": "Kind", "type": "string"},
           "talk": {
@@ -16387,7 +16399,7 @@
             "title": "Talk"
           }
         },
-        "required": ["kind", "input"],
+        "required": ["input", "kind"],
         "title": "ReviewChangeSetResponse",
         "type": "object"
       },
@@ -16517,10 +16529,23 @@
         "additionalProperties": false,
         "description": "The memory's owner confirms or discards the proposed memory the input `input` names\n(ADR-0031 D5, built provisionally): the part `choice` is `confirm` or `discard`, applied\nthrough module C's memories service.",
         "properties": {
+          "comment": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/CommentRule"},
+              {"type": "null"}
+            ]
+          },
           "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
-          "kind": {"const": "review_memory", "title": "Kind", "type": "string"}
+          "kind": {"const": "review_memory", "title": "Kind", "type": "string"},
+          "talk": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Talk"
+          }
         },
-        "required": ["kind", "input"],
+        "required": ["input", "kind"],
         "title": "ReviewMemoryResponse",
         "type": "object"
       },
@@ -16539,7 +16564,7 @@
             "title": "Talk"
           }
         },
-        "required": ["kind", "input", "comment"],
+        "required": ["input", "comment", "kind"],
         "title": "ReviewOutputResponse",
         "type": "object"
       },

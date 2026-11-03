@@ -56,6 +56,7 @@ from dmw.content.process.step_responses import (
     ReviewChangeSetResponse,
     ReviewMemoryResponse,
     ReviewOutputResponse,
+    ReviewResponse,
     WorkspaceFileResponse,
 )
 from dmw.content.process.talk_steps import TalkStepDefinition
@@ -294,13 +295,7 @@ class HumanStepDefinition(DefinitionModel):
             response.origin
             if isinstance(response, KeepMemoryResponse)
             else response.input
-            if isinstance(
-                response,
-                ReviewOutputResponse
-                | ReviewChangeSetResponse
-                | ReviewMemoryResponse
-                | DecideResultsResponse,
-            )
+            if isinstance(response, ReviewResponse)
             else None
         )
         if named is None:

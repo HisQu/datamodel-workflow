@@ -161,6 +161,7 @@ from dmw.content.process.skills import BundledArtifact, BundledTool, SkillConten
 from dmw.content.process.step_inputs import InputSlot, InputSource, SelectorSource
 from dmw.content.process.step_responses import (
     ChoiceResponse,
+    CommentRule,
     DecideResultsResponse,
     KeepMemoryResponse,
     ReleasePart,
@@ -169,7 +170,6 @@ from dmw.content.process.step_responses import (
     ReviewOutputResponse,
     TextResponse,
     WorkspaceFileResponse,
-    offered_talk,
 )
 from dmw.content.process.steps import (
     AgentStepDefinition,
@@ -319,6 +319,7 @@ __all__ = [
     "CheckPasses",
     "ChoiceMade",
     "ChoiceResponse",
+    "CommentRule",
     "CompactionMethod",
     "CompetencyQuestionsSelector",
     "CoreOrigin",
@@ -475,7 +476,6 @@ __all__ = [
     "input_target",
     "listed_references",
     "offered_each",
-    "offered_talk",
     "packaged_term_words",
     "parameter_value_problem",
     "parse_tool_reference",

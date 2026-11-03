@@ -518,6 +518,15 @@ asks for:
 - `review_memory`: a participant who may approve confirms or discards a proposed memory
   (ADR-0031 D5).
 
+**The common review part** (Johannes, 3 Nov: "review steps share a common class right?";
+workflow design proposal 0.8, O1). `review_output`, `review_change_set`, `decide_results`
+and `review_memory` are one review (`ReviewResponse`, `dmwp:ReviewResponseKind`) with its own
+decisions: the reviewed `input`, a `comment` rule (`required`: every answer carries a comment;
+absent: the kind's own decisions say, such as a reason to reject; `review_output` names it,
+as every stored one does) and the one `talk` it may offer (TA-2). Module C checks the comment
+rule once for every kind, the change set review's answers included. A review stored before
+the common part reads and writes back unchanged.
+
 Human steps cost nothing, so `automatic` makes them due at once. Who may answer: any
 participant who may write in the Thread (Q-42); the answer records its author.
 
@@ -1472,9 +1481,9 @@ reviewed item, after any review step.
   pinned prompt whose placeholders are exactly `changes` and `request`, its declared inputs
   (both text). It gives no output of its own and pins no tools: those of the reviewed agent
   step apply, so one talk step fits any review. The library ships "Talk with the agent".
-- **TA-2 · Attachment.** A `review_output`, `review_change_set` or `decide_results` response
-  may name a talk step (`talk`, `dmwp:offersTalk`; E2 of the workflow design proposal,
-  2 Nov). The agent step it talks with is the one whose output the reviewed input derives
+- **TA-2 · Attachment.** Every review response (the common review part, W-11) may name a
+  talk step (`talk`, `dmwp:offersTalk`; E2 of the workflow design proposal, 2 Nov, and its
+  0.8, O1). The agent step it talks with is the one whose output the reviewed input derives
   from: the output it is wired to, or, where tool steps (consolidate, check) stand between,
   the agent output those tool turns read, as each recorded its inputs
   (`talk_turns.reviewed_agent_turn`). A person's answer or a fork point's result ends that
