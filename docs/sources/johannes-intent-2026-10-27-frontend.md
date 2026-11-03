@@ -2056,6 +2056,10 @@ The items and the recommendation each accepts, as the orchestrator put them:
 6. Accepted: annotations recorded in the Run (`thread_log`); Annotation (new)'s two reviews as a listed exception until D6.
 7. D6: the review is the consolidation, one review where the curator folds duplicate questions together and accepts the rest.
 
+On whether the CQ Manager is attached for the consolidation (his question 12:17; options: consolidate in DMW's review, a CSV round trip through the CQ Manager, or attaching it live), at 13:02:
+
+> Consolidate in DMWs review for now, we can still attach the CQ manager later with daniels help
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
