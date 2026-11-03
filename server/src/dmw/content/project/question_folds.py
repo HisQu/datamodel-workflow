@@ -17,6 +17,7 @@ from pydantic import TypeAdapter, ValidationError
 from dmw.content.project.competency_question_files import parse_competency_question
 from dmw.content.project.edit_operations import RemoveItem, ReplaceItem
 from dmw.content.project.item_contents import (
+    MAXIMUM_FOLDED_QUESTIONS,
     CompetencyQuestionContent,
     FoldedQuestion,
     QuestionText,
@@ -115,14 +116,7 @@ def fold_edits(
         )
         recorded.extend(question.content.folded)
     words = kept.content.question if fold.question is None else fold.question
-    try:
-        content = CompetencyQuestionContent.model_validate(
-            {**dict(kept.content), "question": words, "folded": tuple(recorded)}
-        )
-    except ValidationError as error:
-        raise _invalid(
-            field="fold", message="The kept question would record too many folded ones."
-        ) from error
+    content = _recording(kept.content, tuple(recorded), field="fold", question=words)
     return (
         ReplaceItem(item_id=kept.item_id, content=content),
         *(
@@ -141,7 +135,32 @@ def with_kept_folds(
     missing = tuple(entry for entry in stored.folded if entry.item_id not in named)
     if not missing:
         return replacement
-    return replacement.model_copy(update={"folded": (*missing, *replacement.folded)})
+    return _recording(
+        replacement,
+        (*missing, *replacement.folded),
+        field="folded",
+        question=replacement.question,
+    )
+
+
+def _recording(
+    content: CompetencyQuestionContent,
+    folded: tuple[FoldedQuestion, ...],
+    *,
+    field: str,
+    question: str,
+) -> CompetencyQuestionContent:
+    """`content` with `question` and recording `folded`, validated as its file will be read:
+    refused on `field` past the limit."""
+    try:
+        return CompetencyQuestionContent.model_validate(
+            {**dict(content), "question": question, "folded": folded}
+        )
+    except ValidationError as error:
+        raise _invalid(
+            field=field,
+            message=f"A question records at most {MAXIMUM_FOLDED_QUESTIONS} folded ones.",
+        ) from error
 
 
 def fold_message(fold: QuestionFold, comment: str | None) -> str:
