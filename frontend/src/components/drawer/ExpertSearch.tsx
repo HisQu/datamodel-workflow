@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowLeftIcon,
@@ -84,6 +84,7 @@ export default function ExpertSearch({
   const [annotationTypesError, setAnnotationTypesError] = useState<
     string | null
   >(null);
+  const searchFormRef = useRef<HTMLFormElement>(null);
   const { fetchJSON } = useAuth();
   const { activeBranch } = useOntologyBranch();
 
@@ -101,7 +102,7 @@ export default function ExpertSearch({
   };
 
   const renderSearchForm = (autoFocus = false) => (
-    <form onSubmit={handleSearchSubmit} className="relative">
+    <form ref={searchFormRef} onSubmit={handleSearchSubmit} className="relative">
       <div className="relative">
         <div className="absolute left-3 top-1/2 -translate-y-1/2">
           <HoverTooltip width="md" tooltip={t("drawer.searchInputFormatHint")}>
@@ -488,19 +489,31 @@ export default function ExpertSearch({
                       </div>
                     ))}
                   </section>
-                  <AppButton
-                    type="button"
-                    onClick={() => {
-                      onTypeFilterChange("all");
-                      onHeaderAnnotationLabelsChange([]);
-                      onSubentryAnnotationLabelsChange([]);
-                    }}
-                    fullWidth={true}
-                    variant="secondary"
-                    size="sm"
-                  >
-                    {t("drawer.clearFilters")}
-                  </AppButton>
+                  <div className="flex gap-2">
+                    <AppButton
+                      type="button"
+                      onClick={() => {
+                        onTypeFilterChange("all");
+                        onHeaderAnnotationLabelsChange([]);
+                        onSubentryAnnotationLabelsChange([]);
+                      }}
+                      className="flex-1"
+                      variant="secondary"
+                      size="sm"
+                    >
+                      {t("drawer.clearFilters")}
+                    </AppButton>
+                    <AppButton
+                      type="button"
+                      onClick={() => searchFormRef.current?.requestSubmit()}
+                      disabled={searchLoading}
+                      className="flex-1"
+                      variant="primary"
+                      size="sm"
+                    >
+                      {t("drawer.search")}
+                    </AppButton>
+                  </div>
                 </>
               )}
             </div>
