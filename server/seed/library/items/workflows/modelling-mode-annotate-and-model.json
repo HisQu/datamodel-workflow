@@ -15,19 +15,6 @@
     },
     {
       "accepts": [
-        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
-        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
-        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
-      ],
-      "default": null,
-      "description": "The document, segment or selected entries the Thread works on.",
-      "destination": "annotation.annotate.subject",
-      "label": "Subject",
-      "name": "annotation_annotate_subject",
-      "required": true
-    },
-    {
-      "accepts": [
         {"type": "http://www.w3.org/2001/XMLSchema#string"}
       ],
       "default": "modelling",
@@ -94,7 +81,7 @@
     {
       "key": "annotation",
       "role": "main",
-      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@7bfee27dfe9513bf14830a1ac951b0ef3eed3348"
+      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@99be021dfc88b61e26e38fd5548ac6524ba3444b"
     },
     {
       "key": "questions",

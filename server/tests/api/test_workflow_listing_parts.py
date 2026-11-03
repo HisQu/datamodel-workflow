@@ -19,12 +19,14 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.mongo_integration
 
-PREPARE_THE_ENTRY: Final = "Prepare the entry"
+PART: Final = "Annotation mode: annotate the entry (part)"
 ANNOTATION_MODE: Final = "Annotation mode: annotate the entry"
-PARENTS: Final = {ANNOTATION_MODE, "Extraction: extract instance data"}
-"""The library's Workflows that run "Prepare the entry" as their own part: Annotation mode, which
-Modelling mode runs in turn (Johannes, 2 Nov), and Extraction; the annotation-based extraction
-that also ran it is retired (spec row E2, v1-workflow-as-processes.md)."""
+MODELLING_MODE: Final = "Modelling mode: annotate and model"
+PARENTS: Final = {ANNOTATION_MODE, MODELLING_MODE}
+"""The library's Workflows that run Annotation mode's part as their own part (Johannes, 2 Nov: "a
+'subworkflow' that can then be reused as part of the overall workflow"; the sweep, 3 Nov)."""
+SIMILAR_EXAMPLES: Final = "Select similar examples"
+"""A part the part runs in turn."""
 
 
 def test_a_sub_workflow_names_the_workflows_that_run_it(
@@ -46,17 +48,18 @@ def test_a_sub_workflow_names_the_workflows_that_run_it(
         return {str(item["name"]): item for item in workflows if isinstance(item, dict)}
 
     everything = listed()
-    prepare = everything[PREPARE_THE_ENTRY]
-    assert prepare["library"] == library
-    assert prepare["from_basis"] is False
-    assert _parent_names(prepare) == PARENTS
-    modelling = "Modelling mode: annotate and model"
-    assert _parent_names(everything[ANNOTATION_MODE]) == {modelling}, "a part of a part"
-    assert _parent_names(everything[modelling]) == set()
-    # Filtered to the part alone, it still names the Workflows that run it.
-    filtered = listed("Prepare the entry")
-    assert set(filtered) == {PREPARE_THE_ENTRY}
-    assert _parent_names(filtered[PREPARE_THE_ENTRY]) == PARENTS
+    part = everything[PART]
+    assert part["library"] == library
+    assert part["from_basis"] is False
+    assert _parent_names(part) == PARENTS
+    assert PART in _parent_names(everything[SIMILAR_EXAMPLES]), "a part of a part"
+    assert _parent_names(everything[ANNOTATION_MODE]) == set()
+    assert _parent_names(everything[MODELLING_MODE]) == set()
+    # Filtered to the part, it still names the Workflows that run it, Modelling mode among
+    # them, which the filter leaves out.
+    filtered = listed(PART)
+    assert MODELLING_MODE not in filtered
+    assert _parent_names(filtered[PART]) == PARENTS
 
 
 def _parent_names(entry: dict[str, JsonValue]) -> set[str]:

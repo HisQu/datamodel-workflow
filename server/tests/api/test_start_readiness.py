@@ -112,7 +112,7 @@ def _assert_named_in_german(
 ) -> None:
     # Asked in German (Accept-Language), it names Modelling mode in German, and so its parts
     # name it; a German search finds a German name; its own read names it in German too (P-21).
-    # A part names the Workflows that run it: "Annotate the entry" is the first part of both
+    # A part names the Workflows that run it: Annotation mode's part is the first part of both
     # Annotation mode and Modelling mode (P-13, F97; the sweep, 3 Nov).
     in_german = {**world.headers, "Accept-Language": "de-DE,de;q=0.9,en;q=0.5"}
 

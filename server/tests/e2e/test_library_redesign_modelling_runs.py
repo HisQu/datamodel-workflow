@@ -61,7 +61,7 @@ pytestmark = pytest.mark.mongo_integration
 ANNOTATION: Final = "01a19cb5-642f-75be-9be3-20a90ebb1882"
 """Annotation mode: annotate the entry: its part, then save, review and merge."""
 ANNOTATION_PART: Final = "01a1a0df-4f92-7311-89c3-39c8e93fc9df"
-"""Annotate the entry, the part the two roots nest."""
+"""Annotation mode: annotate the entry (part), the part the two roots nest."""
 ANNOTATION_SET: Final = "dmw-annotation-set/1"
 MODELLING: Final = "01a15806-d722-75c5-a78e-28ba8305c95a"
 """Modelling mode: annotate and model, which runs it as its first part `annotation`."""

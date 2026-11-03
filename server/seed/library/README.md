@@ -146,7 +146,10 @@ process schemas, "Update the source", "Render the regests" and the demo, are in 
 The redesigned process schemas, marked `"proven": false` (O4: their Runs start with "Stop
 before agent steps"); every agent reads the raw entries, never written-out abbreviations
 (WI-4.2), and the research intent counts as instruction, not evidence (R4):
-- **Annotation mode: annotate the entry:** its part, **Annotate the entry** (Describe the
+- **Annotation mode: annotate the entry:** its part, **Annotation mode: annotate the entry
+  (part)** (its name keeps "(part)" until D6 changes it: a renamed part would leave the retired
+  "(new)" root, which pins its earlier version, giving nothing to PS-2 while a load checks the
+  head before the retirement change set) (Describe the
   research intent, Select similar examples (accepted annotation sets, 5), annotate, Check the
   annotations, review), then Save the annotations (`save_annotations@1`: the reviewed set as an
   annotation-set artifact in the change set this step opens), a curator's review and the merge
