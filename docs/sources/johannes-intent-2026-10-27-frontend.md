@@ -2069,3 +2069,13 @@ On the companion's proposal (the review step shows proposed statements in the sa
 
 > yes i agree now here
 > What will happen when i press In die Wissensdaten des Projekts übernehmen?
+
+On the companion's answer (the statements become the project's knowledge data, shown on the regest's document page and read by later steps) (10:58):
+
+> Yes sure, but how to
+> 1. find them
+> 2. know in which ontology module they get merged
+
+On the companion's open items F151 (the toggle beside the Run's other settings), F153 (the Connectors page's tray advice) and F155 (raw IDs and "von Sie" on the result page) (10:58):
+
+> yes pass all those on to the orchestrator

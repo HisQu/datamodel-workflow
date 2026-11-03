@@ -3759,7 +3759,7 @@ His words (10:22): "Vor Agentenschritten anhalten, is a setting that i would exp
 individual steps? Maybe there is a valid reason for the toggle to be there though?"
 - It is already the Run's setting (`threads/domain/settings.py:174`). It sits in the Workflow header beside "Workflow
   wechseln…" (`WorkflowSteps.tsx:165`), which reads as the Workflow's or a step's. *Proposed (A): move it beside the
-  Run's other settings, "Läuft auf" and the LLM choice (`ChooseAgent.tsx`, `RunsWithCard.tsx`). Open: his answer.*
+  Run's other settings, "Läuft auf" and the LLM choice (`ChooseAgent.tsx`, `RunsWithCard.tsx`).* **Decided (10:58): "yes pass all those on to the orchestrator".**
 - **Defect against his O4 answer:** `runner.py:250` skips the stop during "Run to here"
   (`stops = … and not run_to`). With pull execution every dependency runs through "Run to here", so the toggle would
   stop nothing. With it on, an agent dependency stops and shows its filled inputs and prompt; only the agent step he
@@ -3777,7 +3777,7 @@ entry first.
 
 Seen 10:34 on "Diesen PC verbinden": "Starten Sie ihn über das Symbol des DMW Connectors in der Taskleiste" while the
 connector is not running, so there is no icon. *Proposed: point to the Start menu entry, or offer the installer when
-it isn't installed. Open: his word.*
+it isn't installed.* **Decided (10:58): "yes pass all those on to the orchestrator".**
 
 ### F154 · Reviewing extracted instance data shows the prompt's plain text, not a review view
 
@@ -3809,8 +3809,7 @@ Seen 10:54 on a result's page: "Herkunft" lists the Run entry (`01a1a0cb-…#70`
 the step version (`01a15e6f-…@ad4b1e6c…`) and the reviewed result (`…#66`) as raw IDs, against F77/F78 and F94's
 "semantic useful information isntead of those arbitrary IDs". "Arbeitsstand von Sie" and "von Sie, vor 3 Min." are
 wrong German ("von Ihnen", or the name). *Proposed: names and links in place of IDs (the Run's title and entry, the
-step's name and version label, "Ihre Prüfung"), raw IDs under "Technische Details" only; fix the pronoun. Open: his
-word.*
+step's name and version label, "Ihre Prüfung"), raw IDs under "Technische Details" only; fix the pronoun.* **Decided (10:58): "yes pass all those on to the orchestrator".**
 
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
