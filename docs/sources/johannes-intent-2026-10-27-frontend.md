@@ -2099,6 +2099,10 @@ On the few-shot examples in the normal extraction (a fallback that puts the shor
 > The few shot example thing i want to make sure the agent can use them by same way it pulls skills or tools into its context not hard dump
 > Same as it has access to the ontology it can also use tools to take input feom examples
 
+On the DMW Connector's tool approval prompts, at 18:47:
+
+> Can we add one more thing: the tool approval thing is bugging me to no end, i would like that to just be an in app setting like with all the things in t3 code or providers where you just autoapprove or have approval at least be in app i can't have that always pop upnon some remote PC where i am not at when i am using the app
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
