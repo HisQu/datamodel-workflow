@@ -44,6 +44,8 @@ export interface ToolRunnerOptions {
   readonly maximumFileCacheBytes?: number;
   /** How long fetching a model a tool names may take (`[tool_runtimes.python] install_timeout_seconds`). */
   readonly modelFetchTimeoutMilliseconds: number;
+  /** The most one model fetch may download (default 8 GiB); tests lower it. */
+  readonly maximumModelBytes?: number;
 }
 
 const defaultOutputCheckMilliseconds = 250;
@@ -76,6 +78,7 @@ export class ToolRunner {
       timeoutMilliseconds: options.modelFetchTimeoutMilliseconds,
       logger: options.logger,
       ...(options.progressCheckMilliseconds === undefined ? {} : { progressCheckMilliseconds: options.progressCheckMilliseconds }),
+      ...(options.maximumModelBytes === undefined ? {} : { maximumModelBytes: options.maximumModelBytes }),
     });
   }
 

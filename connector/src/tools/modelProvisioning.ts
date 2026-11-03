@@ -21,10 +21,12 @@ export interface ModelProvisionerOptions {
   readonly logger: Logger;
   /** How often the bytes received are measured, for the step's progress. */
   readonly progressCheckMilliseconds?: number;
+  /** The most one fetch may download; tests lower it. */
+  readonly maximumModelBytes?: number;
 }
 
 /** A guard for the PC's disk: no model DMW pins comes near it. */
-const maximumModelBytes = 8 * 1024 ** 3;
+const defaultMaximumModelBytes = 8 * 1024 ** 3;
 const defaultProgressCheckMilliseconds = 1000;
 const noFailureMarkers = { memoryExhausted: [], accessDenied: [] } as const;
 
@@ -97,6 +99,7 @@ export class ModelProvisioner {
     const modelFolder = path.dirname(path.dirname(localModelSnapshot(localData, model)));
     fs.mkdirSync(modelFolder, { recursive: true });
     const startedAt = Date.now();
+    const maximumModelBytes = this.options.maximumModelBytes ?? defaultMaximumModelBytes;
     logger.log("info", "model_fetch_started", { model: model.id, revision: model.revision });
     const progress = watchBytes(modelFolder, this.options.progressCheckMilliseconds ?? defaultProgressCheckMilliseconds, onBytes);
     let exit: ToolProcessExit;
@@ -131,7 +134,7 @@ export class ModelProvisioner {
     if (exit.stderrTail !== "") logger.log("debug", "model_fetch_stderr", { model: model.id, stderr_tail: exit.stderrTail });
     if (ready) return { kind: "ready" };
     if (exit.stoppedBy === "stop_signal") return { kind: "stopped" };
-    return { kind: "failed", problem: `${describe(model)} isn't on this PC yet: ${causeOf(exit, this.options.timeoutMilliseconds)}.` };
+    return { kind: "failed", problem: `${describe(model)} isn't on this PC yet: ${causeOf(exit, this.options.timeoutMilliseconds, maximumModelBytes)}.` };
   }
 }
 
@@ -140,7 +143,7 @@ function describe(model: ToolModelIdentity): string {
 }
 
 /** Why a fetch ended without the model, in words for the person, never a local path. */
-function causeOf(exit: ToolProcessExit, timeoutMilliseconds: number): string {
+function causeOf(exit: ToolProcessExit, timeoutMilliseconds: number, maximumModelBytes: number): string {
   if (!exit.started) return "the fetch could not start";
   if (exit.stoppedBy === "timeout") return `the download took longer than ${String(Math.round(timeoutMilliseconds / 60_000))} minutes`;
   if (exit.stoppedBy === "output_limit") return `the download grew past ${String(maximumModelBytes / 1024 ** 3)} GB`;
