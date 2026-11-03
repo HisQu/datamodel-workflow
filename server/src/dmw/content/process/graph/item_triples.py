@@ -160,8 +160,7 @@ ANNOTATION_DESTINATION_CLASSES: Final[Mapping[AnnotationDestination, Iri]] = {
     AnnotationDestination.KNOWLEDGE_DATA: DMWP.term("ExtractionResult"),
     AnnotationDestination.THREAD_LOG: DMWP.term("Annotation"),
 }
-"""What an annotation step proposes, by where its result goes (Q-43): an artifact of
-content, extracted data, or the annotations themselves, for a later step of its Run (G2)."""
+"""What an annotation step proposes, by where its result goes (Q-43, G2)."""
 
 MEDIA_TYPES: Final[Mapping[ArtifactMediaType, Iri]] = {
     media_type: Iri(f"https://www.iana.org/assignments/media-types/{media_type.value}")
