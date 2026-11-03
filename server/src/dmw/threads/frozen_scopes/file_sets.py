@@ -157,7 +157,7 @@ class FileSets:
         frozen = await self._sources.allowed_input(turn_id, connector_id, input_name)
         files: list[FileContent] = []
         size = 0
-        for path, read in await self._located(frozen, paths):
+        for path, read in await self._located(frozen, paths, page_bytes=FILE_CONTENTS_PAGE_BYTES):
             data = await read()
             if len(data) > FILE_CONTENTS_PAGE_BYTES:
                 if files:
@@ -211,9 +211,12 @@ class FileSets:
         with closing(open_manifest(self._directory, scope.scope_digest)) as connection:
             return [next(iter(units_from(connection, kept, index, 1)), None) for index in indexes]
 
-    async def _located(self, frozen: FrozenInput, paths: Sequence[str]) -> list[tuple[str, Read]]:
+    async def _located(
+        self, frozen: FrozenInput, paths: Sequence[str], *, page_bytes: int | None = None
+    ) -> list[tuple[str, Read]]:
         """Each path with how to read it; `RESOURCE_NOT_FOUND` before any read if one is not
-        in the set."""
+        in the set. With `page_bytes`, a scope's units are first cut to the leading ones that
+        fit it by their frozen sizes (at least one), and only those are read, in one batch."""
         if isinstance(frozen, FrozenScope):
             indexes = [_unit_index(frozen, path) for path in paths]
             kept = (await self._known_set(frozen)).kept
@@ -221,11 +224,14 @@ class FileSets:
             units = [unit for unit in found if unit is not None]
             if len(units) != len(paths):
                 raise _outside_the_set()
+            if page_bytes is not None:
+                units = _page_of(units, paths, page_bytes)
             # One read for the page: a whole corpus's files come from one opened repository.
             texts = await self._sources.unit_texts(frozen, units)
+            chosen = paths[: len(units)]
             return [
                 (path, _unit_read(unit, text))
-                for path, unit, text in zip(paths, units, texts, strict=True)
+                for path, unit, text in zip(chosen, units, texts, strict=True)
             ]
         selected = {
             f"{_FILE_PREFIX}{entry.path}": entry for entry in (await self._tree(frozen)).selected()
@@ -290,6 +296,25 @@ def _unit_index(scope: FrozenScope, path: str) -> int:
     if not 0 <= index < scope.unit_count:
         raise _outside_the_set()
     return index
+
+
+def _page_of(units: list[FrozenUnit], paths: Sequence[str], page_bytes: int) -> list[FrozenUnit]:
+    """The leading units whose frozen sizes fit a contents page, at least one; a first one
+    larger than the page is refused before anything is read."""
+    if units and units[0].size_bytes > page_bytes:
+        raise DmwError(
+            ErrorCode.CONTENT_LIMIT_EXCEEDED,
+            "This file is larger than a contents page: read it on its own.",
+            details={"path": paths[0]},
+        )
+    chosen: list[FrozenUnit] = []
+    size = 0
+    for unit in units:
+        if chosen and size + unit.size_bytes > page_bytes:
+            break
+        chosen.append(unit)
+        size += unit.size_bytes
+    return chosen
 
 
 def _unit_read(unit: FrozenUnit, text: str) -> Read:
