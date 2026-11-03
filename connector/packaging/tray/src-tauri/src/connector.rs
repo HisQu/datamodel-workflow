@@ -180,6 +180,15 @@ pub fn stop_when_idle_then(app: &AppHandle, then: impl FnOnce(&AppHandle) + Send
     });
 }
 
+/// DMW Connector started again while the tray runs, from the Start menu (F153): a stopped or paused
+/// connector starts. A start that carries a link is the deep-link plugin's, never this.
+pub fn on_another_start(app: &AppHandle, arguments: &[String]) {
+    let carries_link = arguments.iter().skip(1).any(|argument| argument.contains("://"));
+    if !carries_link && app.state::<Connector>().state().runs_on_another_start() {
+        start(app);
+    }
+}
+
 /// "Pause", or "Start the connector" when it is paused or stopped.
 pub fn toggle_pause(app: &AppHandle) {
     if matches!(app.state::<Connector>().state(), TrayState::Paused | TrayState::Stopped { .. }) {
