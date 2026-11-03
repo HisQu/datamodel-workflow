@@ -1,7 +1,8 @@
-"""Spec (F158 part 3's owner, 4 Nov 00:13, item 4; Johannes, 3 Nov 23:45: a project's
-administrator removes a Run in the app): the Run's overview says whether the viewer may remove
-it, by the erasure route's own guard. The project's administrator sees `may_remove`; a member
-who may not delete the project doesn't, and the route refuses them. Fictional people only."""
+"""Spec (F158 part 3's owner, 4 Nov 00:13, item 4, and 00:15, R1; Johannes, 3 Nov 23:45: a
+project's administrator removes a Run in the app): the Run's viewer actions say whether the
+viewer may remove it, by the erasure route's own guard. The project's administrator is offered
+Remove; a member who may not delete the project is refused it, and the route refuses them.
+Fictional people only."""
 
 from __future__ import annotations
 
@@ -14,10 +15,13 @@ from dmw.api.application import create_app
 from tests.api.routes.threads.test_live_revocation import _member_session
 from tests.api.threads_setup import SERVER_ORIGIN, ApiWorld, _ok, build_api_world
 from tests.content.mongo_support import mongo_test_settings, release_test_database
+from tests.support import at, each
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
+
+    from pydantic import JsonValue
 
 pytestmark = pytest.mark.mongo_integration
 
@@ -38,10 +42,17 @@ def world(tmp_path: Path) -> Iterator[ApiWorld]:
         release_test_database(settings)
 
 
+def _remove(overview: JsonValue) -> JsonValue:
+    [remove] = [
+        action for action in each(overview, "viewer", "actions") if at(action, "action") == "remove"
+    ]
+    return remove
+
+
 def test_only_who_may_delete_the_project_is_offered_remove_and_admitted(world: ApiWorld) -> None:
     run = world.thread_id
     administrator = _ok(world.client.get(f"/api/threads/{run}", headers=world.headers))
-    assert administrator["may_remove"] is True
+    assert at(_remove(administrator), "allowed") is True
     cookie, _user_id, csrf = _member_session(world)
 
     seen = world.client.get(f"/api/threads/{run}", headers={"cookie": cookie})
@@ -52,5 +63,5 @@ def test_only_who_may_delete_the_project_is_offered_remove_and_admitted(world: A
     )
 
     assert seen.status_code == 200, seen.text
-    assert seen.json()["may_remove"] is False
+    assert at(_remove(seen.json()), "refusal") == "missing_permission"
     assert (refused.status_code, refused.json()["code"]) == (403, "permission_denied"), refused.text

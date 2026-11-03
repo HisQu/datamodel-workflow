@@ -1,6 +1,6 @@
 """Spec (Johannes, 3 Nov 23:45: "for now this is not a requirement, i jsut want that working for
 me for the workshop and the demos"; F158 part 3's owner, 23:56): a project's administrator
-removes a Run in the app. The Run's overview says whether they may (`may_remove`, the route's
+removes a Run in the app. The Run's viewer actions say whether they may (Remove, by the route's
 own guard); the dry run counts what would go by kind (`summary`); the erasure needs no backup,
 and its record says none was named; every Run it removed leaves the project's live lists.
 
@@ -42,9 +42,11 @@ def test_an_administrator_removes_a_run_in_the_app_without_a_backup(
     world = library_world
     extract_a_vita(world, seeded_library)
     root = _root(world)
-    assert (
-        _ok(world.client.get(f"/api/threads/{root}", headers=world.headers))["may_remove"] is True
-    )
+    overview = _ok(world.client.get(f"/api/threads/{root}", headers=world.headers))
+    [remove] = [
+        action for action in each(overview, "viewer", "actions") if at(action, "action") == "remove"
+    ]
+    assert at(remove, "allowed") is True
     records: list[ErasureRecords] = []
     start = ErasureRecords.start
 

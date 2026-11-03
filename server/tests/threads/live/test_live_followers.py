@@ -324,6 +324,13 @@ class _OnlyHostComments:
         del project_id
         return frozenset(people)
 
+    async def may_remove(
+        self, project_id: ProjectId, people: Collection[UserId]
+    ) -> frozenset[UserId]:
+        """Here the host alone may erase the project's Runs."""
+        del project_id
+        return frozenset(person for person in people if person == self._host)
+
     async def curating(
         self, project_id: ProjectId, people: Collection[UserId], items: object
     ) -> frozenset[UserId]:
@@ -372,11 +379,17 @@ async def test_each_follower_gets_its_own_viewer_section(world: World) -> None:
     await hub.subscribe(hub.open(host, world.host), thread_id, 1)
     await hub.subscribe(hub.open(reader, UserId.generate()), thread_id, 1)
 
-    def posting(browser: Browser) -> ViewerAction:
+    def offered(browser: Browser, name: str) -> ViewerAction:
         (state,) = browser.of_type("thread_state")
         assert isinstance(state, ThreadStateMessage)
-        return next(action for action in state.viewer.actions if action.action == "post_message")
+        return next(action for action in state.viewer.actions if action.action == name)
+
+    def posting(browser: Browser) -> ViewerAction:
+        return offered(browser, "post_message")
 
     assert posting(host).refusal is None
     assert posting(reader).refusal is PermissionRefusal.MISSING_PERMISSION
     assert posting(reader).remedy == _ASK_THE_HOST, "module A's remedy reaches the follower (GS-8)"
+    # F158 part 3's owner, 4 Nov 00:15 (R1): Remove is a viewer action the live state keeps too.
+    assert offered(host, "remove").refusal is None
+    assert offered(reader, "remove").refusal is PermissionRefusal.MISSING_PERMISSION
