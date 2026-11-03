@@ -47,6 +47,9 @@ if TYPE_CHECKING:
     from dmw.threads.workflow_saving.service import WorkflowSaving
 
 _logger: Final = logging.getLogger(__name__)
+SHUTDOWN_ADVANCE_SECONDS: Final = 30.0
+"""How long shutdown lets woken advances finish before it cancels them; what they left due
+stays in the log for the next start's recovery."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -112,8 +115,9 @@ class ThreadsModule:
         then again the Thread records an older shape projected (`PROJECTION_VERSION`), open
         Threads first; complete turn records whose result entry exists or whose result is
         kept, finish the built-in turns whose lease ran out (the rest once it runs out, at a
-        later sweep), then let the runner decide for every open Thread: a step due before a
-        stop is requested once (T-11)."""
+        later sweep), then wake the runner for every open Thread: a step due before a stop is
+        requested once (T-11), in the background, so one Thread's long preparation holds up
+        no other's recovery (F162)."""
         storage = self.storage
         await storage.ensure_ready()
         upgraded = await storage.turns.upgrade()
@@ -141,7 +145,7 @@ class ThreadsModule:
         await self.review_outcomes.sweep()
         for thread in await storage.threads.list_not_closed():
             await self.review_outcomes.reconcile(thread.thread_id)
-            await self.runner.advance(thread.thread_id)
+            self.runner.wake(thread.thread_id)
         await self.batches.scheduler.sweep()
 
     async def shut_down(self) -> None:
@@ -149,5 +153,6 @@ class ThreadsModule:
         the work batch rounds left in the background finish, so that none of it meets a
         closed database."""
         await self.connector_hub.shut_down()
+        await self.runner.settled(SHUTDOWN_ADVANCE_SECONDS)
         await self.runner.recoveries.wait()
         await self.batches.background.wait()

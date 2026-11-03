@@ -231,10 +231,18 @@ class World:
     check_engine: EmbeddedCheckEngine
     connection: DatabaseConnection
     dmw_settings: DmwSettings
+    restarts: list[ThreadsModule] = field(default_factory=list)
+    """The modules `restarted` built, shut down with the world's own (`shut_down_threads`)."""
+
+    async def shut_down_threads(self) -> None:
+        """Shut down the world's module and each restarted one, once each: shutting down
+        waits for what their runners still advance in the background (F162)."""
+        for module in dict.fromkeys((self.threads, *self.restarts)):
+            await module.shut_down()
 
     def restarted(self) -> ThreadsModule:
         """A new module over the same database and fakes: the server after a restart."""
-        return build_threads_module(
+        module = build_threads_module(
             self.connection,
             self.dmw_settings.threads,
             content=self.content,
@@ -254,6 +262,8 @@ class World:
             removed_projects=self.removed_projects,
             project_readers=self.project_readers,
         )
+        self.restarts.append(module)
+        return module
 
     def settings(self) -> ThreadSettings:
         return ThreadSettings(

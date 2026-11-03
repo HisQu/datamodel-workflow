@@ -349,7 +349,8 @@ class Hosting:
             ),
             expected_last=expected_last_entry,
         )
-        await self._context.runner.advance(thread_id)
+        # Answered once written: the runner prepares what became due by itself (F162).
+        self._context.runner.wake(thread_id)
         return appended.entry
 
     async def _run_values(
