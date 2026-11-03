@@ -8,6 +8,7 @@ for about six minutes, and then stopped at `maximum_scope_units`. Fictional docu
 
 from __future__ import annotations
 
+import base64
 import hashlib
 from typing import TYPE_CHECKING, Final
 
@@ -22,12 +23,22 @@ from dmw.content.public.corpus import (
     ImportMode,
     RecordIdentity,
 )
+from dmw.content.services.corpus.corpora import CorpusService
 from dmw.content.versioning.pygit2_store import Pygit2VersionStoreProvider
+from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.threads.frozen_scopes import file_sets as file_sets_module
+from dmw.threads.protocol.tool_runs import TOOL_RUNS_V2_FEATURE
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
+from tests.support import at
+from tests.threads.hub_support import connected
+from tests.threads.process_support import Proposal, expand_tool, tool_step, use, workflow
+from tests.threads.tool_run_support import finish_run, run_of
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Iterable
+    from collections.abc import AsyncIterator, Iterable, Sequence
+
+    from pydantic import JsonValue
 
     from dmw.content.versioning.pygit2_store import Pygit2VersionStore
     from dmw.kernel.ids import CollectionId
@@ -129,3 +140,71 @@ async def test_documents_holding_a_record_of_the_kind_are_left_out(
     units = await world.threads.source_inputs.frozen_units(frozen)
 
     assert [unit.unit for unit in units] == [str(document) for document in documents[100:]]
+
+
+async def test_the_running_connector_reads_the_document_files_page_by_page(
+    processes_world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The step's tool run gets the corpus as one file set (tool_runs/2): a contents page is
+    cut to the files that fit it by their frozen sizes before anything is read, those are read
+    together, each matches its digest, and one file reads on its own whatever its size."""
+    world = processes_world
+    bindings, _ = await _corpus(world)
+    proposal = Proposal(world)
+    tool = await proposal.add(expand_tool())
+    units_input: JsonValue = {
+        "source": "selector",
+        "selector": _selector(["head", "subentry"]).model_dump(mode="json"),
+    }
+    step = await proposal.add(tool_step(tool, inputs={"units": units_input}))
+    pipeline = await proposal.add(workflow([use("expand", step)]))
+    version = await proposal.merge()
+    loaded = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Expand a fictional corpus",
+        workflow=VersionRef.parse(pipeline),
+        bindings=bindings.model_copy(update={"content_version": str(version)}),
+        settings=world.settings(),
+        actor=world.host,
+        client_key="corpus-start",
+    )
+    read: list[int] = []
+    document_files = CorpusService.document_files
+
+    async def counted(
+        corpora: CorpusService, version: CollectionVersionRef, references: Sequence[VersionRef]
+    ) -> list[bytes]:
+        read.append(len(references))
+        return await document_files(corpora, version, references)
+
+    async with connected(world, features=[TOOL_RUNS_V2_FEATURE]) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        start = at(socket.of_type("turn.start")[0], "payload")
+        turn_id = TurnId.parse(str(at(start, "turn_id")))
+        assert run_of(start).file_sets["units"].file_count == ENTRIES
+        file_sets = world.threads.file_sets
+        page = await file_sets.page(turn_id, world.connector_id, "units", offset=0, limit=2000)
+        entries = page.entries[:10]
+        assert {str(entry.label["kind"]) for entry in entries if isinstance(entry.label, dict)} == {
+            "corpus_document"
+        }
+        fits = entries[0].size_bytes + entries[1].size_bytes
+        monkeypatch.setattr(file_sets_module, "FILE_CONTENTS_PAGE_BYTES", fits)
+        monkeypatch.setattr(CorpusService, "document_files", counted)
+        contents = await file_sets.contents(
+            turn_id, world.connector_id, "units", [entry.path for entry in entries]
+        )
+        one = await file_sets.content(turn_id, world.connector_id, "units", entries[5].path)
+        monkeypatch.undo()
+        await finish_run(socket, start, {"expanded": []})
+
+    assert [file.path for file in contents.files] == [entries[0].path, entries[1].path]
+    assert read == [2, 1], "only what the page holds is read, in one batch; then the one file"
+    for file, entry in zip(contents.files, entries, strict=False):
+        data = base64.b64decode(file.base64)
+        assert f"sha256:{hashlib.sha256(data).hexdigest()}" == entry.digest
+        assert (
+            parse_document(data).item_id == VersionRef.parse(str(at(entry.label, "unit"))).item_id
+        )
+    assert f"sha256:{hashlib.sha256(one).hexdigest()}" == entries[5].digest
