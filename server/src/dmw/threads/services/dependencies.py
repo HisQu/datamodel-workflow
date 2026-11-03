@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from dmw.threads.services.turns.presence import ConnectorPresence
     from dmw.threads.services.turns.runner import Runner
     from dmw.threads.services.turns.turn_results import TurnResults
+    from dmw.threads.services.turns.wakes import RunnerWakes
 
 
 class HubControl(Protocol):
@@ -87,6 +88,8 @@ class ServiceContext:
     storage: ThreadsStorage
     log: ThreadLog
     runner: Runner
+    wakes: RunnerWakes
+    """Wake it after an append; never await the runner's advance from a request (F162)."""
     results: TurnResults
     outlines: OutlineReader
     content: ContentModule

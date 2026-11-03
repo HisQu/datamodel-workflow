@@ -147,7 +147,7 @@ class Conversation:
             expected_last=None,
         )
         if appended.created:
-            await context.runner.advance(thread_id)
+            context.wakes.wake(thread_id)
         return appended.entry
 
     async def request_turn(  # noqa: PLR0913 - keyword-only facts of one request
@@ -270,8 +270,9 @@ class Conversation:
             # every tool call of this turn; write it before the turn is dispatched.
             await runner.refresh(thread_id)
         # The runner runs a built-in turn with its claim, then dispatches the rest: the hub's
-        # dispatch alone skips server turns, so a requested built-in would stay queued.
-        await runner.advance(thread_id)
+        # dispatch alone skips server turns, so a requested built-in would stay queued. It
+        # does so once woken, after this answer (F162).
+        context.wakes.wake(thread_id)
         return entry
 
     async def _request_human_step(
@@ -327,7 +328,7 @@ class Conversation:
         await publish_state_changed(context.events, context.storage.threads, thread_id)
         if decision.record.completion is not None:
             await context.results.deliver(decision.record)
-            await context.runner.advance(thread_id)
+            context.wakes.wake(thread_id)
         found = await context.storage.turns.find(turn_id)
         return found if found is not None else decision.record
 
@@ -447,7 +448,7 @@ class Conversation:
                 ),
                 expected_last=loaded.view.last_number,
             )
-        await context.runner.advance(thread_id)
+        context.wakes.wake(thread_id)
         return appended.entry
 
     async def _answer_result(  # noqa: PLR0913 - keyword-only parts of one answer

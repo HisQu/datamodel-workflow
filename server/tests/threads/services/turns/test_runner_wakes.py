@@ -143,7 +143,7 @@ async def test_startup_recovery_waits_for_no_threads_preparation(
 
         monkeypatch.setattr(Runner, "advance", stopped)
         await _run_to(world, thread_id)
-        await world.threads.runner.settled()  # a woken advance, if any, met the stopped server
+        await world.threads.wakes.settled()  # a woken advance, if any, met the stopped server
         monkeypatch.undo()
 
     restarted = world.restarted()

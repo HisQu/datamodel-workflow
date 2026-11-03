@@ -44,6 +44,7 @@ if TYPE_CHECKING:
     from dmw.threads.services.turns.presence import ConnectorPresence
     from dmw.threads.services.turns.runner import Runner
     from dmw.threads.services.turns.turn_results import TurnResults
+    from dmw.threads.services.turns.wakes import RunnerWakes
     from dmw.threads.workflow_saving.service import WorkflowSaving
 
 _logger: Final = logging.getLogger(__name__)
@@ -82,6 +83,8 @@ class ThreadsModule:
     presence: ConnectorPresence
     maintenance: HubMaintenance
     runner: Runner
+    wakes: RunnerWakes
+    """When the runner advances a Thread: in the background, after the append (F162)."""
     results: TurnResults
     tool_uploads: ToolUploads
     source_inputs: SourceInputs
@@ -145,7 +148,7 @@ class ThreadsModule:
         await self.review_outcomes.sweep()
         for thread in await storage.threads.list_not_closed():
             await self.review_outcomes.reconcile(thread.thread_id)
-            self.runner.wake(thread.thread_id)
+            self.wakes.wake(thread.thread_id)
         await self.batches.scheduler.sweep()
 
     async def shut_down(self) -> None:
@@ -153,6 +156,6 @@ class ThreadsModule:
         the work batch rounds left in the background finish, so that none of it meets a
         closed database."""
         await self.connector_hub.shut_down()
-        await self.runner.settled(SHUTDOWN_ADVANCE_SECONDS)
+        await self.wakes.settled(SHUTDOWN_ADVANCE_SECONDS)
         await self.runner.recoveries.wait()
         await self.batches.background.wait()

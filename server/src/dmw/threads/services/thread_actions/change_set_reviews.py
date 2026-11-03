@@ -127,7 +127,7 @@ class ChangeSetReviewAnswers:
             )
             appended = await self._append_answer(thread_id, answers_entry, draft)
             await self._confirm(change_set_id, answer.decision, idempotency_key)
-        await runner.advance(thread_id)
+        context.wakes.wake(thread_id)
         return appended
 
     async def deliver(self, change_set_id: ChangeSetId, answer_key: str) -> None:
@@ -142,7 +142,7 @@ class ChangeSetReviewAnswers:
             thread_id = answered.request.thread_id
             async with context.runner.locks.held(thread_id):
                 await self._deliver(decision, answered)
-            await context.runner.advance(thread_id)
+            context.wakes.wake(thread_id)
         await context.content.change_sets.confirm_delivered(change_set_id, answers=(answer_key,))
 
     async def _deliver(self, decision: ReviewDecision, answered: ThreadAnswer) -> None:

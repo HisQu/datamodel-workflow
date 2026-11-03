@@ -1,18 +1,15 @@
 """The runner: folds the path, decides, prepares and records the decision (threads.md T-7).
 
-`advance(thread)` runs after every append that can change what is due, and for every
-open Thread at startup. A request does not wait for it: it wakes the runner (`wake`), which
-advances the Thread in the background, so preparing what became due, however long it takes,
-holds up no answer (F162). Each round loads the path, writes the projection, makes sure the
-open turn has its record, and calls the pure `decide`. A decision is written as a
-conditional append on the folded path's last number: if another writer got there first,
-the round starts again from the new log. Preparation failures become `problem` entries
-that name the candidate, so the same thing is not tried again until something changes.
+`advance(thread)` runs after every append that can change what is due, and for every open
+Thread at startup, woken in the background (`wakes.py`, F162). Each round loads the path,
+writes the projection, makes sure the open turn has its record, and calls the pure
+`decide`. A decision is a conditional append on the folded path's last number: if another
+writer got there first, the round starts again from the new log. Preparation failures
+become `problem` entries that name the candidate, not tried again until something changes.
 """
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from dataclasses import replace
 from types import MappingProxyType
@@ -84,25 +81,11 @@ if TYPE_CHECKING:
 _logger: Final = logging.getLogger(__name__)
 MAXIMUM_ROUNDS: Final = 8
 """Decisions one `advance` makes before it stops; each normally needs one or two."""
-MAXIMUM_WOKEN_ADVANCES: Final = 8
-"""Woken advances that run at once, for different Threads: startup recovery wakes every open
-Thread, and a thousand at once would each hold a loaded path and wait on the same database."""
 
 
 @final
 class Runner:
-    __slots__ = (
-        "_dispatcher",
-        "_locks",
-        "_parts",
-        "_server_tools",
-        "_wakes",
-        "_woken",
-        "_woken_slots",
-        "_woken_threads",
-        "recoveries",
-        "route_sharing",
-    )
+    __slots__ = ("_dispatcher", "_locks", "_parts", "_server_tools", "recoveries", "route_sharing")
 
     def __init__(self, parts: RunnerParts) -> None:
         self._parts = parts
@@ -113,12 +96,6 @@ class Runner:
         """Whose turns the attached connector may run (R2); server keys connect it."""
         self.recoveries = BackgroundTasks()
         """Built-in turns being taken over; shutdown and tests wait for them."""
-        self._wakes = BackgroundTasks()
-        self._woken = KeyedLocks()
-        """One woken advance of a Thread at a time; the next waits behind it."""
-        self._woken_threads: set[ThreadId] = set()
-        """Threads with a woken advance that has not read the log yet."""
-        self._woken_slots = asyncio.Semaphore(MAXIMUM_WOKEN_ADVANCES)
 
     def connect_dispatcher(self, dispatcher: TurnDispatcher) -> None:
         self._dispatcher = dispatcher
@@ -175,40 +152,6 @@ class Runner:
                 "Taking over a built-in turn failed unexpectedly; the next sweep tries again",
                 extra=log_fields(turn_id=str(turn.turn_id)),
             )
-
-    def wake(self, thread_id: ThreadId) -> None:
-        """Advance the Thread soon, in the background, and return at once: a request is
-        answered once its entry is written, and what became due is prepared after it, however
-        long that takes (F162). A wake while the Thread's woken advance runs leaves one more
-        behind it, which reads the log after that one; further wakes join it. Call from the
-        event loop."""
-        if thread_id in self._woken_threads:
-            return
-        self._woken_threads.add(thread_id)
-        self._wakes.start(self._woken_advance(thread_id))
-
-    async def settled(self, timeout_seconds: float | None = None) -> None:
-        """Wait until no woken advance is left, those they woke included. After
-        `timeout_seconds`, what is left is cancelled: the log keeps what is due, and the
-        next start's recovery advances it again (T-11)."""
-        await self._wakes.wait(timeout_seconds)
-
-    async def _woken_advance(self, thread_id: ThreadId) -> None:
-        read = False
-        try:
-            async with self._woken.held(thread_id), self._woken_slots:
-                # Unmarked before the log is read, so a wake from now on runs again after.
-                self._woken_threads.discard(thread_id)
-                read = True
-                await self.advance(thread_id)
-        except Exception:
-            _logger.exception(
-                "A woken advance failed; the Thread's next wake or recovery tries again",
-                extra=log_fields(thread_id=str(thread_id)),
-            )
-        finally:
-            if not read:  # cancelled before its turn: the mark is this run's own
-                self._woken_threads.discard(thread_id)
 
     async def advance(self, thread_id: ThreadId) -> None:
         """Decide and record what is due, run a due built-in tool, then dispatch; a batch of

@@ -15,11 +15,12 @@ if TYPE_CHECKING:
     from dmw.threads.services.turns.runner import Runner
     from dmw.threads.services.turns.runner_parts import TurnDispatcher
     from dmw.threads.services.turns.turn_results import TurnResults
+    from dmw.threads.services.turns.wakes import RunnerWakes
 
 
 @final
 class TurnAccess:
-    __slots__ = ("_hub", "_readers", "_removed", "_results", "_runner", "_storage")
+    __slots__ = ("_hub", "_readers", "_removed", "_results", "_runner", "_storage", "_wakes")
 
     def __init__(
         self,
@@ -34,9 +35,10 @@ class TurnAccess:
         self._removed = removed
         self._hub: TurnDispatcher | None = None
         self._runner: Runner | None = None
+        self._wakes: RunnerWakes | None = None
 
-    def connect(self, hub: TurnDispatcher, runner: Runner) -> None:
-        self._hub, self._runner = hub, runner
+    def connect(self, hub: TurnDispatcher, runner: Runner, wakes: RunnerWakes) -> None:
+        self._hub, self._runner, self._wakes = hub, runner, wakes
 
     async def held(self, project_id: ProjectId) -> bool:
         return self._removed is not None and await self._removed.is_removed(project_id)
@@ -56,7 +58,7 @@ class TurnAccess:
             )
         if await self._readers.may_read(turn.project_id, turn.host):
             return None
-        if self._hub is None or self._runner is None:
+        if self._hub is None or self._runner is None or self._wakes is None:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "Turn access is not connected.")
         error = DmwError(
             ErrorCode.PERMISSION_DENIED,
@@ -68,7 +70,7 @@ class TurnAccess:
         if sent_before:
             if turn.connector_id is not None:
                 await self._hub.send_cancel(turn.connector_id, turn.turn_id)
-            await self._runner.advance(turn.thread_id)
+            self._wakes.wake(turn.thread_id)
         else:
             await self._runner.refresh(turn.thread_id)
         return error

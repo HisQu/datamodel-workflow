@@ -220,7 +220,7 @@ class WorkflowSwitches:
             ),
             expected_last=expected_last_entry,
         )
-        await self._context.runner.advance(thread_id)
+        self._context.wakes.wake(thread_id)
         return appended.entry
 
     async def _prepare(
