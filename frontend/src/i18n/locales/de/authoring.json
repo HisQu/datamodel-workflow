@@ -291,6 +291,7 @@
     "kinds": {
       "accepted_instance_data": "Angenommene Instanzdaten",
       "competency_questions": "Kompetenzfragen",
+      "derived_records": "Abgeleitete Datensätze",
       "earlier_results": "Frühere Teile (Referenzkontext)",
       "few_shot_examples": "Few-Shot-Beispiele",
       "item": "Element",

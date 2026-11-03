@@ -12,6 +12,8 @@ from dmw.content.process.batch_artifacts import (
     BatchBudget,
     BatchParameters,
     BatchPlanContent,
+    BatchRunContent,
+    BatchRunUnit,
     BatchSource,
     BatchUnit,
     BatchUnitVita,
@@ -63,6 +65,7 @@ from dmw.content.process.declarations.input_sources import (
     as_destinations,
     at_step,
 )
+from dmw.content.process.declarations.input_types import held_item_kinds
 from dmw.content.process.declarations.item_references import (
     listed_references,
     picked_reference,
@@ -298,6 +301,8 @@ __all__ = [
     "BatchBudget",
     "BatchParameters",
     "BatchPlanContent",
+    "BatchRunContent",
+    "BatchRunUnit",
     "BatchSource",
     "BatchUnit",
     "BatchUnitVita",
@@ -470,6 +475,7 @@ __all__ = [
     "core_types",
     "dmw_vocabulary_summaries",
     "given_value_problems",
+    "held_item_kinds",
     "input_target",
     "listed_references",
     "offered_each",

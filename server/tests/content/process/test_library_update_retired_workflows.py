@@ -60,7 +60,12 @@ async def test_the_update_stops_naming_a_library_workflow_its_new_version_retire
     assert first != pinned
 
     await content_module.library_updates.keep_current(
-        project, library, actor=INSTALLATION, admission=admit_any_pins, standing=_for_its_curators
+        project,
+        library,
+        actor=INSTALLATION,
+        admission=admit_any_pins,
+        standing=_for_its_curators,
+        basis_standing=_for_its_curators,
     )
 
     waiting = await content_module.library_updates.waiting_update(project, library)

@@ -248,6 +248,39 @@ async def test_real_builtin_plans_splits_groups_and_rejects_invalid_artifacts(
         BatchPlanContent.model_validate(broken)
 
 
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_a_plan_capped_at_one_vita_refuses_a_larger_selection(
+    processes_world: World,
+) -> None:
+    """Spec (E4; the Workflows lead's decision, 2 Nov 21:04: Extraction (new) reviews one
+    vita per Run): a plan with `maximum_vitae` refuses a selection of more vitae before it
+    plans, so no unit and no paid call of it ever runs. 0, the default, is no cap; a cap the
+    selection fits plans as before."""
+    world = processes_world
+    loaded, request, output = await _plan(world)
+    tools = BatchTools(world.content, world.threads.storage, world.threads.source_inputs)
+
+    async def planned(maximum: int) -> dict[str, ToolValue]:
+        run = request.run.model_copy(
+            update={"parameters": {**request.run.parameters, "maximum_vitae": maximum}}
+        )
+        return await tools.run(
+            PLAN_BATCHES, loaded.thread.thread_id, request.model_copy(update={"run": run})
+        )
+
+    with pytest.raises(DmwError) as refused:
+        await planned(1)
+    assert refused.value.code.identifier == "invalid_value"
+    assert "at most 1 vita" in str(refused.value)
+    assert "holds 3" in str(refused.value)
+    fits = await planned(3)
+    assert _content(fits["plan"])["units"] == _content(output)["units"]
+    parameters = _content(output)["parameters"]
+    assert isinstance(parameters, dict)
+    assert "maximum_vitae" not in parameters, "no cap, no bytes"
+
+
 async def _part(
     world: World, loaded: LoadedThread, plan: BatchPlanContent, number: int, *, final: bool = True
 ) -> str:

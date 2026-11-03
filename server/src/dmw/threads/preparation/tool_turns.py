@@ -29,6 +29,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, final
 
+from dmw.content.public.corpus import DerivedRecordsSelector
 from dmw.content.public.process import (
     BuiltinToolRef,
     CorpusProposalTarget,
@@ -36,12 +37,15 @@ from dmw.content.public.process import (
     ProposeOutput,
     SelectorSource,
     ToolStepDefinition,
+    ValueKind,
+    held_item_kinds,
     step_declarations,
 )
 from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.json_forms.rfc8785 import jcs_text
+from dmw.kernel.refs import CollectionVersionRef
 from dmw.threads.domain.tool_turn_entries import (
     BuiltinToolRoute,
     ToolInputUse,
@@ -49,6 +53,7 @@ from dmw.threads.domain.tool_turn_entries import (
     ToolTurnRequestedPayload,
     ToolVersionsUsed,
 )
+from dmw.threads.preparation.change_set_inputs import change_set_with_items
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS
 from dmw.threads.preparation.tool_values import (
     given_value,
@@ -77,7 +82,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
-    from dmw.content.public.process import ToolInterface, ToolStepLimits
+    from dmw.content.public.process import InputDeclaration, ToolInterface, ToolStepLimits
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
@@ -132,13 +137,9 @@ class ToolTurnBuilder:
                 details={"field": "step_key"},
             )
         interface, tool_text, tool_name, route = await self._tool(step)
+        declarations = step_declarations(step, interface).inputs
         values = await fitted_values(
-            self._content,
-            step,
-            step_declarations(step, interface).inputs,
-            plan,
-            view=view,
-            outline=outline,
+            self._content, step, declarations, plan, view=view, outline=outline
         )
         if (
             isinstance(step.propose, ProposeOutput)
@@ -159,6 +160,9 @@ class ToolTurnBuilder:
             plan=replace(plan, input_values=values),
             step=step,
             interface=interface,
+            held=await self._held_kinds(view, declarations)
+            if isinstance(route, ToolRuntimeRoute)
+            else None,
         )
         self._check_inline_size(inputs)
         parameters: dict[str, JsonValue] = {
@@ -337,14 +341,23 @@ class ToolTurnBuilder:
         plan: TurnPlan,
         step: ToolStepDefinition,
         interface: ToolInterface,
+        held: Mapping[str, frozenset[ProjectItemKind] | None] | None,
     ) -> dict[str, _Input]:
+        """`held`, for an item tool, the item kinds each slot's change set holds (`None`:
+        any): it reads a given change set's items from its value (`change_set_inputs.py`);
+        `None` for a built-in, which reads module B itself."""
         subject = await self._selectors.subject(view.bindings)
         inputs: dict[str, _Input] = {}
+        records: dict[str, DerivedRecordsSelector] = {}
         for name, source in sorted(step.inputs.items()):
             declared = interface.inputs.get(name)
             if declared is None:
                 continue  # a definition check refuses this; nothing to send
-            if isinstance(source, SelectorSource):
+            if isinstance(source, SelectorSource) and isinstance(
+                source.selector, DerivedRecordsSelector
+            ):
+                records[name] = source.selector  # read once the inputs it names are ready
+            elif isinstance(source, SelectorSource):
                 rendered = await self._values.render(
                     source.selector,
                     view.bindings,
@@ -384,6 +397,13 @@ class ToolTurnBuilder:
                         f"Input '{name}' got a '{kind}' value, which the tool does not accept.",
                         details={"input": name, "value_kind": kind.value},
                     )
+                if kind is ValueKind.CHANGE_SET and held is not None:
+                    value = await change_set_with_items(
+                        self._content,
+                        CollectionVersionRef.parse(view.bindings.content_version),
+                        value,
+                        kinds=held.get(source.input),
+                    )
                 inputs[name] = _Input(
                     value=tool_value(kind, value),
                     use=ToolInputUse(
@@ -395,7 +415,35 @@ class ToolTurnBuilder:
                         input_entry=entry,
                     ),
                 )
+        for name, selector in sorted(records.items()):
+            named = inputs.get(selector.documents_of)
+            rendered = await self._values.records(
+                selector, view.bindings, subject, named.value.value if named is not None else None
+            )
+            inputs[name] = _Input(
+                value=tool_value(rendered.kind, rendered.value),
+                use=ToolInputUse(
+                    input=name,
+                    source="selector",
+                    selector_kind=selector.kind,
+                    selector_version=selector.version,
+                    references_read=rendered.references_read,
+                    input_entry=None,
+                ),
+            )
         return inputs
+
+    async def _held_kinds(
+        self, view: PathView, declarations: Sequence[InputDeclaration]
+    ) -> dict[str, frozenset[ProjectItemKind] | None]:
+        """Each slot's held item kinds, by the project's type model; read only when a slot
+        names any."""
+        if not any(reference.holds for each in declarations for reference in each.accepts):
+            return {}
+        types = await self._content.process_contracts.type_model(
+            CollectionVersionRef.parse(view.bindings.content_version)
+        )
+        return {each.name: held_item_kinds(each, types) for each in declarations}
 
     def _limits(
         self, interface: ToolInterface, overrides: ToolStepLimits | None

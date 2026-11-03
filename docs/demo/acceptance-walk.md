@@ -59,9 +59,6 @@ wählen Sie „Durchläufe", „Workflows" oder „Datenmodell". „Durchläufe"
   Fork nichts weiter.
 - Wer die Host-Rolle übernimmt, braucht einen gekoppelten PC. Ohne ihn erscheint „Kein
   Connector gekoppelt". In Durchgang A ist das das erwartete Ende dieses Schritts.
-- Bereits bekannt: Die Schrittdetails nennen Skills „Skill 1" statt beim Namen. Die Seite
-  eines geänderten Prompts zeigt ihn womöglich als Rohtext (JSON). Melden Sie es nur, wenn es
-  anders aussieht.
 
 ## Durchgang A: Der v1-Arbeitsablauf als Prozesse
 
@@ -89,9 +86,8 @@ Sie sollten sehen: die Vorbereitung „Prepare the entry" mit dem Schritt „Exp
 abbreviations". Er ist ein Werkzeug, das ohne LLM läuft.
 
 **A5.** Klicken Sie „Einstellungen von Propose the model change zeigen". Klicken Sie dort
-unter „Skills" auf „Skill 1".
-Sie sollten sehen: die Seite des Skills „ontology-lookup", einen kurzen Text mit einer
-einsätzigen Beschreibung.
+unter „Skills" auf „ontology-lookup".
+Sie sollten sehen: die Seite des Skills „ontology-lookup", seine Anleitung als lesbaren Text.
 Befund: kein Skill, oder die Seite öffnet sich nicht.
 
 **A6.** Öffnen Sie in „Durchläufe" den Durchlauf „Build the annotation guideline".
@@ -131,10 +127,10 @@ Sie sollten sehen: unter „Angebote für Sie" das Angebot von Ada Fictional fü
 in „Build the annotation guideline".
 Befund: kein Angebot.
 
-**A13.** Öffnen Sie diesen Durchlauf und klicken Sie „Übernehmen".
+**A13.** Öffnen Sie diesen Durchlauf.
 Sie sollten sehen: „Ada Fictional bietet Ihnen die Host-Rolle an" mit „Übernehmen" und
 „Ablehnen".
-Klicken Sie dort „Übernehmen".
+Klicken Sie „Übernehmen".
 Sie sollten sehen: „Kein Connector gekoppelt" mit „Connector koppeln". Koppeln Sie nichts:
 Konrad hat keinen PC, das ist hier das erwartete Ende.
 
@@ -144,7 +140,7 @@ Sie das.
 Sie sollten sehen: „Fork bei #… an Konrad Quellenfeld angeboten." mit „Hier forken".
 
 **A15.** Klicken Sie „Hier forken".
-Sie sollten sehen: einen neuen Durchlauf, den Konrad hostet, mit „Von … geforkt aus" und
+Sie sollten sehen: einen neuen Durchlauf, den Konrad hostet, mit „Geforkt durch Sie aus" und
 einem Verweis auf den ursprünglichen Durchlauf.
 Befund: kein neuer Durchlauf, oder er gehört nicht Konrad.
 
@@ -261,7 +257,7 @@ Schritten „läuft danach".
 Befund: „Annotate the entry for modelling" behält sein Ergebnis.
 
 **C6.** Klicken Sie „Forken".
-Sie sollten sehen: einen neuen Durchlauf mit „Von … geforkt aus". Sein nächster Schritt
+Sie sollten sehen: einen neuen Durchlauf mit „Geforkt durch Sie aus". Sein nächster Schritt
 wartet auf den Host; das ist erwartet.
 
 **C7.** Öffnen Sie wieder „Model Ortwin's entry" und klicken Sie „Als Workflow speichern".

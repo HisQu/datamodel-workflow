@@ -9,7 +9,7 @@ only the ones that are missing, and a scope that resolves to other units is refu
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, final
 
 from dmw.content.public.services import RunScope
@@ -27,6 +27,10 @@ from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.preparation.preamble import check_preamble_method
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from pydantic import JsonValue
+
     from dmw.content.public.corpus import ResolvedScope, SourceScope
     from dmw.kernel.config import BatchRunSettings
     from dmw.kernel.ids import ConnectorId, ProjectId, UserId
@@ -54,6 +58,10 @@ class BatchRequest:
     actor: UserId
     client_key: str | None
     source: BatchSource | None = None
+    pilot: BatchId | None = None
+    """The pilot batch that vetted this large batch's Workflow and model (R10)."""
+    child_inputs: Mapping[str, JsonValue] = field(default_factory=dict)
+    """What every child Run starts with as its Workflow inputs, by name (R4)."""
 
 
 @final
@@ -127,6 +135,8 @@ class BatchPlanning:
                 scope=scope_document(scope) if scope is not None and plan is None else None,
                 plan_source=source if isinstance(source, PlanBatchSource) else None,
                 plan=plan,
+                pilot=request.pilot.value if request.pilot is not None else None,
+                child_inputs=dict(request.child_inputs),
                 scope_digest=plan.scope_digest if plan else resolved.digest if resolved else "",
                 unit_count=len(plan.units) if plan else len(resolved.units) if resolved else 0,
                 settings=request.settings.model_dump(mode="json"),

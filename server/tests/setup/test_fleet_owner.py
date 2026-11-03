@@ -67,6 +67,29 @@ def test_a_sandbox_job_names_its_owner_as_a_gate_job_does(
         assert spec.get("owner") == expected
 
 
+# Spec: the fleet owner, 3 Nov 2026 00:45: a job that decides a deploy ranks in the deploy-check
+# class, the one class kind dmw.sandbox's ceiling of 550 doesn't bind. A held stack that decides
+# one (the review loops' `just sandbox up --decides`) ranks as a walk that decides one does, and
+# without it stays an ordinary sandbox job.
+def test_a_held_stack_that_decides_a_deploy_ranks_as_a_deciding_walk_does(
+    sandbox_job: ModuleType,
+) -> None:
+    walks_module = importlib.import_module("sandbox_runner.walks")
+    sources = sandbox_job.Sources(Path("/checkout"), FICTIONAL_COMMIT, FICTIONAL_COMMIT, None)
+    walk = walks_module.Walk(name="sample-walk", seed="empty", text="{}")
+    decides = "deploy batch 72 (a review loop)"
+    rank = ("kind", "priority_class", "priority_reason")
+
+    held = sandbox_job.held_spec("empty", sources, 18080, 30, decides)
+    walked = sandbox_job.spec([walk], sources, decides)
+    ordinary = sandbox_job.held_spec("empty", sources, 18080, 30)
+
+    assert [held.get(key) for key in rank] == [walked.get(key) for key in rank]
+    assert held["priority_class"] == "deploy-check"
+    assert held["priority_reason"] == decides
+    assert (ordinary["kind"], ordinary.get("priority_class")) == ("dmw.sandbox", None)
+
+
 # Spec: the same item: the deploy rehearsal shares that resolver too; its hold is its owner's to
 # end, so it refuses to submit without one.
 @OWNERS

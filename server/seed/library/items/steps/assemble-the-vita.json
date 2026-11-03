@@ -1,0 +1,38 @@
+{
+  "description": "Assemble a vita's instance data from its units' final outputs, in the plan's order; a missing or stale part leaves the vita incomplete.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "outputs": {
+      "accepts": ["item_refs"],
+      "required": true
+    },
+    "plan": {
+      "accepts": ["item"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "outputs": {"input": "outputs", "source": "input"},
+    "plan": {"input": "plan", "source": "input"}
+  },
+  "item_id": "01a19dad-4b5a-74dc-b97f-ef15e15ee298",
+  "kind": "tool",
+  "limits": null,
+  "name": "Assemble the vita",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:assemble_vita_abox@1",
+  "translations": {
+    "de": {
+      "description": "Setzt die Instanzdaten einer Vita aus den endgültigen Ergebnissen ihrer Einheiten in der Reihenfolge des Plans zusammen; ein fehlender oder veralteter Teil lässt die Vita unvollständig.",
+      "input_labels": {"outputs": "Ergebnisse der Einheiten", "plan": "Bestätigter Plan"},
+      "name": "Die Vita zusammensetzen"
+    },
+    "en": {
+      "description": "Assemble a vita's instance data from its units' final outputs, in the plan's order; a missing or stale part leaves the vita incomplete.",
+      "input_labels": {"outputs": "Unit results", "plan": "Confirmed plan"},
+      "name": "Assemble the vita"
+    }
+  }
+}

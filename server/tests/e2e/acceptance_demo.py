@@ -10,7 +10,14 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
+from starlette.websockets import WebSocketDisconnect
+
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
+from dmw.seeding.review_reads import (
+    WITHOUT_BLOCKS,
+    review_path,
+    unchecked_questions_acknowledgement,
+)
 from tests.api.routes.threads.test_threads_routes import _tool
 from tests.api.threads_setup import _ok, message, receive_until
 from tests.seed.seed_files import SEED_DIRECTORY
@@ -46,9 +53,19 @@ class Demo:
     """The MCP token of each agent session the fake connector holds, by session key: only the
     turn that opens a session carries it (`TurnSender._session_access`)."""
 
-    def next_start(self, connector: WebSocketTestSession) -> dict[str, JsonValue]:
-        """The connector's next turn, whose session's MCP token it keeps."""
-        start = as_object(receive_until(connector, "turn.start")["payload"])
+    def next_start(
+        self, connector: WebSocketTestSession, thread_id: str | None = None
+    ) -> dict[str, JsonValue]:
+        """The connector's next turn, whose session's MCP token it keeps. The server closes a
+        connector that stays silent (the hub's heartbeat bound), so a start that never comes
+        ends the wait; with `thread_id`, the failure names that Run's last entries."""
+        try:
+            start = as_object(receive_until(connector, "turn.start")["payload"])
+        except WebSocketDisconnect as closed:
+            if thread_id is None:
+                raise
+            message = f"no turn started; the Run's last entries: {_last(self, thread_id)}"
+            raise AssertionError(message) from closed
         if (access := start.get("mcp")) is not None:
             self.sessions[str(at(start, "agent_session", "key"))] = str(at(access, "token"))
         return start
@@ -187,12 +204,25 @@ def person_request(demo: Demo, thread_id: str, step_key: str) -> dict[str, JsonV
 
 
 def merge_in_review(
-    demo: Demo, thread_id: str, change_set_id: str, reason: str, step_key: str = "review"
+    demo: Demo,
+    thread_id: str,
+    change_set_id: str,
+    reason: str,
+    step_key: str = "review",
+    *,
+    unchecked_questions: bool = False,
 ) -> int:
     """A curator asks, in the Run's review step, to merge the head of the change set she
-    reviewed (ADR-0026-D2, FR-VERSION-3: with her reason); the answer's entry."""
+    reviewed (ADR-0026-D2, FR-VERSION-3: with her reason); the answer's entry. With
+    `unchecked_questions` she acknowledges the questions the change brings that check nothing
+    yet (D-2), which must be all that is open (`unchecked_questions_acknowledgement`)."""
     head = str(demo.api.review(change_set_id).review.head)
-    decision: JsonValue = {"decision": "merge", "reviewed_head": head}
+    decision: dict[str, JsonValue] = {"decision": "merge", "reviewed_head": head}
+    if unchecked_questions:
+        seen = demo.api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
+        acknowledged = unchecked_questions_acknowledgement(seen)
+        assert acknowledged is not None, "only questions that check nothing are open"
+        decision["acknowledgement"] = acknowledged
     return answer(demo, thread_id, step_key, review=decision, comment=reason)
 
 

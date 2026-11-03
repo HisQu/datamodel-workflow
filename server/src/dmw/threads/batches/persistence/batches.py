@@ -8,7 +8,7 @@ once, one writes and the other reloads.
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING, Final, final
 
@@ -20,6 +20,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import BatchId, ConnectorId, ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
+from dmw.threads.batches.domain.parent import ParentStep
 from dmw.threads.batches.domain.settings import BatchSettings
 from dmw.threads.batches.domain.source import PlanBatchSource
 from dmw.threads.batches.domain.states import (
@@ -31,6 +32,8 @@ from dmw.threads.batches.domain.states import (
 from dmw.threads.domain.settings import ThreadSettings
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from dmw.kernel.persistence.documents import DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
 
@@ -54,6 +57,12 @@ class StoredBatch(StoredDocument):
     plan_source: PlanBatchSource | None = None
     plan: BatchPlanContent | None = None
     assemblies: tuple[AboxBatchContent, ...] = ()
+    parent: ParentStep | None = None
+    """The Workflow step that runs this batch and waits for it (E4); absent otherwise."""
+    pilot: uuid.UUID | None = None
+    """The earlier batch that vetted a large batch's Workflow and model (R10)."""
+    child_inputs: dict[str, JsonValue] = Field(default_factory=dict)
+    """What every child Run starts with as its Workflow inputs, by name (R4)."""
     scope_digest: str
     unit_count: int
     settings: dict[str, JsonValue]
@@ -97,6 +106,9 @@ class BatchRecord:
     plan_source: PlanBatchSource | None = None
     plan: BatchPlanContent | None = None
     assemblies: tuple[AboxBatchContent, ...] = ()
+    parent: ParentStep | None = None
+    pilot: BatchId | None = None
+    child_inputs: Mapping[str, JsonValue] = field(default_factory=dict)
 
     @property
     def plan_digest(self) -> str | None:
@@ -119,6 +131,9 @@ class BatchRecord:
             plan_source=stored.plan_source,
             plan=stored.plan,
             assemblies=stored.assemblies,
+            parent=stored.parent,
+            pilot=BatchId(stored.pilot) if stored.pilot is not None else None,
+            child_inputs=stored.child_inputs,
             scope_digest=stored.scope_digest,
             unit_count=stored.unit_count,
             settings=BatchSettings.model_validate(stored.settings),
@@ -209,6 +224,29 @@ class BatchRepository:
         updated = await self._collection.find_one_and_update(
             {"_id": batch.batch_id.value, "revision": batch.revision},
             {"$set": {**changes, "updated_at": now}, "$inc": {"revision": 1}},
+        )
+        return BatchRecord.of(StoredBatch.from_document(updated)) if updated is not None else None
+
+    async def find_by_creation_key(self, creation_key: str) -> BatchRecord | None:
+        """The batch a creation key named, whoever started it."""
+        found = await self._collection.find_one({"creation_key": creation_key})
+        return BatchRecord.of(StoredBatch.from_document(found)) if found is not None else None
+
+    async def link_parent(
+        self, batch_id: BatchId, parent: ParentStep, *, now: datetime
+    ) -> BatchRecord | None:
+        """Hand a step turn's claim to the batch, unless it holds a newer claim already, on
+        this turn or a later run of the step: fencing tokens only grow, so a stalled holder
+        never takes the batch back. `None` when it does."""
+        updated = await self._collection.find_one_and_update(
+            {
+                "_id": batch_id.value,
+                "$or": [{"parent": None}, {"parent.token": {"$lte": parent.token}}],
+            },
+            {
+                "$set": {"parent": parent.model_dump(mode="python"), "updated_at": now},
+                "$inc": {"revision": 1},
+            },
         )
         return BatchRecord.of(StoredBatch.from_document(updated)) if updated is not None else None
 

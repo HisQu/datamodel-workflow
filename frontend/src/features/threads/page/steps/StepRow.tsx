@@ -9,9 +9,10 @@ import { OptionalChip, StepNumber, StepStateChip } from "../../../workflows/grap
 import StepKindMark from "../../../workflows/graph/StepKindMark";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
 import RunsWithCard from "../../llmChoice/RunsWithCard";
-import PlannedInputsList from "../../stepPlans/PlannedInputsList";
+import PlannedInputsList, { type GivenValues } from "../../stepPlans/PlannedInputsList";
 import { namesText } from "../../stepPlans/planText";
 import StepReadiness from "../../stepPlans/StepReadiness";
+import { usePromptParts } from "../../stepPlans/usePromptParts";
 import type { StepInWorkflow } from "../currentStep/stepUses";
 import { useThreadContext } from "../threadPageContext";
 import { useRunDraft } from "../currentStep/useRunDraft";
@@ -47,6 +48,7 @@ interface StepRowProps {
 }
 
 const NO_CHANGE = () => undefined;
+const NO_VALUES: GivenValues = {};
 
 /**
  * A step that is not the current one, closed to one line (F100): its number, name and kind,
@@ -120,20 +122,36 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
                   <p className={FORM_HELP_TEXT_CLASS}>{t("threads.steps.takes", { inputs: namesText(shownPlan.inputs.map((input) => input.label), t) })}</p>
                 )}
                 <StepReadiness plan={shownPlan} plans={plans} stepName={stepName} values={null} onChange={NO_CHANGE} stateOf={stateOf} />
-                {editsInputs ? <PlannedInputsList inputs={shownPlan.inputs} stepName={stepName} values={draft.values} onChange={draft.change} /> : null}
-                {shownPlan.prompt === null && (editsInputs || shownPlan.inputs.length === 0) ? null : (
-                  <details>
-                    <summary className="app-text-muted cursor-pointer text-xs">{t("threads.steps.technical")}</summary>
-                    <div className="mt-2">
-                      <PlannedInputsList prompt={shownPlan.prompt} inputs={editsInputs ? [] : shownPlan.inputs} stepName={stepName} values={null} onChange={NO_CHANGE} />
-                    </div>
-                  </details>
-                )}
+                <OpenedInputs plan={shownPlan} edits={editsInputs ? { values: draft.values, onChange: draft.change } : null} stepName={stepName} />
               </>
             )}
           </div>
         ) : null}
       </details>
     </li>
+  );
+}
+
+/**
+ * An opened row's inputs: a skipped step's, edited for its rerun (`edits`, PC-3, PC-4), and its prompt and wiring
+ * under one fold. An agent step's prompt and each part it fills show as its run would fill them now, with the values
+ * typed here, the ones Run sends (F148).
+ */
+function OpenedInputs({ plan, edits, stepName }: { plan: ThreadStepPlan; edits: { values: GivenValues; onChange: (values: GivenValues) => void } | null; stepName: (stepKey: string) => string }) {
+  const { t } = useTranslation();
+  const { threadId, overview } = useThreadContext();
+  const parts = usePromptParts(threadId, plan.stepKind === "agent" ? plan.stepKey : null, edits?.values ?? NO_VALUES, overview.lastEntryNumber);
+  return (
+    <>
+      {edits === null ? null : <PlannedInputsList inputs={plan.inputs} parts={parts} stepName={stepName} values={edits.values} onChange={edits.onChange} />}
+      {plan.prompt === null && (edits !== null || plan.inputs.length === 0) ? null : (
+        <details>
+          <summary className="app-text-muted cursor-pointer text-xs">{t("threads.steps.technical")}</summary>
+          <div className="mt-2">
+            <PlannedInputsList prompt={plan.prompt} parts={parts} inputs={edits === null ? plan.inputs : []} stepName={stepName} values={null} onChange={NO_CHANGE} />
+          </div>
+        </details>
+      )}
+    </>
   );
 }

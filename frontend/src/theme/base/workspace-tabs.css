@@ -50,6 +50,13 @@
   overflow: clip !important;
 }
 
+/* FlexLayout measures its tab bar on a text "FindBorderBarSize" placed off screen (flexlayout-react 0.11.1,
+   `flexlayout__layout_metrics`); screen readers and every page's text read it (UI wording brief, item 5). Hidden,
+   it keeps its size, which is all FlexLayout reads (getBoundingClientRect). */
+.app-tabs .flexlayout__layout_metrics {
+  visibility: hidden;
+}
+
 .app-tabs .flexlayout__tab_button {
   border-top: 2px solid transparent;
   border-radius: var(--app-radius-md) var(--app-radius-md) 0 0;

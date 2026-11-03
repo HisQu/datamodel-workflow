@@ -5,16 +5,15 @@ is in this file.
 The seed holds no generic item; every item parses as the kind of its folder; the
 definitions pass W-12's cross-item checks; every label names a term the ontology modules
 declare; nothing names the old core, which left the model without a bridge (ontology move,
-phase 3); the historians' taxonomy is read only as a reference vocabulary; the saved runs
-are whole recordings, and every item version they name is in the library seed or in RG's
-own items, history or recorded revisions, so they import on a fresh server.
+phase 3); the historians' taxonomy is read only as a reference vocabulary; it ships no saved
+run and no annotation set, and retires the annotation sets its history made, so both example
+pools start empty (decision 4A).
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -32,18 +31,13 @@ from dmw.content.process.definition_rules import (
 )
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent
+from dmw.content.public.process import ANNOTATION_SET_SCHEMA, BINDINGS_SCHEMA, ArtifactContent
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
     UPSTREAM_MODULES_SCHEMA,
     UpstreamModules,
 )
-from dmw.kernel.errors import DmwError
-from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import read_process_seed
-from dmw.seeding.saved_runs import SavedRun
-from dmw.threads import RecordedThread
-from dmw.threads.domain.recording_mapping import entries_as_recorded, require_recorded_digests
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.seed.annual_reports_files import definitions_of, loaded_items
 from tests.seed.seed_files import content_defaults
@@ -51,7 +45,6 @@ from tests.seed.seed_files import content_defaults
 if TYPE_CHECKING:
     from dmw.kernel.refs import VersionRef
     from dmw.seeding import ProcessSeed
-    from dmw.seeding.change_set_history import ChangeSetHistory
 
 SEED_DIRECTORY: Final = Path(__file__).resolve().parents[2] / "seed" / "rg"
 LIBRARY_DIRECTORY: Final = SEED_DIRECTORY.parent / "library"
@@ -83,13 +76,10 @@ NAMING_THE_OLD_CORE: Final = frozenset({"modelling-conventions.md"})
 """The conventions name the old namespace only to forbid it."""
 RDF_TYPE: Final = pyoxigraph.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
 DANIELS_COMMIT: Final = "946e76d4e2723184f05eb52eecf8fa79cfe29f19"
-VERSION_REFERENCE: Final = re.compile(
-    r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})@([0-9a-f]{40})"
-)
 
 
-# The tests share one parse of the bundle, so they share one worker: its saved runs alone
-# are 4.5 MB of JSON. A test that changes a part copies it first.
+# The tests share one parse of the bundle, so they share one worker: its history alone is
+# 2 MB of JSON. A test that changes a part copies it first.
 pytestmark = pytest.mark.xdist_group("rg_seed")
 
 
@@ -103,11 +93,6 @@ def seed() -> ProcessSeed:
 def library() -> ProcessSeed:
     """The DMW library seed RG pins."""
     return read_process_seed(LIBRARY_DIRECTORY)
-
-
-def _blob(text: str) -> str:
-    content = text.encode()
-    return hashlib.sha1(b"blob %d\0" % len(content) + content, usedforsecurity=False).hexdigest()
 
 
 def test_the_seed_holds_rg_data_and_bindings_and_pins_the_library(
@@ -250,86 +235,30 @@ def test_the_historians_taxonomy_is_read_only_as_a_reference_vocabulary() -> Non
     assert naming == {"reference-vocabularies.json"}
 
 
-def test_the_saved_runs_are_whole_recordings_with_their_change_sets(seed: ProcessSeed) -> None:
-    runs = [run for run in seed.saved_runs if isinstance(run, SavedRun)]
-
-    assert len(runs) == len(seed.saved_runs) == 6
-    for run in runs:
-        recording = RecordedThread.model_validate(run.thread)
-        require_recorded_digests(entries_as_recorded(recording))
-        replayed = {change_set.recorded_change_set_id for change_set in run.change_sets}
-        assert set(recording.change_set_ids) <= replayed
-        assert {document.key for document in recording.documents} == set(run.corpus_keys)
-
-
-def test_a_saved_run_with_a_digest_in_the_old_form_is_refused(seed: ProcessSeed) -> None:
-    """Q-133: recorded JSON digests are `sha256-jcs:`. One written before the migration
-    (`sha256:`, even over the same bytes) is refused as an invalid entry, never compared."""
-    run = next(run for run in seed.saved_runs if isinstance(run, SavedRun))
-    thread = json.loads(compact_json_text(run.thread))
-    entry = next(e for e in thread["entries"] if e["payload"]["kind"] == "tool_turn_requested")
-    current = entry["payload"]["run"]["run_digest"]
-    assert current.startswith("sha256-jcs:")
-    entry["payload"]["run"]["run_digest"] = current.replace("sha256-jcs:", "sha256:")
-
-    with pytest.raises(DmwError) as refused:
-        entries_as_recorded(RecordedThread.model_validate(thread))
-    assert refused.value.details["rule"] == "valid entry"
-
-
-def test_no_saved_run_merges_a_change_set_the_history_lacks(seed: ProcessSeed) -> None:
-    """The loader replays the history before the items and finds a saved run's change set
-    there by its replay title. One it did not find would be merged again with `replace` on
-    top of the final items (run 01's guideline over the rebuilt one, say)."""
-    in_history = {
-        change_set.replay_title for history in seed.history for change_set in history.change_sets
-    }
-    merged = {
-        change_set.replay_title
-        for run in seed.saved_runs
-        if isinstance(run, SavedRun)
-        for change_set in run.change_sets
-        if change_set.merged
-    }
-
-    assert merged
-    assert merged - in_history == set()
-
-
-def test_every_item_version_a_saved_run_names_is_in_a_seed(
-    seed: ProcessSeed, library: ProcessSeed
+def test_the_seed_ships_no_saved_run_and_retires_the_annotation_sets_its_history_made(
+    seed: ProcessSeed,
 ) -> None:
-    """The versions a run read resolve on a fresh server: generic ones in the library seed,
-    RG's in its items, its history or a change set's recorded revisions (PG-5)."""
-    seeded = {
-        (str(item.file.item_id), item.blob) for item in (*seed.items, *library.items)
-    } | _history_versions((*seed.history, *library.history))
-    replayed: set[tuple[str, str]] = set()
-    named: set[tuple[str, str]] = set()
-    item_ids = {item_id for item_id, _blob in seeded}
-    for run in seed.saved_runs:
-        assert isinstance(run, SavedRun)
-        for change_set in run.change_sets:
-            for items in (*(revision.items for revision in change_set.revisions), change_set.items):
-                replayed |= {(item.item_id, _blob(item.file)) for item in items if item.file}
-        named |= {
-            (item_id, version)
-            for item_id, version in VERSION_REFERENCE.findall(compact_json_text(run.thread))
-            if item_id in item_ids
-        }
-
-    assert named - seeded - replayed == set()
-
-
-def _history_versions(histories: tuple[ChangeSetHistory, ...]) -> set[tuple[str, str]]:
-    return {
-        (item.item_id, _blob(item.file))
-        for history in histories
+    """Decision 4A (Johannes, 2 Nov; workflow-design-proposal.md 0.5): the recorded runs and
+    the annotation sets leave the seed, so both example pools start empty. The history still
+    replays the change sets that made the sets, so the seed retires each one after its
+    layers: a fresh load ends without them, and a load into a project that holds them
+    removes them. Nothing else is retired."""
+    made_by_history = {
+        item.item_id: item.kind
+        for history in seed.history
         for change_set in history.change_sets
-        for items in (*(revision.items for revision in change_set.revisions), change_set.items)
+        for items in (change_set.items, *(revision.items for revision in change_set.revisions))
         for item in items
-        if item.file is not None
+        if item.operation == "create" and item.file and ANNOTATION_SET_SCHEMA in item.file
     }
+
+    assert seed.saved_runs == ()
+    assert not (SEED_DIRECTORY / "rg-derived" / "saved-runs").exists()
+    assert not [item for item in seed.items if ANNOTATION_SET_SCHEMA.encode() in item.content], (
+        "the annotation pool starts empty"
+    )
+    assert len(made_by_history) == 4
+    assert {item.item_id: item.kind.value for item in seed.retired} == made_by_history
 
 
 def test_rg_writes_its_entry_keys_short_as_volume_and_entry() -> None:

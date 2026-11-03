@@ -1,0 +1,28 @@
+{
+  "description": "A participant checks the extraction plan's units, their order and budgets, and confirms the plan the units then run.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "plan": {
+      "accepts": ["item"],
+      "required": true
+    }
+  },
+  "instructions": "Check that every selected vita is planned or listed as unplannable with its reason, that split vitae repeat their head, and that each unit fits its budget. Confirm the plan, or send it back with a comment. The units run exactly the plan you confirm.",
+  "item_id": "01a19dad-4b5a-74dc-b97f-ef13f7417663",
+  "kind": "human",
+  "name": "Review the plan",
+  "response": {"comment": "optional", "input": "plan", "kind": "review_output"},
+  "translations": {
+    "de": {
+      "description": "Eine beteiligte Person prüft die Einheiten des Extraktionsplans, ihre Reihenfolge und Budgets und bestätigt den Plan, nach dem die Einheiten laufen.",
+      "input_labels": {"plan": "Plan"},
+      "instructions": "Prüfen Sie, ob jede ausgewählte Vita geplant oder mit Begründung als nicht planbar aufgeführt ist, ob geteilte Viten ihren Kopf wiederholen und ob jede Einheit in ihr Budget passt. Bestätigen Sie den Plan oder geben Sie ihn mit einem Kommentar zurück. Die Einheiten laufen genau nach dem Plan, den Sie bestätigen.",
+      "name": "Den Plan prüfen"
+    },
+    "en": {
+      "description": "A participant checks the extraction plan's units, their order and budgets, and confirms the plan the units then run.",
+      "input_labels": {"plan": "Plan"},
+      "name": "Review the plan"
+    }
+  }
+}

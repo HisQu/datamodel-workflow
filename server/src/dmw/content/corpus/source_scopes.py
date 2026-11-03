@@ -10,7 +10,7 @@ the frozen-manifest resolver, without changing existing batch digest semantics.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Annotated, Final, Literal
+from typing import TYPE_CHECKING, Annotated, Final, Literal, TypeIs
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -47,6 +47,14 @@ class _ScopeModel(BaseModel):
 class CorpusScope(_ScopeModel):
     corpus: Literal["bound"]
     """Every document of the bound corpus version."""
+
+
+class SelectionScope(_ScopeModel):
+    selection: Literal["bound"]
+    """The whole documents of the entries the Run was started on, once each: its selected
+    entries, or its subject when it selected none (E4). Like every scope, its units are in
+    reference order, not in the order they were chosen. Only a Run has them, so a batch's
+    own scope cannot use it."""
 
 
 class DocumentsScope(_ScopeModel):
@@ -120,8 +128,33 @@ class TermsScope(_ScopeModel):
     terms: TermsOf
 
 
+RecordKind = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_-]{0,62}/[1-9][0-9]{0,5}$")]
+
+
+class WithoutRecordsOf(_ScopeModel):
+    within: SourceScope
+    """Documents only: a scope of segments, items or terms is refused."""
+    kind: RecordKind
+    """The derived records' kind, such as `corpus-vectors/1`."""
+
+
+class WithoutRecordsScope(_ScopeModel):
+    without_records: WithoutRecordsOf
+    """The documents of `within` that have no record of `kind` under the identity the
+    corpus's records of that kind were last stored under; every one of them before any were
+    stored. What a step that makes such records still has to do (re-encoding only changed
+    documents, FR-CORPUS-3)."""
+
+
+def is_without_records(scope: SourceScope) -> TypeIs[WithoutRecordsScope]:
+    """Whether `scope` is `{without_records: …}`: a resolver outside B asks B instead of
+    matching the variant itself (CP-13)."""
+    return isinstance(scope, WithoutRecordsScope)
+
+
 type SourceScope = (
     CorpusScope
+    | SelectionScope
     | DocumentsScope
     | MetadataScope
     | SegmentsScope
@@ -131,6 +164,7 @@ type SourceScope = (
     | ExceptScope
     | ItemsScope
     | TermsScope
+    | WithoutRecordsScope
 )
 
 
@@ -243,6 +277,7 @@ def _segments_in_reading_order(
 
 
 SegmentsOf.model_rebuild()
+WithoutRecordsOf.model_rebuild()
 UnionScope.model_rebuild()
 IntersectionScope.model_rebuild()
 ExceptScope.model_rebuild()

@@ -152,7 +152,12 @@ class RehearsalStack:
         rehearsal's labels, kind by kind, should that down have been cut or failed, again while a
         removal failed (END_PASSES); what is left after them. A built image a cut down left stays
         as the host's cache, as the fleet keeps images. The removals' errors are in
-        logs/end-down.log."""
+        logs/end-down.log. The server's own log goes to logs/end-server.log first, while its
+        container still exists: a failure only the server logs, such as the DMW library's install
+        at start, is otherwise gone with the stack."""
+        if self.compose:
+            server_log = [*self.compose, "logs", "--no-color", "--timestamps", "server"]
+            logged(server_log, self.logs, "end-server")
         down_exit = self.down("end-down", volumes=True)
         owned_labels = labels()
         for _ in range(END_PASSES):

@@ -929,7 +929,12 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
   queued built-in after each round. `builtin:run_checks@1`: input `change_set`, output
   `report` (`check_report`). `builtin:select_ontology_slice@1` (content D-19): inputs `text`
   and `expanded` (`text_units`), `annotations`, `examples` (`item_refs`), output `slice`
-  (`text`). Not memoised yet.
+  (`text`). `builtin:check_annotations@1` (Annotation mode step 3,
+  [workflow-design-proposal.md](../workflow-design-proposal.md) 0.4): input `annotations`,
+  output `report` (`check_report`, one result `annotations`); it runs the validator every
+  submission and a person's edit pass, so a quote off its offsets, a label outside the
+  label list and the same span with the same label twice fail, and overlapping spans pass
+  (0.8 O2, built provisionally, awaiting acceptance). Not memoised yet.
 - **Reviewed-only (P-5):** "reachable from `main`" is checked as "in `main`'s tree at its
   head or at a commit of its first-parent history". A definition check does not require
   bundled or pinned tools to be reviewed (a change set may propose a tool and its step
@@ -944,6 +949,18 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
   `review_output` step reviews them, the reviewed result is proposed at its answer
   instead (2026-10-26, provisional: [threads.md, As built: content annotations after
   review](threads.md#as-built-content-annotations-after-review-2026-10-26)).
+- **A tool revises the change set it is given (2 Nov, G-C1;
+  [workflow-design-proposal.md](../workflow-design-proposal.md) 0.4, Draft the questions):**
+  an item tool's `change_set` input from project content carries `items`, what the change
+  set changes at the recorded head (`item_id`, `kind`, `change`, and unless removed `ref`
+  and `content`); a moved head is refused. A tool may declare a `change_set` output: a
+  staged revision `{change_set_id, head, edits}`, the edits in the item edit bodies HTTP and
+  `propose_change_set` take (module B, `edit_bodies.py`). It is never proposed and needs a
+  `change_set` input. When the run completes, the server commits the edits on that change
+  set, only if the run was given it from the Thread's log at that head, as the host, by
+  `commit_item_edits` (checks run again), keyed by turn and output; the output part is the
+  change set at its new head. No merge. `competency_questions@1` renders `text_units` for
+  tools, one unit per question.
 - **Skills (P-8, P-10):** `render_skill` does not write bundled tool code into the folder;
   the generated Tools section says to call `run_tool` (W2-6). The turn records its
   skills (`skills` on `turn_requested`); the turn note names them and asks for requested

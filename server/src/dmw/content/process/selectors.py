@@ -17,10 +17,12 @@ from pydantic import AfterValidator, Field, StringConstraints, model_validator
 from dmw.content.corpus.source_scopes import (
     ExceptScope,
     IntersectionScope,
+    RecordKind,
     SegmentsScope,
     SourceScope,
     TermsScope,
     UnionScope,
+    WithoutRecordsScope,
 )
 from dmw.content.process.definition_values import (
     DefinitionModel,
@@ -56,6 +58,8 @@ class SelectorKind(StrEnum):
     """The project's accepted instance data, for a tool input (knowledge-data.md K-9)."""
     REFERENCE_VOCABULARIES = "reference_vocabularies"
     """The reference vocabularies the project binds, for a tool input (checks.md TA-1)."""
+    DERIVED_RECORDS = "derived_records"
+    """Exact records of a complete set of derived records, for a tool input."""
 
 
 class SubjectRendering(StrEnum):
@@ -279,6 +283,23 @@ class ReferenceVocabulariesSelector(DefinitionModel):
     version: Literal[1]
 
 
+class DerivedRecordsSelector(DefinitionModel):
+    """Records of `record_kind` from the complete set of the Thread's bound corpus version,
+    as `text_units` for a tool input: one `record` unit per document, named by the document
+    version, its text the record's bytes in base64, sent by reference. The documents are the
+    Thread's subject document and those the items of the step input `documents_of` come
+    from (a few-shot example's source, an annotation set's document), each at the bound
+    corpus version. The frozen value also says which item is which document, and which items
+    were left out and why. With no complete set it holds no unit and says so, so a later
+    tool can tell the person what to run (workflow design 0.4, "Embed the corpus")."""
+
+    kind: Literal["derived_records"]
+    version: Literal[1]
+    record_kind: RecordKind
+    documents_of: KeyName
+    """The step input whose `item_refs` name the items."""
+
+
 type Selector = Annotated[
     SubjectTextSelector
     | LabelListSelector
@@ -290,7 +311,8 @@ type Selector = Annotated[
     | SourceVersionSelector
     | EarlierResultsSelector
     | AcceptedInstanceDataSelector
-    | ReferenceVocabulariesSelector,
+    | ReferenceVocabulariesSelector
+    | DerivedRecordsSelector,
     Field(discriminator="kind"),
 ]
 
@@ -308,6 +330,7 @@ SELECTOR_MODELS: Final[Mapping[SelectorKind, type[DefinitionModel]]] = MappingPr
         SelectorKind.EARLIER_RESULTS: EarlierResultsSelector,
         SelectorKind.ACCEPTED_INSTANCE_DATA: AcceptedInstanceDataSelector,
         SelectorKind.REFERENCE_VOCABULARIES: ReferenceVocabulariesSelector,
+        SelectorKind.DERIVED_RECORDS: DerivedRecordsSelector,
     }
 )
 """The model of each selector kind: its fields are what a form asks for (authoring-ui
@@ -331,12 +354,14 @@ def item_selectors_of(selector: Selector) -> tuple[ItemSelector, ...]:
             return ()
 
 
-def _scope_items(scope: SourceScope) -> tuple[ItemSelector, ...]:
+def _scope_items(scope: SourceScope) -> tuple[ItemSelector, ...]:  # noqa: PLR0911 - one case per scope form
     match scope:
         case TermsScope():
             return scope.terms.modules
         case SegmentsScope():
             return _scope_items(scope.segments.within)
+        case WithoutRecordsScope():
+            return _scope_items(scope.without_records.within)
         case UnionScope():
             return tuple(item for part in scope.union for item in _scope_items(part))
         case IntersectionScope():

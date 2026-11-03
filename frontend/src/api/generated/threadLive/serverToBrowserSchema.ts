@@ -410,6 +410,12 @@ export const serverToBrowserSchema: object = {
       "title": "ChoiceMade",
       "type": "object"
     },
+    "ClaimKind": {
+      "description": "What a statement of instance data claims about its passage (R6, WI-9.4: extraction is\nnot interpretation). Module B's instance-data check refuses an interpretive statement\nbefore acceptance.",
+      "enum": ["explicit", "interpretive", "unresolved"],
+      "title": "ClaimKind",
+      "type": "string"
+    },
     "CompactionReport": {
       "additionalProperties": false,
       "properties": {
@@ -999,6 +1005,11 @@ export const serverToBrowserSchema: object = {
       "additionalProperties": false,
       "description": "One statement of instance data: the triples the agent wrote (canonical N-Triples\nlines, individuals as `urn:dmw:entity:<local name>`), the spans that say them, and a\nnote. A statement without evidence cannot be recorded (K-9).",
       "properties": {
+        "claim": {
+          "$ref": "#/$defs/ClaimKind",
+          "default": "explicit",
+          "description": "What it claims about the passage (R6); an interpretive statement is never accepted."
+        },
         "evidence": {
           "items": {"$ref": "#/$defs/InstanceEvidence"},
           "minItems": 1,
@@ -2784,6 +2795,12 @@ export const serverToBrowserSchema: object = {
           },
           "title": "Step Routes",
           "type": "object"
+        },
+        "stop_before_agent_steps": {
+          "default": false,
+          "description": "\"Stop before agent steps\": an agent step that would start by itself waits until a\nperson runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow\ndesign proposal, section 0.8; built provisionally, awaiting acceptance). Tool and person\nsteps start as before. A start that doesn't say takes it from its Workflow (`proven`).",
+          "title": "Stop Before Agent Steps",
+          "type": "boolean"
         }
       },
       "required": [
@@ -4307,6 +4324,7 @@ export const serverToBrowserSchema: object = {
         "release_request",
         "release",
         "html_page",
+        "derived_records",
         "memory",
         "result"
       ],

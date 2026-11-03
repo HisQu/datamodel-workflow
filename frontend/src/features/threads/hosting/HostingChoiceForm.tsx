@@ -15,7 +15,7 @@ import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import FallbackRoutesField from "./FallbackRoutesField";
 import RouteCapabilityDetails from "./RouteCapabilityDetails";
 import RouteFitNotice from "./RouteFitNotice";
-import { offeredOn, withoutEffort } from "../llmChoice/llmOptions";
+import { notOfferedText, unavailabilityOn, withoutEffort } from "../llmChoice/llmOptions";
 import { useLlmChoices } from "../llmChoice/useLlmChoices";
 import { onlineConnectors, opensWorkspaceToTools, optionOf, routeFitOf, sameRoute, type HostingChoice, type TurnRoute } from "./routeChoices";
 import Field from "../../../ui/forms/Field";
@@ -138,7 +138,8 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
   const dropsDefaultTools = optionOf(options, offeredRoute)?.dropsDefaultReplyTools ?? false;
   const fit = routeFitOf(options, offeredRoute);
   // The server's answer for the Thread's LLM on this PC: one it doesn't run isn't carried to it (F106).
-  const offered = route !== null && offeredOn(route, loaded);
+  const unavailable = route === null ? null : unavailabilityOn(route, loaded);
+  const offered = route !== null && unavailable === null;
   // The route the choice carries: the Thread's, where it is offered and doesn't lack what the
   // turns need; else none, and the Thread keeps its own as its setting. Going live never waits
   // for an LLM: without one, the "Runs with" row asks for it (W-07).
@@ -163,7 +164,7 @@ function RouteFields({ threadId, connector: listed, current, submitLabel, submit
           {t(profileLacksWorkspace ? "threads.hosting.workspaceProfileMissing" : "threads.hosting.workspaceProfileChosen", { steps: workspaceFileSteps.join(", ") })}
         </p>
       ) : null}
-      {route !== null && loaded !== undefined && !offered ? <p className="app-status-text-warning text-xs">{t("threads.llm.notOffered", { pc: connector.name })}</p> : null}
+      {loaded !== undefined && unavailable !== null ? <p className="app-status-text-warning text-xs">{notOfferedText(connector.name, unavailable, t)}</p> : null}
       <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
       {dropsDefaultTools ? <p className="app-help-text text-xs">{t("threads.hosting.fit.defaultToolsDropped")}</p> : null}
       <RouteCapabilityDetails option={optionOf(options, offeredRoute)} />

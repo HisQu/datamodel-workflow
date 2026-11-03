@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router";
 import { isAllowed } from "../../api/access/decisions";
 import { useSession } from "../../session/sessionContext";
 import { sessionDecision } from "../../session/sessionMachine";
+import { useTabTitle } from "../../shell/workspace";
 import BlockedState from "../../ui/feedback/BlockedState";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import PageNav from "../../ui/navigation/PageNav";
@@ -22,6 +23,8 @@ export default function AdministrationLayout() {
   const { pathname } = useLocation();
   const pages = ADMINISTRATION_PAGES.map((page) => ({ page, decision: sessionDecision(session, page.action) }));
   const current = pages.find(({ page }) => page === administrationPageOf(pathname));
+  // The tab names the area, not the section it opened from (IM-SHELL, C6).
+  useTabTitle({ kind: "other", name: t("administration.title") });
   // Without any installation permission Administration stays closed (redesign R3-5).
   if (!pages.some(({ decision }) => isAllowed(decision))) {
     return (

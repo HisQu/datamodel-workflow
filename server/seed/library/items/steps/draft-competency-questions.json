@@ -7,16 +7,12 @@
     },
     "version": 1
   },
-  "description": "Turn the expert's request and the reviewed entries into competency questions with expected answers and the test data they ask over, proposed as one change set.",
+  "description": "Turn the person's request, the entries and their reviewed annotations into plain-language competency question candidates with their evidence, proposed as one change set.",
   "format": "dmw-step/2",
   "inputs": {
     "evidence": {
       "accepts": ["annotations"],
       "required": false
-    },
-    "request": {
-      "accepts": ["text"],
-      "required": true
     }
   },
   "item_id": "01a15806-d722-75c5-a78e-28b2e4fc8035",
@@ -24,7 +20,7 @@
   "limits": {"maximum_tool_rounds": 24, "maximum_tool_runs": 0, "timeout_seconds": 1200},
   "name": "Draft competency questions",
   "output": {
-    "allowed_item_kinds": ["competency_question", "few_shot_example"],
+    "allowed_item_kinds": ["competency_question"],
     "kind": "change_set",
     "required": true
   },
@@ -37,19 +33,27 @@
       },
       "source": "selector"
     },
+    "entries": {
+      "selector": {
+        "kind": "subject_text",
+        "render": "numbered_segments",
+        "scope": "selection",
+        "version": 1
+      },
+      "source": "selector"
+    },
     "evidence": {"input": "evidence", "source": "input"},
     "questions": {
       "selector": {
-        "include_sparql": true,
+        "include_sparql": false,
         "kind": "competency_questions",
         "tags": [],
         "version": 1
       },
       "source": "selector"
-    },
-    "request": {"input": "request", "source": "input"}
+    }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@4996c0f66e8924187a3df1d21b0b77f4152ecae8",
+  "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@7a63041b27eadb8cb4cbb7c61c6243a17304473f",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
@@ -77,7 +81,6 @@
       "read_thread_entries",
       "read_ontology_slice",
       "read_term_cards",
-      "run_checks",
       "search_ontology_terms",
       "find_process_items",
       "read_process_graph"
@@ -87,13 +90,13 @@
   },
   "translations": {
     "de": {
-      "description": "Entwirft aus dem Anliegen und den geprüften Einträgen Kompetenzfragen mit erwarteten Antworten und Testdaten und schlägt sie als einen Änderungssatz vor.",
-      "input_labels": {"evidence": "Geprüfte Einträge", "request": "Anliegen"},
+      "description": "Macht aus dem Anliegen, den Einträgen und ihren geprüften Annotationen Kandidaten für Kompetenzfragen in einfacher Sprache mit ihren Belegen und schlägt sie als einen Änderungssatz vor.",
+      "input_labels": {"evidence": "Geprüfte Einträge"},
       "name": "Kompetenzfragen entwerfen"
     },
     "en": {
-      "description": "Turn the expert's request and the reviewed entries into competency questions with expected answers and the test data they ask over, proposed as one change set.",
-      "input_labels": {"evidence": "Reviewed entries", "request": "Request"},
+      "description": "Turn the person's request, the entries and their reviewed annotations into plain-language competency question candidates with their evidence, proposed as one change set.",
+      "input_labels": {"evidence": "Reviewed entries"},
       "name": "Draft competency questions"
     }
   }

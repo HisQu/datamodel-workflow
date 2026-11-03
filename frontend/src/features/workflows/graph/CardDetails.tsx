@@ -1,12 +1,14 @@
-import { useCallback, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useContext, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { ItemReferenceName } from "../../items";
 import { promptSections } from "../context/stepContext";
 import type { GraphNode } from "../model/workflowGraph";
 import { cardDetails, type DetailContext, type DetailValue } from "./detailLines";
 import { ArtifactLinksOf } from "./NodeControls";
+import { RunStepDetails } from "./runStepDetails";
 
 /**
  * An open card's settings (P-14; design D14): readable lines in a block of fixed height
@@ -17,6 +19,8 @@ export default function CardDetails({ node, title, context, style }: { node: Gra
   const { t } = useTranslation();
   const sections = usePromptSections(node.kind === "step" && node.step?.definition.kind === "agent" ? node.step.definition.prompt : null);
   const lines = cardDetails(node, { ...context, promptSections: sections }, t);
+  // On the run graph, the step's own part of its Run (F148).
+  const runDetails = useContext(RunStepDetails);
   return (
     <div className="app-flow-details nodrag nopan nowheel" style={style}>
       {node.kind === "artifact" ? (
@@ -42,15 +46,18 @@ export default function CardDetails({ node, title, context, style }: { node: Gra
           </div>
         ))}
       </dl>
+      {runDetails === null || node.kind !== "step" || node.progressKey === null ? null : runDetails(node.progressKey)}
     </div>
   );
 }
 
 function Value({ value }: { value: DetailValue }) {
   const text: ReactNode = value.code === true ? <code>{value.text}</code> : value.text;
+  let shown: ReactNode = value.link === undefined ? text : <Link to={value.link} className="app-link underline">{text}</Link>;
+  if (value.item !== undefined) shown = <ItemReferenceName reference={value.item} showVersion={false} fallback={value.text} />;
   return (
     <>
-      {value.link === undefined ? text : <Link to={value.link} className="app-link underline">{text}</Link>}
+      {shown}
       {value.note === undefined ? null : <span className="app-text-muted"> {value.note}</span>}
     </>
   );

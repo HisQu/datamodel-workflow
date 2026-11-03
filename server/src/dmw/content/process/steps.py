@@ -312,15 +312,18 @@ class HumanStepDefinition(DefinitionModel):
             )
             raise ValueError(message)
         # A result's key was `text` before it had a kind of its own (A8); stored versions keep it.
+        # An item is an assembled vita's manifest, deciding its parts together (E4).
         if isinstance(response, DecideResultsResponse) and not set(slot.accepts) <= {
             ValueKind.ANNOTATIONS,
             ValueKind.INSTANCE_DATA,
             ValueKind.RESULT,
             ValueKind.TEXT,
+            ValueKind.ITEM,
         }:
             message = (
                 f"decide_results reads input '{response.input}', which accepts a result: "
-                "annotations, instance_data or a recorded result (result)"
+                "annotations, instance_data, a recorded result (result) or an assembled vita "
+                "(item)"
             )
             raise ValueError(message)
         return self

@@ -4624,6 +4624,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/prompt-parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Each part an agent step's prompt fills itself, and the prompt, as its run would fill them now, with a run's values for it if given (F148); writes nothing */
+        post: operations["read_prompt_parts_api_threads__thread_id__prompt_parts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/reopen": {
         parameters: {
             query?: never;
@@ -4953,6 +4970,11 @@ export interface components {
             plan_digest: string;
             /** Required Units */
             required_units: string[];
+            /**
+             * Stale Units
+             * @default []
+             */
+            stale_units: string[];
             /** Vita */
             vita: string;
         };
@@ -6380,7 +6402,7 @@ export interface components {
          * CannotRunReason
          * @enum {string}
          */
-        CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed" | "too_many_checks" | "report_too_large";
+        CannotRunReason: "input_too_large" | "inference_too_large" | "time_limit_exceeded" | "result_too_large" | "invalid_input" | "invalid_shapes" | "invalid_query" | "invalid_expected_result" | "engine_failed" | "too_many_checks" | "report_too_large" | "profile_unavailable";
         /** CapabilitiesRefreshRequestBody */
         CapabilitiesRefreshRequestBody: {
             /**
@@ -7127,6 +7149,14 @@ export interface components {
              */
             mode: "chunked";
         };
+        /**
+         * ClaimKind
+         * @description What a statement of instance data claims about its passage (R6, WI-9.4: extraction is
+         *     not interpretation). Module B's instance-data check refuses an interpretive statement
+         *     before acceptance.
+         * @enum {string}
+         */
+        ClaimKind: "explicit" | "interpretive" | "unresolved";
         /** CleanupReportBody */
         CleanupReportBody: {
             /** Expired */
@@ -8275,8 +8305,9 @@ export interface components {
          * @description Curators accept the knowledge-data result the input `input` names, or reject it with
          *     a reason (ADR-0026 slice 3a, D2), through module D's curation rules: the part `choice`
          *     is `accept` or `reject`. The input is the reviewed result the step before produced
-         *     (`annotations` or `instance_data`), or the result's key as text in a run started for
-         *     it. The answer settles the step; only a curator of the result answers.
+         *     (`annotations` or `instance_data`), the result's key as text in a run started for it,
+         *     or an assembled vita's `dmw-abox-batch/1` manifest (`item`), whose parts it decides
+         *     together (E4). The answer settles the step; only a curator of the result answers.
          */
         DecideResultsResponse: {
             comment?: components["schemas"]["CommentRule"] | null;
@@ -8555,6 +8586,33 @@ export interface components {
              * @description The Workflow version whose uses of `source` change: the one the request is about, as the person names it or opened it, never the Workflow of the Thread that changes the process. It must run `source`. `null` makes only the copy, which no Workflow uses yet.
              */
             within: string | null;
+        };
+        /**
+         * DerivedRecordsSelector
+         * @description Records of `record_kind` from the complete set of the Thread's bound corpus version,
+         *     as `text_units` for a tool input: one `record` unit per document, named by the document
+         *     version, its text the record's bytes in base64, sent by reference. The documents are the
+         *     Thread's subject document and those the items of the step input `documents_of` come
+         *     from (a few-shot example's source, an annotation set's document), each at the bound
+         *     corpus version. The frozen value also says which item is which document, and which items
+         *     were left out and why. With no complete set it holds no unit and says so, so a later
+         *     tool can tell the person what to run (workflow design 0.4, "Embed the corpus").
+         */
+        DerivedRecordsSelector: {
+            /** Documents Of */
+            documents_of: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "derived_records";
+            /** Record Kind */
+            record_kind: string;
+            /**
+             * Version
+             * @constant
+             */
+            version: 1;
         };
         /** DeviceAuthorizationBody */
         DeviceAuthorizationBody: {
@@ -9640,7 +9698,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "document" | "segment" | "item" | "term" | "statement";
+            kind: "document" | "segment" | "item" | "term" | "statement" | "record";
             /** Size Bytes */
             size_bytes: number;
             /** Text Sha256 */
@@ -10757,6 +10815,11 @@ export interface components {
          *     note. A statement without evidence cannot be recorded (K-9).
          */
         InstanceStatement: {
+            /**
+             * @description What it claims about the passage (R6); an interpretive statement is never accepted.
+             * @default explicit
+             */
+            claim: components["schemas"]["ClaimKind"];
             /** Evidence */
             evidence: components["schemas"]["InstanceEvidence"][];
             /** Note */
@@ -13251,7 +13314,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "last_administrator" | "group_order_conflict" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_model_unavailable" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "last_administrator" | "group_order_conflict" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_model_unavailable" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "acceptance_blocked_by_checks" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
             /** Detail */
             detail: string;
             /** Details */
@@ -13887,6 +13950,50 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** PromptPartBody */
+        PromptPartBody: {
+            /**
+             * Input
+             * @description The step input an `input` placeholder reads; `null` for a selector.
+             */
+            input: string | null;
+            /** @description Why it can't be filled, as its run would fail; `null` while it only waits for its input's value or an earlier step's output. */
+            problem: components["schemas"]["RecordedProblem"] | null;
+            /**
+             * Text
+             * @description Its text as the prompt would hold it; `null` while it can't be filled.
+             */
+            text: string | null;
+            use: components["schemas"]["PlaceholderUse"];
+        };
+        /**
+         * PromptPartsBody
+         * @description What an agent step's prompt fills itself, as its run would fill it now (F148).
+         */
+        PromptPartsBody: {
+            /**
+             * Parts
+             * @description In the step's placeholder order.
+             */
+            parts: components["schemas"]["PromptPartBody"][];
+            /**
+             * Prompt
+             * @description The prompt as its turn would send it; `null` while a part can't be filled.
+             */
+            prompt: string | null;
+        };
+        /** PromptPartsRequestBody */
+        PromptPartsRequestBody: {
+            /**
+             * Input Values
+             * @description A run's values for the step's inputs, by name, as its run would send them; none: the Run's own values for it.
+             */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Step Key */
+            step_key: string;
+        };
         /**
          * ProposalTarget
          * @description An item of project content: a new one, or a new version of a named one.
@@ -14333,6 +14440,12 @@ export interface components {
          *     `urn:dmw:entity:<local name>`, the spans that say them, and a note.
          */
         RecordedStatement: {
+            /**
+             * @description What it claims about the passage (R6). Left out when explicit, so a record stored
+             *     before R6 reads, and dumps, as it did.
+             * @default explicit
+             */
+            claim: components["schemas"]["ClaimKind"];
             /** Evidence */
             evidence: components["schemas"]["RecordedEvidence"][];
             /** Note */
@@ -15721,12 +15834,24 @@ export interface components {
              */
             segments: components["schemas"]["SegmentsOf"];
         };
-        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"] | components["schemas"]["ReferenceVocabulariesSelector"];
+        /** SelectionScope */
+        SelectionScope: {
+            /**
+             * Selection
+             * @description The whole documents of the entries the Run was started on, once each: its selected
+             *     entries, or its subject when it selected none (E4). Like every scope, its units are in
+             *     reference order, not in the order they were chosen. Only a Run has them, so a batch's
+             *     own scope cannot use it.
+             * @constant
+             */
+            selection: "bound";
+        };
+        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"] | components["schemas"]["ReferenceVocabulariesSelector"] | components["schemas"]["DerivedRecordsSelector"];
         /**
          * SelectorKind
          * @enum {string}
          */
-        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "source_version" | "earlier_results" | "accepted_instance_data" | "reference_vocabularies";
+        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "source_version" | "earlier_results" | "accepted_instance_data" | "reference_vocabularies" | "derived_records";
         /** SelectorKindBody */
         SelectorKindBody: {
             /**
@@ -16110,7 +16235,7 @@ export interface components {
              */
             status: "verified" | "unverified";
         };
-        SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"] | components["schemas"]["ItemsScope"] | components["schemas"]["TermsScope"];
+        SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["SelectionScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"] | components["schemas"]["ItemsScope"] | components["schemas"]["TermsScope"] | components["schemas"]["WithoutRecordsScope"];
         /**
          * SourceScopeSelector
          * @description Frozen, lazily read text units for a tool input (V-1).
@@ -17685,6 +17810,15 @@ export interface components {
             step_routes: {
                 [key: string]: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
             };
+            /**
+             * Stop Before Agent Steps
+             * @description "Stop before agent steps": an agent step that would start by itself waits until a
+             *     person runs it, so its filled inputs and prompt can be reviewed first (O4 of the workflow
+             *     design proposal, section 0.8; built provisionally, awaiting acceptance). Tool and person
+             *     steps start as before. A start that doesn't say takes it from its Workflow (`proven`).
+             * @default false
+             */
+            stop_before_agent_steps: boolean;
         };
         /**
          * ThreadStartedPayload
@@ -19060,7 +19194,7 @@ export interface components {
          * ValueKind
          * @enum {string}
          */
-        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version" | "release_request" | "release" | "html_page" | "memory" | "result";
+        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version" | "release_request" | "release" | "html_page" | "derived_records" | "memory" | "result";
         /**
          * ValueSource
          * @enum {string}
@@ -19269,6 +19403,26 @@ export interface components {
              */
             step_key: string;
         };
+        /** WithoutRecordsOf */
+        WithoutRecordsOf: {
+            /**
+             * Kind
+             * @description The derived records' kind, such as `corpus-vectors/1`.
+             */
+            kind: string;
+            /** @description Documents only: a scope of segments, items or terms is refused. */
+            within: components["schemas"]["SourceScope"];
+        };
+        /** WithoutRecordsScope */
+        WithoutRecordsScope: {
+            /**
+             * @description The documents of `within` that have no record of `kind` under the identity the
+             *     corpus's records of that kind were last stored under; every one of them before any were
+             *     stored. What a step that makes such records still has to do (re-encoding only changed
+             *     documents, FR-CORPUS-3).
+             */
+            without_records: components["schemas"]["WithoutRecordsOf"];
+        };
         /**
          * WorkArea
          * @description The part of a project's work a Workflow serves (its `theme`, stated as `dcat:theme`).
@@ -19323,6 +19477,8 @@ export interface components {
             name: components["schemas"]["ItemName"];
             /** Outcome Conditions */
             outcome_conditions?: components["schemas"]["OutcomeCondition"][] | null;
+            /** Proven */
+            proven?: boolean | null;
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /** Steps */
             steps: components["schemas"]["WorkflowStep"][];
@@ -43760,6 +43916,81 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_prompt_parts_api_threads__thread_id__prompt_parts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromptPartsRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptPartsBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

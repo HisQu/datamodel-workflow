@@ -1,0 +1,41 @@
+{
+  "declared_outputs": [
+    {
+      "name": "report",
+      "produces": [
+        {"type": "https://w3id.org/hisqu/dmw/process#CheckReport"}
+      ]
+    }
+  ],
+  "description": "Check the annotations against their entries' raw text and the label list: each quote stands at its span, each label is in the list, and no span has the same label twice.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "annotations": {
+      "accepts": ["annotations"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "annotations": {"input": "annotations", "source": "input"}
+  },
+  "item_id": "01a19dc0-add1-73be-8896-9631ca6a47fb",
+  "kind": "tool",
+  "limits": null,
+  "name": "Check the annotations",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:check_annotations@1",
+  "translations": {
+    "de": {
+      "description": "Prüft die Annotationen gegen den Originaltext ihrer Einträge und die Labelliste: Jedes Zitat steht an seiner Stelle, jedes Label steht in der Liste, und keine Stelle trägt dasselbe Label zweimal.",
+      "input_labels": {"annotations": "Annotationen"},
+      "name": "Die Annotationen prüfen"
+    },
+    "en": {
+      "description": "Check the annotations against their entries' raw text and the label list: each quote stands at its span, each label is in the list, and no span has the same label twice.",
+      "input_labels": {"annotations": "Annotations"},
+      "name": "Check the annotations"
+    }
+  }
+}

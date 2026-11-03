@@ -1,0 +1,74 @@
+{
+  "description": "Write out the abbreviations in every header and subentry of the corpus version that has no vectors yet, with the project's one abbreviation table.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {
+    "table": {
+      "selector": {
+        "item": {"role": "abbreviation_table"},
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "units": {
+      "selector": {
+        "kind": "source_scope",
+        "scope": {
+          "union": [
+            {
+              "segments": {
+                "type": "head",
+                "within": {
+                  "without_records": {
+                    "kind": "corpus-vectors/1",
+                    "within": {"corpus": "bound"}
+                  }
+                }
+              }
+            },
+            {
+              "segments": {
+                "type": "subentry",
+                "within": {
+                  "without_records": {
+                    "kind": "corpus-vectors/1",
+                    "within": {"corpus": "bound"}
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a19dc1-de5a-74f4-9e9f-9707dac36ee6",
+  "kind": "tool",
+  "limits": null,
+  "name": "Expand the corpus's abbreviations",
+  "parameters": {"inline": false},
+  "propose": null,
+  "requirements": [],
+  "tool": "01a15806-d722-75c5-a78e-28c1322e487b@b29718f23365b21cd56e3c7d4a0354e077e2d7d3",
+  "translations": {
+    "de": {
+      "description": "Schreibt in jedem Kopf und Untereintrag der Korpusversion, der noch keine Vektoren hat, die Abkürzungen mit der einen Abkürzungstabelle des Projekts aus.",
+      "input_labels": {
+        "table": "Abkürzungstabelle",
+        "units": "Köpfe und Untereinträge ohne Vektoren"
+      },
+      "name": "Die Abkürzungen des Korpus auflösen"
+    },
+    "en": {
+      "description": "Write out the abbreviations in every header and subentry of the corpus version that has no vectors yet, with the project's one abbreviation table.",
+      "input_labels": {
+        "table": "Abbreviation table",
+        "units": "Headers and subentries without vectors"
+      },
+      "name": "Expand the corpus's abbreviations"
+    }
+  }
+}

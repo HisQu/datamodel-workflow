@@ -11,9 +11,10 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import TYPE_CHECKING, Annotated, Final, Literal
 
-from pydantic import Field, JsonValue, StringConstraints
+from pydantic import Field, JsonValue, StringConstraints, ValidationError
 
 from dmw.content.public.process import AnnotationDestination, ValueKind
+from dmw.kernel.checks import ClaimKind, is_explicit_claim
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import JcsDigest
 from dmw.threads.domain.capability_basis import TurnCapabilityBasis
@@ -284,6 +285,21 @@ class AnnotationSet(ThreadsModel):
     label_list: VersionRefText
     annotations: tuple[Annotation, ...]
 
+    @classmethod
+    def stored(cls, value: JsonValue) -> AnnotationSet:
+        """The set as an `annotations` value or a `dmw-annotation-set/1` artifact holds it,
+        without `output_kind`; `OUTPUT_INVALID` if it is no annotation set."""
+        if not isinstance(value, dict):
+            raise _not_an_annotation_set()
+        try:
+            return cls.model_validate({**value, "output_kind": "annotations"})
+        except ValidationError as error:
+            raise _not_an_annotation_set() from error
+
+
+def _not_an_annotation_set() -> DmwError:
+    return DmwError(ErrorCode.OUTPUT_INVALID, "The value is no annotation set.")
+
 
 class InstanceEvidence(ThreadsModel):
     """The exact span that says a statement: half-open code-point offsets, as for annotations."""
@@ -302,6 +318,8 @@ class InstanceStatement(ThreadsModel):
     triples: Annotated[tuple[str, ...], Field(min_length=1)]
     evidence: Annotated[tuple[InstanceEvidence, ...], Field(min_length=1)]
     note: Annotated[str, StringConstraints(max_length=MAXIMUM_ANNOTATION_NOTE)]
+    claim: ClaimKind = Field(default=ClaimKind.EXPLICIT, exclude_if=is_explicit_claim)
+    """What it claims about the passage (R6); an interpretive statement is never accepted."""
 
 
 class InstanceDataSet(ThreadsModel):
@@ -314,6 +332,22 @@ class InstanceDataSet(ThreadsModel):
     """Anchored documents; empty means the navigation document alone (W-15)."""
     model: CollectionVersionRefText
     statements: tuple[InstanceStatement, ...]
+
+    @classmethod
+    def stored(cls, value: JsonValue) -> InstanceDataSet:
+        """The set as an `instance_data` value holds it, without `output_kind`: a step's output
+        wired into a tool (`structured_value`) or an assembled vita (E4); `OUTPUT_INVALID` if
+        it is no instance data."""
+        if not isinstance(value, dict):
+            raise _not_instance_data()
+        try:
+            return cls.model_validate({**value, "output_kind": "instance_data"})
+        except ValidationError as error:
+            raise _not_instance_data() from error
+
+
+def _not_instance_data() -> DmwError:
+    return DmwError(ErrorCode.OUTPUT_INVALID, "The value is no instance data.")
 
 
 class ChangeSetResult(ThreadsModel):

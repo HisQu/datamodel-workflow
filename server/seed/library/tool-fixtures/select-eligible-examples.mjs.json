@@ -1,0 +1,30 @@
+{
+  "format": "dmw-tool-fixture/1",
+  "inputs": {},
+  "parameters": {"pool": "modelling"},
+  "scopes": {
+    "modelling_examples": {
+      "scope": {
+        "items": {
+          "filter": {
+            "tags": ["modelling"]
+          },
+          "kind": "few_shot_example"
+        }
+      },
+      "units": [
+        {
+          "kind": "item",
+          "text": "A fictional modelling example: a provision to a parish church.",
+          "unit": "0192f0e2-0000-7000-8000-000000000044@4444444444444444444444444444444444444444"
+        },
+        {
+          "kind": "item",
+          "text": "A fictional modelling example: a dispensation for a defect of birth.",
+          "unit": "0192f0e2-0000-7000-8000-000000000045@5555555555555555555555555555555555555555"
+        }
+      ]
+    }
+  },
+  "tool": "items/tools/select-eligible-examples.mjs"
+}

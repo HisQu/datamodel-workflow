@@ -33,6 +33,7 @@ from dmw.content.process.bindings import BINDINGS_SCHEMA, ProjectBindings
 from dmw.content.project.edit_operations import CreateItem, ReplaceItem
 from dmw.content.project.item_files import display_name
 from dmw.content.project.item_kinds import ProjectItemKind, item_paths
+from dmw.content.services.change_sets.change_set_heads import touched_items
 from dmw.content.services.change_sets.edit_planning import plan_project_edits
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import bindings_at
@@ -88,6 +89,9 @@ class PinEdit:
 
     edit: ItemEdit
     retired_workflows: tuple[str, ...] = ()
+    only_ontology: bool = False
+    """The library's versions differ in nothing but ontology modules, its DMW basis: a move the
+    installation applies in every project (Johannes, 3 Nov)."""
 
 
 @final
@@ -187,6 +191,13 @@ class ProjectStartService:
                 )
             )
         )
+        only_ontology = (
+            before is not None
+            and not retired
+            and await in_worker_thread(
+                partial(_changes_only_ontology, self._context, before, version)
+            )
+        )
         # Only the pin and the retired Workflows change; the rest stays as written.
         written = artifact.content if isinstance(artifact.content, dict) else {}
         libraries = {**stored.bindings.libraries, str(library): str(version)}
@@ -198,7 +209,7 @@ class ProjectStartService:
             content=artifact.model_copy(update={"content": content}),
             based_on=stored.reference.version,
         )
-        return PinEdit(edit, retired_workflows=tuple(retired.values()))
+        return PinEdit(edit, retired_workflows=tuple(retired.values()), only_ontology=only_ontology)
 
     async def _commit_on_main(
         self,
@@ -278,6 +289,16 @@ class ProjectStartService:
                 )
             )
         return LibraryOffer(starters=tuple(copies), workflows=found.bindings.workflows)
+
+
+def _changes_only_ontology(
+    context: ContentContext, before: CollectionVersionRef, after: CollectionVersionRef
+) -> bool:
+    """Whether the library's items that differ between the versions are all ontology modules.
+    Synchronous."""
+    store = context.open_store(before.collection_id)
+    changed = touched_items(store, before.commit, after.commit)
+    return bool(changed) and all(item.kind is ProjectItemKind.ONTOLOGY_MODULE for item in changed)
 
 
 def _retired_workflows(

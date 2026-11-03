@@ -23,6 +23,10 @@
     "title": "Unter dieser Adresse gibt es nichts zu öffnen"
   },
   "problem": {
+    "acceptance_blocked_by_checks": {
+      "message": "Dieses Ergebnis besteht seine Prüfungen nicht, oder sie konnten nicht laufen. Deshalb kann es noch nicht angenommen werden. Die Details nennen die Aussage und den Grund. Korrigieren Sie es, versuchen Sie es später erneut oder lehnen Sie es ab.",
+      "title": "Die Prüfungen verhindern die Annahme"
+    },
     "account_disabled": {
       "message": "Die Administration hat dieses Konto gesperrt. Fragen Sie dort nach, wenn Sie wieder Zugang brauchen.",
       "title": "Dieses Konto ist gesperrt"

@@ -17,6 +17,8 @@ from dmw.api.routes.threads.bodies import (
     EntriesPageBody,
     HumanInputBody,
     PostMessageBody,
+    PromptPartsBody,
+    PromptPartsRequestBody,
     RequestTurnBody,
     SearchHitBody,
     StartPreparationBody,
@@ -235,6 +237,22 @@ async def read_step_plans(
         thread.thread_id, step_key=body.step_key, values=body.input_values
     )
     return [ThreadStepPlanBody.of_thread(plan, language) for plan in plans]
+
+
+@threads_router.post(
+    "/threads/{thread_id}/prompt-parts",
+    summary="Each part an agent step's prompt fills itself, and the prompt, as its run would "
+    "fill them now, with a run's values for it if given (F148); writes nothing",
+    responses=THREAD_RESPONSES,
+)
+async def read_prompt_parts(
+    thread_id: str, body: PromptPartsRequestBody, caller: Caller
+) -> PromptPartsBody:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    filled = await caller.threads.reads.prompt_parts(
+        thread.thread_id, body.step_key, values=body.input_values
+    )
+    return PromptPartsBody.of(filled)
 
 
 @threads_router.get(

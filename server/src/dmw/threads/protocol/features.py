@@ -10,6 +10,7 @@ from dmw.threads.protocol.connector_messages import AGENT_SESSION_EVICTION_FEATU
 from dmw.threads.protocol.page_messages import PAGES_FEATURE
 from dmw.threads.protocol.tool_approval_messages import TOOL_APPROVALS_FEATURE
 from dmw.threads.protocol.tool_turns import (
+    RECORD_UNITS_FEATURE,
     SOURCE_INPUTS_FEATURE,
     SOURCE_VERSIONS_FEATURE,
     STATEMENT_UNITS_FEATURE,
@@ -27,6 +28,7 @@ SERVER_FEATURES: Final = frozenset(
         SOURCE_INPUTS_FEATURE,
         SOURCE_VERSIONS_FEATURE,
         STATEMENT_UNITS_FEATURE,
+        RECORD_UNITS_FEATURE,
         WORKSPACES_FEATURE,
         PAGES_FEATURE,
         AGENT_SIGN_IN_FEATURE,

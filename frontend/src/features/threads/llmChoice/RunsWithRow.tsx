@@ -10,7 +10,7 @@ import { routeFitOf, type TurnRoute } from "../hosting/routeChoices";
 import { gapsText } from "../hosting/routeFitText";
 import LlmPicker, { type LlmChoice } from "./LlmPicker";
 import type { RunsWithOpener } from "./runsWithOpener";
-import { llmLabel, offeredOn, withoutEffort, type ConnectorOptions } from "./llmOptions";
+import { llmLabel, notOfferedText, unavailabilityOn, withoutEffort, type ConnectorOptions } from "./llmOptions";
 
 interface RunsWithRowProps {
   /** The route it runs on; `null` before one is chosen. */
@@ -63,7 +63,8 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
   );
   const shown = choices.find((choice) => choice.connector.connectorId === connectorId);
   const connector = shown?.connector;
-  const offered = route === null || !read || offeredOn(route, shown);
+  const unavailable = route === null || !read ? null : unavailabilityOn(route, shown);
+  const offered = unavailable === null;
   const fit = route === null ? null : routeFitOf(shown?.listing.options ?? null, withoutEffort(route));
   const gaps = fit !== null && (fit.kind === "lacks" || fit.kind === "uncertain") ? gapsText(t, fit.gaps) : null;
   const canPick = mayPick && choices.length > 0;
@@ -90,8 +91,8 @@ export default function RunsWithRow({ route, connectorId, note, choices, read, o
         ) : null}
       </div>
       {mayPick && read && choices.length === 0 ? noChoices : null}
-      {!offered ? (
-        <p className="app-status-text-warning text-xs">{t("threads.llm.notOffered", { pc: connector?.name ?? t("threads.header.yourPc") })}</p>
+      {unavailable !== null ? (
+        <p className="app-status-text-warning text-xs">{notOfferedText(connector?.name ?? t("threads.header.yourPc"), unavailable, t)}</p>
       ) : gaps !== null ? (
         <p className={fit?.kind === "lacks" ? "app-status-text-warning text-xs" : `${FORM_HELP_TEXT_CLASS} text-xs`}>{gaps}</p>
       ) : null}
