@@ -3792,8 +3792,15 @@ wrokflow, what went wrong here, why i only get this raw ttl document?"
   modelled regest, ontology links opening beside it; R13 (proposal 0.8, "after tonight"): raw passages, ABox
   assertions and anchors, the Turtle, ontology terms beside it.
 - Extraction is ABox only by design (proposal section 6); the TBox is reviewed in Modelling mode's change review.
-- *Proposed: now, the review step shows the existing readable view instead of the prompt text; next, R13's regest
-  view. Open: his priority.*
+- *First proposal (10:50): the readable view now, R13's regest view next.* Superseded by his follow-up.
+- **His follow-up (10:52):** "i expected the regest viewer we joinked from daniels core branch here, how is that
+  incorporated?" It is incorporated, on the Documents page only: Daniel's layout carried into DMW's own components
+  (`frontend/src/features/sources/document/regest/regestParts.ts`, "carried with his permission, RP-1";
+  `TextWithStatements.tsx`, `PartStatements.tsx`; O-1, 31 Oct; live since `0be3ee070`). Each part of the text with
+  its statements beside it; pointing at one highlights its words; terms open at their model version. It draws only
+  **accepted** statements (`TextWithStatements.tsx:15`), so it appears after acceptance, never in the review.
+- *Proposed: the instance-data review step shows the proposed statements in that same component (one view, before
+  and after acceptance), with the Turtle one click away; no second viewer. That is R13's ABox part. Open: his word.*
 
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
