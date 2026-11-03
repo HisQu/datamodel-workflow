@@ -22,23 +22,45 @@ export function requestTranslation(payload: HumanStepRequestedPayload, language:
   return translations[language] ?? translations[language.split("-")[0] ?? language] ?? null;
 }
 
+/**
+ * The common part of every review (Johannes, 3 Nov: "review steps share a common class right?"; proposal 0.8, O1),
+ * as the server's `ReviewResponse` has it: the input it reviews, whether each answer needs a comment, and whether it
+ * offers the one talk with the agent that made what it reviews (F105, E2; the server decides). Each kind adds its own decisions.
+ */
+export interface ReviewPart {
+  readonly input: string;
+  readonly commentRequired: boolean;
+  readonly talk: boolean;
+}
+
+const REVIEW_KINDS = ["review_output", "review_change_set", "decide_results", "review_memory"] as const;
+type ReviewKind = (typeof REVIEW_KINDS)[number];
+
 export type ResponseDefinition =
   | { readonly kind: "text" }
   | { readonly kind: "choice"; readonly options: readonly { key: string; label: string }[] }
-  /** `talk`: the review offers a talk with the agent that made what it reviews (F105); the server decides. */
-  | { readonly kind: "review_output"; readonly input: string; readonly commentRequired: boolean; readonly talk: boolean }
+  | ({ readonly kind: "review_output" } & ReviewPart)
   | { readonly kind: "workspace_file"; readonly suffixes: readonly string[] }
   | { readonly kind: "release_part"; readonly part: ReleasePart; readonly input: string | null }
-  /** Curators decide the change set the input names, in the review view (ADR-0026 D2, ADR-0031 D4); `talk` as for `review_output` (E2). */
-  | { readonly kind: "review_change_set"; readonly input: string; readonly talk: boolean }
-  /** Curators accept or reject the knowledge-data result the input names (ADR-0026 slice 3a); `talk` as for `review_output` (E2). */
-  | { readonly kind: "decide_results"; readonly input: string; readonly talk: boolean }
+  /** Curators decide the change set the input names, in the review view (ADR-0026 D2, ADR-0031 D4). */
+  | ({ readonly kind: "review_change_set" } & ReviewPart)
+  /** Curators accept or reject the knowledge-data result the input names (ADR-0026 slice 3a). */
+  | ({ readonly kind: "decide_results" } & ReviewPart)
   /** The person edits in the item's form and answers with the change set they saved (ADR-0031 D2). */
   | { readonly kind: "propose_change" }
   /** The person keeps the passages the inputs name as a memory (ADR-0031 D5). */
   | { readonly kind: "keep_memory" }
   /** Someone who may approve confirms or discards the memory the input names (ADR-0031 D5). */
-  | { readonly kind: "review_memory"; readonly input: string };
+  | ({ readonly kind: "review_memory" } & ReviewPart);
+
+/** A review's common part; `null` for a step that reviews nothing. */
+export function reviewPartOf(definition: ResponseDefinition): ReviewPart | null {
+  return "talk" in definition ? { input: definition.input, commentRequired: definition.commentRequired, talk: definition.talk } : null;
+}
+
+function isReviewKind(kind: unknown): kind is ReviewKind {
+  return REVIEW_KINDS.some((review) => review === kind);
+}
 
 /** The step's response definition, read leniently: the entry stores it as plain JSON. */
 export function responseDefinition(response: HumanStepRequestedPayload["response"]): ResponseDefinition {
@@ -51,8 +73,8 @@ export function responseDefinition(response: HumanStepRequestedPayload["response
     });
     return { kind: "choice", options };
   }
-  if (kind === "review_output" && typeof response["input"] === "string") {
-    return { kind: "review_output", input: response["input"], commentRequired: response["comment"] === "required", talk: typeof response["talk"] === "string" };
+  if (isReviewKind(kind) && typeof response["input"] === "string") {
+    return { kind, input: response["input"], commentRequired: response["comment"] === "required", talk: typeof response["talk"] === "string" };
   }
   if (kind === "release_part" && isReleasePart(response["part"])) {
     return { kind: "release_part", part: response["part"], input: typeof response["input"] === "string" ? response["input"] : null };
@@ -61,14 +83,8 @@ export function responseDefinition(response: HumanStepRequestedPayload["response
     const suffixes = Array.isArray(response["suffixes"]) ? (response["suffixes"] as unknown[]).filter((suffix): suffix is string => typeof suffix === "string") : [];
     return { kind: "workspace_file", suffixes };
   }
-  if ((kind === "review_change_set" || kind === "decide_results") && typeof response["input"] === "string") {
-    return { kind, input: response["input"], talk: typeof response["talk"] === "string" };
-  }
   if (kind === "propose_change" || kind === "keep_memory") {
     return { kind };
-  }
-  if (kind === "review_memory" && typeof response["input"] === "string") {
-    return { kind: "review_memory", input: response["input"] };
   }
   return { kind: "text" };
 }

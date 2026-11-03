@@ -175,19 +175,12 @@ function decodeHumanStep(step: JsonObject): HumanStepDefinition {
       }),
     };
   } else if (kind === "review_output") {
-    const talk = response["talk"];
-    decoded = {
-      kind,
-      input: readString(response, "input"),
-      comment: readOneOf(response, "comment", COMMENT_RULES),
-      ...(talk === null || talk === undefined ? {} : { talk: readString(response, "talk") }),
-    };
+    // Every stored input review names its comment rule.
+    decoded = { kind, ...decodeReviewPart(response), comment: readOneOf(response, "comment", COMMENT_RULES) };
   } else if (kind === "workspace_file") {
     decoded = { kind, suffixes: readStrings(response["suffixes"], "file suffixes") };
-  } else if (kind === "review_change_set" || kind === "decide_results") {
-    // E2: these reviews offer a talk as `review_output` does; an edit keeps it.
-    const talk = response["talk"];
-    decoded = { kind, input: readString(response, "input"), ...(talk === null || talk === undefined ? {} : { talk: readString(response, "talk") }) };
+  } else if (kind === "review_change_set" || kind === "decide_results" || kind === "review_memory") {
+    decoded = { kind, ...decodeReviewPart(response) };
   } else if (kind === "propose_change") {
     decoded = { kind };
   } else if (kind === "release_part") {
@@ -195,8 +188,6 @@ function decodeHumanStep(step: JsonObject): HumanStepDefinition {
   } else if (kind === "keep_memory") {
     const origin = response["origin"];
     decoded = origin === null || origin === undefined ? { kind } : { kind, origin: readString(response, "origin") };
-  } else if (kind === "review_memory") {
-    decoded = { kind, input: readString(response, "input") };
   } else {
     throw new JsonContractError('Expected "response.kind" to be text, choice, review_output, workspace_file, review_change_set, decide_results, propose_change, release_part, keep_memory or review_memory.');
   }
@@ -207,6 +198,20 @@ function decodeHumanStep(step: JsonObject): HumanStepDefinition {
     instructions: readString(step, "instructions"),
     inputs: decodeRecord(step["inputs"], "inputs", decodeInputSlot),
     response: decoded,
+  };
+}
+
+/**
+ * A review's common part (proposal 0.8, O1): the input it reviews, and, where given, its comment rule and the talk step it
+ * offers; left out where absent, so an edit keeps the file as it was.
+ */
+function decodeReviewPart(response: JsonObject): { input: string; comment?: ApiSchema<"CommentRule">; talk?: string } {
+  const comment = response["comment"];
+  const talk = response["talk"];
+  return {
+    input: readString(response, "input"),
+    ...(comment === null || comment === undefined ? {} : { comment: readOneOf(response, "comment", COMMENT_RULES) }),
+    ...(talk === null || talk === undefined ? {} : { talk: readString(response, "talk") }),
   };
 }
 

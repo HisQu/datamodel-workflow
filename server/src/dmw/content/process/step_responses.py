@@ -5,7 +5,7 @@ step itself is `HumanStepDefinition` in `steps.py`."""
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, Final, Literal, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import Field, StringConstraints, model_validator
 
@@ -45,19 +45,34 @@ class CommentRule(StrEnum):
     REQUIRED = "required"
 
 
-OfferedTalk = Annotated[VersionRefText | None, Field(exclude_if=is_unset)]
-"""A talk step (`talk_steps.py`), pinned: while a review waits, the person may send their
-saved edits and a request to the agent turn the reviewed input derives from, in its own
-session, also through tool steps between them (F105, E2). `None` offers no talk."""
+class ReviewResponse(DefinitionModel):
+    """The common part of every review of a result (Johannes, 3 Nov: "review steps share a
+    common class right? … i jsut want to majke sure thigns are modular abuild and not throw
+    away"; proposal 0.8, O1): the input it reviews, whether each answer carries a comment, and
+    the one Talk with the agent it may offer. Each kind below adds only its own decisions:
+    confirm or edit; approve, send back, scrap or merge; accept or reject; confirm or
+    discard. A kind's own rules may ask more, such as a reason to reject."""
+
+    input: KeyName
+    comment: Annotated[CommentRule | None, Field(exclude_if=is_unset)] = None
+    """`required`: every answer carries a comment. `None`, as reviews stored before this
+    part have it, leaves the comment to the kind's own decisions."""
+    talk: Annotated[VersionRefText | None, Field(exclude_if=is_unset)] = None
+    """A talk step (`talk_steps.py`), pinned: while the review waits, the person may send their
+    saved edits and a request to the agent turn the reviewed input derives from, in its own
+    session, also through tool steps between them (F105, E2). `None` offers no talk."""
+
+    @property
+    def comment_rule(self) -> CommentRule:
+        return self.comment or CommentRule.OPTIONAL
 
 
-class ReviewOutputResponse(DefinitionModel):
+class ReviewOutputResponse(ReviewResponse):
     """The participant confirms or edits the structured input `input`."""
 
     kind: Literal["review_output"]
-    input: KeyName
     comment: CommentRule
-    talk: OfferedTalk = None
+    """Named by every input review stored (dmw-step/1 on), so it stays required here."""
 
 
 FileSuffix = Annotated[str, StringConstraints(pattern=r"^\.[a-z0-9]{1,10}$")]
@@ -74,18 +89,16 @@ class WorkspaceFileResponse(DefinitionModel):
     """The file name must end with one of these, compared without case."""
 
 
-class ReviewChangeSetResponse(DefinitionModel):
+class ReviewChangeSetResponse(ReviewResponse):
     """Curators review the change set the input `input` names (ADR-0026-D2): each answers
     approve, request changes, scrap or merge on its exact head, through module B's review
     rules. The step settles on a merge, a send-back or a scrap; a send-back makes the step
     that produced the change set due again."""
 
     kind: Literal["review_change_set"]
-    input: KeyName
-    talk: OfferedTalk = None
 
 
-class DecideResultsResponse(DefinitionModel):
+class DecideResultsResponse(ReviewResponse):
     """Curators accept the knowledge-data result the input `input` names, or reject it with
     a reason (ADR-0026 slice 3a, D2), through module D's curation rules: the part `choice`
     is `accept` or `reject`. The input is the reviewed result the step before produced
@@ -93,8 +106,6 @@ class DecideResultsResponse(DefinitionModel):
     it. The answer settles the step; only a curator of the result answers."""
 
     kind: Literal["decide_results"]
-    input: KeyName
-    talk: OfferedTalk = None
 
 
 class ProposeChangeResponse(DefinitionModel):
@@ -139,26 +150,17 @@ class KeepMemoryResponse(DefinitionModel):
     when it is kept from a step. `None`: no origin is recorded."""
 
 
-class ReviewMemoryResponse(DefinitionModel):
+class ReviewMemoryResponse(ReviewResponse):
     """The memory's owner confirms or discards the proposed memory the input `input` names
     (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or `discard`, applied
     through module C's memories service."""
 
     kind: Literal["review_memory"]
-    input: KeyName
-
-
-TALK_OFFERING_RESPONSES: Final = (
-    ReviewOutputResponse,
-    ReviewChangeSetResponse,
-    DecideResultsResponse,
-)
-"""The reviews of an agent's work, each of which may offer a talk (E2)."""
 
 
 def offered_talk(response: object) -> str | None:
-    """The talk step a review offers; `None` for no talk or a response of another kind."""
-    return response.talk if isinstance(response, TALK_OFFERING_RESPONSES) else None
+    """The talk step a review offers; `None` for no talk or a response that is no review."""
+    return response.talk if isinstance(response, ReviewResponse) else None
 
 
 type HumanResponse = Annotated[

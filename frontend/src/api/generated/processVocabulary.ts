@@ -89,6 +89,7 @@ export const processVocabulary = {
     "ReviewMemoriesWorkflow",
     "ReviewMemoryResponse",
     "ReviewOutputResponse",
+    "ReviewResponseKind",
     "Role",
     "Segment",
     "SessionMode",

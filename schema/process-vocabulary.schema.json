@@ -94,6 +94,7 @@
         "ReviewMemoriesWorkflow",
         "ReviewMemoryResponse",
         "ReviewOutputResponse",
+        "ReviewResponseKind",
         "Role",
         "Segment",
         "SessionMode",

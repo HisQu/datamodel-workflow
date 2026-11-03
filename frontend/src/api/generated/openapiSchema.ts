@@ -8279,6 +8279,7 @@ export interface components {
          *     it. The answer settles the step; only a curator of the result answers.
          */
         DecideResultsResponse: {
+            comment?: components["schemas"]["CommentRule"] | null;
             /** Input */
             input: string;
             /**
@@ -15060,6 +15061,7 @@ export interface components {
          *     that produced the change set due again.
          */
         ReviewChangeSetResponse: {
+            comment?: components["schemas"]["CommentRule"] | null;
             /** Input */
             input: string;
             /**
@@ -15147,6 +15149,7 @@ export interface components {
          *     through module C's memories service.
          */
         ReviewMemoryResponse: {
+            comment?: components["schemas"]["CommentRule"] | null;
             /** Input */
             input: string;
             /**
@@ -15154,6 +15157,8 @@ export interface components {
              * @enum {string}
              */
             kind: "review_memory";
+            /** Talk */
+            talk?: string | null;
         };
         /**
          * ReviewOutputResponse

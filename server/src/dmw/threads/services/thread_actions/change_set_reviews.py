@@ -35,6 +35,7 @@ from dmw.threads.domain.entries import (
 )
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.services.thread_actions.conversation import HUMAN_INPUT_KEY_PREFIX
+from dmw.threads.services.thread_actions.human_responses import comment_rule_problem
 from dmw.threads.services.thread_log.log import EntryDraft
 from dmw.threads.services.turns.review_subjects import reviewed_change_set
 
@@ -95,6 +96,8 @@ class ChangeSetReviewAnswers:
                 loaded, answers_entry, change_set_id
             )
             _check_merge_parts(answer)
+            if (missing := comment_rule_problem(request, answer.comment)) is not None:
+                raise DmwError(ErrorCode.OUTPUT_INVALID, missing, details={"field": "comment"})
             subject = await context.content.review_subjects.claim(
                 change_set_id, thread_id=thread_id, step_key=request.step_key
             )

@@ -14,7 +14,9 @@ from dmw.content.process.definition_files import parse_definition
 from dmw.content.public.process import HumanStepDefinition, ReviewResponse, StepContent
 
 SEED: Final = Path(__file__).resolve().parents[2] / "seed"
-REVIEW_KINDS: Final = frozenset({"review_output", "review_change_set", "decide_results", "review_memory"})
+REVIEW_KINDS: Final = frozenset(
+    {"review_output", "review_change_set", "decide_results", "review_memory"}
+)
 
 
 def _review_step_files() -> list[Path]:
