@@ -2163,3 +2163,15 @@ On a screenshot of "Diesen PC verbinden" after signing Claude Agent in (still "A
 On F160 (the tray names its version; the web app shows the server's version and deploy date; the Connectors page flags an outdated connector with the update action) (12:52):
 
 > yes
+
+On a screenshot of the Workflows sidebar (the "(neu)" Workflows among the favourites) (12:52):
+
+> which workflow i need to start now to test
+
+On the companion's answer (the main extraction; "Embed the corpus" first, on his graphics card) (12:55):
+
+> and that runs on my Graphics card?
+
+On a screenshot of the Run "Korpus einbetten" (started 12:55, "Läuft bis 3. Die Korpusvektoren veröffentlichen", step 1 with "Ausführen" and the notice "Der Server antwortet nicht") (12:57):
+
+> Is it running?

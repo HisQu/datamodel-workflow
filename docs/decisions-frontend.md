@@ -3909,6 +3909,19 @@ His words (12:48): "how to know which version is deployed/running?" (screenshot 
   the server's version and deploy date in one quiet place (the help or profile menu), and the Connectors page flags a
   connector older than the server offers, with the update action of F159.* **Decided (12:52): "yes".**
 
+### F162 · "Run to here" on "Embed the corpus": "Der Server antwortet nicht", and nothing runs
+
+His words (12:57): "Is it running?" (Run "Korpus einbetten", started 12:55 on Kraris-GPTler, connector 0.1.6
+connected; "Läuft bis 3. Die Korpusvektoren veröffentlichen"; step 1 still offers "Ausführen"; notice "Der Server
+antwortet nicht").
+- Not running: his connector logged no tool request after 12:49 (`connector.jsonl`, event names only).
+- The server answered in 0.1 s at 12:58, so the click's request timed out or hung on the server, while the Run already
+  shows the run-to target. Live is `73c110e82`. A known thread-action hang (E2's deadlock fix) may be the cause.
+- The step would fail next anyway: the embedding model download (11 GB) exceeds the connector's 8 GB cap until batch
+  73's fetch fix (`b04019f2`).
+- *For the orchestrator: find why the run-to request didn't answer and whether the Run is stuck; after batch 73 he
+  reruns the embedding.*
+
 ### F161 · After an agent's sign-in, the Connectors page doesn't update
 
 His words (12:49): "I did the claude connection and clicked through to authorize and it showed close page but my DMW
