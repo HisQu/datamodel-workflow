@@ -2094,6 +2094,11 @@ On the embedding of RG's corpus ("Embed the corpus" waits for F162 and connector
 
 > It shoudk be done on Kraris GPTler and i allow changing the fleets rules for that
 
+On the few-shot examples in the normal extraction (a fallback that puts the shortest examples into the prompt when there is no embedding index, or all four at about twice the input tokens), at 18:44:
+
+> The few shot example thing i want to make sure the agent can use them by same way it pulls skills or tools into its context not hard dump
+> Same as it has access to the ontology it can also use tools to take input feom examples
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
