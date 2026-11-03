@@ -2043,6 +2043,31 @@ On F158's part 3, removing the failed RG 3/1482 extraction Run and what it produ
 
 > Yes go ahead on removing the 3/1482 run
 
+On the orchestrator's seven decision items, after "Elaborate the decisions" (11:59), at 12:14:
+
+> Please take all the recommendations as accepted here
+
+The items and the recommendation each accepts, as the orchestrator put them:
+1. D-7: wait for one combined RG data load after F158 and batch 73, starting with a read-only check of which RG_data commit live's corpus holds, with a loader guard that refuses a different commit.
+2. `embedding` on other PCs: make `HisQu/Embedding` public, or publish it on PyPI, so tools install it like any other dependency.
+3. The connector that doesn't need updating for new tools: shape A (the server sends a tool run as files, the connector checks and runs them without knowing their kinds); T-1 (a): the PC owner approves each SDK version once, replaced by a HisQu release signature once that key exists.
+4. Rebuilding what depends on the ontology: shape A (maintained items rebuild in the same change set, and the merge waits for them); the one ADR for optional `maintained` role settings, a `built` record on rebuilt items and a higher `derived_from` limit.
+5. A role's display label lives in the library's role definitions, in English and German.
+6. Accepted: annotations recorded in the Run (`thread_log`); Annotation (new)'s two reviews as a listed exception until D6.
+7. D6: the review is the consolidation, one review where the curator folds duplicate questions together and accepts the rest.
+
+On whether the CQ Manager is attached for the consolidation (his question 12:17; options: consolidate in DMW's review, a CSV round trip through the CQ Manager, or attaching it live), at 13:02:
+
+> Consolidate in DMWs review for now, we can still attach the CQ manager later with daniels help
+
+On the publication items for `embedding` (PyPI as `hisqu-embedding`, a licence, the RG data out of the package), at 13:03. This replaces item 2 of his 12:14 acceptance:
+
+> ok but can'T we just store that on our own server why we need to publish it, its project internal stuff it can just be handled by the server and synced/downloaded from that for it based on how the workflow needs it. I don#T get the problem here
+
+On "Korpus einbetten" over RG being refused at 13:01 ("The source scope exceeds maximum_scope_units", after a run-to that timed out), and his 13:09 "no … artificial blockers like this", at 13:12:
+
+> Sounds like it s fetching one by one, when it shoudl be a step that takes the whole corpus so i would expect a corpus fetch thats fast and simple
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
@@ -2112,3 +2137,61 @@ On F156 (one overview of a project's accepted data, recommended) and F158 (an im
 On the version mismatch (RG's model pinned at Daniel's commit of 14 Oct, FCO 0.7.0 and RGO 0.5.0; `core` newer; either repin to `core` or use the older files) (11:22):
 
 > Ok then please makesure we udpate to the newest version as well!
+
+On rgi_RG_IX_00185 (its own provisional `rgx:` vocabulary; A leave it out, recommended; B include it as provisional), and the state of the few-shot example Workflow (12:32):
+
+> whats the point
+>
+> What is  the state for the few shot example workflow? When can i check it out?
+
+(12:37):
+
+> is there an update feature for the connector?
+
+On a screenshot of the tray's notice "DMW Connector updates — This build has no update key, so it doesn't look for updates." (12:39):
+
+> ok how to udpate i checked for updates no can you do it once and make sure future connectors actually have that feature
+
+With a screenshot of the tray tooltip "DMW Connector: Connected to datamodel.hisqu.de" (12:39):
+
+> the connector is running
+
+On the companion's answer (install 0.1.6 by hand once; for self-updates he sets up the updater key, RE-1) (12:42):
+
+> just make sure the update works seemless from within the app, thats the point i dont care if its signed
+
+(12:43):
+
+> if a signing process is necessary make one up ourselves we certainly can do that for the proper way
+
+On a screenshot of the tray menu (Connected to datamodel.hisqu.de, Server, Agents, Tool approvals…, Open DMW, Pause, Start at sign-in, Show logs, "Updates: not checked yet", Check for updates now) (12:48):
+
+> how to know which version is deployed/running?
+
+On a screenshot of "Diesen PC verbinden" after signing Claude Agent in (still "Anmeldung nötig", with "Die Anmeldung ist auf Kraris-GPTler geöffnet. Schließen Sie sie dort im Browser ab.") (12:49):
+
+> I did the claude connection and clicked through to authorize and it showed close page but my DMW page didnt udpate after recieving the signal, can we fix that too?
+
+On F160 (the tray names its version; the web app shows the server's version and deploy date; the Connectors page flags an outdated connector with the update action) (12:52):
+
+> yes
+
+On a screenshot of the Workflows sidebar (the "(neu)" Workflows among the favourites) (12:52):
+
+> which workflow i need to start now to test
+
+On the companion's answer (the main extraction; "Embed the corpus" first, on his graphics card) (12:55):
+
+> and that runs on my Graphics card?
+
+On a screenshot of the Run "Korpus einbetten" (started 12:55, "Läuft bis 3. Die Korpusvektoren veröffentlichen", step 1 with "Ausführen" and the notice "Der Server antwortet nicht") (12:57):
+
+> Is it running?
+
+## A review of the vocabulary (3 Nov, 16:16)
+
+> I would like you to start a review of the vocabulary
+>
+> Workflow for example is often ambigue and would be better named Process Schema, that way we also don't get anyone confused who wants to run that, because instead they run a Durchlauf or Run of a process schema which makes more sense
+>
+> Like can you have one subagent review the current vocabulary and for the ones that might be ambigue ir not very substatiated also with the process ontology, raise the list with me for review in the end so we can sharpen the UI and UX experineces feom a users perspective
