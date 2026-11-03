@@ -4022,6 +4022,14 @@
             ],
             "description": "What the query must give for the check to pass; null: the query runs, but the question is not checked and never passes (H-01)."
           },
+          "folded": {
+            "default": [],
+            "description": "The questions folded into this one, in the order folded; left out when none, so questions stored before folds keep their bytes.",
+            "items": {"$ref": "#/components/schemas/FoldedQuestion"},
+            "maxItems": 500,
+            "title": "Folded",
+            "type": "array"
+          },
           "graph": {
             "$ref": "#/components/schemas/CheckedGraph",
             "default": "model",
@@ -7600,6 +7608,37 @@
         },
         "required": ["item"],
         "title": "FloatingItemSelector",
+        "type": "object"
+      },
+      "FoldedBody": {
+        "additionalProperties": false,
+        "properties": {
+          "change_set_id": {"title": "Change Set Id", "type": "string"},
+          "head": {
+            "description": "The change set's new head, which its review now shows.",
+            "title": "Head",
+            "type": "string"
+          }
+        },
+        "required": ["change_set_id", "head"],
+        "title": "FoldedBody",
+        "type": "object"
+      },
+      "FoldedQuestion": {
+        "additionalProperties": false,
+        "description": "A question a curator folded into the one that records it (D6 fold, built\nprovisionally, awaiting acceptance): its words and where it was imported from, so a CQ\nManager re-import doesn't bring it back. Its versions stay in the content history.",
+        "properties": {
+          "item_id": {"title": "Item Id", "type": "string"},
+          "provenance": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/QuestionProvenance"},
+              {"type": "null"}
+            ]
+          },
+          "question": {"$ref": "#/components/schemas/QuestionText"}
+        },
+        "required": ["item_id", "question"],
+        "title": "FoldedQuestion",
         "type": "object"
       },
       "ForkBody": {
@@ -15076,6 +15115,54 @@
         "enum": ["requested", "exporting", "configuring", "applying", "published", "failed"],
         "title": "PublicationState",
         "type": "string"
+      },
+      "QuestionFoldBody": {
+        "additionalProperties": false,
+        "properties": {
+          "client_key": {
+            "description": "Key of this write, kept with the head it left (`last_keyed_commit`).",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Client Key",
+            "type": "string"
+          },
+          "comment": {
+            "anyOf": [
+              {"maxLength": 2000, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Why; the fold's commit message says it.",
+            "title": "Comment"
+          },
+          "fold": {
+            "description": "The questions folded into it and removed, by item ID; at least one.",
+            "items": {"type": "string"},
+            "maxItems": 100,
+            "title": "Fold",
+            "type": "array"
+          },
+          "keep": {
+            "description": "The question kept: its item ID.",
+            "title": "Keep",
+            "type": "string"
+          },
+          "question": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "New words for the kept question; null keeps its own.",
+            "title": "Question"
+          },
+          "reviewed_head": {
+            "description": "The head the curator saw; anything newer is stale.",
+            "title": "Reviewed Head",
+            "type": "string"
+          }
+        },
+        "required": ["reviewed_head", "keep", "fold", "client_key"],
+        "title": "QuestionFoldBody",
+        "type": "object"
       },
       "QuestionImportBody": {
         "additionalProperties": false,
@@ -31858,6 +31945,94 @@
         },
         "summary": "A review's discussion: on the change set, its items, terms and origin",
         "tags": ["discussions"]
+      }
+    },
+    "/api/content/change-sets/{change_set_id}/folds": {
+      "post": {
+        "description": "While the change set's review step waits, by a curator of every question named. The kept question takes the new words, if any, and records the folded ones with their import provenance, so a CQ Manager re-import doesn't bring them back; they are removed in one commit at a new head, which is checked again. Built provisionally, awaiting acceptance.",
+        "operationId": "fold_questions_api_content_change_sets__change_set_id__folds_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "required": true,
+            "schema": {"title": "Change Set Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/QuestionFoldBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/FoldedBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: the change set."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_version_conflict` (the head moved; read it again) or `illegal_state_transition` (no review step waits on the change set)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `secret_detected`, or `invalid_value` on `keep`, `fold` or `question`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Fold competency questions at the reviewed head into one kept question",
+        "tags": ["reviews"]
       }
     },
     "/api/content/change-sets/{change_set_id}/marks": {

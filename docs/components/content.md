@@ -428,6 +428,37 @@ Tests cover native CSV mapping, optional SPARQL, provenance round trips, malform
 input, authorization, no direct main write, curator merge and repeated imports
 before and after merge. Only invented data is used.
 
+#### As built: folding questions in a review (D6 fold; 2026-11-03)
+
+Johannes, 2026-11-03: "Consolidate in DMWs review for now, we can still attach the CQ
+manager later with daniels help". Built provisionally, awaiting acceptance: folded
+questions are remembered on the question kept, so a CQ Manager re-import doesn't bring
+them back.
+
+- `POST /api/content/change-sets/{change_set_id}/folds` takes `reviewed_head`, `keep`,
+  `fold` (item IDs), optional new `question` words, an optional `comment` and a
+  `client_key`. It answers with the change set's ID and its new `head`; the review reads
+  the change set again. It is a Thread route: it acts only through module C's step.
+- It acts through the Thread step that decides the change set (ADR-0026-D6). Module C
+  refuses it with `illegal_state_transition` unless that `review_change_set` step waits,
+  and with `permission_denied` unless the caller curates every question kept or folded.
+  The step keeps waiting and takes answers on the new head. The Run gets no entry: B's
+  commit records the fold, with its author and a message naming the questions.
+- Any question at the head may be kept or folded: those the change set adds, and those
+  on its base. A fold is one commit (G-C1's `commit_item_edits`), and the checks run
+  again. The kept question takes the new words, if any. Each folded question is removed,
+  so a draft leaves the diff and a base question shows as removed.
+- The kept question's optional `folded` list records each folded question's item ID,
+  words and `provenance`. A folded question's own `folded` entries move along. The list
+  is written only when it is not empty, so every stored question keeps its bytes. It is
+  history: a later edit of the question keeps every entry, even one that never read it.
+  The same holds for a question's `provenance`: an edit without one keeps the stored one.
+- The import counts the original IDs in `folded` as present.
+- `invalid_value` names the field: `fold` when nothing else is folded, the kept question
+  is folded too, or an ID repeats; `keep` or `fold` for an ID the head doesn't hold, or
+  an item that is no competency question; `question` for blank words.
+  `content_version_conflict` means the head moved.
+
 ### D-11 · One combined version
 
 A commit of the project content repository is **one data model version**: every ontology

@@ -4,6 +4,7 @@ import type { ItemChange, Review } from "../../../api/content/reviewDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { FIELD_DIFF_KINDS } from "../diff/definitionKinds";
 import LabelListUnit from "../labels/LabelListUnit";
+import QuestionFold from "../questions/QuestionFold";
 import { changedTextFields } from "../diff/textFields";
 import DefinitionDiff from "../page/DefinitionDiff";
 import TextFieldDiffs from "../page/TextFieldDiffs";
@@ -16,7 +17,7 @@ import { useConflictTermNames } from "../conflicts/conflictTermNames";
  * A changed item that is not split into terms (CU-3): its triples in plain language for
  * shapes, a module's statements about no named term, and examples; the kind's own diff of
  * fields for questions, prompts, steps, Workflows, tools and skills; a label list as its
- * labels and the decisions it needs (CU-4).
+ * labels and the decisions it needs (CU-4); a question with its fold (D6).
  */
 export default function ItemUnit({ item, review, canEdit, onChanged }: { item: ItemChange; review: Review; canEdit: boolean; onChanged: () => void }) {
   const { t } = useTranslation();
@@ -41,6 +42,7 @@ export default function ItemUnit({ item, review, canEdit, onChanged }: { item: I
           {FIELD_DIFF_KINDS.has(item.kind) && item.kind !== "label_list" ? <DefinitionDiff item={item} /> : null}
         </>
       )}
+      {item.kind === "competency_question" ? <QuestionFold item={item} review={review} onChanged={onChanged} /> : null}
       <p className="flex flex-wrap items-center gap-3 text-xs">
         {item.newReference !== null ? (
           <Link to={appPaths.item(item.newReference)} className="app-link underline">

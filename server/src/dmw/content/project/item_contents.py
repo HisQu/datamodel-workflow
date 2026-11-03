@@ -41,6 +41,7 @@ from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import SEGMENT_SEPARATOR, SegmentRef, VersionRef
 
 MAXIMUM_TAGS: Final = 50
+MAXIMUM_FOLDED_QUESTIONS: Final = 500
 
 type QuestionText = Annotated[
     str, StringConstraints(min_length=1, max_length=2000, strip_whitespace=True)
@@ -142,10 +143,27 @@ type ExpectedResult = Annotated[
 ]
 
 
+class FoldedQuestion(ContentModel):
+    """A question a curator folded into the one that records it (D6 fold, built
+    provisionally, awaiting acceptance): its words and where it was imported from, so a CQ
+    Manager re-import doesn't bring it back. Its versions stay in the content history."""
+
+    item_id: ItemIdText
+    question: QuestionText
+    provenance: QuestionProvenance | None = Field(default=None, exclude_if=is_unset)
+
+
 class CompetencyQuestionContent(ContentModel):
     kind: Literal["competency_question"]
     question: QuestionText
     provenance: QuestionProvenance | None = None
+    folded: tuple[FoldedQuestion, ...] = Field(
+        default=(),
+        max_length=MAXIMUM_FOLDED_QUESTIONS,
+        exclude_if=lambda folded: not folded,
+        description="The questions folded into this one, in the order folded; left out "
+        "when none, so questions stored before folds keep their bytes.",
+    )
     sparql: str | None = Field(
         min_length=1,
         max_length=100_000,
