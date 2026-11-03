@@ -30,16 +30,18 @@ we certainly can do that for the proper way" (F159).
 
 - **Where it lives:** on the PC that signs releases, in a folder only its user can read
   (`~/.dmw-secrets/dmw-connector-updater/`, or `DMW_UPDATER_KEY_FOLDER`): the private key,
-  encrypted by Tauri's signer with a random password nobody saw, and that password, encrypted for
-  that Windows user (DPAPI). `just connector-updater-key generate` made both on 3 Nov (key
-  `554E65EF79BA5D4F`), signed a probe and checked it.
+  encrypted for that Windows user (DPAPI), and its public key. The key has no password of its
+  own, so none can leak: Tauri's signer prints the new key to `generate`'s output pipe, which
+  stores it encrypted, and signing hands it to the signer in its environment only, never as an
+  argument. `just connector-updater-key generate` made it on 3 Nov (key `E8623134C00BDFCE`),
+  signed a probe and checked it.
 - **Never on the fleet or on GitHub.** Fleet jobs would carry it into other hosts' inputs and
   logs. A GitHub environment of this private repository can't require a reviewer (that needs
   Enterprise), so anyone who can push could read its secrets with a workflow change.
 - **One backup** on another PC of Johannes's, in a user-only folder:
-  `just connector-updater-key backup --to <ssh host>` copies the key, its public key and the
-  password there and checks the copy. Without key and password, no update can reach installed
-  trays again; every PC would need a manual reinstall of a release with a new key.
+  `just connector-updater-key backup --to <ssh host>` copies the key and its public key there
+  and checks both copies byte for byte. Without the key, no update can reach installed trays
+  again; every PC would need a manual reinstall of a release with a new key.
 - **If it leaks:** make a new one, publish one last release signed with the old key whose tray
   carries the new public key, then sign with the new one. Trays that miss that release need a
   reinstall.
