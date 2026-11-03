@@ -1038,8 +1038,12 @@ review of the chain makes the proposal (D22 (3), since 2026-10-26). Step names p
   review waited is not grouped until a review settles it.
 - Module D still receives no human-reviewed content annotations (K-1): they reach curated
   content through this proposal only. The exclusion follows the review chain
-  (`reviews_content_annotations`): a review of an earlier answer is excluded when the
-  agent output at the start of the chain goes to content.
+  (`reviews_annotations_kept_from_data`): a review of an earlier answer is excluded when
+  the agent output at the start of the chain goes to content or stays in the Thread log.
+- Annotations whose destination is `thread_log` stay in the Thread (G2, 3 Nov; built
+  provisionally, awaiting acceptance): nothing here proposes them, they and their reviews
+  are no knowledge data (`kept_from_knowledge_data`), and a later step such as
+  `builtin:save_annotations@1` saves them into a change set.
 - A rerun of the agent step after its review is settled reopens the review, so the
   runner asks for it again by itself (D22 (1), since 2026-10-26; [As built: fork
   continuation and reruns](#as-built-fork-continuation-and-reruns-2026-10-26)). Its answer,
