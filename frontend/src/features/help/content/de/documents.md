@@ -27,9 +27,9 @@ Eine Korrektur erzeugt eine neue Version; das Original wird nie überschrieben.
 ## Mit einem Dokument arbeiten {#start-work}
 
 (Starten Sie auf der Dokumentseite einen Durchlauf)(/help/runs#start). Die Durchlauf-Ansicht öffnet sich neben dem
-Dokument und bietet die Workflows an, die davon ausgehen können, etwa „Die Annotationsrichtlinier erstellen“.
+Dokument und bietet die Workflows an, die davon ausgehen können, etwa „Die Annotationsrichtlinien erstellen“.
 
-## Weitere Dokumente hereinholen {#import}
+## Weitere Dokumente importieren {#import}
 
 **Importieren** über der Dokumentliste holt Dateien von Ihrem PC oder aus einem
 Git-Repository. Wie das geht, steht unter [Dokumente importieren](/help/import).
