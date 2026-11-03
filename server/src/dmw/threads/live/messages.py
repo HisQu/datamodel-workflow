@@ -186,6 +186,14 @@ class ThreadListedMessage(LiveModel):
     thread: ThreadListing
 
 
+class ThreadUnlistedMessage(LiveModel):
+    """A Thread of a followed project was removed (F158 part 3's erasure): its line goes."""
+
+    type: Literal["thread_unlisted"]
+    project_id: str
+    thread_id: str
+
+
 class ThreadPlacementsChangedMessage(LiveModel):
     """The person's settled and snoozed Threads in a followed project changed (F44); read
     them again: `GET /projects/{p}/thread-placements`."""
@@ -210,6 +218,7 @@ type ServerToBrowserMessage = Annotated[
     | TurnSnapshotMessage
     | ThreadListMessage
     | ThreadListedMessage
+    | ThreadUnlistedMessage
     | ThreadPlacementsChangedMessage
     | LiveErrorMessage,
     Field(discriminator="type"),

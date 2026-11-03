@@ -40,6 +40,9 @@ THREAD_WRITE_CONFLICTS: Final = (
     "`illegal_state_transition`"
 )
 """The 409 codes of every Thread write, for a route that adds its own to them."""
+RUN_ERASURE_NEEDS: Final = (Action.MANAGE_MEMBERS, Action.DELETE_PROJECT)
+"""Who may erase Runs with everything they wrote (F158 part 3): who manages the project's people
+and may delete the project."""
 THREAD_WRITE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **THREAD_RESPONSES,
     409: problem_response_documentation(f"{THREAD_WRITE_CONFLICTS}."),
@@ -104,6 +107,20 @@ class ThreadCaller:
             ),
             serves_participants=overview.serves_participants,
         )
+
+    async def require_erasing_runs(self, project_id: ProjectId) -> None:
+        """The erasure route's guard (F158 part 3): module A's refusal of the first action of
+        `RUN_ERASURE_NEEDS` the caller lacks."""
+        for action in RUN_ERASURE_NEEDS:
+            await self.require(action, project_id)
+
+    async def may_erase_runs(self, project_id: ProjectId) -> bool:
+        """Whether `require_erasing_runs` admits the caller: what a Run's overview offers
+        Remove by, so the offer and the route never disagree."""
+        decisions = await self.accounts.access.served_decisions(
+            self.principal, ProjectResource(project_id), RUN_ERASURE_NEEDS
+        )
+        return all(decision.allowed for decision in decisions)
 
     async def administers(self, project_id: ProjectId) -> bool:
         return await self.accounts.access.can(

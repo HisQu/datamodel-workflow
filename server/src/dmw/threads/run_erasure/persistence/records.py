@@ -26,6 +26,7 @@ from dmw.threads.persistence.sessions_offers import OFFERS_COLLECTION_NAME, SESS
 from dmw.threads.persistence.threads import THREADS_COLLECTION_NAME
 from dmw.threads.persistence.turns import TURNS_COLLECTION_NAME
 from dmw.threads.run_erasure.operation import (
+    ErasureKeptKind,
     ErasureOperation,
     ErasureState,
     require_transition,
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.persistence.documents import Document, DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.threads.run_erasure.operation import Kept
 
 ERASURES_COLLECTION_NAME: Final = "threads_run_erasures"
 LIVE_RECORDS: Final = (
@@ -127,18 +129,19 @@ class ErasureRecords:
 
     async def built_on(
         self, thread_ids: Sequence[ThreadId], batches: Sequence[BatchId]
-    ) -> dict[str, list[str]]:
+    ) -> dict[ErasureKeptKind, list[str]]:
         """What people or agents built on these Runs from outside them, by kind, each by ID:
-        a fork, a memory kept from them or quoting them, and a record that names them."""
+        a fork, a memory kept from them or quoting them, and a record that names them, as
+        `<collection>/<id>`."""
         values = [thread_id.value for thread_id in thread_ids]
         texts = "|".join(re.escape(str(thread_id)) for thread_id in thread_ids)
         entry_of_them = re.compile(f"^(?:{texts})#")
         found = {
-            "forks": await self._ids(
+            ErasureKeptKind.FORKS: await self._ids(
                 THREADS_COLLECTION_NAME,
                 {"parent_thread_id": {"$in": values}, "_id": {"$nin": values}},
             ),
-            "memories": await self._ids(
+            ErasureKeptKind.MEMORIES: await self._ids(
                 MEMORIES_COLLECTION_NAME,
                 {
                     "$or": [
@@ -147,9 +150,12 @@ class ErasureRecords:
                     ]
                 },
             ),
+            ErasureKeptKind.NAMED_ELSEWHERE: [
+                f"{name}/{found_id}"
+                for name, query in named_elsewhere(thread_ids, own_batches=batches)
+                for found_id in await self._ids(name, query)
+            ],
         }
-        for name, query in named_elsewhere(thread_ids, own_batches=batches):
-            found[f"named in {name}"] = await self._ids(name, query)
         return {kind: ids for kind, ids in found.items() if ids}
 
     async def remove_live_records(self, thread_id: ThreadId) -> None:
@@ -184,7 +190,7 @@ class ErasureRecords:
         operation: ErasureOperation,
         to: ErasureState,
         *,
-        kept: dict[str, tuple[str, ...]] | None = None,
+        kept: Kept | None = None,
     ) -> ErasureOperation:
         """The operation in state `to`, written only from its current state, with what kept
         it for a refusal; `CONTENT_VERSION_CONFLICT` if another call moved it first."""
@@ -256,7 +262,7 @@ class _StoredErasure(BaseModel):
     project_id: uuid.UUID
     by: uuid.UUID
     started_at: datetime
-    backup: str
+    backup: str | None
     state: ErasureState
     roots: tuple[uuid.UUID, ...]
     sub_runs: tuple[uuid.UUID, ...]
@@ -267,7 +273,7 @@ class _StoredErasure(BaseModel):
     boundary: dict[uuid.UUID, int]
     closed: tuple[uuid.UUID, ...] = ()
     fenced: dict[uuid.UUID, int] = {}
-    kept: dict[str, tuple[str, ...]] = {}
+    kept: dict[ErasureKeptKind, tuple[str, ...]] = {}
 
 
 def _document(operation: ErasureOperation) -> Document:
@@ -287,7 +293,7 @@ def _document(operation: ErasureOperation) -> Document:
         "boundary": {str(run): number for run, number in operation.boundary.items()},
         "closed": [run.value for run in operation.closed],
         "fenced": {str(run): number for run, number in operation.fenced.items()},
-        "kept": {kind: list(ids) for kind, ids in operation.kept.items()},
+        "kept": {kind.value: list(ids) for kind, ids in operation.kept.items()},
     }
 
 

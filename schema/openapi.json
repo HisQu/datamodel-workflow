@@ -6766,6 +6766,26 @@
         "title": "EqualsRequirement",
         "type": "object"
       },
+      "ErasureKeptKind": {
+        "description": "What keeps Runs from their erasure: the dry run's, a refusal's and the record's one\nvocabulary, which the screen names (Johannes, 3 Nov 23:45: a Run is removed in the app).",
+        "enum": [
+          "running",
+          "forks",
+          "memories",
+          "named_elsewhere",
+          "comments",
+          "change_sets",
+          "releases",
+          "lineage",
+          "written_since",
+          "moved",
+          "started_since",
+          "recorded_since",
+          "already_erased"
+        ],
+        "title": "ErasureKeptKind",
+        "type": "string"
+      },
       "EvidenceKind": {
         "enum": ["lexical", "semantic", "structural", "usage", "rationale"],
         "title": "EvidenceKind",
@@ -17117,7 +17137,7 @@
               {"maxLength": 200, "minLength": 1, "type": "string"},
               {"type": "null"}
             ],
-            "description": "The database backup taken right before; required to erase, kept in the erasure's record.",
+            "description": "The database backup taken right before, kept in the erasure's record; a removal in the app names none, and the record says so.",
             "title": "Backup"
           },
           "confirmed": {
@@ -17175,10 +17195,34 @@
             "description": "What the Runs hold and what keeps them: kinds, counts and IDs, no content.",
             "title": "Inventory",
             "type": "object"
+          },
+          "summary": {"$ref": "#/components/schemas/RunErasureSummary"}
+        },
+        "required": ["inventory", "summary", "digest", "erasable", "erased"],
+        "title": "RunErasureResultBody",
+        "type": "object"
+      },
+      "RunErasureSummary": {
+        "additionalProperties": false,
+        "description": "What would go and what keeps it, counted by kind: what the screen shows before a\nperson confirms; not part of the digest.",
+        "properties": {
+          "batches": {"title": "Batches", "type": "integer"},
+          "kept": {
+            "additionalProperties": {"type": "integer"},
+            "description": "What keeps the Runs, by kind.",
+            "propertyNames": {"$ref": "#/components/schemas/ErasureKeptKind"},
+            "title": "Kept",
+            "type": "object"
+          },
+          "results": {"title": "Results", "type": "integer"},
+          "runs": {
+            "description": "The named Runs and the Runs their batches started.",
+            "title": "Runs",
+            "type": "integer"
           }
         },
-        "required": ["inventory", "digest", "erasable", "erased"],
-        "title": "RunErasureResultBody",
+        "required": ["runs", "batches", "results", "kept"],
+        "title": "RunErasureSummary",
         "type": "object"
       },
       "RunValues": {
@@ -20478,6 +20522,7 @@
               {"type": "null"}
             ]
           },
+          "may_remove": {"title": "May Remove", "type": "boolean"},
           "parent": {
             "anyOf": [
               {"type": "string"},
@@ -20489,7 +20534,15 @@
           "thread_id": {"title": "Thread Id", "type": "string"},
           "viewer": {"$ref": "#/components/schemas/ThreadViewer"}
         },
-        "required": ["thread_id", "project_id", "parent", "first_own_number", "facts", "viewer"],
+        "required": [
+          "thread_id",
+          "project_id",
+          "parent",
+          "first_own_number",
+          "facts",
+          "viewer",
+          "may_remove"
+        ],
         "title": "ThreadBody",
         "type": "object"
       },

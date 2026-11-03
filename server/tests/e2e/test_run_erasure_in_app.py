@@ -42,7 +42,9 @@ def test_an_administrator_removes_a_run_in_the_app_without_a_backup(
     world = library_world
     extract_a_vita(world, seeded_library)
     root = _root(world)
-    assert _ok(world.client.get(f"/api/threads/{root}", headers=world.headers))["may_remove"] is True
+    assert (
+        _ok(world.client.get(f"/api/threads/{root}", headers=world.headers))["may_remove"] is True
+    )
     records: list[ErasureRecords] = []
     start = ErasureRecords.start
 
@@ -59,7 +61,7 @@ def test_an_administrator_removes_a_run_in_the_app_without_a_backup(
         thread_id: ThreadId,
         project_id: ProjectId,
     ) -> None:
-        if await self._reads.listing(thread_id) is None:  # noqa: SLF001 - the feed's own read
+        if await self._reads.listing(thread_id) is None:
             unlisted.append(str(thread_id))
         await changed(self, connections, thread_id, project_id)
 

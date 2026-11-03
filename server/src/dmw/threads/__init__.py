@@ -184,6 +184,8 @@ from dmw.threads.protocol.workspace_messages import (
     WorkspaceMount,
     WorkspaceSourceMoved,
 )
+from dmw.threads.run_erasure.operation import ErasureKeptKind
+from dmw.threads.run_erasure.service import ErasureInventory, ErasureSummary
 from dmw.threads.server_keys import (
     ApiKind,
     KeyState,
@@ -287,6 +289,9 @@ __all__ = [
     "CorrectionBase",
     "CuratorStanding",
     "EntryMention",
+    "ErasureInventory",
+    "ErasureKeptKind",
+    "ErasureSummary",
     "EvidenceDraft",
     "ForkPreview",
     "ForkRequest",

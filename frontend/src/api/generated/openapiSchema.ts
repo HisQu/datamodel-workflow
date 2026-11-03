@@ -9188,6 +9188,13 @@ export interface components {
             equals: boolean | number | string;
         };
         /**
+         * ErasureKeptKind
+         * @description What keeps Runs from their erasure: the dry run's, a refusal's and the record's one
+         *     vocabulary, which the screen names (Johannes, 3 Nov 23:45: a Run is removed in the app).
+         * @enum {string}
+         */
+        ErasureKeptKind: "running" | "forks" | "memories" | "named_elsewhere" | "comments" | "change_sets" | "releases" | "lineage" | "written_since" | "moved" | "started_since" | "recorded_since" | "already_erased";
+        /**
          * EvidenceKind
          * @enum {string}
          */
@@ -15716,7 +15723,7 @@ export interface components {
         RunErasureBody: {
             /**
              * Backup
-             * @description The database backup taken right before; required to erase, kept in the erasure's record.
+             * @description The database backup taken right before, kept in the erasure's record; a removal in the app names none, and the record says so.
              */
             backup?: string | null;
             /**
@@ -15761,6 +15768,30 @@ export interface components {
             inventory: {
                 [key: string]: components["schemas"]["JsonValue"];
             };
+            summary: components["schemas"]["RunErasureSummary"];
+        };
+        /**
+         * RunErasureSummary
+         * @description What would go and what keeps it, counted by kind: what the screen shows before a
+         *     person confirms; not part of the digest.
+         */
+        RunErasureSummary: {
+            /** Batches */
+            batches: number;
+            /**
+             * Kept
+             * @description What keeps the Runs, by kind.
+             */
+            kept: {
+                [key: string]: number;
+            };
+            /** Results */
+            results: number;
+            /**
+             * Runs
+             * @description The named Runs and the Runs their batches started.
+             */
+            runs: number;
         };
         /**
          * RunValues
@@ -17744,6 +17775,8 @@ export interface components {
             /** First Own Number */
             first_own_number: number;
             imported_example?: components["schemas"]["ImportedExample"] | null;
+            /** May Remove */
+            may_remove: boolean;
             /** Parent */
             parent: string | null;
             /** Project Id */

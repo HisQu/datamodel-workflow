@@ -41,7 +41,9 @@ class _Access:
             for action in actions
         ]
 
-    async def require(self, principal: Principal, action: Action, resource: ProjectResource) -> None:
+    async def require(
+        self, principal: Principal, action: Action, resource: ProjectResource
+    ) -> None:
         del principal, resource
         if action in self._refused:
             raise DmwError(ErrorCode.PERMISSION_DENIED, "Fictional refusal.")
@@ -66,11 +68,11 @@ async def test_the_overview_offers_remove_to_exactly_who_the_route_admits(
     caller, project = _caller(refused), ProjectId.generate()
 
     offered = await caller.may_erase_runs(project)
-    try:
-        await caller.require_erasing_runs(project)
-        admitted = True
-    except DmwError as error:
-        assert error.code is ErrorCode.PERMISSION_DENIED
-        admitted = False
 
-    assert offered == admitted == (not refused)
+    assert offered is (not refused)
+    if offered:
+        await caller.require_erasing_runs(project)
+    else:
+        with pytest.raises(DmwError) as raised:
+            await caller.require_erasing_runs(project)
+        assert raised.value.code is ErrorCode.PERMISSION_DENIED

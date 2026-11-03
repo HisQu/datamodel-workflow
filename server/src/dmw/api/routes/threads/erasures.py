@@ -1,18 +1,19 @@
 """HTTP route of the erasure of Runs (F158 part 3): first a dry run that lists, by kind and ID,
 what the named Runs and their sub-Runs hold and what keeps them, with its digest; then, with
-that digest confirmed, the erasure itself. Only who may delete the project may.
+that digest confirmed, the erasure itself. Only who may delete the project may
+(`ThreadCaller.require_erasing_runs`), and a Run's overview offers Remove by the same guard.
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
-from typing import Annotated
+from typing import Annotated, Self
 
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
-from dmw.accounts import Action
 from dmw.api.routes.threads.dependencies import THREAD_WRITE_RESPONSES, Caller
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
+from dmw.threads import ErasureKeptKind, ErasureSummary
 
 erasures_router = APIRouter(tags=["threads"])
 
@@ -37,15 +38,32 @@ class RunErasureBody(_Body):
     )
     backup: ShortText | None = Field(
         default=None,
-        description="The database backup taken right before; required to erase, kept in the "
-        "erasure's record.",
+        description="The database backup taken right before, kept in the erasure's record; "
+        "a removal in the app names none, and the record says so.",
     )
+
+
+class RunErasureSummary(_Body):
+    """What would go and what keeps it, counted by kind: what the screen shows before a
+    person confirms; not part of the digest."""
+
+    runs: int = Field(description="The named Runs and the Runs their batches started.")
+    batches: int
+    results: int
+    kept: dict[ErasureKeptKind, int] = Field(description="What keeps the Runs, by kind.")
+
+    @classmethod
+    def of(cls, summary: ErasureSummary) -> Self:
+        return cls(
+            runs=summary.runs, batches=summary.batches, results=summary.results, kept=summary.kept
+        )
 
 
 class RunErasureResultBody(_Body):
     inventory: dict[str, JsonValue] = Field(
         description="What the Runs hold and what keeps them: kinds, counts and IDs, no content."
     )
+    summary: RunErasureSummary
     digest: str = Field(description="Of the inventory: what a person confirms.")
     erasable: bool = Field(description="Nothing keeps the Runs and the project holds them all.")
     erased: dict[str, int] | None = Field(description="What went, by kind; `null` for a dry run.")
@@ -58,8 +76,7 @@ class RunErasureResultBody(_Body):
 )
 async def erase_runs(project_id: str, body: RunErasureBody, caller: Caller) -> RunErasureResultBody:
     project = ProjectId.parse(project_id)
-    await caller.require(Action.MANAGE_MEMBERS, project)
-    await caller.require(Action.DELETE_PROJECT, project)
+    await caller.require_erasing_runs(project)
     erasure = caller.threads.run_erasure
     if erasure is None:
         raise DmwError(ErrorCode.INTERNAL_ERROR, "This server erases no Runs.")
@@ -67,11 +84,8 @@ async def erase_runs(project_id: str, body: RunErasureBody, caller: Caller) -> R
     inventory = await erasure.inventory(project, roots)
     erased = None
     if not body.dry_run:
-        if body.confirmed is None or body.backup is None:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                "An erasure names the confirmed digest and the backup taken right before.",
-            )
+        if body.confirmed is None:
+            raise DmwError(ErrorCode.INVALID_VALUE, "An erasure names the confirmed digest.")
         report = await erasure.erase(
             project,
             roots,
@@ -82,6 +96,7 @@ async def erase_runs(project_id: str, body: RunErasureBody, caller: Caller) -> R
         erased = {"runs": report.runs, "results": report.results, "batches": report.batches}
     return RunErasureResultBody(
         inventory=inventory.as_json(),
+        summary=RunErasureSummary.of(inventory.summary),
         digest=inventory.digest,
         erasable=inventory.erasable,
         erased=erased,

@@ -36,7 +36,10 @@ def test_the_summary_counts_by_kind_and_stays_out_of_the_digest() -> None:
         FIXED,
         kept={
             ErasureKeptKind.FORKS: ("01920000-0000-7000-8000-0000000000d1",),
-            ErasureKeptKind.NAMED_ELSEWHERE: ("threads_items/fictional-1", "threads_items/fictional-2"),
+            ErasureKeptKind.NAMED_ELSEWHERE: (
+                "threads_items/fictional-1",
+                "threads_items/fictional-2",
+            ),
         },
     )
 

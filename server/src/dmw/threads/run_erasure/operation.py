@@ -26,6 +26,36 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import BatchId, ProjectId, ThreadId, UserId
 
 
+class ErasureKeptKind(StrEnum):
+    """What keeps Runs from their erasure: the dry run's, a refusal's and the record's one
+    vocabulary, which the screen names (Johannes, 3 Nov 23:45: a Run is removed in the app)."""
+
+    RUNNING = "running"
+    FORKS = "forks"
+    MEMORIES = "memories"
+    NAMED_ELSEWHERE = "named_elsewhere"
+    """Another record names them; each ID as `<collection>/<id>`."""
+    COMMENTS = "comments"
+    """Comments and issues on their entries."""
+    CHANGE_SETS = "change_sets"
+    RELEASES = "releases"
+    LINEAGE = "lineage"
+    """Results of other Runs in their lineages."""
+    WRITTEN_SINCE = "written_since"
+    """A Run written to since the confirmed list, found at the fence."""
+    MOVED = "moved"
+    """A Run reopened, written to or running since the fence."""
+    STARTED_SINCE = "started_since"
+    """Runs or batches their batches started since the list."""
+    RECORDED_SINCE = "recorded_since"
+    """Results recorded since the list."""
+    ALREADY_ERASED = "already_erased"
+    """Results an earlier call of the same erasure already erased."""
+
+
+type Kept = dict[ErasureKeptKind, tuple[str, ...]]
+
+
 class ErasureState(StrEnum):
     FENCING = "fencing"
     ERASING_RESULTS = "erasing_results"
@@ -63,8 +93,9 @@ class ErasureOperation:
     project_id: ProjectId
     by: UserId
     started_at: datetime
-    backup: str
-    """The database backup the caller took right before."""
+    backup: str | None
+    """The database backup the caller took right before; `None` when none was named, as a
+    removal in the app names none (Johannes, 3 Nov 23:45; built provisionally)."""
     state: ErasureState
     roots: tuple[ThreadId, ...]
     sub_runs: tuple[ThreadId, ...]
@@ -84,7 +115,7 @@ class ErasureOperation:
     fenced: dict[ThreadId, int] = field(default_factory=dict)
     """Each closed Run's last entry once fenced: a Run that moved on since is never erased
     (Sol r2 S8)."""
-    kept: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    kept: Kept = field(default_factory=dict)
     """What kept the Runs, by kind, when it was refused."""
 
     @property

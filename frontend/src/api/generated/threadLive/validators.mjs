@@ -29432,8 +29432,8 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
               if (errors === _errs18) {
                 if (data && typeof data == "object" && !Array.isArray(data)) {
                   let missing1;
-                  if (data.type === void 0 && (missing1 = "type") || data.project_id === void 0 && (missing1 = "project_id")) {
-                    const err7 = { instancePath, schemaPath: "#/$defs/ThreadPlacementsChangedMessage/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" };
+                  if (data.type === void 0 && (missing1 = "type") || data.project_id === void 0 && (missing1 = "project_id") || data.thread_id === void 0 && (missing1 = "thread_id")) {
+                    const err7 = { instancePath, schemaPath: "#/$defs/ThreadUnlistedMessage/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" };
                     if (vErrors === null) {
                       vErrors = [err7];
                     } else {
@@ -29443,8 +29443,8 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
                   } else {
                     const _errs20 = errors;
                     for (const key1 in data) {
-                      if (!(key1 === "project_id" || key1 === "type")) {
-                        const err8 = { instancePath, schemaPath: "#/$defs/ThreadPlacementsChangedMessage/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" };
+                      if (!(key1 === "project_id" || key1 === "thread_id" || key1 === "type")) {
+                        const err8 = { instancePath, schemaPath: "#/$defs/ThreadUnlistedMessage/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" };
                         if (vErrors === null) {
                           vErrors = [err8];
                         } else {
@@ -29458,7 +29458,7 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
                       if (data.project_id !== void 0) {
                         const _errs21 = errors;
                         if (typeof data.project_id !== "string") {
-                          const err9 = { instancePath: instancePath + "/project_id", schemaPath: "#/$defs/ThreadPlacementsChangedMessage/properties/project_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                          const err9 = { instancePath: instancePath + "/project_id", schemaPath: "#/$defs/ThreadUnlistedMessage/properties/project_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                           if (vErrors === null) {
                             vErrors = [err9];
                           } else {
@@ -29471,11 +29471,10 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
                         var valid4 = true;
                       }
                       if (valid4) {
-                        if (data.type !== void 0) {
-                          let data4 = data.type;
+                        if (data.thread_id !== void 0) {
                           const _errs23 = errors;
-                          if (typeof data4 !== "string") {
-                            const err10 = { instancePath: instancePath + "/type", schemaPath: "#/$defs/ThreadPlacementsChangedMessage/properties/type/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                          if (typeof data.thread_id !== "string") {
+                            const err10 = { instancePath: instancePath + "/thread_id", schemaPath: "#/$defs/ThreadUnlistedMessage/properties/thread_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                             if (vErrors === null) {
                               vErrors = [err10];
                             } else {
@@ -29483,28 +29482,46 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
                             }
                             errors++;
                           }
-                          if ("thread_placements_changed" !== data4) {
-                            const err11 = { instancePath: instancePath + "/type", schemaPath: "#/$defs/ThreadPlacementsChangedMessage/properties/type/const", keyword: "const", params: { allowedValue: "thread_placements_changed" }, message: "must be equal to constant" };
-                            if (vErrors === null) {
-                              vErrors = [err11];
-                            } else {
-                              vErrors.push(err11);
-                            }
-                            errors++;
-                          }
                           var valid4 = _errs23 === errors;
                         } else {
                           var valid4 = true;
+                        }
+                        if (valid4) {
+                          if (data.type !== void 0) {
+                            let data5 = data.type;
+                            const _errs25 = errors;
+                            if (typeof data5 !== "string") {
+                              const err11 = { instancePath: instancePath + "/type", schemaPath: "#/$defs/ThreadUnlistedMessage/properties/type/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                              if (vErrors === null) {
+                                vErrors = [err11];
+                              } else {
+                                vErrors.push(err11);
+                              }
+                              errors++;
+                            }
+                            if ("thread_unlisted" !== data5) {
+                              const err12 = { instancePath: instancePath + "/type", schemaPath: "#/$defs/ThreadUnlistedMessage/properties/type/const", keyword: "const", params: { allowedValue: "thread_unlisted" }, message: "must be equal to constant" };
+                              if (vErrors === null) {
+                                vErrors = [err12];
+                              } else {
+                                vErrors.push(err12);
+                              }
+                              errors++;
+                            }
+                            var valid4 = _errs25 === errors;
+                          } else {
+                            var valid4 = true;
+                          }
                         }
                       }
                     }
                   }
                 } else {
-                  const err12 = { instancePath, schemaPath: "#/$defs/ThreadPlacementsChangedMessage/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                  const err13 = { instancePath, schemaPath: "#/$defs/ThreadUnlistedMessage/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                   if (vErrors === null) {
-                    vErrors = [err12];
+                    vErrors = [err13];
                   } else {
-                    vErrors.push(err12);
+                    vErrors.push(err13);
                   }
                   errors++;
                 }
@@ -29521,12 +29538,89 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
                     props0 = true;
                   }
                 }
-                const _errs25 = errors;
-                if (!validate209(data, { instancePath, parentData, parentDataProperty, rootData, dynamicAnchors })) {
-                  vErrors = vErrors === null ? validate209.errors : vErrors.concat(validate209.errors);
-                  errors = vErrors.length;
+                const _errs27 = errors;
+                const _errs28 = errors;
+                if (errors === _errs28) {
+                  if (data && typeof data == "object" && !Array.isArray(data)) {
+                    let missing2;
+                    if (data.type === void 0 && (missing2 = "type") || data.project_id === void 0 && (missing2 = "project_id")) {
+                      const err14 = { instancePath, schemaPath: "#/$defs/ThreadPlacementsChangedMessage/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" };
+                      if (vErrors === null) {
+                        vErrors = [err14];
+                      } else {
+                        vErrors.push(err14);
+                      }
+                      errors++;
+                    } else {
+                      const _errs30 = errors;
+                      for (const key2 in data) {
+                        if (!(key2 === "project_id" || key2 === "type")) {
+                          const err15 = { instancePath, schemaPath: "#/$defs/ThreadPlacementsChangedMessage/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" };
+                          if (vErrors === null) {
+                            vErrors = [err15];
+                          } else {
+                            vErrors.push(err15);
+                          }
+                          errors++;
+                          break;
+                        }
+                      }
+                      if (_errs30 === errors) {
+                        if (data.project_id !== void 0) {
+                          const _errs31 = errors;
+                          if (typeof data.project_id !== "string") {
+                            const err16 = { instancePath: instancePath + "/project_id", schemaPath: "#/$defs/ThreadPlacementsChangedMessage/properties/project_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                            if (vErrors === null) {
+                              vErrors = [err16];
+                            } else {
+                              vErrors.push(err16);
+                            }
+                            errors++;
+                          }
+                          var valid6 = _errs31 === errors;
+                        } else {
+                          var valid6 = true;
+                        }
+                        if (valid6) {
+                          if (data.type !== void 0) {
+                            let data7 = data.type;
+                            const _errs33 = errors;
+                            if (typeof data7 !== "string") {
+                              const err17 = { instancePath: instancePath + "/type", schemaPath: "#/$defs/ThreadPlacementsChangedMessage/properties/type/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                              if (vErrors === null) {
+                                vErrors = [err17];
+                              } else {
+                                vErrors.push(err17);
+                              }
+                              errors++;
+                            }
+                            if ("thread_placements_changed" !== data7) {
+                              const err18 = { instancePath: instancePath + "/type", schemaPath: "#/$defs/ThreadPlacementsChangedMessage/properties/type/const", keyword: "const", params: { allowedValue: "thread_placements_changed" }, message: "must be equal to constant" };
+                              if (vErrors === null) {
+                                vErrors = [err18];
+                              } else {
+                                vErrors.push(err18);
+                              }
+                              errors++;
+                            }
+                            var valid6 = _errs33 === errors;
+                          } else {
+                            var valid6 = true;
+                          }
+                        }
+                      }
+                    }
+                  } else {
+                    const err19 = { instancePath, schemaPath: "#/$defs/ThreadPlacementsChangedMessage/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                    if (vErrors === null) {
+                      vErrors = [err19];
+                    } else {
+                      vErrors.push(err19);
+                    }
+                    errors++;
+                  }
                 }
-                var _valid0 = _errs25 === errors;
+                var _valid0 = _errs27 === errors;
                 if (_valid0 && valid0) {
                   valid0 = false;
                   passing0 = [passing0, 8];
@@ -29538,6 +29632,24 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
                       props0 = true;
                     }
                   }
+                  const _errs35 = errors;
+                  if (!validate209(data, { instancePath, parentData, parentDataProperty, rootData, dynamicAnchors })) {
+                    vErrors = vErrors === null ? validate209.errors : vErrors.concat(validate209.errors);
+                    errors = vErrors.length;
+                  }
+                  var _valid0 = _errs35 === errors;
+                  if (_valid0 && valid0) {
+                    valid0 = false;
+                    passing0 = [passing0, 9];
+                  } else {
+                    if (_valid0) {
+                      valid0 = true;
+                      passing0 = 9;
+                      if (props0 !== true) {
+                        props0 = true;
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -29547,11 +29659,11 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
     }
   }
   if (!valid0) {
-    const err13 = { instancePath, schemaPath: "#/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
+    const err20 = { instancePath, schemaPath: "#/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
     if (vErrors === null) {
-      vErrors = [err13];
+      vErrors = [err20];
     } else {
-      vErrors.push(err13);
+      vErrors.push(err20);
     }
     errors++;
     validate20.errors = vErrors;

@@ -11,6 +11,7 @@ export type ServerToBrowserMessage =
   | TurnSnapshotMessage
   | ThreadListMessage
   | ThreadListedMessage
+  | ThreadUnlistedMessage
   | ThreadPlacementsChangedMessage
   | LiveErrorMessage;
 export type At = string;
@@ -1389,7 +1390,10 @@ export type Type5 = "thread_list";
 export type ProjectId4 = string;
 export type Type6 = "thread_listed";
 export type ProjectId5 = string;
-export type Type7 = "thread_placements_changed";
+export type ThreadId8 = string;
+export type Type7 = "thread_unlisted";
+export type ProjectId6 = string;
+export type Type8 = "thread_placements_changed";
 /**
  * Stable machine-readable error code.
  */
@@ -1417,13 +1421,13 @@ export type Title9 = string;
 /**
  * URI of the problem type: urn:dmw:error:<code>.
  */
-export type Type8 = string;
+export type Type9 = string;
 /**
  * Set when a project subscription failed.
  */
-export type ProjectId6 = string | null;
-export type ThreadId8 = string | null;
-export type Type9 = "error";
+export type ProjectId7 = string | null;
+export type ThreadId9 = string | null;
+export type Type10 = "error";
 
 /**
  * Contiguous entries of the Thread's path, in order, right after the last one sent.
@@ -2948,18 +2952,26 @@ export interface ThreadListedMessage {
   type: Type6;
 }
 /**
+ * A Thread of a followed project was removed (F158 part 3's erasure): its line goes.
+ */
+export interface ThreadUnlistedMessage {
+  project_id: ProjectId5;
+  thread_id: ThreadId8;
+  type: Type7;
+}
+/**
  * The person's settled and snoozed Threads in a followed project changed (F44); read
  * them again: `GET /projects/{p}/thread-placements`.
  */
 export interface ThreadPlacementsChangedMessage {
-  project_id: ProjectId5;
-  type: Type7;
+  project_id: ProjectId6;
+  type: Type8;
 }
 export interface LiveErrorMessage {
   problem: ProblemDetails;
-  project_id?: ProjectId6;
-  thread_id: ThreadId8;
-  type: Type9;
+  project_id?: ProjectId7;
+  thread_id: ThreadId9;
+  type: Type10;
 }
 /**
  * RFC 9457 problem details, with DMW's extension members `code`, `request_id` and
@@ -2973,7 +2985,7 @@ export interface ProblemDetails {
   request_id: RequestId1;
   status: Status1;
   title: Title9;
-  type: Type8;
+  type: Type9;
 }
 /**
  * Structured facts about this occurrence.
