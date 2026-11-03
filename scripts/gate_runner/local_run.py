@@ -70,12 +70,30 @@ def nrese_image_tag(commit: str) -> str:
         return run([*argv, "--evaluate", "nrese_image"], ROOT, quiet=True).strip()
 
 
+def uv_folders(*, fleet_job: bool, platform: str, cache: Path) -> dict[str, str]:
+    """What the gate's uv uses on a Windows fleet host: DMW's own Pythons and cache in the host's
+    DMW cache, as the Linux lanes' toolchain gives them (install-toolchain.sh env), and no shims
+    in the host user's bin. Never the host user's own managed Pythons, whose junctions Windows
+    won't let the fleet traverse (os error 448; the fleet-jobs guide, F140). Elsewhere nothing:
+    a Linux lane has its toolchain's, a person's own gate keeps that person's uv."""
+    if not (fleet_job and platform == "win32"):
+        return {}
+    return {
+        "UV_PYTHON_INSTALL_DIR": str(cache / "python"),
+        "UV_CACHE_DIR": str(cache / "uv-cache"),
+        "UV_PYTHON_PREFERENCE": "only-managed",
+        "UV_PYTHON_INSTALL_BIN": "0",
+    }
+
+
 def local_gate(unit: GateUnit, *, fleet_job: bool, dry_run: bool = False) -> int:
     # The snapshot owns its environments: a host's no-sync flag (set while servers run from the
     # checkout), or an environment it points uv at, must not reach the snapshot's uv, whose
     # projects each keep their own .venv (Sol r2 on slice 3). The gate runs uv nowhere else.
     for variable in ("UV_NO_SYNC", "UV_PROJECT_ENVIRONMENT"):
         os.environ.pop(variable, None)
+    cache = fleet.HOST_CACHE.expanduser()
+    os.environ.update(uv_folders(fleet_job=fleet_job, platform=sys.platform, cache=cache))
     # A Windows fleet step is stopped by `taskkill /T /F`, so a cancelled or evicted gate's own
     # cleanup never runs there and nothing sweeps Docker (the fleet owner, until its F66 and F15
     # step 2): a gate starting on Windows removes its earlier runs' leftovers (the orchestrator,
