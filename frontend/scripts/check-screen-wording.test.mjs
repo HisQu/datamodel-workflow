@@ -5,38 +5,60 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 
-// Spec: ADR-0041 D5: screen and help prose never says Thread, in either language or case.
-it.each(["en", "de"])("rejects the old name in %s locales and help, without a baseline", (language) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "dmw-wd6a-wording-"));
-  try {
-    const scripts = path.join(root, "scripts");
-    fs.mkdirSync(scripts);
-    for (const file of ["check-screen-wording.mjs", "localeTexts.mjs"]) {
-      fs.copyFileSync(fileURLToPath(new URL(file, import.meta.url)), path.join(scripts, file));
+// Spec: screen and help prose never says a retired name, in either language or case:
+// Thread (ADR-0041 D5) and Workflow (Johannes, 3 Nov 2026: Prozessschema / process schema).
+const RETIRED = [
+  {
+    rule: "E-thread-name",
+    file: "threads",
+    shown: [{ title: "Open a tHrEaD", hint: "THREADS" }, "# Thread\n\nFind your threads.\n"],
+    kept: [
+      { thread: "Run {{thread}}", threads: "Durchläufe", config: "Set threads.connector_hub.public_origin" },
+      "# Runs {#thread}\n[Runs](/help/threads#start)\n`ThreadId`\n```toml\n[threads.server_keys]\n```\n",
+    ],
+  },
+  {
+    rule: "E-workflow-name",
+    file: "workflows",
+    shown: [{ title: "Unter-Workflow öffnen", hint: "WORKFLOWS" }, "# Workflow graph\n\nOpen a workflow.\n"],
+    kept: [
+      { workflow: "Process schema {{workflow}}", list: "Prozessschemata", item: "Format `dmw-workflow/2`" },
+      "# Process schemas {#workflow}\n[Process schemas](/help/workflows#start)\n`WorkflowId`\n```toml\n[workflows.library]\n```\n",
+    ],
+  },
+];
+
+for (const { rule, file, shown, kept } of RETIRED) {
+  it.each(["en", "de"])(`${rule}: rejects the old name in %s locales and help, without a baseline`, (language) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "dmw-screen-wording-"));
+    try {
+      const scripts = path.join(root, "scripts");
+      fs.mkdirSync(scripts);
+      for (const name of ["check-screen-wording.mjs", "localeTexts.mjs"]) {
+        fs.copyFileSync(fileURLToPath(new URL(name, import.meta.url)), path.join(scripts, name));
+      }
+      fs.writeFileSync(path.join(scripts, "screen-wording-baseline.json"), "{}");
+      for (const locale of ["en", "de"]) {
+        fs.mkdirSync(path.join(root, "src/i18n/locales", locale), { recursive: true });
+        fs.mkdirSync(path.join(root, "src/features/help/content", locale), { recursive: true });
+      }
+      const localeFile = path.join(root, "src/i18n/locales", language, `${file}.json`);
+      const helpFile = path.join(root, "src/features/help/content", language, `${file}.md`);
+      const check = () => spawnSync(process.execPath, [path.join(scripts, "check-screen-wording.mjs")], { encoding: "utf8" });
+      for (const [target, text] of [[localeFile, JSON.stringify(shown[0])], [helpFile, shown[1]]]) {
+        fs.writeFileSync(target, text);
+        const result = check();
+        expect(result.status, result.stderr).toBe(1);
+        expect(result.stderr).toContain(rule);
+        fs.writeFileSync(target, target === localeFile ? "{}" : "");
+      }
+      // Identifiers, item formats and link targets keep the old word; only the displayed prose changes.
+      fs.writeFileSync(localeFile, JSON.stringify(kept[0]));
+      fs.writeFileSync(helpFile, kept[1]);
+      const result = check();
+      expect(result.status, result.stderr).toBe(0);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
     }
-    fs.writeFileSync(path.join(scripts, "screen-wording-baseline.json"), "{}");
-    for (const locale of ["en", "de"]) {
-      fs.mkdirSync(path.join(root, "src/i18n/locales", locale), { recursive: true });
-      fs.mkdirSync(path.join(root, "src/features/help/content", locale), { recursive: true });
-    }
-    const localeFile = path.join(root, "src/i18n/locales", language, "threads.json");
-    const helpFile = path.join(root, "src/features/help/content", language, "threads.md");
-    for (const [file, text] of [
-      [localeFile, JSON.stringify({ title: "Open a tHrEaD", hint: "THREADS" })],
-      [helpFile, "# Thread\n\nFind your threads.\n"],
-    ]) {
-      fs.writeFileSync(file, text);
-      const result = spawnSync(process.execPath, [path.join(scripts, "check-screen-wording.mjs")], { encoding: "utf8" });
-      expect(result.status, result.stderr).toBe(1);
-      expect(result.stderr).toContain("E-thread-name");
-      fs.writeFileSync(file, file === localeFile ? "{}" : "");
-    }
-    // Identifiers and link targets retain thread; only the displayed prose changes.
-    fs.writeFileSync(localeFile, JSON.stringify({ thread: "Run {{thread}}", threads: "Durchläufe", config: "Set threads.connector_hub.public_origin" }));
-    fs.writeFileSync(helpFile, "# Runs {#thread}\n[Runs](/help/threads#start)\n`ThreadId`\n```toml\n[threads.server_keys]\n```\n");
-    const result = spawnSync(process.execPath, [path.join(scripts, "check-screen-wording.mjs")], { encoding: "utf8" });
-    expect(result.status, result.stderr).toBe(0);
-  } finally {
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-});
+  });
+}
