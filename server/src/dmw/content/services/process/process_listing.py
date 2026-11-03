@@ -131,10 +131,15 @@ class WorkflowListingEntry:
 
     @property
     def first_step_inputs(self) -> tuple[InputDeclaration, ...]:
-        """What the first step that takes anything takes, as that step declares it, whatever
-        the Workflow exposes (F28, F123); none when its pins do not resolve. A step before it
-        that takes nothing, such as a person describing the research intent, decides nothing
-        about what the Workflow begins with (the library sweep, 3 Nov)."""
+        """What the Workflow begins with (F28, F123, F126). A Workflow that stores its inputs
+        says there what it is started with, so those decide: Annotation mode and Modelling mode
+        take the entry only once their examples are ready, and store `subject` (the library
+        sweep, 3 Nov). For one whose inputs are derived, what the first step that takes
+        anything takes, as that step declares it; a step before it that takes nothing, such as
+        a person describing the research intent, decides nothing. None when its pins do not
+        resolve."""
+        if not self.declarations.inputs_derived:
+            return self.declarations.inputs
         if self.flat is None:
             return ()
         for step in self.flat.steps:
