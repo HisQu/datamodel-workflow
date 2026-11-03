@@ -47,6 +47,7 @@ from dmw.threads.domain.settings import ThreadBindings
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
 from dmw.threads.protocol.turns import TurnKind, TurnOutcome
+from dmw.threads.services.thread_actions.conversation import TURN_REQUEST_KEY_PREFIX
 from dmw.threads.services.tool_turns.tool_proposals import item_output_content
 from dmw.threads.services.turns.turn_results import turn_finished_key
 
@@ -101,6 +102,12 @@ class MaintainedRebuilds:
             if (record.change_set_id, record.head) not in due:
                 await self._guarded(record.change_set_id, self._settle(record))
 
+    async def at_head(
+        self, change_set_id: ChangeSetId, head: GitObjectId
+    ) -> MaintainedRebuild | None:
+        """The rebuild at the change set's head, if one was recorded: what its review shows."""
+        return await self._context.storage.maintained_rebuilds.find(change_set_id, head)
+
     async def project_of(self, change_set_id: ChangeSetId) -> ProjectId:
         """The project whose content the change set changes, for the caller's permission."""
         _, collection = await self._context.content.project_change_sets.project_change_set(
@@ -141,8 +148,9 @@ class MaintainedRebuilds:
             return record
         moved = record.hosted_by(actor)  # refuses a committed or superseded record
         for item in record.items:
-            if record.thread_id is not None and item.turn_id is not None:
-                await self._cancel_unsent(record, record.thread_id, item.turn_id)
+            turn = await self._turn_of(record, item)
+            if record.thread_id is not None and turn is not None:
+                await self._cancel_unsent(record, record.thread_id, turn)
         saved = await self._save(moved)
         if saved is None:
             found = await self._context.storage.maintained_rebuilds.find(change_set_id, record.head)
@@ -326,6 +334,7 @@ class MaintainedRebuilds:
             client_key=turn_key(item),
             actor=record.host,
             input_values=declaration.parameters,
+            propose=False,  # B commits what it built, at this head (`commit_rebuilt`)
         )
         payload = entry.payload
         if not isinstance(payload, ToolTurnRequestedPayload):
@@ -385,15 +394,29 @@ class MaintainedRebuilds:
             await self._end_as(record, RebuildEvent.COMMITTED)  # made before a stop
             return
         for item in record.items:
-            if record.thread_id is None or item.turn_id is None:
+            turn_id = await self._turn_of(record, item)
+            if record.thread_id is None or turn_id is None:
                 continue
-            turn = await self._context.storage.turns.find(item.turn_id)
+            turn = await self._context.storage.turns.find(turn_id)
             if turn is not None and turn.is_open:
                 with contextlib.suppress(IllegalStateTransitionError):  # decided meanwhile
                     await self._conversation.cancel_turn(
                         record.thread_id, turn.turn_id, record.host
                     )
         await self._end_as(record, RebuildEvent.SUPERSEDED)
+
+    async def _turn_of(self, record: MaintainedRebuild, item: RebuildItem) -> TurnId | None:
+        """The item's turn: as the record holds it, or as the Thread's log holds its keyed
+        request, where a stop or a host move came between the request and the record."""
+        if item.turn_id is not None or record.thread_id is None:
+            return item.turn_id
+        stored = await self._context.storage.entries.find_by_key(
+            record.thread_id, f"{TURN_REQUEST_KEY_PREFIX}{turn_key(item)}"
+        )
+        payload = stored.entry().payload if stored is not None else None
+        if isinstance(payload, ToolTurnRequestedPayload):
+            return TurnId.parse(payload.turn_id)
+        return None
 
     async def _end_as(
         self, record: MaintainedRebuild, event: RebuildEvent, problem: RebuildProblem | None = None

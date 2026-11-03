@@ -158,19 +158,19 @@ def prospective_merge(
     target_head: GitObjectId,
     change_set_head: GitObjectId,
     description: CommitDescription,
-) -> GitObjectId | None:
+) -> GitObjectId | tuple[RepositoryPath, ...]:
     """The commit merging `change_set_head` onto `target_head` would make, written but named
-    by no ref, so its tree can be read before the merge (ADR-0044's check of what lands);
-    `None` if the merge would conflict. Its tree is the merge's own: the same item merge.
-    The same heads give the same commit (`PROSPECTIVE_MERGE_TIME`), so a version read once
-    is read again from cache."""
+    by no ref, so its tree can be read before the merge (ADR-0044's check of what lands); the
+    paths both sides changed if the merge would conflict. Its tree is the merge's own: the
+    same item merge. The same heads give the same commit (`PROSPECTIVE_MERGE_TIME`), so a
+    version read once is read again from cache."""
     merge_base = store.merge_base(target_head, change_set_head)
     outcome = merge_item_changes(
         target_changes=store.changed_files(merge_base, target_head),
         change_set_changes=store.changed_files(merge_base, change_set_head),
     )
     if outcome.conflicts:
-        return None
+        return tuple(conflict.path for conflict in outcome.conflicts)
     return store.write_commit(
         NewCommit(
             parents=(target_head, change_set_head),

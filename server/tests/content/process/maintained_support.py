@@ -98,7 +98,16 @@ def build_step(tool: str) -> StepContent:
                 },
                 "input_slots": {},
                 "parameters": {},
-                "propose": None,
+                # As the library's render step: run in a Thread, it proposes what it built.
+                "propose": {
+                    "as": {
+                        "item": {"role": "annotation_guideline"},
+                        "kind": "artifact",
+                        "name": "Fictional guideline",
+                    },
+                    "output": "guideline",
+                    "title": "The fictional guideline from the current label list",
+                },
                 "requirements": [],
                 "limits": None,
             },

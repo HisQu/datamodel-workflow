@@ -3,12 +3,13 @@
 does (built provisionally, awaiting acceptance). No `from __future__ import annotations`:
 FastAPI reads route annotations at runtime."""
 
-from typing import Final, Self
+from typing import Final
 
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action
+from dmw.api.maintained_rebuild_bodies import MaintainedRebuildBody
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.threads.dependencies import (
     THREAD_WRITE_CONFLICTS,
@@ -17,7 +18,6 @@ from dmw.api.routes.threads.dependencies import (
 )
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import GitObjectId
-from dmw.threads import MaintainedRebuild, RebuildState
 
 maintained_rebuilds_router = APIRouter(tags=["threads"])
 
@@ -30,37 +30,10 @@ _RESPONSES: Final[dict[int | str, dict[str, object]]] = {
 }
 
 
-class _Body(BaseModel):
+class UpdateFromMainBody(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-
-class UpdateFromMainBody(_Body):
     expected_head: str = Field(description="The change set's head the caller saw.")
-
-
-class MaintainedRebuildBody(_Body):
-    change_set_id: str
-    head: str = Field(description="The change set's head the rebuild builds at.")
-    state: RebuildState | None = Field(
-        description="null: nothing at this head waits for a rebuild."
-    )
-    host: str | None = Field(description="Whose PC runs it.")
-    thread_id: str | None = Field(
-        description="The Run it runs in; null until it starts on its host's PC."
-    )
-
-    @classmethod
-    def of(
-        cls, change_set: ChangeSetId, head: GitObjectId, record: MaintainedRebuild | None
-    ) -> Self:
-        thread = record.thread_id if record is not None else None
-        return cls(
-            change_set_id=str(change_set),
-            head=str(head),
-            state=record.state if record is not None else None,
-            host=str(record.host) if record is not None else None,
-            thread_id=str(thread) if thread is not None else None,
-        )
 
 
 @maintained_rebuilds_router.post(

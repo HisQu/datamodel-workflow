@@ -318,16 +318,17 @@ async def test_update_from_main_takes_mains_side_of_a_maintained_item_both_rebui
 ) -> None:
     """Both change sets rebuilt the guideline. Its content is a function of what it reads, so
     the update takes main's and the change set rebuilds it from both changes; any other item
-    both changed still conflicts."""
+    both changed still conflicts. The merge names that fix (Sol round 1, S3: no dead end)."""
     world = await fictional_world(content_module)
     labels = await world.rebuild(
         await world.propose([_labels_changed(world.items)]), "# From the new labels"
     )
     module = await world.propose([_module_changed(world.items)])
     await world.merge(await world.rebuild(module, "# From the new module"))
-    with pytest.raises(DmwError) as conflict:
+    with pytest.raises(DmwError) as refused:
         await world.merge(labels)
-    assert conflict.value.code is ErrorCode.CHANGE_SET_MERGE_CONFLICT
+    assert refused.value.code is ErrorCode.MERGE_BLOCKED_BY_MAINTAINED_ITEMS
+    assert [item["fix"] for item in blocked_items(refused.value)] == ["update_from_main"]
 
     updated = await content_module.project_change_sets.update_from_main(
         labels.record.change_set_id, expected_head=labels.diff.head, actor=AUTHOR

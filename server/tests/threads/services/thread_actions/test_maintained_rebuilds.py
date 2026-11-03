@@ -8,6 +8,7 @@ the PC's own reason. Fictional content and identities."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -18,7 +19,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ThreadId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from dmw.threads.domain.lifecycles import TurnState
-from dmw.threads.domain.maintained_rebuilds import RebuildState
+from dmw.threads.domain.maintained_rebuilds import ItemRebuildState, RebuildState
 from dmw.threads.services.turns.turn_results import turn_finished_key
 from tests.content.fictional_definitions import LABELS
 from tests.content.process.maintained_support import (
@@ -157,18 +158,7 @@ async def test_a_head_that_moves_while_its_rebuild_runs_cancels_it_and_rebuilds_
         await rebuilds.sweep()
         await socket.wait_for("turn.start")
         first = at(socket.of_type("turn.start")[0], "payload")
-        moved = await world.content.project_change_sets.commit_item_edits(
-            view.record.change_set_id,
-            expected_head=view.diff.head,
-            edits=[
-                ReplaceItem(
-                    rebuilt.items["properties"],
-                    properties_artifact("http://www.w3.org/2000/01/rdf-schema#comment"),
-                )
-            ],
-            actor=AUTHOR,
-            admit_pins=admit_any_pins,
-        )
+        moved = await _moved(world, rebuilt, view)
         await rebuilds.sweep()
         await socket.wait_for("turn.cancel")
         cancelled = {at(cancel, "payload", "turn_id") for cancel in socket.of_type("turn.cancel")}
@@ -185,6 +175,48 @@ async def test_a_head_that_moves_while_its_rebuild_runs_cancels_it_and_rebuilds_
     assert (await _record(world, view)).state is RebuildState.SUPERSEDED
     assert (await _record(world, moved)).state is RebuildState.RUNNING
     assert await _head(world, view) == moved.diff.head
+
+
+async def test_a_turn_requested_before_a_stop_is_cancelled_when_the_head_moves(
+    world: World,
+) -> None:
+    """Spec: R-INV-2, R-INV-3; Sol round 1, S2. A stop between a turn's request and its
+    record leaves the record without the turn; the Thread's log still names it, so a head
+    that moves cancels it."""
+    rebuilt, view, connector = await _changed(world)
+
+    async with connected(world, connector_id=connector, features=[TOOL_RUNS]) as socket:
+        await world.threads.maintained_rebuilds.sweep()
+        await socket.wait_for("turn.start")
+        first = at(socket.of_type("turn.start")[0], "payload")
+        record = await _record(world, view)
+        (item,) = record.items
+        forgotten = record.with_item(replace(item, state=ItemRebuildState.PENDING, turn_id=None))
+        stored = world.threads.storage.maintained_rebuilds
+        assert await stored.replace(replace(forgotten, revision=record.revision + 1))
+        await _moved(world, rebuilt, view)
+        await world.restarted().maintained_rebuilds.sweep()
+        await socket.wait_for("turn.cancel")
+        cancelled = {at(cancel, "payload", "turn_id") for cancel in socket.of_type("turn.cancel")}
+
+    assert at(first, "turn_id") in cancelled
+    assert (await _record(world, view)).state is RebuildState.SUPERSEDED
+
+
+async def _moved(world: World, rebuilt: Rebuilt, view: ChangeSetView) -> ChangeSetView:
+    """A person's commit that moves the change set's head and what its item is built from."""
+    return await world.content.project_change_sets.commit_item_edits(
+        view.record.change_set_id,
+        expected_head=view.diff.head,
+        edits=[
+            ReplaceItem(
+                rebuilt.items["properties"],
+                properties_artifact("http://www.w3.org/2000/01/rdf-schema#comment"),
+            )
+        ],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
 
 
 async def test_a_turn_the_hosts_pc_refuses_fails_the_rebuild_with_its_reason(

@@ -491,7 +491,7 @@
     "maintainedCycle_other": "{{count}} aktuell gehaltene Elemente werden auseinander erstellt.",
     "maintainedFix": {
       "change_declaration": "{{name}} lässt sich nicht erstellen: {{problem}}.",
-      "rebuild": "{{name}}: Die Neuerstellung ist noch nicht gelaufen.",
+      "rebuild": "{{name}}: wartet auf die Neuerstellung.",
       "update_from_main": "{{name}}: Die Hauptversion hat geändert, woraus es erstellt wird. Aktualisieren Sie diese Änderung daraus."
     },
     "more_one": "und {{count}} weitere",
@@ -502,6 +502,11 @@
     "preExistingCount_one": "{{count}} Verletzung war schon in der Ausgangsversion; sie verhindert das Übernehmen nicht.",
     "preExistingCount_other": "{{count}} Verletzungen waren schon in der Ausgangsversion; sie verhindern das Übernehmen nicht.",
     "rebuildHere": "Auf meinem PC neu erstellen",
+    "rebuildState": {
+      "failed": "Die Neuerstellung ist fehlgeschlagen: {{problem}}",
+      "running": "Die Neuerstellung läuft.",
+      "waiting_for_host": "Die Neuerstellung wartet, bis der PC ihres Hosts online ist."
+    },
     "title": "Diese Version kann nicht übernommen werden",
     "uncompared": "Nicht mit der Ausgangsversion verglichen, weil diese Prüfungen nur einen Teil ihrer Verletzungen aufführen oder der Ausgangsversion fehlen; ihre Befunde brauchen stattdessen die Bestätigung: {{checks}}",
     "updateFromMain": "Aus der Hauptversion aktualisieren"

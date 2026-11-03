@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { MergeBlocks, Review, ShapeViolation } from "../../../api/content/reviewDecoders";
@@ -72,8 +71,8 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
 function MaintainedBlocks({ review, onChanged }: { review: Review; onChanged: () => void }) {
   const { t } = useTranslation();
   const action = useSubmission();
-  const [rebuildThread, setRebuildThread] = useState<string | null>(null);
   const blocks: MergeBlocks = review.mergeBlocks;
+  const rebuild = blocks.maintainedRebuild;
   if (blocks.maintainedItems.length === 0 && blocks.maintainedCycle.length === 0) return null;
   const fixes = new Set(blocks.maintainedItems.map((block) => block.fix));
   const changeSetId = review.changeSet.changeSetId;
@@ -89,11 +88,14 @@ function MaintainedBlocks({ review, onChanged }: { review: Review; onChanged: ()
         ))}
       </ul>
       {blocks.maintainedCycle.length > 0 ? <p>{t("reviews.mergeBlocks.maintainedCycle", { count: blocks.maintainedCycle.length })}</p> : null}
+      {rebuild?.state === "running" || rebuild?.state === "waiting_for_host" || rebuild?.state === "failed" ? (
+        <p>{t(`reviews.mergeBlocks.rebuildState.${rebuild.state}`, { problem: rebuild.problem ?? "" })}</p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         {fixes.has("rebuild") ? (
           <AppButton size="xs" disabled={busy} onClick={() => {
             action.submit(async () => {
-              setRebuildThread((await rebuildOnMyPc(changeSetId)).threadId);
+              await rebuildOnMyPc(changeSetId);
               onChanged();
             });
           }}>
@@ -110,7 +112,7 @@ function MaintainedBlocks({ review, onChanged }: { review: Review; onChanged: ()
             {t("reviews.mergeBlocks.updateFromMain")}
           </AppButton>
         ) : null}
-        {rebuildThread === null ? null : <Link to={appPaths.thread(rebuildThread)} className="app-link underline">{t("reviews.mergeBlocks.openRebuild")}</Link>}
+        {rebuild?.threadId == null ? null : <Link to={appPaths.thread(rebuild.threadId)} className="app-link underline">{t("reviews.mergeBlocks.openRebuild")}</Link>}
       </div>
       {action.state.status === "failed" ? <ErrorNotice error={action.state.error} compact={true} /> : null}
     </div>

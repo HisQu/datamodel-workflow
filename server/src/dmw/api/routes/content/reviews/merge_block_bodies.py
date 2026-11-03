@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from dmw.api.maintained_rebuild_bodies import MaintainedRebuildBody
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckFindingBody
 
 if TYPE_CHECKING:
@@ -92,13 +93,24 @@ class MergeBlocksBody(_Body):
     maintained_cycle: list[str] = Field(
         default_factory=list, description="Kept-up-to-date items that are built from each other."
     )
+    maintained_rebuild: MaintainedRebuildBody | None = Field(
+        default=None,
+        description="Module C's rebuild of those items at the reviewed head: its state, its "
+        "Run and why it failed. null where no item waits for one.",
+    )
 
     @classmethod
-    def of(cls, blocks: MergeBlocks, maintained: MaintainedBlocks) -> Self:
+    def of(
+        cls,
+        blocks: MergeBlocks,
+        maintained: MaintainedBlocks,
+        rebuild: MaintainedRebuildBody | None = None,
+    ) -> Self:
         return cls(
             blocked=blocks.any or maintained.any,
             inconsistency_check_ids=list(blocks.inconsistency_check_ids),
             shape_violations=ShapeViolationsBody.of(blocks.shape_violations),
             maintained_items=[MaintainedBlockBody.of(block) for block in maintained.items],
             maintained_cycle=[str(item) for item in maintained.cycle],
+            maintained_rebuild=rebuild,
         )

@@ -31,6 +31,12 @@ export interface MaintainedBlock {
   readonly fix: "rebuild" | "update_from_main" | "change_declaration";
   readonly problem: string | null;
 }
+/** Module C's rebuild of those items at the reviewed head: its state, its Run, and why it failed. */
+export interface MaintainedRebuildStatus {
+  readonly state: ApiSchema<"RebuildState"> | null;
+  readonly threadId: string | null;
+  readonly problem: string | null;
+}
 export interface MergeBlocks {
   readonly blocked: boolean;
   readonly inconsistencyCheckIds: readonly string[];
@@ -38,6 +44,7 @@ export interface MergeBlocks {
   readonly maintainedItems: readonly MaintainedBlock[];
   /** Kept-up-to-date items built from each other. */
   readonly maintainedCycle: readonly string[];
+  readonly maintainedRebuild: MaintainedRebuildStatus | null;
 }
 
 export const readFindingMessage = (value: unknown): string => readString(readObject(value, "finding"), "message");
@@ -70,6 +77,18 @@ function readMaintainedBlock(value: unknown): MaintainedBlock {
   };
 }
 
+const REBUILD_STATES = enumMembers<ApiSchema<"RebuildState">>({ running: true, waiting_for_host: true, committed: true, failed: true, superseded: true });
+function readMaintainedRebuild(value: unknown): MaintainedRebuildStatus | null {
+  if (value === undefined || value === null) return null;
+  const rebuild = readObject(value, "maintained rebuild");
+  const problem = rebuild["problem"] === undefined || rebuild["problem"] === null ? null : readString(readObject(rebuild["problem"], "rebuild problem"), "message");
+  return {
+    state: rebuild["state"] === null ? null : readOneOf(rebuild, "state", REBUILD_STATES),
+    threadId: readNullableString(rebuild, "thread_id"),
+    problem,
+  };
+}
+
 export function readMergeBlocks(value: unknown): MergeBlocks {
   const blocks = readObject(value, "merge blocks");
   return {
@@ -77,5 +96,6 @@ export function readMergeBlocks(value: unknown): MergeBlocks {
     shapeViolations: readShapeViolations(blocks["shape_violations"]),
     maintainedItems: blocks["maintained_items"] === undefined ? [] : readArray(blocks["maintained_items"], "maintained items", readMaintainedBlock),
     maintainedCycle: blocks["maintained_cycle"] === undefined ? [] : readStringList(blocks, "maintained_cycle"),
+    maintainedRebuild: readMaintainedRebuild(blocks["maintained_rebuild"]),
   };
 }

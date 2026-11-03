@@ -17,6 +17,7 @@ from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.threads.domain.answering import (
     DECIDE_RESULTS_RESPONSE,
     REVIEW_MEMORY_RESPONSE,
+    decides_results,
     own_messages,
     request_audience,
 )
@@ -165,13 +166,16 @@ class Conversation:
         tool: VersionRef | None = None,
         parameters: Mapping[str, JsonValue] | None = None,
         talk: TalkRequest | None = None,
+        propose: bool = True,
     ) -> ThreadEntry:
         """A participant's explicit run: a reply, an on-request step, a rerun, a step
         version ad hoc with chosen input entries (FR-WF-4), or a tool version run without a
         step, `input_values` filling its inputs (W2-6). `agent_setup` `dmw_only` is "Try
         with DMW only" (agent-profiles.md AP-6). An agent turn is the participant's own: it
         hands over their messages only, and runs only where their route may run it (R2).
-        `talk` runs the agent step a waiting review reviews, in its session (F105)."""
+        `talk` runs the agent step a waiting review reviews, in its session (F105).
+        `propose` False: a tool step's own proposal is not made; the request records that,
+        and the caller commits the output itself (a maintained item's rebuild, ADR-0044)."""
         context = self._context
         key = f"{TURN_REQUEST_KEY_PREFIX}{client_key}"
         runner = context.runner
@@ -244,6 +248,8 @@ class Conversation:
                 )
             )
             payload = draft.payload
+            if not propose and isinstance(payload, ToolTurnRequestedPayload):
+                payload = payload.model_copy(update={"proposes": None})
             if isinstance(payload, TurnRequestedPayload):
                 require_own_route(
                     loaded.view,
@@ -377,7 +383,7 @@ class Conversation:
             # a result the rerun replaced, which nobody checked since (E2).
             late = (
                 answers_entry in loaded.view.superseded_requests
-                and not _decides_result(request)
+                and not decides_results(request)
                 and not any(
                     isinstance(entry.payload, HumanInputPayload)
                     and entry.payload.answers_entry == answers_entry
@@ -488,12 +494,3 @@ class Conversation:
                 context.content, result, maximum_items=self._maximum_output_items
             )
         return result, False
-
-
-def _decides_result(request: ThreadEntry | None) -> bool:
-    """Whether the entry asks curators to accept or reject a result (`decide_results`)."""
-    return (
-        request is not None
-        and isinstance(request.payload, HumanStepRequestedPayload)
-        and request.payload.response.get("kind") == DECIDE_RESULTS_RESPONSE
-    )

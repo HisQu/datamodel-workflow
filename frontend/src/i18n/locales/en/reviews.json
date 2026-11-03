@@ -486,7 +486,7 @@
     "maintainedCycle_other": "{{count}} items kept up to date are built from each other.",
     "maintainedFix": {
       "change_declaration": "{{name}} cannot be built: {{problem}}.",
-      "rebuild": "{{name}}: its rebuild has not run yet.",
+      "rebuild": "{{name}}: waits for its rebuild.",
       "update_from_main": "{{name}}: the main version changed what it is built from. Update this change from it."
     },
     "more_one": "and {{count}} more",
@@ -497,6 +497,11 @@
     "preExistingCount_one": "{{count}} violation was already in the base version; it does not block merging.",
     "preExistingCount_other": "{{count}} violations were already in the base version; they do not block merging.",
     "rebuildHere": "Rebuild on my PC",
+    "rebuildState": {
+      "failed": "The rebuild failed: {{problem}}",
+      "running": "The rebuild is running.",
+      "waiting_for_host": "The rebuild waits for its host's PC to come online."
+    },
     "title": "This version cannot be merged",
     "uncompared": "Not compared with the base version, since these checks list only part of their violations or the base version lacks them; their findings need the acknowledgement instead: {{checks}}",
     "updateFromMain": "Update from main"

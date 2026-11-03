@@ -11874,6 +11874,8 @@ export interface components {
              * @description Whose PC runs it.
              */
             host: string | null;
+            /** @description Why it failed: the host PC's own reason, or the output's. */
+            problem?: components["schemas"]["RebuildProblemBody"] | null;
             /** @description null: nothing at this head waits for a rebuild. */
             state: components["schemas"]["RebuildState"] | null;
             /**
@@ -12113,6 +12115,8 @@ export interface components {
              * @description Items kept up to date that the merge would land out of date (ADR-0044).
              */
             maintained_items?: components["schemas"]["MaintainedBlockBody"][];
+            /** @description Module C's rebuild of those items at the reviewed head: its state, its Run and why it failed. null where no item waits for one. */
+            maintained_rebuild?: components["schemas"]["MaintainedRebuildBody"] | null;
             shape_violations: components["schemas"]["ShapeViolationsBody"];
         };
         /** MergeFactsBody */
@@ -14376,6 +14380,13 @@ export interface components {
              * @constant
              */
             status: "ready";
+        };
+        /** RebuildProblemBody */
+        RebuildProblemBody: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
         };
         /**
          * RebuildState

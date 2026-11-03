@@ -72,7 +72,7 @@ def test_the_same_merge_asked_later_is_the_same_commit(
         store, target_head=target, change_set_head=head, description=DESCRIPTION
     )
 
-    assert first is not None
+    assert not isinstance(first, tuple), "the heads merge without a conflict"
     assert again == first
     summary = store.commit_summary(first)
     assert summary is not None

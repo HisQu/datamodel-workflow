@@ -11060,6 +11060,13 @@
             "description": "Whose PC runs it.",
             "title": "Host"
           },
+          "problem": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RebuildProblemBody"},
+              {"type": "null"}
+            ],
+            "description": "Why it failed: the host PC's own reason, or the output's."
+          },
           "state": {
             "anyOf": [
               {"$ref": "#/components/schemas/RebuildState"},
@@ -11443,6 +11450,13 @@
             "items": {"$ref": "#/components/schemas/MaintainedBlockBody"},
             "title": "Maintained Items",
             "type": "array"
+          },
+          "maintained_rebuild": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/MaintainedRebuildBody"},
+              {"type": "null"}
+            ],
+            "description": "Module C's rebuild of those items at the reviewed head: its state, its Run and why it failed. null where no item waits for one."
           },
           "shape_violations": {"$ref": "#/components/schemas/ShapeViolationsBody"}
         },
@@ -15037,6 +15051,16 @@
         },
         "required": ["status"],
         "title": "ReadinessReport",
+        "type": "object"
+      },
+      "RebuildProblemBody": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {"title": "Code", "type": "string"},
+          "message": {"title": "Message", "type": "string"}
+        },
+        "required": ["code", "message"],
+        "title": "RebuildProblemBody",
         "type": "object"
       },
       "RebuildState": {

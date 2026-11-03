@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING
 from dmw.content.process.maintained_items import BuildCycle
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from pydantic import JsonValue
 
     from dmw.content.process.artifacts import BuiltRecord
@@ -148,6 +150,35 @@ def blocks_of(
     )
     cycle = tuple(sorted(after.order.items, key=str)) if isinstance(after.order, BuildCycle) else ()
     return MaintainedBlocks(items=items, cycle=cycle)
+
+
+def conflict_blocks(
+    conflicting: Iterable[ItemId | None], at_head: MaintainedItemsAt, target: MaintainedItemsAt
+) -> MaintainedBlocks:
+    """What blocks a merge that would conflict: where both sides changed only items kept up
+    to date, each of them, for the change set to take from `main` and rebuild. Any other
+    conflict (`None`: a path that is no item) is the merge's own, with no maintained fix."""
+    verdicts: dict[ItemId, MaintainedVerdict] = {}
+    for item_id in conflicting:
+        verdict = None if item_id is None else at_head.verdict(item_id) or target.verdict(item_id)
+        if verdict is None:
+            return NO_MAINTAINED_BLOCKS
+        verdicts[verdict.item_id] = verdict
+    return MaintainedBlocks(
+        items=tuple(
+            MaintainedBlock(
+                role=verdict.role,
+                item_id=verdict.item_id,
+                name=verdict.name,
+                step=verdict.declaration.step,
+                state=MaintainedState.STALE,
+                problem=None,
+                fix=MaintainedFix.UPDATE_FROM_MAIN,
+            )
+            for verdict in verdicts.values()
+        ),
+        cycle=(),
+    )
 
 
 def _block(after: MaintainedVerdict, at_head: MaintainedVerdict | None) -> MaintainedBlock:

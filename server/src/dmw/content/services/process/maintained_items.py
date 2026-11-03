@@ -34,7 +34,7 @@ from dmw.content.process.selectors import (
 from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.tool_steps import ToolStepDefinition, parse_tool_reference
 from dmw.content.project.edit_operations import ReplaceItem
-from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
 from dmw.content.services.change_sets.change_set_reads import diff_base
 from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS
 from dmw.content.services.context import in_worker_thread
@@ -47,6 +47,7 @@ from dmw.content.services.process.maintained_verdicts import (
     RebuildDue,
     blocks_of,
     concerns,
+    conflict_blocks,
 )
 from dmw.content.services.process.term_card_reads import term_card_reads
 from dmw.content.versioning.branch_operations import prospective_merge
@@ -198,8 +199,15 @@ class MaintainedItemService:
                 ),
             )
         )
-        if merged is None:
-            return NO_MAINTAINED_BLOCKS
+        if isinstance(merged, tuple):  # both sides changed these paths
+            return conflict_blocks(
+                [
+                    location.item_id if (location := item_location_of_path(path)) else None
+                    for path in merged
+                ],
+                await self.at(CollectionVersionRef(record.collection_id, head)),
+                await self.at(CollectionVersionRef(record.collection_id, target_head)),
+            )
         after = await self.at(CollectionVersionRef(record.collection_id, merged))
         if not after.verdicts:
             return NO_MAINTAINED_BLOCKS

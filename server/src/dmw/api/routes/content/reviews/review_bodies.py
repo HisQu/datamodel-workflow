@@ -33,6 +33,7 @@ from dmw.kernel.ids import ItemId
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.api.maintained_rebuild_bodies import MaintainedRebuildBody
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import (
         ConflictCheckRun,
@@ -376,7 +377,7 @@ class ReviewViewBody(_Body):
     actions: list[ReviewAction] = Field(description="What the caller may do now, and why not.")
 
     @classmethod
-    def of(
+    def of(  # noqa: PLR0913 - the review's parts, each keyword-only and owned elsewhere
         cls,
         view: ReviewView,
         *,
@@ -384,9 +385,10 @@ class ReviewViewBody(_Body):
         historical_review: ImportedReviewBody | None = None,
         proposer_name: str | None = None,
         maintained: MaintainedBlocks = NO_MAINTAINED_BLOCKS,
+        rebuild: MaintainedRebuildBody | None = None,
     ) -> Self:
         """`maintained`: what blocks the merge for items the change keeps up to date (ADR-0044),
-        shown with the other merge blocks."""
+        shown with the other merge blocks, and `rebuild`, module C's rebuild of them."""
         head = str(view.change_set.diff.head)
         summary = view.summary
         return cls(
@@ -419,7 +421,7 @@ class ReviewViewBody(_Body):
             review_subject=ReviewSubjectBody.of(view.subject),
             maximum_comment_characters=view.maximum_comment_characters,
             merge_blocks=(
-                MergeBlocksBody.of(view.merge_blocks, maintained)
+                MergeBlocksBody.of(view.merge_blocks, maintained, rebuild)
                 if view.merge_blocks is not None
                 else None
             ),
