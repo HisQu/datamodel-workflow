@@ -16,9 +16,12 @@ from dmw.accounts.domain.installation_settings import (
     InstallationSettingName,
     InstallationSettings,
 )
-from dmw.accounts.domain.preferences import PreferredReasoningLevel
 from dmw.accounts.domain.project_settings import MergeRule, ProjectSettings
 from dmw.accounts.domain.projects import ProjectRole
+from dmw.accounts.persistence.preference_documents import (
+    ReasoningLevelDocument,
+    reasoning_levels_of,
+)
 from dmw.kernel.config import ChangeKind, SelfMerge
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.persistence.stored_documents import StoredDocument
@@ -34,29 +37,6 @@ class RetiredProjectRuleName(StrEnum):
     MEMORY_KEEP_ROLES = "memory_keep_roles"
     MEMORY_EDIT_ROLES = "memory_edit_roles"
     MEMORY_APPROVE_ROLES = "memory_approve_roles"
-
-
-class ReasoningLevelDocument(StoredDocument):
-    """One agent's preferred reasoning level, as a person's or the installation's: a list
-    entry, never a field named by the agent, whose ID may hold a dot."""
-
-    agent_id: str
-    effort_id: str
-
-    @classmethod
-    def of(cls, level: PreferredReasoningLevel) -> Self:
-        return cls(agent_id=level.agent_id, effort_id=level.effort_id)
-
-
-def reasoning_levels_of(
-    documents: list[ReasoningLevelDocument],
-) -> tuple[PreferredReasoningLevel, ...]:
-    """One level per agent, its last entry's."""
-    by_agent = {document.agent_id: document.effort_id for document in documents}
-    return tuple(
-        PreferredReasoningLevel(agent_id=agent_id, effort_id=effort_id)
-        for agent_id, effort_id in by_agent.items()
-    )
 
 
 class MergeRuleDocument(StoredDocument):
