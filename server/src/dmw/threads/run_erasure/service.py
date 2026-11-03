@@ -247,7 +247,7 @@ class RunErasure:
                 return await self._refuse(operation, {"running": (str(run),)})
             operation = await self._records.closing(operation, run)
             try:
-                closed = await self._hosting.close(
+                await self._hosting.close(
                     run,
                     actor,
                     actor_administers_project=True,
@@ -258,7 +258,9 @@ class RunErasure:
                     raise
                 operation = await self._records.not_closed(operation, run)
                 return await self._refuse(operation, {"written since the list": (str(run),)})
-            operation = await self._records.fenced(operation, run, closed.view.last_number)
+            # The conditional close appended exactly one entry after the boundary; the Run as
+            # `close` reloads it may hold more by then, which the checks refuse (Sol r4 S12).
+            operation = await self._records.fenced(operation, run, operation.boundary[run] + 1)
         return await self._records.move(operation, ErasureState.ERASING_RESULTS)
 
     async def _moved(self, operation: ErasureOperation) -> tuple[str, ...]:

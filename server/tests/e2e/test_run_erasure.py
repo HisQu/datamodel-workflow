@@ -23,6 +23,7 @@ from dmw.data.knowledge.services.result_erasure import ResultErasure
 from dmw.threads.run_erasure.operation import ErasureState
 from dmw.threads.run_erasure.persistence.records import ErasureRecords
 from dmw.threads.run_removal.service import RunRemoval
+from dmw.threads.services.thread_actions.thread_control import Hosting
 from tests.api.library_extraction import extractions
 from tests.api.threads_setup import _ok
 from tests.e2e.test_library_redesign_knowledge_runs import (
@@ -35,8 +36,9 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.kernel.ids import BatchId, ProjectId, ThreadId
+    from dmw.kernel.ids import BatchId, ProjectId, ThreadId, UserId
     from dmw.threads.run_erasure.operation import ErasureOperation
+    from dmw.threads.services.turns.runner_parts import LoadedThread
     from tests.api.companion_captures_setup import SeededLibrary
     from tests.api.threads_setup import ApiWorld
 
@@ -386,6 +388,46 @@ def test_a_run_that_moved_on_after_the_fence_is_kept_at_its_removal(
     assert at(kept, "details", "kept", "moved on since the fence") == [root]
     assert _ok(library_world.client.get(f"/api/threads/{root}", headers=library_world.headers))
     gone = library_world.client.get(f"/api/threads/{unit}", headers=library_world.headers)
+    assert gone.status_code == 404, gone.text
+
+
+def test_the_fence_is_the_close_entry_not_what_the_close_reloads(
+    library_world: ApiWorld, seeded_library: SeededLibrary, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol r4 S12: `Hosting.close` reloads the Run after it shut its sessions, by when a host
+    may have written to it again. The fence is the confirmed boundary plus the close entry,
+    never that reload's number; here the reload reports three entries more than the Run
+    holds, and the erasure goes on as fenced. Entries a host really wrote would then fail
+    the checks (test_a_run_that_moved_on_after_the_fence_is_kept_at_its_removal)."""
+    extract_a_vita(library_world, seeded_library)
+    root = _root(library_world)
+    _dry, confirmed = _confirmed(library_world, root)
+    close = Hosting.close
+
+    async def reloaded_later(
+        hosting: Hosting,
+        thread_id: ThreadId,
+        actor: UserId,
+        *,
+        actor_administers_project: bool,
+        expected_last_entry: int | None = None,
+    ) -> LoadedThread:
+        loaded = await close(
+            hosting,
+            thread_id,
+            actor,
+            actor_administers_project=actor_administers_project,
+            expected_last_entry=expected_last_entry,
+        )
+        later = replace(loaded.view, last_number=loaded.view.last_number + 3)
+        return replace(loaded, view=later)
+
+    monkeypatch.setattr(Hosting, "close", reloaded_later)
+
+    status, erased = _erasure(library_world, confirmed)
+
+    assert status == 200, erased
+    gone = library_world.client.get(f"/api/threads/{root}", headers=library_world.headers)
     assert gone.status_code == 404, gone.text
 
 
