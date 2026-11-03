@@ -10,6 +10,7 @@ the corpus index stays as the library has it. No RG text is in this file.
 
 from __future__ import annotations
 
+import json
 import math
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -222,6 +223,23 @@ def test_the_demo_workflow_is_extraction_new_with_the_demo_step_and_no_ranking()
     ]
     names = [flow.name, *(translation.name for translation in (flow.translations or {}).values())]
     assert all("demo" in str(name).lower() for name in names), names
+
+
+def test_the_demo_step_reads_rgs_conventions_which_say_how_a_date_is_written() -> None:
+    """Johannes, 3 Nov 15:29 ("it told us no date time is in"): an extraction writes a regest's
+    date with its OWL-Time parts only when its context says how. RG's modelling conventions do
+    (rule 2.9), so the demo step reads them as its extraction guideline. On a sandbox at the live
+    commit, Runs on RG III 01213 wrote time:year, time:month and time:day 2 of 2 times with
+    them, 0 of 2 with the annotation guideline."""
+    step = json.loads(next((DEMO_ITEMS / "steps").glob("*.json")).read_text(encoding="utf-8"))
+    role = step["placeholders"]["guideline"]["selector"]["item"]["role"]
+    artifacts = SEEDS / "rg" / "items" / "artifacts"
+    bindings = json.loads((artifacts / "rg-bindings.json").read_text(encoding="utf-8"))
+    conventions = (artifacts / "modelling-conventions.md").read_text(encoding="utf-8")
+
+    assert f"item_id: {bindings['content']['roles'][role]}" in conventions
+    for term in ("fcx:dateRecord", "time:hasTRS", "time:year", "time:month", "time:day"):
+        assert term in conventions, term
 
 
 def test_definitions_pass_the_cross_item_checks_with_rg_and_the_library() -> None:

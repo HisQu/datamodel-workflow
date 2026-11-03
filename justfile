@@ -231,6 +231,10 @@ seed-rg-demo email project="RG" *flags:
 seed-rg-core-repin email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-core-repin {{flags}}
 
+# Move one RG project's demo step and demo Workflow to the current ones (seed/rg/rg-derived/rg-demo-update: the demo extraction reads RG's modelling conventions), over exactly the versions F163 loaded, and nothing else: `just seed-rg-demo-update <email> <RG project ID>`; asks for the password.
+seed-rg-demo-update email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-demo-update {{flags}}
+
 # Walk the app headless on disposable, seeded DMW stacks as fleet jobs: `just sandbox walk <walk.json>...` submits one job per walk file (`--commit REV`, default HEAD; `--dry-run` prints the jobs), waits, and copies each job's shots, logs and summary into .local/sandbox.results (scripts/sandbox_runner/README.md).
 [windows]
 [positional-arguments]

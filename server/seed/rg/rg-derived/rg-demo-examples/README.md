@@ -18,6 +18,9 @@ items: no corpus, no history, no library pin. It holds:
   through the corpus index. Its input budget is 96,000 tokens (the library's is 32,000), as
   the three examples alone are about 43,000; it asks for a context of 128,000 tokens. No
   example is ever cut: an input over the budget (many entries at once) is refused instead.
+  Its extraction guideline is RG's modelling conventions (role `ontology_conventions`), not
+  the annotation guideline: they say how a regest's date is written in OWL-Time (rule 2.9).
+  A server that holds F163's first versions moves by `../rg-demo-update`.
 - **"Extraktion: Instanzdaten einer Einheit gewinnen (Demo, Daniels drei Beispiele)"**, derived
   from "Extraction: extract a unit's instance data (new)": the same steps without "Select
   similar examples" and its three inputs, with the demo step in place of the extraction.

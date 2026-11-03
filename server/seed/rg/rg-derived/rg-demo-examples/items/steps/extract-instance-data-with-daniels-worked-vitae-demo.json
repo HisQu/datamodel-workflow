@@ -106,7 +106,7 @@
     },
     "guideline": {
       "selector": {
-        "item": {"role": "annotation_guideline"},
+        "item": {"role": "ontology_conventions"},
         "kind": "item",
         "version": 1
       },
