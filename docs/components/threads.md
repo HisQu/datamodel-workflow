@@ -1040,6 +1040,7 @@ review of the chain makes the proposal (D22 (3), since 2026-10-26). Step names p
   content through this proposal only. The exclusion follows the review chain
   (`reviews_annotations_kept_from_data`): a review of an earlier answer is excluded when
   the agent output at the start of the chain goes to content or stays in the Thread log.
+  Only the input a review confirms or edits counts, never one it shows as context.
 - Annotations whose destination is `thread_log` stay in the Thread (G2, 3 Nov; built
   provisionally, awaiting acceptance): nothing here proposes them, they and their reviews
   are no knowledge data (`kept_from_knowledge_data`), and a later step such as
