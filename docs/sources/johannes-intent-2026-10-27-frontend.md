@@ -2043,6 +2043,19 @@ On F158's part 3, removing the failed RG 3/1482 extraction Run and what it produ
 
 > Yes go ahead on removing the 3/1482 run
 
+On the orchestrator's seven decision items, after "Elaborate the decisions" (11:59), at 12:14:
+
+> Please take all the recommendations as accepted here
+
+The items and the recommendation each accepts, as the orchestrator put them:
+1. D-7: wait for one combined RG data load after F158 and batch 73, starting with a read-only check of which RG_data commit live's corpus holds, with a loader guard that refuses a different commit.
+2. `embedding` on other PCs: make `HisQu/Embedding` public, or publish it on PyPI, so tools install it like any other dependency.
+3. The connector that doesn't need updating for new tools: shape A (the server sends a tool run as files, the connector checks and runs them without knowing their kinds); T-1 (a): the PC owner approves each SDK version once, replaced by a HisQu release signature once that key exists.
+4. Rebuilding what depends on the ontology: shape A (maintained items rebuild in the same change set, and the merge waits for them); the one ADR for optional `maintained` role settings, a `built` record on rebuilt items and a higher `derived_from` limit.
+5. A role's display label lives in the library's role definitions, in English and German.
+6. Accepted: annotations recorded in the Run (`thread_log`); Annotation (new)'s two reviews as a listed exception until D6.
+7. D6: the review is the consolidation, one review where the curator folds duplicate questions together and accepts the rest.
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
