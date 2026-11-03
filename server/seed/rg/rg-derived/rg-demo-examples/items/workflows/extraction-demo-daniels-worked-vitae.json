@@ -25,7 +25,7 @@
       "required": false
     }
   ],
-  "derived_from": ["01a19d9d-f145-73fd-a634-177940a5c90e@57d8c0ad15862e768ce7a67eedea6f1fbe45e4cc"],
+  "derived_from": ["01a19d9d-f145-73fd-a634-177940a5c90e@7e8973c47d010e379d07bf96c008b422e67aa252"],
   "description": "Demo shortcut: extract a unit's instance data with Daniel Motz's three worked vitae always as examples, without the corpus index, then check and review it.",
   "exports": {
     "instance_data": {"from_step": "unit_review", "part": "result"}
