@@ -111,8 +111,8 @@ export interface ShownStatement<T> {
 /**
  * Statements shown together, without repeating one (O-1): a statement that only types and names
  * individuals another of them gives as values (a Place "Sonstwo" that a Petition's "benefice in"
- * names) is shown by that value, with its class, and not again on its own. The first statement
- * that names it takes it; order is kept.
+ * names) is shown by that value, with its class, and not again on its own, unless it has a note.
+ * The first statement that names it takes it; order is kept.
  */
 export function absorbNamedIndividuals<T extends { readonly statement: InstanceStatement }>(
   items: readonly T[],
@@ -124,7 +124,8 @@ export function absorbNamedIndividuals<T extends { readonly statement: InstanceS
   const valuesOf = (descriptions: readonly StatementDescription[]) => new Set(descriptions.flatMap((description) => description.rows.flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" ? [value.individual.iri] : [])))));
   const absorber = new Map<T, T>();
   for (const { item, descriptions } of described) {
-    if (!namedOnly(descriptions)) continue;
+    // One with a note keeps its own line, where the note shows.
+    if (!namedOnly(descriptions) || item.statement.note !== "") continue;
     const named = descriptions.map((description) => description.individual.iri);
     const by = described.find((other) => other.item !== item && !namedOnly(other.descriptions) && named.every((iri) => valuesOf(other.descriptions).has(iri)));
     if (by !== undefined) absorber.set(item, by.item);
