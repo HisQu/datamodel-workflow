@@ -507,7 +507,10 @@ sequenceDiagram
   rebuilt in the change set that moves what the step reads, and the merge waits for it
   ([reviews.md, As built](reviews.md#as-built-a-merge-waits-for-the-items-it-keeps-up-to-date-adr-0044-2026-11-03)).
   The item records its `built` digest; module B decides freshness from what the step reads now
-  (`content/services/process/maintained_items.py`). The rebuild's runner is module C's (to come).
+  (`content/services/process/maintained_items.py`). Module C's runner rebuilds it by itself
+  ([threads.md, As built](threads.md#as-built-maintained-items-rebuild-by-themselves-adr-0044-2026-11-03)).
+  A version a step pins orders no rebuild, so a step may read an earlier version of its own
+  item.
 
 ### P-14 · The Workflow view
 

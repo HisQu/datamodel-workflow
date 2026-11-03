@@ -1601,3 +1601,31 @@ Departures from the agreed sketch, each built provisionally:
 - A queued turn's server end, its connector revoked among them, records `none`; it was
   `possible`.
 - Recovery reads the unfinished records in one query, not in pages.
+
+## As built: maintained items rebuild by themselves (ADR-0044, 2026-11-03)
+
+Johannes, 3 Nov 09:42: "it should ofc run byitself its no agent eunning and just tooling"
+([his words](../sources/johannes-intent-2026-10-27-frontend.md)). Module B decides what is out of
+date and commits the rebuild; module C runs it
+(`threads/services/thread_actions/maintained_rebuilds.py`).
+
+- **What is due.** Module B lists the open change sets whose head leaves a maintained item they
+  concern out of date, with the first level of those items in rebuild order
+  (`MaintainedItemService.rebuilds_due`).
+- **One record per change set and head** (`threads_maintained_rebuilds`, states in
+  `REBUILD_STATE_MACHINE`: running, waiting for host, committed, failed, superseded). Its host is
+  the host of the change set's previous record, else the change set's opener.
+- **A free Thread** (no Workflow), bound to that head and keyed by change set, head and attempt,
+  so a repeated sweep or a restart starts nothing twice. It goes live on one of the host's online
+  connectors; without one, the record waits for one.
+- **One tool turn per item**, one at a time: the declared step with its declared parameters,
+  keyed by the item. The item tool runs on the host's PC, as any item tool does (ADR-0015).
+- **The commit.** When every item's turn gave its declared output, module B commits them at
+  exactly that head (`commit_rebuilt`), keyed by change set and head. A turn that failed, or gave
+  no artifact, fails the record with the connector's or B's reason.
+- **A head that moves** ends the record: committed if B holds its keyed commit (one made before a
+  stop), otherwise superseded, its open turn cancelled. A late result is never committed; B's
+  verdict at the new head decides what runs next.
+- **When it runs:** in the server's Threads background work, every maintenance interval, after
+  recovery at startup.
+- Not built yet: "Rebuild on my PC" and "Update from main" as actions of the rebuild's record.

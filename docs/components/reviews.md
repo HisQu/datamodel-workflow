@@ -610,5 +610,17 @@ most sense"; shape A and ADR-0044 accepted at 12:14
   `change_declaration` (its step, a source or its item cannot be built).
 - **Only the rebuild writes a maintained item** (`maintained_item_edited`, 409, for any other edit;
   `built` is left out of every other write).
-- Not built yet: the rebuild's runner (module C), "Update from main", and the conflict check's
-  finding for unmaintained items built from what a change changes.
+- **The review shows it before anyone merges.** The review's merge blocks carry the same
+  evaluation against `main` as it is (`maintained_items`, `maintained_cycle`;
+  `MaintainedItemService.blocks_now`), and the web app lists each item with its state and fix.
+- **The rebuild runs by itself** in module C, on the PC of the change set's host
+  ([threads.md, As built](threads.md#as-built-maintained-items-rebuild-by-themselves-adr-0044-2026-11-03)).
+- **Update from main** (module B, `ProjectChangeSetService.update_from_main`): merges `main` into
+  the change set's branch item by item, at the head the caller saw. Where both changed a
+  maintained item, `main`'s side is taken and the runner rebuilds it; any other conflict refuses
+  as a merge does today.
+- **Unkept artifacts** get a finding, not a block: the conflict check names each artifact no
+  bindings maintain whose `derived_from` names an item the change set changes
+  (`derived_source_changed`, level `check`).
+- Not built yet: the person's actions "Rebuild on my PC" and "Update from main" (module C's
+  routes; no new content write route, ADR-0026-D6), and their buttons.
