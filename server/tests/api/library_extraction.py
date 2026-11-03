@@ -203,14 +203,25 @@ def current_library() -> ProcessSeed:
     tests/api/test_dmw_library_labels.py and tests/api/test_dmw_library_restart.py, sharing
     tests/api/shipped_library.py's starts. The retired extraction root (`WORKFLOW`, F158) is
     the engine tests' extraction fixture: the new Extraction root's lineage pins its last
-    version, which that change set replays, and the test library does not retire it."""
+    version, which that change set replays, and the test library does not retire it. Nor
+    does it retire what that change set replays (the old Modelling mode's process assistant
+    and example ranking, retired by the sweep of 3 Nov): a replay into a project that never
+    held a retired item leaves its replaces out (`saved_run_seeding._without_removed`), and
+    the replayed versions that pin it would resolve nowhere."""
     seed = read_process_seed(LIBRARY)
     layers = tuple(
         replace(layer, items=tuple(item for item in layer.items if _may_start(item)))
         for layer in seed.layers
     )
     held = _held_versions(seed.history, tuple(item for layer in layers for item in layer.items))
-    return replace(seed, layers=layers, history=held, retired=kept_as_fixture(seed))
+    replayed = {
+        item.item_id
+        for past in held
+        for change_set in past.change_sets
+        for item in change_set.items
+    }
+    retired = tuple(item for item in kept_as_fixture(seed) if item.item_id not in replayed)
+    return replace(seed, layers=layers, history=held, retired=retired)
 
 
 def kept_as_fixture(seed: ProcessSeed) -> tuple[RetiredItem, ...]:
