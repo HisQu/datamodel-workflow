@@ -52,13 +52,19 @@ def main(arguments: Sequence[str] | None = None) -> int:
             loaded, seed_libraries(api, seed, user=user), strict=True
         ):
             sys.stdout.write(_report_text(library.project, library_report))
+        project = options.project or options.project_id
         report = seed_processes(
-            api, seed, project_name=options.project, user=user, origin=options.server
+            api,
+            seed,
+            project_name=project,
+            user=user,
+            project_id=options.project_id,
+            origin=options.server,
         )
     except SeedingFailedError as error:
         sys.stderr.write(f"Seeding stopped: {error.message}\n")
         return EXIT_CODE_FAILED
-    sys.stdout.write(_report_text(options.project, report))
+    sys.stdout.write(_report_text(project, report))
     return 0
 
 
@@ -70,7 +76,13 @@ def _parser() -> argparse.ArgumentParser:
         "corpus, if it has one, into a project, one merged change set per layer of items. "
         "Running it again adds only what is missing.",
     )
-    parser.add_argument("--project", required=True, help="the project's name; made if missing")
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--project", help="the project's name; made if missing")
+    target.add_argument(
+        "--project-id",
+        help="the project's ID: load into exactly that project, never make one (for a "
+        "server that has several projects of one name)",
+    )
     parser.add_argument("--email", required=True, help="a user who may create the project")
     parser.add_argument(
         "--server",
