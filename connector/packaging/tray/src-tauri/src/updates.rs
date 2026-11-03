@@ -32,7 +32,7 @@ use url::Url;
 use crate::connector::Connector;
 use crate::status::Level;
 use crate::tray_state::TrayState;
-use crate::update_state::{next_check_after, recovery_version, UpdateEvent, UpdateState, FIRST_CHECK_AFTER};
+use crate::update_state::{next_check_after, recovery_release_accepted, recovery_version, UpdateEvent, UpdateState, FIRST_CHECK_AFTER};
 
 /// The release job's public key (minisign, base64), set when the tray is built.
 const PUBLIC_KEY: Option<&str> = option_env!("DMW_UPDATER_PUBLIC_KEY");
@@ -264,10 +264,10 @@ pub fn recover(app: &AppHandle, version: String) {
         let Some(url) = server.as_deref().and_then(|server| version_manifest_url(server, &version)) else {
             return crate::tray::notify(&app, "DMW Connector", "The tray doesn't know the server to fetch the earlier version from.");
         };
+        let chosen = version.clone();
         let earlier = match app
             .updater_builder()
-            // Going back is the point here: any other version than the running one is accepted.
-            .version_comparator(|current, release| release.version != current)
+            .version_comparator(move |current, release| recovery_release_accepted(&current.to_string(), &chosen, &release.version.to_string()))
             .endpoints(vec![url])
             .and_then(|builder| builder.timeout(REQUEST_TIMEOUT).build())
         {

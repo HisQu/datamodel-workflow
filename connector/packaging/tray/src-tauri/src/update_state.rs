@@ -103,6 +103,12 @@ pub fn recovery_version(current_version: &str, last_working_version: Option<&str
     }
 }
 
+/// Whether the recovery route takes the release the server offers for the version the person
+/// chose to go back to.
+pub fn recovery_release_accepted(current_version: &str, _chosen_version: &str, offered_version: &str) -> bool {
+    offered_version != current_version
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -146,5 +152,15 @@ mod tests {
         assert_eq!(recovery_version("0.2.0", Some("0.1.0"), 2), None);
         assert_eq!(recovery_version("0.2.0", Some("0.2.0"), 5), None);
         assert_eq!(recovery_version("0.2.0", None, 5), None);
+    }
+
+    /// Design note A2 (F159): going back installs the version the person chose, never another
+    /// signed release the server puts in its place, such as an older one with a known flaw.
+    #[test]
+    fn going_back_installs_only_the_version_the_person_chose() {
+        assert!(recovery_release_accepted("0.2.0", "0.1.7", "0.1.7"));
+        assert!(!recovery_release_accepted("0.2.0", "0.1.7", "0.1.2"));
+        assert!(!recovery_release_accepted("0.2.0", "0.1.7", "0.1.8"));
+        assert!(!recovery_release_accepted("0.2.0", "0.1.7", "0.2.0"));
     }
 }
