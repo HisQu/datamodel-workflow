@@ -72,7 +72,7 @@ describe("the library tools in the connector's sandbox", () => {
     const freshRunner = async (): Promise<ToolRunner> => {
       const dataDirectory = temporaryDirectory("library-tool-sandbox");
       const uv = await systemUv();
-      const environments = new PythonEnvironments({ purpose: "tools", uv, pythonPreference: "managed", findLinks: [], installTimeoutMilliseconds: 600_000, uvCacheDirectory: null, directory: toolEnvironmentsDirectory(dataDirectory), logger });
+      const environments = new PythonEnvironments({ purpose: "tools", uv, pythonPreference: "managed", findLinks: [], torchBackend: "cpu", installTimeoutMilliseconds: 600_000, uvCacheDirectory: null, directory: toolEnvironmentsDirectory(dataDirectory), logger });
       const python = PythonToolRuntime.offer(uv, environments);
       if (python === null) throw new Error("uv was found but did not start.");
       return new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory, runtimes: [python, new NodeToolRuntime()], stderrLogBytes: 16_384, logger });

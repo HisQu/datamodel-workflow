@@ -365,6 +365,10 @@ export interface PythonRuntimeConfiguration {
    */
   python_preference: "only-managed" | "managed" | "system" | "only-system";
   /**
+   * Which PyTorch build a tool's environment gets (uv's --torch-backend): auto takes the one for this PC's graphics card from PyTorch's index, cpu the processor-only build, or a named one such as cu128.
+   */
+  torch_backend: string;
+  /**
    * The uv program: a name on PATH or a full path. Python tools' environments are installed with it.
    */
   uv: string;
@@ -518,6 +522,10 @@ export interface PythonRuntimeConfiguration1 {
    * Which interpreters uv may use for a tool's environment (uv's --python-preference).
    */
   python_preference: "only-managed" | "managed" | "system" | "only-system";
+  /**
+   * Which PyTorch build a tool's environment gets (uv's --torch-backend): auto takes the one for this PC's graphics card from PyTorch's index, cpu the processor-only build, or a named one such as cu128.
+   */
+  torch_backend: string;
   /**
    * The uv program: a name on PATH or a full path. Python tools' environments are installed with it.
    */

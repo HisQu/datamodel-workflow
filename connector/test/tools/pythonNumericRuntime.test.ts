@@ -25,7 +25,7 @@ describe.skipIf(!enabled)("numeric wheels in the confined Python tool runtime (s
     const dataDirectory = temporaryDirectory("numeric-runtime");
     const uv = await systemUv();
     const environments = new PythonEnvironments({ purpose: "tools", uv, pythonPreference: "managed",
-      findLinks: [path.resolve("../.local/dmw/wheels")], installTimeoutMilliseconds: 600_000,
+      findLinks: [path.resolve("../.local/dmw/wheels")], torchBackend: "cpu", installTimeoutMilliseconds: 600_000,
       uvCacheDirectory: null, directory: path.join(dataDirectory, "environments"), logger: silentLogger });
     const runtime = PythonToolRuntime.offer(uv, environments);
     if (runtime === null) throw new Error("uv could not start");

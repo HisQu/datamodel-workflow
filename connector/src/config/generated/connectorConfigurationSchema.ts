@@ -404,6 +404,12 @@ export const connectorConfigurationSchema: object = {
           "description": "Which interpreters uv may use for a tool's environment (uv's --python-preference).",
           "enum": ["only-managed", "managed", "system", "only-system"]
         },
+        "torch_backend": {
+          "default": "auto",
+          "description": "Which PyTorch build a tool's environment gets (uv's --torch-backend): auto takes the one for this PC's graphics card from PyTorch's index, cpu the processor-only build, or a named one such as cu128.",
+          "pattern": "^(auto|cpu|cu[0-9]{2,3}|rocm[0-9]+(\\.[0-9]+)+|xpu)$",
+          "type": "string"
+        },
         "uv": {
           "default": "uv",
           "description": "The uv program: a name on PATH or a full path. Python tools' environments are installed with it.",
@@ -422,6 +428,7 @@ export const connectorConfigurationSchema: object = {
         "python_preference",
         "find_links",
         "install_timeout_seconds",
+        "torch_backend",
         "uv_cache_directory"
       ],
       "type": "object"

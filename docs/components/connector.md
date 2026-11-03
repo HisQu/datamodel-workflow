@@ -829,13 +829,18 @@ add an OS boundary). `RLIMIT_AS` is not enforced on macOS. Review stays the boun
 (ADR-0015).
 
 **Environments.** `PythonEnvironments` keys an environment by the script block and the
-installer settings (platform, `python_preference`, the wheels in `find_links`), under
-`<data folder>/tool-environments/<key>/`. It runs `uv venv`, `uv pip compile
+installer settings (platform, `python_preference`, the wheels in `find_links`, the PyTorch
+backend), under `<data folder>/tool-environments/<key>/`. It runs `uv venv`, `uv pip compile
 --generate-hashes --exclude-newer`, `uv pip sync --require-hashes --compile-bytecode`, and
 writes `ready.json` last, so a half install is never used. uv gets the connector's paths and
 proxy variables only, never a key. `[tool_runtimes.python]`: `enabled`, `uv`,
 `python_preference`, `find_links` (folders of first-party wheels such as the annual-report
-converter), `install_timeout_seconds`, `uv_cache_directory`. Where the configured uv doesn't
+converter), `install_timeout_seconds`, `uv_cache_directory`, `torch_backend` (3 Nov, GPU-1;
+built provisionally): uv's `--torch-backend` for both steps, default `auto`, so a tool that
+needs PyTorch gets the build for this PC's graphics card from PyTorch's own index, and `cpu`
+opts out. Only PyTorch's own packages come from that index; wheels only and every hash checked
+stay. The CUDA build is a far larger first download, which `install_timeout_seconds` has to
+cover. A connector from before the setting installs each tool environment once more. Where the configured uv doesn't
 start, the connector downloads the uv `versions.toml` pins for this system when the first tool
 needs it, checked against its sha256 (`tools/python/uvProgram.ts`; plan CI-4.6); a packaged
 connector also carries the reviewed first-party wheels, each pinned to the carried bytes' digest.

@@ -80,6 +80,7 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
       uv,
       pythonPreference: "managed",
       findLinks: [],
+      torchBackend: "cpu",
       installTimeoutMilliseconds: 300_000,
       uvCacheDirectory: null,
       directory: toolEnvironmentsDirectory(dataDirectory),
