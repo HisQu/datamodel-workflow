@@ -2187,3 +2187,11 @@ On the companion's answer (the main extraction; "Embed the corpus" first, on his
 On a screenshot of the Run "Korpus einbetten" (started 12:55, "Läuft bis 3. Die Korpusvektoren veröffentlichen", step 1 with "Ausführen" and the notice "Der Server antwortet nicht") (12:57):
 
 > Is it running?
+
+## A review of the vocabulary (3 Nov, 16:16)
+
+> I would like you to start a review of the vocabulary
+>
+> Workflow for example is often ambigue and would be better named Process Schema, that way we also don't get anyone confused who wants to run that, because instead they run a Durchlauf or Run of a process schema which makes more sense
+>
+> Like can you have one subagent review the current vocabulary and for the ones that might be ambigue ir not very substatiated also with the process ontology, raise the list with me for review in the end so we can sharpen the UI and UX experineces feom a users perspective
