@@ -1263,6 +1263,8 @@ dmwp:hasDefinitionBinding a owl:ObjectProperty ;
     rdfs:label "has definition binding"@en , "hat Definitionsbindung"@de ;
     obo:IAO_0000115 "Links a sub-workflow's workflow step to a definition binding it makes for the nested Workflow."@en ,
         "Verknüpft den Workflow-Schritt eines Unter-Workflows mit einer Definitionsbindung, die er für den verschachtelten Workflow vornimmt."@de ;
+    obo:IAO_0000112 "ex:items/wf-annotate/v1/steps/develop dmwp:hasDefinitionBinding ex:items/wf-annotate/v1/steps/develop/definitions/produce . The step fills the nested Workflow's step \"produce\"."@en ,
+        "ex:items/wf-annotate/v1/steps/develop dmwp:hasDefinitionBinding ex:items/wf-annotate/v1/steps/develop/definitions/produce . Der Schritt füllt den Schritt \"produce\" des verschachtelten Workflows."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:bindsAbstractStep a owl:ObjectProperty ;
@@ -1271,6 +1273,8 @@ dmwp:bindsAbstractStep a owl:ObjectProperty ;
     rdfs:label "binds abstract step"@en , "bindet abstrakten Schritt"@de ;
     obo:IAO_0000115 "Links a definition binding to the abstract step of the nested Workflow version that it fills."@en ,
         "Verknüpft eine Definitionsbindung mit dem abstrakten Schritt der verschachtelten Workflow-Version, den sie füllt."@de ;
+    obo:IAO_0000112 "ex:items/wf-annotate/v1/steps/develop/definitions/produce dmwp:bindsAbstractStep ex:items/wf-develop/v1/steps/produce . It fills the skeleton's step \"produce\"."@en ,
+        "ex:items/wf-annotate/v1/steps/develop/definitions/produce dmwp:bindsAbstractStep ex:items/wf-develop/v1/steps/produce . Sie füllt den Schritt \"produce\" des Gerüsts."@de ;
     skos:scopeNote "Read backwards, it finds every specialisation of a skeleton."@en ,
         "Rückwärts gelesen, findet es jede Spezialisierung eines Gerüsts."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
@@ -1282,6 +1286,8 @@ dmwp:bindsDefinition a owl:ObjectProperty ;
     rdfs:label "binds definition"@en , "bindet Definition"@de ;
     obo:IAO_0000115 "Links a definition binding to the exact step or Workflow version that fills its abstract step."@en ,
         "Verknüpft eine Definitionsbindung mit der genauen Schritt- oder Workflow-Version, die ihren abstrakten Schritt füllt."@de ;
+    obo:IAO_0000112 "ex:items/wf-annotate/v1/steps/develop/definitions/produce dmwp:bindsDefinition ex:items/annotate/v3 . The step version that fills it."@en ,
+        "ex:items/wf-annotate/v1/steps/develop/definitions/produce dmwp:bindsDefinition ex:items/annotate/v3 . Die Schrittversion, die ihn füllt."@de ;
     skos:scopeNote "Not dmwp:usesDefinition, whose domain dmwp:WorkflowStep would type the binding as a workflow step. SHACL allows only a step or a Workflow version."@en ,
         "Nicht dmwp:usesDefinition, dessen Definitionsbereich dmwp:WorkflowStep die Bindung zum Workflow-Schritt machte. SHACL erlaubt nur eine Schritt- oder Workflow-Version."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
