@@ -9,12 +9,16 @@ from __future__ import annotations
 
 import pytest
 
-from dmw.content.public.process import AnnotationDestination
+from dmw.content.public.process import AnnotationDestination, OutputPartName
 from dmw.kernel.ids import TurnId
 from dmw.threads.domain.content_annotations import all_due, due_at
-from dmw.threads.domain.entries import HumanInputPayload
+from dmw.threads.domain.entries import (
+    HumanInputPayload,
+    HumanStepInput,
+    HumanStepRequestedPayload,
+)
 from dmw.threads.domain.turn_entries import StepOutputPayload
-from dmw.threads.knowledge_recording.facts import data_output_at
+from dmw.threads.knowledge_recording.facts import HumanOutput, data_output_at
 from tests.threads.log_builder import OUTLINE, LogBuilder
 from tests.threads.services.mcp_calls.test_reviewed_annotation_proposals import (
     AGENT,
@@ -62,6 +66,75 @@ def test_a_thread_log_set_and_its_reviews_are_no_knowledge_data(
     """The same log with `knowledge_data` hands each of them to module D."""
     log, candidates = _reviewed_twice(destination)
     path = tuple(log.entries)
-    assert [(data_output_at(path, number) is not None) for number in candidates] == [
-        is_data
-    ] * len(candidates)
+    assert [(data_output_at(path, number) is not None) for number in candidates] == [is_data] * len(
+        candidates
+    )
+
+
+def _agent_output(log: LogBuilder, destination: AnnotationDestination) -> int:
+    """An `annotate` turn whose annotations go to `destination`; its output entry."""
+    turn = TurnId.generate()
+    request = log.requested(turn, step_key="annotate", required=True, destination=destination)
+    output = log.step_output(turn, AGENT)
+    log.finished(turn, request, output_entry=output)
+    return output
+
+
+def _payload[Payload](log: LogBuilder, number: int, kind: type[Payload]) -> Payload:
+    payload = next(entry.payload for entry in log.entries if entry.number == number)
+    assert isinstance(payload, kind)
+    return payload
+
+
+def _shown_beside(log: LogBuilder, request: int, context: int) -> int:
+    """Review request `request`, also showing the agent output at entry `context`, as a
+    Workflow may give a person context beside what they confirm or edit."""
+    index = next(at for at, entry in enumerate(log.entries) if entry.number == request)
+    entry = log.entries[index]
+    asked = _payload(log, request, HumanStepRequestedPayload)
+    shown = HumanStepInput(
+        slot="context",
+        from_entry=context,
+        part=OutputPartName.RESULT,
+        text="",
+        value=_payload(log, context, StepOutputPayload).output,
+    )
+    inputs = (shown, *asked.inputs)
+    log.entries[index] = entry.model_copy(
+        update={"payload": asked.model_copy(update={"inputs": inputs})}
+    )
+    return request
+
+
+@pytest.mark.parametrize(
+    ("reviewed", "context", "is_data"),
+    [
+        (AnnotationDestination.KNOWLEDGE_DATA, AnnotationDestination.THREAD_LOG, True),
+        (AnnotationDestination.KNOWLEDGE_DATA, AnnotationDestination.CONTENT_CHANGE_SET, True),
+        (AnnotationDestination.THREAD_LOG, AnnotationDestination.KNOWLEDGE_DATA, False),
+    ],
+)
+def test_only_the_reviewed_input_decides_whether_an_answer_is_knowledge_data(
+    reviewed: AnnotationDestination, context: AnnotationDestination, *, is_data: bool
+) -> None:
+    """Sol r2 S2: the answer to a review is the set it confirms or edits, so that set's
+    destination decides; a set the step shows beside it as context does not, in a chain of
+    reviews either."""
+    log = LogBuilder().started(workflow=True)
+    output = _agent_output(log, reviewed)
+    beside = _agent_output(log, context)
+    shown = _payload(log, output, StepOutputPayload)
+    first = log.answered(
+        _shown_beside(log, log.human_step("review", reviews=shown), beside), EDITED
+    )
+    answer = _payload(log, first, HumanInputPayload)
+    second = log.answered(
+        _shown_beside(log, log.human_step("second_review", reviews=answer), beside), AGENT
+    )
+    path = tuple(log.entries)
+    assert [
+        isinstance(data_output_at(path, number), HumanOutput) for number in (first, second)
+    ] == [
+        is_data,
+        is_data,
+    ]
