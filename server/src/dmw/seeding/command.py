@@ -53,7 +53,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
         ):
             sys.stdout.write(_report_text(library.project, library_report))
         report = seed_processes(
-            api, seed, project_name=options.project, user=user, origin=options.server
+            api,
+            seed,
+            project_name=options.project,
+            user=user,
+            origin=options.server,
+            move_corpus_source=options.move_corpus_source,
         )
     except SeedingFailedError as error:
         sys.stderr.write(f"Seeding stopped: {error.message}\n")
@@ -95,6 +100,12 @@ def _parser() -> argparse.ArgumentParser:
         default=None,
         help="the corpus's documents as import records (JSON lines), in place of the seed's "
         "corpus/documents.jsonl: for a corpus prepared at load time and not committed",
+    )
+    parser.add_argument(
+        "--move-corpus-source",
+        action="store_true",
+        help="import documents from another source commit than the project's corpus records, "
+        "replacing its documents' texts; without it such a load is refused",
     )
     parser.add_argument(
         "--without-saved-runs",

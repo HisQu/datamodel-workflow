@@ -1,6 +1,10 @@
 """The corpus step of a seed load (process_seeding.py): import the seed's documents into the
 project's corpus, in bounded chunks, and, once the load is through, record their checked
-source evidence as one provenance-bearing merge (ADR-0027 provisional)."""
+source evidence as one provenance-bearing merge (ADR-0027 provisional).
+
+An existing corpus takes documents only from the source commit it records: the import upserts
+by key, so documents of another commit would replace its texts under whatever was made on them
+(F158 part 2b, the orchestrator, 3 Nov). A move is asked for explicitly (`move_source`)."""
 
 from __future__ import annotations
 
@@ -13,12 +17,16 @@ from dmw.seeding.failures import SeedingFailedError
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from dmw.content.public.corpus import SeedSource
     from dmw.seeding.api_client import DmwApiClient
     from dmw.seeding.process_seed import CorpusSeed
 
 CORPUS_IMPORT_CHUNK_DOCUMENTS: Final = 2000
 """A batch took about 50 s in a local rehearsal, syncing Git objects to disk.
 The client waits 120 s."""
+MERGED_IMPORTS_READ: Final = 200
+"""How many of the project's merged corpus imports, newest first, a load looks through for the
+source its corpus records; one recorded further back counts as none, and the load refuses."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,8 +37,12 @@ class CorpusSeedReport:
     source_provenance: str | None = None
 
 
-def import_corpus(api: DmwApiClient, project_id: str, corpus: CorpusSeed) -> CorpusSeedReport:
+def import_corpus(
+    api: DmwApiClient, project_id: str, corpus: CorpusSeed, *, move_source: bool = False
+) -> CorpusSeedReport:
     existing = [entry for entry in api.corpora(project_id) if entry.name == corpus.name]
+    if existing and corpus.documents_json_lines and not move_source:
+        _require_recorded_source(api, project_id, existing[0].corpus_id, corpus.source)
     summary = (
         existing[0] if existing else api.create_corpus(project_id, corpus.name, corpus.segmentation)
     )
@@ -81,6 +93,51 @@ def record_seed_source(
         report.corpus_changed,
         f"{source.repository}@{source.commit} ({scope}; historical derivation unverified)",
     )
+
+
+def recorded_source_commit(api: DmwApiClient, project_id: str, corpus_id: str) -> str | None:
+    """The source commit of the newest merged import into the corpus that records one: the
+    seed source a load recorded (`record_seed_source`) or a source update's."""
+    merged = api.json(
+        "GET",
+        f"/projects/{project_id}/corpus-change-sets",
+        query={"state": "merged", "limit": str(MERGED_IMPORTS_READ)},
+    )
+    for listed in merged if isinstance(merged, list) else []:
+        identifier = listed.get("change_set_id") if isinstance(listed, dict) else None
+        if not isinstance(identifier, str):
+            continue
+        read = api.json("GET", f"/content/corpus-change-sets/{identifier}", query={"limit": "1"})
+        if not isinstance(read, dict) or read.get("corpus_id") != corpus_id:
+            continue
+        provenance = read.get("provenance")
+        version = provenance.get("source_version") if isinstance(provenance, dict) else None
+        if isinstance(version, dict) and isinstance(new := version.get("new"), str):
+            return new
+    return None
+
+
+def _require_recorded_source(
+    api: DmwApiClient, project_id: str, corpus_id: str, source: SeedSource | None
+) -> None:
+    """Refuse documents whose source commit is not the one the corpus records: another
+    commit, one where it records none, or none (no evidence) where it records one. Without
+    evidence on either side, as the fictional seeds load, nothing is compared."""
+    recorded = recorded_source_commit(api, project_id, corpus_id)
+    if recorded == (None if source is None else source.commit):
+        return
+    held = "records no source commit" if recorded is None else f"records {recorded}"
+    given = (
+        "carry no source evidence"
+        if source is None
+        else f"come from {source.repository}@{source.commit}"
+    )
+    message = (
+        f"The corpus {corpus_id} {held}; these documents {given}, and importing them would "
+        "replace its documents' texts. Load the documents of the recorded commit, or pass "
+        "--move-corpus-source to move it."
+    )
+    raise SeedingFailedError(message)
 
 
 def _document_chunks(documents_json_lines: bytes) -> Iterator[bytes]:
