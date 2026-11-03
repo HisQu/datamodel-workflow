@@ -13,7 +13,7 @@ version, as a new version of the same item, so steps that name the item read it 
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.corpus import CORPUS_CURATION_KIND
@@ -34,6 +34,7 @@ from dmw.seeding.loader_change_sets import (
 from dmw.seeding.process_seed import ExistingItemPolicy, SeedLayer, read_process_seed
 from dmw.seeding.project_curators import curate_seeded_kinds
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs
+from dmw.seeding.shipped_versions import shipped_versions
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -54,6 +55,8 @@ class LayerReport:
     items_present: int
     """Items left as they are: already at this version, or kept by the layer's policy."""
     merged_change_set_ids: tuple[str, ...]
+    items_kept_changed: tuple[str, ...] = ()
+    """Of those, items changed on the server since the seed: kept, never overwritten."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,13 +94,15 @@ class SeedReport:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class _LayerEdits:
     edits: list[JsonValue]
     written: list[SeedItem]
     """Items the change set creates or replaces, whose bytes must land as written."""
     added: int
     replaced: int
+    kept_changed: list[str] = field(default_factory=list)
+    """Items the project holds at a version the seed never shipped, kept as they are."""
 
 
 def seed_libraries(
@@ -145,7 +150,12 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
         if seed.corpus is None
         else import_corpus(api, project_id, seed.corpus, move_source=move_corpus_source)
     )
+    # A project load keeps what people changed on the server since the seed (F158 part 2c);
+    # the installation's own library load (`project_id`) replaces as before.
+    shipped = None if not loads_by_name else seed.shipped or shipped_versions(seed)
     seed, loaded = loaded_seed(api, seed, None if corpus is None else corpus.corpus_version)
+    if shipped is not None:
+        shipped |= {item.blob for item in seed.items}  # as the load maps them, too
     core = _update_core(api, project_id, seed)
     _declare_library(api, project_id, seed)
     pins = _project_pins(seed)
@@ -153,7 +163,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     history = tuple(replay_history(api, project_id, past, pins, retired) for past in seed.history)
     layers = (
         *(() if core is None else (core,)),
-        *(_seed_layer(api, project_id, seed.name, layer) for layer in seed.layers),
+        *(_seed_layer(api, project_id, seed.name, layer, shipped) for layer in seed.layers),
     )
     curated_kinds_added += _retire(api, project_id, user, seed)
     hosted_sources = _hosted_sources(api, project_id, seed, origin)
@@ -194,7 +204,11 @@ def _hosted_sources(
 
 
 def _seed_layer(
-    api: DmwApiClient, project_id: str, seed_name: str, layer: SeedLayer
+    api: DmwApiClient,
+    project_id: str,
+    seed_name: str,
+    layer: SeedLayer,
+    shipped: frozenset[str] | None = None,
 ) -> LayerReport:
     title = change_set_title(seed_name, layer.name)
     reason = f"The seed {seed_name}/{layer.name}, loaded by dmw-seed-processes."
@@ -203,7 +217,8 @@ def _seed_layer(
         for change_set in api.change_sets(project_id, state=_OPEN_STATE)
         if change_set.title == title
     ]
-    planned = _layer_edits(api, project_id, layer)
+    planned = _layer_edits(api, project_id, layer, shipped)
+    kept = tuple(planned.kept_changed)
     # An RDF item is compared as written, but stored canonically: edits the server finds
     # change nothing open no change set, and the layer is unchanged.
     proposed = (
@@ -218,6 +233,7 @@ def _seed_layer(
             items_replaced=0,
             items_present=len(layer.items),
             merged_change_set_ids=tuple(merged),
+            items_kept_changed=kept,
         )
     _require_stored_as_written(proposed, planned.written, seed_name)
     merged.append(merge_loader_change_set(api, proposed.change_set.change_set_id, reason))
@@ -227,30 +243,37 @@ def _seed_layer(
         items_replaced=planned.replaced,
         items_present=len(layer.items) - planned.added - planned.replaced,
         merged_change_set_ids=tuple(merged),
+        items_kept_changed=kept,
     )
 
 
-def _layer_edits(api: DmwApiClient, project_id: str, layer: SeedLayer) -> _LayerEdits:
-    edits: list[JsonValue] = []
-    written: list[SeedItem] = []
-    added = replaced = 0
+def _layer_edits(
+    api: DmwApiClient, project_id: str, layer: SeedLayer, shipped: frozenset[str] | None
+) -> _LayerEdits:
+    """The layer's edits. With `shipped`, an item the project holds at a version the seed
+    never shipped is kept: a person changed it on the server since (F158 part 2c). The
+    bindings are exempt; their merge keeps the project's pins, the loader's own writes."""
+    planned = _LayerEdits(edits=[], written=[], added=0, replaced=0)
     for item in layer.items:
         reference = api.item_reference(project_id, str(item.file.item_id))
         if reference is None:
-            edits.append(_edit(item, "create"))
-            written.append(item)
-            added += 1
+            planned.edits.append(_edit(item, "create"))
+            planned.written.append(item)
+            planned.added += 1
         elif replaces(api, layer.existing_items, reference, item):
             based_on = reference.split("@", 1)[1]
             bindings = bindings_keeping_pins(api, reference, item)
-            if bindings is None:
-                edits.append(_edit(item, "replace", based_on=based_on))
-                written.append(item)
-                replaced += 1
+            if bindings is None and shipped is not None and based_on not in shipped:
+                planned.kept_changed.append(f"{item.path.name} ({item.file.item_id})")
+            elif bindings is None:
+                planned.edits.append(_edit(item, "replace", based_on=based_on))
+                planned.written.append(item)
+                planned.replaced += 1
             elif bindings.wanted != bindings.stored:
-                edits.append(_edit(item, "replace", based_on=based_on, content=bindings.wanted))
-                replaced += 1
-    return _LayerEdits(edits=edits, written=written, added=added, replaced=replaced)
+                edit = _edit(item, "replace", based_on=based_on, content=bindings.wanted)
+                planned.edits.append(edit)
+                planned.replaced += 1
+    return planned
 
 
 def _project(api: DmwApiClient, name: str) -> tuple[str, bool]:
