@@ -19,7 +19,6 @@ const targets = {
     sources: [
       ["../schema/connector-protocol/server-to-connector.schema.json", "serverToConnector"],
       ["../schema/connector-protocol/connector-to-server.schema.json", "connectorToServer"],
-      ["../schema/connector-protocol/frozen-source-scope.schema.json", "frozenSourceScope"],
       ["../schema/connector-protocol/file-set-page.schema.json", "fileSetPage"],
       ["../schema/connector-protocol/file-contents-page.schema.json", "fileContentsPage"],
       ["../schema/connector-protocol/run-file.schema.json", "runFile"],

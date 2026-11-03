@@ -40,12 +40,6 @@ from dmw.threads.protocol.tool_runs import (
     sdk_digest,
     tool_run_input_digest,
 )
-from dmw.threads.protocol.tool_turns import (
-    ToolTurnFinished,
-    ToolTurnStart,
-    tool_input_digest,
-    tool_run_digest,
-)
 from dmw.threads.protocol.turns import TurnStart
 from dmw.threads.protocol.values import format_timestamp, parse_timestamp
 
@@ -56,11 +50,9 @@ SCHEMA_ROOT: Final = Path(__file__).resolve().parents[4] / "schema"
 PROTOCOL_DIRECTORY: Final = SCHEMA_ROOT / CONNECTOR_PROTOCOL_DIRECTORY_NAME
 EXAMPLES_DIRECTORY: Final = PROTOCOL_DIRECTORY / "examples"
 EXAMPLE_FILES: Final = sorted(EXAMPLES_DIRECTORY.glob("*.json"))
-VARIANT_SUFFIXES: Final = (".tool.python", ".tool_run", ".tool", ".tool_consent")
+VARIANT_SUFFIXES: Final = (".tool_run", ".tool_consent")
 """`<type>.tool_run.json` shows the tool-run payload of a type (feature `tool_runs/2`);
-`<type>.tool.json` the tool-turn payload of a type (feature `tool_runs/1`);
-`<type>.tool.python.json` a Python tool's, with a workspace file and an uploaded output;
-`<type>.tool_consent.json` a tool turn waiting for its owner, with the request it waits on
+`<type>.tool_consent.json` a tool run waiting for its owner, with the request it waits on
 (feature `tool_approvals/1`)."""
 
 
@@ -113,29 +105,6 @@ def test_turn_start_example_carries_the_digest_of_its_input() -> None:
     assert message.payload.input_digest == turn_input_digest(message.payload.input)
 
 
-@pytest.mark.parametrize("variant", ["tool", "tool.python"])
-def test_tool_turn_examples_parse_as_tool_payloads_with_true_digests(variant: str) -> None:
-    start = TurnStartMessage.model_validate(
-        _example(EXAMPLES_DIRECTORY / f"turn.start.{variant}.json")
-    )
-    finished = TurnFinishedMessage.model_validate(
-        _example(EXAMPLES_DIRECTORY / f"turn.finished.{variant}.json")
-    )
-
-    assert isinstance(start.payload, ToolTurnStart)
-    assert isinstance(finished.payload, ToolTurnFinished)
-    tool = start.payload.tool
-    assert start.payload.input_digest == tool_input_digest(tool)
-    assert tool.run_digest == tool_run_digest(
-        tool.tool.ref,
-        tool.runtime,
-        dict(tool.parameters),
-        {name: value.digest for name, value in tool.inputs.items()},
-        model=tool.model,
-    )
-    assert finished.payload.tool_run.run_digest == tool.run_digest
-
-
 def test_tool_run_examples_parse_as_tool_runs_with_true_digests() -> None:
     """`tool_runs/2`: the run's digest covers the tool, SDK, request and file sets; the report
     names the SDK by the digest of its files, and its outputs carry no kind."""
@@ -168,7 +137,7 @@ def test_agent_turn_payloads_never_parse_as_tool_payloads() -> None:
     )
 
     assert isinstance(message.payload, TurnStart)
-    assert not isinstance(finished.payload, ToolTurnFinished)
+    assert not isinstance(finished.payload, ToolRunFinished)
 
 
 @pytest.mark.parametrize(

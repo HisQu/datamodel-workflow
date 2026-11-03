@@ -195,10 +195,6 @@ export type Code =
   | "researchspace_unavailable"
   | "researchspace_interrupted";
 export type Detail = string;
-/**
- * This interface was referenced by `Parameters`'s JSON-Schema definition
- * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
- */
 export type JsonValue = unknown;
 export type Instance = string;
 export type RequestId = string;
@@ -281,7 +277,7 @@ export type InReplyTo7 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId7 = string;
-export type Payload = TurnStart | ToolTurnStart | ToolRunStart;
+export type Payload = TurnStart | ToolRunStart;
 export type Key = string;
 export type AgentSessionMode = "continue" | "fresh" | "isolated" | "resume";
 /**
@@ -354,13 +350,18 @@ export type SkillServers = string[];
 export type TurnId = string;
 export type Attempt1 = number;
 export type BasedOnEntryNumber1 = number;
-/**
- * The agent turn on this connector whose `run_tool` call asked for this run: it runs in
- * that turn's slot (feature `tool_runs_in_turn/1`); absent otherwise.
- */
 export type CalledIn = string | null;
 /**
- * `sha256-jcs:` of `tool` (its RFC 8785 form); the connector checks it before use.
+ * A bearer grant for one turn and connector; revoked when the turn is recorded.
+ * Never logged.
+ */
+export type Token1 = string;
+/**
+ * Upload base (`PUT <url>/<output>`) or file set read base (`GET` pages, `POST` files).
+ */
+export type Url1 = string;
+/**
+ * `sha256-jcs:` of `run`; the connector checks it before use.
  */
 export type InputDigest1 = string;
 export type Name = string;
@@ -394,54 +395,17 @@ export type Text1 = string;
  */
 export type Tools = ToolLibraryTool[];
 export type Version = string;
-/**
- * A bearer grant for one turn and connector; revoked when the turn is recorded.
- * Never logged.
- */
-export type Token1 = string;
-/**
- * Upload base (`PUT <url>/<output>`) or source read base (`GET` pages, `POST` misses).
- */
-export type Url1 = string;
-/**
- * Its `item_tools` setting decides whether reviewed item tools run at all (P-5).
- */
 export type PermissionProfile1 = string;
 export type ProjectId2 = string;
 export type RequestEntryNumber1 = number;
 export type Kind2 = "tool_runtime";
 export type ToolRuntimeKind = "node" | "python";
 /**
- * The Workflow step the run belongs to, or `ad_hoc` for a run of a tool without a
- * step. The connector does not read it.
- */
-export type StepKey1 = string;
-export type ThreadId1 = string;
-/**
- * `sha256-jcs:` of `value` (its RFC 8785 form).
+ * `sha256:` over each listing entry's RFC 8785 form and a line feed, in order.
  */
 export type Digest = string;
-export type ValueKind =
-  | "text"
-  | "choice"
-  | "annotations"
-  | "instance_data"
-  | "change_set"
-  | "text_units"
-  | "item"
-  | "item_refs"
-  | "term_cards"
-  | "check_report"
-  | "derived"
-  | "workspace_file"
-  | "corpus_import"
-  | "source_version"
-  | "release_request"
-  | "release"
-  | "html_page"
-  | "derived_records"
-  | "memory"
-  | "result";
+export type FileCount = number;
+export type TotalBytes = number;
 /**
  * The heap limit (`--max-old-space-size`).
  */
@@ -470,31 +434,8 @@ export type ToolModelUse = "none" | "embedding";
 export type Field = string;
 export type MaximumBytes = number;
 export type MediaType = string;
-/**
- * The server's part of the memo key (P-6), `tool_run_digest`: equal digests and
- * equal runtime identities give equal recorded outputs. The connector adds its runtime
- * identity to its memo key.
- */
-export type RunDigest = string;
-export type TurnId1 = string;
-export type Attempt2 = number;
-export type BasedOnEntryNumber2 = number;
-export type CalledIn1 = string | null;
-/**
- * `sha256-jcs:` of `run`; the connector checks it before use.
- */
-export type InputDigest2 = string;
-export type PermissionProfile2 = string;
-export type ProjectId3 = string;
-export type RequestEntryNumber2 = number;
-/**
- * `sha256:` over each listing entry's RFC 8785 form and a line feed, in order.
- */
-export type Digest1 = string;
-export type FileCount = number;
-export type TotalBytes = number;
 export type Text2 = string;
-export type RunDigest1 = string;
+export type RunDigest = string;
 /**
  * @minItems 1
  * @maxItems 8
@@ -511,9 +452,9 @@ export type Files =
 export type Name2 = string;
 export type Text3 = string;
 export type Version1 = string;
-export type StepKey2 = string;
-export type ThreadId2 = string;
-export type TurnId2 = string;
+export type StepKey1 = string;
+export type ThreadId1 = string;
+export type TurnId1 = string;
 export type Protocol7 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
@@ -529,7 +470,7 @@ export type InReplyTo8 = string | null;
  */
 export type MessageId8 = string;
 export type TurnCancelReason = "participant" | "thread_closed" | "host_changed" | "timeout";
-export type TurnId3 = string;
+export type TurnId2 = string;
 export type Protocol8 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
@@ -548,7 +489,7 @@ export type MessageId9 = string;
  * The number of the `turn_finished` entry.
  */
 export type EntryNumber = number;
-export type TurnId4 = string;
+export type TurnId3 = string;
 export type Protocol9 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
@@ -610,7 +551,7 @@ export type Selection = string[];
 export type SourceId = string;
 export type UpdateAvailable = boolean;
 export type Mounts = WorkspaceMount[];
-export type ProjectId4 = string;
+export type ProjectId3 = string;
 export type Revision1 = number;
 export type TokenExpiresAt = string;
 /**
@@ -685,10 +626,10 @@ export type ToolApprovalChoice = "approved" | "denied";
  * The signed-in account that answered; the connector takes only its own paired one.
  */
 export type AnsweredBy = string;
-export type InputDigest3 = string;
+export type InputDigest2 = string;
 export type RequestId1 = string;
 export type ToolRef = string;
-export type TurnId5 = string;
+export type TurnId4 = string;
 export type Protocol15 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
@@ -922,37 +863,35 @@ export interface TurnTools {
   skill_servers: SkillServers;
 }
 /**
- * The `turn.start` payload of a tool turn.
+ * The `turn.start` payload of a tool run (`tool_runs/2`).
  */
-export interface ToolTurnStart {
+export interface ToolRunStart {
   attempt: Attempt1;
   based_on_entry_number: BasedOnEntryNumber1;
   called_in?: CalledIn;
-  input_digest: InputDigest1;
   /**
-   * The pinned library version the tool version comes from; absent for a project's own
-   * tool. Outside `tool`, like `provenance`.
+   * Turn-scoped reads of the file sets; outside `run`, as its token changes per attempt.
    */
+  file_read?: ToolOutputUpload | null;
+  input_digest: InputDigest1;
   library?: ToolLibrary | null;
   output_upload?: ToolOutputUpload | null;
   permission_profile: PermissionProfile1;
   project_id: ProjectId2;
-  /**
-   * Who wrote and reviewed the tool version, for the PC owner's consent; outside `tool`,
-   * as display names may change. `None` from a server that does not send it.
-   */
   provenance?: ToolProvenance | null;
   request_entry_number: RequestEntryNumber1;
   route: ToolRuntimeRoute;
-  /**
-   * Turn-scoped authenticated source input reads: GET pages and POST missing units.
-   * The credential stays in the connector and is revoked with the turn's upload grant.
-   */
-  source_read?: ToolOutputUpload | null;
+  run: ToolRun;
   step_key: StepKey1;
   thread_id: ThreadId1;
-  tool: ToolRunRequest;
   turn_id: TurnId1;
+}
+/**
+ * A turn-scoped connector data URL and its credential (uploads or file set reads).
+ */
+export interface ToolOutputUpload {
+  token: Token1;
+  url: Url1;
 }
 /**
  * The library version a tool version comes from, with every tool file it holds, so
@@ -991,13 +930,6 @@ export interface ToolFile {
   text: Text1;
 }
 /**
- * A turn-scoped connector data URL and its credential (uploads or source reads).
- */
-export interface ToolOutputUpload {
-  token: Token1;
-  url: Url1;
-}
-/**
  * Run an item tool in a runtime of the connector, not through an agent.
  */
 export interface ToolRuntimeRoute {
@@ -1005,35 +937,35 @@ export interface ToolRuntimeRoute {
   runtime: ToolRuntimeKind;
 }
 /**
- * Everything the run folder's `request.json` is made from.
+ * Everything one run needs, as files and limits. `input_digest` covers all of it.
  */
-export interface ToolRunRequest {
-  inputs: Inputs;
+export interface ToolRun {
+  file_sets: FileSets;
   limits: ToolRunLimits;
-  /**
-   * The model of an embedding tool; absent for `model_use = "none"`.
-   */
   model?: ToolModelIdentity | null;
   model_use: ToolModelUse;
   outputs: Outputs;
-  parameters: Parameters;
+  request: ToolRunRequestFile;
   run_digest: RunDigest;
   runtime: ToolRuntimeKind;
+  sdk: ToolRunSdk;
   tool: ToolFile;
+  workspace_files: WorkspaceFiles;
 }
-export interface Inputs {
-  [k: string]: ToolValue | undefined;
+export interface FileSets {
+  [k: string]: FileSetReference | undefined;
 }
 /**
- * One input or output value of a kind (processes.md P-2).
+ * A frozen input as files: how many, how large, and the digest of their listing, which the
+ * connector reads in pages and checks against it.
  *
- * This interface was referenced by `Inputs`'s JSON-Schema definition
+ * This interface was referenced by `FileSets`'s JSON-Schema definition
  * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
  */
-export interface ToolValue {
+export interface FileSetReference {
   digest: Digest;
-  kind: ValueKind;
-  value: JsonValue;
+  file_count: FileCount;
+  total_bytes: TotalBytes;
 }
 export interface ToolRunLimits {
   memory_megabytes: MemoryMegabytes;
@@ -1051,20 +983,18 @@ export interface ToolModelIdentity {
   location: ToolModelLocation;
   revision: Revision;
 }
-/**
- * The declared outputs; the result must hold exactly these.
- */
 export interface Outputs {
-  [k: string]: ToolOutputDeclaration | undefined;
+  [k: string]: ToolRunOutputDeclaration | undefined;
 }
 /**
+ * A declared output: its name is the key; its kind is the server's to apply.
+ *
  * This interface was referenced by `Outputs`'s JSON-Schema definition
  * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
  */
-export interface ToolOutputDeclaration {
-  kind: ValueKind;
+export interface ToolRunOutputDeclaration {
   /**
-   * Set for kinds whose bulk travels by upload (`corpus_import`).
+   * Set when the output's bulk is a file the connector uploads.
    */
   upload?: ToolOutputUploadDeclaration | null;
 }
@@ -1075,82 +1005,6 @@ export interface ToolOutputUploadDeclaration {
   field: Field;
   maximum_bytes: MaximumBytes;
   media_type: MediaType;
-}
-/**
- * Every declared parameter, defaults filled in.
- */
-export interface Parameters {
-  [k: string]: JsonValue | undefined;
-}
-/**
- * The `turn.start` payload of a tool run (`tool_runs/2`).
- */
-export interface ToolRunStart {
-  attempt: Attempt2;
-  based_on_entry_number: BasedOnEntryNumber2;
-  called_in?: CalledIn1;
-  /**
-   * Turn-scoped reads of the file sets; outside `run`, as its token changes per attempt.
-   */
-  file_read?: ToolOutputUpload | null;
-  input_digest: InputDigest2;
-  library?: ToolLibrary | null;
-  output_upload?: ToolOutputUpload | null;
-  permission_profile: PermissionProfile2;
-  project_id: ProjectId3;
-  provenance?: ToolProvenance | null;
-  request_entry_number: RequestEntryNumber2;
-  route: ToolRuntimeRoute;
-  run: ToolRun;
-  step_key: StepKey2;
-  thread_id: ThreadId2;
-  turn_id: TurnId2;
-}
-/**
- * Everything one run needs, as files and limits. `input_digest` covers all of it.
- */
-export interface ToolRun {
-  file_sets: FileSets;
-  limits: ToolRunLimits;
-  model?: ToolModelIdentity | null;
-  model_use: ToolModelUse;
-  outputs: Outputs1;
-  request: ToolRunRequestFile;
-  run_digest: RunDigest1;
-  runtime: ToolRuntimeKind;
-  sdk: ToolRunSdk;
-  tool: ToolFile;
-  workspace_files: WorkspaceFiles;
-}
-export interface FileSets {
-  [k: string]: FileSetReference | undefined;
-}
-/**
- * A frozen input as files: how many, how large, and the digest of their listing, which the
- * connector reads in pages and checks against it.
- *
- * This interface was referenced by `FileSets`'s JSON-Schema definition
- * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
- */
-export interface FileSetReference {
-  digest: Digest1;
-  file_count: FileCount;
-  total_bytes: TotalBytes;
-}
-export interface Outputs1 {
-  [k: string]: ToolRunOutputDeclaration | undefined;
-}
-/**
- * A declared output: its name is the key; its kind is the server's to apply.
- *
- * This interface was referenced by `Outputs1`'s JSON-Schema definition
- * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
- */
-export interface ToolRunOutputDeclaration {
-  /**
-   * Set when the output's bulk is a file the connector uploads.
-   */
-  upload?: ToolOutputUploadDeclaration | null;
 }
 /**
  * `request.json` as the server wrote it, for the SDK it sends; the connector writes these
@@ -1193,7 +1047,7 @@ export interface TurnCancelMessage {
 }
 export interface TurnCancel {
   reason: TurnCancelReason;
-  turn_id: TurnId3;
+  turn_id: TurnId2;
 }
 export interface TurnFinishedAckMessage {
   in_reply_to: InReplyTo9;
@@ -1205,7 +1059,7 @@ export interface TurnFinishedAckMessage {
 }
 export interface TurnFinishedAck {
   entry_number: EntryNumber;
-  turn_id: TurnId4;
+  turn_id: TurnId3;
 }
 /**
  * Reliable: re-sent until `agent_session.closed`.
@@ -1241,7 +1095,7 @@ export interface WorkspaceChanged {
   device_branch: DeviceBranch;
   git_token: GitToken;
   mounts: Mounts;
-  project_id: ProjectId4;
+  project_id: ProjectId3;
   revision: Revision1;
   token_expires_at: TokenExpiresAt;
   user_branch: UserBranch;
@@ -1324,10 +1178,10 @@ export interface ToolApprovalAnswerMessage {
 export interface ToolApprovalAnswer {
   answer: ToolApprovalChoice;
   answered_by: AnsweredBy;
-  input_digest: InputDigest3;
+  input_digest: InputDigest2;
   request_id: RequestId1;
   tool_ref: ToolRef;
-  turn_id: TurnId5;
+  turn_id: TurnId4;
 }
 export interface HeartbeatAckMessage {
   in_reply_to: InReplyTo16;

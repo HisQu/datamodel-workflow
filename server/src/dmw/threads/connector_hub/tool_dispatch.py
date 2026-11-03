@@ -6,26 +6,24 @@ file read from the content repository by its reference, the tool SDK of this ser
 by digest. The connector stages them and runs the tool; it knows no content kind, value kind,
 input format or SDK function.
 
-To a connector that agreed only to `tool_runs/1`, the turn still goes out as a `ToolTurnStart`
-until that path is retired. To any other it fails at once with `tool_runtime_unavailable`,
-reason `connector_outdated`, as for any feature the run needs that its connector lacks. Both
-name the tool version's provenance and library (`tool_offers.py`). Built-in tool turns run on
-the server and are never sent.
+To any other connector it fails at once with `tool_runtime_unavailable`, reason
+`connector_outdated`, as for any feature the run needs that its connector lacks: a connector
+of `tool_runs/1` gets no tool turn from this server (decision O-1, 3 Nov). The start names the
+tool version's provenance and library (`tool_offers.py`). Built-in tool turns run on the server
+and are never sent.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.content.public.process import UPLOADED_VALUE_KINDS, ToolRuntime
+from dmw.content.public.process import ToolRuntime
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.tool_offers import ToolOffers
 from dmw.threads.connector_hub.tool_uploads import upload_declaration
-from dmw.threads.connector_hub.unit_features import missing_unit_feature
 from dmw.threads.events import publish_state_changed
-from dmw.threads.frozen_scopes.versions import SOURCE_VERSION_FORMAT
 from dmw.threads.protocol.tool_runs import (
     TOOL_RUNS_V2_FEATURE,
     SdkFile,
@@ -38,19 +36,12 @@ from dmw.threads.protocol.tool_runs import (
 )
 from dmw.threads.protocol.tool_turns import (
     AD_HOC_TOOL_RUN_KEY,
-    SOURCE_INPUTS_FEATURE,
-    SOURCE_VERSIONS_FEATURE,
     TOOL_MODEL_PROVISIONING_FEATURE,
-    TOOL_RUNS_FEATURE,
     TOOL_RUNS_IN_TURN_FEATURE,
     ToolFile,
     ToolModelLocation,
-    ToolOutputDeclaration,
     ToolOutputUpload,
-    ToolRunRequest,
     ToolRuntimeRoute,
-    ToolTurnStart,
-    tool_input_digest,
 )
 from dmw.threads.tool_runs.request_document import request_text, workspace_file_inputs
 from dmw.threads.tool_runs.sdk_files import tool_sdk
@@ -125,10 +116,34 @@ class ToolTurnSender:
         self, connection: ConnectorConnection, turn: TurnRecord, request: ToolTurnRequestedPayload
     ) -> None:
         route = request.route
-        if TOOL_RUNS_V2_FEATURE in connection.features and isinstance(route, ToolRuntimeRoute):
-            await self._send_tool_run(connection, turn, request, route)
+        if TOOL_RUNS_V2_FEATURE not in connection.features or not isinstance(
+            route, ToolRuntimeRoute
+        ):
+            await self._refuse_older_connector(
+                turn,
+                connection,
+                TOOL_RUNS_V2_FEATURE,
+                "The host's connector does not run tools from this server; update it to a "
+                "version that speaks tool_runs/2.",
+            )
             return
-        await self._send_tool_turn(connection, turn, request)
+        # An older connector can't fetch the tool's model, so it is told apart from a fetch
+        # that failed (`tool_model_unavailable`, vector-search.md V-4).
+        model = request.run.model
+        if (
+            model is not None
+            and model.location is ToolModelLocation.LOCAL
+            and TOOL_MODEL_PROVISIONING_FEATURE not in connection.features
+        ):
+            await self._refuse_older_connector(
+                turn,
+                connection,
+                TOOL_MODEL_PROVISIONING_FEATURE,
+                "This connector is older than the tool needs: once updated, it fetches "
+                "the tool's embedding model by itself.",
+            )
+            return
+        await self._send_tool_run(connection, turn, request, route)
 
     async def _send_tool_run(
         self,
@@ -225,147 +240,6 @@ class ToolTurnSender:
             file_sets=file_sets,
         )
 
-    async def _send_tool_turn(
-        self,
-        connection: ConnectorConnection,
-        turn: TurnRecord,
-        request: ToolTurnRequestedPayload,
-    ) -> None:
-        if TOOL_RUNS_FEATURE not in connection.features or not isinstance(
-            request.route, ToolRuntimeRoute
-        ):
-            await self._refuse_older_connector(
-                turn,
-                connection,
-                TOOL_RUNS_FEATURE,
-                "The host's connector does not run tools; update it to a version that "
-                "speaks tool_runs/1.",
-            )
-            await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
-            return
-        reference = VersionRef.parse(request.run.tool)
-        text = (await self._tool_files.tool_file(reference)).decode()
-        run = request.run
-        formats = {
-            value.value.get("format")
-            for value in run.inputs.values()
-            if isinstance(value.value, dict)
-        }
-        has_versions = SOURCE_VERSION_FORMAT in formats
-        has_scopes = "dmw-source-scope/1" in formats or has_versions
-        if has_versions and SOURCE_VERSIONS_FEATURE not in connection.features:
-            await self._refuse_older_connector(
-                turn,
-                connection,
-                SOURCE_VERSIONS_FEATURE,
-                "Update the connector to one that supports source_versions/1 "
-                "to read a source version.",
-            )
-            return
-        if has_scopes and SOURCE_INPUTS_FEATURE not in connection.features:
-            await self._refuse_older_connector(
-                turn,
-                connection,
-                SOURCE_INPUTS_FEATURE,
-                "Update the connector to one that supports source_inputs/1 to read a source scope.",
-            )
-            return
-        missing_unit_kind = missing_unit_feature(
-            (value.value for value in run.inputs.values()), connection.features
-        )
-        if missing_unit_kind is not None:
-            feature, what = missing_unit_kind
-            await self._refuse_older_connector(
-                turn,
-                connection,
-                feature,
-                f"Update the connector to one that supports {feature} to read {what}.",
-            )
-            return
-        # An older connector can't fetch the tool's model, so it is told apart from a fetch
-        # that failed (`tool_model_unavailable`, vector-search.md V-4).
-        if (
-            run.model is not None
-            and run.model.location is ToolModelLocation.LOCAL
-            and TOOL_MODEL_PROVISIONING_FEATURE not in connection.features
-        ):
-            await self._refuse_older_connector(
-                turn,
-                connection,
-                TOOL_MODEL_PROVISIONING_FEATURE,
-                "This connector is older than the tool needs: once updated, it fetches "
-                "the tool's embedding model by itself.",
-            )
-            return
-        if run.limits is None or request.permission_profile is None:
-            raise DmwError(
-                ErrorCode.THREAD_LOG_INVALID, "An item tool turn names no limits or profile."
-            )
-        runtime = request.route.runtime
-        tool = ToolRunRequest(
-            tool=ToolFile(
-                ref=run.tool,
-                blob_id=str(reference.version),
-                name=run.tool_name,
-                file_name=f"{run.tool_name}{ToolRuntime(runtime.value).file_suffix}",
-                text=text,
-            ),
-            runtime=runtime,
-            model_use=run.model_use,
-            model=run.model,
-            parameters=dict(run.parameters),
-            inputs=dict(run.inputs),
-            outputs={
-                name: ToolOutputDeclaration(
-                    kind=kind, upload=upload_declaration(kind, self._upload_limits)
-                )
-                for name, kind in run.outputs.items()
-            },
-            limits=run.limits,
-            run_digest=run.run_digest,
-        )
-        # Before the record grants the frame, so nothing after it can fail on them.
-        provenance = await self._offers.provenance(reference)
-        library = await self._offers.library(
-            CollectionVersionRef.parse(request.versions_used.content_version), reference
-        )
-        granted = await self._grant(connection, turn)
-        if granted is None:
-            return
-        turn, start_message = granted
-        now = self._now()
-        access = (
-            await self._output_upload(turn, connection)
-            if has_scopes or any(kind in UPLOADED_VALUE_KINDS for kind in run.outputs.values())
-            else None
-        )
-        start = ToolTurnStart(
-            turn_id=str(turn.turn_id),
-            attempt=turn.attempt,
-            thread_id=str(turn.thread_id),
-            project_id=str(turn.project_id),
-            request_entry_number=turn.request_entry,
-            based_on_entry_number=request.based_on_entry,
-            step_key=request.step_key or AD_HOC_TOOL_RUN_KEY,
-            route=request.route,
-            permission_profile=request.permission_profile,
-            tool=tool,
-            input_digest=tool_input_digest(tool),
-            output_upload=access
-            if any(kind in UPLOADED_VALUE_KINDS for kind in run.outputs.values())
-            else None,
-            source_read=ToolOutputUpload(url=f"{access.url}/inputs", token=access.token)
-            if has_scopes and access is not None
-            else None,
-            provenance=provenance,
-            library=library,
-            called_in=request.called_in
-            if TOOL_RUNS_IN_TURN_FEATURE in connection.features
-            else None,
-        )
-        await connection.send(outbound.turn_start(now, start, start_message))
-        await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
-
     async def _refuse_older_connector(
         self, turn: TurnRecord, connection: ConnectorConnection, feature: str, detail: str
     ) -> None:
@@ -383,6 +257,7 @@ class ToolTurnSender:
                 },
             ),
         )
+        await publish_state_changed(self._events, self._storage.threads, turn.thread_id)
 
     async def _output_upload(
         self, turn: TurnRecord, connection: ConnectorConnection

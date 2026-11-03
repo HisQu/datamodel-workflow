@@ -6,7 +6,6 @@ import type { TurnJournal } from "../journal/turnJournal.js";
 import type { Logger } from "../logging/logger.js";
 import { buildConnectorMessage } from "../protocol/envelope.js";
 import {
-  isRetiredToolTurnStart,
   isToolRunStart,
   type AgentSessionClosedReason,
   type ConnectorToServerMessage,
@@ -80,24 +79,7 @@ export class TurnRunner {
 
   handleTurnStart(message: ServerMessageOfType<"turn.start">): void {
     const { journal, outbound } = this.dependencies;
-    const payload = message.payload;
-    if (isRetiredToolTurnStart(payload)) {
-      // This connector lists no `tool_runs/1`, so a server sends none; refused if one does.
-      outbound.send(
-        buildConnectorMessage(
-          "turn.rejected",
-          {
-            turn_id: payload.turn_id,
-            attempt: payload.attempt,
-            retriable: false,
-            problem: createProblem("tool_runtime_unavailable", "This connector runs tools only as tool_runs/2; the DMW server needs an update.", message.message_id),
-          },
-          message.message_id,
-        ),
-      );
-      return;
-    }
-    const turn = payload;
+    const turn = message.payload;
     const known = journal.find(turn.turn_id);
     if (known !== undefined) {
       outbound.send(buildConnectorMessage("turn.status", { turn_id: turn.turn_id, state: known.state }, message.message_id));

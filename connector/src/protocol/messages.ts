@@ -41,11 +41,6 @@ export const toolModelProvisioningFeature = "tool_model_provisioning/1";
 /** A step's own agent instructions arrive as a `step_instructions` input block; both routes pass it on as turn content, never as a system message (WD-1+3 D-2). */
 export const stepInstructionsFeature = "step_instructions/1";
 
-/** A `tool_runs/1` start, told apart by its required `tool`; this connector refuses one. */
-export function isRetiredToolTurnStart(payload: ServerMessageOfType<"turn.start">["payload"]): payload is ToolTurnStart {
-  return "tool" in payload;
-}
-
 /** A tool run (`tool_runs/2`) is told apart by its required `run` field. */
 export function isToolRunStart(payload: TurnStartPayload): payload is ToolRunStart {
   return "run" in payload;
@@ -69,10 +64,8 @@ export type ApiKeyRoute = ToConnector.ApiKeyRoute;
 export type AgentSessionMode = ToConnector.AgentSessionMode;
 /** A tool run's `turn.start` payload (feature `tool_runs/2`), told apart by its required `run`. */
 export type ToolRunStart = ToConnector.ToolRunStart;
-/** `tool_runs/1`'s start, retired: this connector lists no `tool_runs/1` and refuses one. */
-export type ToolTurnStart = ToConnector.ToolTurnStart;
 /** An agent turn's or a tool run's `turn.start` payload. */
-export type TurnStartPayload = Exclude<ServerMessageOfType<"turn.start">["payload"], ToolTurnStart>;
+export type TurnStartPayload = ServerMessageOfType<"turn.start">["payload"];
 /** Everything one tool run needs, as files and limits; `input_digest` covers it. */
 export type ToolRun = ToConnector.ToolRun;
 export type FileSetReference = ToConnector.FileSetReference;
@@ -97,7 +90,6 @@ export type FactProvenance = ToServer.FactProvenance;
 export type TurnFinished = ToServer.TurnFinished;
 /** An agent turn's or a tool run's `turn.finished` payload. */
 export type TurnFinishedPayload = ConnectorPayloadOfType<"turn.finished">;
-export type ToolTurnFinished = ToServer.ToolTurnFinished;
 /** What an agent turn ran with: the user's setup and DMW's layer, by names and digests (agent-profiles.md AP-3). */
 export type AgentSetupRecord = ToServer.AgentSetupRecord;
 export type AgentSetupKind = ToServer.AgentSetupKind;

@@ -1121,58 +1121,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Source Page */
-        get: operations["source_page_api_connector_tool_uploads__turn_id__inputs__input_name__get"];
-        put?: never;
-        /** Source Texts */
-        post: operations["source_texts_api_connector_tool_uploads__turn_id__inputs__input_name__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}/blobs/{blob}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Source Blob */
-        get: operations["source_blob_api_connector_tool_uploads__turn_id__inputs__input_name__blobs__blob__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}/tree": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Source Tree */
-        get: operations["source_tree_api_connector_tool_uploads__turn_id__inputs__input_name__tree_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/connectors": {
         parameters: {
             query?: never;
@@ -9789,20 +9737,6 @@ export interface components {
             /** Workflow */
             workflow?: string | null;
         };
-        /** FrozenUnit */
-        FrozenUnit: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "document" | "segment" | "item" | "term" | "statement" | "record";
-            /** Size Bytes */
-            size_bytes: number;
-            /** Text Sha256 */
-            text_sha256: string;
-            /** Unit */
-            unit: string;
-        };
         /** GeneralItemBody */
         GeneralItemBody: {
             /**
@@ -16346,33 +16280,6 @@ export interface components {
              */
             version: 1;
         };
-        /** SourceTreeEntry */
-        SourceTreeEntry: {
-            /** Blob */
-            blob: string;
-            /**
-             * Mode
-             * @enum {string}
-             */
-            mode: "100644" | "100755" | "120000" | "160000";
-            /** Path */
-            path: string;
-            /** Size */
-            size: number;
-        };
-        /** SourceTreePage */
-        SourceTreePage: {
-            /** Entries */
-            entries: components["schemas"]["SourceTreeEntry"][];
-            /** Entry Count */
-            entry_count: number;
-            /** Next Offset */
-            next_offset: number | null;
-            /** Offset */
-            offset: number;
-            /** Source */
-            source: string;
-        };
         /** SourceUploadBody */
         SourceUploadBody: {
             /**
@@ -17503,16 +17410,6 @@ export interface components {
              * @enum {string}
              */
             kind: "text";
-        };
-        /** TextPage */
-        TextPage: {
-            /** Units */
-            units: components["schemas"]["UnitText"][];
-        };
-        /** TextRead */
-        TextRead: {
-            /** Units */
-            units: string[];
         };
         /** TextReplacementBody */
         TextReplacementBody: {
@@ -19075,30 +18972,6 @@ export interface components {
          * @enum {string}
          */
         UnitKind: "conversation" | "term" | "item" | "affected" | "check";
-        /** UnitPage */
-        UnitPage: {
-            /** Next Offset */
-            next_offset: number | null;
-            /** Offset */
-            offset: number;
-            /** Scope Digest */
-            scope_digest: string;
-            /** Unit Count */
-            unit_count: number;
-            /** Units */
-            units: components["schemas"]["FrozenUnit"][];
-        };
-        /** UnitText */
-        UnitText: {
-            /** Source Map */
-            source_map?: null;
-            /** Text */
-            text: string;
-            /** Text Sha256 */
-            text_sha256: string;
-            /** Unit */
-            unit: string;
-        };
         /** UnitsBody */
         UnitsBody: {
             /** Head */
@@ -24936,185 +24809,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    source_page_api_connector_tool_uploads__turn_id__inputs__input_name__get: {
-        parameters: {
-            query?: {
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                turn_id: string;
-                input_name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnitPage"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    source_texts_api_connector_tool_uploads__turn_id__inputs__input_name__post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                turn_id: string;
-                input_name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TextRead"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TextPage"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    source_blob_api_connector_tool_uploads__turn_id__inputs__input_name__blobs__blob__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                turn_id: string;
-                input_name: string;
-                blob: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    source_tree_api_connector_tool_uploads__turn_id__inputs__input_name__tree_get: {
-        parameters: {
-            query?: {
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                turn_id: string;
-                input_name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SourceTreePage"];
                 };
             };
             /** @description Validation Error */

@@ -31,7 +31,6 @@ from dmw.threads.protocol.connector_messages import (
     ReportedTurnState,
 )
 from dmw.threads.protocol.tool_runs import ToolRunFinished
-from dmw.threads.protocol.tool_turns import ToolTurnFinished
 from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
@@ -168,8 +167,6 @@ class TurnMessages:
         result = message.payload
         if isinstance(result, ToolRunFinished):
             number = await parts.tool_results.accept_run(result, connection.connector_id)
-        elif isinstance(result, ToolTurnFinished):
-            number = await parts.tool_results.accept(result, connection.connector_id)
         else:
             number = await parts.results.accept(result, connection.connector_id)
         await connection.send(

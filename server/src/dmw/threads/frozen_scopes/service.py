@@ -8,7 +8,6 @@ import asyncio
 from contextlib import closing
 from typing import TYPE_CHECKING, Final, Protocol
 
-from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.domain.lifecycles import TurnState
@@ -16,15 +15,12 @@ from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.frozen_scopes.manifests import ManifestBuilder, open_manifest
 from dmw.threads.frozen_scopes.models import (
     PAGE_UNITS,
-    TEXT_PAGE_ROOM,
     AcceptedDataScope,
     DerivedRecordsScope,
     FrozenScope,
     FrozenUnit,
     ReferenceVocabulariesScope,
-    TextPage,
     UnitPage,
-    UnitText,
     holds_records,
     holds_reference_vocabularies,
 )
@@ -33,10 +29,7 @@ from dmw.threads.frozen_scopes.resolution import ScopeResolver, item_text, term_
 from dmw.threads.frozen_scopes.versions import (
     SOURCE_VERSION_FORMAT,
     FrozenSourceVersion,
-    SourceTreePage,
     freeze_source_version,
-    selected_blob,
-    tree_page,
 )
 from dmw.threads.frozen_scopes.vocabulary_parts import part_of, vocabulary_parts
 
@@ -192,14 +185,6 @@ class SourceInputs:
     ) -> FrozenSourceVersion:
         return await freeze_source_version(self._content, version, paths)
 
-    async def allowed_version(
-        self, turn_id: TurnId, connector_id: ConnectorId, input_name: str
-    ) -> FrozenSourceVersion:
-        """The frozen source version this connector's running tool turn reads as
-        `input_name`; `RESOURCE_NOT_FOUND` for anything else."""
-        request, value = await self._running_input(turn_id, connector_id, input_name)
-        return _checked_version(request, value, input_name)
-
     async def allowed_input(
         self, turn_id: TurnId, connector_id: ConnectorId, input_name: str
     ) -> FrozenScope | FrozenSourceVersion:
@@ -209,14 +194,6 @@ class SourceInputs:
         if isinstance(value, dict) and value.get("format") == SOURCE_VERSION_FORMAT:
             return _checked_version(request, value, input_name)
         return _checked_scope(request, value, input_name)
-
-    async def tree_page(
-        self, frozen: FrozenSourceVersion, *, offset: int, limit: int
-    ) -> SourceTreePage:
-        return await tree_page(self._content, frozen, offset=offset, limit=limit)
-
-    async def blob(self, frozen: FrozenSourceVersion, blob: str) -> bytes:
-        return await selected_blob(self._content, frozen, blob)
 
     async def _running_input(
         self, turn_id: TurnId, connector_id: ConnectorId, input_name: str
@@ -245,12 +222,6 @@ class SourceInputs:
             raise refusal
         return request, request.run.inputs[input_name].value
 
-    async def allowed(
-        self, turn_id: TurnId, connector_id: ConnectorId, input_name: str
-    ) -> FrozenScope:
-        request, value = await self._running_input(turn_id, connector_id, input_name)
-        return _checked_scope(request, value, input_name)
-
     async def page(self, scope: FrozenScope, *, offset: int, limit: int) -> UnitPage:
         if offset < 0 or not 1 <= limit <= PAGE_UNITS or offset > scope.unit_count:
             raise DmwError(
@@ -275,48 +246,6 @@ class SourceInputs:
                     "SELECT * FROM units ORDER BY unit LIMIT ? OFFSET ?", (limit, offset)
                 )
             )
-
-    async def texts(self, scope: FrozenScope, references: tuple[str, ...]) -> TextPage:
-        # Validate every requested reference before opening any body, including references
-        # beyond this response's byte budget. A digest alone never grants a content read.
-        units = await asyncio.to_thread(self._named, scope, references)
-        result: list[UnitText] = []
-        size = 0
-        for unit in units:
-            text = await self.unit_text(scope, unit)
-            body = text.encode("utf-8")
-            if sha256_digest(body) != unit.text_sha256:
-                raise DmwError(
-                    ErrorCode.STORED_CONTENT_INVALID,
-                    "Source text no longer matches the frozen manifest.",
-                )
-            entry = UnitText(unit=unit.unit, text=text, text_sha256=unit.text_sha256)
-            estimate = entry.page_bytes()
-            if size + estimate > TEXT_PAGE_ROOM and result:
-                break
-            if not entry.fits_a_page():
-                raise DmwError(
-                    ErrorCode.CONTENT_LIMIT_EXCEEDED,
-                    "A source unit exceeds the text page byte bound.",
-                )
-            result.append(entry)
-            size += estimate + 1
-        return TextPage(units=tuple(result))
-
-    def _named(self, scope: FrozenScope, references: tuple[str, ...]) -> tuple[FrozenUnit, ...]:
-        if not 1 <= len(references) <= PAGE_UNITS or len(set(references)) != len(references):
-            raise DmwError(ErrorCode.INVALID_VALUE, "A text page names 1 to 128 distinct units.")
-        with closing(open_manifest(self._directory, scope.scope_digest)) as connection:
-            rows = [
-                connection.execute("SELECT * FROM units WHERE unit = ?", (reference,)).fetchone()
-                for reference in references
-            ]
-            if any(row is None for row in rows):
-                raise DmwError(
-                    ErrorCode.RESOURCE_NOT_FOUND,
-                    "A requested unit is outside this turn's frozen input.",
-                )
-            return tuple(FrozenUnit.model_validate(dict(row)) for row in rows)
 
     async def unit_text(self, scope: FrozenScope, unit: FrozenUnit) -> str:  # noqa: PLR0911 - one case per unit kind
         """A frozen unit's text as its module gives it again now; the caller checks it against

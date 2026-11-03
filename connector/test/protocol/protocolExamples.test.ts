@@ -7,7 +7,7 @@ import { connectorToServerSchema } from "../../src/protocol/generated/connectorT
 import { serverToConnectorSchema } from "../../src/protocol/generated/serverToConnectorSchema.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
 import { buildConnectorMessage } from "../../src/protocol/envelope.js";
-import { higherProviderContact, isRetiredToolTurnStart, isToolRunStart, type ServerMessageOfType } from "../../src/protocol/messages.js";
+import { higherProviderContact, isToolRunStart, type ServerMessageOfType } from "../../src/protocol/messages.js";
 import { createProblem } from "../../src/protocol/problems.js";
 import { checkInbound, checkOutbound, messageTypesOf, parseInboundFrame } from "../../src/protocol/validation.js";
 import { matchesGitBlobId } from "../../src/tools/gitBlobId.js";
@@ -65,7 +65,7 @@ describe("the shared protocol examples (schema/connector-protocol/examples)", ()
     expect(checkInbound(start)).toEqual([]);
     expect(checkOutbound(finished)).toEqual([]);
     const payload = start.payload;
-    if (isRetiredToolTurnStart(payload) || !isToolRunStart(payload)) throw new Error("The example is not a tool run.");
+    if (!isToolRunStart(payload)) throw new Error("The example is not a tool run.");
     expect(turnInputDigest(payload.run)).toBe(payload.input_digest);
     expect(matchesGitBlobId(payload.run.tool.text, payload.run.tool.blob_id)).toBe(true);
     expect(finished.payload.run_report.runtime.sdk_digest).toBe(sdkDigestOf(payload.run.sdk.files));
@@ -78,11 +78,6 @@ describe("the shared protocol examples (schema/connector-protocol/examples)", ()
       runningToolRunCount: 0,
     });
     expect(admission).toEqual({ kind: "accept" });
-  });
-
-  it("the retired tool turn examples (feature tool_runs/1) still validate until the server retires them", () => {
-    expect(checkInbound(readExample("turn.start.tool"))).toEqual([]);
-    expect(checkOutbound(readExample("turn.finished.tool"))).toEqual([]);
   });
 });
 
