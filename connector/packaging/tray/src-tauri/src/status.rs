@@ -43,7 +43,6 @@ pub struct ConnectorStatus {
     pub summary: Summary,
     pub server: Option<String>,
     pub turns_running: u32,
-    pub approvals_waiting: u32,
     pub agents: Vec<StatusAgent>,
     pub log_folder: String,
 }
