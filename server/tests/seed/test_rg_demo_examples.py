@@ -28,7 +28,7 @@ from dmw.content.process.definition_rules import (
 from dmw.content.process.requirements import AtLeastRequirement
 from dmw.content.process.selectors import FewShotExamplesSelector, PinnedExamples
 from dmw.content.process.step_inputs import SelectorSource
-from dmw.content.process.steps import AgentStepDefinition, StepContent
+from dmw.content.process.steps import AgentStepDefinition, HumanStepDefinition, StepContent
 from dmw.content.process.workflows import StepUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.seeding import read_process_seed
@@ -47,6 +47,10 @@ RG_LAYERS: Final = (SEEDS / "rg" / "items", SEEDS / "rg" / "rg-derived" / "items
 LIBRARY_ITEMS: Final = SEEDS / "library" / "items"
 EXTRACTION_NEW: Final = "01a19d9d-f145-73fd-a634-177940a5c90e"
 """The library's "Extraction: extract a unit's instance data (new)"."""
+LIBRARY_EXTRACTION: Final = "01a19d9d-f145-73fd-a634-1778639ef92f"
+"""The library's "Extraction: extract instance data", whose acceptance is in the same Run."""
+DEMO_EXTRACTION: Final = "01a1a183-07d5-712c-83c5-d3fd193ef4f5"
+"""RG's "Extract a regest's instance data (demo)"."""
 LIBRARY_EXTRACT_STEP: Final = "01a15e6f-347c-74c0-bd8c-5e88ab740cb7"
 """The library's "Extract instance data from the entry", which it runs."""
 DANIELS_VITAE: Final = ("RG III 01482", "RG VI 02029", "RG IX 00185")
@@ -110,7 +114,7 @@ def test_the_seed_only_adds_items_to_rg() -> None:
 def test_each_item_is_stored_as_written_so_the_pins_to_it_resolve() -> None:
     codec = item_file_codec()
     items = loaded_items(DEMO_ITEMS)
-    assert len(items) == len(DANIELS_VITAE) + 2, "three examples, the step and the Workflow"
+    assert len(items) == len(DANIELS_VITAE) + 3, "three examples, the step and two Workflows"
     for item in items:
         assert isinstance(item.version, FewShotExampleVersion | ProcessItemVersion)
         stored = codec.serialise(item.version.reference.item_id, item.version.content)
@@ -203,23 +207,53 @@ def test_the_demo_step_always_shows_the_three_examples_within_its_budget() -> No
     assert context.at_least >= budget
 
 
-def test_the_demo_workflow_is_extraction_new_with_the_demo_step_and_no_ranking() -> None:
+def test_the_demo_extraction_ends_in_one_acceptance_of_its_result_in_the_same_run() -> None:
+    """The demo design (DS-3, 3 Nov): select the slice, extract with Daniel's vitae, check,
+    then one human stop, "Accept the knowledge data", bound to the extraction's result in the
+    same Run, as the library's Extraction binds its vita review. No ranking through the corpus
+    index, and no separate review before the acceptance."""
     step_reference, _ = _demo_step()
-    flow = _workflow(DEMO_ITEMS)
-    library_flow = _workflow(LIBRARY_ITEMS, EXTRACTION_NEW)
-    assert [str(reference).split("@")[0] for reference in flow.derived_from or ()] == [
-        EXTRACTION_NEW
+    flow = _workflow(DEMO_ITEMS, DEMO_EXTRACTION)
+    unit, library = (
+        {
+            use.key: use.step
+            for use in _workflow(LIBRARY_ITEMS, item_id).steps
+            if isinstance(use, StepUse)
+        }
+        for item_id in (EXTRACTION_NEW, LIBRARY_EXTRACTION)
+    )
+    uses = [use for use in flow.steps if isinstance(use, StepUse)]
+    assert len(uses) == len(flow.steps), "no sub-workflow: the ranking was one"
+    assert [(use.key, use.step) for use in uses] == [
+        ("context", unit["context"]),
+        ("extract", str(step_reference)),
+        ("check", unit["check"]),
+        ("accept", library["review_vita"]),
     ]
-    assert [use.key for use in flow.steps] == [
-        use.key for use in library_flow.steps if use.key != "examples"
-    ]
-    uses = {use.key: use for use in flow.steps if isinstance(use, StepUse)}
-    assert uses["extract"].step == str(step_reference)
-    assert "examples" not in uses["extract"].input_bindings
+    steps = {
+        str(reference): content
+        for reference, content in definitions_of(loaded_items(LIBRARY_ITEMS, DEMO_ITEMS)).items()
+        if isinstance(content, StepContent)
+    }
+    human = [use.key for use in uses if isinstance(steps[use.step].definition, HumanStepDefinition)]
+    assert human == ["accept"]
+    bindings = {
+        slot: (binding.from_step, binding.part) for slot, binding in uses[-1].input_bindings.items()
+    }
+    assert bindings == {"result": ("extract", "result")}
+    assert {(condition.kind, condition.step) for condition in flow.outcome_conditions or ()} == {
+        ("check_passes", "check"),
+        ("choice_made", "accept"),
+    }
+    assert "examples" not in uses[1].input_bindings
     assert not [
         declared
         for declared in flow.declared_inputs or ()
         if str(declared.destination).startswith("examples.")
+    ]
+    assert [str(reference).split("@")[0] for reference in flow.derived_from or ()] == [
+        EXTRACTION_NEW,
+        LIBRARY_EXTRACTION,
     ]
     names = [flow.name, *(translation.name for translation in (flow.translations or {}).values())]
     assert all("demo" in str(name).lower() for name in names), names
