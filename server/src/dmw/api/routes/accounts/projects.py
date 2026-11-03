@@ -64,7 +64,7 @@ _CHANGING_RESPONSES: dict[int | str, dict[str, object]] = {
         ),
         409: problem_response_documentation(
             "`project_limit_reached`: the member has created as many projects as the "
-            "installation allows."
+            "installation allows; `resource_already_exists`: an active project has this name."
         ),
     },
 )

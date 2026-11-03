@@ -26,6 +26,10 @@ class ProjectRecords(Protocol):
 
     async def find_by_id(self, project_id: ProjectId) -> Project | None: ...
 
+    async def rename(self, project_id: ProjectId, name: ProjectName) -> Project | None:
+        """Rename an active project; None if it was removed meanwhile."""
+        ...
+
     async def list_by_ids(self, project_ids: Iterable[ProjectId] | None) -> list[Project]:
         """Projects in creation order: those in `project_ids`, or all if None."""
         ...
