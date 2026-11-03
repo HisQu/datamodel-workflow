@@ -3,7 +3,7 @@
     "method": "fit_to_budget",
     "parameters": {
       "maximum_input_tokens": 96000,
-      "reduce_in_order": ["examples"]
+      "reduce_in_order": []
     },
     "version": 1
   },
@@ -92,7 +92,7 @@
               "version": "01a1a182-bb17-7795-ac18-c6b1bc64d969@fec21568ecb7de60a65fb8349c74abe60d719e30"
             },
             {
-              "version": "01a1a183-07cf-77bb-8e6f-8ee6019e5707@30c2f7a93f7d5081b54bdbae1b90ea2b5a92b875"
+              "version": "01a1a183-07cf-77bb-8e6f-8ee6019e5707@b650559bfade474a27f9157d208f613817fbcebf"
             }
           ],
           "source": "items"

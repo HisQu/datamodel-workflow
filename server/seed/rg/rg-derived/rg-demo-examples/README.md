@@ -16,7 +16,8 @@ items: no corpus, no history, no library pin. It holds:
 - **"Extract instance data with Daniel's worked vitae (demo)"**, derived from the library's
   "Extract instance data from the entry": its examples are these three, pinned, not a ranking
   through the corpus index. Its input budget is 96,000 tokens (the library's is 32,000), as
-  the three examples alone are about 42,000; it asks for a context of 128,000 tokens.
+  the three examples alone are about 43,000; it asks for a context of 128,000 tokens. No
+  example is ever cut: an input over the budget (many entries at once) is refused instead.
 - **"Extraktion: Instanzdaten einer Einheit gewinnen (Demo, Daniels drei Beispiele)"**, derived
   from "Extraction: extract a unit's instance data (new)": the same steps without "Select
   similar examples" and its three inputs, with the demo step in place of the extraction.
@@ -40,6 +41,9 @@ vita's own example; the ranked path leaves it out (V-7), this shortcut does not.
   - the vacancy, the priest and the value: the RGO terms the profile already wrapped;
   - left out, as the model has no term: Andreas's 82nd year of life and his pension of 28 fl.;
   - the expedition date stays only the regest's date record, as the conventions say;
+  - as the conventions ask and III 01482 does: a 0-based position selector beside each quote
+    (Daniel's file had quotes only), and an entity evidence set per attested entity, which the
+    claims use;
   - the input is the entry's head and regest; its last line (the bull at the Camera) is not
     encoded, so it is left out.
 

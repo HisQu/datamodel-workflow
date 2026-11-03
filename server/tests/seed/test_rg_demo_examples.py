@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
+from rdflib import RDF, Graph, Namespace
 
 from dmw.content.domain.project_items import FewShotExampleVersion, ProcessItemVersion
 from dmw.content.process.definition_rules import (
@@ -55,6 +56,9 @@ MODEL_NAMESPACES: Final = (
     "https://hisqu.de/fcx#",
     "https://hisqu.de/rgo#",
 )
+OA: Final = Namespace("http://www.w3.org/ns/oa#")
+FCO: Final = Namespace("https://hisqu.de/fco#")
+C4O: Final = Namespace("http://purl.org/spar/c4o/")
 CHARACTERS_PER_TOKEN: Final = 4
 """The shipped estimate (`[threads.preparation]`); compaction counts with it."""
 
@@ -147,6 +151,25 @@ def test_each_example_uses_only_the_bound_model_and_quotes_its_input() -> None:
         assert [quote for quote in quotes if quote not in content.input_text] == [], content.name
 
 
+def test_each_example_anchors_its_quotes_and_groups_its_attestations() -> None:
+    """RG's conventions (modelling-conventions.md, Entities): each quote beside a 0-based
+    position over its fragment's text, and an entity evidence set per attested entity."""
+    for content in _examples().values():
+        graph = Graph().parse(data=content.output_turtle, format="turtle")
+        targets = list(graph.subjects(RDF.type, OA.SpecificResource))
+        assert targets, content.name
+        for target in targets:
+            fragment = str(graph.value(graph.value(target, OA.hasSource), C4O.hasContent))
+            selectors = list(graph.objects(target, OA.hasSelector))
+            [quote] = [s for s in selectors if (s, RDF.type, OA.TextQuoteSelector) in graph]
+            [position] = [s for s in selectors if (s, RDF.type, OA.TextPositionSelector) in graph]
+            start, end = (int(str(graph.value(position, edge))) for edge in (OA.start, OA.end))
+            assert fragment[start:end] == str(graph.value(quote, OA.exact)), content.name
+        grouped = set(graph.objects(None, FCO.hasEvidenceAttestation))
+        attested = set(graph.subjects(RDF.type, FCO.EntityAttestation))
+        assert attested <= grouped, (content.name, sorted(map(str, attested - grouped)))
+
+
 def test_the_demo_step_always_shows_the_three_examples_within_its_budget() -> None:
     _, step = _demo_step()
     assert [str(reference).split("@")[0] for reference in step.derived_from or ()] == [
@@ -164,12 +187,15 @@ def test_the_demo_step_always_shows_the_three_examples_within_its_budget() -> No
     assert step.context_compaction is not None
     budget = step.context_compaction.parameters["maximum_input_tokens"]
     assert isinstance(budget, int)
+    # Never cut: an input over the budget is refused, not shortened by an example.
+    reduced = step.context_compaction.parameters.get("reduce_in_order")
+    assert isinstance(reduced, list)
+    assert "examples" not in reduced
     shown = sum(
         len(content.input_text) + len(content.output_turtle) + len(content.notes)
         for content in examples.values()
     )
-    # Compaction cuts examples first; the guideline, the slice, the prompt and the entry
-    # need the other half, so all three fit with that room.
+    # The guideline, the slice, the prompt and the entry need the other half.
     assert math.ceil(shown / CHARACTERS_PER_TOKEN) <= budget // 2
     [context] = [r for r in step.requirements if r.capability == "context_tokens"]
     assert isinstance(context, AtLeastRequirement)
