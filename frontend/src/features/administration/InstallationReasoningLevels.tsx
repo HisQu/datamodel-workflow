@@ -36,7 +36,7 @@ export default function InstallationReasoningLevels({ levels, onChange }: Instal
             <select {...control} className={FORM_COMPACT_CONTROL_CLASS} disabled={onChange === undefined}
               value={levels[agent.agentId] ?? STANDARD_LEVEL}
               onChange={(event) => {
-                const { [agent.agentId]: _replaced, ...others } = levels;
+                const others = Object.fromEntries(Object.entries(levels).filter(([agentId]) => agentId !== agent.agentId));
                 onChange?.(event.target.value === STANDARD_LEVEL ? others : { ...others, [agent.agentId]: event.target.value });
               }}>
               {levelChoices(agent, undefined, levels[agent.agentId], t).map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}

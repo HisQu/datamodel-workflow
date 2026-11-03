@@ -82,10 +82,10 @@ it("switches asking for access off as a change with its reason", async () => {
 // agent already set shows even when no PC of the administrator reports it, and "Default" takes
 // it off, so the agent's own level applies.
 it("sets an agent's reasoning level back to the agent's own", async () => {
-  const codex = container.querySelector<HTMLSelectElement>("fieldset select");
+  const codex = [...container.querySelectorAll("select")].find((select) => [...select.options].some((option) => option.value === "xhigh"));
   expect(codex?.value).toBe("xhigh");
   await act(async () => {
-    if (codex === null) return;
+    if (codex === undefined) return;
     codex.value = "";
     codex.dispatchEvent(new Event("change", { bubbles: true }));
     await Promise.resolve();
