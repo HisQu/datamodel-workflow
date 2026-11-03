@@ -35,7 +35,10 @@ campaign's classes), its bridge, "RG core shapes", the campaign's few-shot examp
 starter set left `main` through reviewed change sets and stay in the history
 ([phase 3](../../../docs/demo/rg/ontology-move-phase-3.md)); the campaign's competency questions,
 whose queries wait for examples on FCO and RGO, the reviewed annotation sets, the historians' taxonomy (`rg-derived/items/artifacts/historians-taxonomy.md`,
-v1 `main@1390cd8`, reference only), and the host's checked context sizes. The corpus is RG
+v1 `main@1390cd8`, reference only), the host's checked context sizes, and Daniel's mockup vitae
+as few-shot examples for instance data (F158, `rg-derived/items/few-shot-examples/rg-*.json`, tag
+`abox`). Each names its RG document as its source; `document-records.json` lets a load name the
+loaded document by key and text digest, which a full load has and the sample does not. The corpus is RG
 1 to RG 10 from `HisQu/RG_data`, one document per Petentenvita, `head` and `subentry`
 segments (`corpus/segmentation.json`); a sample by default.
 

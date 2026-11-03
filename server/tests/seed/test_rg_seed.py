@@ -6,8 +6,8 @@ The seed holds no generic item; every item parses as the kind of its folder; the
 definitions pass W-12's cross-item checks; every label names a term the ontology modules
 declare; nothing names the old core, which left the model without a bridge (ontology move,
 phase 3); the historians' taxonomy is read only as a reference vocabulary; it ships no saved
-run and no annotation set, and retires the annotation sets its history made, so both example
-pools start empty (decision 4A).
+run and no annotation set, and retires the annotation sets its history made, so the annotation
+pool starts empty (decision 4A); the instance-data pool holds Daniel Motz's mockup vitae (F158).
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ from dmw.content.process.definition_rules import (
     require_valid_definitions,
 )
 from dmw.content.process.label_lists import LabelListContent
+from dmw.content.project.item_contents import FewShotExampleContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.public.process import ANNOTATION_SET_SCHEMA, BINDINGS_SCHEMA, ArtifactContent
 from dmw.content.term_alignment.upstream_modules import (
@@ -239,7 +240,7 @@ def test_the_seed_ships_no_saved_run_and_retires_the_annotation_sets_its_history
     seed: ProcessSeed,
 ) -> None:
     """Decision 4A (Johannes, 2 Nov; workflow-design-proposal.md 0.5): the recorded runs and
-    the annotation sets leave the seed, so both example pools start empty. The history still
+    the annotation sets leave the seed, so the annotation pool starts empty. The history still
     replays the change sets that made the sets, so the seed retires each one after its
     layers: a fresh load ends without them, and a load into a project that holds them
     removes them. Nothing else is retired."""
@@ -259,6 +260,30 @@ def test_the_seed_ships_no_saved_run_and_retires_the_annotation_sets_its_history
     )
     assert len(made_by_history) == 4
     assert {item.item_id: item.kind.value for item in seed.retired} == made_by_history
+
+
+def test_the_instance_data_pool_holds_daniels_mockup_vitae_each_on_its_rg_document(
+    seed: ProcessSeed,
+) -> None:
+    """F158 (Johannes, 3 Nov): Daniel Motz's mockup vitae are RG's few-shot examples for
+    instance data (pool `abox`). Each is an ordinary example and names its RG document as its
+    source through a document record, so a load names the loaded document: example ranking
+    reads that document's corpus vectors, and a Run on it leaves the example out (V-7)."""
+    recorded = {document.version: document.key for document in seed.recorded_documents}
+    examples = [
+        item.file.content
+        for item in seed.items
+        if isinstance(item.file.content, FewShotExampleContent) and "abox" in item.file.content.tags
+    ]
+
+    assert {recorded.get(str(example.source)) for example in examples} == {
+        "10301482",  # rgi_RG_III_01482.ttl
+        "10602029",  # rgi_RG_VI_02029.ttl
+        "10900109",  # rgi_instances.ttl, scenarios S1 to S6
+        "10406680",  # rgi_instances.ttl, scenario S9
+    }
+    assert len(examples) == 4
+    assert all(example.expected_violations is None for example in examples)
 
 
 def test_rg_writes_its_entry_keys_short_as_volume_and_entry() -> None:
