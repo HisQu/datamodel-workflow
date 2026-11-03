@@ -55,7 +55,6 @@ from dmw.content.public.project import (
 )
 from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
-from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import (
@@ -66,6 +65,7 @@ from dmw.kernel.refs import (
     VersionRef,
 )
 from dmw.threads.domain.turn_entries import ChangeSetResult
+from dmw.threads.services.tool_turns.change_set_keys import step_change_set_key
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -89,23 +89,10 @@ if TYPE_CHECKING:
 _ITEM_CONTENT: Final = TypeAdapter[ItemContent](ItemContent)
 
 
-MAXIMUM_CLIENT_KEY: Final = 200
-"""Module B's bound on a proposal's client key (`ProjectChangeSetService.propose`)."""
-
-
 def _proposal_key(run: ProposedRun, propose: ProposeOutput) -> str:
     """One proposal per turn and output: recording the turn's kept result again after a
     stop resumes the change set it opened (ADR-0026, option A)."""
     return f"tool-turn:{run.turn_id}:{propose.output}"
-
-
-def step_change_set_key(thread_id: ThreadId, step_key: str, output: str) -> str:
-    """The client key of the change set a step's `change_set` output opens: one per Run, step
-    and output, so the step's rerun, a talk or a send-back, finds it again (G2)."""
-    key = f"tool-step:{thread_id}:{step_key}:{output}"
-    if len(key) <= MAXIMUM_CLIENT_KEY:
-        return key
-    return f"tool-step:{thread_id}:{sha256_digest(f'{step_key}:{output}'.encode())}"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

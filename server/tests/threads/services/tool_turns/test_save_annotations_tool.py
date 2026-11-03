@@ -28,8 +28,8 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
     SAVED_CHANGE_SET,
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
+from dmw.threads.services.tool_turns.change_set_keys import step_change_set_key
 from dmw.threads.services.tool_turns.save_annotations_tool import save_annotations_outputs
-from dmw.threads.services.tool_turns.tool_proposals import step_change_set_key
 from tests.threads.tool_turn_log import built_in_tool_request
 
 if TYPE_CHECKING:

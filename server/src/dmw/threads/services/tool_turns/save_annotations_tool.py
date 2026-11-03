@@ -26,7 +26,7 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
 from dmw.threads.services.tool_turns.annotation_set_edits import annotation_set_edit
-from dmw.threads.services.tool_turns.tool_proposals import step_change_set_key
+from dmw.threads.services.tool_turns.change_set_keys import step_change_set_key
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
