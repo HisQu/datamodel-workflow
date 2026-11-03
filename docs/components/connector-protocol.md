@@ -62,6 +62,9 @@ too.
   input block of purpose `step_instructions` only to a connector that agreed to
   `step_instructions/1`; a turn carrying one fails before any contact elsewhere, with
   `agent_unavailable` (WD-1+3 D-2).
+- A feature is retired when a side stops listing it; its messages are then never sent to that
+  side, and the other side refuses the turn with the feature's update remedy (decision O-2,
+  3 Nov; first used for `tool_runs/1`, below).
 
 ## Connection lifecycle
 
@@ -189,8 +192,7 @@ at transport level. State is rebuilt from the hello:
 | `turn.cancel` | `turn_id`, `reason`: `participant`, `thread_closed`, `host_changed`, `timeout` | reliable |
 | `turn.finished.ack` | `turn_id`, `entry_number` | the number of the `turn_finished` entry |
 | `agent_session.close` | `session_key`, `reason`: `thread_saved`, `thread_closed`, `host_changed`, `settings_changed`, `reset`, `token_expiring` | reliable |
-| `turn.start` (tool, feature `source_versions/1`) | an input of kind `source_version` holds a frozen `dmw-source-version/1` descriptor; the connector reads its tree and selected files through `source_read` (`GET …/inputs/{name}/tree`, `GET …/inputs/{name}/blobs/{blob}`) and checks the commit ID before the run ([processes.md](processes.md#as-built-source_version-inputs-m3-1-2026-10-21)) | |
-| `turn.start` (tool, feature `statement_units/1`) | a frozen `dmw-source-scope/1` input whose `scope` is `{"kind": "accepted_instance_data", "document": <document version or null>}` holds units of kind `statement`, one K-9 statement of module D's accepted instance data each, read and hash-checked through `source_read` like any source unit ([connector.md](connector.md#as-built-statement-units-2026-10-28)); a connector without the feature is not sent one (`tool_runtime_unavailable`) | |
+| `turn.start` (tool run, feature `tool_runs/2`) | `ToolRunStart`: `run` holds the tool file, the server's tool SDK, the `request.json` that SDK reads, the workspace files to copy and each frozen input as a file set by digest; `input_digest` covers `run`; `file_read` gives the turn's reads of its file sets ([below](#as-built-the-tool-agnostic-connector-tool_runs2-3-nov-2026)) | reliable |
 | `workspace.changed` | feature `workspaces/1`: `project_id`, `workspace_id`, `revision`, `clone_path` (`/git/<id>.git`), `user_branch`, `device_branch`, `git_token` and `token_expires_at` (for this connector and project), `mounts`: `source_id`, `name`, `pinned`, `head`, `policy` (`automatic`, `on_demand`), `update_available`, `selection` (paths to materialise; empty: nothing) | sent after the welcome and after every change; the connector applies it between turns |
 | `workspace.source_moved` | feature `workspaces/1`: `workspace_id`, `source_id`, `old`, `new`, `policy` | a mounted source's pin moved (`automatic`) or has a newer commit (`on_demand`); `workspace.changed` carries the new state |
 | `page.open` | feature `pages/1`: `section`: `agents`, `approvals` | the person asked in the web app to open this PC's own page there (F85); lossy, answered once with `page.opened` |
@@ -553,3 +555,38 @@ which the connector does not read.
   `called_in` no longer changes admission. A tool run never waits on another turn, so the
   tool run limit can delay one but not deadlock it. A connector without the feature gets no
   `called_in` and admits the run as any tool turn.
+
+## As built: the tool-agnostic connector (`tool_runs/2`, 3 Nov 2026)
+
+Johannes, 3 Nov 09:02: "The connector needs to be agnostic for any tooling while mainly
+providing the llm support, the sandbox and so on should just work as if the model are running
+tools on your computer in the sandbox area" ([source](../sources/johannes-intent-2026-11-03-connector.md)).
+The server now sends everything a tool run needs as files; the connector knows no content
+kind, value kind or SDK function. Protocol major version 1 stays.
+
+- **`turn.start`** of a tool run carries `ToolRunStart`. Its `run` holds the tool file with its
+  Git blob ID, the runtime, model use and model, the limits, `run_digest`, the declared outputs
+  (only an `upload` declaration, no kind), the server's tool SDK (`sdk`: version and files),
+  `request.json`'s text (`dmw-tool-request/2`, the server's format), the workspace files to
+  copy, and each frozen input as a file set (`digest`, `file_count`, `total_bytes`).
+  `input_digest` is `sha256-jcs:` of `run`.
+- **File sets** are read with the turn's `file_read` access: `GET …/files/{input}?offset=` for
+  pages of the listing (`FileSetPage`, path order), `POST …/files/{input}/contents` with
+  `{paths}` for files (`FileContentsPage`, base64, in the order asked, at least one).
+  Entries are `{path, digest, size_bytes, label?}`; `digest` is `sha256:` or a Git blob ID
+  (`git-blob-sha1:`, `git-blob-sha256:`). A set's digest is `sha256:` over each entry's
+  RFC 8785 form and a line feed. The connector checks the listing against it and each file
+  against its entry before the tool starts.
+- **`turn.finished`** carries `ToolRunFinished`: `run_report` with each output's value and
+  digest, no kind (the server applies the declared kinds), and the runtime identity with
+  `sdk_digest`, the digest of the SDK files the connector staged. The server fails a completed
+  run whose `sdk_digest` is not the digest of the SDK it sent.
+- **Retired:** `tool_runs/1` (`ToolTurnStart`, `ToolTurnFinished`), `source_inputs/1`,
+  `source_versions/1`, `statement_units/1`, `record_units/1` and the `…/inputs/…` read routes.
+  The server lists none of them; a connector without `tool_runs/2` gets the existing
+  `tool_runtime_unavailable` with reason `connector_outdated` for tool turns, and agent turns
+  keep working (decision O-1). A connector of `tool_runs/2` lists no `tool_runs/1`, so an older
+  server sends it no tool turn and refuses them with its own update remedy.
+- Schemas and examples: `turn.start.tool_run.json`, `turn.finished.tool_run.json`,
+  `file-set-page`, `file-contents-page`, `run-file` and `staged-file` in
+  `schema/connector-protocol/` ([README-tool-runs.md](../../schema/README-tool-runs.md)).

@@ -286,10 +286,13 @@ sequenceDiagram
   C-->>S: turn.finished {outputs or derived manifests, runtime identity, usage, memo}
 ```
 
-- **Run folder:** a new empty folder under the connector's data folder holding
-  `request.json` (`dmw-tool-io/1`: tool, parameters, input values or file paths, the
-  inference endpoint if any), `inputs/`, the tool file and `dmw-tool-sdk.mjs`. The tool writes
-  `out/result.json` and files under `out/`. Deleted after the outputs are stored.
+- **Run folder:** a new empty folder under the connector's data folder holding the
+  connector's launcher, the server's tool SDK, the tool file, the server's `request.json`
+  (`dmw-tool-request/2`: tool, parameters, each input's value or a mark that it is a staged
+  file set or workspace file, the model), the connector's `run.json` (`dmw-run/1`),
+  `inputs/<input>/`, `listings/<input>.jsonl`, `out/` and `tmp/` (as built on 3 Nov,
+  `tool_runs/2`, below). The tool writes `out/result.json` (`dmw-tool-io/1`) and files under
+  `out/`. Deleted after the outputs are stored.
 - **Node runtime:** the connector's own Node with the permission model on
   (`--permission`, read access to the run folder, write access to `out/` only; no child
   processes, workers or native add-ons) and `--max-old-space-size` from the limits. As of
@@ -800,8 +803,10 @@ lists built-in tools, value kinds and runtimes.
 recording and proposals); built-in tool execution; sub-workflow flattening; session
 `seen_through_entry`; capability resolution from facts.
 
-**Connector protocol** (additive, behind the feature `tool_runs/1`, ADR-0011):
-`turn.start` with a `tool` input variant; `turn.finished` with tool outputs; the hello
+**Connector protocol** (behind the feature `tool_runs/2` since 3 Nov, which retired
+`tool_runs/1`; ADR-0011): `turn.start` with a `run` variant, the run as files; `turn.finished`
+with a `run_report` of output values without kinds; file set reads (`GET …/files/{input}`,
+`POST …/files/{input}/contents`); the hello
 acknowledgement carries a connection read token (`dmwr_`, module A, ADR-0009's scoped
 token pattern); `skills` in `turn.start` as rendered digests and refs; capability report
 v2 with facts. HTTP: `POST /connector/blobs` (batch fetch by blob IDs, streamed,
@@ -830,6 +835,9 @@ New error codes: `tool_not_reviewed` (422), `tool_runtime_unavailable` (422),
 6. Flattening a Workflow version always gives the same sequence.
 
 ## As built: frozen source scopes and bounded PC input cache (2026-10-20)
+
+On the wire superseded on 3 Nov by tool runs as files (below): the descriptor and its digests
+stay, and a scope reaches the connector as a file set. Kept as the record of the slice.
 
 Tool inputs may use `source_scope@1` (vector-search V-1). Preparation records a small
 `dmw-source-scope/1` descriptor with the original scope, exact content/corpus bindings,
@@ -1134,6 +1142,9 @@ existing severity counts, persistence, result limit and review rules.
 
 ## As built: `source_version` inputs (M3-1, 2026-10-21)
 
+On the wire superseded on 3 Nov by tool runs as files (below): the frozen descriptor stays, and
+its selected files reach the connector as a file set by Git blob ID.
+
 Built for [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md): a tool can
 read one exact commit of a hosted source without a checkout of the source on the PC.
 
@@ -1175,3 +1186,29 @@ Built provisionally, awaiting acceptance; the detail is in
   the Thread's open turn. Neither proposes anything. Inputs are given as values, so no
   selector or slot fills them; the tool's own limits apply. An `item` input given as a
   reference is not read as the item, as `fitted_values` does for steps (later).
+
+## As built: tool runs as files (`tool_runs/2`, 3 Nov 2026)
+
+Johannes, 3 Nov 09:02, on the connector: it "needs to be agnostic for any tooling while mainly
+providing the llm support" ([source](../sources/johannes-intent-2026-11-03-connector.md)).
+So the server, which owns tools, their SDK and their inputs, sends a run as files, and the
+connector only stages and checks them (connector.md, "As built: the tool-agnostic connector").
+
+- **The tool SDK is the server's** (`threads/tool_runs/sdk/`: `dmw_tool_sdk.py`,
+  `dmw-tool-sdk.mjs`), versioned with the server. `tool-sdk.lock.toml` records each version's
+  file digests; `just check-tool-sdk` fails when a file changes without a new version, or a
+  version origin/v2 recorded changes. The SDK's tool API is unchanged; it reads the run from
+  `request.json` and `run.json`.
+- **`request.json`** (`dmw-tool-request/2`, `tool_runs/request_document.py`) is written by the
+  server: the tool, its parameters, the model, and each input as `{value}`, `{value, files:
+  true}` (a staged file set) or `{value, workspace_file: true}`.
+- **Frozen inputs as file sets** (`frozen_scopes/file_sets.py`): a scope's units become
+  `units/<8-digit index>`, labelled `{unit, kind}`, by SHA-256; a source version's selected
+  files become `files/<path>`, by Git blob ID. Their descriptors, digests and the thread
+  records holding them are unchanged.
+- **Results:** the connector reports output values without kinds; the server applies the
+  kinds the run declared and checks them as before (P-7), and fails a completed run whose
+  `sdk_digest` is not the SDK it sent. A recorded runtime keeps that `sdk_digest`.
+- **Retired:** `tool_runs/1`'s start and result, the per-kind features, and the `…/inputs/…`
+  read routes. A connector without `tool_runs/2` gets `tool_runtime_unavailable` with reason
+  `connector_outdated` for tool turns (decision O-1).

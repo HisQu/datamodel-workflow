@@ -874,6 +874,9 @@ the user's (security review L-6).
 
 ## As built: statement units (2026-10-28)
 
+Superseded on 3 Nov by the tool-agnostic connector (below): the connector knows no unit
+kind, and the server sends a scope's units as a file set. Kept as the record of the slice.
+
 Built provisionally, awaiting acceptance of the slice; the protocol change is the
 orchestrator's, as the connector protocol's contract authority (batch15-fixes-pages, the
 demo's D3 F1). A frozen source scope's units may be of kind `statement` beside `document`,
@@ -1033,6 +1036,9 @@ So before a tool **version** runs on a PC for the first time, the PC's owner is 
 Review on the server and this consent are the boundary; the runtimes' limits are defence
 in depth (Honest limits above). Not built: a reviewer signature pinned at pairing, so that
 a compromised server cannot claim a review that did not happen (H-1 fix 4).
+
+Since 3 Nov the owner is asked about the tool SDK the server sends with a run, too, once per
+SDK version ("As built: the tool-agnostic connector", below).
 
 ## Tool approval
 
@@ -1298,3 +1304,60 @@ against `127.0.0.1`). The refusal page names both ways that work: the button in 
 the paired address, and `dmw-connector tools page` on the PC. Any refused navigation
 (403, 404, 500) now gets that readable page. The page's script still gets JSON. Tool
 consent's design may change with decision D7; this fixes the link as built.
+
+## As built: the tool-agnostic connector (`tool_runs/2`, 3 Nov 2026)
+
+Johannes, 3 Nov 09:02: "The connector needs to be agnostic for any tooling while mainly
+providing the llm support, the sandbox and so on should just work as if the model are running
+tools on your computer in the sandbox area" ([source](../sources/johannes-intent-2026-11-03-connector.md)).
+Shape A ("files in, files out") and T-1 (a) accepted by Johannes, 3 Nov 12:14.
+
+**Owners.** The connector provides the LLM and agent routes, pairing and a generic sandbox. The
+server owns the tool SDK, versioned with the server (`server/src/dmw/threads/tool_runs/sdk/`,
+pinned by `tool-sdk.lock.toml`; `just check-tool-sdk` fails when an SDK file changes without a
+new version), the request format the SDK reads, and the inputs, sent as files. A new tool, SDK
+helper or content kind needs no connector release. The launchers stay the connector's
+(`connector/tool-launchers/`): they are the sandbox.
+
+**The run folder** is the same for every runtime: the launcher, the SDK files, the tool file,
+the server's `request.json` (`dmw-tool-request/2`), the connector's `run.json` (`dmw-run/1`:
+this PC's folders and what it staged), `inputs/<input>/` (file sets and workspace copies),
+`listings/<input>.jsonl` (one checked entry per staged file), `out/` and `tmp/`. A tool reads
+them only through the SDK.
+
+**What the connector checks before anything runs:**
+
+1. `input_digest` over `run`.
+2. The tool file against its Git blob ID, and the PC owner's answer for that tool version.
+3. The SDK: its file names (`dmw_…` or `dmw-…`, never a name the run folder uses), its identity
+   (`sdk_digest`, the SHA-256 of `{file name: "sha256:<bytes>"}`, computed here), and the PC
+   owner's answer for that digest.
+4. The staging budget against the declared totals of every file set; then each listing page
+   against the set's digest, each file against its entry's digest, and the bytes against the
+   budget as they arrive.
+
+**Staging budget** (built provisionally, awaiting measurement on RG): `[limits]
+maximum_staged_input_megabytes` (default 4096) and `maximum_staged_input_files` (default
+200000), for all inputs of one run together. Each file is charged its listing line, one 4 KiB
+allocation unit for itself and one for each new folder, and its size, so a million empty files
+or deep folders are refused before content is read. Files are cached on the PC by digest and
+a file the run needs twice is fetched once.
+
+**Consent to the SDK (T-1 (a)).** The owner approves each SDK version once, as a tool version.
+A request asks about a fixed target, the keys unanswered when it was made (tool version, SDK
+digest or both); every answer names its request and sets only that target's unanswered keys,
+under the store's lock, so the first answer to a key wins. A declined key closes every request
+that holds it. `tools forget <sha256-jcs:…>` forgets an SDK answer. Who stands behind an SDK is
+one check (`SdkTrust`, `tools/consent/toolConsent.ts`), which a release signature replaces once
+DMW's release key exists (T-1 (b); Johannes, 3 Nov 12:43, RE-1). Stored on the PC:
+`tool-consent.json` gains `sdk_answers`, each request gains `target`; files written before read
+as before, a stored request asking about its tool version.
+
+**Compatibility** (decisions O-1 and O-2): this connector lists only `tool_runs/2`. A server of
+this release sends tool turns only to such a connector; to an older one it sends the existing
+"update the connector" refusal, and agent turns keep working. So after this release's deploy, a
+PC still on 0.1.6 gets no tool turns until it installs 0.1.7.
+
+Removed: the source input stager (`tools/sourceInputs/`), the connector's copy of both SDKs,
+the per-kind input formats, and the features `source_inputs/1`, `source_versions/1`,
+`statement_units/1` and `record_units/1`.
