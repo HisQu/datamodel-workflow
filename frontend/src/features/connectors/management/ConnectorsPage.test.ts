@@ -75,7 +75,7 @@ it.each([
       root.render(createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(ConnectorsPage))));
       await settle();
     });
-    const card = () => [...container.querySelectorAll("li")].find((item) => item.querySelector("h3")?.textContent?.includes("Claude") === true);
+    const card = () => [...container.querySelectorAll("li")].find((item) => item.querySelector("h3")?.textContent.includes("Claude") === true);
     expect(card()?.textContent).toContain(before);
     const button = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === signIn);
     expect(button, signIn).toBeDefined();

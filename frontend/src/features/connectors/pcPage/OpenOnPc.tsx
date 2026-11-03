@@ -53,7 +53,7 @@ export default function OpenOnPc({ connectorId, pc, section, signInAgent, label,
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
   const [answer, setAnswer] = useState<Answer | null>(null);
-  const followPc = useFollowPc();
+  const { follow: followPc } = useFollowPc();
   const open = () => {
     setAnswer(null);
     submit(async () => {

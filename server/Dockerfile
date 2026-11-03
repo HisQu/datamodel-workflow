@@ -23,6 +23,10 @@ RUN --mount=type=bind,target=/context,rw \
     if [ -d /context/gta ]; then \
         /app/.venv/bin/python -m dmw.threads.server_keys.installed_gta /context/gta; \
     else mkdir /opt/gta; fi
+# The commit `just deploy-archive` names in build.json (F160), as it is, for the help menu
+# (dmw.api.server_build); an image built from a checkout has none and names no deploy.
+RUN --mount=type=bind,target=/context \
+    mkdir /opt/dmw-build && if [ -f /context/build.json ]; then cp /context/build.json /opt/dmw-build/; fi
 
 # pinned in versions.toml: image "server"
 FROM python@sha256:d98cc29d3266e535dd9da1099688d9cb3ca4753813571e071763d17725460962 AS runtime
@@ -36,6 +40,7 @@ RUN groupadd --system --gid 10001 dmw \
     && mkdir -p /app/data && chown dmw:dmw /app/data
 COPY --from=build /app/.venv /app/.venv
 COPY --from=build /opt/gta /opt/gta
+COPY --from=build /opt/dmw-build /opt/dmw-build
 # The DMW library every start installs (ADR-0037 D1), at server.dmw_library_seed_directory.
 COPY seed/library /app/seed/library
 ENV PATH="/app/.venv/bin:${PATH}" \
