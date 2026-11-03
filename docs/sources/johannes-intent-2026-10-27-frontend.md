@@ -2039,6 +2039,10 @@ On deploying before the final gates, review rounds and loops are through (10:15)
 
 > just deploy what we have now and you can do the actual sol review rounds etc afterwards and deploy for real again in the afternoon, just wanna talk with my college about the current state of the workflow
 
+On F158's part 3, removing the failed RG 3/1482 extraction Run and what it produced (11:44):
+
+> Yes go ahead on removing the 3/1482 run
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
