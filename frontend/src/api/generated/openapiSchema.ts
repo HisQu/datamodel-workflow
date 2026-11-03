@@ -13346,7 +13346,7 @@ export interface components {
         PresenceBody: {
             /**
              * Activity
-             * @description Changes with every decision, mark, candidate proposal or review request.
+             * @description Changes with every decision, mark, candidate proposal or review request, and with the rebuild of the items it keeps up to date at this head.
              */
             activity: string;
             /**
