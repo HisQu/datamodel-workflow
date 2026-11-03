@@ -138,23 +138,31 @@ it("leaves a Run out of Active and Shared while the inbox leads into its open re
     sectionsOf(
       [waitingAt("review", "cs-1"), waitingAt("their-review", "cs-2", { host: "bo" }), waitingAt("pinned-review", "cs-3"), thread("other")],
       [placement("pinned-review", { pinnedAt: "2026-10-26T09:00:00Z" })],
-      new Set(["cs-1", "cs-2", "cs-3"]),
+      reviewsOf(["review", "cs-1"], ["their-review", "cs-2"], ["pinned-review", "cs-3"]),
     ),
   ).toMatchObject({ pinned: ["pinned-review"], active: ["other"], shared: [] });
 });
 
-// Spec: Sol r1 R1 and r2 on P3: the inbox's row is the Run's one entrance only while the Run waits to decide that change
-// set. A Run that left the review (a Workflow switch withdraws its request but the change set stays open), even for
-// another Workflow's step under the same key, one at another review, or an inbox read before the step was decided keeps
-// its row, so other work of the Run never vanishes from Active.
-it("keeps a Run in Active when it no longer waits to decide the change set the inbox lists", () => {
+// Spec: Sol r1 R1, r2 and r3 on P3: the inbox's row is the Run's one entrance only while that Run waits to decide that
+// change set. A Run that left the review (a Workflow switch withdraws its request but the change set stays open), even
+// for another Workflow's step under the same key, one at another review, an inbox read before the step was decided, or a
+// fork made at the open review (the inbox leads into the Run it forked from) keeps its row, so other work never vanishes
+// from Active.
+it("keeps a Run in Active when it isn't the Run the inbox leads into for that change set", () => {
   const { active } = sectionsOf(
-    [waitingAt("switched", null), waitingAt("same-key", null), waitingAt("other-review", "cs-new"), thread("decided"), waitingAt("reviewing", "cs-4")],
+    [waitingAt("switched", null), waitingAt("same-key", null), waitingAt("other-review", "cs-new"), thread("decided"), waitingAt("reviewing", "cs-4"), waitingAt("fork", "cs-4")],
     [],
-    new Set(["cs-left", "cs-4"]),
+    reviewsOf(["switched", "cs-left"], ["same-key", "cs-left"], ["other-review", "cs-old"], ["decided", "cs-done"], ["reviewing", "cs-4"]),
   );
-  expect([...(active ?? [])].sort()).toEqual(["decided", "other-review", "same-key", "switched"]);
+  expect([...(active ?? [])].sort()).toEqual(["decided", "fork", "other-review", "same-key", "switched"]);
 });
+
+/** The change sets the inbox leads into, as [Run, change set] pairs. */
+function reviewsOf(...pairs: readonly (readonly [string, string])[]): InboxSubjects {
+  const byRun = new Map<string, Set<string>>();
+  for (const [threadId, changeSetId] of pairs) byRun.set(threadId, (byRun.get(threadId) ?? new Set<string>()).add(changeSetId));
+  return byRun;
+}
 
 /** A Run whose open person step, keyed `review` in every Workflow here, decides `changeSetId` (`null`: a text step). */
 function waitingAt(threadId: string, changeSetId: string | null, facts: Partial<ThreadSummary> = {}): ThreadSummary {

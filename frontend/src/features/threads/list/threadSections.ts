@@ -28,7 +28,7 @@ export interface PlacedThread {
 
 export type ThreadSections = Readonly<Record<ThreadSection, readonly PlacedThread[]>>;
 
-const NONE: InboxSubjects = new Set();
+const NONE: InboxSubjects = new Map();
 
 function sectionOf(thread: PlacedThread, currentUserId: string | null): ThreadSection {
   if (thread.place === "snoozed" || thread.place === "settled") return thread.place;
