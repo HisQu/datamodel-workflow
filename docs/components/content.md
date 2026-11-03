@@ -452,6 +452,7 @@ them back.
   words and `provenance`. A folded question's own `folded` entries move along. The list
   is written only when it is not empty, so every stored question keeps its bytes. It is
   history: a later edit of the question keeps every entry, even one that never read it.
+  The same holds for a question's `provenance`: an edit without one keeps the stored one.
 - The import counts the original IDs in `folded` as present.
 - `invalid_value` names the field: `fold` when nothing else is folded, the kept question
   is folded too, or an ID repeats; `keep` or `fold` for an ID the head doesn't hold, or

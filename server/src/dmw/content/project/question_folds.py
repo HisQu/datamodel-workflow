@@ -129,8 +129,11 @@ def fold_edits(
 def with_kept_history(
     replacement: CompetencyQuestionContent, stored: CompetencyQuestionContent
 ) -> CompetencyQuestionContent:
-    """`replacement` with the history `stored` records, every fold: it is history, so an
-    edit that never read it, such as one from the MCP question card, doesn't drop it."""
+    """`replacement` with the history `stored` records: its import provenance, unless the
+    replacement names one, and every fold. It is history, so an edit that never read it,
+    such as one from the MCP question card, doesn't drop it."""
+    if replacement.provenance is None and stored.provenance is not None:
+        replacement = replacement.model_copy(update={"provenance": stored.provenance})
     named = {entry.item_id for entry in replacement.folded}
     missing = tuple(entry for entry in stored.folded if entry.item_id not in named)
     if not missing:
