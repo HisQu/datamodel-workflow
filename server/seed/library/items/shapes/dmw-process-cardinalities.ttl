@@ -94,10 +94,37 @@ dmwpc:ModuleDependencies a sh:NodeShape ;
 
 # ---------------------------------------------------------------- workflows and steps
 
+# ADR-0043 D8 as two shapes, not one sh:xone over every workflow step: pySHACL validates both
+# branches of an sh:xone, with their sh:class, for each step of the closure, which tripled this
+# item's run time (batch 73). A concrete step's count is a SPARQL constraint; an abstract step's
+# is plain counts, which rudof runs. Both say the one message D8's broken case expects.
 dmwpc:WorkflowStepPlacement a sh:NodeShape ;
-    sh:targetClass dmwp:WorkflowStep , dmwp:AbstractStep ;
-    sh:xone ( dmwpc:ConcreteWorkflowStep dmwpc:AbstractWorkflowStep ) ;
-    sh:message "A workflow step places exactly one step definition or Workflow version, or is an abstract step that accepts a class of definitions and places none (ADR-0043 D8)." .
+    sh:targetClass dmwp:WorkflowStep ;
+    sh:sparql [
+        sh:message "A workflow step places exactly one step definition or Workflow version, or is an abstract step that accepts a class of definitions and places none (ADR-0043 D8)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this a dmwp:WorkflowStep .
+                FILTER NOT EXISTS { $this a dmwp:AbstractStep }
+                FILTER NOT EXISTS { $this dmwp:usesDefinition ?placed }
+            }""" ] ;
+    sh:sparql [
+        sh:message "A workflow step places exactly one step definition or Workflow version, or is an abstract step that accepts a class of definitions and places none (ADR-0043 D8)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this dmwp:usesDefinition ?one , ?other .
+                FILTER (?one != ?other)
+                FILTER NOT EXISTS { $this a dmwp:AbstractStep }
+            }""" ] .
+
+dmwpc:AbstractStepPlacement a sh:NodeShape ;
+    sh:targetClass dmwp:AbstractStep ;
+    sh:property [ sh:path dmwp:acceptsDefinition ; sh:minCount 1 ;
+            sh:message "A workflow step places exactly one step definition or Workflow version, or is an abstract step that accepts a class of definitions and places none (ADR-0043 D8)." ] ,
+        [ sh:path dmwp:usesDefinition ; sh:maxCount 0 ;
+            sh:message "A workflow step places exactly one step definition or Workflow version, or is an abstract step that accepts a class of definitions and places none (ADR-0043 D8)." ] .
 
 dmwpc:WorkflowStepCardinality a sh:NodeShape ;
     sh:targetClass dmwp:WorkflowStep , dmwp:AbstractStep ;
@@ -128,15 +155,6 @@ dmwpc:WorkflowStepCardinality a sh:NodeShape ;
                 FILTER NOT EXISTS { ?value a dmwp:StepDefinition }
                 FILTER NOT EXISTS { ?value a dmwp:Workflow }
             }""" ] .
-
-dmwpc:ConcreteWorkflowStep a sh:NodeShape ;
-    sh:property [ sh:path dmwp:usesDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:not [ sh:class dmwp:AbstractStep ] .
-
-dmwpc:AbstractWorkflowStep a sh:NodeShape ;
-    sh:class dmwp:AbstractStep ;
-    sh:property [ sh:path dmwp:acceptsDefinition ; sh:minCount 1 ] ,
-        [ sh:path dmwp:usesDefinition ; sh:maxCount 0 ] .
 
 dmwpc:DefinitionBindingCardinality a sh:NodeShape ;
     sh:targetClass dmwp:DefinitionBinding ;
