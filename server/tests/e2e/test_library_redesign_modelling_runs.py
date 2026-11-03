@@ -28,6 +28,7 @@ from tests.e2e.acceptance_demo import (
     finish_agent,
     go_live,
     input_text,
+    item_made,
     last_result,
     merge_in_review,
     requested,
@@ -58,7 +59,10 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 ANNOTATION: Final = "01a19d9d-f145-73fd-a634-17761e41772b"
-"""Annotation mode: annotate the entry (new)."""
+"""Annotation mode: annotate the entry (new): its part, then save, review and merge."""
+ANNOTATION_PART: Final = "01a1a0df-4f92-7311-89c3-39c8e93fc9df"
+"""Annotation mode: annotate the entry (part), which the two roots nest."""
+ANNOTATION_SET: Final = "dmw-annotation-set/1"
 MODELLING: Final = "01a19d9d-f145-73fd-a634-17772b1ec490"
 """Modelling mode: annotate and model (new), which runs it as its first part `annotation`."""
 OLD_ANNOTATION: Final = "01a19cb5-642f-75be-9be3-20a90ebb1882"
@@ -82,17 +86,18 @@ PARISH: Final = (
 """The new class the modelling agent proposes, aligned as the module's own terms are."""
 
 
-def test_annotation_mode_new_annotates_the_raw_entry_for_the_research_intent(
+def test_annotate_the_entry_part_annotates_the_raw_entry_for_the_research_intent(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
-    """The person states the research intent; similar annotated examples are selected (the
-    pool starts empty, 0.5); the agent, started on its own (5A), annotates the raw entry with
-    the intent as its instruction; a participant reviews the annotations. The old Annotation
-    mode stays in the library beside it (0.2)."""
+    """Annotation mode's part (0.4 steps 1 to 4), which Annotation mode (new) and Modelling mode
+    (new) nest: the person states the research intent; similar annotated examples are selected
+    (the pool starts empty, 0.5); the agent, started on its own (5A), annotates the raw entry
+    with the intent as its instruction; the annotations are checked; a participant reviews
+    them. The part saves nothing: the Workflow that nests it does (D1 corrected)."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     with current_connector(library_world) as connector:
-        thread = project.start(ANNOTATION, "Annotate Ortwin's entry (new)")
+        thread = project.start(ANNOTATION_PART, "Annotate Ortwin's entry (part)")
         go_live(demo, thread)
         answer(demo, thread, "intent", comment=INTENT)
         annotate = _after_examples(demo, connector, "examples.")
@@ -105,6 +110,46 @@ def test_annotation_mode_new_annotates_the_raw_entry_for_the_research_intent(
     _reads_the_raw_entry(input_text(requested(demo, thread, "turn_requested", "annotate")))
     checked = step_outputs(demo, thread, "check_annotations")["report"]
     assert at(checked, "value", "status") == "pass", "spans and labels checked before review"
+    assert at(done, "workflow") == project.library_reference(ANNOTATION_PART)
+
+
+def test_annotation_mode_new_saves_the_reviewed_annotation_set(
+    library_world: ApiWorld, seeded_library: SeededLibrary
+) -> None:
+    """0.4, Annotation mode step 5 and D1 corrected (L-B, 3 Nov): run on its own, Annotation mode
+    (new) ends with the reviewed set saved. Its part annotates and a participant reviews; the
+    save step puts the reviewed set, as an annotation-set artifact, in a change set; a curator
+    reviews and merges it. The old Annotation mode stays in the library beside it (0.2)."""
+    project = pinned_project(library_world, seeded_library.library_project_id)
+    demo = project.demo
+    with current_connector(library_world) as connector:
+        thread = project.start(ANNOTATION, "Annotate and save Ortwin's entry (new)")
+        go_live(demo, thread)
+        answer(demo, thread, "annotation.intent", comment=INTENT)
+        annotate = _after_examples(demo, connector, "annotation.examples.")
+        mark(demo, connector, annotate, "annotation.annotate", MARKS)
+        answer(
+            demo,
+            thread,
+            "annotation.review_annotations",
+            result=last_result(demo, thread),
+            comment=COMMENT,
+        )
+        saved = step_outputs(demo, thread, "save")["change_set"]
+        change_set = str(at(saved, "change_set_id"))
+        merge_in_review(demo, thread, change_set, "The annotations stand as reviewed.")
+        done = completed(demo, thread)
+
+    view = demo.get(f"/content/change-sets/{change_set}")
+    assert at(view, "change_set", "state") == "merged", "the reviewed set is saved"
+    (item,) = each(view, "items")
+    definition = at(item_made(demo, item), "definition")
+    assert at(definition, "schema") == ANNOTATION_SET
+    marks = [
+        (at(mark, "label"), at(mark, "quote"))
+        for mark in each(definition, "content", "annotations")
+    ]
+    assert marks == [(label, quote) for _, quote, label in MARKS], "the set as reviewed"
     assert at(done, "workflow") == project.library_reference(ANNOTATION)
     assert project.library_reference(OLD_ANNOTATION), "the old root runs beside it"
 
@@ -168,7 +213,7 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
         (record,) = (
             at(item, "content", "content")
             for item in each(inputs, "candidates", "value", "items")
-            if at(item, "kind") == "artifact"
+            if at(item, "content", "schema") == "dmw-question-coverage/1"
         )
         named = [at(row, "question") for row in each(record, "questions")]
         assert named == [drafted.question], "the coverage record names the reviewed question"
@@ -176,10 +221,24 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
         assert at(consolidated.written, "consolidated", "edits") == [], "nothing to stage"
     assert talked, "the talk reran propose, then the coverage step and the checks"
     assert at(rechecked, "change_set_id") == drafted.change_set
+    saved = step_outputs(demo, thread, "save")["change_set"]
+    assert at(saved, "change_set_id") == drafted.change_set, "the set is saved with the model"
     view = demo.get(f"/content/change-sets/{drafted.change_set}")
     kinds = sorted(str(at(item, "kind")) for item in each(view, "items"))
-    assert kinds == ["artifact", "competency_question", "few_shot_example", "ontology_module"]
-    assert at(view, "change_set", "state") == "merged", "the model and the questions together"
+    assert kinds == [
+        "artifact",
+        "artifact",
+        "competency_question",
+        "few_shot_example",
+        "ontology_module",
+    ], kinds
+    schemas = sorted(
+        str(at(item_made(demo, item), "definition", "schema"))
+        for item in each(view, "items")
+        if at(item, "kind") == "artifact"
+    )
+    assert schemas == [ANNOTATION_SET, "dmw-question-coverage/1"], "annotations and record"
+    assert at(view, "change_set", "state") == "merged", "everything merged together (D1)"
     assert (at(report, "change_set_id"), at(report, "status")) == (
         drafted.change_set,
         CheckStatus.PASSED,
@@ -398,7 +457,8 @@ def _finish_empty(connector: WebSocketTestSession, start: dict[str, JsonValue]) 
 
 
 RUNS: Final = {
-    ANNOTATION: test_annotation_mode_new_annotates_the_raw_entry_for_the_research_intent,
+    ANNOTATION_PART: test_annotate_the_entry_part_annotates_the_raw_entry_for_the_research_intent,
+    ANNOTATION: test_annotation_mode_new_saves_the_reviewed_annotation_set,
     MODELLING: test_modelling_mode_new_merges_the_model_with_the_reviewed_questions,
 }
 """Each library Workflow the tests here run, with the test that runs it."""
