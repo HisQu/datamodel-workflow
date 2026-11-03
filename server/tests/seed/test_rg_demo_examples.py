@@ -1,0 +1,225 @@
+"""RG's demo examples (`server/seed/rg/rg-derived/rg-demo-examples`), Johannes 3 Nov 13:53: "it is
+sufficient for now (I know it is a shortcut) to just hard code those examples for a set of demo
+workflows. For the demo workflows, use always these three examples."
+
+A seed loaded into the existing RG project: Daniel Motz's three worked vitae as few-shot example
+items, a step derived from the library's "Extract instance data from the entry" that always
+shows them, and a Workflow derived from Extraction (new) that runs it. The ranked path through
+the corpus index stays as the library has it. No RG text is in this file.
+"""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
+
+import pyoxigraph
+
+from dmw.content.domain.project_items import FewShotExampleVersion, ProcessItemVersion
+from dmw.content.process.definition_rules import (
+    DefinitionContext,
+    EditedDefinition,
+    ResolvedItem,
+    require_valid_definitions,
+)
+from dmw.content.process.requirements import AtLeastRequirement
+from dmw.content.process.selectors import FewShotExamplesSelector, PinnedExamples
+from dmw.content.process.step_inputs import SelectorSource
+from dmw.content.process.steps import AgentStepDefinition, StepContent
+from dmw.content.process.workflows import StepUse, WorkflowContent
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.seeding import read_process_seed
+from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
+from tests.seed.annual_reports_files import definitions_of, loaded_items
+from tests.seed.seed_files import content_defaults, item_file_codec
+
+if TYPE_CHECKING:
+    from dmw.content.project.item_contents import FewShotExampleContent
+    from dmw.kernel.refs import VersionRef
+
+SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
+DEMO: Final = SEEDS / "rg" / "rg-derived" / "rg-demo-examples"
+DEMO_ITEMS: Final = DEMO / "items"
+RG_LAYERS: Final = (SEEDS / "rg" / "items", SEEDS / "rg" / "rg-derived" / "items")
+LIBRARY_ITEMS: Final = SEEDS / "library" / "items"
+EXTRACTION_NEW: Final = "01a19d9d-f145-73fd-a634-177940a5c90e"
+"""The library's "Extraction: extract a unit's instance data (new)"."""
+LIBRARY_EXTRACT_STEP: Final = "01a15e6f-347c-74c0-bd8c-5e88ab740cb7"
+"""The library's "Extract instance data from the entry", which it runs."""
+DANIELS_VITAE: Final = ("RG III 01482", "RG VI 02029", "RG IX 00185")
+OA_EXACT: Final = pyoxigraph.NamedNode("http://www.w3.org/ns/oa#exact")
+RDF_TYPE: Final = pyoxigraph.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
+MODEL_NAMESPACES: Final = (
+    "https://hisqu.de/fco#",
+    "https://hisqu.de/fcx#",
+    "https://hisqu.de/rgo#",
+)
+CHARACTERS_PER_TOKEN: Final = 4
+"""The shipped estimate (`[threads.preparation]`); compaction counts with it."""
+
+
+def _examples() -> dict[VersionRef, FewShotExampleContent]:
+    return {
+        item.version.reference: item.version.content
+        for item in loaded_items(DEMO_ITEMS)
+        if isinstance(item.version, FewShotExampleVersion)
+    }
+
+
+def _demo_step() -> tuple[VersionRef, AgentStepDefinition]:
+    [(reference, content)] = [
+        (reference, content)
+        for reference, content in definitions_of(loaded_items(DEMO_ITEMS)).items()
+        if isinstance(content, StepContent)
+    ]
+    assert isinstance(content.definition, AgentStepDefinition)
+    return reference, content.definition
+
+
+def _workflow(layer: Path, item_id: str | None = None) -> WorkflowContent:
+    [flow] = [
+        content
+        for reference, content in definitions_of(loaded_items(layer)).items()
+        if isinstance(content, WorkflowContent)
+        and (item_id is None or str(reference.item_id) == item_id)
+    ]
+    return flow
+
+
+def test_the_seed_only_adds_items_to_rg() -> None:
+    seed = read_process_seed(DEMO)
+    assert [layer.name for layer in seed.layers] == ["items"]
+    assert (seed.corpus, seed.history, seed.libraries, seed.retired) == (None, (), (), ())
+    assert {item.kind for item in seed.items} == {
+        ProjectItemKind.FEW_SHOT_EXAMPLE,
+        ProjectItemKind.STEP,
+        ProjectItemKind.WORKFLOW,
+    }
+    others = {item.version.reference.item_id for item in loaded_items(LIBRARY_ITEMS, *RG_LAYERS)}
+    assert not {item.file.item_id for item in seed.items} & others
+
+
+def test_each_item_is_stored_as_written_so_the_pins_to_it_resolve() -> None:
+    codec = item_file_codec()
+    items = loaded_items(DEMO_ITEMS)
+    assert len(items) == len(DANIELS_VITAE) + 2, "three examples, the step and the Workflow"
+    for item in items:
+        assert isinstance(item.version, FewShotExampleVersion | ProcessItemVersion)
+        stored = codec.serialise(item.version.reference.item_id, item.version.content)
+        assert stored == item.path.read_bytes(), item.path.name
+
+
+def test_the_examples_are_daniels_three_vitae_outside_every_ranked_pool() -> None:
+    examples = _examples().values()
+    assert sorted(content.name.split(":")[0] for content in examples) == sorted(DANIELS_VITAE)
+    for content in examples:
+        assert content.tags == ("demo",), "the library's pools read the tags abox and modelling"
+        assert content.expected_violations is None
+
+
+def test_each_example_uses_only_the_bound_model_and_quotes_its_input() -> None:
+    declared = {
+        quad.subject.value
+        for layer in RG_LAYERS
+        for module in (layer / "ontology-modules").glob("*.ttl")
+        for quad in pyoxigraph.parse(module.read_bytes(), format=pyoxigraph.RdfFormat.TURTLE)
+        if isinstance(quad.subject, pyoxigraph.NamedNode)
+    }
+    for content in _examples().values():
+        graph = list(
+            pyoxigraph.parse(content.output_turtle.encode(), format=pyoxigraph.RdfFormat.TURTLE)
+        )
+        terms = {quad.predicate for quad in graph} | {
+            quad.object for quad in graph if quad.predicate == RDF_TYPE
+        }
+        undeclared = {
+            term.value
+            for term in terms
+            if isinstance(term, pyoxigraph.NamedNode)
+            and term.value.startswith(MODEL_NAMESPACES)
+            and term.value not in declared
+        }
+        assert not undeclared, (content.name, sorted(undeclared))
+        assert not [quad for quad in graph if "example.org" in str(quad)], content.name
+        quotes = [quad.object.value for quad in graph if quad.predicate == OA_EXACT]
+        assert quotes, content.name
+        assert [quote for quote in quotes if quote not in content.input_text] == [], content.name
+
+
+def test_the_demo_step_always_shows_the_three_examples_within_its_budget() -> None:
+    _, step = _demo_step()
+    assert [str(reference).split("@")[0] for reference in step.derived_from or ()] == [
+        LIBRARY_EXTRACT_STEP
+    ]
+    source = step.placeholders["examples"]
+    assert isinstance(source, SelectorSource)
+    assert isinstance(source.selector, FewShotExamplesSelector)
+    assert isinstance(source.selector.examples, PinnedExamples), "no ranking, no corpus index"
+    examples = _examples()
+    pinned = [str(getattr(selector, "version", "")) for selector in source.selector.examples.items]
+    assert sorted(pinned) == sorted(str(reference) for reference in examples)
+    assert source.selector.maximum_examples == len(pinned)
+    assert "examples" not in step.inputs
+    assert step.context_compaction is not None
+    budget = step.context_compaction.parameters["maximum_input_tokens"]
+    assert isinstance(budget, int)
+    shown = sum(
+        len(content.input_text) + len(content.output_turtle) + len(content.notes)
+        for content in examples.values()
+    )
+    # Compaction cuts examples first; the guideline, the slice, the prompt and the entry
+    # need the other half, so all three fit with that room.
+    assert math.ceil(shown / CHARACTERS_PER_TOKEN) <= budget // 2
+    [context] = [r for r in step.requirements if r.capability == "context_tokens"]
+    assert isinstance(context, AtLeastRequirement)
+    assert context.at_least >= budget
+
+
+def test_the_demo_workflow_is_extraction_new_with_the_demo_step_and_no_ranking() -> None:
+    step_reference, _ = _demo_step()
+    flow = _workflow(DEMO_ITEMS)
+    library_flow = _workflow(LIBRARY_ITEMS, EXTRACTION_NEW)
+    assert [str(reference).split("@")[0] for reference in flow.derived_from or ()] == [
+        EXTRACTION_NEW
+    ]
+    assert [use.key for use in flow.steps] == [
+        use.key for use in library_flow.steps if use.key != "examples"
+    ]
+    uses = {use.key: use for use in flow.steps if isinstance(use, StepUse)}
+    assert uses["extract"].step == str(step_reference)
+    assert "examples" not in uses["extract"].input_bindings
+    assert not [
+        declared
+        for declared in flow.declared_inputs or ()
+        if str(declared.destination).startswith("examples.")
+    ]
+    names = [flow.name, *(translation.name for translation in (flow.translations or {}).values())]
+    assert all("demo" in str(name).lower() for name in names), names
+
+
+def test_definitions_pass_the_cross_item_checks_with_rg_and_the_library() -> None:
+    items = loaded_items(LIBRARY_ITEMS, *RG_LAYERS, DEMO_ITEMS)
+    contents = definitions_of(items)
+    kinds = {item.version.reference: item.version.kind for item in items}
+    edited = [
+        EditedDefinition(edit_index=index, item_id=reference.item_id, content=content)
+        for index, (reference, content) in enumerate(
+            definitions_of(loaded_items(DEMO_ITEMS)).items()
+        )
+    ]
+    existing = {(item.version.kind, item.version.reference.item_id) for item in items}
+
+    def resolve(reference: VersionRef) -> ResolvedItem | None:
+        kind = kinds.get(reference)
+        return None if kind is None else ResolvedItem(kind=kind, definition=contents.get(reference))
+
+    require_valid_definitions(
+        edited,
+        DefinitionContext(
+            resolve=resolve,
+            item_exists=lambda kind, item_id: (kind, item_id) in existing,
+            catalogue=ThreadsStepCatalogue(),
+            maximum_workflow_depth=content_defaults()["maximum_workflow_depth"],
+        ),
+    )
