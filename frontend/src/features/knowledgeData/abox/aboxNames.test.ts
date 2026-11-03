@@ -65,6 +65,15 @@ describe("instance data named by labels, not IDs (F94)", () => {
     expect(absorbNamedIndividuals([items[0], items[2]].filter((item) => item !== undefined), individuals, () => false).map((item) => item.shown.key)).toEqual(["1", "3"]);
   });
 
+  it("keeps a statement with a note on its own line, so the note is shown", () => {
+    // Spec: F154 (Sol R1 S1, 3 Nov): a review sees every note the agent wrote; absorbed into another line, a
+    // statement shows only by a value, and its note ("identity uncertain") would be lost.
+    const noted = statements.map((each) => (each.number === 1 ? { ...each, note: "identity uncertain" } : each));
+    const individuals = groupIndividuals(noted, "en");
+    const shown = absorbNamedIndividuals(noted.map((each) => ({ key: String(each.number), statement: each })), individuals, () => false);
+    expect(shown.map((item) => [item.shown.key, item.absorbed.map((absorbed) => absorbed.key)])).toEqual([["1", []], ["2", ["3"]]]);
+  });
+
   it("reads rdf:type by its IRI, not by a local name 'type'", () => {
     // Spec: F102 W-07: decide rdf:type by the exact IRI.
     expect(readableTriple(line(`${ENTITY}a`, TYPE, `<${EX}Person>`))).toBe("a a Person");
