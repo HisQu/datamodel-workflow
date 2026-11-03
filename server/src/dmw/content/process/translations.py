@@ -99,6 +99,28 @@ def translated_label(
     return label if found is None else (found.input_labels or {}).get(input_name, label)
 
 
+def translated_workflow_input_label(
+    input_name: str,
+    label: str,
+    translations: Mapping[str, Translation] | None,
+    language: str | None,
+    filled: tuple[str, Mapping[str, Translation] | None] | None,
+) -> str:
+    """A Workflow input's label in `language`: the Workflow's translation of it, as
+    `translated_label` picks it; where the Workflow has none for it, the translation of the
+    step input it fills (`filled`: that input's name and its step's translations), so a
+    German page never shows an English label a step already translates (the orchestrator's
+    item 2 of 3 Nov); else `label`, the source text."""
+    own = _translation(translations, language)
+    if own is not None and input_name in (own.input_labels or {}):
+        return translated_label(input_name, label, translations, language)
+    if filled is not None:
+        step = _translation(filled[1], language)
+        if step is not None and filled[0] in (step.input_labels or {}):
+            return translated_label(filled[0], label, filled[1], language)
+    return label
+
+
 def every_text(
     name: str, description: str, translations: Mapping[str, Translation] | None
 ) -> tuple[str, ...]:

@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.process.declarations.model import InputDeclaration
+    from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.process.steps import StepDefinition
@@ -136,6 +136,18 @@ class WorkflowListingEntry:
         if self.flat is None or not self.flat.steps:
             return ()
         return self.step_declarations[self.flat.steps[0].key].inputs
+
+    def filled_input(
+        self, declaration: WorkflowInputDeclaration
+    ) -> tuple[str, Mapping[str, Translation] | None] | None:
+        """The step input a Workflow input fills, by name, with its step's translations;
+        `None` when the pins do not resolve or no flat step has that key."""
+        if self.flat is None:
+            return None
+        step = next((s for s in self.flat.steps if s.key == declaration.destination_step), None)
+        if step is None:
+            return None
+        return declaration.destination_input, step.definition.translations
 
 
 @dataclass(frozen=True, slots=True)

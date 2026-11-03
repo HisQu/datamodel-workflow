@@ -48,7 +48,7 @@ from dmw.content.public.process import (
     ValueSource,
     WiringFacts,
     titled_form_schema,
-    translated_label,
+    translated_workflow_input_label,
 )
 from dmw.content.public.project import ProjectItemKind
 from dmw.content.public.services import (
@@ -110,11 +110,15 @@ class PreparedInputBody(DeclaredWorkflowInputBody):
         prepared: PreparedInput,
         translations: Mapping[str, Translation] | None,
         language: str | None,
+        filled: tuple[str, Mapping[str, Translation] | None] | None = None,
     ) -> Self:
-        """`translations`: the Workflow's, whose input this is; its label in `language`."""
+        """`translations`: the Workflow's, whose input this is; its label in `language`, else
+        the label of the step input it fills (`filled`, `translated_workflow_input_label`)."""
         declaration = prepared.declaration
         fields = DeclaredWorkflowInputBody.of_workflow(declaration).model_dump()
-        label = translated_label(declaration.name, declaration.label, translations, language)
+        label = translated_workflow_input_label(
+            declaration.name, declaration.label, translations, language, filled
+        )
         return cls(
             **{**fields, "default": prepared.default, "label": label},
             value_source=prepared.source,
@@ -150,7 +154,9 @@ class PreparedWorkflowBody(Body):
         entry = prepared.entry
         translations = dict(entry.translations)
         inputs = [
-            PreparedInputBody.of_prepared(item, translations, language)
+            PreparedInputBody.of_prepared(
+                item, translations, language, entry.filled_input(item.declaration)
+            )
             for item in prepared.readiness.inputs
         ]
         asked = [AskedInputBody.of_asked(item, language) for item in prepared.asked]
