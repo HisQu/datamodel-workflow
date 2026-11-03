@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import tracemalloc
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -50,6 +51,7 @@ pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 KIND: Final = "corpus-vectors/1"
 ENTRIES: Final = 300
 """More documents than one contents page holds (128), so a per-document cost would show."""
+MEBIBYTE: Final = 1024 * 1024
 
 
 def _selector(segments: list[str] | None) -> CorpusDocumentsSelector:
@@ -58,9 +60,11 @@ def _selector(segments: list[str] | None) -> CorpusDocumentsSelector:
     )
 
 
-async def _corpus(world: World) -> tuple[ThreadBindings, CollectionVersionRef]:
+async def _corpus(
+    world: World, records: tuple[CorpusImportRecord, ...] | None = None
+) -> tuple[ThreadBindings, CollectionVersionRef]:
     version = CollectionVersionRef.parse(str(world.bindings.corpus_version))
-    records = tuple(
+    records = records or tuple(
         CorpusImportRecord(
             key=f"fictional-{n:04}",
             text=f"Fictional register {n}, Valdoria.\n1. Invented grant {n}.\n2. Invented see.",
@@ -140,6 +144,56 @@ async def test_documents_holding_a_record_of_the_kind_are_left_out(
     units = await world.threads.source_inputs.frozen_units(frozen)
 
     assert [unit.unit for unit in units] == [str(document) for document in documents[100:]]
+
+
+async def test_a_document_file_larger_than_a_text_unit_freezes_and_reads_whole(
+    processes_world: World,
+) -> None:
+    """A document file is not a text unit (Sol r1 P1): a valid document whose stored file is
+    over 1 MiB, each of its segments well within it, freezes and reads back whole; the file
+    set gives such a file on its own."""
+    world = processes_world
+    half = "é" * 300_000
+    text = f"Fictional register, Valdoria.\n1. {half}\n2. {half}"
+    record = CorpusImportRecord(key="fictional-large", text=text)
+    bindings, _ = await _corpus(world, (record,))
+    sources = world.threads.source_inputs
+
+    frozen = await sources.freeze_documents(_selector(None), bindings)
+    (unit,) = await sources.frozen_units(frozen)
+    (stored,) = await sources.unit_texts(frozen, (unit,))
+
+    data = stored.encode("utf-8")
+    assert unit.size_bytes == len(data) > MEBIBYTE
+    assert f"sha256:{hashlib.sha256(data).hexdigest()}" == unit.text_sha256
+    assert parse_document(data).text == text
+
+
+async def test_preparing_a_whole_corpus_holds_its_files_a_batch_at_a_time(
+    processes_world: World,
+) -> None:
+    """However large the corpus, its freeze keeps only a bounded part of its files in memory
+    at once, never all of them (Sol r1 P1; NFR native-low-memory): here, under half of a
+    corpus of 48 files of 0.9 MB each."""
+    world = processes_world
+    body = "Invented grant of a fictional field. " * 24_000
+    records = tuple(
+        CorpusImportRecord(key=f"fictional-{n:02}", text=f"Fictional register {n}.\n1. {body}")
+        for n in range(48)
+    )
+    bindings, corpus = await _corpus(world, records)
+    files = await world.content.corpora.document_references(corpus)
+    total = sum(len(record.text.encode("utf-8")) for record in records)
+
+    tracemalloc.start()
+    try:
+        frozen = await world.threads.source_inputs.freeze_documents(_selector(None), bindings)
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+
+    assert frozen.unit_count == len(files) == 48
+    assert peak < total / 2, f"held {peak / 1e6:.1f} MB at once of a {total / 1e6:.1f} MB corpus"
 
 
 async def test_the_running_connector_reads_the_document_files_page_by_page(
