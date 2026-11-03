@@ -13,7 +13,7 @@ import HostOfferInbox from "../hosting/HostOfferInbox";
 import { useNewThread } from "../prepare";
 import NewThreadBlocked, { CoreReadOnlyReason } from "./NewThreadBlocked";
 import { useReviewInbox } from "../../reviews";
-import { runsTheInboxLeadsInto } from "./inboxRuns";
+import { inboxSubjects } from "./inboxRuns";
 import ProjectInbox from "./ProjectInbox";
 import SidebarShelf from "./SidebarShelf";
 import ThreadListRow from "./ThreadListRow";
@@ -114,7 +114,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
   const placements = useThreadPlacements(projectId);
   // The Runs the inbox above leads into, listed there once (run-frame P3).
   const inbox = useReviewInbox(projectId);
-  const inInbox = inbox?.status === "loaded" ? runsTheInboxLeadsInto(inbox.value) : undefined;
+  const inInbox = inbox?.status === "loaded" ? inboxSubjects(inbox.value) : undefined;
   const [dragged, setDragged] = useState<string | null>(null);
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;

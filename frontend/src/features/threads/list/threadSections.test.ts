@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import type { ThreadPlacement } from "../../../api/threads/placementsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
+import type { InboxSubjects } from "./inboxRuns";
 import { THREAD_SECTIONS, threadSections } from "./threadSections";
 
 const NOW = Date.parse("2026-10-27T12:00:00Z");
@@ -24,7 +25,7 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
 const placement = (threadId: string, facts: Partial<ThreadPlacement>): ThreadPlacement => ({
   threadId, state: "active", pinnedAt: null, pinRank: null, settledAt: null, snoozedAt: null, snoozedUntil: null, wokeAt: null, returnedAt: null, ...facts,
 });
-const sectionsOf = (threads: readonly ThreadSummary[], placements: readonly ThreadPlacement[], inInbox: ReadonlySet<string> = new Set()) => {
+const sectionsOf = (threads: readonly ThreadSummary[], placements: readonly ThreadPlacement[], inInbox: InboxSubjects = new Map()) => {
   const sections = threadSections(threads, new Map(placements.map((one) => [one.threadId, one])), NOW, "ada", inInbox);
   return Object.fromEntries(THREAD_SECTIONS.map((section) => [section, sections[section].map((placed) => placed.summary.threadId)]));
 };
@@ -135,9 +136,34 @@ it("shelves the Threads someone else hosts under Shared, unless pinned, snoozed 
 it("leaves a Run out of Active and Shared while the inbox leads into its open review", () => {
   expect(
     sectionsOf(
-      [thread("review"), thread("their-review", { host: "bo" }), thread("pinned-review"), thread("other")],
+      [waitingAt("review", "decide"), waitingAt("their-review", "decide", { host: "bo" }), waitingAt("pinned-review", "decide"), thread("other")],
       [placement("pinned-review", { pinnedAt: "2026-10-26T09:00:00Z" })],
-      new Set(["review", "their-review", "pinned-review"]),
+      reviewsAt(["review", "decide"], ["their-review", "decide"], ["pinned-review", "decide"]),
     ),
   ).toMatchObject({ pinned: ["pinned-review"], active: ["other"], shared: [] });
 });
+
+// Spec: Sol r1 R1 on P3: the inbox's row is the Run's one entrance only while the Run waits at that review step. A Run
+// that left the review (a Workflow switch withdraws its request but the change set stays open) or an inbox read before
+// the step was decided keeps its row, so other work of the Run never vanishes from Active.
+it("keeps a Run in Active when it no longer waits at the review the inbox lists", () => {
+  const { active } = sectionsOf(
+    [waitingAt("switched", "confirm"), thread("decided"), waitingAt("reviewing", "decide")],
+    [],
+    reviewsAt(["switched", "decide"], ["decided", "decide"], ["reviewing", "decide"]),
+  );
+  expect([...(active ?? [])].sort()).toEqual(["decided", "switched"]);
+});
+
+/** A Run whose open person step is `stepKey`. */
+function waitingAt(threadId: string, stepKey: string, facts: Partial<ThreadSummary> = {}): ThreadSummary {
+  const step = { request_entry: 7, step_key: stepKey, response_kind: "review", audience: "change_set_curators" as const };
+  return thread(threadId, { projection: { revision: 1, through_entry: 7, display_status: "saved", open_human_step: step }, ...facts });
+}
+
+/** The review steps the inbox's Waiting for you leads into, as [Run, step] pairs. */
+function reviewsAt(...subjects: readonly (readonly [string, string])[]): InboxSubjects {
+  const byRun = new Map<string, Set<string>>();
+  for (const [threadId, stepKey] of subjects) byRun.set(threadId, new Set([...(byRun.get(threadId) ?? []), stepKey]));
+  return byRun;
+}
