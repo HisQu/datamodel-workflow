@@ -1,25 +1,25 @@
 name: connector-release
 
-# Builds a signed release of the DMW Connector (ADR-0036, O-5; docs/connector-release.md): the
+# Builds a release of the DMW Connector (ADR-0036, O-5; docs/connector-release.md): the
 # single-executable connector with its exact, tested ACP adapters, the Tauri tray and its
 # installer, per system, the Linux and macOS packages with their install script, and the
 # release channel's manifests. The result is one workflow artifact,
-# `connector-release-<version>`, which the operator puts into a DMW server's release folder
+# `connector-release-<version>`, which is signed on the PC that holds DMW's updater key
+# (`just connector-release-sign`) and then put into a DMW server's release folder
 # (threads.connector_hub.release_folder).
 #
-# - The connector executable, built once per system (`executable`, no secrets). On Linux x86_64
-#   and arm64 and on macOS Apple Silicon it is also that system's package, which
+# - The connector executable, built once per system (`executable`). On Linux x86_64 and arm64
+#   and on macOS Apple Silicon it is also that system's package, which
 #   `curl -fsSL <server>/connector/install.sh | sh` installs (RE-7).
 # - Windows x64: per-user NSIS installer, also the update (`tray`).
 # - macOS Apple Silicon: .dmg for the first download, .app.tar.gz for updates (`tray`). Unsigned
 #   by Apple (Johannes, O-4): ad-hoc signed only; testers allow it once in System Settings.
 #
 # The version is connector/package.json's; one version names the connector, the tray and the
-# release. Every update is signed with HisQu's updater key (secrets TAURI_SIGNING_PRIVATE_KEY,
-# TAURI_SIGNING_PRIVATE_KEY_PASSWORD); the matching public key (variable DMW_UPDATER_PUBLIC_KEY)
-# is built into the tray. Without them the tray build fails. With `tray` off, the run builds the
-# packages and the install script only, needs no key, and offers them for download only: no
-# latest.json, so no tray is offered an update (as the unsigned local build, RE-6).
+# release. No secret reaches any job (F159): the tray trusts the updater public key in
+# tauri.conf.json, and the private key never leaves the owner's PC, because this repository's
+# environments can't require a reviewer and anyone who pushes could read their secrets. The
+# manifests offer the release for download only until it is signed (RE-6).
 #
 # Started by hand only (ci-on-demand). A later package adds the hourly candidate check and the
 # fleet canary in front of this job; they start it, they don't change it.
@@ -27,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       tray:
-        description: "Build and sign the tray and its installers (needs the updater key). Off: the Linux and macOS packages only, unsigned."
+        description: "Build the tray and its installers. Off: the Linux and macOS packages only."
         type: boolean
         default: true
 
@@ -39,7 +39,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # No secret reaches this job: the executable carries no key.
   executable:
     strategy:
       fail-fast: true
@@ -75,7 +74,7 @@ jobs:
         run: npm ci && just package-connector
       - name: Pack this system's package and the install script
         if: runner.os != 'Windows'
-        run: node connector/packaging/tray/scripts/build-unsigned-release.mjs release
+        run: node connector/packaging/tray/scripts/build-release.mjs release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: executable-${{ matrix.platform }}
@@ -106,8 +105,6 @@ jobs:
             platform: darwin-aarch64
             bundles: app,dmg
     runs-on: ${{ matrix.os }}
-    # The signing secrets live on this environment; its required reviewer approves each run.
-    environment: connector-release
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -119,14 +116,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
         with:
           targets: ${{ matrix.target }}
-      - name: Require the updater key
-        shell: bash
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          DMW_UPDATER_PUBLIC_KEY: ${{ vars.DMW_UPDATER_PUBLIC_KEY }}
-        run: |
-          test -n "$TAURI_SIGNING_PRIVATE_KEY" || { echo "::error::Secret TAURI_SIGNING_PRIVATE_KEY is not set (docs/connector-release.md)"; exit 1; }
-          test -n "$DMW_UPDATER_PUBLIC_KEY" || { echo "::error::Variable DMW_UPDATER_PUBLIC_KEY is not set (docs/connector-release.md)"; exit 1; }
       - name: Version
         id: version
         shell: bash
@@ -144,17 +133,13 @@ jobs:
           cp "executable/dmw-connector$suffix" "$sidecar"
           # Artifacts keep no file modes.
           chmod +x "$sidecar"
-      - name: Build and sign the tray and its installer
+      - name: Build the tray and its installer
         working-directory: connector/packaging/tray
         shell: bash
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          DMW_UPDATER_PUBLIC_KEY: ${{ vars.DMW_UPDATER_PUBLIC_KEY }}
         run: |
           npm ci
           npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} \
-            --config '{"version":"${{ steps.version.outputs.version }}","bundle":{"createUpdaterArtifacts":true}}'
+            --config '{"version":"${{ steps.version.outputs.version }}"}'
       - name: Name the files as the release channel does
         shell: bash
         run: |
@@ -164,10 +149,10 @@ jobs:
           name="dmw-connector-$version-${{ matrix.platform }}"
           if [ "${{ runner.os }}" = "Windows" ]; then
             cp "$bundle"/nsis/*-setup.exe "$out/$name-setup.exe"
-            cp "$bundle"/nsis/*-setup.exe.sig "$out/$name-setup.exe.sig"
           else
-            cp "$bundle"/macos/*.app.tar.gz "$out/$name.app.tar.gz"
-            cp "$bundle"/macos/*.app.tar.gz.sig "$out/$name.app.tar.gz.sig"
+            # The updater's macOS archive, as Tauri's createUpdaterArtifacts packs it; signed later.
+            app="$(cd "$bundle/macos" && ls -d *.app)"
+            tar -C "$bundle/macos" -czf "$out/$name.app.tar.gz" "$app"
             cp "$bundle"/dmg/*.dmg "$out/$name.dmg"
           fi
           ls -l "$out"
@@ -178,7 +163,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # No secret reaches this job: it only arranges what the build jobs signed.
+  # It arranges what the build jobs made, for download only until it is signed.
   publish:
     needs: [executable, tray]
     if: ${{ !cancelled() && needs.executable.result == 'success' && (needs.tray.result == 'success' || needs.tray.result == 'skipped') }}
@@ -199,7 +184,7 @@ jobs:
         run: |
           version="$(node -p "require('./connector/package.json').version")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          node connector/packaging/tray/scripts/write-release-manifest.mjs ${{ !inputs.tray && '--unsigned' || '' }} "release/$version" "$version" "DMW Connector $version (${GITHUB_SHA::12})"
+          node connector/packaging/tray/scripts/write-release-manifest.mjs --unsigned "release/$version" "$version" "DMW Connector $version (${GITHUB_SHA::12})"
           cat "release/$version/downloads.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

@@ -24,6 +24,7 @@ from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.connection import ConnectorConnection, SentCancel
+from dmw.threads.connector_hub.pc_requests import send_update_install
 from dmw.threads.connector_hub.transport import (
     BinaryFrame,
     CloseCode,
@@ -63,7 +64,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ThreadId, TurnId
     from dmw.threads.connector_hub.dispatch import TurnSender
     from dmw.threads.connector_hub.handlers import MessageHandlers
-    from dmw.threads.connector_hub.pc_requests import PcRequestUnanswered
+    from dmw.threads.connector_hub.pc_requests import PcRequestUnanswered, UpdateRequestOutcome
     from dmw.threads.connector_hub.transport import ConnectorSocket, ReceivedFrame
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.persistence.storage import ThreadsStorage
@@ -188,6 +189,10 @@ class ConnectorHub:
         return await connection.page_openings.ask(
             connection, feature=PAGES_FEATURE, frame=frame, message_id=message_id
         )
+
+    async def ask_to_install_update(self, connector_id: ConnectorId) -> UpdateRequestOutcome:
+        """Pass the owner's Update to the PC's tray (F159; `send_update_install`)."""
+        return await send_update_install(self._connected(connector_id), self._now())
 
     async def start_agent_sign_in(
         self, connector_id: ConnectorId, agent_id: str

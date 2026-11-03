@@ -46,6 +46,7 @@ from tests.e2e.library_project import (
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.support import at, each
+from tests.threads.tool_run_support import input_value, request_of
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -218,7 +219,7 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
     sliced = requested(demo, thread, "tool_turn_requested", "slice")
     assert "expanded" not in as_object(at(sliced, "run", "inputs")), "the slice reads raw text"
     for consolidated in (first, second):
-        inputs = as_object(at(consolidated.start, "tool", "inputs"))
+        inputs = as_object(at(request_of(consolidated.start), "inputs"))
         assert "coverage" not in inputs, "the record is no text in the answer (D4)"
         (record,) = (
             at(item, "content", "content")
@@ -264,7 +265,7 @@ def _saved_on_the_latest_head(
     which holds the set (save_annotations S1: a rerun on a given change set)."""
     saved = step_outputs(demo, thread, "save")["change_set"]
     assert at(saved, "change_set_id") == drafted.change_set, "the set is saved with the model"
-    reread = at(after_talk.start, "tool", "inputs", "candidates", "value")
+    reread = input_value(after_talk.start, "candidates")
     assert at(reread, "head") == at(saved, "head"), "coverage reads save's latest head"
     schemas = [
         at(item, "content", "schema")

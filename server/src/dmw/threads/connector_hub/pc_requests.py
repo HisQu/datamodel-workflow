@@ -1,6 +1,7 @@
 """What a person asks of their own PC through the server, and waits on: open the connector's
 page there at a section (F85), start one agent's sign-in there (F122), or answer a tool
-version waiting there (TA-6).
+version waiting there (TA-6). And one that waits on nothing: have its tray install the newer
+connector release (F159).
 
 The server sends the request and waits up to `PC_REQUEST_ANSWER_SECONDS` for the
 connector's one answer, `in_reply_to` the request. The PC decides and does the rest itself;
@@ -14,7 +15,12 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
+from dmw.threads.connector_hub import outbound
+from dmw.threads.protocol.update_messages import UPDATES_FEATURE, UpdateRequested
+
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from dmw.threads.connector_hub.connection import ConnectorConnection
 
 PC_REQUEST_ANSWER_SECONDS: Final = 10
@@ -58,3 +64,20 @@ class AnswerWaits[Answer]:
         answer = self._waiting.get(in_reply_to or "")
         if answer is not None and not answer.done():
             answer.set_result(outcome)
+
+
+type UpdateRequestOutcome = UpdateRequested | PcRequestUnanswered
+
+
+async def send_update_install(
+    connection: ConnectorConnection, now: datetime
+) -> UpdateRequestOutcome:
+    """Pass the owner's Update to the PC's tray (feature `updates/1`). There is no answer to
+    wait for: the tray asks the release channel, verifies and installs the newer signed release
+    itself once the turns end, and the connector's report after its restart names the version.
+    A connector that runs without a tray does not speak the feature."""
+    if UPDATES_FEATURE not in connection.features:
+        return PcRequestUnanswered.UPDATE_NEEDED
+    if not await connection.send(outbound.update_install(now)):
+        return PcRequestUnanswered.NO_ANSWER
+    return UpdateRequested.SENT

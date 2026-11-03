@@ -41,6 +41,7 @@
     "details": "Details",
     "enterCode": "Enter a code",
     "getConnector": "Get DMW Connector",
+    "getVersion": "Get {{version}}",
     "hideDetails": "Hide details",
     "intro": "Your PC runs the agents of your Runs, with your own accounts.",
     "lastSeen": "Last seen {{when}}",
@@ -68,6 +69,8 @@
       "automaticHint": "New tool versions run on this PC without asking.",
       "label": "Tool approval"
     },
+    "update": "Update to {{version}}",
+    "updating": "Updating…",
     "useComputerName": "Use the computer's name ({{name}})",
     "yourPcs": "Your PCs"
   },

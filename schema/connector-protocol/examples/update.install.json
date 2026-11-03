@@ -1,0 +1,8 @@
+{
+  "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-000000000064",
+  "payload": {},
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-11-03T12:00:00.000Z",
+  "type": "update.install"
+}

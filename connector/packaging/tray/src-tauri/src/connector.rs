@@ -118,6 +118,7 @@ pub fn start(app: &AppHandle) {
                 CommandEvent::Stdout(line) => match parse_line(&String::from_utf8_lossy(&line)) {
                     Some(ConnectorLine::Status { status }) => apply(&app, TrayEvent::Reported(status)),
                     Some(ConnectorLine::Reply { outcome, .. }) => on_reply(&app, &outcome),
+                    Some(ConnectorLine::InstallUpdate) => crate::updates::choose_install(&app),
                     None => {}
                 },
                 CommandEvent::Stderr(line) => {
