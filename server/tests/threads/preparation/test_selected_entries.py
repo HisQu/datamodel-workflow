@@ -93,7 +93,10 @@ async def test_catalogue_text_eligibility_matches_selector_rendering(world: Worl
             "include_notes": False,
         },
         SelectorKind.SOURCE_SCOPE: {"scope": {"corpus": "bound"}},
-        SelectorKind.DERIVED_RECORDS: {"record_kind": "corpus-vectors/1", "documents_of": "candidates"},
+        SelectorKind.DERIVED_RECORDS: {
+            "record_kind": "corpus-vectors/1",
+            "documents_of": "candidates",
+        },
     }
     reader = SelectorReader(world.content, ThreadsStorage(world.connection))
     subject = await reader.subject(world.bindings)
