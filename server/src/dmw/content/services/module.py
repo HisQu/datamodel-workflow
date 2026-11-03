@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -22,12 +21,18 @@ from dmw.content.process.definition_files import DefinitionLimits
 from dmw.content.project.item_files import ItemFileCodec
 from dmw.content.project.rdf_item_files import RdfItemCodec, RdfItemLimits
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
-from dmw.content.search.adapters import search_adapters
+from dmw.content.search.adapters import SearchAdapters, light_search_adapters
+from dmw.content.search.mongo_corpus_search import (
+    DOCUMENTS_COLLECTION,
+    VERSIONS_COLLECTION,
+    MongoCorpusSearch,
+)
 from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.change_sets.collection_versions import CollectionVersionService
 from dmw.content.services.change_sets.instance_data import InstanceDataService
 from dmw.content.services.change_sets.merge_admissions import all_admissions
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
+from dmw.content.services.content_module import ContentModule
 from dmw.content.services.context import (
     NO_RECORDED_RESULTS,
     NO_REQUIRED_LIBRARIES,
@@ -76,6 +81,7 @@ from dmw.content.services.versions.version_labels import VersionLabelService
 from dmw.content.upgrades.process_ontology_1.upgrade import ProcessOntologyUpgrade
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
 from dmw.content.versioning.repository_layout import branch_reference
+from dmw.kernel.config import SearchEngine
 from dmw.kernel.events import ChangeSetOutcomeRecorded
 from dmw.kernel.instance_iris import InstanceIris
 
@@ -93,102 +99,12 @@ if TYPE_CHECKING:
         RequiredLibraries,
     )
     from dmw.content.versioning.ports import VersionStoreProvider
-    from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.config import ContentSettings
     from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 _MONGO_DATETIME_MICROSECONDS_PER_MILLISECOND = 1000
-
-
-@dataclass(frozen=True, slots=True)
-class ContentModule:
-    """The services of project content. Build it with `build_content_module`."""
-
-    corpora: CorpusService
-    corpus_search: CorpusSearchService
-    """DMW's one full-text search over corpus versions (D-16)."""
-    source_scopes: SourceScopeService
-    """Which documents or segments of a corpus version a source scope names (V-1)."""
-    seed_sources: SeedSourceService
-    """Checked seed source evidence on a corpus's merges (ADR-0027 provisional)."""
-    collection_versions: CollectionVersionService
-    change_sets: ChangeSetService
-    corpus_change_sets: CorpusChangeSetService
-    project_content: ProjectContentService
-    project_change_sets: ProjectChangeSetService
-    process_items: ProcessItemService
-    maintained_items: MaintainedItemService
-    """Items a tool step keeps up to date, their rebuilds and merge gate (ADR-0044)."""
-    process_contracts: ProcessContractService
-    """What steps and Workflows take and give, and which fit (ADR-0032 D7)."""
-    type_contracts: TypeContractService
-    """One data type as a pinned closure has it (ADR-0032 D9)."""
-    model_closures: ModelClosureService
-    """A content version's data model: its one pinned closure (AR-04)."""
-    process_ontology: ProcessOntologyUpgrade
-    """The move to the DMW process ontology 1.0.0, and the projects it holds (V21)."""
-    process_discovery: ProcessDiscoveryService
-    process_graphs: ProcessGraphService
-    process_lifecycles: ProcessLifecycleService
-    project_libraries: ProjectLibraryService
-    """A project's bindings and the library versions it pins (PG-5)."""
-    project_starts: ProjectStartService
-    """A new project's first content: the libraries it pins and their starters (F16)."""
-    library_updates: LibraryUpdates
-    """A project's pin of the DMW library, kept at the version a release ships (ADR-0037 D3)."""
-    item_usage: ItemUsageService
-    document_annotations: DocumentAnnotationSets
-    document_attachments: DocumentAttachmentsService
-    """What is attached to documents, for the search's and the lists' filters (F88)."""
-    ontology: OntologyService
-    ontology_releases: OntologyReleaseService
-    """An ontology module's release at a merged version: its files and their checks (V14)."""
-    examples: ExampleEligibility
-    """Which accepted examples still count at a version (vector-search.md V-7)."""
-    instance_data: InstanceDataService
-    """The gate of an extraction's instance data: model terms and shapes (K-9)."""
-    term_alignments: TermAlignmentService
-    reference_vocabularies: ReferenceVocabularyService
-    """Search and concept reads of the vocabularies bound by role (checks.md TA-1)."""
-    reviews: ReviewService
-    review_history: ReviewHistoryService
-    version_labels: VersionLabelService
-    """Semantic version labels and the bumps DMW proposes (ADR-0033, provisional)."""
-    """Seeds' historical review evidence, apart from local decisions (ADR-0027)."""
-    discussions: DiscussionService
-    candidates: CandidateService
-    """Possible duplicates of new terms, and their resolutions (curation-ui.md CU-6)."""
-    review_marks: ReviewMarkService
-    """Review units and per-unit marks (curation-ui.md CU-2, CU-5)."""
-    review_requests: ReviewRequestService
-    """Asking a named person to look at a change set (curation-ui.md CU-10)."""
-    review_subjects: ReviewSubjectService
-    """Which Thread step decides each change set (ADR-0026-D3)."""
-    review_inbox: ReviewInboxService
-    """What waits for a person in review (curation-ui.md CU-10, Q-124)."""
-    review_presence: ReviewPresenceService
-    """Who has a review open; in memory, never stored (curation-ui.md CU-10)."""
-    bulk_decisions: BulkDecisionService
-    """Bulk decisions, only where safe (curation-ui.md CU-9)."""
-    capability_vocabulary: CapabilityVocabulary
-    """The capability keys steps may require and overrides may assert (CAP-5)."""
-    impact: ImpactReportService
-    """What rests on the documents a corpus change set changes (M3-3, Q-115 (b))."""
-    source_connections: SourceConnectionService
-    """Corpora following hosted sources, and the update requests (M3-1, provisional)."""
-    source_imports: SourceImports
-    """Cloud and local imports: a source with its mirror and connection, all or none (D-18)."""
-    source_versions: SourceVersionReads
-    """Exact reads of a hosted source at one commit, for `source_version` tool inputs."""
-    workspaces: WorkspaceService
-    """The project workspace and the sources mounted in it (M3-11, provisional)."""
-    hosting: GitRepositoryHost
-    """DMW's Git host: sources, workspaces, pushes, mirrors and `ref_updated` events
-    (ADR-0022, built provisionally, awaiting acceptance)."""
-    checkpoints: ProjectCheckpoints
-    """The project's own Git as one Git bundle to download (F6; ADR-0042, provisional)."""
 
 
 def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
@@ -236,6 +152,22 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
         required_libraries=required_libraries,
         recorded_results=recorded_results,
     )
+
+
+def search_adapters(settings: ContentSettings, connection: DatabaseConnection) -> SearchAdapters:
+    """The engine `content.search_engine` names, and the entry index, which is SQLite in
+    both modes (D-16)."""
+    light = light_search_adapters(settings.search_index_directory)
+    if settings.search_engine is SearchEngine.SQLITE_FTS5:
+        return light
+    return {
+        "corpus_search": MongoCorpusSearch(
+            connection.document_collection(DOCUMENTS_COLLECTION),
+            connection.document_collection(VERSIONS_COLLECTION),
+            ready_timeout_seconds=settings.search_ready_timeout_seconds,
+        ),
+        "corpus_entry_index": light["corpus_entry_index"],
+    }
 
 
 def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected by keyword
