@@ -13,7 +13,7 @@
     "defaultAdded": "Standardwert <target/> = {{value}}",
     "defaultChanged": "Standardwert <target/>: {{before}} → {{after}}",
     "defaultRemoved": "Standardwert <target/> = {{value}}",
-    "definitionBound": "<step/> bindet {{abstractStep}}: <before/> → <after/>",
+    "definitionBound": "<step/> bindet <abstractStep/>: <before/> → <after/>",
     "exportAdded": "Ergebnis {{name}} ← <source/>",
     "exportChanged": "Ergebnis {{name}}: <before/> → <after/>",
     "exportRemoved": "Ergebnis {{name}} ← <source/>",

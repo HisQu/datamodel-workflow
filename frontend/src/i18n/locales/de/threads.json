@@ -466,7 +466,7 @@
     },
     "prompt": {"label": "Prompt", "source": "Im Schritt vorgeschrieben."},
     "reasons": {
-      "abstract_workflow": "Dieses Prozessschema läuft nur in einem Prozessschema, das seine abstrakten Schritte füllt",
+      "abstract_workflow": "Dieses Prozessschema wird nur in einem Prozessschema verwendet, das seine abstrakten Schritte füllt",
       "does_not_resolve": "Die Schritte des Prozessschemas lassen sich nicht auflösen",
       "invalid_value": "„{{input}}“ passt nicht ({{kinds}})",
       "missing_context": "Dieser Durchlauf braucht noch {{kinds}}",

@@ -466,7 +466,7 @@
     },
     "prompt": {"label": "Prompt", "source": "Prewritten in the step."},
     "reasons": {
-      "abstract_workflow": "This process schema runs only inside a process schema that fills its abstract steps",
+      "abstract_workflow": "This process schema is used only inside a process schema that fills its abstract steps",
       "does_not_resolve": "The process schema’s steps do not resolve",
       "invalid_value": "“{{input}}” does not fit ({{kinds}})",
       "missing_context": "This Run still needs {{kinds}}",

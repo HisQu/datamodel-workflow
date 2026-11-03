@@ -85,7 +85,8 @@ function ChangeText({ change, before, after }: { change: WorkflowChange; before:
     case "stepRepinned":
       return line({ before: step(change.key, before, true), after: step(change.key, after, true) });
     case "definitionBound":
-      return line({ step: step(change.key), before: <BoundName reference={change.before} />, after: <BoundName reference={change.after} /> }, { abstractStep: change.abstractStep });
+      // The abstract step's key, in mono as unknown keys are: its name is in the nested version, which this list doesn't open.
+      return line({ step: step(change.key), abstractStep: <code>{change.abstractStep}</code>, before: <BoundName reference={change.before} />, after: <BoundName reference={change.after} /> });
     case "roleChanged":
       return line({ step: step(change.key) }, { before: t(`workflows.edit.roles.${change.before}`), after: t(`workflows.edit.roles.${change.after}`) });
     case "startChanged":

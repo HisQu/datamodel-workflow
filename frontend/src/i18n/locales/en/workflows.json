@@ -13,7 +13,7 @@
     "defaultAdded": "default <target/> = {{value}}",
     "defaultChanged": "default <target/>: {{before}} → {{after}}",
     "defaultRemoved": "default <target/> = {{value}}",
-    "definitionBound": "<step/> binds {{abstractStep}}: <before/> → <after/>",
+    "definitionBound": "<step/> binds <abstractStep/>: <before/> → <after/>",
     "exportAdded": "result {{name}} ← <source/>",
     "exportChanged": "result {{name}}: <before/> → <after/>",
     "exportRemoved": "result {{name}} ← <source/>",
