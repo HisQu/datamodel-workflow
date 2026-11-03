@@ -17,11 +17,15 @@ from typing import TYPE_CHECKING, Final
 import pyoxigraph
 import pytest
 
-from dmw.content.process.graph.ontology_core import WRITER_TERMS
+from dmw.content.process.graph.ontology_core import (
+    WRITER_TERMS,
+    missing_writer_terms,
+    pinned_core,
+)
 from dmw.content.process.graph.vocabulary import DMWP
-from dmw.content.public.project import read_item_file
+from dmw.content.public.project import OntologyModuleContent, read_item_file
 from dmw.kernel.ids import ItemId
-from dmw.kernel.json_forms import compact_json_text, readable_json_bytes
+from dmw.kernel.json_forms import readable_json_bytes
 from dmw.kernel.released_ontologies import released_ontology
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.seeding.loader_change_sets import merge_loader_change_set
@@ -132,7 +136,8 @@ def test_a_load_moves_the_core_it_finds_to_the_release_before_its_history(
 
     assert report.project_id == project_id
     assert api.item_reference(project_id, NOTES) is not None, "the history replayed"
-    stored = read_item_file(api.item_file(str(api.item_reference(project_id, CORE))))
-    assert DMWP.term(DROPPED).value in compact_json_text(stored.content.model_dump(mode="json")), (
-        "the core is the release's"
-    )
+    stored = read_item_file(api.item_file(str(api.item_reference(project_id, CORE)))).content
+    assert isinstance(stored, OntologyModuleContent)
+    core = pinned_core("stored", stored.turtle.encode())
+    assert DROPPED in core.vocabulary.declared, "the core is the release's"
+    assert not missing_writer_terms(core)
