@@ -1,23 +1,27 @@
 // @vitest-environment happy-dom
 import { createInstance } from "i18next";
-import { act, createElement } from "react";
+import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { ENGLISH, GERMAN } from "../../../i18n/localeResources";
-import { FollowPcProvider } from "../pcPage/followPc";
+import { FollowPcProvider, useFollowing } from "../pcPage/followPc";
 import PcUpdate from "./PcUpdate";
 
 const installConnectorUpdate = vi.fn<(connectorId: string) => Promise<"sent" | "no_answer" | "update_needed">>();
 vi.mock("../../../api/connectorsApi", () => ({ installConnectorUpdate: (connectorId: string) => installConnectorUpdate(connectorId) }));
-const followPc = vi.fn<() => void>();
 
 afterEach(() => {
   installConnectorUpdate.mockReset();
-  followPc.mockReset();
   vi.unstubAllGlobals();
 });
+
+/** The Connectors page's follow, as the page gives it (F161). */
+function Following({ children }: { children: ReactNode }) {
+  const following = useFollowing(() => undefined);
+  return createElement(FollowPcProvider, { value: following.value }, children);
+}
 
 async function rendered(language: string, through: "tray" | "installer") {
   const i18n = createInstance();
@@ -27,7 +31,7 @@ async function rendered(language: string, through: "tray" | "installer") {
   const root = createRoot(container);
   await act(async () => {
     const line = createElement(PcUpdate, { connectorId: "fictional-pc", offer: { version: "0.1.8", through } });
-    root.render(createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(FollowPcProvider, { value: followPc }, line))));
+    root.render(createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(Following, null, line))));
     await Promise.resolve();
   });
   return { container, unmount: () => act(async () => { root.unmount(); await Promise.resolve(); }) };
@@ -51,8 +55,8 @@ it.each([
   try {
     await click(container, label);
     expect(installConnectorUpdate).toHaveBeenCalledWith("fictional-pc");
+    // "Updating…" shows only while the page follows its PCs, so the click started the follow.
     expect(container.textContent).toBe(updating);
-    expect(followPc).toHaveBeenCalledTimes(1);
   } finally {
     await unmount();
   }
