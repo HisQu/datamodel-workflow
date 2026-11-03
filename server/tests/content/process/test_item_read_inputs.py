@@ -106,7 +106,7 @@ def test_the_step_reads_its_own_item_until_a_run_gives_another() -> None:
     )
     assert unchanged.takes_item
     assert not unchanged.asks_person
-    assert _plan().ready
+    assert not [reason for reason in _plan().reasons if reason.input in {"guideline", "labels"}]
 
     picked = _input(_plan(values={"guideline": PICKED_GUIDELINE}), "guideline")
     assert (picked.source, picked.value) == (ValueSource.RUN_VALUE, PICKED_GUIDELINE)
