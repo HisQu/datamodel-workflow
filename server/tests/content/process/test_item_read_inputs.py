@@ -14,8 +14,10 @@ import pytest
 from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.declarations.input_sources import WiringFacts, step_plans
 from dmw.content.process.declarations.item_references import item_read_selector
+from dmw.content.process.declarations.model import WorkflowInputDeclaration
 from dmw.content.process.declarations.step_declarations import item_read_inputs, step_declarations
 from dmw.content.process.declarations.value_sources import ValueSource
+from dmw.content.process.declarations.workflow_readiness import readiness
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
 from dmw.content.process.steps import AgentStepDefinition
 from dmw.content.process.workflows import StepStart, WorkflowRole
@@ -28,6 +30,7 @@ from tests.threads.fictional_threads import annotation_step
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.content.process.declarations.fitting import Readiness
     from dmw.content.process.declarations.input_sources import PlannedInput, StepPlan
 
 TYPES: Final = core_types()
@@ -148,6 +151,44 @@ def test_the_projects_setting_comes_before_a_fixed_default_and_a_run_value_befor
     named = f"{ItemId.generate()}@{'f' * 40}"
     by_item = _input(_plan(defaults={"labels": named}, bound_roles=frozenset()), "labels")
     assert (by_item.source, by_item.value) == (ValueSource.WORKFLOW_DEFAULT, named)
+
+
+def test_a_workflow_input_exposing_a_part_read_by_role_takes_the_same_order() -> None:
+    """Sol r2 N1: the start form's readiness gives a Workflow input that exposes such a part
+    the source a step's plan gives it: the project's setting where the project assigns the
+    role, else the fixed default, and a run's value before both. A version given or defaulted
+    fits, as it does for the step."""
+    (guideline,) = [
+        declaration
+        for declaration in step_declarations(_step(), None).inputs
+        if declaration.name == "guideline"
+    ]
+    exposed = WorkflowInputDeclaration(**guideline.model_dump(), destination="annotate.guideline")
+    fixed = f"{ItemId.generate()}@{'e' * 40}"
+
+    def prepared(bound_roles: frozenset[str], values: dict[str, JsonValue]) -> Readiness:
+        return readiness(
+            (exposed,),
+            (),
+            values,
+            {"annotate.guideline": guideline.default},
+            {"annotate.guideline": fixed},
+            types=TYPES,
+            item_reads=frozenset({"annotate.guideline"}),
+            bound_roles=bound_roles,
+        )
+
+    bound = frozenset({"annotation_guideline"})
+    outcomes = [
+        prepared(bound, {}),
+        prepared(frozenset(), {}),
+        prepared(bound, {"guideline": PICKED_GUIDELINE}),
+    ]
+    assert [(item.inputs[0].source, item.inputs[0].value, item.reasons) for item in outcomes] == [
+        (ValueSource.PROJECT_ITEM, {"role": "annotation_guideline"}, ()),
+        (ValueSource.WORKFLOW_DEFAULT, fixed, ()),
+        (ValueSource.RUN_VALUE, PICKED_GUIDELINE, ()),
+    ]
 
 
 def test_a_step_that_stores_its_inputs_takes_an_item_read_only_where_it_declares_it() -> None:

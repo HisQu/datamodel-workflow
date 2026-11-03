@@ -17,7 +17,6 @@ from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.fitting import DisabledCode, value_fits
-from dmw.content.process.declarations.workflow_readiness import readiness
 from dmw.content.process.declarations.form_schema import form_schema
 from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
 from dmw.content.process.declarations.step_declarations import (
@@ -25,6 +24,7 @@ from dmw.content.process.declarations.step_declarations import (
     input_target,
     step_declarations,
 )
+from dmw.content.process.declarations.workflow_readiness import readiness
 from dmw.content.process.definition_files import parse_definition, serialise_definition
 from dmw.content.process.steps import AgentStepDefinition, StepContent
 from dmw.content.process.tools import (
