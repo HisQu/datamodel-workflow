@@ -17,6 +17,7 @@ describe("a connector's reported routes (Q-93)", () => {
         { route_kind: "api_key", route_id: "old", unavailable_because: "no_key" },
       ],
       report: {
+        connector_version: "0.1.6",
         platform: { os: "linux", arch: "x64" },
         maximum_concurrent_turns: 5,
         agents: [],
@@ -60,6 +61,7 @@ describe("an agent's model catalogue in the report (R2-4, R2-5)", () => {
       report_received_at: "2026-10-26T09:00:00.000Z",
       route_availability: [],
       report: {
+        connector_version: "0.1.6",
         platform: { os: "linux", arch: "x64" },
         maximum_concurrent_turns: 5,
         agents: [{ ...agent({ state: "read", read_at: "2026-10-26T09:00:00.000Z", facts_reported: 3, facts_invalid: 2, facts_over_budget: 5 }), omitted_facts: 7 }, { ...agent(undefined), agent_id: "old" }],
@@ -89,6 +91,7 @@ describe("a connector's permission profiles (CN-8, Q-81)", () => {
       report_received_at: null,
       route_availability: [],
       report: {
+        connector_version: "0.1.6",
         platform: { os: "linux", arch: "x64" },
         maximum_concurrent_turns: 5,
         agents: [],
@@ -113,7 +116,7 @@ describe("a connector's tool approval page (connector.md TA-4)", () => {
       last_seen_at: null,
       report_received_at: null,
       route_availability: [],
-      report: { platform: { os: "win32", arch: "x64" }, maximum_concurrent_turns: 2, agents: [], api_routes: [], permission_profiles: [], approval_page: approvalPage },
+      report: { connector_version: "0.1.6", platform: { os: "win32", arch: "x64" }, maximum_concurrent_turns: 2, agents: [], api_routes: [], permission_profiles: [], approval_page: approvalPage },
     }).approvalPageUrl;
 
   it("is a loopback address on the host's PC, and anything else is ignored", () => {
@@ -134,7 +137,7 @@ describe("a connector's agents at once (connector.md CN-14)", () => {
       last_seen_at: null,
       report_received_at: "2026-10-31T04:00:00.000Z",
       route_availability: [],
-      report: { platform: { os: "linux", arch: "x64" }, maximum_concurrent_turns: maximumConcurrentTurns, agents: [], api_routes: [], permission_profiles: [] },
+      report: { connector_version: "0.1.6", platform: { os: "linux", arch: "x64" }, maximum_concurrent_turns: maximumConcurrentTurns, agents: [], api_routes: [], permission_profiles: [] },
     });
 
   it("is the setting as a number or no limit; nothing before the first report", () => {
