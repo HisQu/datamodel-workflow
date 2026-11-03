@@ -88,6 +88,41 @@ async def test_a_runs_results_go_with_their_graphs_and_another_runs_stay(
     assert not await knowledge.store.missing_graphs([iris.extraction(kept)])
 
 
+async def test_a_reader_holding_an_erased_result_never_writes_its_graphs_back(
+    knowledge: KnowledgeData,
+) -> None:
+    """Sol delta S14: a reader that loaded a result's record before its erasure, and finds
+    the graphs gone, rebuilds them only for results that still exist, so no graph naming the
+    Run comes back."""
+    own = ResultKey.parse(await accepted_result(knowledge, curator=CURATOR, output_entry=7))
+    held_before = await knowledge.records.extractions.find_many([own])
+    listed = await knowledge.result_erasure.results_of_runs(PROJECT, [RUN])
+    await knowledge.result_erasure.erase(PROJECT, listed.results)
+
+    await knowledge.extractions.ensure_in_store(held_before)
+
+    iris = knowledge.iris
+    gone = {iris.extraction(own), iris.provenance_graph(own)}
+    assert await knowledge.store.missing_graphs(sorted(gone)) == gone
+
+
+async def test_an_erasure_resumed_after_its_records_went_drops_their_graphs(
+    knowledge: KnowledgeData,
+) -> None:
+    """Sol delta S14: the graphs' names come from the confirmed keys, so an erasure stopped
+    after its records went drops their graphs on the next call."""
+    own = ResultKey.parse(await accepted_result(knowledge, curator=CURATOR, output_entry=7))
+    listed = await knowledge.result_erasure.results_of_runs(PROJECT, [RUN])
+    await knowledge.records.extractions.delete([own])  # as a call stopped after its records
+
+    erased = await knowledge.result_erasure.erase(PROJECT, listed.results)
+
+    iris = knowledge.iris
+    gone = {iris.extraction(own), iris.provenance_graph(own)}
+    assert erased == 0
+    assert await knowledge.store.missing_graphs(sorted(gone)) == gone
+
+
 async def test_a_released_result_is_named_and_kept_by_its_version(
     knowledge: KnowledgeData,
 ) -> None:
