@@ -2132,6 +2132,12 @@ After the orchestrator's detailed outline of both demos (steps, kinds, inputs, o
 >
 > I trusst you and sign off on the designs her, just make sure the subagent actualyl udnerstands the tasks and gets the sandbox and vetting and reviewing of its process and aligning with the overall intent correct so thaty you can present me with beautiful demo processes that are intuitive to use, no extra sueless redundant buttons or actuions that need taking for the human, everything just exactly right and in place. So make sure the reviewers are good and the Subagent that is the design lead is coocking ,you can even use two subagents if thats good and they can also use opus subagents. Udnerstand? I allow it
 
+On which of the remaining follow-ups could move to tonight (the orchestrator's table of cost and risk), at 22:58 and 23:00:
+
+> I would like all that makes the demo better believable in, is that the recommended set then yes. It just needs to make it so that users can actually use the workflow live
+
+> The removals should hit they make the plattform way more tidy, the cleanup is almost a necessity
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
