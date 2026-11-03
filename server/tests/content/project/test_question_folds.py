@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.domain.project_items import CompetencyQuestionVersion
-from dmw.content.project.edit_operations import CreateItem
+from dmw.content.project.edit_operations import CreateItem, ReplaceItem
 from dmw.content.project.item_contents import (
     CompetencyQuestionContent,
     FoldedQuestion,
@@ -246,3 +246,49 @@ async def test_a_re_import_does_not_bring_back_a_folded_question(
         project_id=project, actor=PROPOSER, csv=csv, export_date=EXPORT_DATE
     )
     assert again is None, "the folded question's original ID counts as present"
+
+
+async def test_an_edit_that_never_read_the_folds_keeps_them(
+    content_module: ContentModule,
+) -> None:
+    """Sol r1 S1: an editor working from the MCP question card, which has no `folded`,
+    replaces the kept question without it. The record stays, so a re-import still doesn't
+    bring the folded question back."""
+    project = ProjectId.generate()
+    changes = content_module.project_change_sets
+    csv = FIXTURE.read_text(encoding="utf-8")
+    imported = await changes.propose_question_import(
+        project_id=project, actor=PROPOSER, csv=csv, export_date=EXPORT_DATE
+    )
+    assert imported is not None
+    first, second = (item.item_id for item in imported.diff.items)
+    folded = await changes.fold_questions(
+        imported.record.change_set_id,
+        fold=QuestionFold(keep=first, fold=(second,)),
+        reviewed_head=imported.diff.head,
+        actor=CURATOR,
+    )
+    kept = await _kept(content_module, folded, first)
+
+    edited = await changes.commit_item_edits(
+        imported.record.change_set_id,
+        expected_head=folded.diff.head,
+        edits=[
+            ReplaceItem(
+                first,
+                kept.model_copy(
+                    update={"question": "Which fictional dragons live in Cloudvale?", "folded": ()}
+                ),
+            )
+        ],
+        actor=PROPOSER,
+        admit_pins=admit_any_pins,
+    )
+
+    after = await _kept(content_module, edited, first)
+    assert after.question == "Which fictional dragons live in Cloudvale?"
+    assert after.folded == kept.folded
+    again = await changes.propose_question_import(
+        project_id=project, actor=PROPOSER, csv=csv, export_date=EXPORT_DATE
+    )
+    assert again is None, "the folded question's original ID still counts as present"
