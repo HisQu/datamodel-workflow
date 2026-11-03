@@ -31,7 +31,7 @@ TARGET_RESOURCE_KIND: Final = "export_target"
 
 @final
 class Exports:
-    __slots__ = ("_context", "_datasets", "_exporters")
+    __slots__ = ("_context", "_datasets", "_exporters", "_started")
 
     def __init__(
         self,
@@ -42,6 +42,8 @@ class Exports:
         self._context = context
         self._datasets = datasets
         self._exporters = exporters
+        self._started = context.now()
+        """When this server's module D started: an export requested since is its own."""
 
     async def push(
         self,
@@ -158,7 +160,9 @@ class Exports:
 
     async def recover(self) -> None:
         """At startup: an export left running or requested by a stopped server failed,
-        and the target may hold some of its graphs (`export_interrupted`)."""
+        and the target may hold some of its graphs (`export_interrupted`). The server runs
+        this in the background while it already serves requests, so an export requested
+        since this server started is its own, still running, and left to finish."""
         records = self._context.records.exports
         interrupted = DmwError(
             ErrorCode.EXPORT_INTERRUPTED,
@@ -167,7 +171,8 @@ class Exports:
         )
         for state in (ExportState.REQUESTED, ExportState.RUNNING):
             for record in await records.list_in_state(state):
-                await self._finish(record, ExportEvent.FAIL, (), problem=interrupted)
+                if record.requested_at < self._started:
+                    await self._finish(record, ExportEvent.FAIL, (), problem=interrupted)
 
     async def _finish(
         self,
