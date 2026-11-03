@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.kernel.json_forms import compact_json_text
-from dmw.seeding import SeedingFailedError, read_process_seed, seed_processes
+from dmw.seeding import SeedingFailedError, process_seeding, read_process_seed, seed_processes
 from dmw.seeding.item_replacement import written_reference
 from dmw.seeding.process_seed import ExistingItemPolicy
 from dmw.seeding.targeted_seed import require_replaced_versions
@@ -114,3 +114,36 @@ def test_any_other_version_stops_the_load_before_it_writes(
     with pytest.raises(SeedingFailedError, match="nothing was loaded"):
         seed_processes(api, seed, project_name=PROJECT, user=None, project_id=PROJECT)  # type: ignore[arg-type]
     assert sorted(api.reads) == sorted([REPINNED, ADDED])
+
+
+class _PlanningApi(_Api):
+    """The heads as planning reads them, after the check; the earlier version's file."""
+
+    def __init__(self, heads: dict[str, str], earlier: bytes) -> None:
+        super().__init__(heads)
+        self.earlier = earlier
+
+    def item_file(self, reference: str) -> bytes:
+        assert reference == f"{REPINNED}@{EARLIER}"
+        return self.earlier
+
+
+# Sol r1 S1: an edit made on the server after the check and before the edits are planned
+# must not become what the change set replaces; the server then refuses an edit whose base
+# is no longer the item's version (content/project/item_edits.py), so the load can only
+# ever replace the version it checked.
+def test_the_edits_replace_only_the_checked_versions(tmp_path: Path) -> None:
+    seed = _targeted_seed(tmp_path, {REPINNED: EARLIER, ADDED: None})
+    (layer,) = seed.layers
+    earlier = _module(REPINNED, "earlier").encode()
+
+    edited = _PlanningApi({REPINNED: f"{REPINNED}@{'3' * 40}"}, earlier)
+    with pytest.raises(SeedingFailedError, match=r"nothing was loaded: repinned\.ttl is at"):
+        process_seeding._layer_edits(edited, PROJECT, layer)  # type: ignore[arg-type]  # noqa: SLF001
+
+    checked = _PlanningApi({REPINNED: f"{REPINNED}@{EARLIER}"}, earlier)
+    planned = process_seeding._layer_edits(checked, PROJECT, layer)  # type: ignore[arg-type]  # noqa: SLF001
+    assert [(edit["operation"], edit.get("based_on")) for edit in planned.edits] == [  # type: ignore[union-attr, call-overload, index]
+        ("create", None),
+        ("replace", EARLIER),
+    ]

@@ -34,7 +34,7 @@ from dmw.seeding.loader_change_sets import (
 from dmw.seeding.process_seed import ExistingItemPolicy, SeedLayer, read_process_seed
 from dmw.seeding.project_curators import curate_seeded_kinds
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs
-from dmw.seeding.targeted_seed import require_replaced_versions
+from dmw.seeding.targeted_seed import require_replaced_version, require_replaced_versions
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -47,8 +47,7 @@ if TYPE_CHECKING:
 _OPEN_STATE: Final = "open"
 CORE_LAYER: Final = "DMW process ontology"
 CORPUS_IMPORT_CHUNK_DOCUMENTS: Final = 2000
-"""A batch took about 50 s in a local rehearsal, syncing Git objects to disk.
-The client waits 120 s."""
+"""About 50 s a batch in a local rehearsal (Git objects synced to disk); the client waits 120 s."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -267,6 +266,7 @@ def _layer_edits(api: DmwApiClient, project_id: str, layer: SeedLayer) -> _Layer
     added = replaced = 0
     for item in layer.items:
         reference = api.item_reference(project_id, str(item.file.item_id))
+        require_replaced_version(layer, item, reference)  # the edit's base, as checked
         if reference is None:
             edits.append(_edit(item, "create"))
             written.append(item)

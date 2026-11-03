@@ -223,6 +223,8 @@ class SeedLayer:
     name: str
     items: tuple[SeedItem, ...]
     existing_items: ExistingItemPolicy
+    replaces: Mapping[str, str | None] | None = None
+    """A targeted seed's items and the versions they replace (targeted_seed.py)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -258,8 +260,6 @@ class ProcessSeed:
     """The DMW process ontology it ships as its project's core: its released modules of graph
     `process`, also in `items/`. A load brings the one a project holds to the release before
     anything else, since every change set's checks read it (M-4)."""
-    replaces: Mapping[str, str | None] | None = None
-    """A targeted seed's items and the versions they replace; `None` for any other seed."""
 
     @property
     def items(self) -> tuple[SeedItem, ...]:
@@ -336,7 +336,6 @@ def read_process_seed(
             *_document_records(directory, manifest),
         ),
         core=tuple(item for module, item in released if module.graph is CheckedGraph.PROCESS),
-        replaces=targeted,
     )
 
 

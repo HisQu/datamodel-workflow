@@ -244,11 +244,12 @@ def test_the_core_repin_moves_every_pinned_module_and_the_pins_and_nothing_else(
     )
     moved = [item for item in seed.items if item.kind is ProjectItemKind.ONTOLOGY_MODULE]
 
-    assert repin.replaces is not None
-    assert {item.path.resolve(): item.content for item in repin.items} == {
+    (layer,) = repin.layers
+    assert layer.replaces is not None
+    assert {item.path.resolve(): item.content for item in layer.items} == {
         item.path.resolve(): item.content for item in [*moved, pins]
     }
-    assert set(repin.replaces) == {str(item.file.item_id) for item in repin.items}
+    assert set(layer.replaces) == {str(item.file.item_id) for item in layer.items}
 
 
 def test_the_historians_taxonomy_is_read_only_as_a_reference_vocabulary() -> None:
