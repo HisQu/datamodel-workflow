@@ -5,8 +5,7 @@ import { expect, it, vi } from "vitest";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import { MemoryRouter } from "react-router";
 import i18n from "../../../i18n";
-import { READ_THROUGH } from "../../sources/document/sourceDocumentCache";
-import { SourceDocumentContext } from "../../sources/document/useSourceDocument";
+import { READ_THROUGH, SourceDocumentContext } from "../../sources";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
 import { HumanStepAnswer } from "./HumanStepEntries";
 

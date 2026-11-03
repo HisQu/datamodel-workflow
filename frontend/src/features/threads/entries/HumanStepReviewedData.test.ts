@@ -6,8 +6,7 @@ import { expect, it, vi } from "vitest";
 import { readSourceDocument, type SourceDocument } from "../../../api/content/sourcesApi";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
-import { READ_THROUGH } from "../../sources/document/sourceDocumentCache";
-import { SourceDocumentContext } from "../../sources/document/useSourceDocument";
+import { READ_THROUGH, SourceDocumentContext } from "../../sources";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
 import { HumanStepAnswer } from "./HumanStepEntries";
 

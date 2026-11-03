@@ -5,9 +5,7 @@ import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoder
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Tabs from "../../../ui/navigation/Tabs";
-import type { PlacedStatement, RegestResult } from "../../sources/document/regest/regestParts";
-import TextWithStatements from "../../sources/document/regest/TextWithStatements";
-import { useSourceDocument } from "../../sources/document/useSourceDocument";
+import { TextWithStatements, useSourceDocument, type PlacedStatement, type RegestResult } from "../../sources";
 import ProvenancePanel from "../provenance/ProvenancePanel";
 import ABoxTechnicalDetails from "./ABoxTechnicalDetails";
 import { groupIndividuals, type UnrecordedInstanceData } from "./aboxViewModel";

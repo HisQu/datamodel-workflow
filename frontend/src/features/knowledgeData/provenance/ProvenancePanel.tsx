@@ -5,12 +5,11 @@ import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoder
 import { processTerm } from "../../../api/content/processTerms";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { appPaths } from "../../../shared/routing/appPaths";
-import ItemReferenceName from "../../items/ItemReferenceName";
+import { ItemReferenceName } from "../../items";
 import { namedPerson } from "../../threads/data/namedPerson";
 import { useMemberNames, type MemberNames } from "../../threads/data/useMemberNames";
 import { useThreadOverview } from "../../threads/data/useThreadOverview";
-import ContentVersionName from "../../versions/labels/ContentVersionName";
-import { labelOf, useVersionLabels } from "../../versions/labels/useVersionLabels";
+import { ContentVersionName, labelOf, useVersionLabels } from "../../versions";
 import { classText } from "../../workflows/inputCards/typeWords";
 import { resultProvenance, type ProvenanceRow, type ProvenanceShown } from "./resultProvenance";
 
