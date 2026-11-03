@@ -634,6 +634,22 @@ export const serverToConnectorSchema: object = {
       "title": "ErrorMessage",
       "type": "object"
     },
+    "FileSetReference": {
+      "description": "A frozen input as files: how many, how large, and the digest of their listing, which the\nconnector reads in pages and checks against it.",
+      "properties": {
+        "digest": {
+          "description": "`sha256:` over each listing entry's RFC 8785 form and a line feed, in order.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "file_count": {"minimum": 0, "title": "File Count", "type": "integer"},
+        "total_bytes": {"minimum": 0, "title": "Total Bytes", "type": "integer"}
+      },
+      "required": ["digest", "file_count", "total_bytes"],
+      "title": "FileSetReference",
+      "type": "object"
+    },
     "HeartbeatAck": {
       "properties": {
         "server_time": {
@@ -934,6 +950,19 @@ export const serverToConnectorSchema: object = {
       "title": "ProblemPayload",
       "type": "object"
     },
+    "SdkFile": {
+      "properties": {
+        "name": {
+          "pattern": "^dmw[_-][a-z0-9_-]{0,58}\\.(py|mjs)$",
+          "title": "Name",
+          "type": "string"
+        },
+        "text": {"title": "Text", "type": "string"}
+      },
+      "required": ["name", "text"],
+      "title": "SdkFile",
+      "type": "object"
+    },
     "ToolApprovalAnswer": {
       "description": "The PC owner's answer in the web app to one waiting request.",
       "properties": {
@@ -1181,6 +1210,65 @@ export const serverToConnectorSchema: object = {
       "title": "ToolProvenance",
       "type": "object"
     },
+    "ToolRun": {
+      "description": "Everything one run needs, as files and limits. `input_digest` covers all of it.",
+      "properties": {
+        "file_sets": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/FileSetReference"}
+          },
+          "title": "File Sets",
+          "type": "object"
+        },
+        "limits": {"$ref": "#/$defs/ToolRunLimits"},
+        "model": {
+          "anyOf": [
+            {"$ref": "#/$defs/ToolModelIdentity"},
+            {"type": "null"}
+          ],
+          "default": null
+        },
+        "model_use": {"$ref": "#/$defs/ToolModelUse"},
+        "outputs": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/ToolRunOutputDeclaration"}
+          },
+          "title": "Outputs",
+          "type": "object"
+        },
+        "request": {"$ref": "#/$defs/ToolRunRequestFile"},
+        "run_digest": {
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
+          "title": "Run Digest",
+          "type": "string"
+        },
+        "runtime": {"$ref": "#/$defs/ToolRuntimeKind"},
+        "sdk": {"$ref": "#/$defs/ToolRunSdk"},
+        "tool": {"$ref": "#/$defs/ToolFile"},
+        "workspace_files": {
+          "description": "Inputs the connector copies from the PC owner's workspace, by input name.",
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {"maxLength": 1000, "minLength": 1, "type": "string"}
+          },
+          "title": "Workspace Files",
+          "type": "object"
+        }
+      },
+      "required": [
+        "tool",
+        "runtime",
+        "model_use",
+        "limits",
+        "run_digest",
+        "outputs",
+        "sdk",
+        "request",
+        "workspace_files",
+        "file_sets"
+      ],
+      "title": "ToolRun",
+      "type": "object"
+    },
     "ToolRunLimits": {
       "properties": {
         "memory_megabytes": {
@@ -1204,6 +1292,21 @@ export const serverToConnectorSchema: object = {
       },
       "required": ["timeout_seconds", "memory_megabytes", "output_megabytes"],
       "title": "ToolRunLimits",
+      "type": "object"
+    },
+    "ToolRunOutputDeclaration": {
+      "description": "A declared output: its name is the key; its kind is the server's to apply.",
+      "properties": {
+        "upload": {
+          "anyOf": [
+            {"$ref": "#/$defs/ToolOutputUploadDeclaration"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "Set when the output's bulk is a file the connector uploads."
+        }
+      },
+      "title": "ToolRunOutputDeclaration",
       "type": "object"
     },
     "ToolRunRequest": {
@@ -1262,6 +1365,131 @@ export const serverToConnectorSchema: object = {
         "run_digest"
       ],
       "title": "ToolRunRequest",
+      "type": "object"
+    },
+    "ToolRunRequestFile": {
+      "description": "`request.json` as the server wrote it, for the SDK it sends; the connector writes these\nbytes and never parses them.",
+      "properties": {
+        "text": {"title": "Text", "type": "string"}
+      },
+      "required": ["text"],
+      "title": "ToolRunRequestFile",
+      "type": "object"
+    },
+    "ToolRunSdk": {
+      "description": "The tool SDK the run imports, as the server's lock records it.",
+      "properties": {
+        "files": {
+          "items": {"$ref": "#/$defs/SdkFile"},
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Files",
+          "type": "array"
+        },
+        "version": {"maxLength": 100, "minLength": 1, "title": "Version", "type": "string"}
+      },
+      "required": ["version", "files"],
+      "title": "ToolRunSdk",
+      "type": "object"
+    },
+    "ToolRunStart": {
+      "description": "The `turn.start` payload of a tool run (`tool_runs/2`).",
+      "properties": {
+        "attempt": {"minimum": 1, "title": "Attempt", "type": "integer"},
+        "based_on_entry_number": {
+          "minimum": 1,
+          "title": "Based On Entry Number",
+          "type": "integer"
+        },
+        "called_in": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "default": null,
+          "title": "Called In"
+        },
+        "file_read": {
+          "anyOf": [
+            {"$ref": "#/$defs/ToolOutputUpload"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "Turn-scoped reads of the file sets; outside `run`, as its token changes per attempt."
+        },
+        "input_digest": {
+          "description": "`sha256-jcs:` of `run`; the connector checks it before use.",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
+          "title": "Input Digest",
+          "type": "string"
+        },
+        "library": {
+          "anyOf": [
+            {"$ref": "#/$defs/ToolLibrary"},
+            {"type": "null"}
+          ],
+          "default": null
+        },
+        "output_upload": {
+          "anyOf": [
+            {"$ref": "#/$defs/ToolOutputUpload"},
+            {"type": "null"}
+          ],
+          "default": null
+        },
+        "permission_profile": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+          "title": "Permission Profile",
+          "type": "string"
+        },
+        "project_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "provenance": {
+          "anyOf": [
+            {"$ref": "#/$defs/ToolProvenance"},
+            {"type": "null"}
+          ],
+          "default": null
+        },
+        "request_entry_number": {"minimum": 1, "title": "Request Entry Number", "type": "integer"},
+        "route": {"$ref": "#/$defs/ToolRuntimeRoute"},
+        "run": {"$ref": "#/$defs/ToolRun"},
+        "step_key": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+          "title": "Step Key",
+          "type": "string"
+        },
+        "thread_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Thread Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Turn Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "turn_id",
+        "attempt",
+        "thread_id",
+        "project_id",
+        "request_entry_number",
+        "based_on_entry_number",
+        "step_key",
+        "route",
+        "permission_profile",
+        "run",
+        "input_digest"
+      ],
+      "title": "ToolRunStart",
       "type": "object"
     },
     "ToolRuntimeKind": {
@@ -1640,7 +1868,8 @@ export const serverToConnectorSchema: object = {
         "payload": {
           "oneOf": [
             {"$ref": "#/$defs/TurnStart"},
-            {"$ref": "#/$defs/ToolTurnStart"}
+            {"$ref": "#/$defs/ToolTurnStart"},
+            {"$ref": "#/$defs/ToolRunStart"}
           ],
           "title": "Payload"
         },

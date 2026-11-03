@@ -61,6 +61,7 @@ from dmw.threads.services.thread_log.log import EntryDraft
 from dmw.threads.services.tool_turns.builtin_call_lines import builtin_call_line
 from dmw.threads.services.tool_turns.builtin_claims import ClaimLost
 from dmw.threads.services.tool_turns.tool_proposals import ProposedRun
+from dmw.threads.services.tool_turns.tool_run_reports import reported_run
 from dmw.threads.services.turns.turn_results import RecordedResult, turn_finished_key
 
 if TYPE_CHECKING:
@@ -77,6 +78,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.ports import ToolUploadTokens
+    from dmw.threads.protocol.tool_runs import ToolRunFinished
     from dmw.threads.protocol.tool_turns import ToolTurnFinished, ToolValue
     from dmw.threads.services.thread_log.log import ThreadLog
     from dmw.threads.services.tool_turns.tool_proposals import ToolProposals
@@ -159,6 +161,21 @@ class ToolTurnResults:
                 },
             ),
         )
+        return await self._keep_reported(turn, run, connector_id)
+
+    async def accept_run(self, result: ToolRunFinished, connector_id: ConnectorId) -> int:
+        """Record a connector's `tool_runs/2` result; the number of its `tool_turn_finished`."""
+        turn = await self._turn(result.turn_id)
+        require_connector_owner(turn.connector_id, connector_id)
+        if turn.finished_entry is not None:
+            return turn.finished_entry
+        request = await tool_turn_request(self._storage, turn)
+        run = await self._checked(turn, reported_run(result, request, connector_id))
+        return await self._keep_reported(turn, run, connector_id)
+
+    async def _keep_reported(
+        self, turn: TurnRecord, run: ToolRunOutcome, connector_id: ConnectorId
+    ) -> int:
         number = await self._results.keep(turn, run, FromConnector(connector_id))
         if number is None:
             raise DmwError(

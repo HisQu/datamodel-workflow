@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from dmw.threads.connector_hub.hub import ConnectorHub
     from dmw.threads.connector_hub.maintenance import HubMaintenance
     from dmw.threads.connector_hub.tool_approvals import ToolApprovals
+    from dmw.threads.frozen_scopes.file_sets import FileSets
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.knowledge_recording.wiring import KnowledgeRecording
     from dmw.threads.live.hub import LiveHub
@@ -83,6 +84,8 @@ class ThreadsModule:
     tool_uploads: ToolUploads
     source_inputs: SourceInputs
     """Large tool outputs a connector uploads (processes.md P-7)."""
+    file_sets: FileSets
+    """A running tool run's frozen inputs as files, for its connector (`tool_runs/2`)."""
     tool_upload_tokens: ToolUploadTokens
     workflow_saving: WorkflowSaving
     imports: ThreadImports

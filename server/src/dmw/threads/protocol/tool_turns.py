@@ -27,11 +27,9 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import (
     ConfigDict,
-    Discriminator,
     Field,
     JsonValue,
     StringConstraints,
-    Tag,
     model_validator,
 )
 
@@ -41,9 +39,7 @@ from dmw.threads.protocol.turns import (
     ProviderContact,
     StepKey,
     TurnAttempt,
-    TurnFinished,
     TurnOutcome,
-    TurnStart,
     TurnUsage,
 )
 from dmw.threads.protocol.values import (
@@ -402,32 +398,3 @@ def tool_run_digest(
 def tool_input_digest(tool: ToolRunRequest) -> str:
     """`input_digest` of a tool turn's `turn.start`."""
     return jcs_digest(tool.model_dump(mode="json"))
-
-
-_AGENT: Final = "agent"
-_TOOL: Final = "tool"
-
-
-def _turn_start_variant(payload: object) -> str:
-    if isinstance(payload, dict):
-        return _TOOL if "tool" in payload else _AGENT
-    return _TOOL if isinstance(payload, ToolTurnStart) else _AGENT
-
-
-def _turn_finished_variant(payload: object) -> str:
-    if isinstance(payload, dict):
-        return _TOOL if "tool_run" in payload else _AGENT
-    return _TOOL if isinstance(payload, ToolTurnFinished) else _AGENT
-
-
-TurnStartPayload = Annotated[
-    Annotated[TurnStart, Tag(_AGENT)] | Annotated[ToolTurnStart, Tag(_TOOL)],
-    Discriminator(_turn_start_variant),
-]
-"""An agent turn, or a tool turn (feature `tool_runs/1`)."""
-
-TurnFinishedPayload = Annotated[
-    Annotated[TurnFinished, Tag(_AGENT)] | Annotated[ToolTurnFinished, Tag(_TOOL)],
-    Discriminator(_turn_finished_variant),
-]
-"""The result of an agent turn, or of a tool turn (feature `tool_runs/1`)."""

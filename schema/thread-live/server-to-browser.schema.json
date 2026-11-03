@@ -3340,6 +3340,15 @@
           "title": "Runtime",
           "type": "string"
         },
+        "sdk_digest": {
+          "anyOf": [
+            {"pattern": "^sha256-jcs:[0-9a-f]{64}$", "type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The SDK the connector staged, by the identity the PC owner approved (`tool_runs/2`);\nabsent before it and for built-in tools.",
+          "title": "Sdk Digest"
+        },
         "sdk_version": {
           "anyOf": [
             {"maxLength": 200, "minLength": 1, "type": "string"},

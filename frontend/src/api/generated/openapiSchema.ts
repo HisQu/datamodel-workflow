@@ -1070,6 +1070,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connector/tool-uploads/{turn_id}/files/{input_name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** File Set Page */
+        get: operations["file_set_page_api_connector_tool_uploads__turn_id__files__input_name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connector/tool-uploads/{turn_id}/files/{input_name}/contents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** File Contents */
+        post: operations["file_contents_api_connector_tool_uploads__turn_id__files__input_name__contents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connector/tool-uploads/{turn_id}/files/{input_name}/contents/{file_path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** File Content */
+        get: operations["file_content_api_connector_tool_uploads__turn_id__files__input_name__contents__file_path__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}": {
         parameters: {
             query?: never;
@@ -9493,6 +9544,53 @@ export interface components {
          * @enum {string}
          */
         FileChangeKind: "added" | "modified" | "removed";
+        /** FileContent */
+        FileContent: {
+            /** Base64 */
+            base64: string;
+            /** Path */
+            path: string;
+        };
+        /**
+         * FileContentsPage
+         * @description As many of the asked-for files as fit a page, in the order asked; at least one.
+         */
+        FileContentsPage: {
+            /** Files */
+            files: components["schemas"]["FileContent"][];
+        };
+        /** FileContentsRead */
+        FileContentsRead: {
+            /** Paths */
+            paths: string[];
+        };
+        /** FileSetEntry */
+        FileSetEntry: {
+            /** Digest */
+            digest: string;
+            /** @description What the server says about the file, passed through to the SDK unread. */
+            label?: components["schemas"]["JsonValue"] | null;
+            /** Path */
+            path: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
+        /**
+         * FileSetPage
+         * @description One page of a file set's listing, in path order.
+         */
+        FileSetPage: {
+            /** Digest */
+            digest: string;
+            /** Entries */
+            entries: components["schemas"]["FileSetEntry"][];
+            /** File Count */
+            file_count: number;
+            /** Next Offset */
+            next_offset: number | null;
+            /** Offset */
+            offset: number;
+        };
         /** FindProcessItemsOutput */
         FindProcessItemsOutput: {
             /** Content Version */
@@ -18356,6 +18454,12 @@ export interface components {
              * @enum {string}
              */
             runtime: "node" | "python" | "built_in";
+            /**
+             * Sdk Digest
+             * @description The SDK the connector staged, by the identity the PC owner approved (`tool_runs/2`);
+             *     absent before it and for built-in tools.
+             */
+            sdk_digest?: string | null;
             /** Sdk Version */
             sdk_version: string | null;
             /**
@@ -24682,6 +24786,140 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    file_set_page_api_connector_tool_uploads__turn_id__files__input_name__get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                turn_id: string;
+                input_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileSetPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    file_contents_api_connector_tool_uploads__turn_id__files__input_name__contents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+                input_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileContentsRead"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileContentsPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    file_content_api_connector_tool_uploads__turn_id__files__input_name__contents__file_path__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+                input_name: string;
+                file_path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

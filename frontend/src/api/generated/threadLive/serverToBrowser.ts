@@ -774,6 +774,11 @@ export type RequestEntry1 = number;
  */
 export type EnvironmentDigest1 = string | null;
 export type Runtime = "node" | "python" | "built_in";
+/**
+ * The SDK the connector staged, by the identity the PC owner approved (`tool_runs/2`);
+ * absent before it and for built-in tools.
+ */
+export type SdkDigest = string | null;
 export type SdkVersion = string | null;
 /**
  * The runtime's version, or DMW's server version for a built-in tool.
@@ -2260,6 +2265,7 @@ export interface ToolRuntimeUsed {
    */
   model?: ToolModelIdentity | null;
   runtime: Runtime;
+  sdk_digest?: SdkDigest;
   sdk_version: SdkVersion;
   version: Version5;
 }

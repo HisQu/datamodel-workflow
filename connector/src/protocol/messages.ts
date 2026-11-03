@@ -48,6 +48,11 @@ export function isToolTurnStart(payload: TurnStartPayload): payload is ToolTurnS
   return "tool" in payload;
 }
 
+/** A tool run of `tool_runs/2` is told apart by its required `run` field. */
+export function isToolRunStart(payload: ServerMessageOfType<"turn.start">["payload"]): payload is ToolRunStart {
+  return "run" in payload;
+}
+
 // Server to connector.
 export type AuthChallenge = ToConnector.AuthChallenge;
 export type ConnectionWelcome = ToConnector.ConnectionWelcome;
@@ -64,8 +69,10 @@ export type McpAccess = ToConnector.McpAccess;
 export type AgentRoute = ToConnector.AgentRoute;
 export type ApiKeyRoute = ToConnector.ApiKeyRoute;
 export type AgentSessionMode = ToConnector.AgentSessionMode;
+/** A tool run's `turn.start` payload (feature `tool_runs/2`), told apart by its required `run`. */
+export type ToolRunStart = ToConnector.ToolRunStart;
 /** An agent turn's or a tool turn's `turn.start` payload (feature `tool_runs/1`). */
-export type TurnStartPayload = ServerMessageOfType<"turn.start">["payload"];
+export type TurnStartPayload = Exclude<ServerMessageOfType<"turn.start">["payload"], ToolRunStart>;
 export type ToolTurnStart = ToConnector.ToolTurnStart;
 export type ToolRunRequest = ToConnector.ToolRunRequest;
 export type ToolProvenance = ToConnector.ToolProvenance;

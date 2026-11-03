@@ -7,7 +7,7 @@ import { connectorToServerSchema } from "../../src/protocol/generated/connectorT
 import { serverToConnectorSchema } from "../../src/protocol/generated/serverToConnectorSchema.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
 import { buildConnectorMessage } from "../../src/protocol/envelope.js";
-import { higherProviderContact, isToolTurnStart, type ServerMessageOfType } from "../../src/protocol/messages.js";
+import { higherProviderContact, isToolRunStart, isToolTurnStart, type ServerMessageOfType } from "../../src/protocol/messages.js";
 import { createProblem } from "../../src/protocol/problems.js";
 import { checkInbound, checkOutbound, messageTypesOf, parseInboundFrame } from "../../src/protocol/validation.js";
 import { matchesGitBlobId } from "../../src/tools/gitBlobId.js";
@@ -62,7 +62,7 @@ describe("the shared protocol examples (schema/connector-protocol/examples)", ()
     const start = readExample("turn.start.tool") as ServerMessageOfType<"turn.start">;
     expect(checkInbound(start)).toEqual([]);
     expect(checkOutbound(readExample("turn.finished.tool"))).toEqual([]);
-    if (!isToolTurnStart(start.payload)) throw new Error("The example is not a tool turn.");
+    if (isToolRunStart(start.payload) || !isToolTurnStart(start.payload)) throw new Error("The example is not a tool turn.");
     const request = start.payload.tool;
     expect(turnInputDigest(request)).toBe(start.payload.input_digest);
     expect(matchesGitBlobId(request.tool.text, request.tool.blob_id)).toBe(true);

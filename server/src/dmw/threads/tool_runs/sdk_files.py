@@ -17,6 +17,7 @@ from importlib import resources
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.protocol.tool_runs import sdk_digest
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -101,3 +102,20 @@ def sdk_lock(folder: Traversable) -> SdkLock:
             )
         checked[str(version)] = {str(name): str(digest) for name, digest in files.items()}
     return SdkLock(current=current, versions=checked)
+
+
+def sdk_identity(version: str, tool_file_suffix: str) -> str | None:
+    """What a connector reports for having staged `version`'s files of one runtime:
+    `sha256-jcs:` of `{file name: "sha256:<its bytes>"}`, from the lock the server ships;
+    `None` for a version the lock does not record."""
+    files = shipped_lock().versions.get(version)
+    if files is None:
+        return None
+    chosen = {name: digest for name, digest in files.items() if name.endswith(tool_file_suffix)}
+    return sdk_digest(chosen) if chosen else None
+
+
+@cache
+def shipped_lock() -> SdkLock:
+    """The lock the server ships."""
+    return sdk_lock(resources.files("dmw.threads.tool_runs").joinpath("sdk"))

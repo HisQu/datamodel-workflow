@@ -38,6 +38,7 @@ from dmw.api.resources import ApplicationResources
 from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
 from dmw.api.routes.companion_apps import companion_apps_router
 from dmw.api.routes.connectors import CONNECTORS_ROUTERS
+from dmw.api.routes.connectors.file_sets import file_set_router
 from dmw.api.routes.connectors.releases import (
     connector_install_router,
     connector_releases_router,
@@ -372,6 +373,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
     # Configured in full too: module C hands the upload URL to connectors (P-7).
     application.include_router(tool_upload_router(settings.threads.tools.upload_path))
     application.include_router(source_input_router(settings.threads.tools.upload_path))
+    application.include_router(file_set_router(settings.threads.tools.upload_path))
     # DMW's Git host, at /git/<collection id>.git (ADR-0022); Git clients cannot use /api.
     application.include_router(git_router(settings.content.hosting))
     # The connector's install script for Linux and macOS, at /connector/install.sh: a shell

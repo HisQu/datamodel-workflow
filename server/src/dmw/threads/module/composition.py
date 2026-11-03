@@ -30,6 +30,7 @@ from dmw.threads.events import (
     ThreadStateChanged,
     TurnProgressed,
 )
+from dmw.threads.frozen_scopes.file_sets import FileSets
 from dmw.threads.frozen_scopes.service import SourceInputs
 from dmw.threads.knowledge_recording.wiring import build_knowledge_recording
 from dmw.threads.live.hub import LiveHub, LivePolicy
@@ -162,6 +163,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         maximum_units=settings.tools.maximum_scope_units,
         knowledge=accepted_instance_data,
     )
+    file_sets = FileSets(source_inputs, content, directory=source_inputs.manifest_directory)
     saving_permissions = memory_permissions if settings.memories.enabled else None
     builder = TurnBuilder(
         content,
@@ -292,6 +294,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         events,
         tool_files=content.process_items,
         participants=participants,
+        file_sets=file_sets,
         upload_tokens=upload_tokens,
         upload_url=f"{hub_settings.public_origin}{settings.tools.upload_path}",
         upload_limits=upload_limits,
@@ -435,6 +438,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         results=results,
         tool_uploads=tool_uploads,
         source_inputs=source_inputs,
+        file_sets=file_sets,
         tool_upload_tokens=upload_tokens,
         workflow_saving=WorkflowSaving(context),
         imports=ThreadImports(context),

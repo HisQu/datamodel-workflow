@@ -528,7 +528,7 @@ export type InReplyTo7 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId7 = string;
-export type Payload = TurnFinished | ToolTurnFinished;
+export type Payload = TurnFinished | ToolTurnFinished | ToolRunFinished;
 export type ModelId2 = string | null;
 export type Name2 = string;
 export type Version3 = string | null;
@@ -631,7 +631,7 @@ export type ReasoningTokens1 = number | null;
 export type Attempt3 = number;
 export type FinishedAt1 = string;
 /**
- * `none` for a tool that calls no model.
+ * Whether a provider may have been reached, and so may have charged (T-11).
  */
 export type ProviderContact1 = "none" | "possible" | "confirmed";
 export type StartedAt1 = string;
@@ -696,6 +696,35 @@ export type RuntimeVersion = string;
  */
 export type SdkVersion = string;
 export type TurnId6 = string;
+export type Attempt4 = number;
+export type FinishedAt2 = string;
+export type Memoized1 = boolean;
+/**
+ * `sha256-jcs:` of `value`.
+ */
+export type Digest1 = string;
+export type RunDigest1 = string;
+/**
+ * A Python tool's installed environment: `sha256:` of its lock file (every package
+ * with its version and hashes). `None` for Node, which installs nothing.
+ */
+export type EnvironmentDigest2 = string | null;
+/**
+ * For Node, `process.version` without the `v`: `24.3.0`; for Python, the
+ * interpreter's version: `3.13.5`.
+ */
+export type RuntimeVersion1 = string;
+/**
+ * `sha256-jcs:` of `{file name: "sha256:<its bytes>"}` over the SDK files the connector
+ * staged (`sdk_digest`).
+ */
+export type SdkDigest = string;
+/**
+ * The version of the SDK the run folder held (`dmw-tool-sdk.mjs`, `dmw_tool_sdk.py`).
+ */
+export type SdkVersion1 = string;
+export type StartedAt2 = string;
+export type TurnId7 = string;
 export type Protocol7 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
@@ -711,7 +740,7 @@ export type InReplyTo8 = string | null;
  */
 export type MessageId8 = string;
 export type CancelAcknowledgement = "cancelling" | "already_finished" | "unknown";
-export type TurnId7 = string;
+export type TurnId8 = string;
 export type Protocol8 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
@@ -1397,6 +1426,9 @@ export interface InputFiles {
  *
  * This interface was referenced by `InputFiles`'s JSON-Schema definition
  * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ *
+ * This interface was referenced by `InputFiles1`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
  */
 export interface ToolInputFileReport {
   path: Path;
@@ -1449,6 +1481,58 @@ export interface TurnUsage1 {
   records: Records;
   total: UsageTotals;
 }
+/**
+ * The `turn.finished` payload of a tool run (`tool_runs/2`).
+ */
+export interface ToolRunFinished {
+  attempt: Attempt4;
+  finished_at: FinishedAt2;
+  outcome: TurnOutcome;
+  problem: Problem | null;
+  provider_contact: ProviderContact;
+  run_report: ToolRunReport1;
+  started_at: StartedAt2;
+  turn_id: TurnId7;
+}
+export interface ToolRunReport1 {
+  input_files?: InputFiles1;
+  memoized: Memoized1;
+  outputs: Outputs1;
+  run_digest: RunDigest1;
+  runtime: ToolRunRuntimeIdentity;
+  usage: TurnUsage;
+}
+export interface InputFiles1 {
+  [k: string]: ToolInputFileReport | undefined;
+}
+export interface Outputs1 {
+  [k: string]: ToolRunOutput | undefined;
+}
+/**
+ * One output's value as the tool wrote it.
+ *
+ * This interface was referenced by `Outputs1`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ */
+export interface ToolRunOutput {
+  digest: Digest1;
+  value: JsonValue;
+}
+/**
+ * The runtime that ran the tool, with the SDK it staged by version and digest.
+ */
+export interface ToolRunRuntimeIdentity {
+  environment_digest?: EnvironmentDigest2;
+  /**
+   * An embedding tool's model: the checkpoint the connector found in its model folder at
+   * admission and handed to the tool. The server checks it against the request's.
+   */
+  model?: ToolModelIdentity | null;
+  runtime: ToolRuntimeKind;
+  runtime_version: RuntimeVersion1;
+  sdk_digest: SdkDigest;
+  sdk_version: SdkVersion1;
+}
 export interface TurnCancelAckMessage {
   in_reply_to: InReplyTo8;
   message_id: MessageId8;
@@ -1459,7 +1543,7 @@ export interface TurnCancelAckMessage {
 }
 export interface TurnCancelAck {
   state: CancelAcknowledgement;
-  turn_id: TurnId7;
+  turn_id: TurnId8;
 }
 export interface AgentSessionClosedMessage {
   in_reply_to: InReplyTo9;

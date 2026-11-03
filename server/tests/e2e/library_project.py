@@ -25,6 +25,7 @@ from dmw.kernel.refs import VersionRef
 from dmw.seeding import DmwApiClient
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS
 from dmw.threads.protocol.features import SERVER_FEATURES
+from dmw.threads.protocol.tool_runs import TOOL_RUNS_V2_FEATURE
 from tests.api.library_extraction import (
     LIBRARY,
     OwnItem,
@@ -392,6 +393,7 @@ def pinned_project(world: ApiWorld, library_id: str) -> PinnedProject:
 
 @contextmanager
 def current_connector(world: ApiWorld) -> Iterator[WebSocketTestSession]:
-    """The host's fake connector, speaking every feature the server does, as a current one."""
-    with connected_connector(world, sorted(SERVER_FEATURES)) as connector:
+    """The host's fake connector, speaking every feature the server does, as a current one,
+    except `tool_runs/2`, whose staging this fake learns when `tool_runs/1` is retired."""
+    with connected_connector(world, sorted(SERVER_FEATURES - {TOOL_RUNS_V2_FEATURE})) as connector:
         yield connector

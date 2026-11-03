@@ -6,6 +6,7 @@ import type { TurnJournal } from "../journal/turnJournal.js";
 import type { Logger } from "../logging/logger.js";
 import { buildConnectorMessage } from "../protocol/envelope.js";
 import {
+  isToolRunStart,
   isToolTurnStart,
   type AgentSessionClosedReason,
   type ConnectorToServerMessage,
@@ -78,8 +79,25 @@ export class TurnRunner {
   constructor(private readonly dependencies: TurnRunnerDependencies) {}
 
   handleTurnStart(message: ServerMessageOfType<"turn.start">): void {
-    const turn = message.payload;
     const { journal, outbound } = this.dependencies;
+    const payload = message.payload;
+    if (isToolRunStart(payload)) {
+      // Not listed yet (`tool_runs/2`), so a server sends none; the stager replaces this.
+      outbound.send(
+        buildConnectorMessage(
+          "turn.rejected",
+          {
+            turn_id: payload.turn_id,
+            attempt: payload.attempt,
+            retriable: false,
+            problem: createProblem("tool_runtime_unavailable", "This connector does not run tool_runs/2 yet.", message.message_id),
+          },
+          message.message_id,
+        ),
+      );
+      return;
+    }
+    const turn = payload;
     const known = journal.find(turn.turn_id);
     if (known !== undefined) {
       outbound.send(buildConnectorMessage("turn.status", { turn_id: turn.turn_id, state: known.state }, message.message_id));

@@ -17,7 +17,13 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.public.process import ValueKind
 from dmw.kernel.json_forms import compact_json_text
+from dmw.kernel.json_forms.rfc8785 import jcs_digest
+from dmw.threads.domain.tool_turn_entries import ToolRunPlan
+from dmw.threads.protocol.run_files import RunFile, StagedFile, StagedFileSet, StagedWorkspaceFile
+from dmw.threads.protocol.tool_turns import ToolModelUse, ToolValue
+from dmw.threads.tool_runs.request_document import request_text
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -90,9 +96,14 @@ def _sha256(data: bytes) -> str:
     return f"sha256:{hashlib.sha256(data).hexdigest()}"
 
 
+def _value(kind: ValueKind, value: JsonValue) -> ToolValue:
+    return ToolValue(kind=kind, value=value, digest=jcs_digest(value))
+
+
 def _run_folder(folder: Path) -> dict[str, JsonValue]:
-    """A run folder as the connector leaves it for the tool: the server's request, the
-    connector's run file, a staged scope and source version, a workspace file's copy."""
+    """A run folder as the connector leaves it for the tool: the server's `request.json` from
+    its own writer, the connector's `run.json` and listings in their protocol form, a staged
+    scope and source version, and a workspace file's copy."""
     for part in ("out", "tmp", "derived", "models"):
         (folder / part).mkdir()
     listings = folder / "listings"
@@ -104,14 +115,14 @@ def _run_folder(folder: Path) -> dict[str, JsonValue]:
         staged = folder / "inputs" / "units" / path
         staged.parent.mkdir(parents=True, exist_ok=True)
         staged.write_bytes(data)
-        entry = {
-            "path": path,
-            "digest": _sha256(data),
-            "size_bytes": len(data),
-            "label": {"unit": f"doc-{index}", "kind": "document"},
-            "file": str(staged),
-        }
-        unit_lines.append(compact_json_text(entry) + "\n")
+        line = StagedFile(
+            path=path,
+            digest=_sha256(data),
+            size_bytes=len(data),
+            label={"unit": f"doc-{index}", "kind": "document"},
+            file=str(staged),
+        )
+        unit_lines.append(compact_json_text(line.model_dump(mode="json")) + "\n")
     (listings / "units.jsonl").write_text("".join(unit_lines), encoding="utf-8")
     version_file = folder / "inputs" / "version" / "files" / "README.md"
     version_file.parent.mkdir(parents=True)
@@ -133,47 +144,47 @@ def _run_folder(folder: Path) -> dict[str, JsonValue]:
         "paths": ["README.md"],
         "selected_count": 1,
     }
-    request = {
-        "format": "dmw-tool-request/2",
-        "tool": {"name": "reader", "ref": "reader@1"},
-        "parameters": {"case_sensitive": True},
-        "inputs": {
-            "inline": {"value": [1, 2]},
-            "units": {"files": True, "value": scope},
-            "version": {"files": True, "value": version},
-            "document": {"workspace_file": True, "value": {"path": "letters/letter.txt"}},
+    plan = ToolRunPlan(
+        tool="reader@1",
+        tool_name="reader",
+        model_use=ToolModelUse.NONE,
+        parameters={"case_sensitive": True},
+        inputs={
+            "inline": _value(ValueKind.TEXT, [1, 2]),
+            "units": _value(ValueKind.TEXT_UNITS, scope),
+            "version": _value(ValueKind.SOURCE_VERSION, version),
+            "document": _value(ValueKind.WORKSPACE_FILE, {"path": "letters/letter.txt"}),
         },
-        "model": None,
-    }
-    workspace_file: dict[str, JsonValue] = {
-        "path": "letters/letter.txt",
-        "sha256": _sha256(b"Ein Brief."),
-        "size_bytes": 10,
-        "file": str(document),
-    }
-    file_sets: dict[str, JsonValue] = {
-        name: {
-            "folder": str(folder / "inputs" / name),
-            "listing": str(listings / f"{name}.jsonl"),
-            "file_count": count,
-        }
-        for name, count in (("units", len(TEXTS)), ("version", 1))
-    }
-    run: dict[str, JsonValue] = {
-        "format": "dmw-run/1",
-        "run_folder": str(folder),
-        "output_folder": str(folder / "out"),
-        "temporary_folder": str(folder / "tmp"),
-        "progress_file": str(folder / "tmp" / "progress.json"),
-        "derived_data_folder": str(folder / "derived"),
-        "model_folder": str(folder / "models"),
-        "workspace": None,
-        "workspace_files": {"document": workspace_file},
-        "file_sets": file_sets,
-    }
-    (folder / "request.json").write_text(compact_json_text(request), encoding="utf-8")
-    (folder / "run.json").write_text(compact_json_text(run), encoding="utf-8")
-    return {"scope": scope, "workspace_file": workspace_file}
+        outputs={},
+        limits=None,
+        run_digest=jcs_digest({}),
+    )
+    workspace_file = StagedWorkspaceFile(
+        path="letters/letter.txt", sha256=_sha256(b"Ein Brief."), size_bytes=10, file=str(document)
+    )
+    run = RunFile(
+        format="dmw-run/1",
+        run_folder=str(folder),
+        output_folder=str(folder / "out"),
+        temporary_folder=str(folder / "tmp"),
+        progress_file=str(folder / "tmp" / "progress.json"),
+        derived_data_folder=str(folder / "derived"),
+        model_folder=str(folder / "models"),
+        workspace=None,
+        workspace_files={"document": workspace_file},
+        file_sets={
+            name: StagedFileSet(
+                folder=str(folder / "inputs" / name),
+                listing=str(listings / f"{name}.jsonl"),
+                file_count=count,
+            )
+            for name, count in (("units", len(TEXTS)), ("version", 1))
+        },
+    )
+    text = request_text(plan, file_set_inputs={"units", "version"})
+    (folder / "request.json").write_text(text, encoding="utf-8")
+    (folder / "run.json").write_text(run.model_dump_json(), encoding="utf-8")
+    return {"scope": scope, "workspace_file": workspace_file.model_dump(mode="json")}
 
 
 def _expected(folder: Path, staged: dict[str, JsonValue]) -> dict[str, JsonValue]:

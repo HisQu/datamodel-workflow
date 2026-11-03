@@ -16073,7 +16073,7 @@ function validate93(data, { instancePath = "", parentData, parentDataProperty, r
 }
 validate93.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
 var schema154 = { "additionalProperties": false, "description": "The result of a tool turn, appended once (key `turn-finished:<turn id>`).", "properties": { "connector_id": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Connector Id" }, "finished_at": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Finished At" }, "input_files": { "description": "Per `workspace_file` input, the file the connector read for it.", "patternProperties": { "^[a-z][a-z0-9_]{0,62}$": { "$ref": "#/$defs/ToolInputFile" } }, "title": "Input Files", "type": "object" }, "kind": { "const": "tool_turn_finished", "title": "Kind", "type": "string" }, "memoized": { "title": "Memoized", "type": "boolean" }, "outcome": { "$ref": "#/$defs/TurnOutcome" }, "output_entries": { "description": "The `step_output` entries of this run, one per output, then the proposal.", "items": { "minimum": 1, "type": "integer" }, "title": "Output Entries", "type": "array" }, "problem": { "anyOf": [{ "$ref": "#/$defs/RecordedProblem" }, { "type": "null" }] }, "provider_contact": { "$ref": "#/$defs/ProviderContact" }, "reported_by": { "enum": ["connector", "server"], "title": "Reported By", "type": "string" }, "request_entry": { "minimum": 1, "title": "Request Entry", "type": "integer" }, "runtime": { "anyOf": [{ "$ref": "#/$defs/ToolRuntimeUsed" }, { "type": "null" }], "description": "`None` when nothing ran." }, "started_at": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Started At" }, "summary": { "anyOf": [{ "$ref": "#/$defs/ToolCallLine" }, { "type": "null" }], "default": null, "description": "The built-in tool's own line, in each UI language; old recordings may omit it." }, "turn_id": { "title": "Turn Id", "type": "string" }, "usage": { "$ref": "#/$defs/TurnUsage" } }, "required": ["kind", "turn_id", "request_entry", "outcome", "output_entries", "runtime", "memoized", "usage", "provider_contact", "problem", "connector_id", "started_at", "finished_at", "reported_by"], "title": "ToolTurnFinishedPayload", "type": "object" };
-var schema158 = { "additionalProperties": false, "properties": { "environment_digest": { "anyOf": [{ "pattern": "^sha256:[0-9a-f]{64}$", "type": "string" }, { "type": "null" }], "default": null, "description": "A Python tool's installed environment: `sha256:` of its lock file.", "title": "Environment Digest" }, "model": { "anyOf": [{ "$ref": "#/$defs/ToolModelIdentity" }, { "type": "null" }], "default": null, "description": "The local model the connector handed an embedding tool: its checkpoint was in the\nPC's model folder at admission (vector-search.md V-4)." }, "runtime": { "enum": ["node", "python", "built_in"], "title": "Runtime", "type": "string" }, "sdk_version": { "anyOf": [{ "maxLength": 200, "minLength": 1, "type": "string" }, { "type": "null" }], "title": "Sdk Version" }, "version": { "description": "The runtime's version, or DMW's server version for a built-in tool.", "maxLength": 200, "minLength": 1, "title": "Version", "type": "string" } }, "required": ["runtime", "version", "sdk_version"], "title": "ToolRuntimeUsed", "type": "object" };
+var schema158 = { "additionalProperties": false, "properties": { "environment_digest": { "anyOf": [{ "pattern": "^sha256:[0-9a-f]{64}$", "type": "string" }, { "type": "null" }], "default": null, "description": "A Python tool's installed environment: `sha256:` of its lock file.", "title": "Environment Digest" }, "model": { "anyOf": [{ "$ref": "#/$defs/ToolModelIdentity" }, { "type": "null" }], "default": null, "description": "The local model the connector handed an embedding tool: its checkpoint was in the\nPC's model folder at admission (vector-search.md V-4)." }, "runtime": { "enum": ["node", "python", "built_in"], "title": "Runtime", "type": "string" }, "sdk_digest": { "anyOf": [{ "pattern": "^sha256-jcs:[0-9a-f]{64}$", "type": "string" }, { "type": "null" }], "default": null, "description": "The SDK the connector staged, by the identity the PC owner approved (`tool_runs/2`);\nabsent before it and for built-in tools.", "title": "Sdk Digest" }, "sdk_version": { "anyOf": [{ "maxLength": 200, "minLength": 1, "type": "string" }, { "type": "null" }], "title": "Sdk Version" }, "version": { "description": "The runtime's version, or DMW's server version for a built-in tool.", "maxLength": 200, "minLength": 1, "title": "Version", "type": "string" } }, "required": ["runtime", "version", "sdk_version"], "title": "ToolRuntimeUsed", "type": "object" };
 function validate109(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -16093,7 +16093,7 @@ function validate109(data, { instancePath = "", parentData, parentDataProperty, 
       } else {
         const _errs1 = errors;
         for (const key0 in data) {
-          if (!(key0 === "environment_digest" || key0 === "model" || key0 === "runtime" || key0 === "sdk_version" || key0 === "version")) {
+          if (!(key0 === "environment_digest" || key0 === "model" || key0 === "runtime" || key0 === "sdk_digest" || key0 === "sdk_version" || key0 === "version")) {
             validate109.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
@@ -16238,39 +16238,29 @@ function validate109(data, { instancePath = "", parentData, parentDataProperty, 
                 var valid0 = true;
               }
               if (valid0) {
-                if (data.sdk_version !== void 0) {
-                  let data3 = data.sdk_version;
+                if (data.sdk_digest !== void 0) {
+                  let data3 = data.sdk_digest;
                   const _errs15 = errors;
                   const _errs16 = errors;
                   let valid3 = false;
                   const _errs17 = errors;
                   if (errors === _errs17) {
                     if (typeof data3 === "string") {
-                      if (func2(data3) > 200) {
-                        const err6 = { instancePath: instancePath + "/sdk_version", schemaPath: "#/properties/sdk_version/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                      if (!pattern24.test(data3)) {
+                        const err6 = { instancePath: instancePath + "/sdk_digest", schemaPath: "#/properties/sdk_digest/anyOf/0/pattern", keyword: "pattern", params: { pattern: "^sha256-jcs:[0-9a-f]{64}$" }, message: 'must match pattern "^sha256-jcs:[0-9a-f]{64}$"' };
                         if (vErrors === null) {
                           vErrors = [err6];
                         } else {
                           vErrors.push(err6);
                         }
                         errors++;
-                      } else {
-                        if (func2(data3) < 1) {
-                          const err7 = { instancePath: instancePath + "/sdk_version", schemaPath: "#/properties/sdk_version/anyOf/0/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                          if (vErrors === null) {
-                            vErrors = [err7];
-                          } else {
-                            vErrors.push(err7);
-                          }
-                          errors++;
-                        }
                       }
                     } else {
-                      const err8 = { instancePath: instancePath + "/sdk_version", schemaPath: "#/properties/sdk_version/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                      const err7 = { instancePath: instancePath + "/sdk_digest", schemaPath: "#/properties/sdk_digest/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                       if (vErrors === null) {
-                        vErrors = [err8];
+                        vErrors = [err7];
                       } else {
-                        vErrors.push(err8);
+                        vErrors.push(err7);
                       }
                       errors++;
                     }
@@ -16279,22 +16269,22 @@ function validate109(data, { instancePath = "", parentData, parentDataProperty, 
                   valid3 = valid3 || _valid2;
                   const _errs19 = errors;
                   if (data3 !== null) {
-                    const err9 = { instancePath: instancePath + "/sdk_version", schemaPath: "#/properties/sdk_version/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                    const err8 = { instancePath: instancePath + "/sdk_digest", schemaPath: "#/properties/sdk_digest/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                     if (vErrors === null) {
-                      vErrors = [err9];
+                      vErrors = [err8];
                     } else {
-                      vErrors.push(err9);
+                      vErrors.push(err8);
                     }
                     errors++;
                   }
                   var _valid2 = _errs19 === errors;
                   valid3 = valid3 || _valid2;
                   if (!valid3) {
-                    const err10 = { instancePath: instancePath + "/sdk_version", schemaPath: "#/properties/sdk_version/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                    const err9 = { instancePath: instancePath + "/sdk_digest", schemaPath: "#/properties/sdk_digest/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
                     if (vErrors === null) {
-                      vErrors = [err10];
+                      vErrors = [err9];
                     } else {
-                      vErrors.push(err10);
+                      vErrors.push(err9);
                     }
                     errors++;
                     validate109.errors = vErrors;
@@ -16314,28 +16304,105 @@ function validate109(data, { instancePath = "", parentData, parentDataProperty, 
                   var valid0 = true;
                 }
                 if (valid0) {
-                  if (data.version !== void 0) {
-                    let data4 = data.version;
+                  if (data.sdk_version !== void 0) {
+                    let data4 = data.sdk_version;
                     const _errs21 = errors;
-                    if (errors === _errs21) {
+                    const _errs22 = errors;
+                    let valid4 = false;
+                    const _errs23 = errors;
+                    if (errors === _errs23) {
                       if (typeof data4 === "string") {
                         if (func2(data4) > 200) {
-                          validate109.errors = [{ instancePath: instancePath + "/version", schemaPath: "#/properties/version/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" }];
-                          return false;
+                          const err10 = { instancePath: instancePath + "/sdk_version", schemaPath: "#/properties/sdk_version/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                          if (vErrors === null) {
+                            vErrors = [err10];
+                          } else {
+                            vErrors.push(err10);
+                          }
+                          errors++;
                         } else {
                           if (func2(data4) < 1) {
-                            validate109.errors = [{ instancePath: instancePath + "/version", schemaPath: "#/properties/version/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
-                            return false;
+                            const err11 = { instancePath: instancePath + "/sdk_version", schemaPath: "#/properties/sdk_version/anyOf/0/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                            if (vErrors === null) {
+                              vErrors = [err11];
+                            } else {
+                              vErrors.push(err11);
+                            }
+                            errors++;
                           }
                         }
                       } else {
-                        validate109.errors = [{ instancePath: instancePath + "/version", schemaPath: "#/properties/version/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                        return false;
+                        const err12 = { instancePath: instancePath + "/sdk_version", schemaPath: "#/properties/sdk_version/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err12];
+                        } else {
+                          vErrors.push(err12);
+                        }
+                        errors++;
+                      }
+                    }
+                    var _valid3 = _errs23 === errors;
+                    valid4 = valid4 || _valid3;
+                    const _errs25 = errors;
+                    if (data4 !== null) {
+                      const err13 = { instancePath: instancePath + "/sdk_version", schemaPath: "#/properties/sdk_version/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                      if (vErrors === null) {
+                        vErrors = [err13];
+                      } else {
+                        vErrors.push(err13);
+                      }
+                      errors++;
+                    }
+                    var _valid3 = _errs25 === errors;
+                    valid4 = valid4 || _valid3;
+                    if (!valid4) {
+                      const err14 = { instancePath: instancePath + "/sdk_version", schemaPath: "#/properties/sdk_version/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                      if (vErrors === null) {
+                        vErrors = [err14];
+                      } else {
+                        vErrors.push(err14);
+                      }
+                      errors++;
+                      validate109.errors = vErrors;
+                      return false;
+                    } else {
+                      errors = _errs22;
+                      if (vErrors !== null) {
+                        if (_errs22) {
+                          vErrors.length = _errs22;
+                        } else {
+                          vErrors = null;
+                        }
                       }
                     }
                     var valid0 = _errs21 === errors;
                   } else {
                     var valid0 = true;
+                  }
+                  if (valid0) {
+                    if (data.version !== void 0) {
+                      let data5 = data.version;
+                      const _errs27 = errors;
+                      if (errors === _errs27) {
+                        if (typeof data5 === "string") {
+                          if (func2(data5) > 200) {
+                            validate109.errors = [{ instancePath: instancePath + "/version", schemaPath: "#/properties/version/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" }];
+                            return false;
+                          } else {
+                            if (func2(data5) < 1) {
+                              validate109.errors = [{ instancePath: instancePath + "/version", schemaPath: "#/properties/version/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                              return false;
+                            }
+                          }
+                        } else {
+                          validate109.errors = [{ instancePath: instancePath + "/version", schemaPath: "#/properties/version/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                          return false;
+                        }
+                      }
+                      var valid0 = _errs27 === errors;
+                    } else {
+                      var valid0 = true;
+                    }
                   }
                 }
               }
@@ -22992,9 +23059,9 @@ function validate165(data, { instancePath = "", parentData, parentDataProperty, 
 validate165.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
 var schema229 = { "enum": ["approval", "slot"], "title": "WaitKind", "type": "string" };
 var schema228 = { "description": "Whether the PC's owner lets the web app answer for this PC (`[tool_consent]\nweb_app_answers`).", "enum": ["accepted", "off"], "title": "WebAppAnswers", "type": "string" };
-var pattern88 = new RegExp("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$", "u");
+var pattern89 = new RegExp("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$", "u");
 var schema226 = { "description": "What a tool version uses a model for, as its owner is told.", "enum": ["none", "local_embedding", "api_embedding"], "title": "ToolModelUseShown", "type": "string" };
-var pattern92 = new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$", "u");
+var pattern93 = new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$", "u");
 function validate169(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -23556,7 +23623,7 @@ function validate169(data, { instancePath = "", parentData, parentDataProperty, 
                                     const _errs62 = errors;
                                     if (errors === _errs62) {
                                       if (typeof data19 === "string") {
-                                        if (!pattern92.test(data19)) {
+                                        if (!pattern93.test(data19)) {
                                           validate169.errors = [{ instancePath: instancePath + "/tool_ref", schemaPath: "#/properties/tool_ref/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$"' }];
                                           return false;
                                         }
@@ -23643,7 +23710,7 @@ function validate168(data, { instancePath = "", parentData, parentDataProperty, 
           const _errs1 = errors;
           if (errors === _errs1) {
             if (typeof data0 === "string") {
-              if (!pattern88.test(data0)) {
+              if (!pattern89.test(data0)) {
                 validate168.errors = [{ instancePath: instancePath + "/expires_at", schemaPath: "#/properties/expires_at/pattern", keyword: "pattern", params: { pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$" }, message: 'must match pattern "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"' }];
                 return false;
               }
