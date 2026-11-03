@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.state_machine import StateMachine, Transition
+from dmw.threads.domain.lifecycles import ThreadState
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -148,12 +149,27 @@ NEEDS_AN_IDLE_THREAD: Final = frozenset({PlacementEvent.SETTLE, PlacementEvent.S
 """Un-settling, waking and pinning take a Thread back to the list, so they stay open."""
 
 
-def activity_of(view: PathView, *, turn_awaits_approval: bool) -> ThreadActivity:
-    """What the Thread does now, from its folded log (the projection mirrors it) and whether
-    its open turn's record waits for a tool approval."""
+def thread_activity(
+    *, state: ThreadState, turn_open: bool, turn_awaits_approval: bool, request_open: bool
+) -> ThreadActivity:
+    """The one rule for what a Thread does now, from its folded log (`activity_of`) or its list
+    record, which mirrors it. A closed Run asks no one, as its guards refuse every answer
+    (`request_audience`): a request left open when it closed keeps nothing from settling it
+    (Johannes, 3 Nov: broken Runs are closed and put away)."""
     return ThreadActivity(
-        working=view.open_turn is not None and not turn_awaits_approval,
-        asks_for_input=view.open_human_step is not None,
+        working=turn_open and not turn_awaits_approval,
+        asks_for_input=request_open and state is not ThreadState.CLOSED,
+    )
+
+
+def activity_of(view: PathView, *, turn_awaits_approval: bool) -> ThreadActivity:
+    """What the Thread does now, from its folded log and whether its open turn's record waits
+    for a tool approval."""
+    return thread_activity(
+        state=view.state,
+        turn_open=view.open_turn is not None,
+        turn_awaits_approval=turn_awaits_approval,
+        request_open=view.open_human_step is not None,
     )
 
 
