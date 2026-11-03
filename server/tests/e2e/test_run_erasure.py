@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.kernel.ids import BatchId, ProjectId, ThreadId, UserId
-    from dmw.threads.run_erasure.operation import ErasureOperation
+    from dmw.threads.run_erasure.operation import ErasureOperation, Kept
     from dmw.threads.services.turns.runner_parts import LoadedThread
     from tests.api.companion_captures_setup import SeededLibrary
     from tests.api.threads_setup import ApiWorld
@@ -374,7 +374,7 @@ def test_a_run_that_moved_on_after_the_fence_is_kept_at_its_removal(
         operation: ErasureOperation,
         to: ErasureState,
         *,
-        kept: dict[str, tuple[str, ...]] | None = None,
+        kept: Kept | None = None,
     ) -> ErasureOperation:
         moved = await move(records, operation, to, kept=kept)
         if to is not ErasureState.REMOVING_RUNS:

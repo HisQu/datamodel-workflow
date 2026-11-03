@@ -21,8 +21,6 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
-    from pydantic import JsonValue
-
 pytestmark = pytest.mark.mongo_integration
 
 
@@ -42,7 +40,7 @@ def world(tmp_path: Path) -> Iterator[ApiWorld]:
         release_test_database(settings)
 
 
-def _remove(overview: JsonValue) -> JsonValue:
+def _remove(overview: object) -> object:
     [remove] = [
         action for action in each(overview, "viewer", "actions") if at(action, "action") == "remove"
     ]

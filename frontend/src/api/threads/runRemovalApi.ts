@@ -60,7 +60,7 @@ export async function removeRun(projectId: string, threadId: string, confirmed: 
 
 export function decodeRunRemovalPreview(value: unknown): RunRemovalPreview {
   const result = readObject(value, "Run removal");
-  const summary: JsonObject = readObject(result.summary, "Run removal summary");
+  const summary: JsonObject = readObject(result["summary"], "Run removal summary");
   const kept = readIntegerRecord(summary, "kept");
   return {
     digest: readString(result, "digest"),
