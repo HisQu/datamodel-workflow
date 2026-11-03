@@ -411,11 +411,8 @@ class ReviewService:
                 )
             ),
             check_status=check_run.status if check_run is not None else None,
-            # A regressed check shows once, through `check_status` (R-9; F143, 3 Nov).
             conflict_counts=(
-                conflict_check.outcome.counts_besides_regressions()
-                if conflict_check is not None
-                else None
+                conflict_check.outcome.counts_besides_regressions() if conflict_check else None
             ),
             caller_covered=counted_coverage(
                 await coverage_of(project_id, touched), caller, restrictions=restrictions
