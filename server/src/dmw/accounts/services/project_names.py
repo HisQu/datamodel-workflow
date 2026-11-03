@@ -1,4 +1,4 @@
-"""Active project names; existing duplicates stay until a name changes.
+"""People's active project names; existing duplicates stay until a name changes.
 
 Without a unique index this is a check before writing, not a cross-process uniqueness
 constraint. Deleted projects release their names.
@@ -24,5 +24,5 @@ async def require_available_project_name(
     projects: ProjectRecords, name: ProjectName, *, excluding: ProjectId | None = None
 ) -> None:
     for project in await projects.list_in_states({ProjectState.ACTIVE}):
-        if project.id != excluding and project.name == name:
+        if not project.installation_owned and project.id != excluding and project.name == name:
             raise already_exists(ResourceKindName.PROJECT, "A project of this name exists already.")

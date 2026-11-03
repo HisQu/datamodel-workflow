@@ -73,19 +73,28 @@ class ProjectService:
         self._reader = reader
 
     async def create(
-        self, principal: Principal, name: ProjectName, *, starts_with_dmw_library: bool = True
+        self,
+        principal: Principal,
+        name: ProjectName,
+        *,
+        starts_with_dmw_library: bool = True,
+        installation_owned: bool = False,
     ) -> Project:
         """A new project, administered by its creator; `starts_with_dmw_library` records
-        whether they asked for it to start pinning the DMW library (ADR-0037 D2)."""
+        whether they asked for it to start pinning the DMW library (ADR-0037 D2).
+        `installation_owned` is requested only by InstallationService; HTTP creation cannot
+        set it. Its name is outside people's namespace (built provisionally, 3 Nov)."""
         installation = await self._installed.current()
         await self._require_project_creation(principal, installation.member_project_limit)
-        await require_available_project_name(self._storage.projects, name)
+        if not installation_owned:
+            await require_available_project_name(self._storage.projects, name)
         now = self._clock.now()
         project = Project(
             id=ProjectId.generate(),
             name=name,
             created_by=principal.user_id,
             created_at=now,
+            installation_owned=installation_owned,
             starts_with_dmw_library=starts_with_dmw_library,
         )
         if not await self._storage.projects.insert(project):
