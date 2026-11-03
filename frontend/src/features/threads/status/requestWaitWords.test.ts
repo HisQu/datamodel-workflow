@@ -27,8 +27,8 @@ describe("whom a waiting person step waits for (W-22 slice 1)", () => {
   });
 
   it("after the Workflow was left, says the step still waits and who brings it back", () => {
-    expect(workflowLeftText(null, en)).toBe("Left the Workflow; this step still waits. Resume the Workflow to answer it.");
-    expect(workflowLeftText("Hanna", de)).toBe("Wartet, bis Hanna den Workflow fortsetzt.");
-    expect(workflowLeftText("Hanna", en)).toBe("Waits for Hanna to resume the Workflow.");
+    expect(workflowLeftText(null, en)).toBe("Left the process schema; this step still waits. Resume the process schema to answer it.");
+    expect(workflowLeftText("Hanna", de)).toBe("Wartet, bis Hanna das Prozessschema fortsetzt.");
+    expect(workflowLeftText("Hanna", en)).toBe("Waits for Hanna to resume the process schema.");
   });
 });

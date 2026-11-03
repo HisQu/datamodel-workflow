@@ -6,6 +6,13 @@
   Before that, 14:20: "a thread is still a workflow run. It is then though derived from other workflows if you swap and
   change steps in the middle. And in the end a thread could still be saved as a workflow"; and he asked for
   "industry standard terms from establish vocabularies and ontologies".
+- Amended by Johannes, 3 Nov 2026, 16:43, decision 1 of the vocabulary review
+  ([the review](../vocabulary-review-2026-11-03.md), his words in
+  [sources](../sources/johannes-intent-2026-10-27-frontend.md), "A review of the vocabulary"): on screen, in help and
+  in the ontology's display words the template is a **process schema** ("Prozessschema"), not a "Workflow". Run and
+  Durchlauf stay. Decision 1's third bullet and "Save as Workflow" in decision 2 are superseded; the API, code, stored
+  data and IRIs still keep "workflow" (decision 3 applies to it too). The screen-wording check rejects "Workflow" as
+  it rejects "Thread".
 - Date: 2026-10-30
 - Decider: Johannes
 - Requirements: FR-THREAD-*, FR-WF-*; intent map IM-THREADS, IM-THREAD, IM-SHELL; WD-5's vocabulary audit

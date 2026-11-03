@@ -40,11 +40,11 @@
       "title": "The agent failed"
     },
     "agent_session_unavailable": {
-      "message": "The agent's session on the host's PC is gone. The turn runs again in a fresh session; nothing was paid.",
+      "message": "The agent's session on the PC this Run runs on is gone. The turn runs again in a fresh session; nothing was paid.",
       "title": "Agent session ended"
     },
     "agent_unavailable": {
-      "message": "The chosen agent is not installed, not logged in or not working on the host's PC.",
+      "message": "The chosen agent is not installed, not logged in or not working on the PC this Run runs on.",
       "title": "Agent not available"
     },
     "authentication_required": {
@@ -60,24 +60,24 @@
       "title": "The server is set up incorrectly"
     },
     "connector_busy": {
-      "message": "The connector runs as many turns as it may. The turn is sent again when one finishes.",
-      "title": "Connector busy"
+      "message": "The DMW Connector runs as many turns as it may. The turn is sent again when one finishes.",
+      "title": "DMW Connector busy"
     },
     "connector_limit_reached": {
-      "message": "Your account has as many active connectors as it may have. Revoke one you no longer use under Profile → Connect this PC, then approve again.",
-      "title": "Too many connectors"
+      "message": "Your account has as many active DMW Connectors as it may have. Revoke one you no longer use under Profile → Connect this PC, then approve again.",
+      "title": "Too many DMW Connectors"
     },
     "connector_lost": {
-      "message": "The connector stopped answering during the turn. The turn may have reached the provider, so it is not repeated by itself.",
-      "title": "Connector lost"
+      "message": "The DMW Connector stopped answering during the turn. The turn may have reached the provider, so it is not repeated by itself.",
+      "title": "DMW Connector lost"
     },
     "connector_offline": {
-      "message": "That connector is not running. Start it on your PC, then try again.",
-      "title": "Connector offline"
+      "message": "That DMW Connector is not running. Start it on your PC, then try again.",
+      "title": "DMW Connector offline"
     },
     "connector_revoked": {
       "message": "That PC can no longer run steps. Connect it again on the Connect this PC page, or let another PC run this Run.",
-      "title": "This PC's connector was revoked"
+      "title": "This PC's DMW Connector was revoked"
     },
     "content_limit_exceeded": {
       "message": "This is larger than the server allows. Split it into smaller parts, or ask the person who runs DMW to raise the limit.",
@@ -104,7 +104,7 @@
       "title": "The request was not accepted"
     },
     "dataset_checks_failed": {
-      "message": "The selected results do not pass their checks as one release. The report below says which result failed, against which content version, and why.",
+      "message": "The selected results do not pass their checks as one data release. The report below says which result failed, against which content version, and why.",
       "title": "Release checks failed"
     },
     "dataset_member_invalid": {
@@ -116,11 +116,11 @@
       "title": "Another version came first"
     },
     "dataset_version_unchecked": {
-      "message": "This version was not checked as a whole, so it cannot be exported. Create a new version of the same results to check them.",
+      "message": "This version was not checked as a whole, so it cannot be published to ResearchSpace. Create a new version of the same results to check them.",
       "title": "Version not checked"
     },
     "definition_invalid": {
-      "message": "The Workflow, step or prompt does not fit its format. The details say what to fix.",
+      "message": "The process schema, step or prompt does not fit its format. The details say what to fix.",
       "title": "Definition not valid"
     },
     "dependency_unavailable": {
@@ -136,7 +136,7 @@
       "title": "This link does not work"
     },
     "export_target_failed": {
-      "message": "The export target refused the data or could not be reached. The export is recorded as failed; try again.",
+      "message": "The publishing target refused the data or could not be reached. Publishing is recorded as failed; try again.",
       "title": "The target did not take the data"
     },
     "first_administrator_setup_closed": {
@@ -180,7 +180,7 @@
       "title": "This version reference is not valid"
     },
     "item_tools_denied": {
-      "message": "Either its owner declined this tool there, or that PC's profile doesn't let tools run. Only the PC's owner can change it: on that PC's approval page, or in its connector settings. The connector's reason is below.",
+      "message": "Either its owner declined this tool there, or that PC's profile doesn't let tools run. Only the PC's owner can change it: on that PC's approval page, or in its DMW Connector settings. The DMW Connector's reason is below.",
       "title": "That PC doesn't let this tool run"
     },
     "last_administrator": {
@@ -212,7 +212,7 @@
       "title": "The server does not allow this action"
     },
     "model_unavailable": {
-      "message": "The agent or API on the host's PC does not offer the chosen LLM. The host can choose another.",
+      "message": "The agent or API on the PC this Run runs on does not offer the chosen LLM. That PC's owner can choose another.",
       "title": "LLM not available"
     },
     "ontology_release_checks_failed": {
@@ -224,17 +224,17 @@
       "title": "Result not valid"
     },
     "permission_denied": {
-      "message": "Your role does not allow this in this project. Ask a project administrator if you need it.",
+      "message": "Your permissions do not allow this in this project. Ask a project administrator if you need it.",
       "reasons": {
         "project_access_ended": {
-          "message": "The turn ended because its host may no longer read this project. A project administrator can give the access back.",
-          "title": "The host lost access to this project"
+          "message": "The turn ended because the person on whose PC this Run runs may no longer read this project. A project administrator can give the access back.",
+          "title": "The person running this Run lost access to this project"
         }
       },
       "title": "Not allowed"
     },
     "permission_profile_unknown": {
-      "message": "The host's connector has no permission profile of that name. The host can choose one it reports.",
+      "message": "The DMW Connector of the PC this Run runs on has no permission profile of that name. That PC's owner can choose one it reports.",
       "title": "Unknown permission profile"
     },
     "project_creation_not_allowed": {
@@ -290,10 +290,10 @@
         }
       },
       "resourceKinds": {
-        "connector": "This connector does not exist, or it is not yours. Reload the list of connectors.",
-        "device_authorization": "No pairing has this code. Compare it with the code your connector shows. If the connector has stopped or restarted, start pairing again on the PC.",
+        "connector": "This DMW Connector does not exist, or it is not yours. Reload the list of DMW Connectors.",
+        "device_authorization": "No pairing has this code. Compare it with the code your DMW Connector shows. If the DMW Connector has stopped or restarted, start pairing again on the PC.",
         "entry": "The Run has no entry with this number.",
-        "host_offer": "This host offer does not exist, or it is not for you. Ask the host to send it again.",
+        "host_offer": "This offer does not exist, or it is not for you. Ask the person whose PC runs the Run to send it again.",
         "ontology_term": "This version of the ontology declares no such term. It may have been added later or removed; choose another version.",
         "thread": "No Run has this ID, or you may not read it. Check the link or the reference.",
         "turn": "This turn does not exist in the Run. Reload the Run."
@@ -353,16 +353,16 @@
       "title": "Run log damaged"
     },
     "thread_not_live": {
-      "message": "The host's connector is offline, so only the host can write now. Fork the Run to continue on your own.",
-      "title": "The Run is not live"
+      "message": "The DMW Connector of the PC this Run runs on is offline, so only that PC's owner can write now. Fork the Run to continue on your own.",
+      "title": "The Run is not connected"
     },
     "tool_call_limit_exceeded": {
       "message": "The agent called tools more often than this turn allows, and was stopped.",
       "title": "Too many tool calls"
     },
     "tool_consent_required": {
-      "message": "This version of the tool has not run on the host's PC before. Its owner approves it on that PC's approval page; then the step continues by itself.",
-      "title": "Approve this tool on the host's PC"
+      "message": "This version of the tool has not run on the PC this Run runs on before. Its owner approves it on that PC's approval page; then the step continues by itself.",
+      "title": "Approve this tool on the PC this Run runs on"
     },
     "tool_environment_failed": {
       "message": "Check that PC’s internet connection, then run the step again.",
@@ -400,7 +400,7 @@
       "message": "It needs a newer DMW Connector or the tool's runtime.",
       "reasons": {
         "connector_outdated": {
-          "message": "Update the connector on {{pc}}, then run the step again.",
+          "message": "Update the DMW Connector on {{pc}}, then run the step again.",
           "title": "DMW Connector is out of date"
         }
       },
@@ -411,7 +411,7 @@
       "title": "The tool ran out of time"
     },
     "turn_interrupted": {
-      "message": "The connector restarted during the turn. It may have reached the provider, so it is not repeated by itself; run it again if needed.",
+      "message": "The DMW Connector restarted during the turn. It may have reached the provider, so it is not repeated by itself; run it again if needed.",
       "title": "Turn interrupted"
     },
     "turn_timed_out": {
@@ -423,7 +423,7 @@
       "title": "The server reported a problem"
     },
     "workspace_access_denied": {
-      "message": "The PC's owner decides which folders tools may read, in the connector's settings on that PC.",
+      "message": "The PC's owner decides which folders tools may read, in the DMW Connector's settings on that PC.",
       "title": "The tool may not read files on that PC"
     }
   },

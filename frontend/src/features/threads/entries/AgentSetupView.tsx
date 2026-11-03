@@ -25,9 +25,9 @@ export function AgentSetupSummary({ setup }: { setup: AgentSetupRecord }) {
         {personal === null
           ? null
           : ` · ${t("threads.turn.agentSetup.counts", {
-              skills: personal.skills.length,
-              servers: personal.mcp_servers.filter((server) => server.loaded).length,
-              files: personal.instruction_files.length,
+              skills: t("threads.turn.agentSetup.skills", { count: personal.skills.length }),
+              servers: t("threads.turn.agentSetup.servers", { count: personal.mcp_servers.filter((server) => server.loaded).length }),
+              files: t("threads.turn.agentSetup.files", { count: personal.instruction_files.length }),
             })}`}
       </DefinitionListItem>
       {personal === null ? null : (

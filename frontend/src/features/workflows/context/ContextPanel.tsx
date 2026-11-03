@@ -55,7 +55,7 @@ export default function ContextPanel({ projectId, entries }: { projectId: string
                     {t("workflows.context.stepPage")}
                   </Link>
                 )}
-                {entry.context === null ? <p className="app-text-muted text-xs">{t("workflows.context.unreadable")}</p> : <StepContextDetails context={entry.context} />}
+                {entry.context === null ? <p className="app-text-muted text-xs">{t("workflows.context.unreadable")}</p> : <StepContextDetails context={entry.context} node={entry.node} graph={entry.graph} />}
               </div>
             </details>
           </li>

@@ -24,7 +24,7 @@ a new version; the original is never overwritten.
 ## Start work on a document {#start-work}
 
 On the document page, start a Run. The Run view opens beside the document and offers
-the Workflows that can start from it, such as **Annotate a document**. Nothing is created
+the process schemas that can start from it, such as **Annotate a document**. Nothing is created
 until you press **Start**. [Runs](/help/threads#start) explains the rest.
 
 ## Bring in more documents {#import}

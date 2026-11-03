@@ -1,6 +1,6 @@
 # Projekte
 
-Ein Projekt enthält ein Korpus, sein Datenmodell und die Workflows, die ein Team darauf
+Ein Projekt enthält ein Korpus, sein Datenmodell und die Prozessschemata, die ein Team darauf
 anwendet. Jede Seite zeigt das Projekt, das Sie gewählt haben.
 
 ## Ein Projekt wählen {#choose}

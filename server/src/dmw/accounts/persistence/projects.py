@@ -155,6 +155,13 @@ class ProjectRepository:
         document = await self._collection.find_one({"_id": project_id.value})
         return _project_from(document) if document is not None else None
 
+    async def rename(self, project_id: ProjectId, name: ProjectName) -> Project | None:
+        document = await self._collection.find_one_and_update(
+            {"_id": project_id.value, **_in_states({ProjectState.ACTIVE})},
+            {"$set": {"name": name.text}},
+        )
+        return _project_from(document) if document is not None else None
+
     async def list_by_ids(self, project_ids: Iterable[ProjectId] | None) -> list[Project]:
         """Projects in creation order: those in `project_ids`, or all if None."""
         query: Document = (

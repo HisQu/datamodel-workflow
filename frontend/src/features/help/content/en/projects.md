@@ -1,6 +1,6 @@
 # Projects
 
-A project holds a corpus, its data model and the Workflows a team applies to them. Every
+A project holds a corpus, its data model and the process schemas a team applies to them. Every
 page shows the project you chose.
 
 ## Choose a project {#choose}

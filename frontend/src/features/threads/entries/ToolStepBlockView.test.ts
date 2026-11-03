@@ -113,7 +113,7 @@ describe("a tool step's block", () => {
   it("says an agent's tool run waits for a free slot when module C says so, though it is not the open turn (W-22, X-2)", () => {
     context.openRuns = new Map([["t1", "slot"]]);
     const shown = text(render([toolRequested(44, "t1")]));
-    expect(shown).toContain("Run the checks waiting for a free slot");
+    expect(shown).toContain("Run the checks waiting for free capacity");
     expect(shown).not.toContain("running…");
   });
 
@@ -134,7 +134,7 @@ describe("a tool step's block", () => {
     expect(text(render([toolRequested(44, "t1")]))).toContain("Run the checks waiting to start");
     context.openRuns = new Map([["t1", "offline"]]);
     const offline = text(render([toolRequested(44, "t1")]));
-    expect(offline).toContain("Run the checks waiting for the host’s PC");
+    expect(offline).toContain("Run the checks waiting for the PC this Run runs on");
     expect(offline).not.toContain("running…");
   });
 
