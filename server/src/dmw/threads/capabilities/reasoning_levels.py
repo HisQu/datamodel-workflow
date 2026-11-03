@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from dmw.threads.protocol.turns import AgentRoute
+from dmw.threads.protocol.turns import AgentRoute, AgentSessionMode
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -52,10 +52,20 @@ def standard_reasoning_effort(
 
 
 def with_preferred_effort(
-    route: TurnRoute, report: CapabilityReport | None, preferred: PreferredReasoningLevels
+    route: TurnRoute,
+    report: CapabilityReport | None,
+    preferred: PreferredReasoningLevels,
+    *,
+    session: AgentSessionMode | None = None,
 ) -> TurnRoute:
-    """`route` as a turn runs it: the Run's own level kept; for "Standard", the preferred one."""
-    if not isinstance(route, AgentRoute) or route.reasoning_effort is not None:
+    """`route` as a turn runs it: the Run's own level kept; for "Standard", the preferred one.
+    A resumed session (`session`) runs the LLM it ran before, which the report may not list
+    levels for: it keeps its own level."""
+    if (
+        not isinstance(route, AgentRoute)
+        or route.reasoning_effort is not None
+        or session is AgentSessionMode.RESUME
+    ):
         return route
     effort = standard_reasoning_effort(route, report, preferred)
     return route if effort is None else route.model_copy(update={"reasoning_effort": effort})

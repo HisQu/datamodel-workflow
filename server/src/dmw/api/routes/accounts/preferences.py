@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from pydantic import Field, StringConstraints
 
 from dmw.accounts import (
+    AGENT_ID_PATTERN,
     AutoSettleAfter,
     FavouriteWorkflowChange,
     PersonalMemoryPolicy,
@@ -36,6 +37,7 @@ preferences_router = APIRouter(prefix="/accounts/users/me/preferences", tags=["a
 
 
 _RouteText = Annotated[str, StringConstraints(min_length=1, max_length=253)]
+_AgentId = Annotated[str, StringConstraints(pattern=AGENT_ID_PATTERN)]
 _LevelText = Annotated[str, StringConstraints(min_length=1, max_length=200)]
 
 
@@ -55,7 +57,7 @@ class StarredLlmBody(RequestBody):
 
 
 class ReasoningLevelBody(RequestBody):
-    agent_id: _RouteText = Field(description="The agent's ID, as its PCs report it.")
+    agent_id: _AgentId = Field(description="The agent's ID, as its PCs report it.")
     effort_id: _LevelText = Field(description="One of the levels the agent reports.")
 
     @classmethod
@@ -125,7 +127,7 @@ class StarredLlmChangeBody(RequestBody):
 
 
 class ReasoningLevelChangeBody(RequestBody):
-    agent_id: _RouteText = Field(description="The agent's ID, as its PCs report it.")
+    agent_id: _AgentId = Field(description="The agent's ID, as its PCs report it.")
     effort_id: _LevelText | None = Field(
         description="One of the levels the agent reports; `null` goes back to the installation's."
     )

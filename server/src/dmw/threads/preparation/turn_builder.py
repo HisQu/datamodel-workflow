@@ -21,7 +21,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.capabilities.reasoning_levels import NO_PREFERRED_LEVELS, with_preferred_effort
-from dmw.threads.capabilities.route_status import choose_route
+from dmw.threads.capabilities.route_status import RouteChoice, choose_route
 from dmw.threads.domain.turn_entries import (
     StepPlacement,
     TurnRequestedPayload,
@@ -149,6 +149,26 @@ class TurnBuilder:
         """Connected after the memories are built: they read Thread entries."""
         self._memories = memories
 
+    async def _with_levels(
+        self,
+        host: str,
+        choice: RouteChoice,
+        report: CapabilityReport | None,
+        session: AgentSessionRequest | None,
+    ) -> tuple[TurnRoute, TurnRoute | None]:
+        """The chosen route and the next one as the turn runs them (`with_preferred_effort`):
+        `session` is a talk's own, decided by its earlier turn."""
+        preferred = (
+            await self._reasoning_levels.preferred_levels(UserId.parse(host))
+            if self._reasoning_levels is not None
+            else NO_PREFERRED_LEVELS
+        )
+        mode = None if session is None else session.mode
+        route = with_preferred_effort(choice.route, report, preferred, session=mode)
+        if choice.next_route is None:
+            return route, None
+        return route, with_preferred_effort(choice.next_route, report, preferred, session=mode)
+
     async def build(  # noqa: PLR0913 - the turn's whole context, the report by keyword
         self,
         view: PathView,
@@ -162,27 +182,17 @@ class TurnBuilder:
         """`report`: the host connector's latest, whose route statuses decide the route."""
         settings = view.settings
         choice = choose_route(settings.routes_for(plan.step_key), report)
-        # "Standard" runs with the host's preferred level, before the session is chosen: a
-        # session continues only on the route it was opened with, level included.
-        preferred = (
-            await self._reasoning_levels.preferred_levels(UserId.parse(view.host))
-            if self._reasoning_levels is not None
-            else NO_PREFERRED_LEVELS
-        )
-        route = with_preferred_effort(choice.route, report, preferred)
-        next_route = (
-            None
-            if choice.next_route is None
-            else with_preferred_effort(choice.next_route, report, preferred)
-        )
         if plan.talk is not None:
             body = await talk_body(
-                self._content, path, plan.talk, route=route, attached=view.attached_connector
+                self._content, path, plan.talk, route=choice.route, attached=view.attached_connector
             )
         elif plan.turn_kind is TurnKind.STEP:
             body = await self._step_body(view, outline, path, plan)
         else:
             body = reply_turn_body(view, self._policy)
+        # "Standard" runs with the host's preferred level, before the session is chosen: a
+        # session continues only on the route it was opened with, level included.
+        route, next_route = await self._with_levels(view.host, choice, report, body.session)
         tools, given = await turn_item_tools(self._content, body.tools, body.item_tools, path, plan)
         personal_policy = (
             await self._memory_permissions.personal_policy(UserId.parse(view.host))

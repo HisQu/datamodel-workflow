@@ -1,13 +1,13 @@
-"""How a user's own settings are stored with their account (ADR-0031 D5), and the reasoning
-level entry the installation's settings share."""
+"""How a user's own settings are stored with their account (ADR-0031 D5)."""
 
 from __future__ import annotations
 
-from typing import Self
+import re
 
 from pydantic import Field
 
 from dmw.accounts.domain.preferences import (
+    AGENT_ID_PATTERN,
     AutoSettleAfter,
     PersonalMemoryPolicy,
     PreferredReasoningLevel,
@@ -20,28 +20,14 @@ from dmw.accounts.domain.preferences import (
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 
-class ReasoningLevelDocument(StoredDocument):
-    """One agent's preferred reasoning level, as a person's or the installation's: a list
-    entry, never a field named by the agent, whose ID may hold a dot."""
-
-    agent_id: str
-    effort_id: str
-
-    @classmethod
-    def of(cls, level: PreferredReasoningLevel) -> Self:
-        return cls(agent_id=level.agent_id, effort_id=level.effort_id)
-
-
-def reasoning_levels_of(
-    documents: list[ReasoningLevelDocument],
-) -> tuple[PreferredReasoningLevel, ...]:
-    """One level per agent, its last entry's: two devices that set one agent at once may
-    leave two, and its next change pulls both."""
-    by_agent = {document.agent_id: document.effort_id for document in documents}
-    return tuple(
-        PreferredReasoningLevel(agent_id=agent_id, effort_id=effort_id)
-        for agent_id, effort_id in by_agent.items()
-    )
+def reasoning_level_field(agent_id: str) -> str:
+    """Where one agent's level is stored, so one update sets or clears it alone: under the
+    agent's ID with each dot as `~`, since MongoDB reads a dot in an update as a path. An
+    agent ID holds no `~` and never starts with `$`."""
+    if re.fullmatch(AGENT_ID_PATTERN, agent_id) is None:
+        message = f"Not an agent ID: {agent_id!r}"
+        raise ValueError(message)
+    return "preferences.reasoning_levels." + agent_id.replace(".", "~")
 
 
 class _StarredLlmDocument(StoredDocument):
@@ -60,9 +46,11 @@ class PreferencesDocument(StoredDocument):
     auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
     favourite_workflows: list[str] = Field(default_factory=list)
     starred_llms: list[_StarredLlmDocument] = Field(default_factory=list)
-    reasoning_levels: list[ReasoningLevelDocument] = Field(default_factory=list)
+    reasoning_levels: dict[str, str] = Field(default_factory=dict)
+    """Level by agent, under `reasoning_level_field`'s key."""
 
     def domain(self) -> UserPreferences:
+        levels = {key.replace("~", "."): effort for key, effort in self.reasoning_levels.items()}
         return UserPreferences(
             workflow_graph_density=self.workflow_graph_density,
             personal_memory_policy=self.personal_memory_policy,
@@ -74,5 +62,8 @@ class PreferencesDocument(StoredDocument):
                 StarredLlm(route_kind=star.route_kind, route=star.route, model_id=star.model_id)
                 for star in self.starred_llms
             ),
-            reasoning_levels=reasoning_levels_of(self.reasoning_levels),
+            reasoning_levels=tuple(
+                PreferredReasoningLevel(agent_id=agent_id, effort_id=effort_id)
+                for agent_id, effort_id in sorted(levels.items())
+            ),
         )

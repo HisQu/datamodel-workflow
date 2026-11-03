@@ -93,6 +93,11 @@ class StarredLlm:
     model_id: str
 
 
+AGENT_ID_PATTERN: Final = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+"""An agent's ID as the PCs report it: the connector protocol's `LocalName`, which module A
+cannot import."""
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PreferredReasoningLevel:
     """The reasoning level an agent's turns run with when the Run leaves it at "Standard"
