@@ -129,6 +129,76 @@ def test_an_erasure_whose_list_changed_since_the_dry_run_erases_nothing(
     assert root in _result_runs(library_world)
 
 
+def test_a_memory_quoting_the_run_keeps_it(
+    library_world: ApiWorld, seeded_library: SeededLibrary
+) -> None:
+    """The attack list's memory case: a memory someone kept from the Run's entries is theirs,
+    so the Run is named as kept and the erasure refuses, erasing nothing."""
+    extract_a_vita(library_world, seeded_library)
+    root = _root(library_world)
+    said = library_world.client.post(
+        f"/api/threads/{root}/messages",
+        json={"text": "Ortwin's vita names Bremen.", "client_message_id": "worth-keeping"},
+        headers=library_world.headers,
+    )
+    assert said.status_code in {200, 201}, said.text
+    entry = f"{root}#{at(said.json(), 'number')}"
+    kept = library_world.client.post(
+        f"/api/projects/{library_world.project_id}/memories",
+        json={"title": "Bremen", "sources": [{"entry": entry, "quote": "Bremen"}]},
+        headers=library_world.headers,
+    )
+    assert kept.status_code == 201, kept.text
+
+    status, dry = _erasure(library_world, {"thread_ids": [root], "dry_run": True})
+
+    assert status == 200, dry
+    assert at(dry, "erasable") is False
+    assert each(at(dry, "inventory", "kept", "memories")), at(dry, "inventory", "kept")
+    status, refused = _erasure(
+        library_world,
+        {
+            "thread_ids": [root],
+            "dry_run": False,
+            "confirmed": str(at(dry, "digest")),
+            "backup": BACKUP,
+        },
+    )
+    assert (status, at(refused, "code")) == (409, "illegal_state_transition"), refused
+    assert _ok(library_world.client.get(f"/api/threads/{root}", headers=library_world.headers))
+    assert root in _result_runs(library_world)
+
+
+def test_an_erasure_in_another_project_never_touches_this_projects_runs(
+    library_world: ApiWorld, seeded_library: SeededLibrary
+) -> None:
+    """The attack list's other-project case: another project the same person administers
+    does not hold the Run, so it lists it as missing and erases nothing, with that project's
+    digest or with this one's."""
+    extract_a_vita(library_world, seeded_library)
+    root = _root(library_world)
+    _dry, confirmed = _confirmed(library_world, root)
+    created = library_world.client.post(
+        "/api/projects", json={"name": "Fictional other project"}, headers=library_world.headers
+    )
+    assert created.status_code == 201, created.text
+    other = f"/api/projects/{at(created.json(), 'id')}/threads/erasures"
+
+    listed = library_world.client.post(
+        other, json={"thread_ids": [root], "dry_run": True}, headers=library_world.headers
+    )
+    assert listed.status_code == 200, listed.text
+    assert at(listed.json(), "inventory", "missing") == [root]
+    assert at(listed.json(), "erasable") is False
+    for digest in (str(at(listed.json(), "digest")), str(confirmed["confirmed"])):
+        refused = library_world.client.post(
+            other, json={**confirmed, "confirmed": digest}, headers=library_world.headers
+        )
+        assert refused.status_code == 409, refused.text
+    assert _ok(library_world.client.get(f"/api/threads/{root}", headers=library_world.headers))
+    assert root in _result_runs(library_world)
+
+
 def test_a_refusal_after_the_runs_are_closed_erases_nothing_and_names_them(
     library_world: ApiWorld, seeded_library: SeededLibrary, monkeypatch: pytest.MonkeyPatch
 ) -> None:

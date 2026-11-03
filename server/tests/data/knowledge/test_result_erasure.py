@@ -13,12 +13,14 @@ import pytest
 import pytest_asyncio
 
 from dmw.data import DatasetId, DatasetMetadata, open_data_module
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.refs import ResultKey
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.curation_support import accepted_result, new_dataset, next_version
+from tests.data.knowledge.test_lineages import _correction, _first
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -103,3 +105,30 @@ async def test_a_released_result_is_named_and_kept_by_its_version(
 
     assert listed.kept
     assert listed.released == (f"{dataset.dataset_id}/1",)
+    with pytest.raises(DmwError) as refused:  # its erasure checks again right before (Sol r1 S5)
+        await knowledge.result_erasure.erase(PROJECT, listed.results)
+    assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+    assert await knowledge.records.extractions.find(ResultKey.parse(member)) is not None
+
+
+async def test_a_result_another_run_corrected_is_named_and_kept_with_its_lineage(
+    knowledge: KnowledgeData,
+) -> None:
+    """The attack list's lineage case: a correction another Run made of this Run's result
+    builds on it, so neither is erased, and the erasure itself refuses as well."""
+    first = (await knowledge.extractions.record(_first())).record
+    other_run = ThreadId.generate()
+    correction = _correction(9, first.facts, "Ada, corrected", 5).model_copy(
+        update={"thread_id": str(other_run)}
+    )
+    corrected = (await knowledge.extractions.record(correction)).record
+
+    listed = await knowledge.result_erasure.results_of_runs(PROJECT, [RUN])
+
+    assert listed.results == (str(first.facts.key),)
+    assert listed.built_on == (str(corrected.facts.key),)
+    with pytest.raises(DmwError) as refused:
+        await knowledge.result_erasure.erase(PROJECT, listed.results)
+    assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+    for kept in (first.facts.key, corrected.facts.key):
+        assert await knowledge.records.extractions.find(kept) is not None
