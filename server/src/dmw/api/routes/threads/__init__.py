@@ -11,6 +11,7 @@ from dmw.api.routes.threads.hosting import hosting_router
 from dmw.api.routes.threads.html_pages import html_pages_router
 from dmw.api.routes.threads.imports import imports_router
 from dmw.api.routes.threads.live_socket import live_router
+from dmw.api.routes.threads.maintained_rebuilds import maintained_rebuilds_router
 from dmw.api.routes.threads.memories import memories_router
 from dmw.api.routes.threads.placements import placements_router
 
@@ -23,6 +24,7 @@ THREADS_ROUTERS: Final = (
     memories_router,
     html_pages_router,
     placements_router,
+    maintained_rebuilds_router,
 )
 
 __all__ = ["THREADS_ROUTERS"]

@@ -74,6 +74,7 @@ from dmw.threads.domain.lifecycles import (
     ThreadState,
     TurnState,
 )
+from dmw.threads.domain.maintained_rebuilds import MaintainedRebuild, RebuildState
 from dmw.threads.domain.message_entries import EntryMention, Mention
 from dmw.threads.domain.path_types import TurnExecutor
 from dmw.threads.domain.placements import (
@@ -312,6 +313,7 @@ __all__ = [
     "LiveErrorMessage",
     "LoadedThread",
     "LocalName",
+    "MaintainedRebuild",
     "Memory",
     "MemoryAttachment",
     "MemoryDraft",
@@ -343,6 +345,7 @@ __all__ = [
     "PromptPart",
     "PromptParts",
     "ProviderSpend",
+    "RebuildState",
     "ReceivedFrame",
     "RecordedProblem",
     "RecordedThread",

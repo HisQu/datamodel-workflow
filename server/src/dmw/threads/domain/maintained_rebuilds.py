@@ -51,11 +51,21 @@ class RebuildEvent(StrEnum):
     COMMITTED = "committed"
     FAILED = "failed"
     SUPERSEDED = "superseded"
+    HOST_MOVED = "host_moved"
+    """"Rebuild on my PC": another member hosts it from now on, in a Thread of theirs."""
 
 
 REBUILD_STATE_MACHINE: Final = StateMachine[RebuildState, RebuildEvent](
     name="maintained_rebuild",
     transitions=[
+        *(
+            Transition(state, RebuildEvent.HOST_MOVED, RebuildState.WAITING_FOR_HOST)
+            for state in (
+                RebuildState.RUNNING,
+                RebuildState.WAITING_FOR_HOST,
+                RebuildState.FAILED,  # another PC tries again (RA-5)
+            )
+        ),
         Transition(RebuildState.WAITING_FOR_HOST, RebuildEvent.HOST_ONLINE, RebuildState.RUNNING),
         Transition(RebuildState.RUNNING, RebuildEvent.HOST_OFFLINE, RebuildState.WAITING_FOR_HOST),
         Transition(RebuildState.RUNNING, RebuildEvent.COMMITTED, RebuildState.COMMITTED),
@@ -81,6 +91,8 @@ class ItemRebuildState(StrEnum):
 class ItemRebuildEvent(StrEnum):
     REQUESTED = "requested"
     BUILT = "built"
+    HOST_MOVED = "host_moved"
+    """It runs again in the new host's Thread, which holds no turn of it yet."""
 
 
 ITEM_REBUILD_STATE_MACHINE: Final = StateMachine[ItemRebuildState, ItemRebuildEvent](
@@ -90,6 +102,10 @@ ITEM_REBUILD_STATE_MACHINE: Final = StateMachine[ItemRebuildState, ItemRebuildEv
             ItemRebuildState.PENDING, ItemRebuildEvent.REQUESTED, ItemRebuildState.REQUESTED
         ),
         Transition(ItemRebuildState.REQUESTED, ItemRebuildEvent.BUILT, ItemRebuildState.BUILT),
+        *(
+            Transition(state, ItemRebuildEvent.HOST_MOVED, ItemRebuildState.PENDING)
+            for state in ItemRebuildState
+        ),
     ],
 )
 
@@ -106,10 +122,11 @@ class RebuildItem:
     turn_id: TurnId | None = None
 
     def moved(self, event: ItemRebuildEvent, turn_id: TurnId | None = None) -> RebuildItem:
+        moved = event is ItemRebuildEvent.HOST_MOVED
         return replace(
             self,
             state=ITEM_REBUILD_STATE_MACHINE.apply(self.state, event),
-            turn_id=turn_id or self.turn_id,
+            turn_id=None if moved else turn_id or self.turn_id,
         )
 
 
@@ -156,6 +173,16 @@ class MaintainedRebuild:
         self, event: RebuildEvent, problem: RebuildProblem | None = None
     ) -> MaintainedRebuild:
         return replace(self, state=REBUILD_STATE_MACHINE.apply(self.state, event), problem=problem)
+
+    def hosted_by(self, host: UserId) -> MaintainedRebuild:
+        """The next attempt, hosted by `host`: a Thread of its own, every item to run there."""
+        return replace(
+            self.moved(RebuildEvent.HOST_MOVED),
+            host=host,
+            attempt=self.attempt + 1,
+            thread_id=None,
+            items=tuple(item.moved(ItemRebuildEvent.HOST_MOVED) for item in self.items),
+        )
 
     def with_item(self, item: RebuildItem) -> MaintainedRebuild:
         return replace(

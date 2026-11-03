@@ -11043,6 +11043,43 @@
         "title": "MaintainedBlockBody",
         "type": "object"
       },
+      "MaintainedRebuildBody": {
+        "additionalProperties": false,
+        "properties": {
+          "change_set_id": {"title": "Change Set Id", "type": "string"},
+          "head": {
+            "description": "The change set's head the rebuild builds at.",
+            "title": "Head",
+            "type": "string"
+          },
+          "host": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Whose PC runs it.",
+            "title": "Host"
+          },
+          "state": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RebuildState"},
+              {"type": "null"}
+            ],
+            "description": "null: nothing at this head waits for a rebuild."
+          },
+          "thread_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The Run it runs in; null until it starts on its host's PC.",
+            "title": "Thread Id"
+          }
+        },
+        "required": ["change_set_id", "head", "state", "host", "thread_id"],
+        "title": "MaintainedRebuildBody",
+        "type": "object"
+      },
       "MarkRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -15001,6 +15038,11 @@
         "required": ["status"],
         "title": "ReadinessReport",
         "type": "object"
+      },
+      "RebuildState": {
+        "enum": ["running", "waiting_for_host", "committed", "failed", "superseded"],
+        "title": "RebuildState",
+        "type": "string"
       },
       "RecentWorkflowsBody": {
         "additionalProperties": false,
@@ -22865,6 +22907,19 @@
         "title": "UnitsBody",
         "type": "object"
       },
+      "UpdateFromMainBody": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_head": {
+            "description": "The change set's head the caller saw.",
+            "title": "Expected Head",
+            "type": "string"
+          }
+        },
+        "required": ["expected_head"],
+        "title": "UpdateFromMainBody",
+        "type": "object"
+      },
       "UpdatePolicy": {
         "enum": ["automatic", "on_demand"],
         "title": "UpdatePolicy",
@@ -29040,6 +29095,191 @@
         },
         "summary": "Start a planned batch on its connector (its starter only)",
         "tags": ["batches"]
+      }
+    },
+    "/api/change-sets/{change_set_id}/maintained-rebuild/host": {
+      "post": {
+        "description": "A rebuild step its host's PC was not sent yet is cancelled there; one it was sent may have run and is not moved (`thread_busy`). Of two callers at once the first wins; the other's answer names the winner as host.",
+        "operationId": "rebuild_here_api_change_sets__change_set_id__maintained_rebuild_host_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "required": true,
+            "schema": {"title": "Change Set Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/MaintainedRebuildBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`; `thread_busy` while its host's PC runs a rebuild step; `content_version_conflict` (the change set moved) or `change_set_merge_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Rebuild on my PC: the caller's PC rebuilds the change set's kept-up-to-date items",
+        "tags": ["threads"]
+      }
+    },
+    "/api/change-sets/{change_set_id}/maintained-rebuild/update-from-main": {
+      "post": {
+        "operationId": "update_from_main_api_change_sets__change_set_id__maintained_rebuild_update_from_main_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "required": true,
+            "schema": {"title": "Change Set Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/UpdateFromMainBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/MaintainedRebuildBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`; `thread_busy` while its host's PC runs a rebuild step; `content_version_conflict` (the change set moved) or `change_set_merge_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Update from main: take what landed on main into the change set, item by item; its kept-up-to-date items are rebuilt at the new head",
+        "tags": ["threads"]
       }
     },
     "/api/companion-apps/{app_id}/captures": {
