@@ -117,7 +117,8 @@ class ProjectPins:
         proposed = api.propose_change_set(project_id, title, [edit])
         reason = f"{title}, by dmw-seed-processes."
         merge_loader_change_set(api, proposed.change_set.change_set_id, reason)
-        made = api.item_reference(project_id, self.item_id)
+        # The version this proposal wrote, never the project's head after it (Sol r5).
+        made = next((c.new for c in proposed.items if c.item_id == self.item_id), None)
         if reference is None and made is not None and self.made is not None:
             self.made(made)
         return True
