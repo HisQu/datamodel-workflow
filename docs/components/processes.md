@@ -946,8 +946,12 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
 - **Proposals (P-7, Q-43):** a proposed artifact's `derived_from` is set by the server to
   the content version and the item versions the run read; a rerun whose item equals
   `main`'s proposes nothing. Destinations by kind are explicit (`OUTPUT_DESTINATIONS`).
-  Agent annotation steps now declare `destination` (`content_change_set` or
-  `knowledge_data`, required; `/1` reads as `knowledge_data`). Content annotations are
+  Agent annotation steps now declare `destination` (`content_change_set`,
+  `knowledge_data` or `thread_log`, required; `/1` reads as `knowledge_data`). `thread_log`
+  annotations stay in the Thread for a later step of the Run, such as a review and
+  `builtin:save_annotations@1`: they are neither proposed in the background nor handed to
+  module D, nor is a review of them; the graph says such a step proposes `dmwp:Annotation`
+  (G2, 3 Nov; built provisionally, awaiting acceptance). Content annotations are
   proposed as an artifact (`dmw-annotation-set/1`) when the turn completes, origin the
   `step_output`; the K-1 handoff to module D skips them and their human review. Where a
   `review_output` step reviews them, the reviewed result is proposed at its answer
