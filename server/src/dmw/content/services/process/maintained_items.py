@@ -14,8 +14,6 @@ that are stale there: so neither the runner nor a tool decides what an item reco
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from enum import StrEnum
 from functools import partial
 from typing import TYPE_CHECKING, final
 
@@ -39,6 +37,16 @@ from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.change_sets.change_set_reads import diff_base
 from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.maintained_verdicts import (
+    NO_MAINTAINED_BLOCKS,
+    MaintainedBlocks,
+    MaintainedItemsAt,
+    MaintainedState,
+    MaintainedVerdict,
+    RebuildDue,
+    blocks_of,
+    concerns,
+)
 from dmw.content.services.process.term_card_reads import term_card_reads
 from dmw.content.versioning.branch_operations import prospective_merge
 from dmw.content.versioning.ports import CommitDescription
@@ -62,60 +70,8 @@ if TYPE_CHECKING:
     from dmw.content.services.process.process_items import ProcessItemService
     from dmw.content.services.process.project_libraries import ProjectLibraryService
     from dmw.content.services.project.ontology import OntologyService
-    from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
+    from dmw.kernel.ids import ChangeSetId, UserId
     from dmw.kernel.refs import GitObjectId
-
-
-class MaintainedState(StrEnum):
-    FRESH = "fresh"
-    STALE = "stale"
-    """Built from other versions than its step reads here: the rebuild runs it."""
-    UNBUILDABLE = "unbuildable"
-    """Its declaration cannot be built here; `problem` says why and what fixes it."""
-
-
-@dataclass(frozen=True, slots=True)
-class MaintainedVerdict:
-    role: str
-    item_id: ItemId
-    declaration: MaintainedItem
-    state: MaintainedState
-    current: VersionRef | None
-    """The item's version here; `None` if the role names an item the version lacks."""
-    reads: tuple[VersionRef, ...]
-    """What its step reads here; empty if that cannot be told."""
-    expected: BuiltRecord | None
-    """The record a fresh item holds here; `None` when `UNBUILDABLE`."""
-    problem: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class MaintainedItemsAt:
-    version: CollectionVersionRef
-    verdicts: tuple[MaintainedVerdict, ...]
-    order: tuple[tuple[ItemId, ...], ...] | BuildCycle
-    """The items in the order their rebuilds run: an item after every one it reads."""
-
-    @property
-    def not_fresh(self) -> tuple[MaintainedVerdict, ...]:
-        return tuple(
-            verdict for verdict in self.verdicts if verdict.state is not MaintainedState.FRESH
-        )
-
-    def verdict(self, item_id: ItemId) -> MaintainedVerdict | None:
-        return next((verdict for verdict in self.verdicts if verdict.item_id == item_id), None)
-
-
-@dataclass(frozen=True, slots=True)
-class RebuildDue:
-    """An open change set whose head leaves items it concerns out of date: the ones to
-    rebuild now, the first level of their order (module C's runner builds them)."""
-
-    change_set_id: ChangeSetId
-    project_id: ProjectId
-    head: CollectionVersionRef
-    opened_by: UserId
-    items: tuple[MaintainedVerdict, ...]
 
 
 @final
@@ -194,7 +150,7 @@ class MaintainedItemService:
             )
         )
         before = await self.at(CollectionVersionRef(record.collection_id, base))
-        concerned = {v.item_id: v for v in stale if _concerns(v, before.verdict(v.item_id))}
+        concerned = {v.item_id: v for v in stale if concerns(v, before.verdict(v.item_id))}
         level = next((lv for lv in after.order if concerned.keys() & set(lv)), ())
         if not level:
             return None
@@ -216,9 +172,24 @@ class MaintainedItemService:
         is built from; an item out of date on the target already, untouched, is not this
         merge's (A10). `fix` says what to do: wait for or start the rebuild, or update the
         change set from `main` where only the merged tree is out of date."""
+        blocks = await self.blocks(record, head, target_head)
+        if not blocks.any:
+            return
+        items: list[JsonValue] = [block.details() for block in blocks.items]
+        cycled: list[JsonValue] = [str(item) for item in blocks.cycle]
+        raise DmwError(
+            ErrorCode.MERGE_BLOCKED_BY_MAINTAINED_ITEMS,
+            "Items this change keeps up to date are not rebuilt yet.",
+            details={"change_set_id": str(record.change_set_id), "items": items, "cycle": cycled},
+        )
+
+    async def blocks(
+        self, record: ChangeSetRecord, head: GitObjectId, target_head: GitObjectId | None
+    ) -> MaintainedBlocks:
+        """What `require_mergeable` refuses a merge of `head` onto `target_head` for."""
         found = await self._context.records.collections.find(record.collection_id)
         if target_head is None or found is None or found.kind is not CollectionKind.PROJECT_CONTENT:
-            return
+            return NO_MAINTAINED_BLOCKS
         store = self._context.open_store(record.collection_id)
         merged = await in_worker_thread(
             lambda: prospective_merge(
@@ -232,29 +203,24 @@ class MaintainedItemService:
             )
         )
         if merged is None:
-            return
+            return NO_MAINTAINED_BLOCKS
         after = await self.at(CollectionVersionRef(record.collection_id, merged))
         if not after.verdicts:
-            return
-        before = await self.at(CollectionVersionRef(record.collection_id, target_head))
-        at_head = await self.at(CollectionVersionRef(record.collection_id, head))
-        blocking = [
-            verdict
-            for verdict in after.not_fresh
-            if _concerns(verdict, before.verdict(verdict.item_id))
-        ]
-        cycle = after.order if isinstance(after.order, BuildCycle) else None
-        if not blocking and cycle is None:
-            return
-        items: list[JsonValue] = [
-            _blocked(verdict, at_head.verdict(verdict.item_id)) for verdict in blocking
-        ]
-        cycled: list[JsonValue] = [*sorted(str(item) for item in cycle.items)] if cycle else []
-        raise DmwError(
-            ErrorCode.MERGE_BLOCKED_BY_MAINTAINED_ITEMS,
-            "Items this change keeps up to date are not rebuilt yet.",
-            details={"change_set_id": str(record.change_set_id), "items": items, "cycle": cycled},
+            return NO_MAINTAINED_BLOCKS
+        return blocks_of(
+            after,
+            await self.at(CollectionVersionRef(record.collection_id, target_head)),
+            await self.at(CollectionVersionRef(record.collection_id, head)),
         )
+
+    async def blocks_now(self, change_set_id: ChangeSetId) -> MaintainedBlocks:
+        """What would block merging the change set's head onto `main` as it is now: what
+        its review shows before anyone presses Merge (reviews.md R-3)."""
+        record, collection = await self._change_sets.project_change_set(change_set_id)
+        head = await self._change_sets.displayed_head(record, collection)
+        store = self._context.open_store(record.collection_id)
+        main = await in_worker_thread(lambda: store.read_reference(self._context.main_branch))
+        return await self.blocks(record, head, main)
 
     async def reads_of(
         self, version: CollectionVersionRef, definition: ToolStepDefinition
@@ -339,6 +305,7 @@ class MaintainedItemService:
         bound: str,
     ) -> MaintainedVerdict:
         item_id = ItemId.parse(bound)
+        name: str | None = None
 
         def unbuildable(
             problem: str, current: VersionRef | None, reads: tuple[VersionRef, ...] = ()
@@ -352,16 +319,18 @@ class MaintainedItemService:
                 reads=reads,
                 expected=None,
                 problem=problem,
+                name=name,
             )
 
         try:
             current = await self._process_items.find_item(version, item_id)
+            artifact = await self._process_items.open_artifact(current)
         except DmwError as error:
             if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
                 raise
-            return unbuildable("its item is missing", None)
+            return unbuildable("its item is missing or is no artifact", None)
+        name = artifact.name
         try:
-            artifact = await self._process_items.open_artifact(current)
             step = await self._process_items.open_step(VersionRef.parse(declaration.step))
             definition = step.definition
             pinned = (
@@ -405,6 +374,7 @@ class MaintainedItemService:
             current=current,
             reads=reads,
             expected=expected,
+            name=name,
         )
 
     async def _producer_problem(
@@ -429,41 +399,3 @@ class MaintainedItemService:
                 "up to date with it"
             )
         return None
-
-
-class MaintainedFix(StrEnum):
-    REBUILD = "rebuild"
-    """The change set's head is out of date: its rebuild runs, or failed, or waits."""
-    UPDATE_FROM_MAIN = "update_from_main"
-    """Fresh at the head, out of date only on the tree the merge makes: `main` moved."""
-    CHANGE_DECLARATION = "change_declaration"
-    """The declaration cannot be built: its step, a source, or its item."""
-
-
-def _concerns(after: MaintainedVerdict, before: MaintainedVerdict | None) -> bool:
-    """Whether a merge leaving `after` changes the item, its declaration or its inputs
-    compared with the target's `before`, or makes a fresh item out of date."""
-    return (
-        before is None
-        or before.state is MaintainedState.FRESH
-        or before.declaration != after.declaration
-        or before.current != after.current
-        or before.reads != after.reads
-    )
-
-
-def _blocked(after: MaintainedVerdict, at_head: MaintainedVerdict | None) -> JsonValue:
-    if after.state is MaintainedState.UNBUILDABLE:
-        fix = MaintainedFix.CHANGE_DECLARATION
-    elif at_head is not None and at_head.state is MaintainedState.FRESH:
-        fix = MaintainedFix.UPDATE_FROM_MAIN
-    else:
-        fix = MaintainedFix.REBUILD
-    return {
-        "role": after.role,
-        "item_id": str(after.item_id),
-        "step": after.declaration.step,
-        "state": after.state.value,
-        "problem": after.problem,
-        "fix": fix.value,
-    }

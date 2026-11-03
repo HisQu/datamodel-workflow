@@ -21,7 +21,7 @@ from dmw.content.public.project import (
     OntologyModuleContent,
     ReplaceItem,
 )
-from dmw.content.services.process.maintained_items import MaintainedState
+from dmw.content.services.process.maintained_verdicts import MaintainedState
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -388,6 +388,7 @@ async def test_a_change_that_moves_what_it_reads_waits_for_its_rebuild_in_the_ch
     assert item == {
         "role": "annotation_guideline",
         "item_id": str(world.items["guideline"]),
+        "name": "Fictional guideline",
         "step": world.step,
         "state": "stale",
         "problem": None,
@@ -424,6 +425,59 @@ async def test_the_runner_is_told_which_change_sets_wait_for_which_rebuilds(
 
     await world.rebuild(moved, "# Rebuilt")
     assert await content_module.maintained_items.rebuilds_due(limit=50) == []
+
+
+@pytest.mark.asyncio
+async def test_the_review_shows_what_blocks_the_merge_before_anyone_merges(
+    content_module: ContentModule,
+) -> None:
+    """The review reads the gate's own answer at the head over `main` as it is now."""
+    world = await _world(content_module)
+    moved = await world.propose(
+        [
+            ReplaceItem(
+                world.items["label list"], LABELS.model_copy(update={"description": "Changed."})
+            )
+        ]
+    )
+    blocks = await content_module.maintained_items.blocks_now(moved.record.change_set_id)
+    assert [(block.item_id, block.fix.value) for block in blocks.items] == [
+        (world.items["guideline"], "rebuild")
+    ]
+    rebuilt = await world.rebuild(moved, "# Rebuilt")
+    assert not (await content_module.maintained_items.blocks_now(rebuilt.record.change_set_id)).any
+
+
+@pytest.mark.asyncio
+async def test_the_conflict_check_names_an_unkept_artifact_built_from_what_changes(
+    content_module: ContentModule,
+) -> None:
+    """Brief, 3 Nov: an artifact whose producer needs an agent isn't rebuilt by itself; it's
+    flagged instead. The maintained item is not flagged: the merge waits for its rebuild."""
+    world = await _world(content_module)
+    main = await content_module.project_content.latest_version(world.project)
+    labels = await content_module.process_items.find_item(main, world.items["label list"])
+    notes = _artifact("Notes from the labels", "# Written by an agent").model_copy(
+        update={"derived_from": (str(labels),)}
+    )
+    setup = await world.propose([CreateItem(notes)])
+    await world.merge(setup)
+    notes_id = next(item.item_id for item in setup.diff.items if item.name == notes.name)
+
+    moved = await world.propose(
+        [
+            ReplaceItem(
+                world.items["label list"], LABELS.model_copy(update={"description": "Changed."})
+            )
+        ]
+    )
+    run = await content_module.project_change_sets.run_conflict_check(moved.record.change_set_id)
+    flagged = [
+        finding.item.item_id
+        for finding in run.outcome.findings
+        if finding.kind.value == "derived_source_changed" and finding.item is not None
+    ]
+    assert flagged == [notes_id]
 
 
 @pytest.mark.asyncio

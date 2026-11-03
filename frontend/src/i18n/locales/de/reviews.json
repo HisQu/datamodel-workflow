@@ -141,6 +141,7 @@
     }
   },
   "conflicts": {
+    "derivedSourceChanged": "wird aus dem erstellt, was diese Änderung ändert. Führen Sie nach dem Übernehmen erneut aus, was es erstellt.",
     "none": "Diese Änderung berührt nichts, worauf sich andere Elemente stützen.",
     "notRun": "Die Konfliktprüfung ist für diese Version noch nicht gelaufen.",
     "regressed": "Die Prüfung {{check}} war erfolgreich und schlägt jetzt fehl.",
@@ -485,6 +486,14 @@
     "explanation": "Überarbeiten Sie vor dem Übernehmen das Datenmodell, seine Shapes oder seine Testdaten. Senden Sie diese Version mit den folgenden Befunden zurück.",
     "inconsistent": "Widersprüchliche Prüfungen:",
     "introduced": "Neue Shapes-Verletzungen und Testdaten, die die Änderung bricht:",
+    "maintained": "Aktuell gehalten, mit dieser Änderung noch nicht neu erstellt:",
+    "maintainedCycle_one": "{{count}} aktuell gehaltenes Element wird aus sich selbst erstellt.",
+    "maintainedCycle_other": "{{count}} aktuell gehaltene Elemente werden auseinander erstellt.",
+    "maintainedFix": {
+      "change_declaration": "{{name}} lässt sich nicht erstellen: {{problem}}.",
+      "rebuild": "{{name}}: Die Neuerstellung ist noch nicht gelaufen.",
+      "update_from_main": "{{name}}: Die Hauptversion hat geändert, woraus es erstellt wird. Aktualisieren Sie diese Änderung daraus."
+    },
     "more_one": "und {{count}} weitere",
     "more_other": "und {{count}} weitere",
     "noFocus": "Kein Bezug angegeben",

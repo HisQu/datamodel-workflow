@@ -66,6 +66,8 @@ export default function ConflictRowView({
   let text: string | null | undefined;
   if (finding.kind === "possible_duplicate") {
     text = finding.message;
+  } else if (finding.kind === "derived_source_changed") {
+    text = t("reviews.conflicts.derivedSourceChanged");
   } else if (finding.kind === "check_regressed") {
     text = t("reviews.conflicts.regressed", { check: finding.checkId });
   } else if (finding.kind === "unused_term_changed") {

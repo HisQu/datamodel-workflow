@@ -40,6 +40,7 @@ from dmw.content.public.reviews import (
     ReviewView,
     review_actions,
 )
+from dmw.content.public.services import NO_MAINTAINED_BLOCKS
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
@@ -278,11 +279,17 @@ async def _review_body(
         may_comment=await may(caller.principal, Action.COMMENT, project),
         answering=await step.subject_refusal(view.change_set.record.change_set_id),
     )
+    maintained = (
+        await caller.content.maintained_items.blocks_now(view.change_set.record.change_set_id)
+        if view.merge_blocks is not None
+        else NO_MAINTAINED_BLOCKS
+    )
     return ReviewViewBody.of(
         view,
         actions=actions,
         proposer_name=names.get(proposer),
         historical_review=historical_review,
+        maintained=maintained,
     )
 
 

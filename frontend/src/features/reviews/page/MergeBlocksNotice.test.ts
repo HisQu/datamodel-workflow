@@ -38,6 +38,20 @@ it("shows a non-blocking baseline alone, and no notice for a clean head", () => 
   expect(renderToStaticMarkup(createElement(MergeBlocksNotice, { review: fictionalReview(), technical: false }))).toBe("");
 });
 
+// Spec: ADR-0044, reviews.md "As built: a merge waits for the items it keeps up to date": each
+// item is named with its fix, and the shapes advice to revise is not shown when only they block.
+it("names each kept-up-to-date item the merge waits for, with its fix", () => {
+  const review = fictionalReview({ mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, maintainedItems: [
+    { itemId: "guideline-id", name: "Fictional guideline", fix: "rebuild", problem: null },
+    { itemId: "summary-id", name: "Fictional summary", fix: "update_from_main", problem: null },
+  ] } });
+  const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review, technical: false }));
+  expect(markup).toContain("This version cannot be merged");
+  expect(markup).toContain("Fictional guideline: its rebuild has not run yet.");
+  expect(markup).toContain("Fictional summary: the main version changed what it is built from.");
+  expect(markup).not.toContain("Revise the data model");
+});
+
 // Spec: R-3, Sol R1 S1: a check that lists only part of its violations is named as not compared.
 it("names checks that could not be compared with the base", () => {
   const blocks = fictionalBlockedReview().mergeBlocks;
