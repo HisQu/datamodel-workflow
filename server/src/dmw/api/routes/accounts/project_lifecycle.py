@@ -11,6 +11,7 @@ from fastapi import APIRouter
 from pydantic import Field
 
 from dmw.accounts import Project, ProjectState
+from dmw.accounts.domain.values import ProjectName
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.access.bodies import PersonBody
 from dmw.api.routes.accounts.dependencies import (
@@ -40,6 +41,28 @@ class TypedProjectNameBody(RequestBody):
         max_length=200,
         description="The project's name, typed once more to confirm (GitHub's pattern).",
     )
+
+
+class ProjectRenameBody(RequestBody):
+    name: str = Field(max_length=200)
+
+
+@project_deletion_router.put(
+    "/{project_id}/name",
+    summary="Rename a project (project administrators and administrators)",
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        404: _NOT_FOUND,
+        409: problem_response_documentation("`resource_already_exists`: the name is taken."),
+    },
+)
+async def rename_project(
+    project_id: str, body: ProjectRenameBody, principal: CurrentPrincipal, accounts: Accounts
+) -> ProjectBody:
+    project = await accounts.project_lifecycle.rename(
+        principal, ProjectId.parse(project_id), ProjectName.parse(body.name)
+    )
+    return ProjectBody.of(project)
 
 
 class DeletedProjectBody(ResponseBody):

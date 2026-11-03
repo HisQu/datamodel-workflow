@@ -9,6 +9,7 @@ import ExportSection from "./export/ExportSection";
 import PermissionHistoryPanel from "./history/PermissionHistoryPanel";
 import { useProjectSettings } from "./projectSettingsContext";
 import RulesSections from "./rules/RulesSections";
+import ProjectNameField from "./ProjectNameField";
 
 /** `/projects/<id>/settings` opens on Access. */
 export function OpenAccessTab() {
@@ -33,10 +34,13 @@ export function HistoryTab() {
 
 /** Project › General: its export (F11) and, last, the danger zone for deleting it (F121). */
 export function GeneralTab() {
-  const { overview, settings } = useProjectSettings();
+  const { overview, settings, permissionsChanged } = useProjectSettings();
   const { project } = overview;
   return (
     <div className="max-w-4xl space-y-8">
+      {isAllowed(overviewDecision(overview, "delete_project")) ? (
+        <ProjectNameField key={project.name} projectId={project.projectId} projectName={project.name} onChanged={permissionsChanged} />
+      ) : null}
       <ExportSection
         projectId={project.projectId}
         releasing={overviewDecision(overview, RELEASE_ACTION)}

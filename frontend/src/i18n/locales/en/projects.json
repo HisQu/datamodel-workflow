@@ -47,6 +47,7 @@
   "needed": {"action": "Go to projects", "title": "Choose a project first"},
   "picker": {"choose": "Choose a project…", "label": "Project"},
   "settings": {
+    "name": "Project name",
     "danger": {
       "confirm": "Delete project",
       "confirmMessage_one": "The project leaves every list, and nobody can open it any more, its own administrators included. For {{count}} day, an administrator can restore it as it was.",

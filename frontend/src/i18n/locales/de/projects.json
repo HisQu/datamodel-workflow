@@ -47,6 +47,7 @@
   "needed": {"action": "Zu den Projekten", "title": "Wählen Sie zuerst ein Projekt"},
   "picker": {"choose": "Projekt wählen…", "label": "Projekt"},
   "settings": {
+    "name": "Projektname",
     "danger": {
       "confirm": "Projekt löschen",
       "confirmMessage_one": "Das Projekt verschwindet aus allen Listen, und niemand kann es mehr öffnen, auch seine eigenen Administratorinnen und Administratoren nicht. {{count}} Tag lang kann eine Administratorin oder ein Administrator es so wiederherstellen, wie es war.",
