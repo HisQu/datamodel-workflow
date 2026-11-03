@@ -1242,16 +1242,6 @@
         "reason": "import { mayRelease } from \"../../knowledgeData/releases/releasePermission\"; import ReleasePartAnswer from \"../../knowledgeData/releases/ReleasePartAnswer\"; import { readReleaseRequest, type ReleasePart } from \"../../knowledgeData/releases/releaseRequest\"; import ReleaseRequestSummary from \"../../knowledgeData/releases/ReleaseRequestSummary\"; export these bindings from features/knowledgeData/index.ts."
       },
       {
-        "file": "features/threads/entries/InstanceDataOutput.tsx",
-        "imports": "features/sources",
-        "reason": "import DocumentVersionName from \"../../sources/document/DocumentVersionName\"; import { segmentDisplayName } from \"../../sources/document/documentNames\"; export these bindings from features/sources/index.ts."
-      },
-      {
-        "file": "features/threads/entries/InstanceDataOutput.tsx",
-        "imports": "features/versions",
-        "reason": "import ContentVersionName from \"../../versions/labels/ContentVersionName\"; export these bindings from features/versions/index.ts."
-      },
-      {
         "file": "features/threads/entries/LogEventEntries.tsx",
         "imports": "features/versions",
         "reason": "import BoundVersions from \"../../versions/labels/BoundVersions\"; export these bindings from features/versions/index.ts."

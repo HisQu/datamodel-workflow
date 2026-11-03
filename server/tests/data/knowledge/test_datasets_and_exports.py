@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import urllib.request
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -22,6 +22,8 @@ from dmw.data import (
     DatasetId,
     DatasetMetadata,
     DatasetVersion,
+    ExportId,
+    ExportRecord,
     ExportState,
     ExtractionFacts,
     PackageFormat,
@@ -106,6 +108,60 @@ async def knowledge(tmp_path: Path, stand_in: GraphStoreStandIn) -> AsyncIterato
             yield data.knowledge
     finally:
         release_test_database(settings)
+
+
+def _open_export(requested_at: datetime, state: ExportState) -> ExportRecord:
+    return ExportRecord(
+        export_id=str(ExportId.generate()),
+        dataset_id=str(DatasetId.generate()),
+        version=1,
+        project_id=str(ProjectId.generate()),
+        target_id="stand-in",
+        target_kind="graph_store",
+        state=state,
+        requested_by=str(UserId.generate()),
+        requested_at=requested_at,
+        finished_at=None,
+        package_digest=sha256_digest(b"fictional package"),
+        graphs=(),
+        problem=None,
+    )
+
+
+async def test_recovery_fails_only_the_exports_a_stopped_server_left_open(
+    knowledge: KnowledgeData,
+) -> None:
+    # Spec: Exports.recover, "an export left running or requested by a stopped server
+    # failed" (export_interrupted). The server runs it in the background once MongoDB answers,
+    # after it serves requests; an export this server requested since it started is its own
+    # and finishes (batch 73's merge gate: the first round failed a test's export in flight,
+    # and its own finish answered 409).
+    earlier = datetime.now(UTC) - timedelta(hours=1)
+    left = [_open_export(earlier, state) for state in (ExportState.REQUESTED, ExportState.RUNNING)]
+    own = [
+        _open_export(datetime.now(UTC), state)
+        for state in (ExportState.REQUESTED, ExportState.RUNNING)
+    ]
+    for record in (*left, *own):
+        await knowledge.records.exports.insert(record)
+
+    await knowledge.exports.recover()
+
+    failed = {
+        record.export_id: record
+        for record in await knowledge.records.exports.list_in_state(ExportState.FAILED)
+    }
+    open_ids = {
+        record.export_id
+        for state in (ExportState.REQUESTED, ExportState.RUNNING)
+        for record in await knowledge.records.exports.list_in_state(state)
+    }
+    assert {record.export_id for record in left} <= set(failed)
+    problems = [failed[record.export_id].problem for record in left]
+    assert [problem.code if problem else None for problem in problems] == [
+        ErrorCode.EXPORT_INTERRUPTED.identifier
+    ] * len(left)
+    assert {record.export_id for record in own} <= open_ids
 
 
 async def test_recording_is_idempotent_and_the_store_answers_with_provenance(
