@@ -16,19 +16,23 @@ import PlannedInputsList from "./PlannedInputsList";
  */
 
 // The item references the card system is asked to read.
-const looked = vi.hoisted(() => ({ references: [] as string[] }));
+const looked = vi.hoisted(() => ({ references: [] as string[], names: new Map<string, string>() }));
 vi.mock("../../search", () => ({ LibraryPicker: () => createElement("button", null, "picker") }));
 vi.mock("../../knowledgeData/results/ResultPicker", () => ({ default: () => createElement("div", null, "result picker") }));
 vi.mock("../../workflows/inputCards/itemFacts", () => ({
   useItemFacts: (_project: string | undefined, references: readonly string[]) => {
     looked.references.push(...references);
-    return new Map();
+    return new Map(references.flatMap((reference) => {
+      const name = looked.names.get(reference);
+      return name === undefined ? [] : [[reference, { name }]];
+    }));
   },
 }));
 
 const TEXT = { type: literalType("string"), many: false, segmentType: null, holds: [] };
 const ITEM_VERSION = { type: processTerm("ItemVersion"), many: false, segmentType: null, holds: [] };
 const RESULT = { type: processTerm("RecordedResult"), many: false, segmentType: null, holds: [] };
+const LABEL_LIST = { type: processTerm("LabelList"), many: false, segmentType: null, holds: [] };
 const DEFAULT_GUIDE = `0192f0c6-8888-7000-8000-000000000001@${"d".repeat(40)}`;
 const missing = (name: string, accepts: PlannedInput["accepts"], takesItem: boolean): PlannedInput => ({
   name, label: name, description: "", accepts, required: true, source: "missing", value: null, default: null, wiredFrom: null, made: null,
@@ -44,6 +48,7 @@ beforeEach(async () => {
   document.body.append(container);
   root = createRoot(container);
   looked.references = [];
+  looked.names = new Map();
   await i18n.changeLanguage("en");
 });
 
@@ -160,4 +165,50 @@ it("shows under an editor what the prompt reads of the value given there", () =>
 
   expect(expandedIn("guide")).toContain(guideText);
   expect(expandedIn("notes")).toBe("");
+});
+
+// Spec: Q1 option A (Johannes, 3 Nov, via the orchestrator; IM-THREAD "changeable per Run like any input"): a part the
+// step reads from one project item is an input card of its own: it says the project gives it, offers the picker to give
+// another for this Run, and opens to the text the prompt holds, named by the item, never on a second card.
+it("shows a part read from the project as one input card with its source, its picker and its text", () => {
+  const listRef = `0192f0c6-8888-7000-8000-000000000003@${"f".repeat(40)}`;
+  looked.names.set(listRef, "Fictional register labels");
+  const labels: PlannedInput = {
+    ...missing("labels", [LABEL_LIST], true),
+    label: "Labels",
+    required: false,
+    source: "project_item",
+    value: null,
+    default: { role: "label_list" },
+    asksPerson: false,
+    itemKinds: ["label_list"],
+  };
+  const parts: PromptParts = {
+    prompt: `Labels:\n${LABELS}`,
+    parts: [{ name: "labels", source: "selector", selectorKind: "label_list", input: "labels", text: LABELS, referencesRead: [listRef], problem: null }],
+  };
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [labels], stepName: (key: string) => key, values: {}, onChange: () => undefined, pickItemsIn: "fictional-project", prompt: "Labels:\n{labels}", parts }));
+  });
+
+  const cards = [...container.querySelectorAll("li")].filter((item) => item.textContent.includes("Labels") && !item.textContent.includes(i18n.t("threads.plan.prompt.label")));
+  expect(cards).toHaveLength(1);
+  const card = cards[0]?.textContent ?? "";
+  expect(card).toContain(i18n.t("threads.plan.sources.projectRole", { role: "label list" }));
+  expect(card).toContain("picker");
+  expect(expandedIn("Labels")).toContain(LABELS);
+  expect(cards[0]?.querySelector("details > summary")?.textContent).toBe("Fictional register labels");
+});
+
+// Spec: the 3 Nov taste finding, the orchestrator's follow-up 1: a closed part card shows only the part's name; its text
+// opens below, so the first line isn't said twice.
+it("shows a closed part card by its name only", () => {
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [], stepName: (key: string) => key, values: null, onChange: () => undefined, prompt: "{document}", parts: filledParts(LABELS) }));
+  });
+
+  const entry = [...container.querySelectorAll("li")].find((item) => item.querySelector("summary")?.textContent === i18n.t("workflows.details.entry"));
+  expect(entry).toBeDefined();
+  expect(entry?.querySelector("summary")?.textContent).not.toContain(ENTRY);
+  expect(entry?.textContent.split(i18n.t("workflows.details.entry")).length).toBe(2);
 });

@@ -1,0 +1,123 @@
+"""Spec: Q1 option A (Johannes, 3 Nov, 09:06, via the orchestrator; IM-THREAD, "changeable per Run
+like any input", 29 Oct): every part a step's prompt fills from one project item (its guideline,
+label list, corpus description) is a step input that defaults to what the step reads, by the
+project's role or the item it names, so a Run can give another version of it. Pure: module B's
+declarations and plans, over fictional definitions."""
+
+from __future__ import annotations
+
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final
+
+from dmw.content.process.datatypes.type_model import core_types, item_class
+from dmw.content.process.declarations.fitting import ValueSource
+from dmw.content.process.declarations.input_sources import NOTHING_RAN, WiringFacts, step_plans
+from dmw.content.process.declarations.step_declarations import step_declarations
+from dmw.content.process.flattening import FlatStep, FlatWorkflow
+from dmw.content.process.steps import AgentStepDefinition
+from dmw.content.process.workflows import StepStart, WorkflowRole
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import VersionRef
+from tests.threads.fictional_threads import annotation_step
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from dmw.content.process.declarations.input_sources import PlannedInput, StepPlan
+
+TYPES: Final = core_types()
+LABELS_ITEM: Final = str(ItemId.generate())
+PICKED_GUIDELINE: Final = f"{ItemId.generate()}@{'d' * 40}"
+
+
+def _step() -> AgentStepDefinition:
+    """The fictional annotation step: the entry, a label list it names by item, and a
+    guideline it reads through the project's role."""
+    step = annotation_step(f"{ItemId.generate()}@{'b' * 40}", LABELS_ITEM, required=False)
+    definition = step.definition
+    assert isinstance(definition, AgentStepDefinition)
+    guideline = {
+        "source": "selector",
+        "selector": {"kind": "item", "version": 1, "item": {"role": "annotation_guideline"}},
+    }
+    placeholders = {**definition.model_dump(mode="json")["placeholders"], "guideline": guideline}
+    return AgentStepDefinition.model_validate(
+        {**definition.model_dump(mode="json"), "placeholders": placeholders}
+    )
+
+
+def _plan(
+    values: dict[str, JsonValue] | None = None, defaults: dict[str, JsonValue] | None = None
+) -> StepPlan:
+    definition = _step()
+    reference = VersionRef.parse(f"{ItemId.generate()}@{'c' * 40}")
+    flat = FlatWorkflow(
+        workflow=reference,
+        steps=(
+            FlatStep(
+                key="annotate",
+                step=reference,
+                definition=definition,
+                role=WorkflowRole.MAIN,
+                start=StepStart.AUTOMATIC,
+                input_bindings=MappingProxyType({}),
+                enclosing=(),
+            ),
+        ),
+        exports=MappingProxyType({}),
+        sub_workflows=MappingProxyType({}),
+        outcome_conditions=None,
+    )
+    facts = (
+        NOTHING_RAN
+        if values is None
+        else WiringFacts(values=MappingProxyType({f"annotate.{k}": v for k, v in values.items()}))
+    )
+    declarations = {"annotate": step_declarations(definition, None)}
+    defaults_by_destination = {f"annotate.{k}": v for k, v in (defaults or {}).items()}
+    (plan,) = step_plans(flat, declarations, defaults_by_destination, facts, types=TYPES)
+    return plan
+
+
+def _input(plan: StepPlan, name: str) -> PlannedInput:
+    (found,) = [item for item in plan.inputs if item.declaration.name == name]
+    return found
+
+
+def test_each_part_read_from_one_project_item_is_an_optional_input_of_that_kind() -> None:
+    inputs = {item.name: item for item in step_declarations(_step(), None).inputs}
+
+    guideline, labels = inputs["guideline"], inputs["labels"]
+    assert (guideline.required, labels.required) == (False, False)
+    assert guideline.default == {"role": "annotation_guideline"}
+    assert labels.default == {"item": LABELS_ITEM}
+    assert [accepted.type for accepted in labels.accepts] == [
+        item_class(ProjectItemKind.LABEL_LIST)
+    ]
+    assert "document" not in inputs, "the entry is the Thread's subject, not an item read"
+
+
+def test_the_step_reads_its_own_item_until_a_run_gives_another() -> None:
+    unchanged = _input(_plan(), "guideline")
+    assert (unchanged.source, unchanged.value) == (
+        ValueSource.PROJECT_ITEM,
+        {"role": "annotation_guideline"},
+    )
+    assert unchanged.takes_item
+    assert not unchanged.asks_person
+    assert _plan().ready
+
+    picked = _input(_plan(values={"guideline": PICKED_GUIDELINE}), "guideline")
+    assert (picked.source, picked.value) == (ValueSource.RUN_VALUE, PICKED_GUIDELINE)
+
+
+def test_a_workflow_default_comes_before_the_projects_item_and_a_run_value_before_both() -> None:
+    saved = f"{ItemId.generate()}@{'e' * 40}"
+    defaulted = _input(_plan(defaults={"guideline": saved}), "guideline")
+    assert (defaulted.source, defaulted.value) == (ValueSource.WORKFLOW_DEFAULT, saved)
+
+    given = _input(
+        _plan(values={"guideline": PICKED_GUIDELINE}, defaults={"guideline": saved}), "guideline"
+    )
+    assert (given.source, given.value) == (ValueSource.RUN_VALUE, PICKED_GUIDELINE)
