@@ -359,7 +359,6 @@ class Hosting:
             ),
             expected_last=expected_last_entry,
         )
-        # Answered once written: the runner prepares what became due by itself (F162).
         self._context.wakes.wake(thread_id)
         return appended.entry
 
@@ -452,7 +451,6 @@ class Hosting:
             # Someone wrote meanwhile; the next sweep or reconnect looks again.
 
     async def _after(self, thread_id: ThreadId) -> LoadedThread:
-        """The Thread as written; the runner advances it once woken (F162)."""
         self._context.wakes.wake(thread_id)
         return await self._context.runner.load(thread_id)
 

@@ -272,9 +272,8 @@ class Conversation:
             # The projection names the open turn, which the MCP endpoint looks up for
             # every tool call of this turn; write it before the turn is dispatched.
             await runner.refresh(thread_id)
-        # The runner runs a built-in turn with its claim, then dispatches the rest: the hub's
-        # dispatch alone skips server turns, so a requested built-in would stay queued. It
-        # does so once woken, after this answer (F162).
+        # The woken runner runs a built-in turn with its claim, then dispatches the rest (F162):
+        # the hub's dispatch alone skips server turns, so a requested built-in would wait.
         context.wakes.wake(thread_id)
         return entry
 
