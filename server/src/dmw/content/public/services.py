@@ -36,12 +36,14 @@ from dmw.content.services.corpus.impact import (
     ImpactReport,
     ImpactReportService,
 )
+from dmw.content.services.process.maintained_items import MaintainedItemService
 from dmw.content.services.process.maintained_verdicts import (
     NO_MAINTAINED_BLOCKS,
     MaintainedBlock,
     MaintainedBlocks,
     MaintainedFix,
     MaintainedState,
+    MaintainedVerdict,
     RebuildDue,
 )
 from dmw.content.services.process.model_closure import ClosureView
@@ -179,7 +181,9 @@ __all__ = [
     "MaintainedBlock",
     "MaintainedBlocks",
     "MaintainedFix",
+    "MaintainedItemService",
     "MaintainedState",
+    "MaintainedVerdict",
     "ModelCores",
     "ModuleOrigin",
     "ModuleSummary",

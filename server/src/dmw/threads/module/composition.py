@@ -53,6 +53,7 @@ from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetRevi
 from dmw.threads.services.thread_actions.conversation import Conversation
 from dmw.threads.services.thread_actions.imports import ThreadImports
 from dmw.threads.services.thread_actions.last_hosts import LastHostRecorder
+from dmw.threads.services.thread_actions.maintained_rebuilds import MaintainedRebuilds
 from dmw.threads.services.thread_actions.offers import Offers
 from dmw.threads.services.thread_actions.placements import ThreadPlacements
 from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
@@ -458,5 +459,8 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             runner=runner,
             presence=presence,
             removed_projects=removed_projects,
+        ),
+        maintained_rebuilds=MaintainedRebuilds(
+            context, starts=starts, hosting=hosting, conversation=conversation
         ),
     )

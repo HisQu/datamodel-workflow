@@ -120,37 +120,47 @@ class MaintainedItemService:
         its to rebuild; nor is one in a cycle or one that cannot be built (the gate says why)."""
         due: list[RebuildDue] = []
         for record in await self._context.records.change_sets.list_open(limit):
-            collection = await self._context.records.collections.find(record.collection_id)
-            if collection is None or collection.kind is not CollectionKind.PROJECT_CONTENT:
-                continue
-            head = await self._change_sets.displayed_head(record, collection)
-            after = await self.at(CollectionVersionRef(record.collection_id, head))
-            stale = [v for v in after.verdicts if v.state is MaintainedState.STALE]
-            if not stale or isinstance(after.order, BuildCycle):
-                continue
-            base = await in_worker_thread(
-                partial(
-                    diff_base,
-                    self._context.open_store(record.collection_id),
-                    record,
-                    head,
-                    self._context.main_branch,
-                )
-            )
-            before = await self.at(CollectionVersionRef(record.collection_id, base))
-            concerned = {v.item_id: v for v in stale if concerns(v, before.verdict(v.item_id))}
-            level = next((lv for lv in after.order if concerned.keys() & set(lv)), ())
-            if level:
-                due.append(
-                    RebuildDue(
-                        change_set_id=record.change_set_id,
-                        project_id=collection.project_id,
-                        head=after.version,
-                        opened_by=record.opened_by,
-                        items=tuple(concerned[item] for item in level if item in concerned),
-                    )
-                )
+            found = await self._due(record)
+            if found is not None:
+                due.append(found)
         return due
+
+    async def rebuild_due(self, change_set_id: ChangeSetId) -> RebuildDue | None:
+        """What `rebuilds_due` says of this one change set; `None` for one that takes no
+        commits or has nothing to rebuild now."""
+        record = await self._context.records.change_sets.find(change_set_id)
+        return None if record is None or not record.open_for_commits else await self._due(record)
+
+    async def _due(self, record: ChangeSetRecord) -> RebuildDue | None:
+        collection = await self._context.records.collections.find(record.collection_id)
+        if collection is None or collection.kind is not CollectionKind.PROJECT_CONTENT:
+            return None
+        head = await self._change_sets.displayed_head(record, collection)
+        after = await self.at(CollectionVersionRef(record.collection_id, head))
+        stale = [v for v in after.verdicts if v.state is MaintainedState.STALE]
+        if not stale or isinstance(after.order, BuildCycle):
+            return None
+        base = await in_worker_thread(
+            partial(
+                diff_base,
+                self._context.open_store(record.collection_id),
+                record,
+                head,
+                self._context.main_branch,
+            )
+        )
+        before = await self.at(CollectionVersionRef(record.collection_id, base))
+        concerned = {v.item_id: v for v in stale if concerns(v, before.verdict(v.item_id))}
+        level = next((lv for lv in after.order if concerned.keys() & set(lv)), ())
+        if not level:
+            return None
+        return RebuildDue(
+            change_set_id=record.change_set_id,
+            project_id=collection.project_id,
+            head=after.version,
+            opened_by=record.opened_by,
+            items=tuple(concerned[item] for item in level if item in concerned),
+        )
 
     async def require_mergeable(
         self, record: ChangeSetRecord, head: GitObjectId, target_head: GitObjectId | None
