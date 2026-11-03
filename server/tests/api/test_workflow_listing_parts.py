@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.mongo_integration
 
-PART: Final = "Annotation mode: annotate the entry (part)"
+PART: Final = "Annotate the entry"
 ANNOTATION_MODE: Final = "Annotation mode: annotate the entry"
 MODELLING_MODE: Final = "Modelling mode: annotate and model"
 PARENTS: Final = {ANNOTATION_MODE, MODELLING_MODE}
