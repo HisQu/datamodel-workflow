@@ -52,7 +52,7 @@ an agent's adoption of a research proposal, being reverted through
 [library change sets](../demo/rg/v1-parity.md#corrective-library-plan-corrected-2026-10-21).
 The dated as-built notes below retain that history. The current few-shot contract is
 V-7 and [C2/D4](v1-workflow-as-processes.md#dense-retrieval-contract-c2d4-corrected-2026-10-21):
-Embedding 0.5.0, v1 MPNet, abbreviation expansion, dense ranking only, accepted eligibility,
+Embedding 0.5.1, v1 MPNet, abbreviation expansion, dense ranking only, accepted eligibility,
 subject exclusion, recorded vector aggregation, top 3 and persistent package indexes.
 `lexical_match` and `merge_rankings` are for D10/V-8 equivalent terms only.
 
@@ -482,19 +482,25 @@ are authored inside DMW, proposed by an agent in a Thread and merged by a curato
 written as seed files. This section is the framework they build on. The drafts in
 `server/seed/processes/upcoming/` stay parked as reference; no seed loads them.
 
-- **V-2, the package.** `HisQu/Embedding` branch `dev`, commit
-  `7144980daa9232c85c7efe5f08cb27fd3ee4aed4`, version 0.5.0. New since the pin above:
+- **V-2, the package.** `HisQu/Embedding` commit
+  `803a4617e3afebee08c1a5cc4f6edb46afae8177`, version 0.5.1: branch `dev` with
+  [#37](https://github.com/HisQu/Embedding/pull/37) on top (a draft until merged into `dev`).
+  New since the pin above:
   [#33](https://github.com/HisQu/Embedding/pull/33) a FAISS backend,
   [#34](https://github.com/HisQu/Embedding/pull/34) the default embedding model and `index migrate`,
-  [#36](https://github.com/HisQu/Embedding/pull/36) version 0.5.0. Tool environments install
+  [#36](https://github.com/HisQu/Embedding/pull/36) version 0.5.0,
+  [#37](https://github.com/HisQu/Embedding/pull/37) a model fetch of only the files the
+  encoder reads, version 0.5.1. Tool environments install
   without Git credentials and from binary wheels only (security review H-2), so a tool
-  pins `embedding[encode,faiss]==0.5.0` (with every other dependency `==` and
+  pins `embedding[encode,faiss]==0.5.1` (with every other dependency `==` and
   `exclude-newer`) and the PC gets the wheel from the connector's `find_links` folder,
   built by `just tool-wheels`.
 - **V-4, the embedding model.** The package's default is now
   `sentence-transformers/paraphrase-multilingual-mpnet-base-v2`, the embedding model of v1's
   production index `paraphrase-multilingual-mpnet_resolved` (768 dimensions); fetched
-  commit `4328cf26390c98c5e3c738b4460a05b95f4911f5`, about 1.1 GB. An embedding model evaluation runs
+  commit `4328cf26390c98c5e3c738b4460a05b95f4911f5`, about 1.1 GB: the configurations, the
+  tokenizer and `model.safetensors`, not the repository's 11 GB of ONNX, OpenVINO and
+  TensorFlow exports and second weights (#37). An embedding model evaluation runs
   in parallel and may recommend another. The embedding model is never code: a project binds it in a
   settings artifact (embedding model ID, revision, index name, expansion on or off and the table),
   so a curator changes it by change set. The connector fetches it into its embedding model
