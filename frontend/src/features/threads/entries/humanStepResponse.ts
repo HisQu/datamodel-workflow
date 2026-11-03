@@ -29,10 +29,10 @@ export type ResponseDefinition =
   | { readonly kind: "review_output"; readonly input: string; readonly commentRequired: boolean; readonly talk: boolean }
   | { readonly kind: "workspace_file"; readonly suffixes: readonly string[] }
   | { readonly kind: "release_part"; readonly part: ReleasePart; readonly input: string | null }
-  /** Curators decide the change set the input names, in the review view (ADR-0026 D2, ADR-0031 D4). */
-  | { readonly kind: "review_change_set"; readonly input: string }
-  /** Curators accept or reject the knowledge-data result the input names (ADR-0026 slice 3a). */
-  | { readonly kind: "decide_results"; readonly input: string }
+  /** Curators decide the change set the input names, in the review view (ADR-0026 D2, ADR-0031 D4); `talk` as for `review_output` (E2). */
+  | { readonly kind: "review_change_set"; readonly input: string; readonly talk: boolean }
+  /** Curators accept or reject the knowledge-data result the input names (ADR-0026 slice 3a); `talk` as for `review_output` (E2). */
+  | { readonly kind: "decide_results"; readonly input: string; readonly talk: boolean }
   /** The person edits in the item's form and answers with the change set they saved (ADR-0031 D2). */
   | { readonly kind: "propose_change" }
   /** The person keeps the passages the inputs name as a memory (ADR-0031 D5). */
@@ -62,7 +62,7 @@ export function responseDefinition(response: HumanStepRequestedPayload["response
     return { kind: "workspace_file", suffixes };
   }
   if ((kind === "review_change_set" || kind === "decide_results") && typeof response["input"] === "string") {
-    return { kind, input: response["input"] };
+    return { kind, input: response["input"], talk: typeof response["talk"] === "string" };
   }
   if (kind === "propose_change" || kind === "keep_memory") {
     return { kind };

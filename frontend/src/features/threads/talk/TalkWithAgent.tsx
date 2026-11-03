@@ -17,6 +17,8 @@ interface TalkWithAgentProps {
   /** The result as the review form holds it now, edits included; `null` when unchanged. */
   readonly result: HumanInputRequest["result"];
   readonly disabled: boolean;
+  /** Why this viewer can't talk with the agent (module C's decision); the button says it. */
+  readonly unavailable?: string | undefined;
   /** The agent has the request, and the edits went with it. */
   readonly onSent: () => void;
 }
@@ -27,7 +29,7 @@ interface TalkWithAgentProps {
  * its new result. The server decides whether the review offers it and which session runs it.
  * The prompt says so before sending (TR-B1b-04): sending renews the review, also for a question.
  */
-export default function TalkWithAgent({ threadId, reviewEntry, reviewed, result, disabled, onSent }: TalkWithAgentProps) {
+export default function TalkWithAgent({ threadId, reviewEntry, reviewed, result, disabled, unavailable, onSent }: TalkWithAgentProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [request, setRequest] = useState("");
@@ -37,7 +39,7 @@ export default function TalkWithAgent({ threadId, reviewEntry, reviewed, result,
 
   if (!open) {
     return (
-      <AppButton variant="secondary" size="sm" disabled={disabled} onClick={() => { setOpen(true); }}>
+      <AppButton variant="secondary" size="sm" disabled={disabled} unavailable={unavailable} onClick={() => { setOpen(true); }}>
         {t("threads.talk.open")}
       </AppButton>
     );
@@ -57,7 +59,7 @@ export default function TalkWithAgent({ threadId, reviewEntry, reviewed, result,
       </Field>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <AppButton variant="primary" size="sm" disabled={disabled || settled || request.trim() === ""} onClick={send}>
+        <AppButton variant="primary" size="sm" disabled={disabled || settled || request.trim() === ""} unavailable={unavailable} onClick={send}>
           {t("threads.talk.send")}
         </AppButton>
         <AppButton variant="ghost" size="sm" disabled={settled} onClick={() => { setOpen(false); }}>
