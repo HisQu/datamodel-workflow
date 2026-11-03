@@ -89,6 +89,12 @@ def test_each_user_reads_and_changes_only_their_own_settings(tmp_path: Path) -> 
             json={"reasoning_level": {"agent_id": "codex", "effort_id": None}},
         )
         assert cleared.json()["reasoning_levels"] == []
+        # Only an agent's ID names a level: it is stored by it (Sol r1 B1).
+        not_an_agent = {"agent_id": "$set", "effort_id": "high"}
+        refused = client.patch(
+            PATH, headers=_bearer(member), json={"reasoning_level": not_an_agent}
+        )
+        assert refused.status_code == 422, refused.text
 
 
 def test_starred_llms_are_kept_by_route_and_model_one_star_at_a_time(tmp_path: Path) -> None:

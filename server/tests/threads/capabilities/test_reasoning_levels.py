@@ -13,6 +13,7 @@ from dmw.threads.capabilities.reasoning_levels import (
     PreferredReasoningLevels,
     with_preferred_effort,
 )
+from dmw.threads.protocol.turns import AgentSessionMode
 from tests.threads.fictional_threads import AGENT_ID, capability_report
 
 DEFAULT_LLM: Final = "fake-model-a"
@@ -70,6 +71,19 @@ def test_the_offer_is_known_for_the_agents_default_llm_only() -> None:
     report = _report("medium", "high")
     assert _effort(STANDARD.model_copy(update={"model_id": DEFAULT_LLM}), report) == "medium"
     assert _effort(STANDARD.model_copy(update={"model_id": "fake-model-b"}), report) is None
+
+
+def test_a_resumed_session_keeps_its_own_level() -> None:
+    """A talk may resume an isolated step's session, which runs the LLM that step ran, not
+    necessarily the agent's default (talk_turns `_resumable`): its levels are unknown (Sol r1
+    B2). A fresh, isolated or continued session takes the preferred level."""
+    report = _report("medium", "high")
+    resumed = with_preferred_effort(STANDARD, report, BOTH, session=AgentSessionMode.RESUME)
+    assert resumed == STANDARD
+    for mode in (AgentSessionMode.FRESH, AgentSessionMode.ISOLATED, AgentSessionMode.CONTINUE):
+        chosen = with_preferred_effort(STANDARD, report, BOTH, session=mode)
+        assert isinstance(chosen, AgentRoute)
+        assert chosen.reasoning_effort == "medium"
 
 
 def test_an_api_key_route_has_no_reasoning_level() -> None:
