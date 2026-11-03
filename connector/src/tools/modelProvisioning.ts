@@ -95,19 +95,23 @@ export class ModelProvisioner {
 
   private async fetch(model: ToolModelIdentity, fetch: ProcessLaunch, stopSignal: AbortSignal, onBytes: (receivedBytes: number) => void): Promise<ModelProvisioning> {
     const { logger, localData } = this.options;
-    // The cache layout `localModelSnapshot` reads: everything the fetch writes for this model is in here.
-    const modelFolder = path.dirname(path.dirname(localModelSnapshot(localData, model)));
-    fs.mkdirSync(modelFolder, { recursive: true });
+    // A fetch writes into the whole model folder: the model's own `models--…` folder and, with
+    // huggingface_hub's shared store, `blobs/` beside it. The guard and the progress count what
+    // the folder gains from the fetch's start, so files already there (other models, what a
+    // stopped fetch left) count for nothing, and a fetch of another model at the same time for both.
+    const { modelDirectory } = localData;
+    fs.mkdirSync(modelDirectory, { recursive: true });
+    const bytesBefore = await directoryBytes(modelDirectory);
     const startedAt = Date.now();
     const maximumModelBytes = this.options.maximumModelBytes ?? defaultMaximumModelBytes;
     logger.log("info", "model_fetch_started", { model: model.id, revision: model.revision });
-    const progress = watchBytes(modelFolder, this.options.progressCheckMilliseconds ?? defaultProgressCheckMilliseconds, onBytes);
+    const progress = watchBytes(modelDirectory, this.options.progressCheckMilliseconds ?? defaultProgressCheckMilliseconds, (bytes) => { onBytes(Math.max(0, bytes - bytesBefore)); });
     let exit: ToolProcessExit;
     try {
       exit = await runToolProcess(fetch, {
         timeoutMilliseconds: this.options.timeoutMilliseconds,
-        outputDirectory: modelFolder,
-        maximumOutputBytes: maximumModelBytes,
+        outputDirectory: modelDirectory,
+        maximumOutputBytes: bytesBefore + maximumModelBytes,
         outputCheckMilliseconds: this.options.progressCheckMilliseconds ?? defaultProgressCheckMilliseconds,
         stderrTailBytes: 4096,
         failureMarkers: noFailureMarkers,

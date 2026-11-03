@@ -909,7 +909,10 @@ and runtime (processes.md P-7, ADR-0018, `src/tools/localData.ts`):
   `models/.dmw-fetched/`: a snapshot folder alone may be a fetch cut short, which the next run
   resumes. Runs that need the same model wait for one fetch, each with its own progress and
   cancel. Its bytes show on the step until the tool starts; a failed fetch fails the run
-  `tool_model_unavailable`, saying why. The tool run itself needs no network.
+  `tool_model_unavailable`, saying why. Those bytes, and the 8 GiB a fetch may download, are
+  what all of `models/` gains from the fetch's start: huggingface_hub keeps large files in a
+  shared `models/blobs/` beside the model's own folder, and files already there count for
+  nothing. The tool run itself needs no network.
 
 `request.json` names both (`derived_data_folder`, `model_folder`, in place of the reserved
 `model_endpoint`); the SDKs offer `derived_data(digest)`, `derived_work_folder(name)` and
