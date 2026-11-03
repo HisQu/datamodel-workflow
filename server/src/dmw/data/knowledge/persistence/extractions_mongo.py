@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.data.knowledge.domain.result_keys import ResultReference
-    from dmw.kernel.ids import ItemId, ProjectId
+    from dmw.kernel.ids import ItemId, ProjectId, ThreadId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 EXTRACTIONS_COLLECTION_NAME: Final = "data_extractions"
@@ -169,6 +169,22 @@ class MongoExtractionRecords:
             limit=None,
         )
         return [_record(document) for document in documents]
+
+    async def list_of_threads(
+        self, project_id: ProjectId, thread_ids: Sequence[ThreadId]
+    ) -> list[ExtractionRecord]:
+        documents = await self._collection.find_many(
+            {
+                "project_id": project_id.value,
+                "facts.thread_id": {"$in": [str(thread_id) for thread_id in thread_ids]},
+            },
+            sort=[("recorded_at", SortDirection.ASCENDING), ("_id", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [_record(document) for document in documents]
+
+    async def delete(self, sources: Sequence[ResultReference]) -> None:
+        await self._collection.delete_many({"_id": {"$in": [str(source) for source in sources]}})
 
     async def claim_acceptance(
         self, source: ResultReference, subject: AcceptanceSubject
