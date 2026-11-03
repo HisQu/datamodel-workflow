@@ -126,7 +126,8 @@ export function gitCheckout(files: readonly (readonly [path: string, body: Buffe
     git(["update-index", "--add", "--cacheinfo", `100644,${blob},${file}`]);
   }
   const tree = git(["write-tree"]).toString("utf8").trim();
-  const commit = git(["commit-tree", tree, "-m", "Fictional checkout"]).toString("utf8").trim();
+  // The message is part of the commit ID library tool fixtures pin (`checkouts` in their manifests).
+  const commit = git(["commit-tree", tree, "-m", "Fictional source version"]).toString("utf8").trim();
   git(["update-ref", "HEAD", commit]);
   return commit;
 }

@@ -26,6 +26,8 @@ const fictionalInputs = { units: [{ unit: "urn:example:unit:1", text: "Gerold Er
 
 function specification(behaviour: string, changes: Partial<ToolRunSpecification> = {}, parameters: Record<string, JsonValue> = {}): ToolRunSpecification {
   runCounter += 1;
+  // Each workspace input as the server names it in `request.json` (`dmw-tool-request/2`).
+  const workspaceInputs = Object.fromEntries(Object.entries(changes.workspaceFiles ?? {}).map(([name, file]) => [name, { value: { path: file }, workspace_file: true }]));
   return {
     runId: `0192f0d0-9999-7000-8000-${String(runCounter).padStart(12, "0")}`,
     runtime: "python",
@@ -35,7 +37,7 @@ function specification(behaviour: string, changes: Partial<ToolRunSpecification>
       format: "dmw-tool-request/2",
       tool: { name: "fake_python_tool", ref: fakeToolReference },
       parameters: { behaviour, ...parameters },
-      inputs: { units: { value: fictionalInputs.units } },
+      inputs: { units: { value: fictionalInputs.units }, ...workspaceInputs },
       model: null,
     }),
     fileSets: {},
