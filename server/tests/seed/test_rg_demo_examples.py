@@ -3,15 +3,15 @@ sufficient for now (I know it is a shortcut) to just hard code those examples fo
 workflows. For the demo workflows, use always these three examples."
 
 A seed loaded into the existing RG project: Daniel Motz's three worked vitae as few-shot example
-items, a step derived from the library's "Extract instance data from the entry" that always
-shows them, and a Workflow derived from Extraction (new) that runs it. The ranked path through
-the corpus index stays as the library has it. No RG text is in this file.
+items, a step derived from the library's "Extract instance data from the entry" whose agent
+reads them on demand through RG's skill (18:44, "not hard dump"), and the demo Workflows that
+run it. The ranked path through the corpus index stays as the library has it. No RG text is in
+this file.
 """
 
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -26,9 +26,15 @@ from dmw.content.process.definition_rules import (
     require_valid_definitions,
 )
 from dmw.content.process.requirements import AtLeastRequirement
-from dmw.content.process.selectors import FewShotExamplesSelector, PinnedExamples
+from dmw.content.process.selectors import FewShotExamplesSelector
+from dmw.content.process.skills import SkillContent
 from dmw.content.process.step_inputs import SelectorSource
-from dmw.content.process.steps import AgentStepDefinition, HumanStepDefinition, StepContent
+from dmw.content.process.steps import (
+    AgentStepDefinition,
+    HumanStepDefinition,
+    SkillUseMode,
+    StepContent,
+)
 from dmw.content.process.workflows import StepUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.seeding import read_process_seed
@@ -66,8 +72,6 @@ MODEL_NAMESPACES: Final = (
 OA: Final = Namespace("http://www.w3.org/ns/oa#")
 FCO: Final = Namespace("https://hisqu.de/fco#")
 C4O: Final = Namespace("http://purl.org/spar/c4o/")
-CHARACTERS_PER_TOKEN: Final = 4
-"""The shipped estimate (`[threads.preparation]`); compaction counts with it."""
 
 
 def _examples() -> dict[VersionRef, FewShotExampleContent]:
@@ -104,6 +108,7 @@ def test_the_seed_only_adds_items_to_rg() -> None:
     assert (seed.corpus, seed.history, seed.libraries, seed.retired) == (None, (), (), ())
     assert {item.kind for item in seed.items} == {
         ProjectItemKind.FEW_SHOT_EXAMPLE,
+        ProjectItemKind.SKILL,
         ProjectItemKind.STEP,
         ProjectItemKind.WORKFLOW,
     }
@@ -114,7 +119,9 @@ def test_the_seed_only_adds_items_to_rg() -> None:
 def test_each_item_is_stored_as_written_so_the_pins_to_it_resolve() -> None:
     codec = item_file_codec()
     items = loaded_items(DEMO_ITEMS)
-    assert len(items) == len(DANIELS_VITAE) + 3, "three examples, the step and two Workflows"
+    assert len(items) == len(DANIELS_VITAE) + 4, (
+        "three examples, the step, its skill, two Workflows"
+    )
     for item in items:
         assert isinstance(item.version, FewShotExampleVersion | ProcessItemVersion)
         stored = codec.serialise(item.version.reference.item_id, item.version.content)
@@ -175,35 +182,49 @@ def test_each_example_anchors_its_quotes_and_groups_its_attestations() -> None:
         assert attested <= grouped, (content.name, sorted(map(str, attested - grouped)))
 
 
-def test_the_demo_step_always_shows_the_three_examples_within_its_budget() -> None:
+def test_the_demo_step_reads_the_three_examples_on_demand_through_its_skill() -> None:
+    """Johannes, 3 Nov 18:44: "make sure the agent can use them by same way it pulls skills or
+    tools into its context not hard dump … Same as it has access to the ontology it can also use
+    tools to take input feom examples". At 13:53: "For the demo workflows, use always these three
+    examples." So no example is pinned in the prompt: the step requests RG's skill, which names
+    exactly Daniel's three demo vitae, and has the tools that find and read them. Measured
+    against the pinned route on two entries on 4 Nov (A/B, d2): the same claims, dates and
+    passages, with fewer input tokens."""
     _, step = _demo_step()
     assert [str(reference).split("@")[0] for reference in step.derived_from or ()] == [
         LIBRARY_EXTRACT_STEP
     ]
-    source = step.placeholders["examples"]
-    assert isinstance(source, SelectorSource)
-    assert isinstance(source.selector, FewShotExamplesSelector)
-    assert isinstance(source.selector.examples, PinnedExamples), "no ranking, no corpus index"
-    examples = _examples()
-    pinned = [str(getattr(selector, "version", "")) for selector in source.selector.examples.items]
-    assert sorted(pinned) == sorted(str(reference) for reference in examples)
-    assert source.selector.maximum_examples == len(pinned)
-    assert "examples" not in step.inputs
+    pinned = [
+        source
+        for source in step.placeholders.values()
+        if isinstance(source, SelectorSource)
+        and isinstance(source.selector, FewShotExamplesSelector)
+    ]
+    assert pinned == [], "no example in the prompt"
+    assert {"find_process_items", "read_process_item"} <= set(step.tools.dmw)
+    skills = {
+        str(item.version.reference): item.version.content
+        for item in loaded_items(DEMO_ITEMS)
+        if isinstance(item.version, ProcessItemVersion)
+        and isinstance(item.version.content, SkillContent)
+    }
+    [use] = step.skills
+    assert use.use is SkillUseMode.REQUESTED
+    skill = skills[use.skill]
+    names = [content.name for content in _examples().values()]
+    assert all(name in skill.body for name in names), "the skill names the three by name"
+    others = [
+        item.version.content.name
+        for item in loaded_items(*RG_LAYERS)
+        if isinstance(item.version, FewShotExampleVersion)
+    ]
+    assert not [name for name in others if name in skill.body], "and no other example"
+    assert "few_shot_example" in skill.body
+    [context] = [r for r in step.requirements if r.capability == "context_tokens"]
+    assert isinstance(context, AtLeastRequirement)
     assert step.context_compaction is not None
     budget = step.context_compaction.parameters["maximum_input_tokens"]
     assert isinstance(budget, int)
-    # Never cut: an input over the budget is refused, not shortened by an example.
-    reduced = step.context_compaction.parameters.get("reduce_in_order")
-    assert isinstance(reduced, list)
-    assert "examples" not in reduced
-    shown = sum(
-        len(content.input_text) + len(content.output_turtle) + len(content.notes)
-        for content in examples.values()
-    )
-    # The guideline, the slice, the prompt and the entry need the other half.
-    assert math.ceil(shown / CHARACTERS_PER_TOKEN) <= budget // 2
-    [context] = [r for r in step.requirements if r.capability == "context_tokens"]
-    assert isinstance(context, AtLeastRequirement)
     assert context.at_least >= budget
 
 

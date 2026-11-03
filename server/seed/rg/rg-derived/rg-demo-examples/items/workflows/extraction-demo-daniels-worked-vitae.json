@@ -29,7 +29,7 @@
     "01a19d9d-f145-73fd-a634-177940a5c90e@7e8973c47d010e379d07bf96c008b422e67aa252",
     "01a19d9d-f145-73fd-a634-1778639ef92f@68684285f8bce7a770481eca631f842ffc4cda7f"
   ],
-  "description": "Demo: extract a regest's individuals and evidenced statements with Daniel Motz's three worked vitae as examples, check them, and accept them into RG's knowledge data.",
+  "description": "Demo: extract a regest's individuals and evidenced statements reading Daniel Motz's three worked vitae on demand, check them, and accept them into RG's knowledge data.",
   "exports": {
     "instance_data": {"from_step": "extract", "part": "result"}
   },
@@ -55,7 +55,7 @@
       "key": "extract",
       "role": "main",
       "start": "automatic",
-      "step": "01a1a183-07d5-712c-83c5-d3fc2fb8093b@b4f5c9550fbc77e34035b42097c1881cca5b9191"
+      "step": "01a1a183-07d5-712c-83c5-d3fc2fb8093b@bcdaf954a75f03dd513103dbf0aad06ab663070e"
     },
     {
       "input_bindings": {
@@ -80,12 +80,12 @@
   "theme": "knowledge_data",
   "translations": {
     "de": {
-      "description": "Demo: Gewinnt die Individuen und belegten Aussagen eines Regests mit Daniel Motz' drei ausgearbeiteten Viten als Beispielen, prüft sie und übernimmt sie in die Wissensdaten von RG.",
+      "description": "Demo: Gewinnt die Individuen und belegten Aussagen eines Regests liest dabei Daniel Motz' drei ausgearbeitete Viten bei Bedarf, prüft sie und übernimmt sie in die Wissensdaten von RG.",
       "input_labels": {"intent": "Forschungsanliegen", "subject": "Dokument oder Auswahl"},
       "name": "Instanzdaten eines Regests gewinnen (Demo)"
     },
     "en": {
-      "description": "Demo: extract a regest's individuals and evidenced statements with Daniel Motz's three worked vitae as examples, check them, and accept them into RG's knowledge data.",
+      "description": "Demo: extract a regest's individuals and evidenced statements reading Daniel Motz's three worked vitae on demand, check them, and accept them into RG's knowledge data.",
       "input_labels": {"intent": "Research intent", "subject": "Document or selection"},
       "name": "Extract a regest's instance data (demo)"
     }

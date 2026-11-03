@@ -1,0 +1,21 @@
+<!-- dmw-skill/1 -->
+<!-- item_id: 01a1a362-d9a7-721c-b2c5-e7d70c2c49df -->
+<!-- name: rg-worked-vitae -->
+<!-- description: Before you extract, find Daniel Motz's three worked vitae through the process tools and read the one or two closest to this entry: how RG writes its claims, their evidence and a regest's date. -->
+
+# RG's worked vitae
+
+RG has three worked vitae by Daniel Motz: entries with the instance data worked out in RG's data model and conventions. They are not in your prompt. Read them through tools before you write anything.
+
+The three, and no other example:
+
+- RG III 01482: Johannes Zadelman (Daniel's worked vita, demo)
+- RG VI 02029: Henricus Sculteti and Johannes Pfluger (Daniel's worked vita, demo)
+- RG IX 00185: Andreas (de) Geystingen and Johannes Beirbruch de Siborch (Daniel's worked vita, adjusted, demo)
+
+1. **Find them.** Call `find_process_items` with `kinds: ["few_shot_example"]`, the query `Daniel's worked vita demo` and `limit: 10`. Use only the hits whose name is one of the three above. Ignore every other hit, a mockup of the same vita included, and never read it.
+2. **Choose.** Take the one or two of the three closest to this entry: the same acts (a provision, a dispensation, an expectancy, a benefice held), the same shape of vita (one regest or several), dates written the same way.
+3. **Read.** Call `read_process_item` with each chosen hit's `reference`. Its `input_text` is the entry, `output_turtle` the instance data written for it, `notes` what was adjusted.
+4. **Write as they do.** One `fco:Factoid` per claim with `fco:hasSource` its regest, asserting a state or an event in RGO's terms; persons in their roles through `fco:Participation`; each regest's date as a date record with its calendar and only the parts the text gives.
+5. **Write only FCO, FCX, RGO and OWL-Time.** The vitae anchor their passages with Web Annotation (`oa:`), PROV (`prov:`) and C4O (`c4o:`) terms. DMW keeps each statement's passages itself and the bound data model does not declare those terms, so leave them out.
+6. **Never quote them.** They are never evidence for this entry: every passage, name, place and value comes from this entry's text alone.
