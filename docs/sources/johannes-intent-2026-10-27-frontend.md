@@ -2142,6 +2142,10 @@ On the night's lead, at 23:01:
 
 > Ok i trust you to take the lead and make sure things move mostly in a good way so if you find things are done much quicker than expected and you conteol them to be up to par quality to the intent of the platform, then you can move with further things and if not we stay with the agreed upon specs to be met
 
+At 23:10:
+
+> ok from now i trust you to make sure everythign runs without oversight, ill be off until the morning have a good turn ;)
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
