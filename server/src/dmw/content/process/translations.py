@@ -90,16 +90,18 @@ def translated_label(
     label: str,
     translations: Mapping[str, Translation] | None,
     language: str | None,
-    filled: tuple[str, Mapping[str, Translation] | None] | None = None,
+    filled: tuple[str, str, Mapping[str, Translation] | None] | None = None,
 ) -> str:
     """An input's label in `language`, as `translated` picks the language: the translation's
     label for it, whether the input is derived or authored; else `label`, the source text (the
     product lead, 31 Oct, replacing "authored labels win"). Every body that shows an input's
-    label asks here. For a Workflow input, `filled` names the step input it fills and that
-    step's translations: where the Workflow has no translation for the input, the step's
-    stands in, so a German page shows no English label a step already translates (the
-    orchestrator's item 2 of 3 Nov)."""
-    for name, texts in ((input_name, translations), *(() if filled is None else (filled,))):
+    label asks here. For a Workflow input, `filled` is the step input it fills: its name, its
+    source label and its step's translations. Where the Workflow has no translation for the
+    input and its label is that step input's own, the step's translation stands in, so a
+    German page shows no English label a step already translates (the orchestrator's item 2
+    of 3 Nov); a label the Workflow authored differently keeps its words (Sol review)."""
+    step = () if filled is None or filled[1] != label else ((filled[0], filled[2]),)
+    for name, texts in ((input_name, translations), *step):
         found = _translation(texts, language)
         translated = None if found is None else (found.input_labels or {}).get(name)
         if translated is not None:

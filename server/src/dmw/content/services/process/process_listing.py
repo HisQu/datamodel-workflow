@@ -139,15 +139,21 @@ class WorkflowListingEntry:
 
     def filled_input(
         self, declaration: WorkflowInputDeclaration
-    ) -> tuple[str, Mapping[str, Translation] | None] | None:
-        """The step input a Workflow input fills, by name, with its step's translations;
-        `None` when the pins do not resolve or no flat step has that key."""
+    ) -> tuple[str, str, Mapping[str, Translation] | None] | None:
+        """The step input a Workflow input fills: its name, its source label as the step
+        declares it, and its step's translations (`translated_label`'s `filled`); `None` when
+        the pins do not resolve or the step or its input is not found."""
         if self.flat is None:
             return None
-        step = next((s for s in self.flat.steps if s.key == declaration.destination_step), None)
-        if step is None:
+        key, name = declaration.destination_step, declaration.destination_input
+        step = next((s for s in self.flat.steps if s.key == key), None)
+        declared = self.step_declarations.get(key)
+        filled = (
+            None if declared is None else next((i for i in declared.inputs if i.name == name), None)
+        )
+        if step is None or filled is None:
             return None
-        return declaration.destination_input, step.definition.translations
+        return name, filled.label, step.definition.translations
 
 
 @dataclass(frozen=True, slots=True)

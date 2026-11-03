@@ -26,6 +26,7 @@ from dmw.content.process.declarations.fitting import (
 from dmw.content.process.declarations.form_schema import form_schema
 from dmw.content.process.declarations.input_sources import AskedInput, PlannedInput, StepPlan
 from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
+from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.declarations.workflow_declarations import WorkflowDeclarations
 from dmw.content.process.flattening.plan import FlatStep, FlatWorkflow
@@ -154,36 +155,59 @@ def test_the_start_forms_schema_titles_its_inputs_by_the_same_labels(
 
 
 @pytest.mark.parametrize(
-    ("workflow_translations", "language", "label"),
+    ("workflow_label", "workflow_translations", "language", "label"),
     [
         pytest.param(
-            {}, "de", "Ergebnis zur Entscheidung", id="no Workflow translation: the step's"
+            "Proposed result",
+            {},
+            "de",
+            "Ergebnis zur Entscheidung",
+            id="no Workflow translation: the step's",
         ),
         pytest.param(
+            "Proposed result",
             {"de": Translation(name="Fiktive Annahme", description="")},
             "de",
             "Ergebnis zur Entscheidung",
             id="a Workflow translation without the input: the step's",
         ),
-        pytest.param(TRANSLATIONS, "de", "Vorgeschlagenes Ergebnis", id="the Workflow's own wins"),
-        pytest.param({}, "en", "Proposed result", id="English: the source text"),
+        pytest.param(
+            "Proposed result",
+            TRANSLATIONS,
+            "de",
+            "Vorgeschlagenes Ergebnis",
+            id="the Workflow's own wins",
+        ),
+        pytest.param("Proposed result", {}, "en", "Proposed result", id="English: the source"),
+        pytest.param(
+            "Customer name",
+            {},
+            "de",
+            "Customer name",
+            id="an authored label of its own keeps its words (Sol review)",
+        ),
     ],
 )
 def test_a_workflow_input_reads_the_label_of_the_step_input_it_fills_where_it_has_none(
-    workflow_translations: Mapping[str, Translation], language: str, label: str
+    workflow_label: str,
+    workflow_translations: Mapping[str, Translation],
+    language: str,
+    label: str,
 ) -> None:
     """The orchestrator's item 2 of 3 Nov ("Nimmt Subject." on a German page): a Workflow input
     the Workflow does not translate shows the translated label of the step input it fills, its
-    destination, on the listing and on the start form."""
+    destination, on the listing and on the start form, where its label is that step input's
+    own; a label the Workflow authored differently is not the step's, so it stays."""
     step = proposal_step(f"{ItemId.generate()}@{'b' * 40}").definition.model_copy(
         update={
+            "declared_inputs": (InputDeclaration.model_validate(DECLARED),),
             "translations": {
                 "de": Translation(
                     name="Fiktiver Schritt",
                     description="",
                     input_labels={"result": "Ergebnis zur Entscheidung"},
                 )
-            }
+            },
         }
     )
     reference = VersionRef.parse(f"{ItemId.generate()}@{'c' * 40}")
@@ -205,7 +229,7 @@ def test_a_workflow_input_reads_the_label_of_the_step_input_it_fills_where_it_ha
         resolved_outcomes=None,
     )
     declaration = WorkflowInputDeclaration.model_validate(
-        {**DECLARED, "destination": "accept.result"}
+        {**DECLARED, "label": workflow_label, "destination": "accept.result"}
     )
     entry = WorkflowListingEntry(
         reference=reference,
@@ -215,7 +239,7 @@ def test_a_workflow_input_reads_the_label_of_the_step_input_it_fills_where_it_ha
         declarations=WorkflowDeclarations(
             inputs=(declaration,), outputs=(), inputs_derived=False, resolved=True
         ),
-        step_declarations={},
+        step_declarations={"accept": step_declarations(step, None)},
         flat=flat,
         workflow_defaults={},
         kind_class="https://w3id.org/hisqu/dmw/process#Workflow",

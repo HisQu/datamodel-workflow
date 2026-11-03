@@ -110,7 +110,7 @@ class PreparedInputBody(DeclaredWorkflowInputBody):
         prepared: PreparedInput,
         translations: Mapping[str, Translation] | None,
         language: str | None,
-        filled: tuple[str, Mapping[str, Translation] | None] | None = None,
+        filled: tuple[str, str, Mapping[str, Translation] | None] | None = None,
     ) -> Self:
         """`translations`: the Workflow's, whose input this is; its label in `language`, else
         the label of the step input it fills (`filled`, as `translated_label` takes it)."""
