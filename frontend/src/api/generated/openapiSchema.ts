@@ -9526,7 +9526,7 @@ export interface components {
          * FindingKind
          * @enum {string}
          */
-        FindingKind: "possible_duplicate" | "term_used" | "unused_term_changed" | "check_regressed";
+        FindingKind: "possible_duplicate" | "term_used" | "unused_term_changed" | "check_regressed" | "derived_source_changed";
         /**
          * FindingSeverity
          * @enum {string}

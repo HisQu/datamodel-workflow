@@ -449,6 +449,38 @@ async def test_the_review_shows_what_blocks_the_merge_before_anyone_merges(
 
 
 @pytest.mark.asyncio
+async def test_the_conflict_check_names_an_unkept_artifact_built_from_what_changes(
+    content_module: ContentModule,
+) -> None:
+    """Brief, 3 Nov: an artifact whose producer needs an agent isn't rebuilt by itself; it's
+    flagged instead. The maintained item is not flagged: the merge waits for its rebuild."""
+    world = await _world(content_module)
+    main = await content_module.project_content.latest_version(world.project)
+    labels = await content_module.process_items.find_item(main, world.items["label list"])
+    notes = _artifact("Notes from the labels", "# Written by an agent").model_copy(
+        update={"derived_from": (str(labels),)}
+    )
+    setup = await world.propose([CreateItem(notes)])
+    await world.merge(setup)
+    notes_id = next(item.item_id for item in setup.diff.items if item.name == notes.name)
+
+    moved = await world.propose(
+        [
+            ReplaceItem(
+                world.items["label list"], LABELS.model_copy(update={"description": "Changed."})
+            )
+        ]
+    )
+    run = await content_module.project_change_sets.run_conflict_check(moved.record.change_set_id)
+    flagged = [
+        finding.item.item_id
+        for finding in run.outcome.findings
+        if finding.kind.value == "derived_source_changed" and finding.item is not None
+    ]
+    assert flagged == [notes_id]
+
+
+@pytest.mark.asyncio
 async def test_a_change_that_reads_nothing_it_is_built_from_merges_without_a_rebuild(
     content_module: ContentModule,
 ) -> None:

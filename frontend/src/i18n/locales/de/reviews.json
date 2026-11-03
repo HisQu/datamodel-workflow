@@ -141,6 +141,7 @@
     }
   },
   "conflicts": {
+    "derivedSourceChanged": "wird aus dem erstellt, was diese Änderung ändert. Führen Sie nach dem Übernehmen erneut aus, was es erstellt.",
     "none": "Diese Änderung berührt nichts, worauf sich andere Elemente stützen.",
     "notRun": "Die Konfliktprüfung ist für diese Version noch nicht gelaufen.",
     "regressed": "Die Prüfung {{check}} war erfolgreich und schlägt jetzt fehl.",

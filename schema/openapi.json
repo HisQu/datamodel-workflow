@@ -7365,7 +7365,13 @@
         "type": "object"
       },
       "FindingKind": {
-        "enum": ["possible_duplicate", "term_used", "unused_term_changed", "check_regressed"],
+        "enum": [
+          "possible_duplicate",
+          "term_used",
+          "unused_term_changed",
+          "check_regressed",
+          "derived_source_changed"
+        ],
         "title": "FindingKind",
         "type": "string"
       },

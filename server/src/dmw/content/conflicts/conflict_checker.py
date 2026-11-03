@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.conflicts.derived_sources import derived_source_findings
 from dmw.content.conflicts.duplicates import possible_duplicates
 from dmw.content.conflicts.findings import check_regressions, conflict_outcome
 from dmw.content.conflicts.item_usage import connected_item_usages, finding_item_of
@@ -96,22 +97,25 @@ class ConflictChecker:
             rules=context.conflict_rules,
             maximum_listed=context.maximum_listed_conflict_findings,
             additional_findings=await in_worker_thread(
-                lambda: possible_duplicates(
-                    context.process_indexes.at(
-                        at_base,
-                        store,
-                        context.item_files,
-                        context.step_catalogue,
-                        version_types(context, at_base, store),
-                    ).items,
-                    context.process_indexes.at(
-                        at_head,
-                        store,
-                        context.item_files,
-                        context.step_catalogue,
-                        version_types(context, at_head, store),
-                    ).items,
-                    threshold=context.possible_duplicate_similarity,
+                lambda: (
+                    derived_source_findings(store, head, touched, context.item_files)
+                    + possible_duplicates(
+                        context.process_indexes.at(
+                            at_base,
+                            store,
+                            context.item_files,
+                            context.step_catalogue,
+                            version_types(context, at_base, store),
+                        ).items,
+                        context.process_indexes.at(
+                            at_head,
+                            store,
+                            context.item_files,
+                            context.step_catalogue,
+                            version_types(context, at_head, store),
+                        ).items,
+                        threshold=context.possible_duplicate_similarity,
+                    )
                 )
             ),
         )
