@@ -65,6 +65,7 @@
       "wholeProject": "The whole project"
     },
     "members": {"person": "Person", "throughGroup": "through {{group}}"},
+    "name": "Project name",
     "rules": {
       "fromDefaults": "The installation's defaults when the project was created ({{at}}): {{rules}}",
       "history": "Rule history",
