@@ -59,6 +59,7 @@
       "members_create_projects": "members create projects",
       "new_account_groups": "groups new accounts join",
       "new_projects": "rules for new projects",
+      "reasoning_levels": "reasoning effort per agent",
       "server_key_groups": "groups for the server's keys"
     },
     "newAccountGroups": "Groups new accounts join",
@@ -67,6 +68,8 @@
     "newProjectsHint": "Each project can change its own rules afterwards. Changing these leaves existing projects as they are.",
     "noGroups": "No installation groups yet. Create one under Groups first.",
     "none": "The installation has no settings yet.",
+    "reasoningLevels": "Reasoning effort per agent",
+    "reasoningLevelsHint": "For Runs and people that leave it at Default, where the agent offers it.",
     "title": "Installation settings"
   },
   "invitations": {

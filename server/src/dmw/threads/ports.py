@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from dmw.kernel.checks import ReasoningProfile
     from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
     from dmw.kernel.refs import VersionRef
+    from dmw.threads.capabilities.reasoning_levels import PreferredReasoningLevels
 
 
 type PersonalMemoryPolicyName = Literal["keep", "confirm", "off"]
@@ -52,6 +53,13 @@ class MemoryPermissions(Protocol):
     async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:
         """What becomes of a memory the person's agent saves for them."""
         ...
+
+
+class ReasoningLevelPreferences(Protocol):
+    """Module A's preferred reasoning levels for one person, by agent: their own, and the
+    installation's (Johannes, 3 Nov 16:51). Module C decides which applies."""
+
+    async def preferred_levels(self, user: UserId) -> PreferredReasoningLevels: ...
 
 
 class ReleasePermission(Protocol):

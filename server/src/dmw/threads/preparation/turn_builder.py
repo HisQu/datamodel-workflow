@@ -20,6 +20,7 @@ from dmw.content.public.process import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import VersionRef
+from dmw.threads.capabilities.reasoning_levels import NO_PREFERRED_LEVELS, with_preferred_effort
 from dmw.threads.capabilities.route_status import choose_route
 from dmw.threads.domain.turn_entries import (
     StepPlacement,
@@ -75,7 +76,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
-    from dmw.threads.ports import MemoryPermissions
+    from dmw.threads.ports import MemoryPermissions, ReasoningLevelPreferences
     from dmw.threads.preparation.prompt_parts import PromptParts
     from dmw.threads.preparation.selector_reads import SelectorReader
     from dmw.threads.preparation.talk_turns import TalkPlan
@@ -120,7 +121,14 @@ class PreparedTurn:
 
 @final
 class TurnBuilder:
-    __slots__ = ("_content", "_memories", "_memory_permissions", "_policy", "_prompts")
+    __slots__ = (
+        "_content",
+        "_memories",
+        "_memory_permissions",
+        "_policy",
+        "_prompts",
+        "_reasoning_levels",
+    )
 
     def __init__(
         self,
@@ -128,11 +136,13 @@ class TurnBuilder:
         selectors: SelectorReader,
         policy: PreparationPolicy,
         memory_permissions: MemoryPermissions | None,
+        reasoning_levels: ReasoningLevelPreferences | None = None,
     ) -> None:
         self._content = content
         self._prompts = PromptFiller(content, selectors, policy)
         self._policy = policy
         self._memory_permissions = memory_permissions
+        self._reasoning_levels = reasoning_levels
         self._memories: MemoryIndex | None = None
 
     def connect_memories(self, memories: MemoryIndex) -> None:
@@ -152,7 +162,19 @@ class TurnBuilder:
         """`report`: the host connector's latest, whose route statuses decide the route."""
         settings = view.settings
         choice = choose_route(settings.routes_for(plan.step_key), report)
-        route = choice.route
+        # "Standard" runs with the host's preferred level, before the session is chosen: a
+        # session continues only on the route it was opened with, level included.
+        preferred = (
+            await self._reasoning_levels.preferred_levels(UserId.parse(view.host))
+            if self._reasoning_levels is not None
+            else NO_PREFERRED_LEVELS
+        )
+        route = with_preferred_effort(choice.route, report, preferred)
+        next_route = (
+            None
+            if choice.next_route is None
+            else with_preferred_effort(choice.next_route, report, preferred)
+        )
         if plan.talk is not None:
             body = await talk_body(
                 self._content, path, plan.talk, route=route, attached=view.attached_connector
@@ -250,7 +272,7 @@ class TurnBuilder:
             expected_output=body.expected,
             requested_by=plan.requested_by,
             skills=body.skills,
-            next_route=choice.next_route,
+            next_route=next_route,
             agent_setup=agent_setup,
             input_values=dict(body.input_values),
             item_tools=tuple(str(tool.reference) for tool in given),

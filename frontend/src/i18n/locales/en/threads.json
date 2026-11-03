@@ -396,6 +396,7 @@
     "chooseUnderRunsWith": "Choose under Runs with",
     "chosen": "Chosen",
     "default": "Default",
+    "defaultLevel": "Default ({{level}})",
     "defaultNamed": "Default ({{model}})",
     "effort": "Reasoning effort",
     "list": "LLMs",

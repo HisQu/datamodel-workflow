@@ -3,6 +3,7 @@ place that knows both modules, so C never imports A (architecture §4.3)."""
 
 from __future__ import annotations
 
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts import (
@@ -26,6 +27,7 @@ from dmw.threads import (
     IssuedSessionToken,
     MemoryRights,
     PersonalMemoryPolicyName,
+    PreferredReasoningLevels,
     ReleasePullRequest,
     ToolUploadGrant,
 )
@@ -88,6 +90,30 @@ class AccountsMemoryPermissions:
                 return "confirm"
             case PersonalMemoryPolicy.OFF:
                 return "off"
+
+
+@final
+class AccountsReasoningLevels:
+    """A person's preferred reasoning levels and the installation's, asked afresh for each
+    turn and listing (Johannes, 3 Nov 16:51). A disabled or unknown user has none of their
+    own; the installation's still apply."""
+
+    __slots__ = ("_accounts",)
+
+    def __init__(self, accounts: AccountsModule) -> None:
+        self._accounts = accounts
+
+    async def preferred_levels(self, user: UserId) -> PreferredReasoningLevels:
+        preferences = self._accounts.preferences
+        principal = await self._accounts.users.active_principal(user)
+        personal = () if principal is None else (await preferences.read(principal)).reasoning_levels
+        installation = await preferences.installation_reasoning_levels()
+        return PreferredReasoningLevels(
+            personal=MappingProxyType({level.agent_id: level.effort_id for level in personal}),
+            installation=MappingProxyType(
+                {level.agent_id: level.effort_id for level in installation}
+            ),
+        )
 
 
 @final

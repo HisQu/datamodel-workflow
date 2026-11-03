@@ -16,6 +16,7 @@ from dmw.accounts.domain.installation_settings import (
     InstallationSettingName,
     InstallationSettings,
 )
+from dmw.accounts.domain.preferences import PreferredReasoningLevel
 from dmw.accounts.domain.project_settings import MergeRule, ProjectSettings
 from dmw.accounts.domain.projects import ProjectRole
 from dmw.kernel.config import ChangeKind, SelfMerge
@@ -33,6 +34,29 @@ class RetiredProjectRuleName(StrEnum):
     MEMORY_KEEP_ROLES = "memory_keep_roles"
     MEMORY_EDIT_ROLES = "memory_edit_roles"
     MEMORY_APPROVE_ROLES = "memory_approve_roles"
+
+
+class ReasoningLevelDocument(StoredDocument):
+    """One agent's preferred reasoning level, as a person's or the installation's: a list
+    entry, never a field named by the agent, whose ID may hold a dot."""
+
+    agent_id: str
+    effort_id: str
+
+    @classmethod
+    def of(cls, level: PreferredReasoningLevel) -> Self:
+        return cls(agent_id=level.agent_id, effort_id=level.effort_id)
+
+
+def reasoning_levels_of(
+    documents: list[ReasoningLevelDocument],
+) -> tuple[PreferredReasoningLevel, ...]:
+    """One level per agent, its last entry's."""
+    by_agent = {document.agent_id: document.effort_id for document in documents}
+    return tuple(
+        PreferredReasoningLevel(agent_id=agent_id, effort_id=effort_id)
+        for agent_id, effort_id in by_agent.items()
+    )
 
 
 class MergeRuleDocument(StoredDocument):
@@ -116,6 +140,9 @@ class InstallationSettingsDocument(StoredDocument):
     """Absent from records made before the setting existed: no group (F133)."""
     access_requests: bool = True
     """Absent from records made before the setting existed: on (GS-8, PV3-5)."""
+    reasoning_levels: list[ReasoningLevelDocument] | None = None
+    """Absent from records made before the setting existed: `None`, read as the
+    configuration file's levels (`InstalledSettings`)."""
     # Retired (ADR-0037 D2): the libraries new projects pinned before the DMW library was
     # built in. Records from then hold them; they are read and ignored, never written.
     new_project_libraries: list[uuid.UUID] = Field(default_factory=list)
@@ -132,6 +159,9 @@ class InstallationSettingsDocument(StoredDocument):
             deleted_project_restore_days=settings.deleted_project_restore_days,
             new_account_groups=sorted(group.value for group in settings.new_account_groups),
             access_requests=settings.access_requests,
+            reasoning_levels=None
+            if settings.reasoning_levels is None
+            else [ReasoningLevelDocument.of(level) for level in settings.reasoning_levels],
         )
 
     def domain(self) -> InstallationSettings:
@@ -144,6 +174,9 @@ class InstallationSettingsDocument(StoredDocument):
             deleted_project_restore_days=self.deleted_project_restore_days,
             new_account_groups=frozenset(GroupId(group) for group in self.new_account_groups),
             access_requests=self.access_requests,
+            reasoning_levels=None
+            if self.reasoning_levels is None
+            else reasoning_levels_of(self.reasoning_levels),
         )
 
 

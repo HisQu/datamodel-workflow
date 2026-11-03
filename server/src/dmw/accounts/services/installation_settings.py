@@ -47,7 +47,13 @@ class InstalledSettings:
 
     async def current(self) -> InstallationSettings:
         records = await self._events.installation_settings_records(limit=1)
-        return records[-1].settings if records else self._first_start
+        return self.completed(records[-1].settings) if records else self._first_start
+
+    def completed(self, settings: InstallationSettings) -> InstallationSettings:
+        """`settings` with a setting its record predates read as the configuration file's."""
+        if settings.reasoning_levels is not None:
+            return settings
+        return replace(settings, reasoning_levels=self._first_start.reasoning_levels)
 
     async def record_first_start(self) -> None:
         """Once: the configuration file's settings become the first record."""
@@ -96,7 +102,11 @@ class InstallationSettingsService:
     ) -> list[InstallationSettingsRecord]:
         """The newest `limit` records, oldest first; the last is in force."""
         await self._access.require(principal, Action.MANAGE_INSTALLATION, InstallationResource())
-        return await self._events.installation_settings_records(limit=limit)
+        records = await self._events.installation_settings_records(limit=limit)
+        return [
+            replace(record, settings=self._installed.completed(record.settings))
+            for record in records
+        ]
 
     async def change(
         self, principal: Principal, settings: InstallationSettings, *, reason: str

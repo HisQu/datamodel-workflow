@@ -25,6 +25,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.capabilities.reasoning_levels import (
+    NO_PREFERRED_LEVELS,
+    standard_reasoning_effort,
+)
 from dmw.threads.capabilities.resolution import offered_routes
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.preparation.turn_policy import (
@@ -48,7 +52,7 @@ if TYPE_CHECKING:
     from dmw.threads.capabilities.route_check import CapabilityChecker
     from dmw.threads.domain.path_types import WorkflowOutline
     from dmw.threads.domain.settings import ThreadSettings
-    from dmw.threads.ports import MemoryPermissions
+    from dmw.threads.ports import MemoryPermissions, ReasoningLevelPreferences
     from dmw.threads.protocol.capabilities import ProfileReport
     from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.services.dependencies import ServiceContext
@@ -83,6 +87,9 @@ class RouteOption:
     where they come off (`drops_default_reply_tools`)."""
     drops_default_reply_tools: bool = False
     """The route has no tools and the reply tools are only the defaults: they come off it."""
+    standard_reasoning_effort: str | None = None
+    """An agent route's level for "Standard": the person's or the installation's preferred
+    level, where the agent offers it (`standard_reasoning_effort`); `None`: the agent's own."""
 
     @property
     def runs_every_turn(self) -> bool:
@@ -110,17 +117,19 @@ class RouteOptionListing:
 
 @final
 class RouteOptions:
-    __slots__ = ("_checker", "_context", "_memory_permissions")
+    __slots__ = ("_checker", "_context", "_memory_permissions", "_reasoning_levels")
 
     def __init__(
         self,
         context: ServiceContext,
         checker: CapabilityChecker,
         memory_permissions: MemoryPermissions | None,
+        reasoning_levels: ReasoningLevelPreferences | None = None,
     ) -> None:
         self._context = context
         self._checker = checker
         self._memory_permissions = memory_permissions
+        self._reasoning_levels = reasoning_levels
 
     @property
     def vocabulary(self) -> CapabilityVocabulary:
@@ -250,6 +259,11 @@ class RouteOptions:
             chosen = chosen.model_copy(update={"reasoning_effort": None})
         if chosen is not None and chosen not in routes:
             routes.append(chosen)
+        preferred = (
+            await self._reasoning_levels.preferred_levels(actor)
+            if self._reasoning_levels is not None
+            else NO_PREFERRED_LEVELS
+        )
         options: list[RouteOption] = []
         for route in routes:
             checks = [
@@ -276,6 +290,11 @@ class RouteOptions:
                     capabilities=checks[0][1].capabilities,
                     fits=tuple(TurnFit(turn, check.evaluations) for turn, check in checks),
                     drops_default_reply_tools=drops,
+                    standard_reasoning_effort=(
+                        standard_reasoning_effort(route, report, preferred)
+                        if isinstance(route, AgentRoute)
+                        else None
+                    ),
                 )
             )
         return RouteOptionListing(

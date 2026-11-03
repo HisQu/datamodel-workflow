@@ -29,6 +29,7 @@ from dmw.threads.batches import (
     UsageSum,
 )
 from dmw.threads.capabilities.matching import RequirementEvaluation
+from dmw.threads.capabilities.reasoning_levels import PreferredReasoningLevels
 from dmw.threads.capabilities.resolution import (
     CapabilityClaim,
     ResolvedCapability,
@@ -340,6 +341,7 @@ __all__ = [
     "PlaceholderUse",
     "PlacementEvent",
     "PlacementState",
+    "PreferredReasoningLevels",
     "ProjectedValue",
     "PromptPart",
     "PromptParts",

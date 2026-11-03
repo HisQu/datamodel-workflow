@@ -6,6 +6,7 @@ import LanguageThemeControls from "../../../ui/controls/LanguageThemeControls";
 import OptionCard from "../../../ui/forms/OptionCard";
 import { setToolCallDisplay, TOOL_CALL_DISPLAYS, useToolCallDisplay } from "../../threads/preferences/toolCallDisplay";
 import SignUpNotifications from "../SignUpNotifications";
+import ReasoningLevelCards from "./ReasoningLevelCards";
 import { changePreferences, useUserPreferences } from "./userPreferences";
 
 const HELP_OPENINGS = ["newTab", "samePage"] as const;
@@ -63,6 +64,7 @@ export default function PersonalPreferences() {
           onChange={(policy) => void changePreferences({ personalMemoryPolicy: policy })}
           disabled={busy}
         />
+        <ReasoningLevelCards disabled={busy} />
         <OptionCard
           label={t("profile.helpView.opens")}
           value={preferences.openHelpInNewTab ? "newTab" : "samePage"}

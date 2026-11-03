@@ -168,6 +168,15 @@ governance = { contributor = "only_when_alone", project_administrator = "only_wh
 corpus = { contributor = "allowed", project_administrator = "allowed" }
 knowledge_data = { contributor = "only_without_other_curator", project_administrator = "only_without_other_curator" }
 
+# The reasoning level each agent's turns run with when neither the Run nor the person chose
+# one (Johannes, 3 Nov: "high for anthropic models and xhigh for openAI"): agent ID = one of
+# the levels its PCs report. Read at the first start only, as [accounts.member_permissions]
+# is; then administrators change it in Administration → Installation. A level the agent
+# doesn't offer is left out, and the agent keeps its own.
+[accounts.reasoning_levels]
+claude-code = "high"
+codex = "xhigh"
+
 # Sign-in for companion applications such as ResearchSpace (ADR-0024). Ory Hydra is the
 # OIDC engine; DMW's accounts supply login and consent. engine_admin_url is Hydra's private
 # administration URL and stays unreachable from browsers; empty turns the bridge off.

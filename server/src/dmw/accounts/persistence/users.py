@@ -34,6 +34,10 @@ from dmw.accounts.domain.users import (
 )
 from dmw.accounts.domain.values import DisplayName, EmailAddress
 from dmw.accounts.persistence.ports.identity import AccountInsert
+from dmw.accounts.persistence.settings_documents import (
+    ReasoningLevelDocument,
+    reasoning_levels_of,
+)
 from dmw.kernel.ids import UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
@@ -82,6 +86,7 @@ class _PreferencesDocument(StoredDocument):
     auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
     favourite_workflows: list[str] = Field(default_factory=list)
     starred_llms: list[_StarredLlmDocument] = Field(default_factory=list)
+    reasoning_levels: list[ReasoningLevelDocument] = Field(default_factory=list)
 
     def domain(self) -> UserPreferences:
         return UserPreferences(
@@ -95,6 +100,9 @@ class _PreferencesDocument(StoredDocument):
                 StarredLlm(route_kind=star.route_kind, route=star.route, model_id=star.model_id)
                 for star in self.starred_llms
             ),
+            # The last entry of an agent wins: two devices that set one agent at once may
+            # leave two, and its next change pulls both.
+            reasoning_levels=reasoning_levels_of(self.reasoning_levels),
         )
 
 
@@ -439,6 +447,10 @@ class UserRepository:
                 "route": star.route,
                 "model_id": star.model_id,
             }
+        level = change.reasoning_level
+        if level is not None:
+            # Pulled here, pushed below: MongoDB takes no pull and push of one field at once.
+            pulled["preferences.reasoning_levels"] = {"agent_id": level.agent_id}
         update: dict[str, object] = {
             operator: changed
             for operator, changed in (("$set", fields), ("$addToSet", added), ("$pull", pulled))
@@ -447,6 +459,11 @@ class UserRepository:
         if not update:
             return await self.preferences_of(user_id)
         document = await self._collection.find_one_and_update({"_id": user_id.value}, update)
+        if document is not None and level is not None and level.effort_id is not None:
+            entry = {"agent_id": level.agent_id, "effort_id": level.effort_id}
+            document = await self._collection.find_one_and_update(
+                {"_id": user_id.value}, {"$push": {"preferences.reasoning_levels": entry}}
+            )
         return _UserDocument.from_document(document).preferences.domain() if document else None
 
     async def auto_settling(self) -> list[tuple[UserId, AutoSettleAfter]]:
