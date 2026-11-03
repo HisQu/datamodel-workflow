@@ -7,7 +7,9 @@ from __future__ import annotations
 import base64
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
+from functools import cache
 from pathlib import Path
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.datatypes.type_model import core_types
@@ -19,6 +21,7 @@ from dmw.kernel.checks import CheckStatus
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.seeding.process_seed import git_blob_id
+from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, review_path
 from dmw.seeding.saved_runs import ReplayedChangeSet
 from dmw.threads.protocol.tool_turns import TOOL_RUNS_FEATURE
 from tests.api.routes.data.test_instance_data_routes import (
@@ -210,30 +213,23 @@ def current_library() -> ProcessSeed:
     return replace(seed, layers=layers, history=held)
 
 
+@cache
+def held_pins() -> Mapping[str, ReplayedItem]:
+    """The versions the shipped library's items pin that none of them is, by pin, each as the
+    history recorded it: what only the held roots reach (`HELD_ROOTS`)."""
+    seed = read_process_seed(LIBRARY)
+    items = tuple(item for layer in seed.layers for item in layer.items if _may_start(item))
+    current = {f"{item.file.item_id}@{item.blob}" for item in items}
+    needed = _held_items(seed.history, items)
+    return MappingProxyType({pin: item for pin, item in needed.items() if pin not in current})
+
+
 def _held_versions(
     history: tuple[ChangeSetHistory, ...], items: tuple[SeedItem, ...]
 ) -> tuple[ChangeSetHistory, ...]:
-    """The versions `items` pin that none of them is, and those these pin in turn, each as
-    the history recorded it, in one change set; none if every pin is current."""
-    recorded = {
-        f"{item.item_id}@{git_blob_id(item.file.encode())}": item
-        for past in history
-        for change_set in past.change_sets
-        for listed in (change_set.items, *(revision.items for revision in change_set.revisions))
-        for item in listed
-        if item.file is not None
-    }
-    current = {f"{item.file.item_id}@{item.blob}" for item in items}
-    contents = [item.file.content for item in items if item.stored_as_written]
-    needed: dict[str, ReplayedItem] = {}
-    while contents:
-        for _path, pin in structured_references(
-            contents.pop(), {}, purpose=ReferencePurpose.EVERY, types=core_types()
-        ):
-            if pin in current or pin in needed or pin not in recorded:
-                continue
-            needed[pin] = recorded[pin]
-            contents.append(read_item_file(str(recorded[pin].file).encode()).content)
+    """The versions `items` pin that none of them is, what those pin in turn, current or not,
+    each as the history recorded it, in one change set; none if every pin is current."""
+    needed = _held_items(history, items)
     if not needed:
         return ()
     held = ReplayedChangeSet(
@@ -244,6 +240,36 @@ def _held_versions(
         items=tuple(needed.values()),
     )
     return (history[-1].model_copy(update={"change_sets": (held,)}),)
+
+
+def _held_items(
+    history: tuple[ChangeSetHistory, ...], items: tuple[SeedItem, ...]
+) -> dict[str, ReplayedItem]:
+    """The versions `items` pin that none of them is, and every version those pin in turn, by
+    pin. A current version an older one pins is in it too: the change set is replayed before
+    items/ makes the current ones, so what it pins must be in it (as a fresh install's history
+    built it before them)."""
+    recorded = {
+        f"{item.item_id}@{git_blob_id(item.file.encode())}": item
+        for past in history
+        for change_set in past.change_sets
+        for listed in (change_set.items, *(revision.items for revision in change_set.revisions))
+        for item in listed
+        if item.file is not None
+    }
+    current = {f"{item.file.item_id}@{item.blob}" for item in items}
+    pending = [(item.file.content, False) for item in items if item.stored_as_written]
+    needed: dict[str, ReplayedItem] = {}
+    while pending:
+        content, older = pending.pop()
+        for _path, pin in structured_references(
+            content, {}, purpose=ReferencePurpose.EVERY, types=core_types()
+        ):
+            if pin in needed or pin not in recorded or (pin in current and not older):
+                continue
+            needed[pin] = recorded[pin]
+            pending.append((read_item_file(str(recorded[pin].file).encode()).content, True))
+    return needed
 
 
 def _may_start(item: SeedItem) -> bool:
@@ -362,9 +388,13 @@ def pin_library(
     return {**bindings, "content_version": f"{content['collection_id']}@{head}"}
 
 
-def merge_reviewed(world: ApiWorld, title: str, edits: Sequence[JsonValue]) -> str:
+def merge_reviewed(
+    world: ApiWorld, title: str, edits: Sequence[JsonValue], *, acknowledging: str | None = None
+) -> str:
     """A curator proposes `edits` in the world's project and merges them once the review shows
-    no open finding to acknowledge; the head merged."""
+    no open finding to acknowledge; the head merged. With `acknowledging`, the curator's note,
+    they acknowledge the conflicts the review reports (reviews.md R-3), as a change meant to
+    alter a used term's meaning needs; a failing or unrunnable check still stops the merge."""
     api = DmwApiClient(TestClientTransport(world.client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
     view = _ok(
@@ -377,12 +407,24 @@ def merge_reviewed(world: ApiWorld, title: str, edits: Sequence[JsonValue]) -> s
     )
     change_set_id = str(at(view, "change_set", "change_set_id"))
     review = api.review(change_set_id)
-    if review.open_findings.needs_acknowledgement:
-        checked = _ok(
-            world.client.get(f"/api/content/change-sets/{change_set_id}", headers=world.headers)
-        )
-        raise AssertionError(review.open_findings, _failing_findings(checked["checks"]))
-    api.merge(change_set_id, review.review.head, f"Reviewed: {title}.")
+    findings = review.open_findings
+    acknowledgement: JsonValue = None
+    if findings.needs_acknowledgement:
+        only_conflicts = not findings.failing_check_ids and not findings.not_runnable_check_ids
+        if acknowledging is None or not only_conflicts or not findings.conflict_finding_count:
+            checked = _ok(
+                world.client.get(f"/api/content/change-sets/{change_set_id}", headers=world.headers)
+            )
+            raise AssertionError(findings, _failing_findings(checked["checks"]))
+        seen = api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
+        acknowledgement = {
+            "check_run_id": nested_value(seen, "review", "checks", "check_run_id"),
+            "conflict_check_id": nested_value(seen, "conflict_check", "conflict_check_id"),
+            "note": acknowledging,
+        }
+    api.merge(
+        change_set_id, review.review.head, f"Reviewed: {title}.", acknowledgement=acknowledgement
+    )
     return str(view["head"])
 
 

@@ -269,7 +269,9 @@ class Conversation:
             # The projection names the open turn, which the MCP endpoint looks up for
             # every tool call of this turn; write it before the turn is dispatched.
             await runner.refresh(thread_id)
-        await context.require_hub().dispatch_thread(thread_id)
+        # The runner runs a built-in turn with its claim, then dispatches the rest: the hub's
+        # dispatch alone skips server turns, so a requested built-in would stay queued.
+        await runner.advance(thread_id)
         return entry
 
     async def _request_human_step(

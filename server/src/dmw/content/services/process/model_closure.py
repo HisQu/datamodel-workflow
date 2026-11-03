@@ -188,14 +188,24 @@ class ModelClosure:
     def process_sources(self) -> tuple[RdfGraphSource, ...]:
         """The process checks' model: the core, then the closure's process extensions, so
         process checks never see the domain model (PG-3). `STORED_CONTENT_INVALID` if the
-        core lacks a term this server writes (M-4)."""
+        core lacks a term this server writes (M-4); a pinned library's core is the update the
+        project waits for, named as such (O5, no dead end)."""
         missing = missing_writer_terms(self.core)
         if missing:
+            details = {"core": self.core.reference, "missing_terms": ", ".join(sorted(missing))}
+            module = self.core_module
+            if module is not None and module.library is not None:
+                raise DmwError(
+                    ErrorCode.DEFINITION_INVALID,
+                    "This project waits for its DMW library update; a curator merges it in "
+                    "Reviews.",
+                    details={"rule": "dmw_library_update", **details},
+                )
             raise DmwError(
                 ErrorCode.STORED_CONTENT_INVALID,
                 "The project's DMW process ontology is older than this server: it lacks terms "
                 "the server writes. Update the project's DMW basis.",
-                details={"core": self.core.reference, "missing_terms": ", ".join(sorted(missing))},
+                details=details,
             )
         return (
             RdfGraphSource(name=self.core.reference, turtle=self.core.vocabulary.turtle),

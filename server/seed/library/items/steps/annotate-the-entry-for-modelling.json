@@ -77,7 +77,7 @@
       "source": "selector"
     }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28a90c7b1536@1fef8d6cadf63117c9867c117622b951b27480f5",
+  "prompt": "01a15806-d722-75c5-a78e-28a90c7b1536@38e524d71b8ba2e6e4de65519974b646b38c9485",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "tools", "equals": true},

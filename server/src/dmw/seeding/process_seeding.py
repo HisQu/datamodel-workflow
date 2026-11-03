@@ -31,7 +31,7 @@ from dmw.seeding.loader_change_sets import (
     merge_loader_change_set,
     pin_title,
 )
-from dmw.seeding.process_seed import read_process_seed
+from dmw.seeding.process_seed import ExistingItemPolicy, SeedLayer, read_process_seed
 from dmw.seeding.project_curators import curate_seeded_kinds
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs
 
@@ -41,9 +41,10 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.seeding.api_client import ChangeSetHead, DmwApiClient, SignedInUser
-    from dmw.seeding.process_seed import CorpusSeed, ProcessSeed, SeedItem, SeedLayer
+    from dmw.seeding.process_seed import CorpusSeed, ProcessSeed, SeedItem
 
 _OPEN_STATE: Final = "open"
+CORE_LAYER: Final = "DMW process ontology"
 CORPUS_IMPORT_CHUNK_DOCUMENTS: Final = 2000
 """A batch took about 50 s in a local rehearsal, syncing Git objects to disk.
 The client waits 120 s."""
@@ -152,11 +153,15 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     curated_kinds_added = _make_curator(api, project_id, user, seed)
     corpus = None if seed.corpus is None else _import_corpus(api, project_id, seed.corpus)
     seed, loaded = loaded_seed(api, seed, None if corpus is None else corpus.corpus_version)
+    core = _update_core(api, project_id, seed)
     _declare_library(api, project_id, seed)
     pins = _project_pins(seed)
     retired = frozenset(item.item_id for item in seed.retired)
     history = tuple(replay_history(api, project_id, past, pins, retired) for past in seed.history)
-    layers = tuple(_seed_layer(api, project_id, seed.name, layer) for layer in seed.layers)
+    layers = (
+        *(() if core is None else (core,)),
+        *(_seed_layer(api, project_id, seed.name, layer) for layer in seed.layers),
+    )
     curated_kinds_added += _retire(api, project_id, user, seed)
     hosted_sources = _hosted_sources(api, project_id, seed, origin)
     library_pins = pin_libraries(api, project_id, seed)
@@ -400,6 +405,15 @@ def seed_bindings(seed: ProcessSeed) -> SeedItem | None:
         ),
         None,
     )
+
+
+def _update_core(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> LayerReport | None:
+    """The core the project holds brought to the seed's release, before any change set: each
+    one's checks refuse a core older than this server (M-4). One it lacks comes with the
+    items, as before; `None` then."""
+    held = tuple(i for i in seed.core if api.item_reference(project_id, str(i.file.item_id)))
+    layer = SeedLayer(CORE_LAYER, held, ExistingItemPolicy.REPLACE_CHANGED)
+    return _seed_layer(api, project_id, seed.name, layer) if held else None
 
 
 def _declare_library(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> None:

@@ -144,13 +144,22 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
         first = _consolidate(demo, connector, "coverage", tmp_path)
         talked = _talk_once(demo, connector, thread, drafted, example)
         second = _consolidate(demo, connector, "coverage", tmp_path)
-        merge_in_review(demo, thread, drafted.change_set, "The model answers the question.")
+        # The drafted question is new, so it checks nothing yet: the curator acknowledges that
+        # (D-2) when merging it with the model.
+        merge_in_review(
+            demo,
+            thread,
+            drafted.change_set,
+            "The model answers the question.",
+            unchecked_questions=True,
+        )
         done = completed(demo, thread)
 
     _reads_the_raw_entry(proposing)
     assert drafted.change_set in proposing, "propose reads the reviewed questions' change set"
-    slice_inputs = as_object(at(requested(demo, thread, "tool_turn_requested", "slice"), "tool"))
-    assert "expanded" not in as_object(slice_inputs["inputs"]), "the slice reads raw text"
+    # The slice is a built-in: its request names what it runs on in `run`, not in a `tool`.
+    sliced = requested(demo, thread, "tool_turn_requested", "slice")
+    assert "expanded" not in as_object(at(sliced, "run", "inputs")), "the slice reads raw text"
     for consolidated in (first, second):
         given = str(at(consolidated.start, "tool", "inputs", "coverage", "value"))
         assert drafted.question in given, "the coverage record names the reviewed question"
@@ -296,8 +305,10 @@ def _talk_once(
     item_id, version = example
     head = str(demo.api.review(drafted.change_set).review.head)
     revised: JsonValue = {**EXAMPLE.content, "name": "Ortwinus Fabelmann, reviewed"}
+    # `based_on` is the Git object ID of the version replaced, the part after `@`.
+    based_on = version.split("@")[1]
     edits: list[JsonValue] = [
-        {"operation": "replace", "item_id": item_id, "content": revised, "based_on": version}
+        {"operation": "replace", "item_id": item_id, "content": revised, "based_on": based_on}
     ]
     proposed = call(
         demo,

@@ -7,16 +7,17 @@ its fixture. Fictional vectors only."""
 from __future__ import annotations
 
 import base64
+import hashlib
 import importlib.util
 import math
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Final
+from types import ModuleType, SimpleNamespace
+from typing import Final
 
 import pytest
 
-if TYPE_CHECKING:
-    from types import ModuleType
+from tests.seed.seed_files import run_seed_tool
 
 TOOLS: Final = Path(__file__).resolve().parents[2] / "seed" / "library" / "items" / "tools"
 ENTRY: Final = "0192f0e2-0000-7000-8000-000000000001@1111111111111111111111111111111111111111"
@@ -108,6 +109,43 @@ def test_a_record_holds_one_normalised_vector_per_unit_and_their_lengths() -> No
         RANK.vectors_of(data[:-1])
 
 
+def test_the_expansion_hands_encode_corpus_its_units_by_digest_alone(tmp_path: Path) -> None:
+    """Spec (0.4): with `inline` off, `expand_abbreviations` puts no units in the Thread; its
+    `expanded_file` names by digest the PC's derived data, from which `encode_corpus` reads
+    each unit expanded, with its raw length. The tool runs on the connector's own SDK, whose
+    `derivedData(digest)` and the Python SDK's `derived_data` name the same folder."""
+    table: dict[str, object] = {
+        "ref": FAR,
+        "kind": "artifact",
+        "content": {
+            "kind": "artifact",
+            "name": "Fictional abbreviations",
+            "description": "",
+            "derived_from": [],
+            "media_type": "application/json",
+            "schema": "dmw-abbreviation-table/1",
+            "content": {
+                "entries": [{"abbreviation": "cler.", "expansion": "clericus"}],
+                "case_sensitive": True,
+            },
+        },
+    }
+    raw = "Ortwin Fabelmann cler."
+    units = [{"unit": ENTRY, "text": raw, "text_sha256": "sha256:" + "0" * 64, "source_map": []}]
+    request = {"inputs": {"table": table, "units": units}, "parameters": {"inline": False}}
+
+    written = run_seed_tool("expand-abbreviations.mjs", request, tmp_path, TOOLS.parent)
+
+    assert written["expanded"] == []
+    reference = written["expanded_file"]
+    assert isinstance(reference, dict)
+    digest = str(reference["digest"]).removeprefix("sha256:")
+    read = list(EMBED.expanded_units(reference, tmp_path / "derived" / "entries" / digest))
+    assert [(unit["unit"], unit["text"], unit["raw_length"]) for unit in read] == [
+        (ENTRY, "Ortwin Fabelmann clericus", len(raw))
+    ]
+
+
 def test_a_corpus_version_without_a_complete_index_returns_nothing_and_names_embed_the_corpus() -> (
     None
 ):
@@ -159,3 +197,74 @@ def test_subentry_selection_lets_each_subentry_bring_its_own_best_candidate() ->
     assert [example["ref"] for example in selected] == ["long-twin", "short-twin"]
     assert pooled[0]["ref"] == "average"
     assert all(math.isfinite(example["score"]) for example in selected)
+
+
+def test_encode_corpus_encodes_on_the_pcs_graphics_card_when_torch_sees_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec (Johannes, 3 Nov 2026: "Kraris GPTler on the Graphics card preferably as it should
+    be faster there (the 4090 with cuda will just rip through the embedding tasks!)"): the tool
+    asks the pinned package's encoder for `device="auto"`, which takes CUDA where torch sees it
+    and the CPU elsewhere (embedding 0.5.0, `local_encoder.py`), so one tool runs on either PC.
+    The tool's `main` runs here with stand-ins for the SDK and the encoder."""
+    lines = canonical_lines([_unit(ENTRY, "head", "Anna Erfunden")])
+    manifest = {
+        "format": "expanded-units/1",
+        "table": "fictional@1",
+        "unit_count": 1,
+        "files": [{"path": "units.jsonl", "sha256": "sha256:" + hashlib.sha256(lines).hexdigest()}],
+    }
+    digest = hashlib.sha256(EMBED.canonical(manifest).encode()).hexdigest()
+    (tmp_path / "derived").mkdir()
+    (tmp_path / "derived" / "units.jsonl").write_bytes(lines)
+    expanded = {"kind": "expanded-units/1", "digest": f"sha256:{digest}", "manifest": manifest}
+    built: list[dict[str, object]] = []
+    written: list[object] = []
+
+    class _Encoder:
+        dimension = 2
+
+        def __init__(self, _path: Path, **options: object) -> None:
+            built.append(options)
+
+        def encode(self, texts: list[str]) -> list[list[float]]:
+            return [[3.0, 4.0] for _ in texts]
+
+    def output_folder(name: str) -> Path:
+        (tmp_path / "out" / name).mkdir(parents=True)
+        return tmp_path / "out" / name
+
+    sdk = ModuleType("dmw_tool_sdk")
+    sdk.__dict__.update(
+        read_request=lambda: {
+            "parameters": {"batch_size": 8, "header_type": "head", "part_type": "subentry"},
+            "inputs": {"expanded": expanded},
+        },
+        derived_data=lambda _digest: tmp_path / "derived",
+        model=lambda: {"id": "fictional/encoder", "revision": "a" * 40, "dimension": 2},
+        model_folder=lambda: str(tmp_path / "models"),
+        output_folder=output_folder,
+        file_reference=lambda path: {"file": str(path)},
+        report_progress=lambda _done, _total: None,
+        write_result=written.append,
+    )
+    encoder = ModuleType("embedding.local_encoder")
+    encoder.__dict__.update(
+        LocalSentenceTransformer=_Encoder,
+        resolve_cached_model=lambda _folder, _id, revision: SimpleNamespace(
+            path=tmp_path / "models", revision=revision
+        ),
+    )
+    monkeypatch.setitem(sys.modules, "dmw_tool_sdk", sdk)
+    monkeypatch.setitem(sys.modules, "embedding", ModuleType("embedding"))
+    monkeypatch.setitem(sys.modules, "embedding.local_encoder", encoder)
+
+    EMBED.main()
+
+    assert built == [{"device": "auto", "batch_size": 8}]
+    assert len(written) == 1, "and it encoded the entry"
+
+
+def canonical_lines(units: list[dict[str, object]]) -> bytes:
+    """Expanded units as expand_abbreviations writes them: one canonical JSON line each."""
+    return "".join(EMBED.canonical(unit) + "\n" for unit in units).encode()

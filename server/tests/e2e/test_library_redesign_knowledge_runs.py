@@ -11,13 +11,17 @@ data only."""
 from __future__ import annotations
 
 import hashlib
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.api.resources import ApplicationResources
 from dmw.content.public.project import OntologyModuleContent
 from dmw.kernel.checks import CheckStatus
+from dmw.kernel.ids import ThreadId
 from dmw.kernel.json_forms import jcs_text
+from dmw.threads.domain.lifecycles import TurnState
 from tests.api.library_extraction import extractions, finish_tool, merge_reviewed
 from tests.api.routes.data.test_instance_data_routes import PREFIX_LINES, _statement
 from tests.api.routes.threads.test_threads_routes import _tool
@@ -193,7 +197,14 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
     L-B: a deliberately inconsistent ABox (a person who is also a monastery, which the data
     model declares disjoint) is blocked before acceptance (WI-8.3); the agent corrects it."""
     project = pinned_project(library_world, seeded_library.library_project_id)
-    merge_reviewed(library_world, "Persons are not monasteries", [_DISJOINT])
+    # Declaring the classes disjoint changes a used term's signature, a conflict the curator
+    # acknowledges (`term_signature_changed`), as the change means to.
+    merge_reviewed(
+        library_world,
+        "Persons are not monasteries",
+        [_DISJOINT],
+        acknowledging="A person is never a monastery; the model says so on purpose.",
+    )
     demo = project.demo
     example = demo.reference(EXAMPLE.item_id)
     ranking: list[JsonValue] = [{"ref": example, "score": 0.91, "refers_to": "item"}]
@@ -207,7 +218,8 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
         planned = step_outputs(demo, thread, "plan")
         answer(demo, thread, "review_plan", result=planned["plan"], comment="One unit.")
         run_when_due(demo, thread, "run_units")
-        extract = _examples_ranked(demo, connector, demo.next_start(connector), ranking)
+        first = _unit_start(demo, connector, thread)
+        extract = _examples_ranked(demo, connector, first, ranking)
         assert at(extract, "step_key") == "extract"
         unit_run = str(at(extract, "thread_id"))
         accept_turn(connector, extract)
@@ -312,7 +324,10 @@ def _start_on(
             "workflow": workflow,
             "bindings": bindings,
             "settings": facts_of(demo.world.thread_body)["settings"],
-            "client_request_id": f"start-{len(selection)}-{title.replace(' ', '-')}",
+            # A request key takes letters, digits and `_.:-` only; the title may hold others.
+            "client_request_id": (
+                f"start-{len(selection)}-{hashlib.sha256(title.encode()).hexdigest()[:16]}"
+            ),
             "input_values": {},
         },
     )
@@ -358,6 +373,61 @@ def _failed(demo: Demo, thread_id: str, step_key: str) -> str:
         ]
 
     return eventually(failures, demo, thread_id)[-1]
+
+
+def _unit_start(demo: Demo, connector: WebSocketTestSession, thread: str) -> dict[str, JsonValue]:
+    """The first turn of the unit Run the step started. If none comes, the failure also names
+    the project's batches: each one's state and its units' states, problems and child Runs."""
+    try:
+        return demo.next_start(connector, thread)
+    except AssertionError as missing:
+        client, headers = demo.world.client, demo.world.headers
+        listed = client.get(f"/api/projects/{demo.project_id}/batches", headers=headers).json()
+        found: list[dict[str, object]] = []
+        for batch in listed:
+            items = client.get(f"/api/batches/{batch['batch_id']}/items", headers=headers).json()
+            for item in items:
+                child = item.get("thread_id")
+                progress = step_progress(demo.get(f"/threads/{child}")) if child else None
+                found.append(
+                    {
+                        "batch": batch.get("state"),
+                        "item": item.get("state"),
+                        "problem": item.get("problem"),
+                        "child": child,
+                        "steps": progress,
+                    }
+                )
+        turns = _server_turns(demo, thread)
+        message = f"{missing}; batches: {found or listed}; server turns: {turns}"
+        raise AssertionError(message) from missing
+
+
+def _server_turns(demo: Demo, thread: str) -> list[dict[str, object]]:
+    """The Run's built-in turns as the store holds them now: state, claim and lease, so a
+    step that never ran is told from one that was claimed and holds (E4's run_units)."""
+    client = demo.world.client
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    assert client.portal is not None
+    turns = client.portal.call(
+        resources.threads.storage.turns.list_of_thread, ThreadId.parse(thread), list(TurnState)
+    )
+    return [
+        {
+            "turn": str(turn.turn_id),
+            "request_entry": turn.request_entry,
+            "state": turn.state.value,
+            "attempt": turn.attempt,
+            "lease_token": turn.lease_token,
+            "lease_expires_at": str(turn.lease_expires_at),
+            "updated_at": str(turn.updated_at),
+            "finished_entry": turn.finished_entry,
+            "now": str(datetime.now(UTC)),
+        }
+        for turn in turns
+        if turn.runs_on_server
+    ]
 
 
 def _examples_ranked(

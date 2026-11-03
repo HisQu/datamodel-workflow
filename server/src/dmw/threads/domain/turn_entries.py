@@ -333,6 +333,22 @@ class InstanceDataSet(ThreadsModel):
     model: CollectionVersionRefText
     statements: tuple[InstanceStatement, ...]
 
+    @classmethod
+    def stored(cls, value: JsonValue) -> InstanceDataSet:
+        """The set as an `instance_data` value holds it, without `output_kind`: a step's output
+        wired into a tool (`structured_value`) or an assembled vita (E4); `OUTPUT_INVALID` if
+        it is no instance data."""
+        if not isinstance(value, dict):
+            raise _not_instance_data()
+        try:
+            return cls.model_validate({**value, "output_kind": "instance_data"})
+        except ValidationError as error:
+            raise _not_instance_data() from error
+
+
+def _not_instance_data() -> DmwError:
+    return DmwError(ErrorCode.OUTPUT_INVALID, "The value is no instance data.")
+
 
 class ChangeSetResult(ThreadsModel):
     output_kind: Literal["change_set"]

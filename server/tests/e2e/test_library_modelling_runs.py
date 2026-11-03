@@ -291,7 +291,7 @@ def test_annotation_mode_proposes_the_reviewed_annotations_to_project_content(
         thread = project.start(ANNOTATION, "Annotate Ortwin's entry")
         expand = attach(demo, thread, connector)
         assert at(expand, "step_key") == "prepare_subject.expand"
-        run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path)
+        run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path, held=True)
         mark(demo, connector, demo.next_start(connector), "annotate", MARKS)
         review = answer(
             demo, thread, "review_annotations", result=last_result(demo, thread), comment=COMMENT
@@ -320,7 +320,7 @@ def test_modelling_mode_runs_every_step_and_merges_the_proposed_model(
         thread = project.start(MODELLING, "Model Ortwin's entry")
         expand = attach(demo, thread, connector)
         assert at(expand, "step_key") == "annotation.prepare_subject.expand"
-        run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path)
+        run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path, held=True)
         mark(demo, connector, demo.next_start(connector), "annotation.annotate", MARKS)
         review = answer(
             demo,
@@ -430,7 +430,7 @@ def _annotated_and_reviewed(
     agent reads; its marks; the reviewed set, proposed to project content as reviewed. Both
     steps are Annotation mode's own, placed there, not copies (`versions_used.placement`)."""
     written = step_outputs(demo, thread, f"{prefix}prepare_subject.expand")
-    assert recorded_kinds(written) == declared_outputs(PREPARE, "expand")
+    assert recorded_kinds(written) == declared_outputs(PREPARE, "expand", held=True)
     (unit,) = each(written["expanded"], "value")
     assert ABBREVIATION[1] in str(at(unit, "text")), "the abbreviation written out"
     annotate = requested(demo, thread, "turn_requested", f"{prefix}annotate")

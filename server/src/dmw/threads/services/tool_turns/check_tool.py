@@ -13,8 +13,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from pydantic import ValidationError
-
 from dmw.content.public.process import ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
@@ -119,8 +117,8 @@ async def instance_data_report_value(content: ContentModule, value: JsonValue) -
     them. The tool takes no profile: a parameter without a default would be a required input
     of every Workflow that checks, and the only other profile, OWL 2 DL, cannot run yet (R8)."""
     try:
-        data = InstanceDataSet.model_validate(value)
-    except ValidationError as error:
+        data = InstanceDataSet.stored(value)
+    except DmwError as error:
         raise DmwError(
             ErrorCode.OUTPUT_INVALID,
             "run_checks reads instance data from its input.",

@@ -214,10 +214,12 @@ class ResultAcceptances:
         complete assembly whose parts are current now; rejecting decides the parts there."""
         thread = loaded.thread
         sources = assembly_parts(assembly)
-        if not sources:
-            raise DmwError(ErrorCode.OUTPUT_INVALID, "The assembled vita has no part to decide.")
+        # Accepting first asks for a complete, current assembly: one whose parts all went
+        # stale lists none, and the person is told to assemble it again.
         if kind is CurationDecisionKind.ACCEPT:
             await self._require_current(loaded, assembly)
+        if not sources:
+            raise DmwError(ErrorCode.OUTPUT_INVALID, "The assembled vita has no part to decide.")
         records = [await self._admitted_part(loaded, source) for source in sources]
         for record in records:
             await self._require_reviewed_here(record)

@@ -94,7 +94,6 @@ HELD_ROOTS: Final = frozenset(
         "01a15806-d722-75c5-a78e-28ba8305c95a",  # Modelling mode: annotate and model
         "01a15e6f-3a8e-702a-97f7-3ac811a95a50",  # Extraction: extract instance data
         "01a15806-d722-75c5-a78e-28bcd4532639",  # Draft competency questions
-        "01a15806-d722-75c5-a78e-28bb2699dcbe",  # Build the annotation guideline
     }
 )
 """The knowledge-work roots of 2 Nov 2026 that keep the versions they pin, so they and their

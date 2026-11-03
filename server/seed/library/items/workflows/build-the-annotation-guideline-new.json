@@ -1,5 +1,5 @@
 {
-  "derived_from": ["01a15806-d722-75c5-a78e-28bb2699dcbe@6e452395bd1c083d4c08f1c1fcdcecdee2d9be59"],
+  "derived_from": ["01a15806-d722-75c5-a78e-28bb2699dcbe@2f2035bbf56aa17b31951f1e2b5509c75d1f2db4"],
   "description": "Render the annotation guideline from the label list and data model, check its triggers against the raw corpus, then review and merge it.",
   "exports": {},
   "format": "dmw-workflow/2",
@@ -16,7 +16,7 @@
       "key": "render",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b6426228b0@5a35069366259c52a7a3aa0dd877adbeb39ca806"
+      "step": "01a15806-d722-75c5-a78e-28b6426228b0@e654afcbc11bb530dfd53b581b17d3f74c8db0c4"
     },
     {
       "input_bindings": {},
