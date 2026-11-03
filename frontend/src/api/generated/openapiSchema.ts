@@ -13755,6 +13755,12 @@ export interface components {
         ProjectedHumanStep: {
             /** @description Who may answer it (W-22 slice 1). */
             audience: components["schemas"]["RequestAudience"];
+            /**
+             * Change Set Id
+             * @description The change set a review request decides: the review's identity, which a step key isn't,
+             *     as another Workflow may use the same key.
+             */
+            change_set_id?: string | null;
             /** Request Entry */
             request_entry: number;
             /** Response Kind */
