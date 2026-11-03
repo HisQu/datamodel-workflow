@@ -24,6 +24,7 @@ const DRAFT: ItemChange = {
   triples: null,
   changedFields: null,
 };
+const REMOVED: ItemChange = { ...DRAFT, change: "removed", newReference: null };
 const QUESTIONS = [
   { itemId: "q-base", question: "Which fictional monks lived in Cloudvale?" },
   { itemId: "q-draft", question: "Who were Cloudvale's monks?" },
@@ -147,7 +148,7 @@ it.each([
   ["no review step waits on it", waitingReview({ reviewSubject: null }), DRAFT],
   ["it was sent back", waitingReview({ changeSet: { ...waitingReview().changeSet, state: "sent_back" } }), DRAFT],
   ["the viewer doesn't curate it", waitingReview({ summary: { ...waitingReview().summary, callerCurates: [] } }), DRAFT],
-  ["the question is removed", waitingReview(), { ...DRAFT, change: "removed", newReference: null } as ItemChange],
+  ["the question is removed", waitingReview(), REMOVED],
 ])("offers no fold where %s", async (_reason, review, item) => {
   await show(review, item);
   expect(container.textContent).toBe("");
