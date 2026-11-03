@@ -24,6 +24,7 @@ from dmw.content.public.reviews import (
 from dmw.content.public.versioning import ChangeSetEvent
 from dmw.data import ResultKeyText
 from dmw.kernel.ids import ItemId
+from dmw.threads.domain.answering import REVIEW_CHANGE_SET_RESPONSE
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
@@ -32,6 +33,7 @@ from dmw.threads.domain.tool_turn_entries import (
     ToolTurnRequestedPayload,
 )
 from dmw.threads.domain.turn_entries import (
+    ChangeSetResult,
     InstanceDataSet,
     RecordedProblem,
     StepOutputPayload,
@@ -244,6 +246,15 @@ class HumanStepRequestedPayload(ThreadsModel):
         """The input a `review_output` response names for confirming or editing."""
         slot = self.response.get("input")
         return next((item for item in self.inputs if item.slot == slot), None)
+
+    def reviewed_change_set(self) -> str | None:
+        """The change set a `review_change_set` request decides, as its input froze it; `None`
+        for any other request."""
+        if self.response.get("kind") != REVIEW_CHANGE_SET_RESPONSE:
+            return None
+        reviewed = self.reviewed_input()
+        value = reviewed.value if reviewed is not None else None
+        return value.change_set_id if isinstance(value, ChangeSetResult) else None
 
 
 class MergeAcknowledgementAnswer(ThreadsModel):

@@ -14,7 +14,7 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field
 
-from dmw.content.process.definition_values import DefinitionModel, KeyName
+from dmw.content.process.definition_values import DefinitionModel, KeyName, is_unset
 
 MAXIMUM_OUTCOME_CONDITIONS: Final = 20
 
@@ -44,6 +44,9 @@ class ChoiceMade(DefinitionModel):
     kind: Literal["choice_made"]
     step: KeyName
     choice: KeyName
+    part: KeyName | None = Field(default=None, exclude_if=is_unset)
+    """When `step` names a sub-workflow use: its export holding the person's choice
+    (ADR-0043 D7). `None`, left out of the file, for a step's own choice."""
 
 
 type OutcomeCondition = Annotated[

@@ -61,6 +61,7 @@ Owner: DMW server.
       - **`datatypes/`** Data types: open classes over the base types the runtime holds (ADR-0032 D1).
       - **`declarations/`** Typed inputs and outputs of steps and Workflows (ADR-0032 D2, D3, D7).
       - **`discovery/`** Versioned lexical discovery and reverse references for reuse before authoring.
+      - **`flattening/`** Flattening a Workflow version into one sequence of steps (processes.md P-13, ADR-0043 D5). Pure but for the definition reads it is given.
       - **`graph/`** The process graph: the DMW process ontology and the graph of a content version (process-governance.md PG-1, PG-2).
     - **`project/`** A project's content repository: item kinds and their files, item edits and diffs, RDF patches, competency question imports and the check requests of a model version (D-8 to D-13).
     - **`public/`** The public surface of project content (module B), one module per area (Q-132).
@@ -282,7 +283,7 @@ Baseline: 13 imports against the order, each with its reason. It only shrinks.
 | `i18n/locales.test.ts` | `shell/` | import { APP_SECTIONS } from "../shell/appSections"; move the shared bindings below features or move this caller to the feature layer. |
 | `shared/routing/appPaths.ts` | `features/` | import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs"; move the shared bindings below features or move this caller to the feature layer. |
 
-Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 423 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
+Code outside features/X/ imports only features/X/index.ts (dmw/public-surface, DR-A-08). Baseline: 421 file/feature pairs, with reasons, in `layers.json`. It only shrinks.
 
 ### Connector
 

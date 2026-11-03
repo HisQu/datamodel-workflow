@@ -6,7 +6,7 @@ import { readBatch } from "../../api/threads/batchesApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useLoad } from "../../shared/loading/useLoad";
 import ABoxView from "../knowledgeData/abox/ABoxView";
-import { assembleResults } from "../knowledgeData/abox/aboxViewModel";
+import { assembledVita, assembleResults } from "../knowledgeData/abox/aboxViewModel";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import { useTabTitle } from "../../shell/workspace";
 
@@ -18,7 +18,8 @@ export default function BatchVitaPage() {
     const manifest = batch.assemblies.find((assembly) => assembly.vita === vita);
     if (manifest === undefined) throw new Error(t("batches.vitaNotFound"));
     const results = await Promise.all(manifest.partOutputs.map((source) => getExtraction(source, signal)));
-    return { manifest, results, assembled: assembleResults(manifest, results) };
+    const assembled = assembleResults(manifest, results);
+    return { manifest, results, assembled, shown: assembledVita(vita, results, assembled.statements) };
   }, [batchId, vita, t]);
   const { state, reload } = useLoad(load);
   useTabTitle(vita === "" ? null : { kind: "other", name: vita });
@@ -28,7 +29,7 @@ export default function BatchVitaPage() {
     {state.status === "loaded" ? <>
       {!state.value.assembled.complete ? <p role="status" className="app-card p-3">{t("batches.partial")}: {t("batches.missingUnits")} {state.value.assembled.missingUnits.join(", ")}</p> : null}
       <ul>{state.value.results.map((result) => <li key={result.source}><Link className="app-link underline" to={appPaths.extraction(result.threadId, result.outputEntry)}>{result.source}</Link></li>)}</ul>
-      <ABoxView extraction={{ document: vita, instanceStatements: state.value.assembled.statements }} statementParts={(number) => <div><span className="app-text-muted text-xs">{t("batches.statementParts")}</span><ul className="flex flex-wrap gap-2 text-xs">{state.value.assembled.membership[number - 1]?.map((source) => {
+      <ABoxView extraction={state.value.shown} statementParts={(number) => <div><span className="app-text-muted text-xs">{t("batches.statementParts")}</span><ul className="flex flex-wrap gap-2 text-xs">{state.value.assembled.membership[number - 1]?.map((source) => {
         const result = state.value.results.find((result) => result.source === source);
         return result === undefined ? null : <li key={source}><Link className="app-link underline" to={appPaths.extraction(result.threadId, result.outputEntry)}>{source}</Link></li>;
       })}</ul></div>} />

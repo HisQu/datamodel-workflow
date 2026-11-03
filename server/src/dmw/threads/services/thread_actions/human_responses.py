@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.process import ValueKind, value_problems
+from dmw.content.public.process import CommentRule, ValueKind, value_problems
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.threads.domain.answering import REVIEW_CHANGE_SET_RESPONSE
@@ -84,7 +84,9 @@ def check_response(
     if kind == "decide_results" and result is not None:
         problems.append("An acceptance step is answered with accept or reject, not a result.")
     if kind == "review_output":
-        problems.extend(_review_output_problems(request, response, comment=comment, result=result))
+        problems.extend(_review_output_problems(request, result))
+    if (missing := comment_rule_problem(request, comment)) is not None:
+        problems.append(missing)
     if problems:
         raise DmwError(
             ErrorCode.OUTPUT_INVALID,
@@ -93,12 +95,16 @@ def check_response(
         )
 
 
+def comment_rule_problem(request: HumanStepRequestedPayload, comment: str | None) -> str | None:
+    """Why the answer lacks the comment its review asks for, by the common review part's
+    comment rule, whatever the review's kind (proposal 0.8, O1); `None` when it doesn't."""
+    if request.response.get("comment") == CommentRule.REQUIRED and not (comment or "").strip():
+        return "This review needs a comment."
+    return None
+
+
 def _review_output_problems(
-    request: HumanStepRequestedPayload,
-    response: dict[str, JsonValue],
-    *,
-    comment: str | None,
-    result: StructuredOutput | None,
+    request: HumanStepRequestedPayload, result: StructuredOutput | None
 ) -> list[str]:
     """What is wrong with a review answer: it confirms or edits the reviewed result, a
     tool's value only as it is; an edit keeps the kind and versions."""
@@ -127,6 +133,4 @@ def _review_output_problems(
         or getattr(result, "documents", None) != getattr(reviewed, "documents", None)
     ):
         problems.append("The edited result must keep the reviewed result's kind and versions.")
-    if response.get("comment") == "required" and not (comment and comment.strip()):
-        problems.append("This review needs a comment.")
     return problems

@@ -1,11 +1,12 @@
 """The library's knowledge-data Workflows run end to end in a project that pins the library
 (`library_project.py`; Johannes, 2 Nov 2026: "Ok but only if the processes that are up now
-already proofed to work"): extraction of instance data, the acceptance of a result, its
-correction and the release. Each test runs every step with the fake connector over the real
-API, answers as the curator where a step asks one, and checks each step's output against its
-definition. A result no Workflow of its own reviews comes from the project's own one-step
-extraction (the world's Thread): opening its review starts the library's acceptance, as the
-web app does. Fictional data only."""
+already proofed to work"): the acceptance of a result, its correction and the release. The
+extraction of instance data runs in test_library_redesign_knowledge_runs.py: the old
+"Extraction: extract instance data" retired with its test (F158, 3 Nov). Each test runs
+every step with the fake connector over the real API, answers as the curator where a step asks
+one, and checks each step's output against its definition. A result no Workflow of its own
+reviews comes from the project's own one-step extraction (the world's Thread): opening its
+review starts the library's acceptance, as the web app does. Fictional data only."""
 
 from __future__ import annotations
 
@@ -13,7 +14,6 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.process import ValueKind
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from tests.api.library_extraction import extractions
 from tests.api.routes.data.test_instance_data_routes import PREFIX_LINES, _statement
@@ -25,11 +25,7 @@ from tests.e2e.acceptance_demo import (
     call,
     completed,
     finish_agent,
-    input_text,
-    last_result,
-    payload_of,
     person_request,
-    requested,
     run_step,
     step_outputs,
     waiting_step,
@@ -39,13 +35,10 @@ from tests.e2e.library_project import (
     declared_outputs,
     pinned_project,
     recorded_kinds,
-    run_shipped_tool,
 )
 from tests.support import at, each, workflow_of
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from httpx2 import Response
     from pydantic import JsonValue
     from starlette.testclient import WebSocketTestSession
@@ -57,7 +50,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.mongo_integration
 
-EXTRACTION: Final = "01a15e6f-3a8e-702a-97f7-3ac811a95a50"
 ACCEPT: Final = "01a1813d-96f0-7556-9642-44e6c320707a"
 CORRECT: Final = "01a15ec0-9928-7280-ba3b-cedf2aabee48"
 RELEASE: Final = "01a17c97-5fc0-75e7-8343-9a4e5785ee6b"
@@ -69,39 +61,6 @@ METADATA: Final[dict[str, JsonValue]] = {
     "description": "Invented clerics.",
     "keywords": ["fictional"],
 }
-
-
-def test_extraction_extracts_reviews_and_accepts_instance_data(
-    library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
-) -> None:
-    project = pinned_project(library_world, seeded_library.library_project_id)
-    demo = project.demo
-    with current_connector(library_world) as connector:
-        thread = project.start(EXTRACTION, "Extract Ortwin's entry")
-        expand = attach(demo, thread, connector)
-        assert at(expand, "step_key") == "prepare_subject.expand"
-        written = run_shipped_tool(
-            connector, expand, "expand-abbreviations.mjs", tmp_path, held=True
-        )
-        extract = demo.next_start(connector)
-        assert at(extract, "step_key") == "extract"
-        _submit(demo, connector, extract, [_statement(ORTWIN, "head", "Ortwin Fabelmann")])
-        extracted = last_result(demo, thread)
-        review = answer(demo, thread, "review_extraction", result=extracted, comment="Exact.")
-        decision = answer(demo, thread, "accept", choice="accept", comment="Says what he is.")
-        done = completed(demo, thread)
-
-    assert "Fabelmann, clericus" in str(at(written["expanded"], 0, "text")), "written out"
-    given = input_text(requested(demo, thread, "turn_requested", "extract"))
-    assert "Fabelmann, clericus" in given, "extract reads the written-out entry"
-    assert at(extracted, "output_kind") == ValueKind.INSTANCE_DATA, "its specified output"
-    recorded = demo.get(f"/knowledge-data/extractions/{thread}/{review}")
-    assert at(recorded, "state") == "accepted", "decided in the Run's own acceptance step"
-    assert at(recorded, "facts", "generation", "kind") == "human_review"
-    reviewed = payload_of(demo, thread, review)["result"]
-    asked = payload_of(demo, thread, payload_of(demo, thread, decision)["answers_entry"])
-    assert [at(shown, "value") for shown in each(asked, "inputs")] == [reviewed]
-    assert at(done, "workflow") == project.library_reference(EXTRACTION)
 
 
 def test_accept_the_knowledge_data_decides_a_result_no_review_decided(
@@ -288,7 +247,6 @@ def _renamed(statement: object) -> JsonValue:
 
 
 RUNS: Final = {
-    EXTRACTION: test_extraction_extracts_reviews_and_accepts_instance_data,
     ACCEPT: test_accept_the_knowledge_data_decides_a_result_no_review_decided,
     CORRECT: test_correct_knowledge_data_corrects_a_result_and_keeps_its_individuals,
     RELEASE: test_release_the_knowledge_data_releases_the_confirmed_request,

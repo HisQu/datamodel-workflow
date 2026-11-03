@@ -30,6 +30,9 @@ BUILTIN_CALL_LINES: Final = {
         en="Checked the annotations → {status:status}",
         de="Annotationen geprüft → {status:status}",
     ),
+    "builtin:save_annotations@1": CallLine(
+        en="Saved the annotations → completed", de="Annotationen gespeichert → abgeschlossen"
+    ),
     "builtin:select_ontology_slice@1": CallLine(
         en="Selected the ontology slice → completed",
         de="Ontologie-Ausschnitt gewählt → abgeschlossen",

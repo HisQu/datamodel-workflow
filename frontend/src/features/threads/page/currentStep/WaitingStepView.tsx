@@ -6,7 +6,7 @@ import KeepMemoryStep from "../../../memories/steps/KeepMemoryStep";
 import ReviewMemoryStep from "../../../memories/steps/ReviewMemoryStep";
 import ReviewWorkspace from "../../../reviews/page/ReviewWorkspace";
 import { HumanStepAnswer, HumanStepInputs } from "../../entries/HumanStepEntries";
-import { responseDefinition, reviewedChangeSetOf } from "../../entries/humanStepResponse";
+import { responseDefinition, reviewedChangeSetOf, reviewPartOf } from "../../entries/humanStepResponse";
 import { requestWaitText } from "../../status/requestWaitWords";
 import TalkWithAgent from "../../talk/TalkWithAgent";
 import { refusalText } from "../../../../ui/feedback/refusalWords";
@@ -44,14 +44,16 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
       </>
     );
   }
-  // E2: a review of an agent's work offers Talk with the agent below it; the server says whether it does. A talk runs the
-  // agent as a reply does (writer, own route, no open turn), so module C's reply decision says who may.
+  // E2: every review offers Talk with the agent below it, as its common part says (proposal 0.8, O1); an input review shows
+  // it in its own answer form. A talk runs the agent as a reply does (writer, own route, no open turn), so module C's reply
+  // decision says who may.
   const talking = actionDecision(overview.viewer, "request_reply");
-  const talk = (definition.kind === "review_change_set" || definition.kind === "decide_results") && definition.talk ? (
+  const review = definition.kind === "review_output" ? null : reviewPartOf(definition);
+  const talk = review?.talk === true ? (
     <TalkWithAgent
       threadId={threadId}
       reviewEntry={entry.number}
-      reviewed={payload.inputs.find((input) => input.slot === definition.input)?.value?.output_kind ?? null}
+      reviewed={payload.inputs.find((input) => input.slot === review.input)?.value?.output_kind ?? null}
       result={null}
       disabled={false}
       unavailable={talking.refusal === null ? undefined : refusalText(t, talking.refusal)}
@@ -80,7 +82,12 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   }
   if (definition.kind === "review_memory") {
     // Whoever may approve answers, as curators do a change set's review; the memory says who may.
-    return <ReviewMemoryStep threadId={threadId} projectId={overview.projectId} entry={entry} payload={payload} />;
+    return (
+      <>
+        <ReviewMemoryStep threadId={threadId} projectId={overview.projectId} entry={entry} payload={payload} />
+        {talk}
+      </>
+    );
   }
   if (definition.kind === "propose_change") return <EditStepView entry={entry} payload={payload} />;
   if (definition.kind === "keep_memory") return <KeepMemoryStep threadId={threadId} projectId={overview.projectId} entry={entry} payload={payload} />;

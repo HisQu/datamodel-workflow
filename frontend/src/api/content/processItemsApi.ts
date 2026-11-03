@@ -13,21 +13,20 @@ import {
 } from "../http/jsonDecoding";
 import { MODEL_USES } from "./authoring/stepCatalogueApi";
 import { decodeStepDefinition, type StepDefinition, type ToolStepDefinition } from "./authoring/stepDecoders";
+import { decodeWorkflowStep } from "./authoring/processContentDecoders";
 import { VALUE_KINDS, decodeInputSlot, decodeRecord, oneOf, type ItemSelector, type PlaceholderSource, type Selector } from "./authoring/selectorDecoders";
-import type {
-  ArtifactSummary,
-  ItemTarget,
-  NamedItem,
-  OutputPartReference,
-  SelectorRead,
-  StepKind,
-  StepPorts,
-  StepSummary,
-  ToolSummary,
-  WorkflowStepRole,
-  WorkflowStepStart,
-  WorkflowDefinition,
-  WorkflowDefinitionStep,
+import {
+  workflowStepView,
+  type ArtifactSummary,
+  type ItemTarget,
+  type NamedItem,
+  type OutputPartReference,
+  type SelectorRead,
+  type StepKind,
+  type StepPorts,
+  type StepSummary,
+  type ToolSummary,
+  type WorkflowDefinition,
 } from "./processDefinitions";
 
 /**
@@ -46,8 +45,6 @@ export type ProcessItem =
   | { readonly kind: "other"; readonly item: NamedItem };
 
 export const STEP_KINDS = enumMembers<StepKind>({ agent: true, human: true, tool: true, talk: true });
-const ROLES = enumMembers<WorkflowStepRole>({ main: true, input: true });
-const STARTS = enumMembers<WorkflowStepStart>({ automatic: true, on_request: true });
 
 export function readProcessItem(reference: string, signal?: AbortSignal): Promise<ProcessItem> {
   return requestJson({
@@ -189,26 +186,8 @@ function decodeWorkflow(reference: string, content: JsonObject, shown: { readonl
     reference,
     name: shown.name,
     description: shown.description,
-    steps: readArray(content["steps"], "Workflow steps", (value) => decodeWorkflowStep(readObject(value, "Workflow step"))),
+    steps: readArray(content["steps"], "Workflow steps", (value) => workflowStepView(decodeWorkflowStep(value))),
     exports: decodeBindings(content["exports"], "exports"),
-  };
-}
-
-function decodeWorkflowStep(step: JsonObject): WorkflowDefinitionStep {
-  const key = readString(step, "key");
-  // `/1` has no roles: all its steps are the pipeline.
-  const role = step["role"] === undefined ? "main" : readOneOf(step, "role", ROLES);
-  const workflow = step["workflow"];
-  if (typeof workflow === "string") {
-    return { kind: "workflow", key, role, workflow };
-  }
-  return {
-    kind: "step",
-    key,
-    role,
-    step: readString(step, "step"),
-    start: readOneOf(step, "start", STARTS),
-    inputBindings: decodeBindings(step["input_bindings"], "input bindings"),
   };
 }
 

@@ -24,8 +24,8 @@ import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { LoadedProcess } from "../data/processCatalogue";
 import { carrying, carrySession, openedSession, placementsOf, type Placements } from "../model/carriedCopies";
 import { workflowChanges } from "../model/workflowChanges";
-import { isStepUse, settledInputs, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
-import { bindRefusal, inputsAccepting } from "../model/workflowPorts";
+import { referenceOf, settledInputs, workflowDraft, type Binding, type WorkflowDraftAction, type WorkflowRole } from "../model/workflowDraft";
+import { bindRefusal, inputsAccepting, placementPorts } from "../model/workflowPorts";
 import { editorProblems } from "./editorProblems";
 import ExportsPanel from "./ExportsPanel";
 import NodeInspector from "./NodeInspector";
@@ -112,7 +112,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
         return;
       }
       const source = draft.steps.find((step) => step.key === from.from_step);
-      const kinds = source === undefined ? [] : (ports.get("step" in source ? source.step : source.workflow)?.outputs?.[from.part] ?? []);
+      const kinds = source === undefined ? [] : (placementPorts(ports, source)?.outputs?.[from.part] ?? []);
       const others = inputsAccepting(draft, ports, kinds).map((input) => `${input.key}.${input.slot}`);
       setMessage(t(`workflows.edit.refusals.${refusal}`, { target: `${key}.${slot}`, source: `${from.from_step}.${from.part}`, kinds: kindsText(kinds, t), others: others.length === 0 ? t("workflows.edit.noOtherInputs") : others.join(", ") }));
     },
@@ -166,7 +166,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
     }
     if (edited !== null) {
       // Every placement of the edited version takes the saved one (D-8); the Workflow's own save carries a copy deeper (D-8b).
-      const keys = draft.steps.flatMap((step) => ((isStepUse(step) ? step.step : step.workflow) === edited ? [step.key] : []));
+      const keys = draft.steps.flatMap((step) => (referenceOf(step) === edited ? [step.key] : []));
       dispatch({ type: "repin", from: edited, to: reference });
       dispatchCarry({ type: "stepSaved", edited, saved: reference });
       setMessage(t("workflows.edit.repinned", { keys: keys.join(", "), count: keys.length }));

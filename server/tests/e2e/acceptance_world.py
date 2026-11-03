@@ -112,6 +112,7 @@ def _stage(client: TestClient) -> Seed:
         "process-review": f"/reviews/{process_review}",
         "modelling-workflow": f"/workflows/{demo.reference(MODELLING_WORKFLOW)}",
         "extraction": f"/threads/{extraction}",
+        "document": f"/documents/{demo.entry}",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Runs and reviews
     return Seed({"administrator": ada, "contributor": konrad}, pages)

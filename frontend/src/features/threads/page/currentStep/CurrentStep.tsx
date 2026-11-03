@@ -21,6 +21,8 @@ import { useThreadContext } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
 import ChangeStepMenu from "./ChangeStepMenu";
 import RunsWithCard from "../../llmChoice/RunsWithCard";
+import MarkdownRenderer from "../../../../ui/content/MarkdownRenderer";
+import { requestTranslation } from "../../entries/humanStepResponse";
 import EntryQuestion from "./EntryQuestion";
 import { stepInputs } from "./stepInputs";
 import type { RunDraft } from "./useRunDraft";
@@ -51,7 +53,7 @@ interface CurrentStepProps {
  * its own: a call that may have reached the provider is never repeated automatically (T-11).
  */
 export default function CurrentStep({ focus, runner, draft, earlier }: CurrentStepProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { threadId, overview, viewerIsHost, openTurn, stepName, currentStep: section } = useThreadContext();
   const preparation = useThreadPreparation();
   const here = useHerePath();
@@ -121,6 +123,10 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const labelOf = (name: string) => plan?.inputs.find((input) => input.name === name)?.label ?? name;
 
   const kind = summary === null ? null : stepKindOfDefinition(summary.kind);
+  // A person step's request says what it asks, in place of the step's general description: its log entry leaves it here
+  // (run-frame P1; IM-THREAD, each fact said once).
+  const request = current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? focus.waitingRequest.payload : null;
+  const asks = request === null ? null : (requestTranslation(request, i18n.resolvedLanguage)?.instructions ?? request.instructions);
   const filledParts = parts?.parts.filter((part) => part.source === "selector" && part.input === null && part.text !== null).length ?? 0;
   // Stopped before this agent step (O4), it waits for Run: what it will send is shown open, to review first.
   const stopped = agentStep && overview.settings.stop_before_agent_steps === true && current.state === "ready";
@@ -138,7 +144,11 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
             {step?.start === "on_request" ? <OptionalChip text={t("workflows.node.onRequest")} /> : null}
             {labelled === null ? null : <Chip tone={STEP_STATE_TONE[labelled]} size="compact">{stepStateText(labelled, t)}</Chip>}
           </div>
-          {summary === null || summary.description === "" ? null : <p className="text-sm">{summary.description}</p>}
+          {asks !== null && asks !== "" ? (
+            <MarkdownRenderer content={asks} className="app-markdown text-sm" />
+          ) : summary === null || summary.description === "" ? null : (
+            <p className="text-sm">{summary.description}</p>
+          )}
           {step === undefined ? null : <StepReads reads={step.reads} bindings={focus.bindings} />}
           {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
             <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />

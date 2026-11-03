@@ -17,7 +17,7 @@ from dmw.content.process.definition_rules import (
     ResolvedItem,
     definition_problems,
 )
-from dmw.content.process.graph.item_triples import version_class
+from dmw.content.process.graph.item_terms import version_class
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.translations import Translation
 from dmw.content.process.work_areas import WorkArea

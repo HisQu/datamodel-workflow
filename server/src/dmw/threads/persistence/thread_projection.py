@@ -23,11 +23,12 @@ if TYPE_CHECKING:
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.persistence.thread_records import ThreadRecord
 
-PROJECTION_VERSION: Final = 4
+PROJECTION_VERSION: Final = 5
 """0: before W-22 (no Workflow flags, step keys or current step); 1: W-22's folded status;
 2: with the Workflow's completion entry and outcome; 3: with the open request's response kind
 and the current step's missing inputs; 4: those missing inputs from module B's plan with what
-has run (WD-1+3 S1b), so a Run whose missing inputs changed with it is written again."""
+has run (WD-1+3 S1b), so a Run whose missing inputs changed with it is written again; 5: with
+the change set an open review request decides (P3, batch 73)."""
 
 
 class StoredStep(BaseModel):
@@ -70,6 +71,7 @@ def record_status(record: ThreadRecord) -> FoldedStatus:
                 request_entry=human,
                 step_key=record.open_human_step_key,
                 response_kind=record.open_human_step_response_kind,
+                change_set_id=record.open_human_step_change_set,
             )
             if human is not None
             and record.open_human_step_key is not None
@@ -124,6 +126,7 @@ def projection_fields(view: PathView, folded: FoldedStatus) -> dict[str, object]
         "open_human_step_entry": human.request_entry if human is not None else None,
         "open_human_step_key": human.step_key if human is not None else None,
         "open_human_step_response_kind": human.response_kind if human is not None else None,
+        "open_human_step_change_set": human.change_set_id if human is not None else None,
         "last_turn_failed": folded.last_turn_failed,
         "workflow_step_failed": folded.step_failed,
         "current_step": (

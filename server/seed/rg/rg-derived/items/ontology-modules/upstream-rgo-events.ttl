@@ -222,12 +222,13 @@
 
 :NonObstanceClause a owl:Class ;
     obo:IAO_0000112 "\"n. o. can. et maiore preb. eccl. Magdeburg., … proc. de vic. par.\neccl. b. Marie Wismar.\" (RG III 01482); \"n. o. statutis\"."@de , "\"n. o. can. et maiore preb. eccl. Magdeburg., … proc. de vic. par.\neccl. b. Marie Wismar.\" (RG III 01482); \"n. o. statutis\"."@en ;
-    obo:IAO_0000115 "A clause by which a legal act is granted notwithstanding (non obstante)\nnamed circumstances or rules that could stand in its way\n(rgo:notwithstanding). The circumstances are neither ended nor generally\nrepealed: benefices held remain held, pending lawsuits pending, statutes in\nforce; they merely do not hinder this act. For facts, the issuer acknowledges\nthem as given. Whether holding or, for example, litigation\nis claimed depends on the wording, not merely inclusion among non-obstances.\nThe terminal date generates no additional temporal claim (rule 2.9)."@en , "Eine Klausel, mit der ein Rechtsakt ungeachtet (non obstante) genannter\nUmstände oder Regelungen gewährt wird, die ihm entgegenstehen könnten\n(rgo:notwithstanding). Die genannten Umstände werden dadurch weder beendet noch\nallgemein aufgehoben: Gehaltene Pfründen bleiben gehalten, anhängige Prozesse\nanhängig, Statuten in Kraft; sie hindern nur diesen Rechtsakt nicht. Bei\nTatsachen erkennt der Aussteller sie als gegeben an. Ob Besitz oder etwa ein Rechtsstreit behauptet wird, ergibt sich\naus der jeweiligen Formulierung, nicht allein aus der Nennung unter Non-Obstanzen.\nDas Schlussdatum erzeugt keine zusätzliche zeitliche Behauptung (Regel 2.9)."@de ;
+    obo:IAO_0000115 "A clause by which a legal act is granted notwithstanding (non obstante)\nnamed circumstances or rules (rgo:notwithstanding). The named circumstances\nremain unaffected by the new claim, for example a provision. The clause names\nthem explicitly as circumstances that do not stand in its way."@en , "Eine Klausel, mit der ein Rechtsakt ungeachtet (non obstante) genannter\nUmstände oder Regelungen gewährt wird (rgo:notwithstanding). Die genannten\nUmstände bleiben vom neuen Anspruch, etwa einer Provision, unberührt. Die Klausel\nnennt sie ausdrücklich als Umstände, die ihm nicht im Wege stehen."@de ;
     rdfs:isDefinedBy <https://hisqu.de/rgo> ;
     rdfs:label "Non-Obstanz"@de , "Non-obstance clause"@en ;
     rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Non-Obstanz> ;
     rdfs:subClassOf :LegalClause ;
-    skos:altLabel "n. o."@la , "non obstantibus"@la .
+    skos:altLabel "n. o."@la , "non obstantibus"@la ;
+    skos:scopeNote "Tatsachen unter den Non-Obstanzen erkennt der Aussteller als gegeben an.\nOb Besitz oder etwa ein Rechtsstreit behauptet wird, ergibt sich aus der\njeweiligen Formulierung, nicht allein aus der Nennung unter Non-Obstanzen. Das\nSchlussdatum erzeugt keine zusätzliche zeitliche Behauptung (Regel 2.9)."@de , "The issuer acknowledges facts among the non-obstances as given. Whether\nholding or, for example, litigation is claimed depends on the wording, not\nmerely inclusion among non-obstances. The terminal date generates no additional\ntemporal claim (rule 2.9)."@en .
 
 :OrdinationState a owl:Class ;
     obo:IAO_0000112 "\"Friderichum Honneken presb. Spiren. dioc.\" (RG VI 02029): Priester,\ninkardiniert in der Diözese Speyer."@de , "\"Friderichum Honneken presb. Spiren. dioc.\" (RG VI 02029): priest,\nincardinated in the diocese of Speyer."@en ;
@@ -478,7 +479,7 @@
     obo:IAO_0000112 "(8 m. arg.) (RG VI 02029)"@la ;
     obo:IAO_0000115 "Die ausdrücklich als Silbermark bezeichnete Rechnungseinheit\n(„m. arg.“). Die Silberqualifikation ist angegeben; regionale Gewichtsnorm,\nFeingehalt und Umrechnung werden dadurch nicht bestimmt."@de , "The money-of-account unit explicitly qualified as a mark of silver\n(“m. arg.”). The silver qualification is stated; no regional weight standard,\nfineness or conversion is thereby specified."@en ;
     rdfs:isDefinedBy <https://hisqu.de/rgo> ;
-    rdfs:label "Mark Silber"@de , "marks of silver"@en ;
+    rdfs:label "Mark Silber"@de , "mark of silver"@en ;
     rdfs:seeAlso :mark ;
     skos:altLabel "m. arg."@la , "marca argenti"@la .
 
@@ -493,7 +494,7 @@
 
 :notwithstanding a owl:ObjectProperty ;
     obo:IAO_0000112 "rgi:Clause_NonObstance_Provision_Zadelman rgo:notwithstanding\nrgi:State_Holding_CanPreb_Magdeburg , rgi:Event_Litigation_Vic_Wismar .\n(\"n. o. can. et maiore preb. eccl. Magdeburg., … proc. de vic. par. eccl.\nb. Marie Wismar.\", RG III 01482)"@de , "rgi:Clause_NonObstance_Provision_Zadelman rgo:notwithstanding\nrgi:State_Holding_CanPreb_Magdeburg , rgi:Event_Litigation_Vic_Wismar .\n(\"n. o. can. et maiore preb. eccl. Magdeburg., … proc. de vic. par. eccl.\nb. Marie Wismar.\", RG III 01482)"@en ;
-    obo:IAO_0000115 "Links a non-obstance clause to a circumstance or rule notwithstanding\nwhich the legal act is granted. The circumstance persists; it merely does not\nhinder this act."@en , "Verbindet eine Non-Obstanz mit einem Umstand oder einer Regelung,\nungeachtet derer der Rechtsakt gewährt wird. Der Umstand besteht fort; er\nhindert nur diesen Akt nicht."@de ;
+    obo:IAO_0000115 "Links a non-obstance clause to a circumstance or rule notwithstanding\nwhich the legal act is granted. The circumstance remains unaffected by the\nnew claim and does not stand in its way."@en , "Verbindet eine Non-Obstanz mit einem Umstand oder einer Regelung,\nungeachtet derer der Rechtsakt gewährt wird. Der Umstand bleibt vom neuen\nAnspruch unberührt und steht ihm nicht im Wege."@de ;
     rdfs:domain :NonObstanceClause ;
     rdfs:isDefinedBy <https://hisqu.de/rgo> ;
     rdfs:label "notwithstanding"@en , "ungeachtet"@de ;

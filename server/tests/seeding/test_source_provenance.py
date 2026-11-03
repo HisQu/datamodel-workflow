@@ -20,7 +20,7 @@ from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding import (
     DmwApiClient,
     SeedingFailedError,
-    process_seeding,
+    corpus_loading,
     read_process_seed,
     seed_processes,
 )
@@ -267,7 +267,7 @@ def test_source_finalization_checks_batches_under_the_same_document_limit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Spec: robust seeds: the final provenance record cannot undo bounded uploading."""
-    monkeypatch.setattr(process_seeding, "CORPUS_IMPORT_CHUNK_DOCUMENTS", 2)
+    monkeypatch.setattr(corpus_loading, "CORPUS_IMPORT_CHUNK_DOCUMENTS", 2)
     with running_application(
         tmp_path, maximum_documents_per_import=2, local_mirrors=True
     ) as client:
@@ -291,3 +291,64 @@ def test_source_finalization_checks_batches_under_the_same_document_limit(
         )
         assert loaded.corpus is not None
         assert loaded.corpus.source_provenance is not None
+
+
+RECORDED_COMMIT = "a" * 40
+"""The source commit the project's corpus records from its first load."""
+OTHER_COMMIT = "b" * 40
+"""Another commit of the same source: a load from it would rewrite the documents' texts."""
+
+
+@pytest.mark.mongo_integration
+def test_a_load_from_another_source_commit_than_the_corpus_records_is_refused_unchanged(
+    client: TestClient, tmp_path: Path
+) -> None:
+    """Spec (F158 part 2b, the orchestrator, 3 Nov): a load reads the source commit the
+    project's corpus records before it imports, and refuses documents converted from another
+    commit, naming both, so a reload never moves a permanent corpus to other texts unasked."""
+    api = DmwApiClient(TestClientTransport(client))
+    user = api.log_in(CURATOR_EMAIL, PASSWORD)
+    first = seed_processes(
+        api,
+        read_process_seed(_seed(tmp_path / "recorded", RECORDED_COMMIT, all_records=False)),
+        project_name="Fictional source seed",
+        user=user,
+    )
+    assert first.corpus is not None
+    other = read_process_seed(_seed(tmp_path / "other", OTHER_COMMIT, all_records=False))
+
+    with pytest.raises(SeedingFailedError) as refused:
+        seed_processes(api, other, project_name="Fictional source seed", user=user)
+
+    assert RECORDED_COMMIT in refused.value.message
+    assert OTHER_COMMIT in refused.value.message
+    [corpus] = api.corpora(first.project_id)
+    assert corpus.latest_version == first.corpus.corpus_version
+
+
+@pytest.mark.mongo_integration
+def test_a_load_moves_the_corpus_to_another_source_commit_only_when_asked(
+    client: TestClient, tmp_path: Path
+) -> None:
+    """Spec (F158 part 2b): with `move_corpus_source`, the same load imports the documents and
+    the corpus records the new commit; a reload from the commit it records needs no flag."""
+    api = DmwApiClient(TestClientTransport(client))
+    user = api.log_in(CURATOR_EMAIL, PASSWORD)
+    seed_processes(
+        api,
+        read_process_seed(_seed(tmp_path / "recorded", RECORDED_COMMIT, all_records=False)),
+        project_name="Fictional source seed",
+        user=user,
+    )
+    other = read_process_seed(_seed(tmp_path / "other", OTHER_COMMIT, all_records=False))
+
+    moved = seed_processes(
+        api, other, project_name="Fictional source seed", user=user, move_corpus_source=True
+    )
+    again = seed_processes(api, other, project_name="Fictional source seed", user=user)
+
+    assert moved.corpus is not None
+    assert moved.corpus.source_provenance is not None
+    assert OTHER_COMMIT in moved.corpus.source_provenance
+    assert again.corpus is not None
+    assert again.corpus.corpus_version == moved.corpus.corpus_version

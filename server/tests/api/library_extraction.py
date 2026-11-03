@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 
     from dmw.seeding import ProcessSeed
     from dmw.seeding.change_set_history import ChangeSetHistory
-    from dmw.seeding.process_seed import SeedItem
+    from dmw.seeding.process_seed import RetiredItem, SeedItem
     from dmw.seeding.saved_runs import ReplayedItem
     from tests.api.threads_setup import ApiWorld
 
@@ -203,14 +203,21 @@ def current_library() -> ProcessSeed:
     is defended by `test_the_installation_replays_the_library_history_into_its_own_project`
     in tests/content/upgrades/test_process_ontology_upgrade.py; first-start/restart by
     tests/api/test_dmw_library_labels.py and tests/api/test_dmw_library_restart.py, sharing
-    tests/api/shipped_library.py's starts."""
+    tests/api/shipped_library.py's starts. The retired extraction root (`WORKFLOW`, F158) is
+    the engine tests' extraction fixture: the new Extraction root's lineage pins its last
+    version, which the held change set replays, and the test library does not retire it."""
     seed = read_process_seed(LIBRARY)
     layers = tuple(
         replace(layer, items=tuple(item for item in layer.items if _may_start(item)))
         for layer in seed.layers
     )
     held = _held_versions(seed.history, tuple(item for layer in layers for item in layer.items))
-    return replace(seed, layers=layers, history=held)
+    return replace(seed, layers=layers, history=held, retired=kept_as_fixture(seed))
+
+
+def kept_as_fixture(seed: ProcessSeed) -> tuple[RetiredItem, ...]:
+    """The seed's retired items but the extraction root the engine tests still start (F158)."""
+    return tuple(item for item in seed.retired if item.item_id != WORKFLOW)
 
 
 @cache

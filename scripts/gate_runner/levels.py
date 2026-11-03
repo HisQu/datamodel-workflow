@@ -24,15 +24,16 @@ if TYPE_CHECKING:
 SMALL_CHANGE_LINES: Final = 100  # D2: a code change under this many hand-written lines is L1
 INTEGRATION_REF: Final = "origin/v2"
 SERVER_SOURCE: Final = PurePosixPath("server/src/dmw")
-# Seed data no mirrored folder reaches, and the end-to-end test that loads it: the library's
-# process shapes and questions run as the semantic gate only there (PG-3, PG-5, ADR-0021; S5's
-# finding at e11ebfec8, 31 Oct 2026).
+# Seed data no mirrored folder reaches, and the test that loads it: the library's process shapes
+# and questions run as the semantic gate only there (PG-3, PG-5, ADR-0021; S5's finding at
+# e11ebfec8, 31 Oct 2026); its steps set the change-set schemas agents see (batch 73's gate).
 SEED_TESTS: Final = (
     ("server/seed/library/items/shapes/", "tests/seeding/test_process_checks_gate.py"),
     (
         "server/seed/library/items/competency-questions/",
         "tests/seeding/test_process_checks_gate.py",
     ),
+    ("server/seed/library/items/steps/", "tests/api/mcp/test_published_schemas.py"),
     # The acceptance script on the v1 workflow as processes (WP8b, Q-141), and every seeded
     # Workflow's run to its end (Johannes, 2 Nov 2026); every merge gate runs both in the server
     # suite's rest shard.

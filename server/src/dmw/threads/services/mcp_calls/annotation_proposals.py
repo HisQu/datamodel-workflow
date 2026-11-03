@@ -17,36 +17,30 @@ after a crash, or an event delivered again, returns the same change set (E-04).
 
 A batch that groups its items' annotations (workflows.md, As built: batch runs) takes
 over the proposal of its child Threads: `ProposalGrouping` says which Threads it collects,
-and it builds the same artifacts with `annotation_set_edit`.
+and it builds the same artifacts with `annotation_set_edit` (`tool_turns/annotation_set_edits.py`,
+the one conversion).
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Protocol, final
 
-from dmw.content.public.process import (
-    ANNOTATION_SET_SCHEMA,
-    ArtifactContent,
-    ArtifactMediaType,
-)
-from dmw.content.public.project import CreateItem, fitted_name
+from dmw.content.public.project import fitted_name
 from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import UserId
-from dmw.kernel.refs import ThreadEntryRef, VersionRef
+from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.content_annotations import due_at, goes_to_content, may_settle
 from dmw.threads.domain.entries import SYSTEM_AUTHOR, ProblemConcern, ProblemPayload
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.turn_entries import RecordedProblem, TurnFinishedPayload
 from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.tool_turns.annotation_set_edits import annotation_set_edit
 
 if TYPE_CHECKING:
-    from dmw.content import ContentModule
     from dmw.kernel.ids import ThreadId
     from dmw.threads.domain.content_annotations import ContentAnnotations
-    from dmw.threads.domain.turn_entries import AnnotationSet, TurnRequestedPayload
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.persistence.thread_records import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
@@ -69,45 +63,6 @@ class ProposalGrouping(Protocol):
     async def collects(self, thread_id: ThreadId) -> bool:
         """Whether another proposer (a batch) groups this Thread's annotation sets."""
         ...
-
-
-@dataclass(frozen=True, slots=True)
-class AnnotationSetEdit:
-    """One annotation set as the artifact a change set creates."""
-
-    edit: CreateItem
-    name: str
-
-
-async def annotation_set_edit(
-    content: ContentModule, request: TurnRequestedPayload, annotations: AnnotationSet
-) -> AnnotationSetEdit:
-    """The `dmw-annotation-set/1` artifact of one submitted set, named after its document
-    and derived from the versions the turn read."""
-    sources = tuple(
-        dict.fromkeys(
-            reference
-            for reference in (
-                request.versions_used.content_version,
-                *(annotations.documents or (annotations.document,)),
-                annotations.label_list,
-                request.versions_used.subject,
-            )
-            if reference is not None
-        )
-    )
-    opened = await content.corpora.open_document(VersionRef.parse(annotations.document))
-    name = fitted_name(f"Annotations of {opened.document.key}")
-    artifact = ArtifactContent(
-        kind="artifact",
-        name=name,
-        description="Thread annotations anchored to the source document and label list versions.",
-        media_type=ArtifactMediaType.JSON,
-        schema=ANNOTATION_SET_SCHEMA,
-        derived_from=sources,
-        content=annotations.model_dump(mode="json", exclude={"output_kind"}),
-    )
-    return AnnotationSetEdit(edit=CreateItem(content=artifact), name=name)
 
 
 @final
@@ -150,7 +105,12 @@ class ContentAnnotationProposals:
         """Propose as the host at the origin entry: a later hand-off neither changes the
         author nor misses the client key, which B keeps per author."""
         thread = loaded.thread
-        built = await annotation_set_edit(self._context.content, due.request, due.annotations)
+        built = await annotation_set_edit(
+            self._context.content,
+            due.annotations,
+            content_version=due.request.versions_used.content_version,
+            subject=due.request.versions_used.subject,
+        )
         origin = ThreadEntryRef(thread_id=thread.thread_id, entry_number=due.origin_entry)
         until_origin = [entry for entry in loaded.path if entry.number <= due.origin_entry]
         host = fold_path(until_origin, loaded.outline, first_own_number=thread.first_own_number)

@@ -190,6 +190,16 @@ instead. Other projects load the same way (`seed-text-corpus`, `seed-dmw-process
 A load also removes the Runs imported from recordings the seed retired (`retired_runs` in its
 `seed.json`), unless people built on them, and prints `Retired Runs: <n> removed, <n> kept`.
 
+**Into an existing corpus** a load imports only documents of the source commit the corpus
+records: its import upserts by key, so another commit's documents would replace the texts under
+everything made on them (F158). Before such a load, print what the server records, which writes
+nothing: `just deploy-load https://dmw.example.org seed-rg-source admin@example.org`. If it
+differs from `server/seed/rg/corpus/source.json`, the load refuses, naming both; a move someone
+decided passes `--move-corpus-source` to the loader (`… seed-rg-full admin@example.org RG
+--move-corpus-source`). A loaded project's items: a seed with a history replaces each item whose
+content differs from the seed's (`REPLACE_CHANGED`), so the load also brings changed items, such
+as a repinned ontology module, as its own reviewed change set.
+
 After RG is loaded, give it its provenance mapping (docs/distribution.md, "Load RG
 separately"): copy `server/seed/rg/provenance-mapping.toml` to the installation's
 `project-files/rg/`, uncomment the table at the end of `dmw.toml` with the project ID the

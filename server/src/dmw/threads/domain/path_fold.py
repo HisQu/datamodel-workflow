@@ -342,6 +342,7 @@ class _Fold:
             request_entry=entry.number,
             step_key=payload.step_key,
             response_kind=str(payload.response.get("kind")),
+            change_set_id=payload.reviewed_change_set(),
         )
         self.made.requested(entry.number, payload.step, key=payload.step_key, entry=entry.number)
         self.progress.requested(payload.step_key, StepProgressEvent.HUMAN_STEP_REQUESTED)

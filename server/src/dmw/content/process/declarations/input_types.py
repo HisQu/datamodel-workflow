@@ -42,7 +42,7 @@ def item_kinds_of(declaration: InputDeclaration, types: TypeModel) -> tuple[Proj
     """The item kinds whose versions may fill one item of the input: a kind whose class is
     an accepted type or extends it, or a kind an accepted project type extends (a review
     Workflow is a Workflow). Whether a version of the kind carries the project type is
-    checked on the version when the step runs (`fitting._fits_item`)."""
+    checked on the version when the step runs (`value_types._fits_item`)."""
     wanted = [
         reference.type
         for reference in declaration.accepts

@@ -422,11 +422,6 @@
         "reason": "import { CONTROL_ROW_TEXT_CLASS } from \"../../processAuthoring/shared/authoringStyles\"; export these bindings from features/processAuthoring/index.ts."
       },
       {
-        "file": "features/knowledgeData/abox/ABoxSource.tsx",
-        "imports": "features/sources",
-        "reason": "import { useSourceDocument } from \"../../sources/document/useSourceDocument\"; export these bindings from features/sources/index.ts."
-      },
-      {
         "file": "features/knowledgeData/abox/ABoxView.test.ts",
         "imports": "features/sources",
         "reason": "import { READ_THROUGH } from \"../../sources/document/sourceDocumentCache\"; import { SourceDocumentContext } from \"../../sources/document/useSourceDocument\"; export these bindings from features/sources/index.ts."
@@ -978,13 +973,8 @@
       },
       {
         "file": "features/reviews/page/WorkflowGraphDiff.tsx",
-        "imports": "features/items",
-        "reason": "import ItemReferenceName from \"../../items/ItemReferenceName\"; export these bindings from features/items/index.ts."
-      },
-      {
-        "file": "features/reviews/page/WorkflowGraphDiff.tsx",
         "imports": "features/workflows",
-        "reason": "import { workflowGraphDiff, type DiffStatus, type GraphDiffNode } from \"../../workflows/model/workflowChanges\"; export these bindings from features/workflows/index.ts."
+        "reason": "import { workflowGraphDiff, type DiffStatus, type GraphDiffNode } from \"../../workflows/model/workflowChanges\"; import { PlacedUseName } from \"../../workflows/edit/WorkflowChangeList\"; export these bindings from features/workflows/index.ts."
       },
       {
         "file": "features/reviews/state/decisionRules.test.ts",
