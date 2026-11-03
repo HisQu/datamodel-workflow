@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from dmw.threads.memories.services.memory_threads import MemoryThreads
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import ToolUploadTokens
+    from dmw.threads.run_erasure.service import RunErasure
     from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolSupport
     from dmw.threads.services.mcp_calls.tool_runs import AgentToolRuns
     from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
@@ -90,6 +91,9 @@ class ThreadsModule:
     """Recorded Threads imported as saved example runs."""
     import_retirements: ImportRetirements
     """Imported example Runs a seed retired, removed unless people built on them."""
+    run_erasure: RunErasure | None
+    """Runs erased with everything they produced, on a confirmed list (F158 part 3);
+    `None` where the module was built without module D's results."""
     knowledge: KnowledgeRecording
     """Thread outputs that are data, to module D, and each result's acceptance step
     (knowledge-data.md K-2; ADR-0026 slice 3a)."""

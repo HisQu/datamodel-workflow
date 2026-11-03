@@ -121,6 +121,8 @@ Owner: DMW server.
     - **`preparation/`** Turn preparation: the catalogue, preamble and context an agent turn is built from.
       - **`step_catalogue/`** The step catalogue: what a step may name, with the built-in batch and memory clean-up tool interfaces (W-12, W-14, processes.md P-3).
     - **`protocol/`** The connector protocol `dmw-connector/1`: the Pydantic models every message is checked against, their JSON Schema export, and frame decoding (connector-protocol.md, ADR-0011).
+    - **`run_erasure/`** Erasing Runs with everything they produced, on a list a person confirmed (F158 part 3).
+      - **`persistence/`** Stored records the erasure of Runs reads and removes, and its audit record.
     - **`run_removal/`** Removing a Run with the records that are only its own, unless something keeps it: the one removal of Runs in module C. Its callers decide which Runs, and what keeps one.
       - **`persistence/`** The stored records that belong only to one Run, which its removal deletes.
     - **`server_keys/`** Server hosts: LLM turns on administrator-held API keys, for the people each project's rule names (ADR-0023, MA-C4, provider-routes.md).

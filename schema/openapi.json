@@ -16984,6 +16984,78 @@
         "title": "RuleSetBody",
         "type": "object"
       },
+      "RunErasureBody": {
+        "additionalProperties": false,
+        "properties": {
+          "backup": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 1, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The database backup taken right before; required to erase, kept in the erasure's record.",
+            "title": "Backup"
+          },
+          "confirmed": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 1, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The digest of the dry run a person confirmed; required to erase.",
+            "title": "Confirmed"
+          },
+          "dry_run": {
+            "description": "Only list what would go and what keeps them.",
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "thread_ids": {
+            "description": "The Runs to erase; the Runs their batches started go with them.",
+            "items": {"maxLength": 200, "minLength": 1, "type": "string"},
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Thread Ids",
+            "type": "array"
+          }
+        },
+        "required": ["thread_ids", "dry_run"],
+        "title": "RunErasureBody",
+        "type": "object"
+      },
+      "RunErasureResultBody": {
+        "additionalProperties": false,
+        "properties": {
+          "digest": {
+            "description": "Of the inventory: what a person confirms.",
+            "title": "Digest",
+            "type": "string"
+          },
+          "erasable": {
+            "description": "Nothing keeps the Runs and the project holds them all.",
+            "title": "Erasable",
+            "type": "boolean"
+          },
+          "erased": {
+            "anyOf": [
+              {
+                "additionalProperties": {"type": "integer"},
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "description": "What went, by kind; `null` for a dry run.",
+            "title": "Erased"
+          },
+          "inventory": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "What the Runs hold and what keeps them: kinds, counts and IDs, no content.",
+            "title": "Inventory",
+            "type": "object"
+          }
+        },
+        "required": ["inventory", "digest", "erasable", "erased"],
+        "title": "RunErasureResultBody",
+        "type": "object"
+      },
       "RunValues": {
         "additionalProperties": false,
         "description": "The values typed for one step's inputs, by name, sent with a run to a step (PC-3).",
@@ -45527,6 +45599,102 @@
           }
         },
         "summary": "Start a Thread, free or from a Workflow version",
+        "tags": ["threads"]
+      }
+    },
+    "/api/projects/{project_id}/threads/erasures": {
+      "post": {
+        "operationId": "erase_runs_api_projects__project_id__threads_erasures_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/RunErasureBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RunErasureResultBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "List, then erase, Runs with everything they produced (a confirmed list)",
         "tags": ["threads"]
       }
     },

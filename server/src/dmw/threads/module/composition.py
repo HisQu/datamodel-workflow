@@ -46,6 +46,8 @@ from dmw.threads.preparation.selector_values import SelectorValueReader
 from dmw.threads.preparation.tool_turns import ToolPreparationPolicy, ToolTurnBuilder
 from dmw.threads.preparation.turn_builder import TurnBuilder
 from dmw.threads.preparation.turn_policy import PreparationPolicy
+from dmw.threads.run_erasure.persistence.records import ErasureRecords
+from dmw.threads.run_erasure.service import RunErasure
 from dmw.threads.run_removal.persistence.records import RunRecords
 from dmw.threads.run_removal.service import RunRemoval
 from dmw.threads.screening import SecretScreening
@@ -107,6 +109,7 @@ if TYPE_CHECKING:
         ReleasePublisher,
         RemovedProjects,
         ResultCuration,
+        RunResultErasure,
         SessionTokens,
         ToolUploadTokens,
     )
@@ -132,6 +135,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     server_version: str,
     memory_permissions: MemoryPermissions,
     project_readers: ProjectReaders,
+    run_results: RunResultErasure | None = None,
     library_pin_permission: LibraryPinPermission | None = None,
     change_set_curation: ChangeSetCuration | None = None,
     result_curation: ResultCuration | None = None,
@@ -398,6 +402,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     builtin_tools.connect_batches(batch_steps)
     recording.acceptances.connect_batches(batch_steps)
     batches.scheduler.connect_parent(builtin_tools)
+    run_removal = RunRemoval(context, records=RunRecords(connection), hosting=hosting)
     return ThreadsModule(
         settings=settings,
         storage=storage,
@@ -445,8 +450,17 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         import_retirements=ImportRetirements(
             context,
             records=ImportedRunRecords(connection),
-            removal=RunRemoval(context, records=RunRecords(connection), hosting=hosting),
+            removal=run_removal,
             knowledge=knowledge,
+        ),
+        run_erasure=None
+        if run_results is None
+        else RunErasure(
+            context,
+            records=ErasureRecords(connection),
+            removal=run_removal,
+            results=run_results,
+            uploads=tool_uploads,
         ),
         knowledge=recording,
         batches=batches,
