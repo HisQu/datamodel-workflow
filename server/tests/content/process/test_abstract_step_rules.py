@@ -1,4 +1,4 @@
-"""Spec: ADR-0043 acceptance, validation (E1, E6; built provisionally, awaiting acceptance):
+"""Spec: ADR-0043 acceptance, validation (E1, E6):
 the skeleton saves alone and its uses bind what it leaves abstract (B-1 to B-3); a parent fills
 only open slots and every wire it writes is taken (B-4 to B-7); absence propagates; every wire
 fits by ADR-0032 D7; a rule-based producer fits the extraction unit (O3). Pure; fictional

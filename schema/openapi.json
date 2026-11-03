@@ -76,7 +76,7 @@
       },
       "AbstractStepUse": {
         "additionalProperties": false,
-        "description": "A place in this Workflow whose definition the Workflow that nests it binds (ADR-0043\nE1, D1; built provisionally, awaiting acceptance).",
+        "description": "A place in this Workflow whose definition the Workflow that nests it binds (ADR-0043\nE1, D1).",
         "properties": {
           "accepts": {
             "items": {
@@ -24120,7 +24120,7 @@
         "properties": {
           "abstract": {
             "default": false,
-            "description": "It leaves a required step abstract, which a Workflow nesting it binds: it never starts a run, so no entry point offers it; a list shows it under the Workflows that use it (`part_of`; ADR-0043 D1, built provisionally).",
+            "description": "It leaves a required step abstract, which a Workflow nesting it binds: it never starts a run, so no entry point offers it; a list shows it under the Workflows that use it (`part_of`; ADR-0043 D1).",
             "title": "Abstract",
             "type": "boolean"
           },

@@ -4990,7 +4990,7 @@ export interface components {
         /**
          * AbstractStepUse
          * @description A place in this Workflow whose definition the Workflow that nests it binds (ADR-0043
-         *     E1, D1; built provisionally, awaiting acceptance).
+         *     E1, D1).
          */
         AbstractStepUse: {
             /** Accepts */
@@ -19662,7 +19662,7 @@ export interface components {
         WorkflowListingEntryBody: {
             /**
              * Abstract
-             * @description It leaves a required step abstract, which a Workflow nesting it binds: it never starts a run, so no entry point offers it; a list shows it under the Workflows that use it (`part_of`; ADR-0043 D1, built provisionally).
+             * @description It leaves a required step abstract, which a Workflow nesting it binds: it never starts a run, so no entry point offers it; a list shows it under the Workflows that use it (`part_of`; ADR-0043 D1).
              * @default false
              */
             abstract: boolean;

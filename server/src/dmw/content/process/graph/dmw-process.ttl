@@ -283,8 +283,8 @@ dmwp:AbstractStep a owl:Class ;
         "Ein Workflow-Schritt ohne eigene Definition, typisiert durch die Klassen von Definitionen, die ihn füllen dürfen; ein Workflow, der seinen Workflow verschachtelt, bindet ihn an eine genaue Schritt- oder Workflow-Version."@de ;
     obo:IAO_0000112 "ex:items/wf-develop/v1/steps/produce a dmwp:AbstractStep ; dmwp:acceptsDefinition dmwp:StepDefinition , dmwp:Workflow . Produce the result."@en ,
         "ex:items/wf-develop/v1/steps/produce a dmwp:AbstractStep ; dmwp:acceptsDefinition dmwp:StepDefinition , dmwp:Workflow . Das Ergebnis erzeugen."@de ;
-    skos:scopeNote "Wings' abstract component: a template step typed by a component class, specialised to a concrete one. Not the annotation dmwp:abstract, which marks a class without direct instances. It has no dmwp:usesDefinition; a Workflow with a required one never starts a run (ADR-0043, built provisionally)."@en ,
-        "Wings' abstrakte Komponente: ein Vorlagenschritt, typisiert durch eine Komponentenklasse und zu einer konkreten spezialisiert. Nicht die Annotation dmwp:abstract, die eine Klasse ohne direkte Instanzen markiert. Er hat kein dmwp:usesDefinition; ein Workflow mit einem erforderlichen startet nie einen Lauf (ADR-0043, vorläufig gebaut)."@de ;
+    skos:scopeNote "Wings' abstract component: a template step typed by a component class, specialised to a concrete one. Not the annotation dmwp:abstract, which marks a class without direct instances. It has no dmwp:usesDefinition; a Workflow with a required one never starts a run (ADR-0043)."@en ,
+        "Wings' abstrakte Komponente: ein Vorlagenschritt, typisiert durch eine Komponentenklasse und zu einer konkreten spezialisiert. Nicht die Annotation dmwp:abstract, die eine Klasse ohne direkte Instanzen markiert. Er hat kein dmwp:usesDefinition; ein Workflow mit einem erforderlichen startet nie einen Lauf (ADR-0043)."@de ;
     rdfs:comment "ADR-0043 D1, D8."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 

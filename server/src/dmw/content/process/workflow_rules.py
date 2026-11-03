@@ -1,6 +1,5 @@
 """Rules of a Workflow definition, checked with the other cross-item rules
-(`definition_rules.py`; W-12, workflows.md invariant 4, ADR-0043 D4 and D6; the abstract
-steps and the typed wiring built provisionally, awaiting acceptance).
+(`definition_rules.py`; W-12, workflows.md invariant 4, ADR-0043 D4 and D6).
 
 Two layers. **Structural, for every Workflow:** its steps, sub-workflows and bound
 definitions resolve; a talk step is never placed or bound; a use binds only abstract steps

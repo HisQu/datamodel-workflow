@@ -7,7 +7,7 @@
 #
 # A ratchet (AGENTS.md, ratchet-baselines): entries only leave. The test
 # `tests/content/process/test_typed_wiring_baseline.py` fails when an entry is no longer
-# refused by the rule, or no seed holds it any more. Built provisionally, awaiting acceptance.
+# refused by the rule, or no seed holds it any more.
 
 [[version]]
 workflow = "Modelling mode: annotate and model"

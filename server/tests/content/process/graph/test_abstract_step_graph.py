@@ -1,4 +1,4 @@
-"""Spec: ADR-0043 D8 and acceptance 15 (built provisionally, awaiting acceptance). The process
+"""Spec: ADR-0043 D8 and acceptance 15. The process
 graph states an abstract step as a `dmwp:AbstractStep` with what may fill it and no
 definition, and a sub-workflow use's bindings as `dmwp:DefinitionBinding` nodes that
 `dmwp:bindsDefinition` the version filling each; the declarations read back from the graph

@@ -1,4 +1,4 @@
-"""Spec: ADR-0043 acceptance, flattening (E1; built provisionally, awaiting acceptance): one
+"""Spec: ADR-0043 acceptance, flattening (E1): one
 skeleton, bound by the Workflows that nest it, flattens into ordinary flat steps; values and
 wires reach the right uses; the plan is a pure function of the pinned versions; outcomes on a
 nested export read the inner step; Draft the questions reads the intent and the annotations

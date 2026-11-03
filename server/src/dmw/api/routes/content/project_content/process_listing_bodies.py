@@ -157,7 +157,7 @@ class WorkflowListingEntryBody(Body):
         default=False,
         description="It leaves a required step abstract, which a Workflow nesting it binds: it "
         "never starts a run, so no entry point offers it; a list shows it under the Workflows "
-        "that use it (`part_of`; ADR-0043 D1, built provisionally).",
+        "that use it (`part_of`; ADR-0043 D1).",
     )
 
     @classmethod

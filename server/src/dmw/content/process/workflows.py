@@ -150,7 +150,7 @@ DefinitionClasses = Annotated[
 
 class AbstractStepUse(DefinitionModel):
     """A place in this Workflow whose definition the Workflow that nests it binds (ADR-0043
-    E1, D1; built provisionally, awaiting acceptance)."""
+    E1, D1)."""
 
     key: KeyName
     accepts: DefinitionClasses

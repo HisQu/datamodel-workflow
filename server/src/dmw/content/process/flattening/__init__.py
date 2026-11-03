@@ -1,5 +1,5 @@
-"""Flattening a Workflow version into one sequence of steps (processes.md P-13, ADR-0043 D5;
-the abstract steps built provisionally, awaiting acceptance). Pure but for the definition
+"""Flattening a Workflow version into one sequence of steps (processes.md P-13, ADR-0043 D5).
+Pure but for the definition
 reads it is given.
 
 Sub-workflows are replaced by their steps in place; inner keys become

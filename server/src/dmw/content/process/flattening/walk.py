@@ -1,8 +1,7 @@
-"""The walk that flattens a Workflow version (ADR-0043 D5; built provisionally, awaiting
-acceptance). Every wire is resolved in the Workflow whose file holds it and carried down by
-its absolute destination; a parent fills only what its parts leave open, every wire it
-writes must be taken, and absence propagates as D5 step 6 says. Pure but for the definition
-reads it is given."""
+"""The walk that flattens a Workflow version (ADR-0043 D5). Every wire is resolved in the
+Workflow whose file holds it and carried down by its absolute destination; a parent fills only
+what its parts leave open, every wire it writes must be taken, and absence propagates as D5
+step 6 says. Pure but for the definition reads it is given."""
 
 from __future__ import annotations
 

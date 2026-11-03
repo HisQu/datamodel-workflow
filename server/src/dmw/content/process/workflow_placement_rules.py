@@ -1,5 +1,5 @@
 """The structural rules of each placement of a Workflow, abstract or not (ADR-0043 D4, B-1
-to B-3; built provisionally, awaiting acceptance): a step use's pin is a step, never a talk
+to B-3): a step use's pin is a step, never a talk
 step, and its own wires name inputs it has; a sub-workflow use's pin is a Workflow within the
 nesting limit, and it binds only abstract steps the nested version places and every required
 one, each with a version of an accepted class that is no talk step and leaves nothing
