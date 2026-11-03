@@ -249,6 +249,10 @@ class ProcessSeed:
     recorded_documents: tuple[RecordedDocument, ...] = ()
     """The documents its saved runs name, imported or not: their keys map its annotation sets
     to the loaded corpus (document_versions.py)."""
+    core: tuple[SeedItem, ...] = ()
+    """The DMW process ontology it ships as its project's core: its released modules of graph
+    `process`, also in `items/`. A load brings the one a project holds to the release before
+    anything else, since every change set's checks read it (M-4)."""
 
     @property
     def items(self) -> tuple[SeedItem, ...]:
@@ -276,12 +280,10 @@ def read_process_seed(
         read_history_folder(directory / manifest.history) if manifest.history is not None else ()
     )
     items_policy = ExistingItemPolicy.REPLACE_CHANGED if history else ExistingItemPolicy.KEEP
+    released = [(module, _released_item(module)) for module in manifest.released_modules]
     layers = [
         _seed_layer(
-            ITEMS_DIRECTORY,
-            items_directories,
-            items_policy,
-            tuple(_released_item(module) for module in manifest.released_modules),
+            ITEMS_DIRECTORY, items_directories, items_policy, tuple(item for _m, item in released)
         )
     ]
     prepared = directory / PREPARED_DIRECTORY
@@ -320,6 +322,7 @@ def read_process_seed(
             *recorded_documents(run_files.values()),
             *_document_records(directory, manifest),
         ),
+        core=tuple(item for module, item in released if module.graph is CheckedGraph.PROCESS),
     )
 
 
