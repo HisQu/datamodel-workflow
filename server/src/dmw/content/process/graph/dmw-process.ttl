@@ -1252,8 +1252,8 @@ dmwp:acceptsDefinition a owl:ObjectProperty ;
         "Verknüpft einen abstrakten Schritt mit einer Klasse von Definitionen, die ihn füllen dürfen: Eine gebundene Version muss zu einer davon gehören."@de ;
     obo:IAO_0000112 "ex:items/wf-develop/v1/steps/review dmwp:acceptsDefinition dmwp:HumanStepDefinition . Only a person step reviews."@en ,
         "ex:items/wf-develop/v1/steps/review dmwp:acceptsDefinition dmwp:HumanStepDefinition . Nur ein Personenschritt prüft."@de ;
-    skos:scopeNote "Its values are classes, named as individuals (OWL 2 punning), as dmwp:valueType names data types; but for definitions, never data. Each reaches dmwp:StepDefinition or dmwp:Workflow."@en ,
-        "Seine Werte sind Klassen, als Individuen benannt (OWL-2-Punning), wie dmwp:valueType Datentypen nennt; aber für Definitionen, nie für Daten. Jede erreicht dmwp:StepDefinition oder dmwp:Workflow."@de ;
+    skos:scopeNote "No rdfs:range: its values are classes, named as individuals (OWL 2 punning), as dmwp:valueType names data types; an rdfs:range owl:Class would take the file into OWL Full. For definitions, never data: each reaches dmwp:StepDefinition or dmwp:Workflow."@en ,
+        "Kein rdfs:range: Seine Werte sind Klassen, als Individuen benannt (OWL-2-Punning), wie dmwp:valueType Datentypen nennt; ein rdfs:range owl:Class führte die Datei in OWL Full. Für Definitionen, nie für Daten: Jede erreicht dmwp:StepDefinition oder dmwp:Workflow."@de ;
     rdfs:comment "ADR-0043 D1, D8."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
