@@ -8,7 +8,7 @@
       ],
       "default": null,
       "description": "The document, segment or selected entries the Thread works on.",
-      "destination": "annotate.subject",
+      "destination": "annotation.annotate.subject",
       "label": "Subject",
       "name": "subject",
       "required": true
@@ -19,7 +19,7 @@
       ],
       "default": "annotation",
       "description": "Which accepted results the similar examples come from.",
-      "destination": "examples.eligible.pool",
+      "destination": "annotation.examples.eligible.pool",
       "label": "Example pool",
       "name": "example_pool",
       "parameter": {
@@ -36,7 +36,7 @@
       ],
       "default": 5,
       "description": "How many similar examples the agent sees.",
-      "destination": "examples.rank.count",
+      "destination": "annotation.examples.rank.count",
       "label": "Number of examples",
       "name": "example_count",
       "parameter": {
@@ -54,7 +54,7 @@
       ],
       "default": "mean_pooling",
       "description": "How the examples are ranked by their corpus vectors.",
-      "destination": "examples.rank.policy",
+      "destination": "annotation.examples.rank.policy",
       "label": "Ranking",
       "name": "ranking_policy",
       "parameter": {
@@ -67,68 +67,59 @@
     }
   ],
   "derived_from": ["01a19cb5-642f-75be-9be3-20a90ebb1882@7685b14e2935c2faffb6a75590962b1500d45444"],
-  "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, and have a participant review the annotations, which are proposed to project content.",
-  "exports": {
-    "annotations": {"from_step": "review_annotations", "part": "result"},
-    "comment": {"from_step": "review_annotations", "part": "comment"},
-    "intent": {"from_step": "intent", "part": "comment"}
-  },
+  "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, have a participant review them, and save the set after a curator's review.",
+  "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a19d9d-f145-73fd-a634-17761e41772b",
   "name": "Annotation mode: annotate the entry (new)",
+  "outcome_conditions": [
+    {"kind": "change_set_merged", "part": "result", "step": "review"}
+  ],
   "proven": false,
   "steps": [
     {
-      "input_bindings": {},
-      "key": "intent",
+      "key": "annotation",
       "role": "main",
-      "start": "automatic",
-      "step": "01a19dab-0fba-766e-8fb2-e0a46f2f37ea@cbc355ac561c5c83ae47eb30d5c8b35225d55be5"
-    },
-    {
-      "key": "examples",
-      "role": "input",
-      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@da5f694f97ce7ca19fe5e301b8c485e6ef6ad120"
+      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@b85a729d5703ce0e08d270274c11482ca28a1a9b"
     },
     {
       "input_bindings": {
-        "examples": {"from_step": "examples", "part": "examples"},
-        "intent": {"from_step": "intent", "part": "comment"}
+        "annotations": {"from_step": "annotation", "part": "annotations"}
       },
-      "key": "annotate",
+      "key": "save",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@c24cd8dce2a49728b28099705ed79eded3177821"
+      "step": "01a1a0df-4f92-7311-89c3-39c95a8242c9@538a5a05686ca602e98718e8fa544c999f8b3028"
     },
     {
       "input_bindings": {
-        "annotations": {"from_step": "annotate", "part": "result"}
+        "change_set": {"from_step": "save", "part": "change_set"}
       },
-      "key": "check_annotations",
+      "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a19dc0-add1-73be-8896-9631ca6a47fb@cc51078ac5222d10a7f0bfa6c4407392e9f45f4d"
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@0271e63a5dd6f151ef171e7b3b91bf8f34f8383e"
     },
     {
       "input_bindings": {
-        "annotations": {"from_step": "annotate", "part": "result"}
+        "change_set": {"from_step": "review", "part": "result"}
       },
-      "key": "review_annotations",
+      "key": "merge",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b7e115c966@eb30f85585b49c5dba931a8935d9a9e4616e6c56"
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Annotieren Sie die Einträge im Originaltext mit ähnlichen Beispielen und dem Forschungsanliegen und lassen Sie die Annotationen prüfen; sie werden für den Projektinhalt vorgeschlagen.",
+      "description": "Annotieren Sie die Einträge im Originaltext mit ähnlichen Beispielen und dem Forschungsanliegen, lassen Sie sie prüfen und speichern Sie den Satz nach der Kuration.",
       "input_labels": {"subject": "Dokument oder Auswahl"},
       "name": "Annotationsmodus: den Eintrag annotieren (neu)"
     },
     "en": {
-      "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, and have a participant review the annotations, which are proposed to project content.",
+      "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, have a participant review them, and save the set after a curator's review.",
       "input_labels": {"subject": "Document or selection"},
       "name": "Annotation mode: annotate the entry (new)"
     }

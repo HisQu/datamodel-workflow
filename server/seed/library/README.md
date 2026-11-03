@@ -137,15 +137,19 @@ awaiting acceptance.
 The five new roots, each `derived_from` its counterpart and marked `"proven": false` (O4: their
 Runs start with "Stop before agent steps"); every agent reads the raw entries, never written-out
 abbreviations (WI-4.2), and the research intent counts as instruction, not evidence (R4):
-- **Annotation mode (new):** Describe the research intent, Select similar examples (accepted
-  annotation sets, 5), annotate, Check the annotations, review. Answering the review proposes
-  the reviewed set to project content, where its curators merge it (no save step).
-- **Modelling mode (new):** Annotation mode (new), Draft the questions, term candidates,
+- **Annotation mode (new):** its part, **Annotation mode: annotate the entry (part)** (Describe
+  the research intent, Select similar examples (accepted annotation sets, 5), annotate, Check
+  the annotations, review), then Save the annotations (`save_annotations@1`: the reviewed set as
+  an annotation-set artifact in the change set this step opens), a curator's review and the
+  merge (0.4 step 5; D1 corrected, 3 Nov: approving the review alone only proposed the set).
+  The part saves nothing; the Workflow that nests it does.
+- **Modelling mode (new):** the annotation part, Draft the questions, term candidates,
   equivalent terms, the slice, Select similar examples (modelling, 3), propose (into the
   questions' change set, with the question coverage record as a `dmw-question-coverage/1`
-  artifact there, D4), Check the question coverage (the consolidation again, now requiring
-  the record and staging the agent's suggested questions), the checks, review with Talk with
-  the agent, merge of the model, the questions and the record together. Plan and assess
+  artifact there, D4), Save the annotations (into that change set), Check the question coverage
+  (the consolidation again, now requiring the record and staging the agent's suggested
+  questions), the checks, review with Talk with the agent, merge of the model, the questions,
+  the record and the annotations together. Plan and assess
   stay out of the main line: the runner holds a Run at a due step that starts on request.
 - **Competency questions (new):** Describe the research intent, Draft the questions, the
   curators' review, merge.

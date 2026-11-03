@@ -94,7 +94,7 @@
     {
       "key": "annotation",
       "role": "main",
-      "workflow": "01a19d9d-f145-73fd-a634-17761e41772b@6ef59893da887a4857a85def119b03e9a1041a6a"
+      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@b85a729d5703ce0e08d270274c11482ca28a1a9b"
     },
     {
       "key": "questions",
@@ -147,7 +147,17 @@
     },
     {
       "input_bindings": {
-        "candidates": {"from_step": "propose", "part": "result"}
+        "annotations": {"from_step": "annotation", "part": "annotations"},
+        "change_set": {"from_step": "propose", "part": "result"}
+      },
+      "key": "save",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1a0df-4f92-7311-89c3-39c95a8242c9@538a5a05686ca602e98718e8fa544c999f8b3028"
+    },
+    {
+      "input_bindings": {
+        "candidates": {"from_step": "save", "part": "change_set"}
       },
       "key": "coverage",
       "role": "main",
