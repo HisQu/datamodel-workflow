@@ -275,7 +275,7 @@ def test_an_entry_newer_than_the_confirmed_list_refuses_at_the_fence(
     status, refused = _erasure(library_world, confirmed)
 
     assert (status, at(refused, "code")) == (409, "illegal_state_transition"), refused
-    assert at(refused, "details", "kept", "written since the list") == [root]
+    assert at(refused, "details", "kept", "written_since") == [root]
     assert each(at(refused, "details", "closed")) == [unit]
     assert _state(library_world, root) != "closed"
     assert {root, unit} & _result_runs(library_world), "nothing was erased"
@@ -352,7 +352,7 @@ def test_a_close_cut_short_admits_only_its_own_entry_on_resume(
     status, refused = _erasure(library_world, confirmed)
 
     assert (status, at(refused, "code")) == (409, "illegal_state_transition"), refused
-    assert at(refused, "details", "kept", "written since the list") == [unit]
+    assert at(refused, "details", "kept", "written_since") == [unit]
     assert {root, unit} & _result_runs(library_world), "nothing was erased"
 
 
@@ -387,7 +387,7 @@ def test_a_run_that_moved_on_after_the_fence_is_kept_at_its_removal(
     status, kept = _erasure(library_world, confirmed)
 
     assert (status, at(kept, "code")) == (409, "illegal_state_transition"), kept
-    assert at(kept, "details", "kept", "moved on since the fence") == [root]
+    assert at(kept, "details", "kept", "moved") == [root]
     assert _ok(library_world.client.get(f"/api/threads/{root}", headers=library_world.headers))
     gone = library_world.client.get(f"/api/threads/{unit}", headers=library_world.headers)
     assert gone.status_code == 404, gone.text
