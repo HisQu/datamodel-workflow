@@ -4620,6 +4620,23 @@
         "title": "ConnectorStatusBody",
         "type": "object"
       },
+      "ConnectorUpdateBody": {
+        "additionalProperties": false,
+        "description": "What came of asking a connector's tray to install the newer release (F159).",
+        "properties": {
+          "outcome": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/UpdateRequested"},
+              {"$ref": "#/components/schemas/PcRequestUnanswered"}
+            ],
+            "description": "`sent`: the connector passes it to its tray, which installs the newer signed release once the turns end; `no_answer` when its connection closed meanwhile; `update_needed` when it runs without a tray or predates `updates/1`, so its installer is the way to the new version.",
+            "title": "Outcome"
+          }
+        },
+        "required": ["outcome"],
+        "title": "ConnectorUpdateBody",
+        "type": "object"
+      },
       "CoreOntology": {
         "additionalProperties": false,
         "properties": {
@@ -22820,6 +22837,12 @@
         "title": "UpdateRequestState",
         "type": "string"
       },
+      "UpdateRequested": {
+        "description": "What the server did with a person's Update.",
+        "enum": ["sent"],
+        "title": "UpdateRequested",
+        "type": "string"
+      },
       "UpdateUnavailable": {
         "description": "Why \"Update\" can't be chosen here.",
         "enum": ["library"],
@@ -30495,6 +30518,85 @@
           }
         },
         "summary": "Ask your connected connector to open its own page on its PC",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/{connector_id}/update": {
+      "post": {
+        "description": "The connector passes it to its tray (F159), which asks this server's release channel, checks the newer release's signature against the key it was built with, and installs it once the connector's turns ended. The server chooses neither the release nor the moment. A connector without a tray answers `update_needed`: its installer is the way.",
+        "operationId": "update_connector_api_connectors__connector_id__update_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_id",
+            "required": true,
+            "schema": {"title": "Connector Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorUpdateBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no connector of yours."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`connector_offline`: it is not connected now."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Ask your connected connector's tray to install the newer connector release",
         "tags": ["connectors"]
       }
     },
