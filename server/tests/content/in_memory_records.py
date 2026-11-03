@@ -36,7 +36,7 @@ if TYPE_CHECKING:
         TermCandidate,
     )
     from dmw.content.public.versioning import ChangeSetRecord, ChangeSetState, CollectionRecord
-    from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
+    from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, ThreadId, UserId
     from dmw.kernel.refs import GitObjectId
 
 
@@ -106,6 +106,17 @@ class InMemoryChangeSetRecords:
 
     async def find(self, change_set_id: ChangeSetId) -> ChangeSetRecord | None:
         return self.records.get(change_set_id)
+
+    async def list_from_threads(self, thread_ids: Sequence[ThreadId]) -> list[ChangeSetRecord]:
+        return sorted(
+            (
+                record
+                for record in self.records.values()
+                if record.origin is not None
+                and any(entry.thread_id in thread_ids for entry in record.origin.thread_entries)
+            ),
+            key=lambda record: str(record.change_set_id),
+        )
 
     async def find_by_client_key(
         self, collection_id: CollectionId, actor: UserId, client_key: str
@@ -421,6 +432,9 @@ class InMemoryReviewSubjectRecords:
 
     async def find(self, change_set_id: ChangeSetId) -> ReviewSubject | None:
         return self.subjects.get(change_set_id)
+
+    async def list_of_threads(self, thread_ids: Sequence[ThreadId]) -> list[ReviewSubject]:
+        return [subject for subject in self.subjects.values() if subject.thread_id in thread_ids]
 
 
 class InMemoryContentRecords:
