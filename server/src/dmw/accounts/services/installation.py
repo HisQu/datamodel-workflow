@@ -133,8 +133,9 @@ class InstallationService:
                 )
             )
         if project_id is None or not adopted:
-            created = await self._projects.create(await self.principal(), name)
-            await self._storage.projects.adopt(created.id, name)
+            created = await self._projects.create(
+                await self.principal(), name, installation_owned=True
+            )
             project_id = created.id
         await self._administer(project_id, account)
         return project_id
