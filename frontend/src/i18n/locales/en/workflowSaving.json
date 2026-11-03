@@ -1,13 +1,13 @@
 {
   "description": "Saved from a Run.",
   "kinds": {"reply_turn": "Reply", "step_turn": "Step"},
-  "name": "Name of the Workflow",
+  "name": "Name of the process schema",
   "nothing": "This Run has no completed step or reply yet.",
-  "open": "Save as Workflow",
+  "open": "Create a process schema from this Run",
   "pick": "Use entry {{number}}",
-  "save": "Propose Workflow",
+  "save": "Propose the process schema",
   "start": "How the step starts",
   "starts": {"automatic": "Right after the step before", "on_request": "When someone starts it"},
-  "subtitle": "The steps and replies you pick become a Workflow, proposed for review.",
-  "title": "Save this path as a Workflow"
+  "subtitle": "The steps and replies you pick become a process schema, proposed for review.",
+  "title": "Create a process schema from this Run"
 }

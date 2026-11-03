@@ -5,7 +5,8 @@
       "fail_other": "Checks: {{count}} fail",
       "failed": "Checks: can't load",
       "hint": "Reasoning, consistency, shapes and competency questions, run on this version",
-      "notChecked": "Checks: {{count}} not checked",
+      "notChecked_one": "Checks: {{count}} not checked",
+      "notChecked_other": "Checks: {{count}} not checked",
       "notRun": "Checks: not run",
       "pass": "Checks: all pass",
       "running": "Checks: running…"
@@ -19,9 +20,9 @@
   "children": "Children",
   "chooseVersion": "Choose a version…",
   "collapseEntity": "Collapse {{name}}",
-  "copyModule": "Copy the exact reference of this module",
+  "copyModule": "Copy the exact reference of this ontology module",
   "cycleReference": "Cycle",
-  "declaredIn": "In module",
+  "declaredIn": "In ontology module",
   "definitions": "Definitions",
   "details": "Details",
   "displayMode": "View",
@@ -58,12 +59,12 @@
   "loadingVersions": "Loading versions…",
   "modules": {
     "all": "All ({{count}})",
-    "allHint": "Show the terms of the project's own modules",
+    "allHint": "Show the terms of the project's own ontology modules",
     "dmwBasis": "DMW basis",
     "library": "Pinned library",
     "none": "This version has no ontology module.",
-    "title": "Modules",
-    "turtleOf": "Turtle of the module {{name}}"
+    "title": "Ontology modules",
+    "turtleOf": "Turtle of the ontology module {{name}}"
   },
   "noChildren": "No children.",
   "noDefinitions": "No definitions.",

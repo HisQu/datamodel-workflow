@@ -12,7 +12,7 @@ import { HumanStepAnswer } from "./HumanStepEntries";
 // Spec: P-F (internal names never reach the screen) and the orchestrator's UI wording brief, item 8 (E2 finding F4):
 // the review step read "Input instance_data" and "Confirm the result of instance_data as it is". The input a
 // person reviews is named in words, in the viewer's language.
-it.each([["en", "Instance data"], ["de", "Instanzdaten"]])("names the reviewed input in words, never by its key (%s)", async (language, words) => {
+it.each([["en", "Statements"], ["de", "Aussagen"]])("names the reviewed input in words, never by its key (%s)", async (language, words) => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const payload = {
     kind: "human_step_requested",

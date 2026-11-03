@@ -1,12 +1,14 @@
 """Command line: pick the documents a seed imports from a finished conversion.
 
     python -m dmw_rg.sample --conversion-directory <converted> --output-file <sample.jsonl>
-        [--per-volume 40] [--volume "RG 1" …] [--include-keys-from <folder>] [--all]
+        [--per-volume 40] [--volume "RG 1" …] [--include-keys-from <folder>]
+        [--include-example-sources <seed folder>] [--all]
 
 The sample is deterministic: from each chosen volume (by default RG 1 to RG 9; RG 10's
 open anomalies are left out, tools/rg/README.md) it takes `--per-volume` documents spread
 evenly over the volume, in source order. Documents named by saved example runs
-(`--include-keys-from`: every `*.json` file's `corpus_keys`) are always added, so their
+(`--include-keys-from`: every `*.json` file's `corpus_keys`) and those an RG seed's few-shot
+examples name as their source (`--include-example-sources`) are always added, so their
 references resolve. `--all` writes every document of every volume. The output is import
 records (D-7), one per line, in volume order: the input of `dmw-seed-processes
 --corpus-documents`.
@@ -31,6 +33,10 @@ if TYPE_CHECKING:
 DEFAULT_PER_VOLUME: Final = 40
 DEFAULT_VOLUMES: Final = tuple(f"RG {number}" for number in range(1, 10))
 RECORDING_KEYS_FIELD: Final = "corpus_keys"
+DOCUMENT_RECORDS: Final = "document-records.json"
+DOCUMENT_RECORDS_FORMAT: Final = "dmw-seed-document-records/1"
+EXAMPLES_FOLDER: Final = Path("rg-derived") / "items" / "few-shot-examples"
+"""Where an RG seed keeps its document records and its few-shot examples (server/seed/rg)."""
 
 
 class SampleError(Exception):
@@ -78,7 +84,7 @@ def write_sample(
     missing = sorted(request.included_keys - found)
     if missing:
         output.unlink()
-        message = f"keys named by saved runs are not in the conversion: {', '.join(missing)}"
+        message = f"keys the sample must hold are not in the conversion: {', '.join(missing)}"
         raise SampleError(message)
     return SampleResult(documents=written, included_keys_found=len(found))
 
@@ -93,6 +99,24 @@ def recording_keys(directory: Path) -> frozenset[str]:
             raise SampleError(message)
         keys.update(value)
     return frozenset(keys)
+
+
+def example_source_keys(seed: Path) -> frozenset[str]:
+    """The keys of the documents an RG seed's few-shot examples name as their `source`: each
+    document record whose version an example names, as seed/rg/document_records.py selects
+    them. A record no example names adds nothing; a load gives an example whose source the
+    corpus lacks no loaded version (server seeding/document_versions.py)."""
+    records = json.loads((seed / DOCUMENT_RECORDS).read_bytes())
+    if records.get("format") != DOCUMENT_RECORDS_FORMAT:
+        message = f"{seed / DOCUMENT_RECORDS} is no {DOCUMENT_RECORDS_FORMAT} file"
+        raise SampleError(message)
+    sources = {
+        json.loads(path.read_bytes()).get("source")
+        for path in sorted((seed / EXAMPLES_FOLDER).glob("*.json"))
+    }
+    return frozenset(
+        record["key"] for record in records["documents"] if record["version"] in sources
+    )
 
 
 def _picked(index: int, volume: VolumeOutput, per_volume: int | None) -> bool:
@@ -129,6 +153,12 @@ def add_sample_arguments(parser: argparse.ArgumentParser) -> None:
         help="a folder of saved runs whose `corpus_keys` the sample must contain",
     )
     parser.add_argument(
+        "--include-example-sources",
+        type=Path,
+        default=None,
+        help="an RG seed folder whose few-shot examples' source documents the sample must contain",
+    )
+    parser.add_argument(
         "--all", action="store_true", help="every document of every volume (no sample)"
     )
 
@@ -141,6 +171,10 @@ def sample_request(
     included = (
         recording_keys(arguments.include_keys_from)
         if arguments.include_keys_from is not None
+        else frozenset()
+    ) | (
+        example_source_keys(arguments.include_example_sources)
+        if arguments.include_example_sources is not None
         else frozenset()
     )
     if arguments.all:

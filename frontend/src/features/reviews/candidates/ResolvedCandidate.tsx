@@ -37,7 +37,12 @@ export default function ResolvedCandidate({
             <ul className="list-disc pl-5 text-xs">
               {resolution.items.map((item) => (
                 <li key={item.itemId}>
-                  {t("reviews.curation.resolved.item", { name: item.name, uses: item.rewrittenUses, added: item.addedTriples, removed: item.removedTriples })}
+                  {t("reviews.curation.resolved.item", {
+                    name: item.name,
+                    uses: t("reviews.curation.resolved.uses", { count: item.rewrittenUses }),
+                    added: t("data.counts.statements", { count: item.addedTriples }),
+                    removed: item.removedTriples,
+                  })}
                 </li>
               ))}
             </ul>

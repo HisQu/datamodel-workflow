@@ -1,6 +1,6 @@
-# Extracted data and releases
+# Extracted data and data releases
 
-Extraction Workflows turn documents into data that fits the data model. A document shows
+Extraction process schemas turn documents into data that fits the data model. A document shows
 what was added to it on its text: annotations as labelled marks, and beside each part the
 statements accepted on it. A term on the **Data model** shows its uses **In the data**, each
 result with its state.
@@ -20,18 +20,18 @@ A result's **Provenance** says where it came from: the step and its version, the
 the LLM, and who reviewed and decided it. DMW records this when it happens; the agent never writes
 it.
 
-## Release and export {#export}
+## Publish and download {#export}
 
-**Release…** on the Data model page freezes accepted results in three steps:
+**New data release…** on the Data model page freezes accepted results in three steps:
 
-1. **What:** the accepted results, and the content version whose data model the release is checked against.
+1. **What:** the accepted results, and the content version whose data model the data release is checked against.
 2. **Where:** whether it is also published to ResearchSpace, where the project allows it.
 3. **Metadata:** a title, a licence (an SPDX identifier such as CC-BY-4.0) and a description.
-   The first release starts the series; later ones take them from the last release.
+   The first data release starts the series; later ones take them from the last data release.
 
-Review the selection and metadata before creating the release. In ResearchSpace, the
-release appears in the project’s graphs and pages, with search.
+Review the selection and metadata before creating the data release. In ResearchSpace, the
+data release appears in the project’s graphs and pages, with search.
 
-DMW checks and freezes the release. Every release can be downloaded with each statement's
+DMW checks and freezes the data release. Every data release can be downloaded with each statement's
 provenance, as N-Quads or TriG, the same bytes every time. Where ResearchSpace is set up,
 **Open in ResearchSpace** opens the published data there in a new tab.

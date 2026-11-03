@@ -1,6 +1,6 @@
 # Den eigenen PC verbinden
 
-Der Agent läuft auf Ihrem eigenen PC, über den **Connector** von DMW, mit Ihrem eigenen
+Der Agent läuft auf Ihrem eigenen PC, über den **DMW Connector**, mit Ihrem eigenen
 Abonnement von Claude Code oder Codex. Seine Anfragen gehen von Ihrem PC aus, nicht vom
 DMW-Server.
 
@@ -12,8 +12,8 @@ installiert, ohne Administratorrechte. Die App ist noch nicht signiert, daher wa
 oder macOS beim ersten Öffnen; die Seite sagt, was Sie wählen.
 
 Wählen Sie dann **DMW Connector öffnen**. Die App fragt, ob Sie diesen Server bestätigen. Dann
-bietet sie an, Claude Code und Codex mit dem Connector herunterzuladen, je eine Frage;
-**Download** ist die erste Wahl, und nach einem, das Sie schon installiert haben, fragt sie nicht
+bietet sie an, Claude Code und Codex mit dem DMW Connector herunterzuladen, je eine Frage;
+**Herunterladen** ist die erste Wahl, und nach einem, das Sie schon installiert haben, fragt sie nicht
 ([Mitgeliefert oder Ihr eigenes](/help/agents#included)). Danach öffnet Ihr Browser eine Seite,
 auf der Sie **Kopplung bestätigen** wählen.
 
@@ -29,7 +29,7 @@ Einen API-Schlüssel hinterlegen Sie ebenso: Die Karte einer API-Route bietet **
 hinterlegen**, das öffnet die eigene Seite dieses PCs. Dort geben Sie den Schlüssel ein; DMW prüft
 ihn beim Anbieter, und er bleibt im Schlüsselbund dieses PCs, nie auf dem DMW-Server.
 
-Was ein Connector tut:
+Was ein DMW Connector tut:
 
 - Er ist ein kleines Programm auf einem PC. Sobald er mit Ihrem Konto gekoppelt ist,
   schickt DMW ihm Arbeit aus Durchläufen, und er führt KI-Agenten auf diesem PC aus.
@@ -39,13 +39,13 @@ Was ein Connector tut:
   lesbarer Form.
 - Was ein Agent auf dem PC darf, etwa Ordner lesen oder Programme ausführen, wird auf
   diesem PC festgelegt, nie vom Server.
-- Sie können einen Connector jederzeit unter **Diesen PC verbinden** widerrufen. Er kann sich dann
+- Sie können einen DMW Connector jederzeit unter **Diesen PC verbinden** widerrufen. Er kann sich dann
   nicht mehr verbinden.
 
 ## Die App auf Ihrem PC {#app}
 
 Die App läuft im Hintergrund. Ihr Symbol im Infobereich oder in der Menüleiste zeigt den
-Zustand des Connectors: grün, wenn er bereit ist, gelb, wenn er Sie braucht, rot nach einem
+Zustand des DMW Connectors: grün, wenn er bereit ist, gelb, wenn er Sie braucht, rot nach einem
 Fehler, grau, wenn er aus ist. Ihr Menü zeigt den Zustand und führt zur Seite Ihres PCs und
 zur Freigabeseite für Werkzeuge.
 
@@ -53,7 +53,7 @@ Ist eine neue Version da, lädt die App sie herunter und sagt es Ihnen. Sie wird
 wenn Sie im Menü **Install** wählen, sobald die laufenden Turns enden; ein Turn wird nie
 abgebrochen. **Check for updates now** sieht sofort nach.
 
-## Ihre Connectors {#list}
+## Ihre DMW Connectors {#list}
 
 Das Kontomenü (Ihr Avatar) → **Diesen PC verbinden** listet Ihre gekoppelten PCs und ob jeder online
 ist. Entfernen Sie einen PC, den Sie nicht mehr nutzen.
@@ -65,14 +65,14 @@ von der Anbieterseite ein. Nach der Kuration wird sie zur Projekteinstellung.
 
 Eine Fähigkeit kann unbekannt bleiben, bis ein Agent, eine LLM-Liste des Anbieters, ein
 Test oder ein Zug sie meldet. Züge können auch dann laufen; DMW hält die Angaben des
-Agenten oder Anbieters fest. Ihr Team kann einen Capability-Override für fehlende Angaben
-oder eigene Einschätzungen vorschlagen. Overrides gehen bei der Zuordnung eines LLM zu
-einem Schritt vor. Jeder Durchlauf hält die genutzte Override-Version fest.
+Agenten oder Anbieters fest. Ihr Team kann eine Fähigkeitskorrektur für fehlende Angaben
+oder eigene Einschätzungen vorschlagen. Korrekturen gehen bei der Zuordnung eines LLM zu
+einem Schritt vor. Jeder Durchlauf hält die genutzte Korrekturversion fest.
 
 ## Werkzeuge auf Ihrem PC {#tool-consent}
 
-Manche Schritte führen ein geprüftes Programm, ein Werkzeug, auf dem PC des Hosts aus. Läuft
-eine Werkzeugversion zum ersten Mal auf Ihrem PC, fragt der Connector Sie um Erlaubnis, auf
+Manche Schritte führen ein freigegebenes Programm, ein Werkzeug, auf dem PC aus, auf dem der Durchlauf läuft. Läuft
+eine Werkzeugversion zum ersten Mal auf Ihrem PC, fragt der DMW Connector Sie um Erlaubnis, auf
 der Seite Ihres PCs oder in einem Terminal. Niemand sonst kann das für Sie erlauben.
 
 Die **Werkzeugfreigabe** jedes Agenten auf der Seite Ihres PCs ist einer seiner eigenen
@@ -80,6 +80,6 @@ Berechtigungsmodi, so wie Claude Code und Codex sie nennen. Seine Turns laufen i
 Modus, und Werkzeuge, die er ausführt, folgen ihm: In einem Modus, der nie fragt, laufen sie
 ohne Rückfrage.
 
-Behalten Sie beim Live-Schalten eines Durchlaufs das Berechtigungsprofil `dmw_tools_only`, wenn
+Behalten Sie beim Verbinden eines Durchlaufs das Berechtigungsprofil `dmw_tools_only`, wenn
 Sie nicht sicher mehr brauchen: Dann darf der Agent nur die Werkzeuge von DMW nutzen und
 sonst nichts auf Ihrem PC.

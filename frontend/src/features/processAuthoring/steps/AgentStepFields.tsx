@@ -66,6 +66,7 @@ export default function AgentStepFields({ step, prompt, instructions, options, c
             <li key={name} className="space-y-1">
               <p className="font-mono text-sm font-semibold">{`{${name}}`}</p>
               <SourceEditor
+                definition={step}
                 label={`{${name}}`}
                 slotName={name}
                 source={step.placeholders[name] ?? null}

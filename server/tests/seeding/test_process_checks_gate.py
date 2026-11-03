@@ -55,7 +55,10 @@ def test_a_process_violation_is_an_open_finding_in_the_same_check_run(
         json={"email": CURATOR_EMAIL, "password": PASSWORD, "transport": "bearer"},
     ).json()
     headers = {"Authorization": f"Bearer {session['session_token']}"}
-    created = client.post("/api/projects", json={"name": "Fictional project"}, headers=headers)
+    # A name of its own: the shipped library world is shared, and no two active projects share one.
+    created = client.post(
+        "/api/projects", json={"name": "Fictional project with a violation"}, headers=headers
+    )
     assert created.status_code == 201, created.text
     project_id = str(created.json()["id"])
     _wait_until_pinned(client, headers, project_id)
@@ -120,7 +123,10 @@ def test_old_violations_never_block_a_clean_change_and_a_new_one_goes_back(
         json={"email": CURATOR_EMAIL, "password": PASSWORD, "transport": "bearer"},
     ).json()
     headers = {"Authorization": f"Bearer {session['session_token']}"}
-    created = client.post("/api/projects", json={"name": "Fictional project"}, headers=headers)
+    # A name of its own: the shipped library world is shared, and no two active projects share one.
+    created = client.post(
+        "/api/projects", json={"name": "Fictional project with old violations"}, headers=headers
+    )
     project_id = str(created.json()["id"])
     _wait_until_pinned(client, headers, project_id)
     old = api.propose_change_set(
