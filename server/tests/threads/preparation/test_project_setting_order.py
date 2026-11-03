@@ -15,15 +15,18 @@ from dmw.content.public.process import (
     ArtifactContent,
     PromptContent,
     StepContent,
+    ValueSource,
     WorkflowInputDeclaration,
     step_declarations,
 )
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 from tests.threads.fictional_threads import LABELS, annotation_step
 from tests.threads.process_support import Proposal, use, workflow
 
 if TYPE_CHECKING:
-    from dmw.threads import LoadedThread
+    from dmw.threads import LoadedThread, ThreadBindings
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -51,6 +54,18 @@ async def test_a_value_picked_for_the_run_comes_before_both(world: World) -> Non
     assert await _guideline(world, loaded, {"guideline": picked}) == PICKED
 
 
+async def test_a_fixed_default_naming_an_item_the_project_may_not_name_is_refused(
+    world: World,
+) -> None:
+    """Sol r1 S1: a Workflow's fixed default for a part read from the project names only a
+    version the project may name. Its write is refused otherwise (`pin_admission`), so a Run
+    never reads an item from outside the project through it."""
+    elsewhere = f"{ItemId.generate()}@{'c' * 40}"
+    with pytest.raises(DmwError) as refused:
+        await _start(world, binds_role=False, fixed_default=elsewhere)
+    assert refused.value.code is ErrorCode.DEFINITION_INVALID
+
+
 async def _guideline(
     world: World, loaded: LoadedThread, values: dict[str, str] | None = None
 ) -> str | None:
@@ -62,10 +77,53 @@ async def _guideline(
     return guideline.text
 
 
-async def _start(world: World, *, binds_role: bool) -> tuple[LoadedThread, str]:
+@pytest.mark.parametrize(
+    ("binds_role", "source"),
+    [(True, ValueSource.PROJECT_ITEM), (False, ValueSource.WORKFLOW_DEFAULT)],
+)
+async def test_preparing_a_start_reads_the_guideline_in_the_same_order(
+    world: World, *, binds_role: bool, source: ValueSource
+) -> None:
+    """Sol r2 N1: the start form and each step's plan give the Workflow input that exposes
+    the guideline the source a run gives it: the project's setting where the project assigns
+    the role, else the fixed default. Neither keeps the Run from starting."""
+    pipeline, bindings, _ = await _proposed(world, binds_role=binds_role)
+    prepared = await world.threads.starts.prepare_start(world.project_id, pipeline, bindings, {})
+    (exposed,) = [
+        item for item in prepared.readiness.inputs if item.declaration.name == "guideline"
+    ]
+    (step,) = prepared.steps
+    (planned,) = [item for item in step.inputs if item.declaration.name == "guideline"]
+    assert (exposed.source, planned.source) == (source, source)
+    assert [reason for reason in prepared.readiness.reasons if reason.input == "guideline"] == []
+
+
+async def _start(
+    world: World, *, binds_role: bool, fixed_default: str | None = None
+) -> tuple[LoadedThread, str]:
     """A Run whose step reads its guideline through the role `annotation_guideline`, in a
     Workflow whose fixed default is another guideline; the project's bindings assign the role
     (`binds_role`) or nothing. Returns the Run and a third guideline's version, to pick."""
+    pipeline, bindings, picked = await _proposed(
+        world, binds_role=binds_role, fixed_default=fixed_default
+    )
+    loaded = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Annotate a fictional entry by the project's guideline",
+        workflow=pipeline,
+        bindings=bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key=f"start-{binds_role}",
+    )
+    return loaded, picked
+
+
+async def _proposed(
+    world: World, *, binds_role: bool, fixed_default: str | None = None
+) -> tuple[VersionRef, ThreadBindings, str]:
+    """`_start`'s Workflow, merged: the Workflow, the bindings a start takes at the merged
+    content version, and the version of a third guideline, to pick."""
     proposal = Proposal(world)
     prompt = await proposal.add(
         PromptContent(kind="prompt", name="Annotate", text="{guideline}\n{labels}\n{document}")
@@ -83,25 +141,18 @@ async def _start(world: World, *, binds_role: bool) -> tuple[LoadedThread, str]:
         for declaration in step_declarations(step_content.definition, None).inputs
         if declaration.name == "guideline"
     ]
-    fixed_default = WorkflowInputDeclaration(
-        **{**guideline.model_dump(), "default": fixed}, destination="annotate.guideline"
+    declared = WorkflowInputDeclaration(
+        **{**guideline.model_dump(), "default": fixed_default or fixed},
+        destination="annotate.guideline",
     )
     pipeline = await proposal.add(
         workflow([use("annotate", step, start="on_request")]).model_copy(
-            update={"declared_inputs": (fixed_default,)}
+            update={"declared_inputs": (declared,)}
         )
     )
     version = await proposal.merge()
-    loaded = await world.threads.starts.start(
-        project_id=world.project_id,
-        title="Annotate a fictional entry by the project's guideline",
-        workflow=VersionRef.parse(pipeline),
-        bindings=world.bindings.model_copy(update={"content_version": str(version)}),
-        settings=world.settings(),
-        actor=world.host,
-        client_key=f"start-{binds_role}",
-    )
-    return loaded, picked
+    bindings = world.bindings.model_copy(update={"content_version": str(version)})
+    return VersionRef.parse(pipeline), bindings, picked
 
 
 def _guided_step(prompt: str, labels: str) -> StepContent:

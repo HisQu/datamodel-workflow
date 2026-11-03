@@ -252,10 +252,15 @@ def derived_inputs(
 
 def item_read_inputs(definition: StepDefinition) -> Mapping[str, ItemRead]:
     """The parts an agent step's prompt reads from one project item, by the input each takes
-    (Q1 option A): the names `derived_inputs` gives them."""
+    (Q1 option A): the names `derived_inputs` gives them. A step that stores its inputs takes
+    one only under a name it declares, since its stored inputs are its inputs as stored."""
     slots = set(definition.slots())
     bindings = _binding_inputs(definition, slots)
-    return item_reads(definition, {*slots, *(binding.name for binding in bindings)})
+    reads = item_reads(definition, {*slots, *(binding.name for binding in bindings)})
+    if definition.declared_inputs is None:
+        return reads
+    declared = {declaration.name for declaration in definition.declared_inputs}
+    return {name: read for name, read in reads.items() if name in declared}
 
 
 def derived_outputs(

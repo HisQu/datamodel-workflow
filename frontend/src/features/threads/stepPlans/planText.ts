@@ -8,10 +8,12 @@ export type StepNameOf = (stepKey: string) => string;
 /** Where an input's value comes from, in words (`threads.plan.sources`): what the server said, never decided here. */
 export function sourceText(input: PlannedInput, t: TFunction, stepName: StepNameOf): string {
   const step = input.wiredFrom === null ? "" : stepName(input.wiredFrom.stepKey);
-  // The project's item the step reads (Q1 option A): by its role, or the item the step names, its own default.
+  // The project's item the step reads (Q1 option A): by its role, or the item the step names, its own default. A role
+  // reads as its label (`threads.plan.roles`, built provisionally); one without a label as its key, spaced.
   if (input.source === "project_item") {
     const role = roleOf(input.value ?? input.default);
-    return role === null ? t("threads.plan.sources.step_default") : t("threads.plan.sources.projectRole", { role: role.replaceAll("_", " ") });
+    if (role === null) return t("threads.plan.sources.step_default");
+    return t("threads.plan.sources.projectRole", { role: t(`threads.plan.roles.${role}`, { defaultValue: role.replaceAll("_", " ") }) });
   }
   // Missing: a value the person can give, or something the Thread is bound to.
   const key = input.source === "missing" && !input.takesValue ? "missingFromThread" : input.source;

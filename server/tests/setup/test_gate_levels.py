@@ -258,6 +258,16 @@ def test_focused_tests_are_changed_test_modules_and_mirrored_folders() -> None:
     assert found.focused_tests == ("tests/content/versions", "tests/setup/test_gate.py")
 
 
+# Spec: the orchestrator, 3 Nov 2026, from the E4 lead: `dmw-gate-focused-e38897f4-db27` passed
+# tests/seed/test_tool_fixtures_baseline.toml to pytest, which then ran no test (exit 5). A test
+# module is a file pytest collects (`test_*.py`); a data file named `test_*` selects nothing.
+def test_a_data_file_named_like_a_test_selects_nothing() -> None:
+    paths = ("server/tests/seed/test_fixtures.toml", "server/tests/setup/test_gate.py")
+    tracked = frozenset(path.removeprefix("server/") for path in paths)
+    found = levels.classify(change(*((path, 1) for path in paths)), RULES, tracked)
+    assert found.focused_tests == ("tests/setup/test_gate.py",)
+
+
 # Spec: the orchestrator, 31 Oct 2026, from S5: slice 2's tip e11ebfec8 changed the library's
 # process shapes and questions (2364db3ab), and its focused lane ran no test that loads them. A
 # change to them selects the semantic gate's end-to-end test (PG-3, PG-5, ADR-0021), and the plan

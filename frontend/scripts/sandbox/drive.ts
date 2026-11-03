@@ -46,6 +46,11 @@ const FULL_HEIGHT_CAP = 8000;
 // How long a click waits for its target, and a screenshot for its capture.
 const CLICK_TIMEOUT = 10000;
 const SHOT_TIMEOUT = 60000;
+// How long a goto waits for the network to go idle. A held stack serves the web app from source
+// through `fleet forward`, so its first load fetches hundreds of modules over the tunnel and took
+// more than Playwright's default 30 s (loop L-A, 3 Nov, still loading at 15 s). It bounds a failure
+// only: a built app is idle in seconds.
+const GOTO_TIMEOUT = 120000;
 // No separate GPU process. Fleet hosts' WSL hands Chromium the host's GPU (/dev/dxg). There the
 // GPU process stopped the page's frames (D2b), and with --disable-gpu alone it still started and
 // crashed at launch, its log ending at the GPU process's sandbox. --disable-gpu and
@@ -356,7 +361,7 @@ async function run(page: Page, origin: string, named: Map<string, string>, todo:
       if (address === undefined) throw new Error(`the seed names no page ${todo.path}`);
       // A fresh page load: what a network change aborted before it doesn't touch it.
       networkChanged.delete(page);
-      await page.goto(addressIn(origin, address), { waitUntil: "networkidle" });
+      await page.goto(addressIn(origin, address), { waitUntil: "networkidle", timeout: GOTO_TIMEOUT });
       return;
     }
     case "press": await page.keyboard.press(todo.key); return;

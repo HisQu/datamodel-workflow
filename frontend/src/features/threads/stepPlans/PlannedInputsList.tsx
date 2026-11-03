@@ -78,6 +78,12 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
   const items = useItemFacts(pickItemsIn, [...inputs.flatMap((input) => itemReferenceOf(input) ?? []), ...selectorParts.flatMap((part) => partItemReference(part) ?? [])]);
   // The text an input part puts in the prompt, by the input it reads.
   const filledOf = (input: Input): string | null => parts?.parts.find((part) => part.input === input.name)?.text ?? null;
+  // An input's part that isn't filled says why under its card (Sol r1 S2): the problem its run would fail with, and, for a
+  // part read from the project, whose source otherwise reads as filled, that it isn't filled yet; other sources say their wait.
+  const unfilledOf = (input: Input): PromptPart | null => {
+    const part = parts?.parts.find((candidate) => candidate.input === input.name) ?? null;
+    return part === null || part.text !== null || (part.problem === null && input.source !== "project_item") ? null : part;
+  };
   if (inputs.length === 0 && prompt === null && selectorParts.length === 0) return null;
   const ordered = [...inputs.filter((input) => input.required), ...inputs.filter((input) => !input.required)];
   const filledPrompt = parts?.prompt ?? null;
@@ -109,6 +115,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
         const prefilled = prefilledOf(input);
         const reference = itemReferenceOf(input);
         const item = reference === null ? null : (items.get(reference) ?? null);
+        const unfilled = unfilledOf(input);
         return (
           <InputCard
             key={key}
@@ -141,6 +148,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
             ) : (
               <Preview summary={item === null ? shownValue(prefilled) : item.name} filled={filledOf(input)} />
             )}
+            {unfilled === null ? null : <Unfilled part={unfilled} />}
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {given === undefined ? (
                 ownEditor && input.source === "missing" ? null : <SourceLabel input={input} stepName={stepName} />
@@ -178,16 +186,21 @@ function filledText(summary: string, text: string | null) {
   return text === null ? null : <FilledText summary={summary} text={text} />;
 }
 
-/** A part a selector fills, by its name: its text to open, the problem its run would fail with, or that it isn't filled yet. */
+/** A part a selector fills, by its name: its text to open, or why it isn't filled. */
 function PartText({ part, title }: { part: PromptPart; title: string }) {
-  const { t } = useTranslation();
   if (part.text !== null) return <FilledText summary={title} text={part.text} asTitle={true} />;
   return (
     <>
       <span className="font-medium">{title}</span>
-      {part.problem === null ? <p className="app-text-muted text-xs">{t("threads.plan.parts.notFilled")}</p> : <ErrorNotice error={recordedProblemError(part.problem)} compact={true} />}
+      <Unfilled part={part} />
     </>
   );
+}
+
+/** Why a part isn't filled: the problem its run would fail with, or that it isn't filled yet. */
+function Unfilled({ part }: { part: PromptPart }) {
+  const { t } = useTranslation();
+  return part.problem === null ? <p className="app-text-muted text-xs">{t("threads.plan.parts.notFilled")}</p> : <ErrorNotice error={recordedProblemError(part.problem)} compact={true} />;
 }
 
 /** Sources a run's value would override silently: an earlier step's output, the one a step will give, one an earlier Workflow made (F126), or the Thread's. */

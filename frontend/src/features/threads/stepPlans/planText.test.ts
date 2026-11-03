@@ -53,6 +53,21 @@ describe("a planned input's source in words (Johannes, 27 Oct, point 8)", () => 
     expect(sourceText(input({ source: "missing", takesValue: false }), t, stepName)).toBe("Not set for this Run");
   });
 
+  // Spec: the orchestrator, 3 Nov, 10:05 (taste round on Q1-A): a project's role reads as a real label, "Annotationsleitfaden
+  // des Projekts" / "The project's annotation guideline"; a role without one keeps its key, spaced.
+  it("names the project's item a step reads by its role's label", async () => {
+    const guideline = input({ source: "project_item", default: { role: "annotation_guideline" } });
+    const unlabelled = input({ source: "project_item", default: { role: "house_style" } });
+    expect(sourceText(guideline, t, stepName)).toBe("The project's annotation guideline");
+    try {
+      await i18n.changeLanguage("de");
+      expect(sourceText(guideline, t, stepName)).toBe("Annotationsleitfaden des Projekts");
+      expect(sourceText(unlabelled, t, stepName)).toBe("house style des Projekts");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+
   it("joins step names", () => {
     expect(namesText(["A"], t)).toBe("A");
     expect(namesText(["A", "B", "C"], t)).toBe("A, B and C");

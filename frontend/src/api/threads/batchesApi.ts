@@ -203,6 +203,12 @@ function nullableOneOf<const T extends string>(object: JsonObject, member: strin
   return object[member] === null ? null : readOneOf(object, member, allowed);
 }
 
+/** A `dmw-abox-batch/1` manifest: on a batch, or as the item an acceptance step decides (E4). */
+export function decodeVitaAssembly(value: unknown): VitaAssembly {
+  const assembly = readObject(value, "assembly");
+  return { membership: readArray(assembly["membership"], "membership", (part) => readStrings(part, "statement parts")), vita: readString(assembly, "vita"), complete: readBoolean(assembly, "complete"), missingUnits: readStrings(assembly["missing_units"], "missing units"), partOutputs: readStrings(assembly["part_outputs"], "part outputs"), digest: readString(assembly, "digest") };
+}
+
 function decodeBatch(body: unknown): Batch {
   const batch = readObject(body, "batch");
   const settings = readObject(batch["settings"], "settings");
@@ -217,10 +223,7 @@ function decodeBatch(body: unknown): Batch {
       const vita = readObject(value, "vita");
       return { vita: readString(vita, "vita"), reason: readString(vita, "reason") };
     }),
-    assemblies: readArray(batch["assemblies"] ?? [], "assemblies", (value) => {
-      const assembly = readObject(value, "assembly");
-      return { membership: readArray(assembly["membership"], "membership", (value) => readStrings(value, "statement parts")), vita: readString(assembly, "vita"), complete: readBoolean(assembly, "complete"), missingUnits: readStrings(assembly["missing_units"], "missing units"), partOutputs: readStrings(assembly["part_outputs"], "part outputs"), digest: readString(assembly, "digest") };
-    }),
+    assemblies: readArray(batch["assemblies"] ?? [], "assemblies", decodeVitaAssembly),
     batchId: readString(batch, "batch_id"),
     projectId: readString(batch, "project_id"),
     title: readString(batch, "title"),

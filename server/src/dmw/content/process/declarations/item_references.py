@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from dmw.content.process.datatypes.base_types import REPRESENTATIONS
 from dmw.content.process.declarations.fitting import value_fits
 from dmw.content.process.value_kinds import ItemValue, ValueKind, value_problems
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -96,9 +96,18 @@ def takes_one_item(declaration: InputDeclaration, types: TypeModel) -> bool:
     )
 
 
-def item_read_selector(read: ItemRead, value: JsonValue) -> ItemValueSelector | LabelListSelector:
+def item_read_selector(
+    read: ItemRead, input_name: str, value: JsonValue
+) -> ItemValueSelector | LabelListSelector:
     """The selector of a part read from one project item as a run reads it with `value` for its
-    input (Q1 option A): the version the value names, an item value's or a reference's, else
-    the selector's own target."""
+    input `input_name` (Q1 option A): pinned to the version the value names, an item value's or
+    a reference's. A value that names none is refused (`INVALID_VALUE`), never read as the
+    selector's own target."""
     version = named_version(value, texts_are_references=True)
-    return read.selector if version is None else read.reading(version)
+    if version is None:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "A value for a part read from a project item must name the item's version.",
+            details={"field": f"input_values.{input_name}", "rule": "item_version"},
+        )
+    return read.reading(version)

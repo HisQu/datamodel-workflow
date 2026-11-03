@@ -3751,6 +3751,124 @@ His words (2 Nov, 18:20): "the seed should not have failed old runs in it". He t
 
 Built as proposal section 0.5.
 
+## F151 to F153 · Grilling round on the deploy candidate `4756b4920` (3 Nov)
+
+### F151 · "Stop before agent steps": a Run setting, placed with the Run's settings; it holds for "Run to here"
+
+His words (10:22): "Vor Agentenschritten anhalten, is a setting that i would expect global for the thread not for
+individual steps? Maybe there is a valid reason for the toggle to be there though?"
+- It is already the Run's setting (`threads/domain/settings.py:174`). It sits in the Workflow header beside "Workflow
+  wechseln…" (`WorkflowSteps.tsx:165`), which reads as the Workflow's or a step's. *Proposed (A): move it beside the
+  Run's other settings, "Läuft auf" and the LLM choice (`ChooseAgent.tsx`, `RunsWithCard.tsx`).* **Decided (10:58): "yes pass all those on to the orchestrator".**
+- **Defect against his O4 answer:** `runner.py:250` skips the stop during "Run to here"
+  (`stops = … and not run_to`). With pull execution every dependency runs through "Run to here", so the toggle would
+  stop nothing. With it on, an agent dependency stops and shows its filled inputs and prompt; only the agent step he
+  picked himself runs at once.
+
+### F152 · The extraction Workflow with Opus 5.5 failed: investigate
+
+His words (10:46): "i tried to run the extration wrofklow with opus 5.5 but got an error, please note that down for
+investigation later". No error text was captured. Known at the time: his own connector was not running on
+Kraris-GPTler (installed 0.1.2, last seen 2 Nov; only the loops' sandbox connectors ran); the live server is
+`0be3ee070`, the library tools of the candidate need connector 0.1.6. The investigation reads the Run's own error
+entry first.
+
+### F153 · The Connectors page tells you to start the connector from a tray icon that isn't there
+
+Seen 10:34 on "Diesen PC verbinden": "Starten Sie ihn über das Symbol des DMW Connectors in der Taskleiste" while the
+connector is not running, so there is no icon. *Proposed: point to the Start menu entry, or offer the installer when
+it isn't installed.* **Decided (10:58): "yes pass all those on to the orchestrator".**
+
+### F154 · Reviewing extracted instance data shows the prompt's plain text, not a review view
+
+His words (10:50): "I am not getting the review visualization of the Tbox and Abox extractionms from the extraction
+wrokflow, what went wrong here, why i only get this raw ttl document?"
+- The dialog shows the input as an agent reads it (`threads/preparation/rendering.py:260`, "Instance data about
+  document … Statement 1 …"), not Turtle and not a review view. The review step confirms instance data "as they are"
+  (`HumanStepEntries.tsx:171-172`); it has no view of its own.
+- A readable view already exists and is unused here: `InstanceDataOutput.tsx` (readable triples, each quote linked to
+  its passage).
+- His intended review is not built: WI-9.5, a regest view on the documents page, annotations first, then the fully
+  modelled regest, ontology links opening beside it; R13 (proposal 0.8, "after tonight"): raw passages, ABox
+  assertions and anchors, the Turtle, ontology terms beside it.
+- Extraction is ABox only by design (proposal section 6); the TBox is reviewed in Modelling mode's change review.
+- *First proposal (10:50): the readable view now, R13's regest view next.* Superseded by his follow-up.
+- **His follow-up (10:52):** "i expected the regest viewer we joinked from daniels core branch here, how is that
+  incorporated?" It is incorporated, on the Documents page only: Daniel's layout carried into DMW's own components
+  (`frontend/src/features/sources/document/regest/regestParts.ts`, "carried with his permission, RP-1";
+  `TextWithStatements.tsx`, `PartStatements.tsx`; O-1, 31 Oct; live since `0be3ee070`). Each part of the text with
+  its statements beside it; pointing at one highlights its words; terms open at their model version. It draws only
+  **accepted** statements (`TextWithStatements.tsx:15`), so it appears after acceptance, never in the review.
+- *Proposed: the instance-data review step shows the proposed statements in that same component (one view, before
+  and after acceptance), with the Turtle one click away; no second viewer. That is R13's ABox part.*
+- **Decided (10:54): "yes i agree now here".** The next frontend package.
+
+### F155 · The result page: raw IDs under "Herkunft", and "von Sie"
+
+Seen 10:54 on a result's page: "Herkunft" lists the Run entry (`01a1a0cb-…#70`), the step's key `review_extraction`,
+the step version (`01a15e6f-…@ad4b1e6c…`) and the reviewed result (`…#66`) as raw IDs, against F77/F78 and F94's
+"semantic useful information isntead of those arbitrary IDs". "Arbeitsstand von Sie" and "von Sie, vor 3 Min." are
+wrong German ("von Ihnen", or the name). *Proposed: names and links in place of IDs (the Run's title and entry, the
+step's name and version label, "Ihre Prüfung"), raw IDs under "Technische Details" only; fix the pronoun.* **Decided (10:58): "yes pass all those on to the orchestrator".**
+
+### F156 · One overview of a project's accepted knowledge data
+
+His question (10:58): "Yes sure, but how to 1. find them 2. know in which ontology module they get merged". Today
+accepted data is found by regest (Documents), by term (Data model, `TermDataUses.tsx`) or in the release dialog; the
+Instances list went (H-21) and nothing replaced it. Instance data never goes into an ontology module: each accepted
+result is its own graph, written against an exact model version; a release bundles results into a dataset version.
+*Proposed (A): one view of the project's knowledge data beside the releases, filterable by regest, term and release.*
+**Withdrawn (11:17)** on his words "I am a bit concerned we are parallelly creating the same functionality multiple
+times. We have the document viewer for the self-contained corpus extractions and i would expect each of those also to
+be used for theAbox view already". No new view: the document viewer (Daniel's layout) is the ABox view, also in
+reviews (F154); the Data model's "in the data" lens per term stays. His "bekannte individuum" in the Data model view is
+"Benannte Individuen": the model's own fixed individuals, not extracted data.
+
+### F157 · An accepted regest repeats its whole text under every structural part
+
+His words (11:08): "seems liek the regest viewer isn'T used and the results are stupid, what happened here?"
+(document 10301482 after accepting: "Kopf der Petentenvita", "Regest", "Regest", "Petentenvita · hat Regest", each
+followed by the entry's whole text). The DMW regest view (Daniel's layout, O-1) is the one shown. Two causes:
+- **The data:** the extraction wrote the entry's skeleton (vita, head, two regests, `hasVitaHead`, `hasRegesta`) as
+  one statement whose evidence is the whole entry (head, subentry 1 and subentry 2), and gave the four individuals no
+  label. That skeleton follows from the document's own segments; an LLM writing it adds nothing and anchors it badly.
+- **The view:** an individual without a label is named by all evidence quotes of the first statement that types it,
+  joined with " … " (`frontend/src/features/knowledgeData/abox/aboxViewModel.ts:69`). So each of the four shows the
+  whole entry, and "hat Regest" lists it twice more.
+- *Proposed: (1) the skeleton is written by a tool from the document's segments, each individual anchored to its own
+  segment, before the agent extracts, which then only adds what the text states; (2) the view names an unlabelled
+  individual by its own anchor ("Kopf", "Regest 1"), never by a whole statement's quotes. Open: his word.*
+
+### F158 · Few-shot examples can't be added from a file
+
+His words (11:10): "if i wanted to use few shot examples and have an extraction workflow that just does the ABox
+extraction, how can i add the few shot exampels from my disk, on my PC?"
+- A few-shot example is a project item, `dmw-few-shot-example/1`: the input text, the output Turtle, notes and tags
+  (`server/src/dmw/content/project/few_shot_example_files.py`). Extraction (neu) ranks the accepted ones with an ABox
+  (pool `abox`, `select-eligible-examples.mjs`).
+- Today only Modelling mode's proposal and the seed make them; the web app has no form for one, and no Workflow
+  imports them from a file.
+- The pattern exists: "Update the corpus from document records" (choose a file in the connector's workspace, a tool
+  reads it, a change set goes to review).
+- *Proposed: a library Workflow "Import few-shot examples" on that pattern: choose a file in the connector's
+  workspace → a tool reads it into `dmw-few-shot-example/1` items → checks (each output against the shapes) → review
+  → merge; then they are eligible at once.*
+- **His answer (11:17-11:18):** not an import Workflow now. For the workshop demo, the RG seed gains the four Turtle
+  files of `HisQu/Ontology-Development` `src/ontology/mockup` (branch `core`) as few-shot examples: `rgi_RG_III_01482.ttl`,
+  `rgi_RG_VI_02029.ttl`, `rgi_RG_IX_00185.ttl`, `rgi_instances.ttl`. The ABox-only extraction with few-shot examples
+  replaces the current extraction Workflow. The failed extraction of RG 3/1482 is removed, the Run included. Handled
+  by an Opus package the companion guides, landing through the orchestrator.
+- **Repin decided (11:22):** "Ok then please makesure we udpate to the newest version as well!" RG's ontology moves
+  from Daniel's commit of 14 Oct (`d084bad`, FCO 0.7.0, RGO 0.5.0) to the newest `core`, through the existing repin
+  path ("Import pinned ontology modules"); this changes CO-7's pin, on his word.
+  - *Corrected (11:23, the coder):* RG was already repinned to `core@946e76d4` on 27 Oct (`63467667f`); CO-7's text was
+    stale. The remaining step to `c73ab706` changes definition texts only (175 terms before and after). Done in
+    `28f03c3a4`; examples in `de341eb6e` (3/1482, 6/2029, IX 00109 and IV 06680 from `rgi_instances.ttl`).
+    `rgi_RG_IX_00185.ttl` uses its own provisional `rgx:` vocabulary: held, *recommended: leave out. Open: his word.*
+- **Removal of 3/1482 decided (11:44, in the orchestrator's thread, `517bb92a5`):** "Yes go ahead on removing the
+  3/1482 run". Removal, not withdrawal; it is new deletion code, proven on a disposable copy. The exact list goes to him
+  once as a scope check before the live run; anything another Run or person built on is kept and named.
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

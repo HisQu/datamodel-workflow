@@ -9,14 +9,20 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+import pytest
+
 from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.declarations.input_sources import WiringFacts, step_plans
-from dmw.content.process.declarations.step_declarations import step_declarations
+from dmw.content.process.declarations.item_references import item_read_selector
+from dmw.content.process.declarations.model import WorkflowInputDeclaration
+from dmw.content.process.declarations.step_declarations import item_read_inputs, step_declarations
 from dmw.content.process.declarations.value_sources import ValueSource
+from dmw.content.process.declarations.workflow_readiness import readiness
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
 from dmw.content.process.steps import AgentStepDefinition
 from dmw.content.process.workflows import StepStart, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 from tests.threads.fictional_threads import annotation_step
@@ -24,6 +30,7 @@ from tests.threads.fictional_threads import annotation_step
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.content.process.declarations.fitting import Readiness
     from dmw.content.process.declarations.input_sources import PlannedInput, StepPlan
 
 TYPES: Final = core_types()
@@ -144,3 +151,89 @@ def test_the_projects_setting_comes_before_a_fixed_default_and_a_run_value_befor
     named = f"{ItemId.generate()}@{'f' * 40}"
     by_item = _input(_plan(defaults={"labels": named}, bound_roles=frozenset()), "labels")
     assert (by_item.source, by_item.value) == (ValueSource.WORKFLOW_DEFAULT, named)
+
+
+def test_a_workflow_input_exposing_a_part_read_by_role_takes_the_same_order() -> None:
+    """Sol r2 N1: the start form's readiness gives a Workflow input that exposes such a part
+    the source a step's plan gives it: the project's setting where the project assigns the
+    role, else the fixed default, and a run's value before both. A version given or defaulted
+    fits, as it does for the step."""
+    (guideline,) = [
+        declaration
+        for declaration in step_declarations(_step(), None).inputs
+        if declaration.name == "guideline"
+    ]
+    exposed = WorkflowInputDeclaration(**guideline.model_dump(), destination="annotate.guideline")
+    fixed = f"{ItemId.generate()}@{'e' * 40}"
+
+    def prepared(bound_roles: frozenset[str], values: dict[str, JsonValue]) -> Readiness:
+        return readiness(
+            (exposed,),
+            (),
+            values,
+            {"annotate.guideline": guideline.default},
+            {"annotate.guideline": fixed},
+            types=TYPES,
+            item_reads=frozenset({"annotate.guideline"}),
+            bound_roles=bound_roles,
+        )
+
+    bound = frozenset({"annotation_guideline"})
+    outcomes = [
+        prepared(bound, {}),
+        prepared(frozenset(), {}),
+        prepared(bound, {"guideline": PICKED_GUIDELINE}),
+    ]
+    assert [(item.inputs[0].source, item.inputs[0].value, item.reasons) for item in outcomes] == [
+        (ValueSource.PROJECT_ITEM, {"role": "annotation_guideline"}, ()),
+        (ValueSource.WORKFLOW_DEFAULT, fixed, ()),
+        (ValueSource.RUN_VALUE, PICKED_GUIDELINE, ()),
+    ]
+
+
+def test_a_step_that_stores_its_inputs_takes_an_item_read_only_where_it_declares_it() -> None:
+    """Sol r1 S3: stored declarations are as stored; a part read from the project is an input
+    of such a step only under a declared name, so nothing maps a part to an input it lacks."""
+    definition = _step()
+    derived = step_declarations(definition, None).inputs
+    subject = next(declaration for declaration in derived if declaration.name == "subject")
+    guideline = next(declaration for declaration in derived if declaration.name == "guideline")
+    without = definition.model_copy(update={"declared_inputs": (subject,)})
+    assert item_read_inputs(without) == {}
+    declaring = definition.model_copy(update={"declared_inputs": (subject, guideline)})
+    assert list(item_read_inputs(declaring)) == ["guideline"]
+
+
+def test_a_value_for_an_item_read_names_a_version_or_is_refused() -> None:
+    """Sol r1 S4: a run's value for a part read from the project is read as the version it
+    names; one that names none is refused, never read as the project's item instead."""
+    read = item_read_inputs(_step())["guideline"]
+    pinned = {"version": PICKED_GUIDELINE}
+    selector = item_read_selector(read, "guideline", PICKED_GUIDELINE)
+    assert selector.model_dump(mode="json")["item"] == pinned
+    item_value: JsonValue = {"ref": PICKED_GUIDELINE, "kind": "artifact", "content": "A guideline."}
+    assert item_read_selector(read, "guideline", item_value).model_dump(mode="json")["item"] == (
+        pinned
+    )
+    with pytest.raises(DmwError) as refused:
+        item_read_selector(read, "guideline", {"kind": "artifact", "content": "No version."})
+    assert refused.value.details["field"] == "input_values.guideline"
+
+
+def test_a_long_placeholder_name_that_a_slot_has_still_makes_a_key_name() -> None:
+    """Sol r1 S5: the name an item read takes stays a key name (at most 63 characters)."""
+    long_name = "g" * 63
+    definition = _step()
+    dumped = definition.model_dump(mode="json")
+    placeholders = dict(dumped["placeholders"])
+    placeholders[long_name] = placeholders.pop("guideline")
+    placeholders["slot_reader"] = {"source": "input", "input": long_name}
+    inputs = {long_name: {"accepts": ["text"], "required": False}}
+    taking = AgentStepDefinition.model_validate(
+        {**dumped, "placeholders": placeholders, "inputs": inputs}
+    )
+    (name,) = [
+        name for name, read in item_read_inputs(taking).items() if read.placeholder == long_name
+    ]
+    assert name != long_name
+    assert len(name) <= 63

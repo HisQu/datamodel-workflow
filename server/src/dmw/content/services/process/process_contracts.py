@@ -236,7 +236,10 @@ class ProcessContractService:
             )
         else:
             entries = (await self._workflow_entry(intent.version, intent.workflow),)
-        prepared = tuple(prepared_workflow(entry, intent, types, offered) for entry in entries)
+        bound = await self.bound_roles(intent.version)
+        prepared = tuple(
+            prepared_workflow(entry, intent, types, offered, bound_roles=bound) for entry in entries
+        )
         if intent.workflow is not None:
             # The Workflow picked first is shown step by step, its prompts prefilled (F56).
             prepared = await in_worker_thread(lambda: self._with_prompts(intent.version, prepared))
