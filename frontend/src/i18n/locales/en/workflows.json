@@ -45,7 +45,7 @@
       "step_input": "An earlier step's output, as big as that run made it.",
       "whole": "Rendered into the context in full."
     },
-    "agentLimits": "At most {{rounds}} tool rounds and {{runs}} tool runs, {{seconds}} s.",
+    "agentLimits": "At most {{rounds}} and {{runs}}, {{seconds}} s.",
     "card": {
       "agent": "≈ {{tokens}} tokens known · {{tools}}",
       "model": {
@@ -184,6 +184,10 @@
       },
       "unknownLimit": "?"
     },
+    "toolRounds_one": "{{count}} tool round",
+    "toolRounds_other": "{{count}} tool rounds",
+    "toolRuns_one": "{{count}} tool run",
+    "toolRuns_other": "{{count}} tool runs",
     "tools": "MCP tools offered, read on demand",
     "unbound": "not bound in this process schema",
     "unreadable": "This step's definition could not be read.",

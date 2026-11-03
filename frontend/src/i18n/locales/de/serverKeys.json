@@ -11,6 +11,10 @@
   "budgetCalls": "Aufrufe",
   "budgetHelp": "Je Kalendermonat (UTC), von DMW gezählt. Ein leeres Feld heißt: keine Grenze. Die Grenzen des Anbieters gelten zusätzlich.",
   "budgetTokens": "Tokens",
+  "callsOfLimit_one": "{{used}} von {{count}} Aufruf",
+  "callsOfLimit_other": "{{used}} von {{count}} Aufrufen",
+  "callsUsed_one": "{{count}} Aufruf",
+  "callsUsed_other": "{{count}} Aufrufe",
   "changeBudget": "Budget ändern",
   "geminiBilledOnly": "Nutzen Sie einen Schlüssel eines Cloud-Projekts mit Abrechnung. Kostenlose Schlüssel dürfen nicht anderen dienen; sie gehören in den eigenen DMW Connector einer Person.",
   "hostOffline": "DMW-Server offline",
@@ -25,7 +29,6 @@
   "llmCount_other": "{{count}} LLMs",
   "noHosts": "Noch darf niemand die Schlüssel des Servers nutzen.",
   "noKeys": "Noch keine Schlüssel.",
-  "noLimit": "keine Grenze",
   "offBody": "Serverschlüssel sind aus: {{reason}}. Die Betreiber setzen die Datei des Schlüsselverschlüsselungsschlüssels und den GTA-Befehl in der Serverkonfiguration.",
   "offTitle": "Serverschlüssel sind aus",
   "pairedAt": "seit {{time}}",
@@ -52,5 +55,9 @@
     "title": "Ausgaben bei den Anbietern"
   },
   "title": "Serverschlüssel",
-  "usage": "{{period}}: {{calls}} von {{callLimit}} Aufrufen, {{tokens}} von {{tokenLimit}} Tokens"
+  "tokensOfLimit_one": "{{used}} von {{count}} Token",
+  "tokensOfLimit_other": "{{used}} von {{count}} Tokens",
+  "tokensUsed_one": "{{count}} Token",
+  "tokensUsed_other": "{{count}} Tokens",
+  "usage": "{{period}}: {{calls}}, {{tokens}}"
 }
