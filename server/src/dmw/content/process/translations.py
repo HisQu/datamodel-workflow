@@ -27,12 +27,23 @@ LanguageTag = Annotated[str, StringConstraints(pattern=r"^[a-z]{2,3}(?:-[A-Z]{2}
 """A BCP 47 language, such as `de` or `de-AT`."""
 
 
+class AbstractStepText(DefinitionModel):
+    """An abstract step's label and description in one more language (ADR-0043 D1)."""
+
+    label: ItemName
+    description: DefinitionText
+
+
 class Translation(DefinitionModel):
     name: ItemName
     description: DefinitionText
     instructions: DefinitionText | None = Field(default=None, exclude_if=is_unset)
     choice_labels: dict[KeyName, ItemName] | None = Field(default=None, exclude_if=is_unset)
     input_labels: dict[KeyName, ItemName] | None = Field(default=None, exclude_if=is_unset)
+    abstract_steps: dict[KeyName, AbstractStepText] | None = Field(
+        default=None, exclude_if=is_unset
+    )
+    """A Workflow's abstract steps, by key; only a Workflow has them."""
 
 
 Translations = Annotated[

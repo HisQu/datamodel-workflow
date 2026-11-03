@@ -85,6 +85,15 @@ ex:anna a dmwp:Project .
 <https://dmw.example.org/items/step-w/v1> a dmwp:HumanStepDefinition ;
     dmwp:versionOf <https://dmw.example.org/items/step-w> ; schema:name "W" ; dmwp:contentDigest "d9" .
 
+# WorkflowStepPlacement: an abstract step that accepts no class of definitions (ADR-0043 D8).
+<https://dmw.example.org/items/wf-c/v1/steps/a> a dmwp:WorkflowStep , dmwp:AbstractStep ;
+    p-plan:isStepOfPlan <https://dmw.example.org/items/wf-c/v1> ; dmwp:key "a" ; dmwp:stepRole dmwp:MainStep ;
+    dmwp:startMode dmwp:AutomaticStart ;
+    # DefinitionBindingCardinality: a binding that fills no abstract step, with two versions, one a prompt.
+    dmwp:hasDefinitionBinding <https://dmw.example.org/items/wf-c/v1/steps/a/definitions/z> .
+<https://dmw.example.org/items/wf-c/v1/steps/a/definitions/z> a dmwp:DefinitionBinding ; dmwp:key "z" ;
+    dmwp:bindsDefinition <https://dmw.example.org/items/step-w/v1> , <https://dmw.example.org/items/prompt-p/v1> .
+
 # ArtifactCardinality: an artifact the graph describes without its media type.
 <https://dmw.example.org/items/glossary-x> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
 <https://dmw.example.org/items/glossary-x/v1> a dmwp:Artifact ;

@@ -1196,6 +1196,7 @@ export type Part4 = string;
 export type Step6 = string;
 export type Choice1 = string;
 export type Kind30 = "choice_made";
+export type Part5 = string | null;
 export type Step7 = string;
 /**
  * The entry that shows it: B's outcome notice for a change set, else the step's output.
@@ -2774,6 +2775,7 @@ export interface ChangeSetMerged {
 export interface ChoiceMade {
   choice: Choice1;
   kind: Kind30;
+  part?: Part5;
   step: Step7;
 }
 /**

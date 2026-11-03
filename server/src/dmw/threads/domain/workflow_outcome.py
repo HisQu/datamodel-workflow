@@ -1,5 +1,7 @@
 """Whether a run did what its Workflow promises (W-22): the Workflow's outcome conditions
-(module B's `outcome_conditions`) read against the path's recorded evidence. Pure.
+(module B's `outcome_conditions`, resolved to flat steps and parts by its flattening, so a
+condition on a nested use's export reads the inner step) read against the path's recorded
+evidence. Pure.
 
 A condition reads only its step's current attempt: the step is done and its output came after
 the step's latest request, so a rerun, a fork's reset or a switch never lends it an earlier
@@ -16,13 +18,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.process import (
-    ChangeSetMerged,
-    CheckPasses,
-    ChoiceMade,
-    OutcomeCondition,
-    OutputPartName,
-)
+from dmw.content.public.process import ChangeSetMerged, CheckPasses, ChoiceMade, OutcomeCondition
 from dmw.content.public.versioning import ChangeSetEvent
 from dmw.kernel.checks import CheckStatus
 from dmw.threads.domain.lifecycles import StepProgressState
@@ -32,6 +28,7 @@ from dmw.threads.domain.values import ThreadsModel
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.content.public.process import ResolvedOutcome
     from dmw.threads.domain.path_types import PartOutput, PathView
 
 
@@ -81,9 +78,10 @@ _CHANGE_SET_STATES: Final = {
 
 
 def workflow_outcome(
-    conditions: Sequence[OutcomeCondition] | None, view: PathView
+    conditions: Sequence[ResolvedOutcome] | None, view: PathView
 ) -> WorkflowOutcome:
-    """The outcome of the run on `view`'s path, for the conditions its Workflow declares."""
+    """The outcome of the run on `view`'s path, for the conditions its Workflow declares, each
+    read at the flat step and part module B resolved it to (ADR-0043 D7)."""
     if not conditions:
         return NOT_DECLARED
     outcomes = tuple(_condition_outcome(condition, view) for condition in conditions)
@@ -97,9 +95,9 @@ def workflow_outcome(
     return WorkflowOutcome(state=state, conditions=outcomes)
 
 
-def _condition_outcome(condition: OutcomeCondition, view: PathView) -> ConditionOutcome:
-    part = OutputPartName.CHOICE.value if isinstance(condition, ChoiceMade) else condition.part
-    output = _current_output(view, condition.step, part)
+def _condition_outcome(resolved: ResolvedOutcome, view: PathView) -> ConditionOutcome:
+    condition = resolved.condition
+    output = _current_output(view, resolved.step, resolved.part)
     if output is None:
         return ConditionOutcome(condition=condition, state=ConditionState.UNDETERMINED)
     found: str | None = None

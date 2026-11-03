@@ -58,6 +58,7 @@ export const CARD = {
     selection: 120,
     terms: 140,
     item: 100,
+    abstract_step: 100,
     unreadable: 80,
   },
   /** The row of links above an open artifact card's settings: the Workflow and Thread that made it. */

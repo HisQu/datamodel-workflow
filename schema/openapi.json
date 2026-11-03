@@ -63,6 +63,58 @@
         "title": "AboxBatchContent",
         "type": "object"
       },
+      "AbstractStepText": {
+        "additionalProperties": false,
+        "description": "An abstract step's label and description in one more language (ADR-0043 D1).",
+        "properties": {
+          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "label": {"$ref": "#/components/schemas/ItemName"}
+        },
+        "required": ["label", "description"],
+        "title": "AbstractStepText",
+        "type": "object"
+      },
+      "AbstractStepUse": {
+        "additionalProperties": false,
+        "description": "A place in this Workflow whose definition the Workflow that nests it binds (ADR-0043\nE1, D1).",
+        "properties": {
+          "accepts": {
+            "items": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Accepts",
+            "type": "array"
+          },
+          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "input_bindings": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/InputBinding"}
+            },
+            "title": "Input Bindings",
+            "type": "object"
+          },
+          "key": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Key", "type": "string"},
+          "label": {"$ref": "#/components/schemas/ItemName"},
+          "required": {"title": "Required", "type": "boolean"},
+          "role": {"$ref": "#/components/schemas/WorkflowRole"},
+          "start": {"$ref": "#/components/schemas/StepStart"}
+        },
+        "required": [
+          "key",
+          "accepts",
+          "required",
+          "role",
+          "start",
+          "input_bindings",
+          "label",
+          "description"
+        ],
+        "title": "AbstractStepUse",
+        "type": "object"
+      },
       "AcceptForkOfferBody": {
         "additionalProperties": false,
         "properties": {
@@ -3625,6 +3677,13 @@
         "properties": {
           "choice": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Choice", "type": "string"},
           "kind": {"const": "choice_made", "title": "Kind", "type": "string"},
+          "part": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Part"
+          },
           "step": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Step", "type": "string"}
         },
         "required": ["kind", "step", "choice"],
@@ -5704,6 +5763,29 @@
         "title": "DeclineReviewRequestBody",
         "type": "object"
       },
+      "DefinitionBinding": {
+        "additionalProperties": false,
+        "description": "What fills one abstract step of a nested Workflow (ADR-0043 D2).",
+        "properties": {
+          "definition": {"title": "Definition", "type": "string"},
+          "input_bindings": {
+            "anyOf": [
+              {
+                "minProperties": 1,
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/InputBinding"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Input Bindings"
+          }
+        },
+        "required": ["definition"],
+        "title": "DefinitionBinding",
+        "type": "object"
+      },
       "DefinitionProblemBody": {
         "additionalProperties": false,
         "properties": {
@@ -6090,7 +6172,8 @@
           "invalid_value",
           "unknown_input",
           "does_not_resolve",
-          "not_a_value_input"
+          "not_a_value_input",
+          "abstract_workflow"
         ],
         "title": "DisabledCode",
         "type": "string"
@@ -19106,8 +19189,34 @@
       },
       "SubWorkflowUse": {
         "additionalProperties": false,
-        "description": "Runs every step of a pinned Workflow version, in its place. Its steps take their\ninputs from their own selectors and bindings; its exports are its parts here.",
+        "description": "Runs every step of a pinned Workflow version, in its place. Its steps take their\ninputs from their own selectors and bindings, and from what this Workflow wires into its\nstored declared inputs; its exports are its parts here.",
         "properties": {
+          "definitions": {
+            "anyOf": [
+              {
+                "minProperties": 1,
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/DefinitionBinding"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Definitions"
+          },
+          "input_bindings": {
+            "anyOf": [
+              {
+                "minProperties": 1,
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/InputBinding"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Input Bindings"
+          },
           "key": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Key", "type": "string"},
           "role": {"$ref": "#/components/schemas/WorkflowRole"},
           "workflow": {"title": "Workflow", "type": "string"}
@@ -22065,6 +22174,18 @@
       "Translation": {
         "additionalProperties": false,
         "properties": {
+          "abstract_steps": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/AbstractStepText"}
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Abstract Steps"
+          },
           "choice_labels": {
             "anyOf": [
               {
@@ -23998,6 +24119,12 @@
       "WorkflowListingEntryBody": {
         "additionalProperties": false,
         "properties": {
+          "abstract": {
+            "default": false,
+            "description": "It leaves a required step abstract, which a Workflow nesting it binds: it never starts a run, so no entry point offers it; a list shows it under the Workflows that use it (`part_of`; ADR-0043 D1).",
+            "title": "Abstract",
+            "type": "boolean"
+          },
           "description": {"title": "Description", "type": "string"},
           "from_basis": {
             "default": false,
@@ -24187,7 +24314,8 @@
       "WorkflowStep": {
         "anyOf": [
           {"$ref": "#/components/schemas/StepUse"},
-          {"$ref": "#/components/schemas/SubWorkflowUse"}
+          {"$ref": "#/components/schemas/SubWorkflowUse"},
+          {"$ref": "#/components/schemas/AbstractStepUse"}
         ]
       },
       "WorkflowStepPlansBody": {

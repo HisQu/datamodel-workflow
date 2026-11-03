@@ -4978,6 +4978,37 @@ export interface components {
             /** Vita */
             vita: string;
         };
+        /**
+         * AbstractStepText
+         * @description An abstract step's label and description in one more language (ADR-0043 D1).
+         */
+        AbstractStepText: {
+            /** Description */
+            description: string;
+            label: components["schemas"]["ItemName"];
+        };
+        /**
+         * AbstractStepUse
+         * @description A place in this Workflow whose definition the Workflow that nests it binds (ADR-0043
+         *     E1, D1).
+         */
+        AbstractStepUse: {
+            /** Accepts */
+            accepts: string[];
+            /** Description */
+            description: string;
+            /** Input Bindings */
+            input_bindings: {
+                [key: string]: components["schemas"]["InputBinding"];
+            };
+            /** Key */
+            key: string;
+            label: components["schemas"]["ItemName"];
+            /** Required */
+            required: boolean;
+            role: components["schemas"]["WorkflowRole"];
+            start: components["schemas"]["StepStart"];
+        };
         /** AcceptForkOfferBody */
         AcceptForkOfferBody: {
             /** Client Request Id */
@@ -7103,6 +7134,8 @@ export interface components {
              * @enum {string}
              */
             kind: "choice_made";
+            /** Part */
+            part?: string | null;
             /** Step */
             step: string;
         };
@@ -8444,6 +8477,18 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * DefinitionBinding
+         * @description What fills one abstract step of a nested Workflow (ADR-0043 D2).
+         */
+        DefinitionBinding: {
+            /** Definition */
+            definition: string;
+            /** Input Bindings */
+            input_bindings?: {
+                [key: string]: components["schemas"]["InputBinding"];
+            } | null;
+        };
         /** DefinitionProblemBody */
         DefinitionProblemBody: {
             /**
@@ -8732,7 +8777,7 @@ export interface components {
          * @description Why Run is disabled.
          * @enum {string}
          */
-        DisabledCode: "missing_context" | "missing_input" | "invalid_value" | "unknown_input" | "does_not_resolve" | "not_a_value_input";
+        DisabledCode: "missing_context" | "missing_input" | "invalid_value" | "unknown_input" | "does_not_resolve" | "not_a_value_input" | "abstract_workflow";
         /** DisabledReasonBody */
         DisabledReasonBody: {
             /** Accepts */
@@ -16883,9 +16928,18 @@ export interface components {
         /**
          * SubWorkflowUse
          * @description Runs every step of a pinned Workflow version, in its place. Its steps take their
-         *     inputs from their own selectors and bindings; its exports are its parts here.
+         *     inputs from their own selectors and bindings, and from what this Workflow wires into its
+         *     stored declared inputs; its exports are its parts here.
          */
         SubWorkflowUse: {
+            /** Definitions */
+            definitions?: {
+                [key: string]: components["schemas"]["DefinitionBinding"];
+            } | null;
+            /** Input Bindings */
+            input_bindings?: {
+                [key: string]: components["schemas"]["InputBinding"];
+            } | null;
             /** Key */
             key: string;
             role: components["schemas"]["WorkflowRole"];
@@ -18589,6 +18643,10 @@ export interface components {
         };
         /** Translation */
         Translation: {
+            /** Abstract Steps */
+            abstract_steps?: {
+                [key: string]: components["schemas"]["AbstractStepText"];
+            } | null;
             /** Choice Labels */
             choice_labels?: {
                 [key: string]: components["schemas"]["ItemName"];
@@ -19602,6 +19660,12 @@ export interface components {
         };
         /** WorkflowListingEntryBody */
         WorkflowListingEntryBody: {
+            /**
+             * Abstract
+             * @description It leaves a required step abstract, which a Workflow nesting it binds: it never starts a run, so no entry point offers it; a list shows it under the Workflows that use it (`part_of`; ADR-0043 D1).
+             * @default false
+             */
+            abstract: boolean;
             /** Description */
             description: string;
             /**
@@ -19729,7 +19793,7 @@ export interface components {
              */
             steps: components["schemas"]["WorkflowPickBody"][];
         };
-        WorkflowStep: components["schemas"]["StepUse"] | components["schemas"]["SubWorkflowUse"];
+        WorkflowStep: components["schemas"]["StepUse"] | components["schemas"]["SubWorkflowUse"] | components["schemas"]["AbstractStepUse"];
         /** WorkflowStepPlansBody */
         WorkflowStepPlansBody: {
             /**
