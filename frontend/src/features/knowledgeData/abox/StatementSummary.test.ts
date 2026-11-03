@@ -8,10 +8,10 @@ import i18n from "../../../i18n";
 import { groupIndividuals } from "./aboxViewModel";
 import StatementSummary from "./StatementSummary";
 
-// A fictional model in the shape of FCO and RGO (factoid, event, participation, date record, a role and a
-// calendar as model individuals); no real person, source or term.
-const FCO = "http://fictional.example.invalid/fco#";
-const RGO = "http://fictional.example.invalid/rgo#";
+// A fictional model in the shape of a factoid ontology and a register's (factoid, event, participation, date
+// record, a role and a calendar as model individuals); no real person, source or term.
+const FACTOIDS = "http://fictional.example.invalid/factoids#";
+const REGISTER = "http://fictional.example.invalid/register#";
 const ENTITY = "http://dmw.example.invalid/id/extractions/t1/4/entities/";
 const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 const LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
@@ -20,19 +20,19 @@ const card = (iri: string, kind: TermCard["kind"], de: string, en: string, paren
   iri, kind, labels: [{ text: de, language: "de" }, { text: en, language: "en" }], definition: null, parents, domain: [], range: [], module: "module@commit",
 });
 const CARDS: TermCard[] = [
-  card(`${FCO}Factoid`, "class", "Faktoid", "Factoid"),
-  card(`${RGO}Event`, "class", "Ereignis", "Event"),
-  card(`${RGO}Petition`, "class", "Supplik", "Petition", [`${RGO}Event`]),
-  card(`${FCO}Participation`, "class", "Teilnahme", "Participation"),
-  card(`${FCO}DateRecord`, "class", "Datumsangabe", "Date record"),
-  card(`${FCO}asserts`, "object_property", "behauptet", "asserts"),
-  card(`${RGO}hasParticipation`, "object_property", "hat Teilnahme", "has participation"),
-  card(`${RGO}hasRole`, "object_property", "hat Rolle", "has role"),
-  card(`${RGO}hasDate`, "object_property", "hat Datum", "has date"),
-  card(`${FCO}inXSDDate`, "datatype_property", "Datum (XSD)", "date (XSD)"),
-  card(`${FCO}hasCalendar`, "object_property", "Kalender", "calendar"),
-  card(`${RGO}Petitioner`, "individual", "Bittsteller", "Petitioner"),
-  card(`${FCO}julianCalendar`, "individual", "Julianischer Kalender", "Julian calendar"),
+  card(`${FACTOIDS}Factoid`, "class", "Faktoid", "Factoid"),
+  card(`${REGISTER}Event`, "class", "Ereignis", "Event"),
+  card(`${REGISTER}Petition`, "class", "Supplik", "Petition", [`${REGISTER}Event`]),
+  card(`${FACTOIDS}Participation`, "class", "Teilnahme", "Participation"),
+  card(`${FACTOIDS}DateRecord`, "class", "Datumsangabe", "Date record"),
+  card(`${FACTOIDS}asserts`, "object_property", "behauptet", "asserts"),
+  card(`${REGISTER}hasParticipation`, "object_property", "hat Teilnahme", "has participation"),
+  card(`${REGISTER}hasRole`, "object_property", "hat Rolle", "has role"),
+  card(`${REGISTER}hasDate`, "object_property", "hat Datum", "has date"),
+  card(`${FACTOIDS}inXSDDate`, "datatype_property", "Datum (XSD)", "date (XSD)"),
+  card(`${FACTOIDS}hasCalendar`, "object_property", "Kalender", "calendar"),
+  card(`${REGISTER}Petitioner`, "individual", "Bittsteller", "Petitioner"),
+  card(`${FACTOIDS}julianCalendar`, "individual", "Julianischer Kalender", "Julian calendar"),
 ];
 
 vi.mock("../../../api/content/ontologyApi", () => ({ listOntologyTerms: vi.fn(() => Promise.resolve({ terms: CARDS })) }));
@@ -44,20 +44,20 @@ const factoid: InstanceStatement = {
   number: 1, iri: "", note: "",
   evidence: [{ segment: "d1@aaa#head", segmentIri: "", start: 0, end: 20, quote: "supplicat Ortwinus" }],
   triples: [
-    line("f1", TYPE, `<${FCO}Factoid>`),
-    line("f1", `${FCO}asserts`, `<${ENTITY}petition>`),
-    line("petition", TYPE, `<${RGO}Event>`),
-    line("petition", TYPE, `<${RGO}Petition>`),
-    line("petition", `${RGO}hasParticipation`, `<${ENTITY}p1>`),
-    line("petition", `${RGO}hasDate`, `<${ENTITY}d1>`),
+    line("f1", TYPE, `<${FACTOIDS}Factoid>`),
+    line("f1", `${FACTOIDS}asserts`, `<${ENTITY}petition>`),
+    line("petition", TYPE, `<${REGISTER}Event>`),
+    line("petition", TYPE, `<${REGISTER}Petition>`),
+    line("petition", `${REGISTER}hasParticipation`, `<${ENTITY}p1>`),
+    line("petition", `${REGISTER}hasDate`, `<${ENTITY}d1>`),
     // A property the model doesn't list here: kept, by its own name.
-    line("petition", `${RGO}unlistedDetail`, '"de gratia speciali"'),
-    line("p1", TYPE, `<${FCO}Participation>`),
-    line("p1", `${RGO}hasRole`, `<${RGO}Petitioner>`),
-    line("d1", TYPE, `<${FCO}DateRecord>`),
-    line("d1", `${FCO}inXSDDate`, '"1452-03-01"^^<http://www.w3.org/2001/XMLSchema#date>'),
-    line("d1", `${FCO}hasCalendar`, `<${FCO}julianCalendar>`),
-    line("ortwin", TYPE, `<${RGO}UnlistedClass>`),
+    line("petition", `${REGISTER}unlistedDetail`, '"de gratia speciali"'),
+    line("p1", TYPE, `<${FACTOIDS}Participation>`),
+    line("p1", `${REGISTER}hasRole`, `<${REGISTER}Petitioner>`),
+    line("d1", TYPE, `<${FACTOIDS}DateRecord>`),
+    line("d1", `${FACTOIDS}inXSDDate`, '"1452-03-01"^^<http://www.w3.org/2001/XMLSchema#date>'),
+    line("d1", `${FACTOIDS}hasCalendar`, `<${FACTOIDS}julianCalendar>`),
+    line("ortwin", TYPE, `<${REGISTER}UnlistedClass>`),
     line("ortwin", LABEL, '"Ortwin Fabelmann"@de'),
   ],
 };

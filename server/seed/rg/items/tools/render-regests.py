@@ -220,10 +220,12 @@ def project(viewer, graph, accepted, entry_fragments, kinds):
     """Into the viewer's graph, the accepted statements: their triples, and each statement put on
     the fragment that holds its spans. A statement that types an event, a state, a clause or an
     entity shows as such; one that only says more about one (its participants, say) adds its
-    spans to it. Each node the page shows, by the statement it opens."""
-    opens, anchors = {}, {}
-    later = []
-    for statement in sorted(set(accepted.subjects(RDF.type, OA.Annotation))):
+    spans to it; one that types the regest or head it is placed on (its date record, its archive
+    reference) gives that fragment its properties, where the viewer reads them. Each node the
+    page shows, by the statement it opens, and the statements the page cannot show, in order."""
+    opens, anchors, framed = {}, {}, {}
+    placed, not_shown = [], []
+    for statement in sorted(set(accepted.subjects(RDF.type, OA.Annotation)), key=statement_order):
         triples = [
             (accepted.value(r, RDF.subject), accepted.value(r, RDF.predicate), accepted.value(r, RDF.object))
             for r in accepted.subjects(DCTERMS.isPartOf, statement)
@@ -232,14 +234,17 @@ def project(viewer, graph, accepted, entry_fragments, kinds):
             graph.add(triple)
         fragment, local = placement(accepted, statement, entry_fragments)
         if fragment is None:
+            not_shown.append(statement)
             continue
+        for node, p, cls in triples:
+            if p == RDF.type and cls in (viewer.RGO.Regesta, viewer.RGO.PetitionerVitaHead):
+                framed.setdefault(node, fragment)
         shown = [
-            (node, kinds(cls)) for node, p, cls in triples if p == RDF.type and kinds(cls) is not None
+            (node, cls, kinds(cls)) for node, p, cls in triples if p == RDF.type and kinds(cls) is not None
         ]
-        if not shown:
-            later.append((statement, triples, fragment, local))
+        placed.append((statement, triples, fragment, local, bool(shown)))
         note = accepted.value(statement, RDFS.comment)
-        for index, (node, kind) in enumerate(shown, start=1):
+        for index, (node, cls, kind) in enumerate(shown, start=1):
             anchor = URIRef(f"{statement}#{kind}-{index}")
             if kind in ("event", "state"):
                 graph.add((anchor, RDF.type, viewer.FCO.Factoid))
@@ -252,6 +257,8 @@ def project(viewer, graph, accepted, entry_fragments, kinds):
                 graph.add((anchor, OA.hasBody, node))
                 opens[anchor] = statement
             else:
+                # The viewer groups an entity by its direct types: the kind class above its own.
+                graph.add((node, RDF.type, kinds.entity_class(cls)))
                 attestation = URIRef(f"{node}#attestation-{entry_fragments.index(fragment) + 1}")
                 graph.add((attestation, RDF.type, viewer.FCO.EntityAttestation))
                 graph.add((attestation, viewer.FCO.attestsEntity, node))
@@ -268,13 +275,28 @@ def project(viewer, graph, accepted, entry_fragments, kinds):
     for number, namespace in enumerate(entities, start=1):
         # The agent's own names for its individuals (`entity:<local name>`, K-9).
         graph.bind("entity" if number == 1 else f"entity{number}", Namespace(namespace))
-    for statement, triples, fragment, local in later:
+    for statement, triples, fragment, local, drawn in placed:
+        # What it says about the regest or head it is placed on, the viewer reads on the fragment.
+        on_fragment = [(p, o) for s, p, o in triples if framed.get(s) is fragment]
+        for p, o in on_fragment:
+            if p not in (RDF.type, RDFS.label):
+                graph.add((fragment.node, p, o))
+        if drawn or on_fragment:
+            continue
         for subject in dict.fromkeys(s for s, _, _ in triples):
             anchor, anchored_in = anchors.get(subject, (None, None))
             if anchored_in is fragment:
                 targets(graph, anchor, fragment, local)
                 break
-    return opens
+        else:
+            not_shown.append(statement)
+    return opens, sorted(not_shown, key=statement_order)
+
+
+def statement_order(statement):
+    """Statements in the order their numbers give (`…/statements/<n>`), others after them."""
+    number = str(statement).rsplit("/", 1)[-1]
+    return (0, int(number), "") if number.isdigit() else (1, 0, str(statement))
 
 
 def placement(accepted, statement, entry_fragments):
@@ -310,23 +332,32 @@ def targets(graph, anchor, fragment, local):
                 graph.add((selector, prop, Literal(value)))
 
 
-def kinds_of(viewer, cards):
+class Kinds:
     """What the page makes of an individual of a class: an event, a state, a legal clause, an
     entity of one of the viewer's own entity kinds, or nothing."""
-    closure = ancestors(cards)
-    entities = {cls for cls, _, _ in viewer.ENTITY_KINDS if cls is not None}
 
-    def kind(cls):
-        above = closure.get(cls, {cls})
-        if viewer.RGO.LegalClause in above:
+    def __init__(self, viewer, cards):
+        self.viewer, self.closure = viewer, ancestors(cards)
+        self.entities = [cls for cls, _, _ in viewer.ENTITY_KINDS if cls is not None]
+
+    def __call__(self, cls):
+        above = self.closure.get(cls, {cls})
+        if self.viewer.RGO.LegalClause in above:
             return "clause"
-        if viewer.FCO.Event in above:
+        if self.viewer.FCO.Event in above:
             return "event"
-        if viewer.FCO.State in above:
+        if self.viewer.FCO.State in above:
             return "state"
-        return "entity" if above & entities else None
+        return "entity" if self.entity_class(cls) is not None else None
 
-    return kind
+    def entity_class(self, cls):
+        """The viewer's entity kind class at or above `cls`, the first in its order, as it reads one."""
+        above = self.closure.get(cls, {cls})
+        return next((kind for kind in self.entities if kind in above), None)
+
+
+def kinds_of(viewer, cards):
+    return Kinds(viewer, cards)
 
 
 def opening(page, iri):
@@ -359,6 +390,19 @@ def dmw_viewer(viewer, terms, opens):
     return DmwViewer
 
 
+def with_not_shown(viewer, page, statements):
+    """The page naming the statements it cannot show, each opening its statement: none is lost."""
+    if not statements:
+        return page
+    items = "".join(
+        f'<li data-dmw-statement="{html.escape(str(statement), quote=True)}" onclick="{POST_STATEMENT}">'
+        f"{viewer.T(f'Statement {number}', f'Aussage {number}')}</li>"
+        for statement, number in ((s, str(s).rsplit("/", 1)[-1]) for s in statements)
+    )
+    heading = viewer.T("Not shown", "Nicht gezeigt")
+    return page.replace("</main>", f'<section class="not-shown"><h3>{heading}</h3><ul>{items}</ul></section></main>', 1)
+
+
 def embedded(page):
     """The viewer's page in DMW's design: its toolbar trimmed, the app's display applied."""
     return page.replace("</head>", EMBEDDED_STYLE + "</head>", 1).replace(
@@ -383,14 +427,14 @@ def main():
     accepted = accepted_graph(inputs["statements"])
     graph = Graph()
     entry_fragments = fragments(viewer, graph, entry, inputs["head"], inputs["regests"])
-    opens = project(viewer, graph, accepted, entry_fragments, kinds_of(viewer, cards))
+    opens, not_shown = project(viewer, graph, accepted, entry_fragments, kinds_of(viewer, cards))
     terms = frozenset(URIRef(card["iri"]) for card in cards)
     # Every term of the model version is the viewer's to show; its module is DMW's to name.
     page = dmw_viewer(viewer, terms, opens)(
         graph, ontology_of(cards, viewer.DEFINITION), term_modules={term: "" for term in terms}
     ).render()
     path = output_folder("page") / "regest.html"
-    path.write_text(embedded(page), encoding="utf-8")
+    path.write_text(embedded(with_not_shown(viewer, page, not_shown)), encoding="utf-8")
     statements = len(set(accepted.subjects(RDF.type, OA.Annotation)))
     write_result({"page": {"title": f"Regest, {statements} accepted statements", "page": file_reference(path)}})
 

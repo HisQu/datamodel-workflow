@@ -1,11 +1,14 @@
 import type { MemberNames } from "./useMemberNames";
 
-/** A person as a sentence's values name them: spread into `t`, `{ name, context }`. */
-export interface NamedPerson {
+/**
+ * A person as a sentence's values name them, `{ name, context }`, passed to `t` as its options.
+ * A type, not an interface: `t`'s options need its implicit index signature.
+ */
+export type NamedPerson = {
   readonly name: string;
   /** `"you"` where the person is the viewer: the sentence's `_you` form says it as the language does. */
   readonly context: "you" | undefined;
-}
+};
 
 /**
  * The person a sentence names (F155): by name, or, where they are the viewer, through the
