@@ -41,6 +41,7 @@ from dmw.threads.protocol.server_messages import (
     TurnFinishedAck,
     TurnFinishedAckMessage,
     TurnStartMessage,
+    UpdateInstallMessage,
     WorkspaceChangedMessage,
     WorkspaceSourceMovedMessage,
 )
@@ -243,6 +244,14 @@ def workspace_source_moved(now: datetime, payload: WorkspaceSourceMoved) -> str:
     return encode_server_message(
         WorkspaceSourceMovedMessage.model_validate(
             {**_envelope(now, None), "type": "workspace.source_moved", "payload": payload}
+        )
+    )
+
+
+def update_install(now: datetime) -> str:
+    return encode_server_message(
+        UpdateInstallMessage.model_validate(
+            {**_envelope(now, None), "type": "update.install", "payload": EMPTY}
         )
     )
 

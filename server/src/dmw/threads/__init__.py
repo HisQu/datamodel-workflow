@@ -176,6 +176,7 @@ from dmw.threads.protocol.turns import (
     TurnRoute,
     TurnTools,
 )
+from dmw.threads.protocol.update_messages import UpdateRequested
 from dmw.threads.protocol.values import WEBSOCKET_SUBPROTOCOL, LocalName
 from dmw.threads.protocol.workspace_messages import (
     MountPolicy,
@@ -429,6 +430,7 @@ __all__ = [
     "UnitPage",
     "Unsubscribe",
     "UnsubscribeProject",
+    "UpdateRequested",
     "UsageSum",
     "ViewerPermissions",
     "WorkflowEventKind",

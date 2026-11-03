@@ -77,6 +77,8 @@ export interface TrayLink {
   publish(status: ConnectorStatus): void;
   /** Called once the connector can answer the tray's requests. */
   attach(controls: RuntimeControls): void;
+  /** The owner chose Update on the Connectors page (F159): the tray installs the newer release. */
+  installUpdate(): void;
 }
 
 /** How often the status is looked at for the tray: turns, approvals and agents change without an event. */
@@ -191,6 +193,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       reconnectMaximumDelayMilliseconds: configuration.limits.reconnect_maximum_delay_milliseconds,
       openSocket: openWebSocket,
       logger: logger.child({ component: "hub" }),
+      underTray: input.tray !== undefined,
     });
     let runner: TurnRunner | null = null;
     const acpSessions = new AcpSessionRegistry((sessionKey, reason) => runner?.reportSessionClosed(sessionKey, reason), configuration.limits, () => hub.agrees(agentSessionEvictionFeature));
@@ -304,6 +307,11 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
               logger.log("info", "page_open_requested", { section: message.payload.section, outcome });
               hub.send(buildConnectorMessage("page.opened", { outcome }, message.message_id));
             });
+            return;
+          case "update.install":
+            // The owner's Update (F159): the tray asks the channel, verifies and installs.
+            logger.log("info", "update_install_requested", { under_tray: input.tray !== undefined });
+            input.tray?.installUpdate();
             return;
           case "agent_sign_in.start": {
             // The same login the page's Sign in starts (F122); the person finishes it here.

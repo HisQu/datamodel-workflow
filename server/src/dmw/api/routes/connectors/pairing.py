@@ -38,6 +38,7 @@ from dmw.api.routes.connectors.bodies import (
     ConnectorPageOpenRequestBody,
     ConnectorRenameRequestBody,
     ConnectorServerAddressBody,
+    ConnectorUpdateBody,
     DeviceAuthorizationBody,
     DeviceAuthorizationRequestBody,
     DeviceAuthorizationStartedBody,
@@ -318,6 +319,29 @@ async def open_connector_page(
     connector = await accounts.connector_pairing.owned(principal, ConnectorId.parse(connector_id))
     hub = application_resources(request).threads.connector_hub
     return ConnectorPageOpenBody(outcome=await hub.open_page(connector.id, body.section))
+
+
+@connectors_router.post(
+    "/{connector_id}/update",
+    summary="Ask your connected connector's tray to install the newer connector release",
+    description=(
+        "The connector passes it to its tray (F159), which asks this server's release channel, "
+        "checks the newer release's signature against the key it was built with, and installs "
+        "it once the connector's turns ended. The server chooses neither the release nor the "
+        "moment. A connector without a tray answers `update_needed`: its installer is the way."
+    ),
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        404: problem_response_documentation("`resource_not_found`: no connector of yours."),
+        409: problem_response_documentation("`connector_offline`: it is not connected now."),
+    },
+)
+async def update_connector(
+    connector_id: str, request: Request, accounts: Accounts, principal: CurrentPrincipal
+) -> ConnectorUpdateBody:
+    connector = await accounts.connector_pairing.owned(principal, ConnectorId.parse(connector_id))
+    hub = application_resources(request).threads.connector_hub
+    return ConnectorUpdateBody(outcome=await hub.ask_to_install_update(connector.id))
 
 
 @connectors_router.post(

@@ -22,6 +22,7 @@ from dmw.threads import (
     PageSection,
     PcRequestUnanswered,
     RouteUnavailability,
+    UpdateRequested,
     agent_unavailability,
     api_route_unavailability,
 )
@@ -288,6 +289,19 @@ class ConnectorPageOpenBody(_Body):
         description=(
             "The connector's answer; `no_answer` when it gave none in time, "
             "`update_needed` when its version cannot be asked."
+        )
+    )
+
+
+class ConnectorUpdateBody(_Body):
+    """What came of asking a connector's tray to install the newer release (F159)."""
+
+    outcome: UpdateRequested | PcRequestUnanswered = Field(
+        description=(
+            "`sent`: the connector passes it to its tray, which installs the newer signed "
+            "release once the turns end; `no_answer` when its connection closed meanwhile; "
+            "`update_needed` when it runs without a tray or predates `updates/1`, so its "
+            "installer is the way to the new version."
         )
     )
 

@@ -209,6 +209,15 @@ class ToolApprovalAnswerMessage(ProtocolMessage):
     payload: ToolApprovalAnswer
 
 
+class UpdateInstallMessage(ProtocolMessage):
+    """Feature `updates/1`: the PC owner chose Update on the Connectors page (F159). Lossy,
+    never answered: the connector passes it to its tray, which installs only a newer release
+    signed with the key it was built with."""
+
+    type: Literal["update.install"]
+    payload: EmptyPayload
+
+
 class HeartbeatAckMessage(ProtocolMessage):
     type: Literal["heartbeat.ack"]
     payload: HeartbeatAck
@@ -238,6 +247,7 @@ ServerToConnectorMessage = Annotated[
     | PageOpenMessage
     | AgentSignInStartMessage
     | ToolApprovalAnswerMessage
+    | UpdateInstallMessage
     | HeartbeatAckMessage
     | ConnectorRevokedMessage
     | ErrorMessage,
