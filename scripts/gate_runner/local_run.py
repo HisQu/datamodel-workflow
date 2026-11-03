@@ -25,6 +25,7 @@ from .common import (
     CHECK_OUTPUTS_RESULT,
     CHECK_RECIPE,
     EXCHANGE_TEST,
+    JUST_PACKAGE,
     LOCAL_FOLDER,
     NRESE_BUILD_RECIPE,
     OPT_IN_EXCLUSIONS,
@@ -83,7 +84,19 @@ def uv_folders(*, fleet_job: bool, platform: str, cache: Path) -> dict[str, str]
         "UV_CACHE_DIR": str(cache / "uv-cache"),
         "UV_PYTHON_PREFERENCE": "only-managed",
         "UV_PYTHON_INSTALL_BIN": "0",
+        # Where the gate's own `just` goes (bring_own_just), the toolchain env's names.
+        "UV_TOOL_DIR": str(cache / "uv-tools"),
+        "UV_TOOL_BIN_DIR": str(cache / "uv-tools-bin"),
     }
+
+
+def bring_own_just(tools_bin: Path, version: str) -> None:
+    """Installs `just` at `version` (versions.toml) with uv into `uv_folders`' tool folders and
+    puts their bin first on PATH: a Windows fleet host need not have one (the orchestrator, 3 Nov
+    2026, decision (a)), as the Linux lanes bring theirs. uv replaces it when the pin moves; an
+    install that fails fails the gate."""
+    run([tool("uv"), "tool", "install", f"{JUST_PACKAGE}=={version}"], ROOT)
+    os.environ["PATH"] = os.pathsep.join([str(tools_bin), os.environ.get("PATH", "")])
 
 
 def local_gate(unit: GateUnit, *, fleet_job: bool, dry_run: bool = False) -> int:
@@ -93,7 +106,10 @@ def local_gate(unit: GateUnit, *, fleet_job: bool, dry_run: bool = False) -> int
     for variable in ("UV_NO_SYNC", "UV_PROJECT_ENVIRONMENT"):
         os.environ.pop(variable, None)
     cache = fleet.HOST_CACHE.expanduser()
-    os.environ.update(uv_folders(fleet_job=fleet_job, platform=sys.platform, cache=cache))
+    folders = uv_folders(fleet_job=fleet_job, platform=sys.platform, cache=cache)
+    os.environ.update(folders)
+    if "UV_TOOL_BIN_DIR" in folders and not dry_run:
+        bring_own_just(Path(folders["UV_TOOL_BIN_DIR"]), pinned_versions.load(ROOT).tools["just"])
     # A Windows fleet step is stopped by `taskkill /T /F`, so a cancelled or evicted gate's own
     # cleanup never runs there and nothing sweeps Docker (the fleet owner, until its F66 and F15
     # step 2): a gate starting on Windows removes its earlier runs' leftovers (the orchestrator,
