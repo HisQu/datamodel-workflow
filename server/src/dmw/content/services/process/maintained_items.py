@@ -34,6 +34,7 @@ from dmw.content.process.selectors import (
 from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.tool_steps import ToolStepDefinition, parse_tool_reference
 from dmw.content.project.edit_operations import ReplaceItem
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.term_card_reads import term_card_reads
@@ -51,6 +52,9 @@ if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.project_items import ChangeSetView
     from dmw.content.process.bindings import MaintainedItem
+    from dmw.content.process.steps import StepContent
+    from dmw.content.process.tool_steps import ToolReference
+    from dmw.content.process.tools import ToolContent
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.process_items import ProcessItemService
@@ -191,24 +195,24 @@ class MaintainedItemService:
 
     async def reads_of(
         self, version: CollectionVersionRef, definition: ToolStepDefinition
-    ) -> tuple[VersionRef, ...]:
-        """Every item version a rebuildable step reads at `version`, in input order;
-        `RESOURCE_NOT_FOUND` if a source does not resolve."""
-        reads: list[VersionRef] = []
-        for _, source in sorted(definition.inputs.items()):
+    ) -> tuple[tuple[str, VersionRef], ...]:
+        """Every item version a rebuildable step reads at `version`, with the input that
+        reads it, in input order; `RESOURCE_NOT_FOUND` if a source does not resolve."""
+        reads: list[tuple[str, VersionRef]] = []
+        for name, source in sorted(definition.inputs.items()):
             if not isinstance(source, SelectorSource):
                 continue
             match source.selector:
                 case LabelListSelector(label_list=named) | ItemValueSelector(item=named):
-                    reads.append(await self._process_items.item_reference(version, named))
+                    reads.append((name, await self._process_items.item_reference(version, named)))
                 case OntologyTermsSelector() as selector:
                     terms = await term_card_reads(
                         self._process_items, self._ontology, version, selector
                     )
-                    reads.extend(terms.references)
+                    reads.extend((name, reference) for reference in terms.references)
                 case _:
                     pass
-        return tuple(dict.fromkeys(reads))
+        return tuple(reads)
 
     async def commit_rebuilt(
         self,
@@ -311,18 +315,17 @@ class MaintainedItemService:
             if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
                 raise
             return unbuildable(error.message, current)
-        problems = declaration_problems(declaration, step, tool)
-        if problems:
-            return unbuildable(
-                f"its step cannot keep it up to date: {'; '.join(problems)}", current
-            )
-        assert isinstance(definition, ToolStepDefinition)  # noqa: S101 - no problems above
+        problem = await self._producer_problem(declaration, step, pinned, tool)
+        if problem is not None:
+            return unbuildable(problem, current)
+        assert isinstance(definition, ToolStepDefinition)  # noqa: S101 - no problem above
         try:
-            reads = await self.reads_of(version, definition)
+            inputs = await self.reads_of(version, definition)
         except DmwError as error:
             if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
                 raise
             return unbuildable(f"a source it reads does not resolve: {error.message}", current)
+        reads = tuple(dict.fromkeys(reference for _, reference in inputs))
         if len(reads) + 1 > MAXIMUM_DERIVED_FROM:
             return unbuildable(
                 f"its step reads {len(reads)} items, more than {MAXIMUM_DERIVED_FROM - 1}; "
@@ -330,7 +333,7 @@ class MaintainedItemService:
                 current,
                 reads,
             )
-        expected = BuiltRecord(step=declaration.step, digest=build_digest(declaration, reads))
+        expected = BuiltRecord(step=declaration.step, digest=build_digest(declaration, inputs))
         return MaintainedVerdict(
             role=role,
             item_id=item_id,
@@ -340,6 +343,29 @@ class MaintainedItemService:
             reads=reads,
             expected=expected,
         )
+
+    async def _producer_problem(
+        self,
+        declaration: MaintainedItem,
+        step: StepContent,
+        pinned: ToolReference | None,
+        tool: ToolContent | None,
+    ) -> str | None:
+        """Why the declared step cannot keep an item up to date; `None` if it can. Only
+        reviewed versions run (P-5), so its step and tool are merged ones."""
+        problems = declaration_problems(declaration, step, tool)
+        if problems:
+            return f"its step cannot keep it up to date: {'; '.join(problems)}"
+        assert isinstance(pinned, VersionRef)  # noqa: S101 - an item tool, no problems above
+        reviewed = await self._process_items.is_reviewed(
+            VersionRef.parse(declaration.step), ProjectItemKind.STEP
+        ) and await self._process_items.is_reviewed(pinned, ProjectItemKind.TOOL)
+        if not reviewed:
+            return (
+                "its step or its tool is not merged yet (P-5): merge it first, then keep the item "
+                "up to date with it"
+            )
+        return None
 
 
 class MaintainedFix(StrEnum):

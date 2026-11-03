@@ -86,26 +86,34 @@ def test_a_built_in_tool_cannot_keep_an_item_up_to_date() -> None:
     assert problems == ("it runs a built-in tool; only item tools rebuild maintained items",)
 
 
-def test_the_build_digest_is_the_same_for_the_same_inputs_in_any_order() -> None:
-    assert build_digest(_declared(), [LABELS, MODULE]) == build_digest(
-        _declared(), [MODULE, LABELS]
-    )
+READS: Final = [("label_list", LABELS), ("terms", MODULE)]
+
+
+def test_the_build_digest_is_the_same_for_the_same_reads() -> None:
+    assert build_digest(_declared(), list(READS)) == build_digest(_declared(), list(READS))
 
 
 @pytest.mark.parametrize(
     ("changed", "reads"),
     [
-        ({}, [LABELS]),
-        ({}, [LABELS, MODULE, VersionRef.parse(f"{GUIDELINE}@{'3' * 40}")]),
-        ({"parameters": {"language": "en"}}, [LABELS, MODULE]),
-        ({"output": "other"}, [LABELS, MODULE]),
+        ({}, [("label_list", LABELS)]),
+        ({}, [*READS, ("terms", VersionRef.parse(f"{GUIDELINE}@{'3' * 40}"))]),
+        ({}, [("label_list", MODULE), ("terms", LABELS)]),
+        ({"parameters": {"language": "en"}}, READS),
+        ({"output": "other"}, READS),
     ],
-    ids=["a source removed", "a module added", "another parameter", "another output"],
+    ids=[
+        "a source removed",
+        "a module added",
+        "the same versions read by other inputs",
+        "another parameter",
+        "another output",
+    ],
 )
 def test_the_build_digest_changes_with_any_input_or_the_declaration(
-    changed: dict[str, JsonValue], reads: list[VersionRef]
+    changed: dict[str, JsonValue], reads: list[tuple[str, VersionRef]]
 ) -> None:
-    assert build_digest(_declared(**changed), reads) != build_digest(_declared(), [LABELS, MODULE])
+    assert build_digest(_declared(**changed), reads) != build_digest(_declared(), READS)
 
 
 def test_rebuilds_run_after_every_maintained_item_they_read() -> None:
@@ -149,7 +157,7 @@ def test_a_maintained_role_must_be_bound_and_name_its_own_item() -> None:
 
 @pytest.mark.parametrize("media_type", ["text/markdown", "application/json"])
 def test_the_built_record_reads_back_as_written(media_type: str) -> None:
-    built = BuiltRecord(step=RENDER_STEP, digest=build_digest(_declared(), [LABELS]))
+    built = BuiltRecord(step=RENDER_STEP, digest=build_digest(_declared(), READS))
     artifact = ArtifactContent.model_validate(
         {
             "kind": "artifact",

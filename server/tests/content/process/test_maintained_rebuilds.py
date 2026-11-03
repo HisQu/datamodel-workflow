@@ -216,10 +216,8 @@ def _new(view: ChangeSetView, name: str) -> VersionRef:
     return reference
 
 
-async def _world(content: ContentModule, *, rebuilt: bool = True) -> World:
-    """`main` holds the tool, its step, the label list, one module, the term properties and
-    a guideline the bindings keep up to date with that step; rebuilt, so fresh."""
-    project = ProjectId.generate()
+async def _producer(content: ContentModule, project: ProjectId) -> tuple[ChangeSetView, str]:
+    """The fictional tool and the step that runs it, in a change set; and the step's version."""
     tool = parse_tool(TOOL_FILE.encode()).content
     view = await content.project_change_sets.propose_change_set(
         project_id=project,
@@ -229,12 +227,34 @@ async def _world(content: ContentModule, *, rebuilt: bool = True) -> World:
         admit_pins=admit_any_pins,
     )
     view = await _commit(content, view, [CreateItem(_step(str(_new(view, tool.name))))])
-    step = str(_new(view, "Build the fictional guideline"))
+    return view, str(_new(view, "Build the fictional guideline"))
+
+
+async def _world(
+    content: ContentModule, *, rebuilt: bool = True, producer_merged: bool = True
+) -> World:
+    """`main` holds the reviewed tool and its step (P-5), then the label list, one module,
+    the term properties and a guideline the bindings keep up to date with that step; rebuilt,
+    so fresh. Without `producer_merged`, the producer and the rest are one change set."""
+    project = ProjectId.generate()
+    view, step = await _producer(content, project)
+    if producer_merged:
+        await content.change_sets.merge_change_set(
+            view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Ok."
+        )
+        view = await content.project_change_sets.propose_change_set(
+            project_id=project,
+            title="Fictional data",
+            edits=[CreateItem(LABELS)],
+            actor=AUTHOR,
+            admit_pins=admit_any_pins,
+        )
+    else:
+        view = await _commit(content, view, [CreateItem(LABELS)])
     view = await _commit(
         content,
         view,
         [
-            CreateItem(LABELS),
             CreateItem(
                 OntologyModuleContent(kind="ontology_module", name="Core", turtle=CORE_TURTLE)
             ),
@@ -270,6 +290,23 @@ async def _world(content: ContentModule, *, rebuilt: bool = True) -> World:
         view = await world.rebuild(view, "# Built from the first label list")
         await world.merge(view)
     return world
+
+
+@pytest.mark.asyncio
+async def test_a_step_not_merged_yet_cannot_keep_an_item_up_to_date(
+    content_module: ContentModule,
+) -> None:
+    """P-5: only reviewed versions run, so a producer proposed with its declaration blocks
+    the merge with the fix to merge the producer first."""
+    world = await _world(content_module, rebuilt=False, producer_merged=False)
+    (verdict,) = (await content_module.maintained_items.at(await world.head(world.setup))).verdicts
+    assert verdict.state is MaintainedState.UNBUILDABLE
+    assert verdict.problem is not None
+    assert "not merged yet" in verdict.problem
+    with pytest.raises(DmwError) as refused:
+        await world.merge(world.setup)
+    (item,) = _blocked_items(refused.value)
+    assert item["fix"] == "change_declaration"
 
 
 @pytest.mark.asyncio

@@ -85,10 +85,11 @@ def declaration_problems(
     return tuple(problems)
 
 
-def build_digest(declaration: MaintainedItem, reads: Iterable[VersionRef]) -> str:
+def build_digest(declaration: MaintainedItem, reads: Iterable[tuple[str, VersionRef]]) -> str:
     """The digest a maintained item is built with: its declaration, and every item version
-    its step read, in order. Equal digests mean equal inputs."""
-    read: list[JsonValue] = [*sorted({str(reference) for reference in reads})]
+    its step read, by the input that read it, in input order. Equal digests mean equal
+    inputs: the same versions read by other inputs are other inputs."""
+    read: list[JsonValue] = [[name, str(reference)] for name, reference in reads]
     return jcs_digest(
         {
             "format": BUILD_DIGEST_FORMAT,
