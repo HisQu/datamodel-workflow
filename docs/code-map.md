@@ -128,6 +128,8 @@ Owner: DMW server.
       - **`thread_reads/`** Reading Threads: one Thread, its path, a project's list and search, and the routes that can run its turns (threads.md, Q-61, Q-63).
       - **`tool_turns/`** Tool turns: built-in tools the server runs itself, and recording and proposing a tool turn's result (processes.md P-3, P-6, P-7).
       - **`turns/`** Running turns: the runner, agent sessions, Workflow outlines, connector presence and accepting a turn's result (threads.md T-4, T-5, T-7, T-11).
+    - **`tool_runs/`** What the server sends with a tool run besides the tool itself: the tool SDK, versioned with the server, and the `request.json` that SDK reads. One owner for both sides of that format, so a new SDK helper or request field needs no connector release (Johannes, 3 Nov 2026: "The connector needs to be agnostic for any tooling").
+      - **`sdk/`** The tool SDK's files, which the server sends with every tool run for the connector to put into the run folder, and `tool-sdk.lock.toml`, which records each version's bytes. The files run in a tool's own interpreter: nothing here imports the server, and the server never imports them.
     - **`workflow_saving/`** Save as Workflow: a Thread path proposed as a Workflow (reviews.md R-8, FR-WF-3).
 
 ### Web app: `frontend/src/`

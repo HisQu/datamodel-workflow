@@ -66,6 +66,54 @@ reason = "Tool outputs are serialized from a name-to-value dictionary without a 
 
 [[entries]]
 language = "python"
+path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
+symbol = "_document"
+kind = "any"
+count = 1
+reason = "Moved from connector/tool-sdk/python (`_request_document`, tool-agnostic connector, 3 Nov): the SDK checks only the format of request.json and run.json after json.loads; no generated Python envelope types are shipped with the SDK yet. PK-5 should own the validated envelopes."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
+symbol = "_input"
+kind = "any"
+count = 2
+reason = "Moved from connector/tool-sdk/python (`_local_input`): input conversion accepts arbitrary inline JSON and replaces staged inputs with local views; JSON alone cannot describe that runtime union yet. PK-5 should type the SDK input view."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
+symbol = "iter_text_units"
+kind = "any"
+count = 1
+reason = "Moved from connector/tool-sdk/python, where this public iterator had no annotation (`_SourceUnits.__init__` held the escape, now typed): inline text units are any JSON a tool indexes. PK-5 should type the text-unit view."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
+symbol = "model"
+kind = "any"
+count = 1
+reason = "Moved from connector/tool-sdk/python: embedding checkpoint metadata is read from the request dictionary; no generated Python model descriptor is shipped yet. PK-2 model provisioning should expose its typed checkpoint view."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
+symbol = "read_request"
+kind = "any"
+count = 1
+reason = "Moved from connector/tool-sdk/python: the SDK projects parameter JSON and inline-or-staged inputs from the untyped request envelope; generated Python request/input views are not shipped yet. PK-5 should retire this public Any view."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
+symbol = "write_result"
+kind = "any"
+count = 1
+reason = "Moved from connector/tool-sdk/python: tool outputs are serialized from a name-to-value dictionary without a Python JSON-value contract; per-tool output schemas are not projected into the SDK yet. PK-5 SDK and PK-6 library tools should type this result seam."
+
+[[entries]]
+language = "python"
 path = "server/src/dmw/content/git_host/cgi_backend.py"
 symbol = "run_http_backend.body"
 kind = "type-ignore"
