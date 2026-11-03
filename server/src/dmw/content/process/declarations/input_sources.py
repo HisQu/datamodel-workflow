@@ -288,11 +288,12 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
         name = declaration.name
         wire = wires.get(name) if target is InputTarget.SLOT else None
         default_source, default = default_of(workflow_defaults.get(name), declaration.default)
+        if target is InputTarget.ITEM_READ and default_source is ValueSource.STEP_DEFAULT:
+            # The step's own reading, by the project's role or its item (Q1 option A).
+            default_source = ValueSource.PROJECT_ITEM
         # A slot only a ranking reads takes an entry or a wire, never a value (W-4); a
         # binding takes the Thread's.
-        takes = target is InputTarget.PARAMETER or (
-            target is InputTarget.SLOT and name in takes_values
-        )
+        takes = target in _VALUE_TARGETS or (target is InputTarget.SLOT and name in takes_values)
         source, value = _source(declaration, target, wire, facts, values, takes=takes, types=types)
         # A carried output fills a slot that no run value or produced wire fills, the order
         # a run reads them in (`turn_inputs.wired_or_carried`).
@@ -342,6 +343,10 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
         reasons=tuple(reasons),
         person_inputs=tuple(person_inputs),
     )
+
+
+_VALUE_TARGETS: Final = frozenset({InputTarget.PARAMETER, InputTarget.ITEM_READ})
+"""The targets a run's value always fills; a slot only where a placeholder reads it."""
 
 
 def _asks_person(declaration: InputDeclaration, source: ValueSource, *, takes: bool) -> bool:

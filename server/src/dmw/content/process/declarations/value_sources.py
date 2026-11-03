@@ -22,6 +22,9 @@ class ValueSource(StrEnum):
     CONTEXT = "context"
     WORKFLOW_DEFAULT = "workflow_default"
     STEP_DEFAULT = "step_default"
+    PROJECT_ITEM = "project_item"
+    """The item the step's prompt reads by itself: by the project's role, or the item it names;
+    the step's default for a part read from the project (Q1 option A, `item_reads.py`)."""
     WIRED_PENDING = "wired_pending"
     """The earlier step the input is wired to has not run: it fills the input when it does
     (Johannes, 27 Oct, point 8)."""

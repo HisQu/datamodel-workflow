@@ -24,7 +24,7 @@ vi.mock("../../workflows/inputCards/itemFacts", () => ({
     looked.references.push(...references);
     return new Map(references.flatMap((reference) => {
       const name = looked.names.get(reference);
-      return name === undefined ? [] : [[reference, { name }]];
+      return name === undefined ? [] : [[reference, { name, kind: "label_list", reference, version: "1.0.0", origin: null }]];
     }));
   },
 }));
@@ -196,7 +196,7 @@ it("shows a part read from the project as one input card with its source, its pi
   const card = cards[0]?.textContent ?? "";
   expect(card).toContain(i18n.t("threads.plan.sources.projectRole", { role: "label list" }));
   expect(card).toContain("picker");
-  expect(expandedIn("Labels")).toContain(LABELS);
+  expect([...(cards[0]?.querySelectorAll("details") ?? [])].map((details) => details.textContent).join(" ")).toContain(LABELS);
   expect(cards[0]?.querySelector("details > summary")?.textContent).toBe("Fictional register labels");
 });
 

@@ -9,7 +9,13 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, final
 
-from dmw.content.public.process import InputSource, SelectorSource, step_declarations
+from dmw.content.public.process import (
+    InputSource,
+    SelectorSource,
+    item_read_inputs,
+    named_version,
+    step_declarations,
+)
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.turn_entries import PlaceholderUse
@@ -36,7 +42,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
-    from dmw.content.public.process import AgentStepDefinition
+    from dmw.content.public.process import AgentStepDefinition, Selector
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.domain.turn_entries import CompactionReport
@@ -140,19 +146,16 @@ class PromptFiller:
             refused_here = refused_inputs(refused)
         subject = await self._selectors.subject(view.bindings)
         context = InputContext(view=view, outline=outline, path=path, plan=plan)
+        input_of = _inputs_read(step)
         filled: dict[str, FilledPart] = {}
         unfilled: dict[str, PromptPart] = {}
         for name, source in step.placeholders.items():
             try:
-                if (
-                    refused is not None
-                    and isinstance(source, InputSource)
-                    and source.input in refused_here
-                ):
+                if refused is not None and input_of.get(name) in refused_here:
                     raise refused
                 filled[name] = await self._fill_part(name, source, context, subject, step)
             except DmwError as error:
-                unfilled[name] = unfilled_part(name, source, error)
+                unfilled[name] = unfilled_part(name, source, input_of.get(name), error)
         levels: Mapping[str, int] = {}
         prompt: str | None = None
         if not unfilled and refused is None:
@@ -162,7 +165,7 @@ class PromptFiller:
             parts=tuple(
                 unfilled[name]
                 if name in unfilled
-                else filled[name].part(levels.get(name, 0), source)
+                else filled[name].part(levels.get(name, 0), input_of.get(name))
                 for name, source in step.placeholders.items()
             ),
         )
@@ -194,7 +197,10 @@ class PromptFiller:
         if isinstance(source, SelectorSource):
             ranking = ranking_for(context, step, source)
             rendered = await self._selectors.render(
-                source.selector, context.view.bindings, subject, ranking
+                _selector_read(name, source, step, context.plan.input_values),
+                context.view.bindings,
+                subject,
+                ranking,
             )
             return FilledPart(
                 texts=rendered.levels,
@@ -225,3 +231,31 @@ class PromptFiller:
             ),
             label_list=None,
         )
+
+
+def _inputs_read(step: AgentStepDefinition) -> Mapping[str, str]:
+    """The step input each placeholder reads, by placeholder: an input's own, and the input a
+    part read from one project item takes (Q1 option A)."""
+    reads = {read.placeholder: name for name, read in item_read_inputs(step).items()}
+    inputs = {
+        name: source.input
+        for name, source in step.placeholders.items()
+        if isinstance(source, InputSource)
+    }
+    return {**reads, **inputs}
+
+
+def _selector_read(
+    name: str,
+    source: SelectorSource,
+    step: AgentStepDefinition,
+    values: Mapping[str, JsonValue],
+) -> Selector:
+    """The placeholder's selector, reading the item version a run's value or a Workflow
+    default gives its input instead of its own target (Q1 option A)."""
+    for input_name, read in item_read_inputs(step).items():
+        if read.placeholder != name or input_name not in values:
+            continue
+        version = named_version(values[input_name], texts_are_references=True)
+        return source.selector if version is None else read.reading(version)
+    return source.selector

@@ -106,6 +106,6 @@ def _takes_values(
     definition: StepDefinition, declaration: InputDeclaration, types: TypeModel
 ) -> bool:
     target = input_target(definition, declaration, types)
-    return target is InputTarget.PARAMETER or (
+    return target in {InputTarget.PARAMETER, InputTarget.ITEM_READ} or (
         target is InputTarget.SLOT and declaration.name in value_inputs(definition)
     )

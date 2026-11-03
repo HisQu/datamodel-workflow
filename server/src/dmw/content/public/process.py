@@ -64,6 +64,7 @@ from dmw.content.process.declarations.input_sources import (
 )
 from dmw.content.process.declarations.item_references import (
     listed_references,
+    named_version,
     picked_reference,
 )
 from dmw.content.process.declarations.model import (
@@ -79,6 +80,7 @@ from dmw.content.process.declarations.step_declarations import (
     LlmRequirements,
     StepDeclarations,
     input_target,
+    item_read_inputs,
     proposed_item_kinds,
     step_declarations,
 )
@@ -466,7 +468,9 @@ __all__ = [
     "dmw_vocabulary_summaries",
     "given_value_problems",
     "input_target",
+    "item_read_inputs",
     "listed_references",
+    "named_version",
     "offered_each",
     "packaged_term_words",
     "parameter_value_problem",

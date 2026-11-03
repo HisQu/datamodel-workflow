@@ -55,6 +55,7 @@ from dmw.content.process.datatypes.base_types import (
 )
 from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.datatypes.type_refs import TypeRef
+from dmw.content.process.declarations.item_reads import ItemRead, item_reads
 from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
 from dmw.content.process.declarations.step_axes import uses_llm
 from dmw.content.process.graph.vocabulary import DMWP
@@ -114,6 +115,9 @@ class InputTarget(StrEnum):
     """The input slot of its name (W-4)."""
     PARAMETER = "parameter"
     """The tool parameter of its name (P-2)."""
+    ITEM_READ = "item_read"
+    """The one project item a placeholder's selector reads, which a run's value replaces
+    (Q1 option A, `item_reads.py`)."""
     BINDING = "binding"
     """A Thread binding its selectors read: the subject, the corpus or the source version."""
     TALK = "talk"
@@ -184,6 +188,8 @@ def input_target(
     when `None`."""
     if declaration.name in definition.slots():
         return InputTarget.SLOT
+    if declaration.name in item_read_inputs(definition):
+        return InputTarget.ITEM_READ
     if isinstance(definition, TalkStepDefinition):
         return InputTarget.TALK
     if isinstance(definition, ToolStepDefinition) and not takes_only_bindings(declaration, types):
@@ -235,8 +241,10 @@ def derived_inputs(
     slots = definition.slots()
     parameters = {} if tool is None else dict(tool.parameters)
     taken = {*slots, *parameters}
+    bindings = _binding_inputs(definition, taken)
+    reads = item_reads(definition, {*taken, *(binding.name for binding in bindings)})
     inputs = [
-        *_binding_inputs(definition, taken),
+        *bindings,
         *(
             _slot_input(name, slot, _slot_description(definition, name, tool))
             for name, slot in slots.items()
@@ -246,8 +254,17 @@ def derived_inputs(
             for name, parameter in parameters.items()
             if name not in slots
         ),
+        *(read.declaration(name) for name, read in reads.items()),
     ]
     return tuple(inputs)
+
+
+def item_read_inputs(definition: StepDefinition) -> Mapping[str, ItemRead]:
+    """The parts an agent step's prompt reads from one project item, by the input each takes
+    (Q1 option A): the names `derived_inputs` gives them."""
+    slots = set(definition.slots())
+    bindings = _binding_inputs(definition, slots)
+    return item_reads(definition, {*slots, *(binding.name for binding in bindings)})
 
 
 def derived_outputs(
