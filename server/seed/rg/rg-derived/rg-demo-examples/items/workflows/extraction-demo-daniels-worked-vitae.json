@@ -1,0 +1,89 @@
+{
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "destination": "context.subject",
+      "label": "Subject",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "What the person wants this work to serve: an instruction, never evidence about the text.",
+      "destination": "extract.intent",
+      "label": "Research intent",
+      "name": "intent",
+      "required": false
+    }
+  ],
+  "derived_from": ["01a19d9d-f145-73fd-a634-177940a5c90e@7e8973c47d010e379d07bf96c008b422e67aa252"],
+  "description": "Demo shortcut: extract a unit's instance data with Daniel Motz's three worked vitae always as examples, without the corpus index, then check and review it.",
+  "exports": {
+    "instance_data": {"from_step": "unit_review", "part": "result"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a1a183-07d5-712c-83c5-d3fd193ef4f5",
+  "name": "Extraction: extract a unit's instance data (demo, Daniel's three examples)",
+  "outcome_conditions": [
+    {"kind": "check_passes", "part": "report", "step": "check"}
+  ],
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "context",
+      "role": "input",
+      "start": "automatic",
+      "step": "01a17ef4-3ae3-7c47-ac33-36dbacf781b0@a0683d3b4eb5c861160f6d645f54fb9104d5959f"
+    },
+    {
+      "input_bindings": {
+        "slice": {"from_step": "context", "part": "slice"}
+      },
+      "key": "extract",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1a183-07d5-712c-83c5-d3fc2fb8093b@b4f5c9550fbc77e34035b42097c1881cca5b9191"
+    },
+    {
+      "input_bindings": {
+        "instance_data": {"from_step": "extract", "part": "result"}
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dae-aa47-7165-93c9-60814dffdc31@f99a485f612e5004e23e0b268cd8c216b807c43e"
+    },
+    {
+      "input_bindings": {
+        "instance_data": {"from_step": "extract", "part": "result"}
+      },
+      "key": "unit_review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15e6f-347c-74c0-bd8c-5e894eb09811@ad4b1e6c801d1cbdb1882867f449c9fc82ef1775"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "knowledge_data",
+  "translations": {
+    "de": {
+      "description": "Demo-Abkürzung: Gewinnen Sie die Instanzdaten einer Einheit, immer mit Daniel Motz' drei ausgearbeiteten Viten als Beispielen, ohne den Korpusindex, und prüfen Sie sie.",
+      "input_labels": {"subject": "Dokument oder Auswahl"},
+      "name": "Extraktion: Instanzdaten einer Einheit gewinnen (Demo, Daniels drei Beispiele)"
+    },
+    "en": {
+      "description": "Demo shortcut: extract a unit's instance data with Daniel Motz's three worked vitae always as examples, without the corpus index, then check and review it.",
+      "input_labels": {"subject": "Document or selection"},
+      "name": "Extraction: extract a unit's instance data (demo, Daniel's three examples)"
+    }
+  }
+}

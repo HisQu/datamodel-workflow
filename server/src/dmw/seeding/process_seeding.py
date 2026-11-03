@@ -35,8 +35,11 @@ from dmw.seeding.process_seed import ExistingItemPolicy, SeedLayer, read_process
 from dmw.seeding.project_curators import curate_seeded_kinds
 from dmw.seeding.retired_runs import RunsRetiredReport, retire_runs
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs
+from dmw.seeding.targeted_seed import require_replaced_version, require_replaced_versions
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from pydantic import JsonValue
 
     from dmw.seeding.api_client import ChangeSetHead, DmwApiClient, SignedInUser
@@ -55,6 +58,8 @@ class LayerReport:
     items_present: int
     """Items left as they are: already at this version, or kept by the layer's policy."""
     merged_change_set_ids: tuple[str, ...]
+    items_retired: int = 0
+    """Items the seed retired, removed in this layer's change set."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,6 +148,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     project_id, project_created = (
         (project_id, False) if project_id is not None else _project(api, project_name)
     )
+    require_replaced_versions(api, project_id, seed)  # a targeted seed, before any write
     curated_kinds_added = _make_curator(api, project_id, user, seed)
     corpus = (
         None
@@ -155,11 +161,18 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     pins = _project_pins(seed)
     retired = frozenset(item.item_id for item in seed.retired)
     history = tuple(replay_history(api, project_id, past, pins, retired) for past in seed.history)
+    # The items the seed retired go in its first layer's change set, so that layer's checks
+    # read the head the load leaves, without them (PS-2 on a retired root, 3 Nov).
+    removals, removed_kinds = _retirements(api, project_id, seed)
+    if removals:
+        curated_kinds_added += curate_seeded_kinds(api, project_id, user, removed_kinds)
     layers = (
         *(() if core is None else (core,)),
-        *(_seed_layer(api, project_id, seed.name, layer) for layer in seed.layers),
+        *(
+            _seed_layer(api, project_id, seed.name, layer, removals if index == 0 else ())
+            for index, layer in enumerate(seed.layers)
+        ),
     )
-    curated_kinds_added += _retire(api, project_id, user, seed)
     runs_retired = retire_runs(api, project_id, seed.retired_runs)
     hosted_sources = _hosted_sources(api, project_id, seed, origin)
     library_pins = pin_libraries(api, project_id, seed)
@@ -200,8 +213,14 @@ def _hosted_sources(
 
 
 def _seed_layer(
-    api: DmwApiClient, project_id: str, seed_name: str, layer: SeedLayer
+    api: DmwApiClient,
+    project_id: str,
+    seed_name: str,
+    layer: SeedLayer,
+    removals: Sequence[JsonValue] = (),
 ) -> LayerReport:
+    """The layer as one merged change set, with `removals` (the items the seed retired) in it,
+    so its checks read the head the load leaves."""
     title = change_set_title(seed_name, layer.name)
     reason = f"The seed {seed_name}/{layer.name}, loaded by dmw-seed-processes."
     merged = [
@@ -210,12 +229,11 @@ def _seed_layer(
         if change_set.title == title
     ]
     planned = _layer_edits(api, project_id, layer)
+    edits = [*planned.edits, *removals]
     # An RDF item is compared as written, but stored canonically: edits the server finds
     # change nothing open no change set, and the layer is unchanged.
     proposed = (
-        api.propose_unless_unchanged(project_id, title, planned.edits, client_key=None)
-        if planned.edits
-        else None
+        api.propose_unless_unchanged(project_id, title, edits, client_key=None) if edits else None
     )
     if proposed is None:
         return LayerReport(
@@ -233,6 +251,7 @@ def _seed_layer(
         items_replaced=planned.replaced,
         items_present=len(layer.items) - planned.added - planned.replaced,
         merged_change_set_ids=tuple(merged),
+        items_retired=len(removals),
     )
 
 
@@ -242,6 +261,7 @@ def _layer_edits(api: DmwApiClient, project_id: str, layer: SeedLayer) -> _Layer
     added = replaced = 0
     for item in layer.items:
         reference = api.item_reference(project_id, str(item.file.item_id))
+        require_replaced_version(layer, item, reference)  # the edit's base, as checked
         if reference is None:
             edits.append(_edit(item, "create"))
             written.append(item)
@@ -378,13 +398,12 @@ def _declare_library(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> N
     )
 
 
-def _retire(
-    api: DmwApiClient, project_id: str, user: SignedInUser, seed: ProcessSeed
-) -> tuple[str, ...]:
-    """Remove the items the seed retired that the project still holds, as one merged change
-    set: a library's next version no longer has them; its earlier versions keep them. `user`
-    curates the kinds of the items removed, which `items/` may no longer hold; only a removal
-    asks for that. The kinds `user` was made curator of."""
+def _retirements(
+    api: DmwApiClient, project_id: str, seed: ProcessSeed
+) -> tuple[list[JsonValue], set[str]]:
+    """The removals of the items the seed retired that the project still holds, and their
+    kinds: a library's next version no longer has them; its earlier versions keep them. The
+    loader's user must curate those kinds, which `items/` may no longer hold."""
     edits: list[JsonValue] = []
     removed_kinds: set[str] = set()
     for retired in seed.retired:
@@ -399,13 +418,7 @@ def _retire(
                 }
             )
             removed_kinds.add(retired.kind.value)
-    if not edits:
-        return ()
-    curated_kinds_added = curate_seeded_kinds(api, project_id, user, removed_kinds)
-    title = change_set_title(seed.name, "retire the items it no longer ships")
-    proposed = api.propose_change_set(project_id, title, edits)
-    merge_loader_change_set(api, proposed.change_set.change_set_id, f"{title}.")
-    return curated_kinds_added
+    return edits, removed_kinds
 
 
 def pin_libraries(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> tuple[str, ...]:

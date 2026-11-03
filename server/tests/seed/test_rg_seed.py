@@ -76,7 +76,11 @@ OLD_CORE_NAMESPACE: Final = "https://hisqu.de/ontology#"
 NAMING_THE_OLD_CORE: Final = frozenset({"modelling-conventions.md"})
 """The conventions name the old namespace only to forbid it."""
 RDF_TYPE: Final = pyoxigraph.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
+DANIELS_REPOSITORY: Final = "https://github.com/HisQu/Ontology-Development"
 DANIELS_COMMIT: Final = "c73ab7067b9c80aa1eb0851929c8f5c76606803b"
+OWL_TIME_REPOSITORY: Final = "https://github.com/w3c/sdw-time"
+OWL_TIME_COMMIT: Final = "dfe369f0e5e513a7809bc7b97a7b43f6b6c468f0"
+"""Its `rdf/time.ttl` is the file http://www.w3.org/2006/time serves (versionIRI time#2016)."""
 
 
 # The tests share one parse of the bundle, so they share one worker: its history alone is
@@ -186,8 +190,10 @@ def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core(
 ) -> None:
     """Daniel Motz's six modules enter unchanged, each pinned in the artifact bound to
     `upstream_modules` (OM-P-2) by one commit for all (RGO is one ontology in four files),
-    its source digest and its item's digest, and they are the whole model. The old core left
-    without a bridge; its versions stay in the history (phase 3)."""
+    its source digest and its item's digest. With W3C OWL-Time, in which FCX writes its date
+    records without importing it (DMW follows no `owl:imports`, content D-8), pinned the same
+    way, they are the whole model. The old core left without a bridge; its versions stay in
+    the history (phase 3)."""
     artifacts = {
         str(item.file.item_id): item.file.content
         for item in seed.items
@@ -203,8 +209,9 @@ def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core(
 
     assert pins.schema_name == UPSTREAM_MODULES_SCHEMA
     pinned = UpstreamModules.model_validate(pins.content).modules
-    assert {pin.commit for pin in pinned} == {DANIELS_COMMIT}
-    assert len(pinned) == 6
+    assert sorted((str(pin.repository), pin.commit) for pin in pinned) == sorted(
+        [(DANIELS_REPOSITORY, DANIELS_COMMIT)] * 6 + [(OWL_TIME_REPOSITORY, OWL_TIME_COMMIT)]
+    )
     assert {pin.module for pin in pinned} == modules.keys()
     for pin in pinned:
         stored = (SEED_DIRECTORY / modules[pin.module]).read_bytes()
@@ -221,6 +228,35 @@ def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core(
         if path.is_file() and OLD_CORE_NAMESPACE in path.read_text(encoding="utf-8")
     }
     assert naming_the_old_core <= NAMING_THE_OLD_CORE
+
+
+@pytest.mark.parametrize("targeted", ["rg-core-repin", "rg-render-update"])
+def test_the_targeted_seeds_move_the_model_and_the_rendering_each_alone(
+    seed: ProcessSeed, targeted: str
+) -> None:
+    """Two targeted seeds bring a server's RG project to this seed, read from its own files,
+    each item over a named version or new. `rg-core-repin`: every module item and the pins
+    artifact, so no module stays at an older pin (Johannes, 3 Nov 15:29). `rg-render-update`:
+    the tool, step and Workflow "Render the regests", the regest review's fixes; the tool
+    change waits for a second curator (R-2), so it is a load of its own and the repin never
+    waits for it (Johannes, 3 Nov 17:47: split)."""
+    (pins,) = (
+        item
+        for item in seed.items
+        if isinstance(item.file.content, ArtifactContent)
+        and item.file.content.schema_name == UPSTREAM_MODULES_SCHEMA
+    )
+    modules = [item for item in seed.items if item.kind is ProjectItemKind.ONTOLOGY_MODULE]
+    rendering = [i for i in seed.items if i.path.stem in {"render-regests", "render-the-regests"}]
+    moved = {"rg-core-repin": [*modules, pins], "rg-render-update": rendering}[targeted]
+
+    assert sorted(item.kind.value for item in rendering) == ["step", "tool", "workflow"]
+    (layer,) = read_process_seed(RG_DERIVED_ITEMS.parent / targeted).layers
+    assert layer.replaces is not None
+    assert {item.path.resolve(): item.content for item in layer.items} == {
+        item.path.resolve(): item.content for item in moved
+    }
+    assert set(layer.replaces) == {str(item.file.item_id) for item in layer.items}
 
 
 def test_the_historians_taxonomy_is_read_only_as_a_reference_vocabulary() -> None:
