@@ -9,8 +9,10 @@ listing query per key, never a scan of the corpus. A document whose loaded text 
 corpus lacks, keeps no loaded version: offsets into its recorded text would point elsewhere.
 
 Saved runs import their recordings with these versions (saved_run_seeding.py); the seed's
-annotation sets name them in place of the recorded ones (`with_loaded_documents`), wherever
-the load writes them: its history, its item layers and its runs' change sets.
+annotation sets and few-shot examples (their `source`, which example ranking and the subject's
+exclusion read, vector-search.md V-7) name them in place of the recorded ones
+(`with_loaded_documents`), wherever the load writes them: its history, its item layers and its
+runs' change sets.
 """
 
 from __future__ import annotations
@@ -22,7 +24,7 @@ from typing import TYPE_CHECKING, Final, Literal
 from pydantic import BaseModel, ConfigDict
 
 from dmw.content.public.process import ANNOTATION_SET_SCHEMA, ArtifactContent
-from dmw.content.public.project import read_item_file
+from dmw.content.public.project import FewShotExampleContent, read_item_file
 from dmw.kernel.digests import sha256_digest
 from dmw.seeding.change_set_history import ChangeSetHistory
 from dmw.seeding.failures import SeedingFailedError
@@ -87,6 +89,10 @@ class _DocumentRecords(BaseModel):
     format: Literal["dmw-seed-document-records/1"]
     description: str
     """Where the records come from."""
+    source_commit: str | None = None
+    """The corpus source commit whose converted texts the digests are of, when the records
+    were computed from a conversion (`python -m dmw_rg.document_records`), not a recording: a
+    seed keeps it equal to its corpus/source.json, so a load maps them (F158)."""
     documents: tuple[_Record, ...]
 
 
@@ -164,8 +170,8 @@ def _version_of_key(api: DmwApiClient, corpus_id: str, commit: str, key: str) ->
 def loaded_seed(
     api: DmwApiClient, seed: ProcessSeed, corpus_version: str | None
 ) -> tuple[ProcessSeed, LoadedDocuments | None]:
-    """The seed with its annotation sets on the loaded corpus, and its recorded documents'
-    loaded versions; the seed as it is when it loaded no corpus."""
+    """The seed with its annotation sets and few-shot examples on the loaded corpus, and its
+    recorded documents' loaded versions; the seed as it is when it loaded no corpus."""
     if corpus_version is None:
         return seed, None
     loaded = load_documents(api, corpus_version, seed.recorded_documents)
@@ -173,7 +179,8 @@ def loaded_seed(
 
 
 def with_loaded_documents(seed: ProcessSeed, versions: Mapping[str, str]) -> ProcessSeed:
-    """The seed with its annotation sets naming the loaded document versions."""
+    """The seed with its annotation sets and few-shot examples naming the loaded document
+    versions."""
     if not versions:
         return seed
     return replace(
@@ -218,21 +225,24 @@ def _items(
 ) -> tuple[ReplayedItem, ...]:
     return tuple(
         item.model_copy(update={"file": _named(item.file, versions)})
-        if item.file is not None and _is_annotation_set(item.file.encode())
+        if item.file is not None and _names_documents(item.file.encode())
         else item
         for item in items
     )
 
 
 def _seed_item(item: SeedItem, versions: Mapping[str, str]) -> SeedItem:
-    if not _is_annotation_set(item.content):
+    if not _names_documents(item.content):
         return item
     content = _named(item.content.decode(), versions).encode()
     return replace(item, file=read_item_file(content), content=content)
 
 
-def _is_annotation_set(content: bytes) -> bool:
+def _names_documents(content: bytes) -> bool:
+    """Whether the item names corpus documents: an annotation set, or a few-shot example."""
     stored = read_item_file(content).content
+    if isinstance(stored, FewShotExampleContent):
+        return stored.source is not None
     return isinstance(stored, ArtifactContent) and stored.schema_name == ANNOTATION_SET_SCHEMA
 
 
