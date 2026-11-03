@@ -39,9 +39,10 @@ from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.frozen_scopes.models import FrozenScope
 from dmw.threads.frozen_scopes.service import SourceInputs
+from dmw.threads.protocol.tool_runs import TOOL_RUNS_V2_FEATURE
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.threads.hub_support import connected
-from tests.threads.process_support import TOOL_RUNS, Proposal, expand_tool, tool_step, use, workflow
+from tests.threads.process_support import Proposal, expand_tool, tool_step, use, workflow
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Coroutine
@@ -227,7 +228,7 @@ async def test_a_run_to_the_corpus_step_over_rgs_size(
     thread_id = loaded.thread.thread_id
     meter = Meter()
     lines = [f"corpus: {ENTRIES} entries in {IMPORTS} imports, {imported:.1f} s"]
-    async with connected(world, features=[TOOL_RUNS]) as socket:
+    async with connected(world, features=[TOOL_RUNS_V2_FEATURE]) as socket:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
         await world.threads.wakes.settled()
         view = (await world.threads.runner.load(thread_id)).view

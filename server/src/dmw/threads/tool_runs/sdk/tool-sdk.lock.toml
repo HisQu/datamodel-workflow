@@ -11,4 +11,4 @@ current = "dmw-tool-sdk/3"
 
 [versions."dmw-tool-sdk/3"]
 "dmw-tool-sdk.mjs" = "sha256:26086f34cb76d9ef0c3efa82fc1f4fcf22565562af230e5366bdd4106340b22f"
-"dmw_tool_sdk.py" = "sha256:7da8786737a8ea0754881b87565c8138d0c59f8804e6973506c882810099ee00"
+"dmw_tool_sdk.py" = "sha256:0c034e314eb4d99b15cc92e0497b0b9887bcf34a115a9c70a16d1b98a0a38289"
