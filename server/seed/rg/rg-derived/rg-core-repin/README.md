@@ -6,7 +6,7 @@ was one of the latest changes in the core branch) i want to make sure the newest
 actually be used."
 
 This seed moves a server's RG project from the modules RG shipped at `core@946e76d4` to the RG
-seed's current ones, and nothing else. It holds no file of its own: `seed.json` names RG's
+seed's current ones, with RG's regest rendering, and nothing else. It holds no file of its own: `seed.json` names RG's
 module items and its "Upstream ontology modules" artifact in `../items` and `../../items`,
 each with the version (Git blob) the project must hold now, so the load never overwrites a
 version someone made on the server; it stops before writing anything if one differs.
@@ -22,6 +22,13 @@ version someone made on the server; it stops before writing anything if one diff
   expression, but no date. The pin is `rdf/time.ttl` of w3c/sdw-time at `dfe369f0`, the file
   http://www.w3.org/2006/time serves (CC BY 4.0), not the editors' draft.
 - The pins artifact names all seven.
+- **"Render the regests"**, its tool, step and Workflow (`../../items/`), at the regest
+  review's versions (origin/v2 `c2110078b`: the regest's date and archive reference, "Nicht
+  gezeigt" for statements the view does not show, institutions under "Institutionen"), over
+  the versions RG shipped at `73c110e82`. A plain load keeps an existing item, so without this
+  seed a server would keep the old rendering.
+
+All of it is one load and one change set.
 
 Load it into one project by its ID (a server may hold two projects named "RG"):
 

@@ -229,12 +229,14 @@ def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core(
     assert naming_the_old_core <= NAMING_THE_OLD_CORE
 
 
-def test_the_core_repin_moves_every_pinned_module_and_the_pins_and_nothing_else(
+def test_the_core_repin_moves_every_pinned_module_the_pins_and_the_rendering_and_nothing_else(
     seed: ProcessSeed,
 ) -> None:
-    """`rg-derived/rg-core-repin` brings a server's RG project to this seed's model: every
-    module item and the pins artifact, read from this seed's own files, each over a named
-    version or new, so no module stays at an older pin (Johannes, 3 Nov 15:29)."""
+    """`rg-derived/rg-core-repin` brings a server's RG project to this seed's model and its
+    regest rendering: every module item, the pins artifact, and the tool, step and Workflow
+    "Render the regests", read from this seed's own files, each over a named version or new,
+    so no module stays at an older pin (Johannes, 3 Nov 15:29) and the view gets the regest
+    review's fixes (the orchestrator, 3 Nov 16:43)."""
     repin = read_process_seed(RG_DERIVED_ITEMS.parent / "rg-core-repin")
     (pins,) = (
         item
@@ -243,11 +245,13 @@ def test_the_core_repin_moves_every_pinned_module_and_the_pins_and_nothing_else(
         and item.file.content.schema_name == UPSTREAM_MODULES_SCHEMA
     )
     moved = [item for item in seed.items if item.kind is ProjectItemKind.ONTOLOGY_MODULE]
+    rendering = [i for i in seed.items if i.path.stem in {"render-regests", "render-the-regests"}]
 
+    assert sorted(item.kind.value for item in rendering) == ["step", "tool", "workflow"]
     (layer,) = repin.layers
     assert layer.replaces is not None
     assert {item.path.resolve(): item.content for item in layer.items} == {
-        item.path.resolve(): item.content for item in [*moved, pins]
+        item.path.resolve(): item.content for item in [*moved, pins, *rendering]
     }
     assert set(layer.replaces) == {str(item.file.item_id) for item in layer.items}
 
