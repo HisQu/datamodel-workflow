@@ -15,11 +15,8 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from pydantic import ValidationError
 
-from dmw.content.public.process import (
-    CommentRule,
-    ReviewResponse,
-    StepContent,
-)
+from dmw.content.process.step_responses import CommentRule, ReviewResponse
+from dmw.content.public.process import StepContent
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import GitObjectId, VersionRef
 

@@ -168,10 +168,8 @@ from dmw.content.process.step_responses import (
     ReleasePartResponse,
     ReviewMemoryResponse,
     ReviewOutputResponse,
-    ReviewResponse,
     TextResponse,
     WorkspaceFileResponse,
-    offered_talk,
 )
 from dmw.content.process.steps import (
     AgentStepDefinition,
@@ -404,7 +402,6 @@ __all__ = [
     "RequiredCapabilities",
     "ReviewMemoryResponse",
     "ReviewOutputResponse",
-    "ReviewResponse",
     "RoleItemSelector",
     "SegmentTypeScope",
     "Selector",
@@ -479,7 +476,6 @@ __all__ = [
     "input_target",
     "listed_references",
     "offered_each",
-    "offered_talk",
     "packaged_term_words",
     "parameter_value_problem",
     "parse_tool_reference",

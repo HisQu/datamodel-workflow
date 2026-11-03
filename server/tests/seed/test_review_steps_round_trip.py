@@ -11,7 +11,8 @@ from typing import Final
 
 from dmw.content.domain.canonical_json import canonical_json_bytes
 from dmw.content.process.definition_files import parse_definition
-from dmw.content.public.process import HumanStepDefinition, ReviewResponse, StepContent
+from dmw.content.process.step_responses import ReviewResponse
+from dmw.content.public.process import HumanStepDefinition, StepContent
 
 SEED: Final = Path(__file__).resolve().parents[2] / "seed"
 REVIEW_KINDS: Final = frozenset(
