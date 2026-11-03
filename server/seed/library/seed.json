@@ -24,6 +24,7 @@
     {"item_id": "01a15806-d722-75c5-a78e-28b4ef1a68ff", "kind": "step"},
     {"item_id": "01a15806-d722-75c5-a78e-28b8376ba706", "kind": "step"},
     {"item_id": "01a15806-d722-75c5-a78e-28ac0ec3267b", "kind": "prompt"},
-    {"item_id": "01a19db1-d76a-730c-8b34-2080403e3c08", "kind": "step"}
+    {"item_id": "01a19db1-d76a-730c-8b34-2080403e3c08", "kind": "step"},
+    {"item_id": "01a15e6f-3a8e-702a-97f7-3ac811a95a50", "kind": "workflow"}
   ]
 }

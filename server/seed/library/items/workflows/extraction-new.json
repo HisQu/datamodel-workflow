@@ -10,7 +10,7 @@
   },
   "format": "dmw-workflow/2",
   "item_id": "01a19d9d-f145-73fd-a634-1778639ef92f",
-  "name": "Extraction: extract instance data (new)",
+  "name": "Extraction: extract instance data",
   "outcome_conditions": [
     {"kind": "check_passes", "part": "report", "step": "check_vita"},
     {"choice": "accept", "kind": "choice_made", "step": "review_vita"}
@@ -48,7 +48,7 @@
       "key": "run_units",
       "role": "main",
       "start": "on_request",
-      "step": "01a19dad-4b5a-74dc-b97f-ef140574ea32@ae7748d50339e2fe0809114a74d357987912207d"
+      "step": "01a19dad-4b5a-74dc-b97f-ef140574ea32@54d6ffd454f79babaffaba960d0e8b3a37dce50b"
     },
     {
       "input_bindings": {
@@ -85,12 +85,12 @@
     "de": {
       "description": "Gewinnen Sie Instanzdaten aus ausgewählten Viten nach dem festgelegten Datenmodell: Einheiten planen und prüfen, ausführen, dann jede Vita zusammensetzen, prüfen und übernehmen.",
       "input_labels": {"subject": "Dokument oder Auswahl"},
-      "name": "Extraktion: Instanzdaten gewinnen (neu)"
+      "name": "Extraktion: Instanzdaten gewinnen"
     },
     "en": {
       "description": "Extract instance data from selected vitae against the pinned data model: plan and review the units, run them, then assemble, check and accept each vita.",
       "input_labels": {"subject": "Document or selection"},
-      "name": "Extraction: extract instance data (new)"
+      "name": "Extraction: extract instance data"
     }
   }
 }

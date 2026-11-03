@@ -124,15 +124,17 @@ recorded, and today's checks would refuse its step anyway.
 
 **Held roots, side by side (2 Nov 2026).** The knowledge-work steps and prompts are revised in
 place, and five new roots marked "(new)" pin the new versions ([workflow-design-proposal.md
-0.2](../../../docs/workflow-design-proposal.md)). Four old roots keep running as they
+0.2](../../../docs/workflow-design-proposal.md)). Three old roots keep running as they
 were: `repin.py` lists them in `HELD_ROOTS`, keeps their files canonical and never repins
 them, so they pin the versions they ran on, which the history builds. A project that pins the
 library therefore lists both sets. The test library (`tests/api/library_extraction.py`)
 replays just those versions before `items/`. They leave `HELD_ROOTS` when CS-10 retires them.
 The old Build the annotation guideline is not held (3 Nov): its one proposing step is the
 render step, which O2's text changed, and a process graph has no step facts for a pinned
-version that is not current, so PS-2 would find it giving nothing. Built provisionally,
-awaiting acceptance.
+version that is not current, so PS-2 would find it giving nothing. The old "Extraction:
+extract instance data" is retired (3 Nov, F158, Johannes: "have that repalce the current
+extraction workflow"): `seed.json` retires it, the history keeps its versions, and the new one
+carries its name without "(new)". Built provisionally, awaiting acceptance.
 
 The five new roots, each `derived_from` its counterpart and marked `"proven": false` (O4: their
 Runs start with "Stop before agent steps"); every agent reads the raw entries, never written-out
@@ -154,10 +156,11 @@ abbreviations (WI-4.2), and the research intent counts as instruction, not evide
   stay out of the main line: the runner holds a Run at a due step that starts on request.
 - **Competency questions (new):** Describe the research intent, Draft the questions, the
   curators' review, merge.
-- **Extraction (new):** Describe the research intent, Plan the batches, Review the plan, Run
-  the units (on request; each unit a child Run of "Extraction: extract a unit's instance data
-  (new)": context, examples, extract, Check the instance data, unit review), Assemble the vita,
-  Check the instance data, Accept the knowledge data.
+- **Extraction: extract instance data** (it replaced the old one, F158): Describe the research
+  intent, Plan the batches, Review the plan, Run the units (on request; each unit a child Run of
+  "Extraction: extract a unit's instance data": context, examples (accepted examples tagged
+  `abox`), extract, Check the instance data, unit review), Assemble the vita, Check the
+  instance data, Accept the knowledge data.
 - **Build the annotation guideline (new):** render, Check trigger coverage (raw text), the
   checks, review, merge.
 
