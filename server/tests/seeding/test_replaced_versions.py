@@ -83,6 +83,16 @@ def test_a_targeted_seed_holds_only_the_items_it_names_and_replaces_them(tmp_pat
     assert {kind.value for kind in seed.curated_kinds} == {"ontology_module"}
 
 
+def test_a_targeted_seed_loads_no_prepared_layer(tmp_path: Path) -> None:
+    """Sol r2: a `prepared/` layer would replace items over unchecked versions."""
+    seed = _targeted_seed(tmp_path, {REPINNED: EARLIER})
+    (tmp_path / "repin" / "prepared" / "ontology-modules").mkdir(parents=True)
+
+    with pytest.raises(SeedingFailedError, match="no prepared/ layer"):
+        read_process_seed(tmp_path / "repin", with_prepared=True)
+    assert seed.layers[0].replaces is not None
+
+
 def test_a_targeted_seed_naming_an_item_its_folders_lack_is_refused(tmp_path: Path) -> None:
     with pytest.raises(SeedingFailedError, match="01a1a1dd-0000-7000-8000-00000000000f"):
         _targeted_seed(tmp_path, {"01a1a1dd-0000-7000-8000-00000000000f": EARLIER})
