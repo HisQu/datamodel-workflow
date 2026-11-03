@@ -73,8 +73,8 @@ UNREVIEWABLE: Final = {
     "Annotation mode: annotate the entry (new): review": (
         "the curator's review reads the change set save made of the reviewed set, so a "
         "send-back reruns save on that same set; real changes happen in review_annotations "
-        "(edit, Talk with the agent) before it (D1 corrected, 3 Nov; built provisionally, "
-        "awaiting acceptance). Removed when D6 lands: E2's common review class folds both "
+        "(edit, Talk with the agent) before it (D1 corrected, 3 Nov; accepted as temporary "
+        "by Johannes, 3 Nov 12:14). Removed when D6 lands: E2's common review class folds both "
         "reviews into one"
     ),
 }
