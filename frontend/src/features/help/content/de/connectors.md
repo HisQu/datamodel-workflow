@@ -4,12 +4,26 @@ Der Agent läuft auf Ihrem eigenen PC, über den **Connector** von DMW, mit Ihre
 Abonnement von Claude Code oder Codex. Seine Anfragen gehen von Ihrem PC aus, nicht vom
 DMW-Server.
 
+
+
 ## Installieren und koppeln {#pair}
 
-Auf der Seite **Diesen PC verbinden** führen Sie drei Schritte hindurch. Laden Sie dort die
-App **DMW Connector** für Ihr System herunter und installieren Sie sie; sie wird nur für Sie
-installiert, ohne Administratorrechte. Die App ist noch nicht signiert, daher warnt Windows
-oder macOS beim ersten Öffnen; die Seite sagt, was Sie wählen.
+Um dem DMW zu befähigen über Ihren PC Anfragen an die Agenten zu schicken, müssen Sie zunächst
+den DMW mit ihrem PC verbinden.
+
+Öffnen Sie hierfür die Seite **Diesen PC verbinden** in dem Sie rechts oben in der Menüleiste
+auf Ihr Profilbild und dann auf **Diesen PC verbinden** klicken.
+
+Laden Sie dann die App **DMW Connector** für Ihr System herunter und installieren Sie sie:
+
+### Windows
+Laden Sie die **DMW Connector** App herunter in dem Sie auf Andere Systeme:**Windows** klicken
+und installieren Sie sie dann in dem Sie die heruntergeladene Datei mit Doppelklick öffnen.
+Die App ist noch nicht signiert, daher bekommen Sie eine Warnung, wenn Sie die App das
+erste Mal öffnen.
+
+### MacOS und Linux
+Fügen Sie ihn in ein Terminal auf diesem PC ein (auf dem Mac: die App Terminal). Er installiert den DMW Connector nur für Sie, ohne Administratorrechte, und startet ihn bei jeder Anmeldung.
 
 Wählen Sie dann **DMW Connector öffnen**. Die App fragt, ob Sie diesen Server bestätigen. Dann
 bietet sie an, Claude Code und Codex mit dem Connector herunterzuladen, je eine Frage;

@@ -7,17 +7,17 @@ anwendet. Jede Seite zeigt das Projekt, das Sie gewählt haben.
 
 Das Projektmenü oben links zeigt den Namen des gewählten Projekts. Darin können Sie:
 
-- die **Einstellungen** des aktuellen Projekts öffnen;
+- die [**Einstellungen**]((/help/project-settings)) des aktuellen Projekts öffnen;
 - zu einem anderen Projekt wechseln oder mit dem Zahnrad daneben seine Einstellungen öffnen;
-- **Alle Projekte…** sehen, die Sie sehen dürfen;
-- ein **Neues Projekt…** anlegen, wenn Ihre Installation es erlaubt.
-
-Wer die Einstellungen eines anderen Projekts öffnet, wechselt auch zu diesem Projekt.
+- Die ausstehenden **Aufgaben** im Projekt einsehen;
+- **Wechseln zu** anderen Projekten zu denen Sie beigetreten sind;
+- **Alle Projekte…** anzeigen lassen, die Sie sehen dürfen;
+- ein **Neues Projekt…** anlegen, sofern Sie dazu berechtigt sind.
 
 ## Ein neues Projekt anlegen {#new}
 
-**Neues Projekt…** fragt nur nach einem Namen. Das neue Projekt wird das gewählte und öffnet
-sich bei den Dokumenten, damit Sie als Nächstes [Dokumente importieren](/help/import) können.
+**Neues Projekt…** fragt nur nach einem Namen. Das neue Projekt wird das automatisch das gewählte
+und öffnet sich bei den Dokumenten, damit Sie als Nächstes [Dokumente importieren](/help/import) können.
 
 Ob Sie darin zunächst alles kuratieren und wie viele Projekte Sie anlegen dürfen, legt Ihre
 Installation fest. Die [Projekteinstellungen](/help/project-settings) zeigen beides.

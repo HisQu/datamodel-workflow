@@ -9,9 +9,13 @@ Original bleibt, wie es ist.
 
 ## Agent {#agent}
 
-Ein KI-Agent wie Claude Code oder Codex, der in einem Thread arbeitet. Er liest Dokumente und
-das Datenmodell über die Werkzeuge von DMW und schlägt Ergebnisse vor. Er ändert das Projekt
-nie von selbst.
+Ein KI-Agent wie Claude Code oder Codex ist ein Large Language Modell, das selbstständig
+ausgewählte Werkzeuge, wie zum Beispiel Websuchen oder das Ausführen von Befehlen im Terminal
+durchführen kann.
+
+Im DMW werden Agenten innerhalb von Durchläufen genutzt. Sie lesen Dokumente und
+das Datenmodell über die Werkzeuge von DMW ein und schlagen Änderungen am Datenmodell vor.
+Sie sind nicht befähigt diese Änderungen selbst durchzuführen.
 
 ## Änderungssatz {#change-set}
 

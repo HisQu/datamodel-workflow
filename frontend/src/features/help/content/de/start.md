@@ -1,43 +1,42 @@
-# Willkommen bei DMW
+# Willkommen beim Datamodelworkflow (DMW)
 
-DMW hilft einem Team, aus einem Stapel historischer Dokumente ein Datenmodell und abfragbare
-Daten zu machen. Sie lesen die Quellen, ein KI-Agent erledigt die mühsamen Teile, und jede
-Änderung wird von Menschen geprüft, bevor sie zählt.
+Der DMW dient dazu Forscherinnen und Forschern zu ermöglichen große historische
+Datensätze mit Unterstützung durch KI-Agenten in Datenmodellen zusammenzufassen,
+aus denen Daten dann gezielt abgefragt werden können.
 
-## So arbeitet DMW {#how-it-works}
+## Wichtigste Komponenten des DMW {#components}
+- **Projekte** beinhalten einen Datenkorpus und werden genutzt
+   um Workflows zu erstellen oder einzelne Threads durchzuführen.
+   Sie können Mitglieder Ihres Teams in Ihre Projekte einladen oder
+   hinzufügen.
+- **Workflows** sind Schemata mit denen Daten innerhalb einzelner
+   Durchläufe abgearbeitet werden können. Sie beinhalten
+   Schritt-für-Schritt Anleitungen die abgearbeitet werden müssen. 
+- **Durchläufe** führen einen bestimmten Workflow auf ausgewählten
+   Daten durch. Dadurch entstehende Änderungen am Datenmodell und
+   am Datenkorpus werden nur übernommen, wenn sie von Ihnen 
+   explizit angenommen wurden.
+- Der **Datenkorpus** ist der Stapel von Dokumenten der von Ihnen zum
+   Projekt hinzugefügt wird. Er kann von Ihnen direkt oder mithilfe von
+   Durchläufen verändert werden.
+- **Datenmodell** das Datenmodell wächst aus den Änderungen, die Sie
+   annehmen und kann exportiert werden.
+- **Agenten** helfen Ihnen dabei die Durchläufe auszuführen. Die
+   Anfragen an die Agenten gehen nicht vom DMW Server, sondern von
+   Ihrem eigenen PC ab. Deshalb benötigen Sie selbst ein Abonnement
+   bei zum Beispiel Claude Code oder Codex und müssen Ihren PC mithilfe
+   des DMW Connectors verbinden, bevor Sie die Agentenfunktionen nutzen
+   können.
 
-1. **Dokumente** kommen als Korpus in ein Projekt. Jedes Dokument hat eine feste Version.
-2. **Threads** sind der Ort der Arbeit: Sie und ein Agent gehen Dokumente Schritt für Schritt
-   durch, in einem Chat, der laufend gespeichert wird.
-3. **Nichts ändert sich direkt.** Was der Agent oder Kolleginnen und Kollegen vorschlagen,
-   wird in einem Änderungssatz gesammelt und in einem Thread geprüft. Erst das Übernehmen
-   macht daraus eine neue Version.
-4. **Workflows** halten gute Arbeitsweisen fest, damit der nächste Thread oder ein Lauf über
-   tausend Dokumente ihnen folgt.
-5. **Datenmodell und Daten** wachsen aus den übernommenen Änderungen; angenommene Daten werden
-   veröffentlicht und exportiert.
-
-## Die vier Bereiche {#sections}
-
-Die obere Leiste enthält das Projektmenü und vier Bereiche:
-
-| Bereich | Was Sie dort tun |
-|---|---|
-| Dokumente | Das Korpus hereinholen und lesen. |
-| Threads | Mit dem Agenten und anderen arbeiten; sehen, was auf Sie wartet. |
-| Workflows | Die Schritte lesen und ändern, nach denen Ihr Team arbeitet. |
-| Datenmodell | Seine Begriffe, Prüfungen, extrahierten Daten und Veröffentlichungen ansehen. |
-
-Rechts stehen **?** für die Hilfe und Ihr Avatar für das Kontomenü.
-
-## Ihre erste Stunde {#first-hour}
+## Ihre ersten Schritte {#first-steps}
 
 1. Melden Sie sich an und [wählen Sie Ihr Projekt](/help/projects#choose).
-2. [Importieren Sie einige Dokumente](/help/import).
-3. [Verbinden Sie Ihren PC](/help/connectors), einmalig.
-4. [Starten Sie einen Thread](/help/threads#start) zu einem Dokument und
+2. [Importieren Sie bei Bedarf einige Dokumente](/help/import).
+3. [Installieren Sie Agenten auf ihrem PC](/help/agents), falls Sie das noch nicht getan haben
+4. [Verbinden Sie Ihren PC](/help/connectors) mit einem KI-Modell Ihrer Wahl.
+5. [Starten Sie einen Durchlauf](/help/threads#start) zu einem Dokument und
    [schalten Sie ihn live](/help/threads#go-live).
-5. Prüfen Sie die Arbeit des Agenten und dann [den Änderungssatz](/help/reviews).
+6. Prüfen Sie die Arbeit des Agenten und dann [den Änderungssatz](/help/reviews).
 
 ## Was Sie brauchen {#before-you-start}
 
@@ -51,8 +50,8 @@ Rechts stehen **?** für die Hilfe und Ihr Avatar für das Kontomenü.
 ## Diese Hilfe benutzen {#using-help}
 
 **?** in der oberen Leiste öffnet ein kurzes Menü: **Hilfe zu dieser Seite** öffnet den
-Artikel zur aktuellen Seite, **Anleitung** diese Startseite, **Glossar** erklärt die Begriffe
-von DMW.
+Hilfsartikel zur aktuellen Seite, **Anleitung** öffnet die Startseite der Hilfe,
+**Glossar** erklärt die Begriffe des DMW.
 
 Die Hilfe öffnet sich in einem eigenen Tab neben der App, außer Sie schalten das in den
 [Persönlichen Einstellungen](/help/profile#preferences) aus. Sie folgt Sprache und Design der
