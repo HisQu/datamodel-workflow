@@ -1,0 +1,126 @@
+{
+  "$defs": {
+    "RunWorkspace": {
+      "description": "The PC owner's workspace, when they opened it to tools (Q-81).",
+      "properties": {
+        "access": {
+          "enum": ["read", "read_write"],
+          "title": "Access",
+          "type": "string"
+        },
+        "path": {"maxLength": 4096, "minLength": 1, "title": "Path", "type": "string"}
+      },
+      "required": ["path", "access"],
+      "title": "RunWorkspace",
+      "type": "object"
+    },
+    "StagedFileSet": {
+      "description": "A file set the connector staged: where its files are and where their checked listing is.",
+      "properties": {
+        "file_count": {"minimum": 0, "title": "File Count", "type": "integer"},
+        "folder": {"maxLength": 4096, "minLength": 1, "title": "Folder", "type": "string"},
+        "listing": {"maxLength": 4096, "minLength": 1, "title": "Listing", "type": "string"}
+      },
+      "required": ["folder", "listing", "file_count"],
+      "title": "StagedFileSet",
+      "type": "object"
+    },
+    "StagedWorkspaceFile": {
+      "description": "A workspace file the connector copied into the run folder and hashed while copying.",
+      "properties": {
+        "file": {
+          "description": "The copy in the run folder.",
+          "maxLength": 4096,
+          "minLength": 1,
+          "title": "File",
+          "type": "string"
+        },
+        "path": {
+          "description": "Relative to the workspace, with `/`.",
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {"pattern": "^sha256:[0-9a-f]{64}$", "title": "Sha256", "type": "string"},
+        "size_bytes": {"minimum": 0, "title": "Size Bytes", "type": "integer"}
+      },
+      "required": ["path", "sha256", "size_bytes", "file"],
+      "title": "StagedWorkspaceFile",
+      "type": "object"
+    }
+  },
+  "$id": "urn:dmw:schema:connector-protocol:1:run-file",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "`run.json`: this run's folders on the PC and what the connector staged.",
+  "properties": {
+    "derived_data_folder": {
+      "description": "Derived data kept on this PC across runs, read and write.",
+      "maxLength": 4096,
+      "minLength": 1,
+      "title": "Derived Data Folder",
+      "type": "string"
+    },
+    "file_sets": {
+      "patternProperties": {
+        "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/StagedFileSet"}
+      },
+      "title": "File Sets",
+      "type": "object"
+    },
+    "format": {"const": "dmw-run/1", "title": "Format", "type": "string"},
+    "model_folder": {
+      "description": "Model files fetched once per PC, read only.",
+      "maxLength": 4096,
+      "minLength": 1,
+      "title": "Model Folder",
+      "type": "string"
+    },
+    "output_folder": {
+      "maxLength": 4096,
+      "minLength": 1,
+      "title": "Output Folder",
+      "type": "string"
+    },
+    "progress_file": {
+      "maxLength": 4096,
+      "minLength": 1,
+      "title": "Progress File",
+      "type": "string"
+    },
+    "run_folder": {"maxLength": 4096, "minLength": 1, "title": "Run Folder", "type": "string"},
+    "temporary_folder": {
+      "maxLength": 4096,
+      "minLength": 1,
+      "title": "Temporary Folder",
+      "type": "string"
+    },
+    "workspace": {
+      "anyOf": [
+        {"$ref": "#/$defs/RunWorkspace"},
+        {"type": "null"}
+      ]
+    },
+    "workspace_files": {
+      "patternProperties": {
+        "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/StagedWorkspaceFile"}
+      },
+      "title": "Workspace Files",
+      "type": "object"
+    }
+  },
+  "required": [
+    "format",
+    "run_folder",
+    "output_folder",
+    "temporary_folder",
+    "progress_file",
+    "derived_data_folder",
+    "model_folder",
+    "workspace",
+    "workspace_files",
+    "file_sets"
+  ],
+  "title": "RunFile",
+  "type": "object"
+}

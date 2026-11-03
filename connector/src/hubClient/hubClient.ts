@@ -7,10 +7,6 @@ import {
   protocolMajorVersion,
   toolRunsFeature,
   toolRunsInTurnFeature,
-  sourceInputsFeature,
-  sourceVersionsFeature,
-  statementUnitsFeature,
-  recordUnitsFeature,
   workspacesFeature,
   pagesFeature,
   agentSignInFeature,
@@ -191,7 +187,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [toolRunsFeature, toolRunsInTurnFeature, sourceInputsFeature, sourceVersionsFeature, statementUnitsFeature, recordUnitsFeature, workspacesFeature, pagesFeature, agentSignInFeature, toolApprovalsFeature, agentSessionEvictionFeature, toolModelProvisioningFeature, stepInstructionsFeature],
+            features: [toolRunsFeature, toolRunsInTurnFeature, workspacesFeature, pagesFeature, agentSignInFeature, toolApprovalsFeature, agentSessionEvictionFeature, toolModelProvisioningFeature, stepInstructionsFeature],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;

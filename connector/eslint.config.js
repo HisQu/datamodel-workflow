@@ -31,13 +31,13 @@ export default tseslint.config(
     rules: { "dmw/layer-order": ["error", readLayerDeclaration(import.meta.dirname)] },
   },
   {
-    files: ["scripts/**/*.mjs", "tool-sdk/**/*.mjs", "eslint.config.js"],
+    files: ["scripts/**/*.mjs", "tool-launchers/**/*.mjs", "eslint.config.js"],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
   },
   {
     // JSON that people read is written in the readable layout (Q-133), never with JSON.stringify's indent.
-    files: ["**/*.ts", "scripts/**/*.mjs", "tool-sdk/**/*.mjs"],
+    files: ["**/*.ts", "scripts/**/*.mjs", "tool-launchers/**/*.mjs"],
     rules: {
       "no-restricted-syntax": [
         "error",

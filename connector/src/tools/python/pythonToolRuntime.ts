@@ -6,18 +6,15 @@ import type { ProcessLaunch } from "../../childProcess/processTree.js";
 import type { RunFolder } from "../runFolder.js";
 import { toolEnvironment } from "../toolEnvironment.js";
 import type { FailureMarkers, PreparedRuntime, RunAccess, RunFolderSupportFile, RuntimePreparation, ToolRuntime } from "../toolRuntime.js";
-import type { ToolModelIdentity, ToolRunLimits, ToolRuntimeIdentity, ToolRuntimeKind } from "../toolRunTypes.js";
+import type { RuntimeIdentity, ToolModelIdentity, ToolRunLimits, ToolRuntimeKind } from "../toolRunTypes.js";
 import { ToolEnvironmentRefused, type PythonEnvironment, type PythonEnvironments } from "./pythonEnvironments.js";
 import { readScriptMetadata } from "./scriptMetadata.js";
 import type { UvProgram } from "./uvProgram.js";
 
-/** The version `tool-sdk/python/dmw_tool_sdk.py` declares as `sdk_version`. */
-export const pythonToolSdkVersion = "dmw-tool-sdk/1";
-
 const launcherName = "dmw_tool_launcher.py";
-const pythonSupportFiles: readonly RunFolderSupportFile[] = [
-  { get sourcePath() { return bundledFilePath("tool-sdk/python/dmw_tool_sdk.py"); }, name: "dmw_tool_sdk.py" },
-  { get sourcePath() { return bundledFilePath("tool-sdk/python/dmw_tool_launcher.py"); }, name: launcherName },
+/** The launcher is the sandbox's part of a Python run: the connector's own, never sent. */
+const pythonLauncherFiles: readonly RunFolderSupportFile[] = [
+  { get sourcePath() { return bundledFilePath("tool-launchers/python/dmw_tool_launcher.py"); }, name: launcherName },
 ];
 
 /** Python's message when an allocation fails at the limit, and the launcher's refusal. */
@@ -38,9 +35,9 @@ const pythonFailureMarkers: FailureMarkers = {
  */
 export class PythonToolRuntime implements ToolRuntime {
   readonly kind: ToolRuntimeKind = "python";
-  readonly identity: ToolRuntimeIdentity;
+  readonly identity: RuntimeIdentity;
   readonly toolFileSuffix = ".py";
-  readonly supportFiles = pythonSupportFiles;
+  readonly launcherFiles = pythonLauncherFiles;
   readonly failureMarkers = pythonFailureMarkers;
 
   /** Use `PythonToolRuntime.offer`, which asks uv first. */
@@ -48,7 +45,7 @@ export class PythonToolRuntime implements ToolRuntime {
     private readonly environments: PythonEnvironments,
     uvVersion: string,
   ) {
-    this.identity = { runtime: "python", runtime_version: uvVersion, sdk_version: pythonToolSdkVersion };
+    this.identity = { runtime: "python", runtime_version: uvVersion };
   }
 
   /**
@@ -75,7 +72,7 @@ export class PythonToolRuntime implements ToolRuntime {
 
 function preparedRuntime(environment: PythonEnvironment): PreparedRuntime {
   return {
-    identity: { runtime: "python", runtime_version: environment.pythonVersion, sdk_version: pythonToolSdkVersion, environment_digest: environment.environmentDigest },
+    identity: { runtime: "python", runtime_version: environment.pythonVersion, environment_digest: environment.environmentDigest },
     launch(folder: RunFolder, limits: ToolRunLimits, access: RunAccess): ProcessLaunch {
       return {
         command: environment.interpreter,

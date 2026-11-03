@@ -32,7 +32,8 @@ const phrases = {
     libraryVersion: (name: string, version: string) => `${name}, version ${version}`,
     asked: (at: string, thread: string) => `${at}, for Thread ${thread}`,
     and: "and",
-    labels: { version: "Version", runtime: "Runtime", dependencies: "Dependencies", embedding: "Embedding model", reads: "Reads", limits: "Limits", library: "Library", project: "Project", asked: "Asked" },
+    sdk: (version: string, digest: string) => `${version}, from the DMW server, new on this PC (${digest})`,
+    labels: { version: "Version", runtime: "Runtime", dependencies: "Dependencies", embedding: "Embedding model", reads: "Reads", limits: "Limits", sdk: "Tool helpers", library: "Library", project: "Project", asked: "Asked" },
   },
   de: {
     noProvenance: "Der Server hat nicht gesagt, wer es geschrieben oder geprüft hat.",
@@ -56,7 +57,8 @@ const phrases = {
     libraryVersion: (name: string, version: string) => `${name}, Version ${version}`,
     asked: (at: string, thread: string) => `${at}, für Thread ${thread}`,
     and: "und",
-    labels: { version: "Version", runtime: "Laufzeit", dependencies: "Abhängigkeiten", embedding: "Embedding-Modell", reads: "Liest", limits: "Grenzen", library: "Bibliothek", project: "Projekt", asked: "Angefragt" },
+    sdk: (version: string, digest: string) => `${version}, vom DMW-Server, neu auf diesem PC (${digest})`,
+    labels: { version: "Version", runtime: "Laufzeit", dependencies: "Abhängigkeiten", embedding: "Embedding-Modell", reads: "Liest", limits: "Grenzen", sdk: "Werkzeughilfen", library: "Bibliothek", project: "Projekt", asked: "Angefragt" },
   },
 } as const;
 
@@ -104,6 +106,8 @@ export function toolRows(tool: ToolDetails, language: DescriptionLanguage = "en"
     [words.labels.embedding, modelUse],
     [words.labels.reads, reads.length === 0 ? words.onlyParameters : listed(reads, words.and)],
     [words.labels.limits, limits],
+    // The SDK the server sends, when this request also asks about it (design T-1 (a)).
+    ...(tool.sdk === undefined || tool.sdk === null ? [] : [[words.labels.sdk, words.sdk(tool.sdk.version, tool.sdk.digest)] as DetailRow]),
   ];
 }
 

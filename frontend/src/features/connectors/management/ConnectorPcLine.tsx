@@ -14,6 +14,7 @@ import ConnectorDeviceDetails from "../ConnectorDeviceDetails";
 import ConnectorRoutes from "./ConnectorRoutes";
 import { GUIDE_STARTS_AT_PAIRING } from "../setup/useConnectorSetup";
 import PcRename from "./PcRename";
+import PcToolApproval from "./PcToolApproval";
 
 /** A button a PC line offers about this browser's PC (W-06): "I'm here", "Not this PC". */
 export interface PcLineAction {
@@ -33,8 +34,9 @@ interface ConnectorPcLineProps {
 
 /**
  * One paired PC (F49, F78): its name and whether it is connected, or what to do to connect it.
- * Rename, the computer's own name once renamed, system, version, key fingerprint, the routes it
- * reported (Q-93), Revoke and correcting which PC this browser is on wait behind Details.
+ * Rename, its tool approval, the computer's own name once renamed, system, version, key
+ * fingerprint, the routes it reported (Q-93), Revoke and correcting which PC this browser is on
+ * wait behind Details.
  */
 export default function ConnectorPcLine({ connector, onChanged, thisPcAction, rowAction }: ConnectorPcLineProps) {
   const { t, i18n } = useTranslation();
@@ -71,6 +73,7 @@ export default function ConnectorPcLine({ connector, onChanged, thisPcAction, ro
               <AppButton type="button" variant="ghost" size="xs" onClick={thisPcAction.onClick}>{thisPcAction.label}</AppButton>
             )}
           </div>
+          {connector.state !== "active" || connector.hostedByServer ? null : <PcToolApproval connector={connector} onChanged={onChanged} />}
           <ConnectorDeviceDetails
             device={device}
             showLabel={connector.givenName !== null}

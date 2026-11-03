@@ -74,7 +74,7 @@ def render_guideline(connector: WebSocketTestSession, start: dict[str, JsonValue
             "content": f"# Annotation guideline\n\n{GUIDELINE_TEXT}\n",
         },
     }
-    finish_tool(connector, start, {"guideline": ("item", guideline)})
+    finish_tool(connector, start, {"guideline": guideline})
 
 
 def annotate(demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue]) -> None:

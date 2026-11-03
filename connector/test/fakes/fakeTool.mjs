@@ -6,11 +6,11 @@
 // runtime = "node"
 // model_use = "none"
 // ///
-// Copied into a run folder next to the SDK, so "./dmw-tool-sdk.mjs" resolves there.
+// Run in a run folder next to the SDK the server sent, so "./dmw-tool-sdk.mjs" resolves there.
 import fs from "node:fs";
 import path from "node:path";
 
-import { derivedData, model, modelFolder, readRequest, reportProgress, sdkVersion, writeResult } from "./dmw-tool-sdk.mjs";
+import { derivedData, model, modelFolder, readRequest, reportProgress, scopeDigest, sdkVersion, writeResult } from "./dmw-tool-sdk.mjs";
 
 const request = readRequest();
 const { behaviour, outside_file: outsideFile } = request.parameters;
@@ -35,6 +35,10 @@ switch (behaviour) {
     break;
   case "undeclared_output":
     writeResult({ expanded: [], extra: true });
+    break;
+  case "staged":
+    // What the SDK reads from a staged file set: its units in order, and the scope's digest.
+    writeResult({ expanded: [{ units: [...request.inputs.source], length: request.inputs.source.length, scope_digest: scopeDigest("source") }] });
     break;
   case "echo":
     writeResult({ echoed: request.inputs, tool: request.tool, workspace: request.workspace, model: model(), environment: process.env, sdk_version: sdkVersion });

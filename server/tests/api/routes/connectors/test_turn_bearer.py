@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from dmw.api.resources import ApplicationResources
-from dmw.api.routes.connectors.source_inputs import source_input_router
+from dmw.api.routes.connectors.file_sets import file_set_router
 from dmw.api.routes.connectors.tool_uploads import tool_upload_router
 from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.threads.ports import ToolUploadGrant
@@ -16,7 +16,7 @@ from tests.threads.support import FakeUploadTokens
 
 
 @pytest.mark.parametrize(
-    ("method", "path"), [("GET", "/source/{}/inputs/text"), ("PUT", "/upload/{}/file")]
+    ("method", "path"), [("GET", "/files/{}/files/text"), ("PUT", "/upload/{}/file")]
 )
 @pytest.mark.parametrize(
     ("authorization", "turn", "accepted"),
@@ -38,16 +38,15 @@ def test_both_routes_bind_the_bearer_to_its_turn(
     threads = Mock(
         tool_upload_tokens=FakeUploadTokens(issued={"valid": grant}),
         ensure_storage_ready=AsyncMock(),
-        source_inputs=SimpleNamespace(
-            allowed=AsyncMock(),
-            page=AsyncMock(return_value=SimpleNamespace(model_dump_json=lambda: '{"units":[]}')),
+        file_sets=SimpleNamespace(
+            page=AsyncMock(return_value=SimpleNamespace(model_dump_json=lambda: '{"entries":[]}')),
         ),
         tool_uploads=SimpleNamespace(
             receive=AsyncMock(return_value=SimpleNamespace(sha256="abc", size_bytes=0))
         ),
     )
     app = FastAPI()
-    app.include_router(source_input_router("/source"))
+    app.include_router(file_set_router("/files"))
     app.include_router(tool_upload_router("/upload"))
     client = TestClient(app)
     client.app_state["application_resources"] = ApplicationResources(

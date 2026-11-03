@@ -20,8 +20,6 @@ from dmw.threads.frozen_scopes.versions import (
     SourceTreeEntry,
     freeze_source_version,
     listing_line,
-    selected_blob,
-    tree_page,
 )
 from tests.source_control.git_harness import GitHostHarness
 from tests.source_control.live_git import git, new_local_repository
@@ -50,7 +48,7 @@ class _Content:
 
 
 def _tree_id(entries: list[SourceTreeEntry], prefix: str = "") -> str:
-    """Git's tree ID rebuilt from the listing alone, as the connector does it."""
+    """Git's tree ID rebuilt from the listing alone, as any receiver of the descriptor can."""
     names: dict[str, tuple[str, bytes]] = {}
     directories: dict[str, list[SourceTreeEntry]] = {}
     for entry in entries:
@@ -99,9 +97,20 @@ async def test_the_descriptor_and_listing_rebuild_the_commit_exactly(tmp_path: P
     content = _Content(SourceVersionReads(harness.host, maximum_selected_bytes=10_000))
 
     frozen = await freeze_source_version(content, version, ["rg_json"])  # type: ignore[arg-type]
-    page = await tree_page(content, frozen, offset=0, limit=2000)  # type: ignore[arg-type]
+    tree = await content.source_versions.tree(version, frozen.paths)
 
-    entries = list(page.entries)
+    # The whole tree's listing, as the descriptor's digest covers it; B gives only four modes.
+    entries = [
+        SourceTreeEntry.model_validate(
+            {
+                "path": entry.path,
+                "mode": entry.mode,
+                "blob": str(entry.object_id),
+                "size": entry.size,
+            }
+        )
+        for entry in tree.entries
+    ]
     assert [entry.path for entry in entries] == sorted(FILES, key=str.encode)
     assert frozen.entry_count == len(FILES)
     assert (frozen.selected_count, frozen.selected_bytes) == (
@@ -118,24 +127,22 @@ async def test_the_descriptor_and_listing_rebuild_the_commit_exactly(tmp_path: P
 
 
 async def test_only_selected_files_are_served(tmp_path: Path) -> None:
+    """Module B serves a frozen version's selected files only, whatever ID is asked for; the
+    file sets read through it by path (`frozen_scopes/file_sets.py`)."""
     harness = GitHostHarness(tmp_path)
     version = await _source(harness, tmp_path)
-    content = _Content(SourceVersionReads(harness.host, maximum_selected_bytes=10_000))
-    frozen = await freeze_source_version(content, version, ["rg_json"])  # type: ignore[arg-type]
-    page = await tree_page(content, frozen, offset=0, limit=2)  # type: ignore[arg-type]
-    assert page.next_offset == 2
+    reads = SourceVersionReads(harness.host, maximum_selected_bytes=10_000)
+    frozen = await freeze_source_version(_Content(reads), version, ["rg_json"])  # type: ignore[arg-type]
     store = harness.provider.open(version.collection_id)
     by_path = {entry.path: entry.object_id for entry in store.iter_tree_entries(version.commit)}
 
-    served = await selected_blob(content, frozen, str(by_path["rg_json/rg2.json"]))  # type: ignore[arg-type]
+    served = await reads.blob(version, frozen.paths, by_path["rg_json/rg2.json"])
 
     assert served == FILES["rg_json/rg2.json"]
     for unselected in ("rg_xml/rg1.xml", ".github/ci.yml"):
         with pytest.raises(DmwError) as refused:
-            await selected_blob(content, frozen, str(by_path[unselected]))  # type: ignore[arg-type]
+            await reads.blob(version, frozen.paths, by_path[unselected])
         assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
-    with pytest.raises(DmwError):
-        await selected_blob(content, frozen, "not an object id")  # type: ignore[arg-type]
 
 
 async def test_a_selection_must_name_something_and_fit_the_bound(tmp_path: Path) -> None:

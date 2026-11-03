@@ -122,8 +122,6 @@ else:
                 "PASS installed library Python tool: managed Python, sandbox, SDK and expected ranking"
             )
             break
-        if sys.argv[1] == "probe":
-            break
         time.sleep(1)
     else:
         raise RuntimeError(

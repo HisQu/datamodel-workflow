@@ -21,11 +21,12 @@ from websockets.sync.client import connect
 from websockets.typing import Subprotocol
 
 from dmw.kernel.json_forms import compact_json_text
-from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from tests.api.routes.data.test_instance_data_routes import _ok
 from tests.api.threads_setup import SUBPROTOCOL, message
 from tests.support import at, each
-from tests.threads.fictional_threads import capability_report, finished_payload
+from tests.threads.fictional_threads import capability_report
+from tests.threads.process_support import TOOL_RUNS
+from tests.threads.tool_run_support import input_value, run_finished, runtime_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -94,12 +95,7 @@ class FakeConnector:
                     "signature": base64.urlsafe_b64encode(signed).rstrip(b"=").decode(),
                     "connector_version": "0.0.1-fictional",
                     "protocol_versions": [1],
-                    "features": [
-                        "tool_runs/1",
-                        "source_inputs/1",
-                        "source_versions/1",
-                        "workspaces/1",
-                    ],
+                    "features": [TOOL_RUNS, "workspaces/1"],
                 },
             )
             welcome = self.wait_for("connection.welcome")
@@ -188,26 +184,9 @@ class FakeConnector:
         outputs: dict[str, JsonValue],
         runtime: dict[str, JsonValue],
     ) -> None:
+        """Finishes a tool run with `outputs`, each output's value by its name (`tool_runs/2`)."""
         self.accept(start)
-        self.send(
-            "turn.finished",
-            {
-                "turn_id": start["turn_id"],
-                "attempt": start["attempt"],
-                "outcome": "completed",
-                "tool_run": {
-                    "runtime": runtime,
-                    "run_digest": str(at(start, "tool", "run_digest")),
-                    "memoized": False,
-                    "outputs": outputs,
-                    "usage": finished_payload(str(start["turn_id"]))["usage"],
-                },
-                "provider_contact": "none",
-                "problem": None,
-                "started_at": "2026-10-20T09:00:00.000Z",
-                "finished_at": "2026-10-20T09:00:01.000Z",
-            },
-        )
+        self.send("turn.finished", run_finished(start, outputs, runtime=runtime))
         self.finished_ack(start)
 
     def finished_ack(self, start: dict[str, JsonValue]) -> None:
@@ -216,26 +195,31 @@ class FakeConnector:
             self._running_turns.discard(str(start["turn_id"]))
 
     def convert(self, start: dict[str, JsonValue], expected_commit: str) -> None:
-        frozen = at(start, "tool", "inputs", "source", "value")
+        frozen = input_value(start, "source")
         assert at(frozen, "commit") == expected_commit
         commit = base64.b64decode(str(at(frozen, "commit_object")))
         assert _git_object("commit", commit) == expected_commit
-        base = str(at(start, "source_read", "url")) + "/source"
-        headers = {"Authorization": f"Bearer {at(start, 'source_read', 'token')}"}
-        page = _ok(self.state.client.get(base + "/tree", headers=headers))
-        assert at(page, "source") == at(frozen, "source")
+        # The source version's selected files, as a file set (`tool_runs/2`).
+        base = str(at(start, "file_read", "url")) + "/source"
+        headers = {"Authorization": f"Bearer {at(start, 'file_read', 'token')}"}
+        page = _ok(self.state.client.get(base, headers=headers))
         assert page["next_offset"] is None
         (entry,) = each(page, "entries")
-        assert at(entry, "path") == "rg_json/rg1.json"
-        blob = str(at(entry, "blob"))
-        response = self.state.client.get(base + "/blobs/" + blob, headers=headers)
-        assert response.status_code == 200, response.text
-        assert _git_object("blob", response.content) == blob
+        assert at(entry, "path") == "files/rg_json/rg1.json"
+        blob = str(at(entry, "digest")).removeprefix("git-blob-sha1:")
+        files = _ok(
+            self.state.client.post(
+                base + "/contents", json={"paths": [at(entry, "path")]}, headers=headers
+            )
+        )
+        (file,) = each(files, "files")
+        content = base64.b64decode(str(at(file, "base64")))
+        assert _git_object("blob", content) == blob
         subtree = _git_object("tree", b"100644 rg1.json\0" + bytes.fromhex(blob))
         tree = _git_object("tree", b"40000 rg_json\0" + bytes.fromhex(subtree))
         assert tree == at(frozen, "tree")
         assert commit.startswith(f"tree {tree}\n".encode())
-        entries: dict[str, JsonValue] = response.json()
+        entries: dict[str, JsonValue] = json.loads(content)
         documents = b"".join(
             compact_json_text({"key": key, "text": text}).encode() + b"\n"
             for key, text in entries.items()
@@ -254,32 +238,14 @@ class FakeConnector:
         }
         self.finish_tool(
             start,
-            {
-                "corpus": {"kind": "corpus_import", "value": value, "digest": jcs_digest(value)},
-                "report": {
-                    "kind": "text",
-                    "value": "Fictional conversion.",
-                    "digest": jcs_digest("Fictional conversion."),
-                },
-            },
-            {
-                "runtime": "python",
-                "runtime_version": "3.13.5",
-                "sdk_version": "1.0.0",
-                "environment_digest": "sha256:" + "a" * 64,
-            },
+            {"corpus": value, "report": "Fictional conversion."},
+            runtime_of(start, runtime_version="3.13.5", environment_digest="sha256:" + "a" * 64),
         )
 
     def expand(self, start: dict[str, JsonValue]) -> None:
-        units = at(start, "tool", "inputs", "units", "value")
+        units = input_value(start, "units")
         assert isinstance(units, list)
-        self.finish_tool(
-            start,
-            {
-                "expanded": {"kind": "text_units", "value": units, "digest": jcs_digest(units)},
-            },
-            {"runtime": "node", "runtime_version": "24.3.0", "sdk_version": "1.0.0"},
-        )
+        self.finish_tool(start, {"expanded": units}, runtime_of(start))
 
     def close(self) -> None:
         self._stopped.set()

@@ -12,6 +12,7 @@ from dmw.accounts import (
     DeviceAuthorizationState,
     DevicePollStatus,
     PairingTicketState,
+    ToolApprovalMode,
 )
 from dmw.api.server_keys_ports import SERVER_HOST_PLATFORM
 from dmw.threads import (
@@ -166,6 +167,10 @@ class ConnectorBody(_Body):
         "computer's own (`device.label`)."
     )
     given_name: str | None = Field(description="The name its owner gave it; `null` until renamed.")
+    tool_approval: ToolApprovalMode = Field(
+        description="Whether new tool and SDK versions run on it without asking (`automatic`) "
+        "or are asked in the web app's Run (`ask_in_app`)."
+    )
     device: DeviceBody
     paired_at: datetime
     revoked_at: datetime | None
@@ -178,6 +183,7 @@ class ConnectorBody(_Body):
             state=connector.state,
             name=connector.display_name,
             given_name=connector.given_name,
+            tool_approval=connector.tool_approval,
             device=DeviceBody.of(connector.device),
             paired_at=connector.paired_at,
             revoked_at=connector.revoked_at,
@@ -261,11 +267,19 @@ class ConnectorListItemBody(ConnectorBody):
         )
 
 
-class ConnectorRenameRequestBody(_Body):
+class ConnectorUpdateRequestBody(_Body):
+    """What changes on one of your PCs: only the fields the body names."""
+
     name: str | None = Field(
+        default=None,
         max_length=80,
         description="The PC's new name, 1 to 80 characters; `null` or empty for the "
-        "computer's own.",
+        "computer's own. Left out: unchanged.",
+    )
+    tool_approval: ToolApprovalMode | None = Field(
+        default=None,
+        description="Its tool approval setting (built provisionally, awaiting acceptance). "
+        "Left out: unchanged.",
     )
 
 

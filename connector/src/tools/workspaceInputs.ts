@@ -5,14 +5,15 @@ import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
 
 import { WorkspaceBoundary } from "../workspaces/workspaceBoundary.js";
+import type { StagedWorkspaceFile } from "../protocol/generated/runFile.js";
 import type { RunFolder } from "./runFolder.js";
-import type { JsonValue, ToolInputFileReport } from "./toolRunTypes.js";
+import type { ToolInputFileReport } from "./toolRunTypes.js";
 
 export type StagedWorkspaceFiles =
   | {
       readonly kind: "staged";
-      /** The inputs' values as the tool reads them: `{path, sha256, size_bytes, file}`. */
-      readonly values: Readonly<Record<string, JsonValue>>;
+      /** What `run.json` names for each, as the SDK reads it: `{path, sha256, size_bytes, file}`. */
+      readonly values: Readonly<Record<string, StagedWorkspaceFile>>;
       readonly reports: Readonly<Record<string, ToolInputFileReport>>;
     }
   | { readonly kind: "unavailable"; readonly input: string; readonly detail: string };
@@ -30,7 +31,7 @@ export async function stageWorkspaceFiles(
   workspaceRoot: string | null,
   maximumBytes: number,
 ): Promise<StagedWorkspaceFiles> {
-  const values: Record<string, JsonValue> = {};
+  const values: Record<string, StagedWorkspaceFile> = {};
   const reports: Record<string, ToolInputFileReport> = {};
   for (const [input, relativePath] of Object.entries(files).sort(([left], [right]) => left.localeCompare(right))) {
     const unavailable = (detail: string): StagedWorkspaceFiles => ({ kind: "unavailable", input, detail });

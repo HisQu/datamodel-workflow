@@ -1,0 +1,10 @@
+# The tool SDK's versions: each names exactly one set of bytes. The server sends the current
+# version's files with every tool run (dmw.threads.tool_runs.sdk_files); a run records the
+# version and the digest that ran. `just check-tool-sdk` fails when a file's bytes differ from
+# its version's entry here, or when a version recorded on the integration branch is changed or
+# removed: a changed SDK is a new version (`python scripts/check_tool_sdk.py --record`).
+current = "dmw-tool-sdk/2"
+
+[versions."dmw-tool-sdk/2"]
+"dmw-tool-sdk.mjs" = "sha256:0fa5f2eb9575b4013e703d2a32801a17fbae3398af377876b4549a33e8440aaf"
+"dmw_tool_sdk.py" = "sha256:f2f5612663961f83354413d0ca6d1632449804d825b6679a902c907b7779c26f"

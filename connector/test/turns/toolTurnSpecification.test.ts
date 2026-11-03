@@ -49,7 +49,7 @@ describe("the tool run of a tool turn (Q-81)", () => {
     const specification = toolRunSpecificationOf(toolTurnStartMessage({ permissionProfile: "notes-tools", workspaceFile: "reports/fabelwerk.pdf" }).payload, configuration);
     expect(specification.workspaceFiles).toEqual({ report: "reports/fabelwerk.pdf" });
     expect(specification.workspaceRoot).toBe(path.resolve(fictionalWorkspace));
-    expect(Object.keys(specification.inputs)).toEqual(["units"]);
+    expect(specification.fileSets).toEqual({});
     expect(specification.maximumWorkspaceFileBytes).toBe(configuration.limits.maximum_workspace_input_megabytes * 1024 * 1024);
   });
 

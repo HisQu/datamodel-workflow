@@ -132,6 +132,43 @@ def test_connector_is_paired_by_approving_its_code_and_can_be_revoked(
     assert (foreign.status_code, foreign.json()["code"]) == (404, "resource_not_found")
 
 
+def test_a_pcs_owner_sets_its_tool_approval_and_name_apart_in_one_patch_route(
+    client: TestClient,
+) -> None:
+    """Johannes, 3 Nov 18:47: the PC's tool approval is set in the web app, through the PATCH
+    that renames it (F78). Each field the body leaves out stays as it was; Automatic is the
+    default (built provisionally); only its owner may."""
+    administrator = _administrator(client)
+    public_key = Ed25519PrivateKey.generate().public_key().public_bytes_raw()
+    started = client.post(
+        "/api/connectors/device-authorizations",
+        json={
+            "public_key": base64.urlsafe_b64encode(public_key).rstrip(b"=").decode(),
+            "label": "Fictional laptop",
+            "platform": {"os": "linux", "arch": "x64"},
+            "connector_version": "0.1.0",
+        },
+    )
+    user_code = started.json()["user_code"]
+    approved = client.post(
+        f"/api/connectors/device-authorizations/{user_code}/approve", headers=administrator
+    )
+    path = f"/api/connectors/{approved.json()['connector_id']}"
+
+    named = client.patch(path, json={"name": "Desk"}, headers=administrator)
+    asking = client.patch(path, json={"tool_approval": "ask_in_app"}, headers=administrator)
+    foreign = client.patch(
+        path, json={"tool_approval": "automatic"}, headers=_outsider(client, administrator)
+    )
+    listed = client.get("/api/connectors", headers=administrator)
+
+    assert approved.json()["tool_approval"] == "automatic"
+    assert (named.json()["given_name"], named.json()["tool_approval"]) == ("Desk", "automatic")
+    assert (asking.json()["given_name"], asking.json()["tool_approval"]) == ("Desk", "ask_in_app")
+    assert (foreign.status_code, foreign.json()["code"]) == (404, "resource_not_found")
+    assert [entry["tool_approval"] for entry in listed.json()] == ["ask_in_app"]
+
+
 def test_a_connect_this_pc_link_ticket_pairs_the_pc_its_account_confirmed(
     client: TestClient,
 ) -> None:
