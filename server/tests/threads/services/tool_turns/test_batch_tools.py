@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from hashlib import sha256
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 from unittest.mock import AsyncMock, Mock
 
 import pytest
@@ -421,6 +421,41 @@ def test_assembly_artifact_refuses_unlisted_membership() -> None:
                 "complete": False,
                 "missing_units": ["u1"],
                 "membership": [["0192f0c1-0000-7000-8000-000000000001#2"]],
+                "digest": "sha256-jcs:" + "b" * 64,
+                "assembly_tool": "assemble_vita_abox@1",
+            }
+        )
+
+
+_PART: Final = "0192f0c1-0000-7000-8000-000000000001#2"
+_OTHER_PART: Final = "0192f0c1-0000-7000-8000-000000000001#4"
+
+
+@pytest.mark.parametrize(
+    ("required", "parts", "missing"),
+    [
+        (["u1"], [], []),
+        (["u1", "u2"], [], ["u2"]),
+        (["u1"], [_PART, _OTHER_PART], []),
+    ],
+)
+def test_assembly_artifact_names_one_part_for_each_unit_not_missing(
+    required: list[str], parts: list[str], missing: list[str]
+) -> None:
+    """Spec (E4; Sol r3 U1 of the claim fix): a manifest lists one part output for each
+    required unit that is not missing, so `complete` never stands for parts it lacks, and
+    acceptance can pair each unit with its part."""
+    with pytest.raises(ValidationError, match="one part output"):
+        AboxBatchContent.model_validate(
+            {
+                "format": "dmw-abox-batch/1",
+                "vita": "0192f0c1-0000-7000-8000-000000000001@" + "a" * 40,
+                "plan_digest": "sha256-jcs:" + "a" * 64,
+                "required_units": required,
+                "part_outputs": parts,
+                "complete": not missing,
+                "missing_units": missing,
+                "membership": [],
                 "digest": "sha256-jcs:" + "b" * 64,
                 "assembly_tool": "assemble_vita_abox@1",
             }
