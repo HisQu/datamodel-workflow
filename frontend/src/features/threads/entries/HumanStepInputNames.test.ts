@@ -3,7 +3,10 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
+import { MemoryRouter } from "react-router";
 import i18n from "../../../i18n";
+import { READ_THROUGH } from "../../sources/document/sourceDocumentCache";
+import { SourceDocumentContext } from "../../sources/document/useSourceDocument";
 import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
 import { HumanStepAnswer } from "./HumanStepEntries";
 
@@ -25,7 +28,8 @@ it.each([["en", "Instance data"], ["de", "Instanzdaten"]])("names the reviewed i
   const root = createRoot(container);
   try {
     await i18n.changeLanguage(language);
-    await act(async () => { root.render(createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 4 } as ThreadEntry, payload }))); await Promise.resolve(); });
+    // The reviewed instance data is drawn on its document's text (F154), read through the session's document reader.
+    await act(async () => { root.render(createElement(MemoryRouter, null, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 4 } as ThreadEntry, payload }))))); await Promise.resolve(); });
     expect(container.textContent).not.toContain("instance_data");
     expect(container.textContent).toContain(words);
   } finally {
