@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.seeding.api_client import DmwApiClient
+from dmw.seeding.corpus_loading import recorded_source_commit
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.process_seed import read_process_seed
 from dmw.seeding.process_seeding import seed_libraries, seed_processes
@@ -47,6 +48,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
         password = read_password(read_from_stdin=options.password_stdin)
         api = DmwApiClient(UrllibTransport(options.server, options.request_timeout_seconds))
         user = api.log_in(options.email, password)
+        if options.show_corpus_source:
+            sys.stdout.write(_corpus_sources(api, options.project))
+            return 0
         loaded = [library for library in seed.libraries if library.seed is not None]
         for library, library_report in zip(
             loaded, seed_libraries(api, seed, user=user), strict=True
@@ -102,6 +106,12 @@ def _parser() -> argparse.ArgumentParser:
         "corpus/documents.jsonl: for a corpus prepared at load time and not committed",
     )
     parser.add_argument(
+        "--show-corpus-source",
+        action="store_true",
+        help="only print the source commit each corpus of the project records, and write "
+        "nothing: the check before a load that might move it",
+    )
+    parser.add_argument(
         "--move-corpus-source",
         action="store_true",
         help="import documents from another source commit than the project's corpus records, "
@@ -123,6 +133,20 @@ def _parser() -> argparse.ArgumentParser:
         "--password-stdin", action="store_true", help="read the password from standard input"
     )
     return parser
+
+
+def _corpus_sources(api: DmwApiClient, project_name: str) -> str:
+    """Each corpus of the project with the source commit it records; read only."""
+    projects = [project for project in api.projects() if project.name == project_name]
+    if len(projects) != 1:
+        message = f"You see {len(projects)} projects named {project_name!r}, not one."
+        raise SeedingFailedError(message)
+    lines = [
+        f"Corpus {corpus.name!r} ({corpus.latest_version}): source commit "
+        + (recorded_source_commit(api, projects[0].id, corpus.corpus_id) or "none recorded")
+        for corpus in api.corpora(projects[0].id)
+    ]
+    return "\n".join(lines or [f"Project {project_name!r} has no corpus."]) + "\n"
 
 
 def read_password(*, read_from_stdin: bool) -> str:
