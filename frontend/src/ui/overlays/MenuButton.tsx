@@ -66,6 +66,8 @@ interface MenuButtonProps {
   className?: string;
   /** Shown above the items, outside the menu's keyboard order, such as whose account menu this is. */
   header?: ReactNode;
+  /** Shown below the items, outside the menu's keyboard order, such as which deploy runs (F160). */
+  footer?: ReactNode;
 }
 
 interface FocusStop {
@@ -82,7 +84,7 @@ type StopProps = (key: string) => { ref: (element: HTMLElement | null) => void; 
  * closes it. Choosing an item closes the menu first. No submenus: they fail on touch and
  * are fiddly with a mouse (web-app.md WA-5).
  */
-export default function MenuButton({ sections: given, renderTrigger, align = "left", width = "sm", className, header }: MenuButtonProps) {
+export default function MenuButton({ sections: given, renderTrigger, align = "left", width = "sm", className, header, footer }: MenuButtonProps) {
   const { t } = useTranslation();
   const sections = given.map((section) => ({ ...section, items: section.items.flatMap((item) => decided(t, item)) }));
   const [open, setOpen] = useState(false);
@@ -210,6 +212,7 @@ export default function MenuButton({ sections: given, renderTrigger, align = "le
             </Fragment>
           ))}
         </div>
+        {footer === undefined ? null : <><div aria-hidden="true" className="app-menu-separator" />{footer}</>}
       </DropdownPopover>
     </div>
   );

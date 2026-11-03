@@ -90,7 +90,9 @@ proxy says `X-Forwarded-Proto: https`. Then `nginx -t`, and only if it passes,
 Pack the commit on a PC that has the repository and can read the pinned GTA
 (`HisQu/GTA` over SSH), and copy it over. The archive carries the commit's tracked files and, in
 `server/gta/`, the pinned GTA the server image installs for server keys, so the server needs no
-GitHub access. A plain clone lacks `server/gta/`; `just deploy-check` refuses its image.
+GitHub access. A plain clone lacks `server/gta/`; `just deploy-check` refuses its image. It also
+names its commit in `server/build.json`, which the server image carries, so the help menu's last
+line says which commit runs and since when (F160); an image built from a clone names none.
 
 ```sh
 just deploy-archive                       # writes .local/dmw-<commit>.tar.gz

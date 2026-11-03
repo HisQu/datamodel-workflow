@@ -3,7 +3,6 @@ server started, for signed-in people only. Fictional people only."""
 
 from __future__ import annotations
 
-import json
 from datetime import datetime
 from typing import TYPE_CHECKING, Final
 
@@ -12,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from dmw.api.server_build import deployed_commit
+from dmw.kernel.json_forms import readable_json_text
 from tests.content.mongo_support import SETUP_TOKEN, mongo_test_settings, release_test_database
 
 if TYPE_CHECKING:
@@ -28,7 +28,7 @@ PASSWORD: Final = "correct horse battery staple"  # noqa: S105 - fictional
 def test_only_the_commit_the_deploy_archive_writes_is_believed(tmp_path: Path) -> None:
     build_file = tmp_path / "build.json"
     assert deployed_commit(build_file) is None
-    build_file.write_text(json.dumps({"commit": COMMIT}) + "\n", encoding="utf-8")
+    build_file.write_text(readable_json_text({"commit": COMMIT}), encoding="utf-8")
     assert deployed_commit(build_file) == COMMIT
     for written in ('{"commit": "92a9909"}', '{"commit": 7}', '["commit"]', "not json"):
         build_file.write_text(written, encoding="utf-8")
