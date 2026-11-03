@@ -1,25 +1,21 @@
-import { useId, useCallback, useMemo, useState } from "react";
+import { useId, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
-import { answerHumanStep, readEntries } from "../../../api/threads/threadsApi";
-import ErrorNotice from "../../../errors/ErrorNotice";
+import { readEntries } from "../../../api/threads/threadsApi";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { useSubmission } from "../../../shared/state/useSubmission";
-import AppButton from "../../../ui/buttons/AppButton";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { decidedResultOf } from "../../threads/entries/humanStepResponse";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import LineageNotice from "../extractions/LineageNotice";
-import MergeActions from "../extractions/MergeActions";
+import AcceptVitaStep from "./AcceptVitaStep";
+import ResultDecision from "./ResultDecision";
+import { recordedDecision } from "./resultChoice";
 import ResultView from "./ResultView";
-
-/** The answers of an acceptance step: its part `choice` (ADR-0026 slice 3a). */
-type ResultDecision = "accept" | "reject";
 
 interface AcceptResultStepProps {
   readonly threadId: string;
@@ -31,17 +27,19 @@ interface AcceptResultStepProps {
  * The answer form of "Accept the knowledge data" (ADR-0026 slice 3a, K-1): the result in its
  * one view, the decisions made on it, and, for a curator of its label list or of the
  * project's knowledge data, Accept (Merge, for a correction) or Reject with a reason. The
- * server decides who may; this is the only place a result is decided.
+ * server decides who may; this is the only place a result is decided. An assembled vita is
+ * decided the same way, all its parts with one answer (E4, `AcceptVitaStep`).
  */
 export default function AcceptResultStep({ threadId, entry, payload }: AcceptResultStepProps) {
   const { t } = useTranslation();
   const decided = useMemo(() => decidedResultOf(payload), [payload]);
   const load = useCallback(async (signal: AbortSignal) => {
-    if (decided === null) return null;
+    if (decided === null || "assembly" in decided) return null;
     return getExtraction("key" in decided ? decided.key : await resultOfEntry(threadId, decided.entry, signal), signal);
   }, [decided, threadId]);
   const { state, reload } = useLoad(load);
   if (decided === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("data.review.noResult")}</p>;
+  if ("assembly" in decided) return <AcceptVitaStep threadId={threadId} entry={entry} assembly={decided.assembly} />;
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   return state.value === null ? null : <AcceptResultForm threadId={threadId} entry={entry} extraction={state.value} />;
 }
@@ -49,19 +47,7 @@ export default function AcceptResultStep({ threadId, entry, payload }: AcceptRes
 function AcceptResultForm({ threadId, entry, extraction }: { threadId: string; entry: ThreadEntry; extraction: Extraction }) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
-  const submission = useSubmission();
-  const [comment, setComment] = useState("");
   const people = useMemberNames(extraction.projectId);
-  const busy = submission.state.status === "submitting" || submission.state.status === "succeeded";
-  const last = extraction.decisions.at(-1);
-  const recorded = last !== undefined && (last.kind === "accept" || last.kind === "reject") ? { kind: last.kind, comment: last.comment } : undefined;
-  const decide = (choice: ResultDecision, reason: string = comment) => {
-    submission.submit(async () => {
-      // One key per request and decision, so a retry replays a decision the server already made.
-      await answerHumanStep(threadId, { answersEntry: entry.number, comment: reason.trim() === "" ? null : reason.trim(), choice, result: null, clientRequestId: `result-${String(entry.number)}-${choice}` });
-    });
-  };
-
   return (
     <div className="space-y-3">
       <LineageNotice extraction={extraction} />
@@ -78,41 +64,15 @@ function AcceptResultForm({ threadId, entry, extraction }: { threadId: string; e
             </li>
           ))}
         </ul>
-        {extraction.canDecide ? (
-          <div className="space-y-2">
-            <textarea
-              className={FORM_COMPACT_CONTROL_CLASS}
-              rows={2}
-              value={comment}
-              aria-label={t("data.curation.comment")}
-              placeholder={t("data.curation.comment")}
-              onChange={(event) => {
-                setComment(event.target.value);
-              }}
-            />
-            <div className="flex gap-2">
-              {extraction.labelList === null ? (
-                <MergeActions newerCount={extraction.lineage.pending.filter((pending) => pending.newer).length} disabled={busy} onMerge={() => { decide("accept"); }} />
-              ) : (
-                <AppButton size="sm" variant="primary" disabled={busy} onClick={() => { decide("accept"); }}>
-                  {t("data.curation.accept")}
-                </AppButton>
-              )}
-              <AppButton size="sm" variant="danger" disabled={busy || comment.trim() === ""} onClick={() => { decide("reject"); }}>
-                {t("data.curation.reject")}
-              </AppButton>
-            </div>
-          </div>
-        ) : extraction.state === "proposed" ? (
-          <p className="app-text-muted text-sm">{t(extraction.labelList === null ? "data.lineage.notCurator" : "data.curation.notCurator")}</p>
-        ) : recorded !== undefined ? (
-          // Decided, but the step still waits (a stop between the two writes): its answer is
-          // recorded with the same key, and the server finds the decision instead of deciding again.
-          <AppButton size="sm" variant="secondary" disabled={busy} onClick={() => { decide(recorded.kind, recorded.comment); }}>
-            {t("data.review.record")}
-          </AppButton>
-        ) : null}
-        {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
+        <ResultDecision
+          threadId={threadId}
+          entry={entry}
+          canDecide={extraction.canDecide}
+          acceptable={true}
+          merge={extraction.labelList === null ? { newerCount: extraction.lineage.pending.filter((pending) => pending.newer).length } : null}
+          notCurator={extraction.state === "proposed" ? t(extraction.labelList === null ? "data.lineage.notCurator" : "data.curation.notCurator") : null}
+          recorded={recordedDecision(extraction)}
+        />
       </section>
     </div>
   );
