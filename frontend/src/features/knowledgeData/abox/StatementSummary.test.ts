@@ -35,7 +35,7 @@ const CARDS: TermCard[] = [
   card(`${FACTOIDS}julianCalendar`, "individual", "Julianischer Kalender", "Julian calendar"),
 ];
 
-vi.mock("../../../api/content/ontologyApi", () => ({ listOntologyTerms: vi.fn(() => Promise.resolve({ terms: CARDS })) }));
+vi.mock("../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: CARDS }) }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }) }));
 vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
 

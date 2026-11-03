@@ -13,13 +13,8 @@ import type { UnrecordedInstanceData } from "./aboxViewModel";
 
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
 vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children), useWorkspace: () => ({ open: vi.fn() }) }));
+// Without a project the term owner reads no terms: they are named by their local names.
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: null }) }));
-// Terms are named by their owner; here by their local names.
-vi.mock("../../ontology/terms/termNames", () => ({
-  useTermCards: () => null,
-  useTermName: (iri: string) => iri.split("/").at(-1),
-  termName: (iri: string) => iri.split("/").at(-1),
-}));
 
 // Fictional people; no real person or source.
 const reference = "fictional@version";

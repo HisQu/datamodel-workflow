@@ -11,11 +11,13 @@ import ProvenancePanel from "./ProvenancePanel";
 const THREAD = "01a1a0cb-0000-7000-8000-000000000001";
 const STEP = "01a15e6f-0000-7000-8000-000000000002@ad4b1e6c801d1cbdb1882867f449c9fc82ef1775";
 const VIEWER = "01a1a0cb-0000-7000-8000-000000000003";
-vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ members: [], currentUserId: VIEWER, nameOf: (id: string) => (id === VIEWER ? "you" : "Anna Fiktiv") }) }));
+// The viewer is signed in; the project's member list is empty.
+vi.mock("../../../session/sessionContext", async (original) => ({ ...await original(), useSession: () => ({ session: { status: "signedIn", session: { account: { userId: VIEWER } } } }) }));
+vi.mock("../../../api/access/accessApi", async (original) => ({ ...await original(), listProjectPeople: () => Promise.resolve([]) }));
 vi.mock("../../../api/threads/threadsApi", () => ({ readThread: vi.fn(() => Promise.resolve({ title: "Fictional regest run" })) }));
 // Items and versions are named by their owners; here by fixed names and labels.
-vi.mock("../../items/ItemReferenceName", () => ({ default: ({ reference }: { reference: string }) => createElement("a", null, reference === STEP ? "Review the extraction" : "Another item") }));
-vi.mock("../../versions/labels/useVersionLabels", async (original) => ({
+vi.mock("../../items", async (original) => ({ ...await original(), ItemReferenceName: ({ reference }: { reference: string }) => createElement("a", null, reference === STEP ? "Review the extraction" : "Another item") }));
+vi.mock("../../versions", async (original) => ({
   ...await original(),
   useVersionLabels: () => ({ status: "loaded", value: new Map([[STEP, { itemId: null, version: "1.2.0", reference: STEP, changeLine: "", bump: null, reasons: [], confirmed: true, labelledAt: "2026-11-01T09:00:00Z" }]]) }),
 }));

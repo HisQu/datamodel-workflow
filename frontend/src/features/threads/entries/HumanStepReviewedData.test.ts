@@ -13,11 +13,8 @@ import { HumanStepAnswer } from "./HumanStepEntries";
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
 vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children), useWorkspace: () => ({ open: vi.fn() }) }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "fictional-project" }) }));
-vi.mock("../../ontology/terms/termNames", () => ({
-  useTermCards: () => null,
-  useTermName: (iri: string) => iri.split("/").at(-1),
-  termName: (iri: string) => iri.split("/").at(-1),
-}));
+// The model's terms list none: they are named by their local names.
+vi.mock("../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
 vi.mock("../../chatReferences", () => ({ SelectionToChat: ({ children }: { children: ReactNode }) => children, AskInChatButton: () => null }));
 
 // A fictional register entry; no real person or source.
