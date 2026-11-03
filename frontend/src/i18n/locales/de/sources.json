@@ -62,7 +62,11 @@
     "metadata": "Metadaten",
     "noFullText": "Dieses Dokument hat keinen Volltext.",
     "olderVersion": "Ältere Version",
-    "regest": {"proposed": "Vorgeschlagen", "unnamed": "Nicht benannt", "unplaced": "Nicht in diesem Text"},
+    "regest": {
+      "proposed": "Vorgeschlagen",
+      "unnamed": "Nicht benannt",
+      "unplaced": "Nicht in diesem Text"
+    },
     "startThread": "Durchlauf mit diesem Dokument starten",
     "startThreadOnSegment": "Durchlauf mit diesem Segment starten",
     "title": "{{documentKey}}",
