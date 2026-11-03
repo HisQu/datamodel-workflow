@@ -114,6 +114,7 @@ async def test_a_restart_right_after_the_run_is_written_requests_the_step_with_i
 
         monkeypatch.setattr(Runner, "advance", stopped)
         await _run_to(world, thread_id, {"note": NOTE})
+        await world.threads.wakes.settled()  # the woken advance met the stopped server
         assert not socket.of_type("turn.start")
         monkeypatch.undo()  # the restarted server's runner decides again
 

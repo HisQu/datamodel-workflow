@@ -46,9 +46,13 @@ if TYPE_CHECKING:
     from dmw.threads.services.turns.presence import ConnectorPresence
     from dmw.threads.services.turns.runner import Runner
     from dmw.threads.services.turns.turn_results import TurnResults
+    from dmw.threads.services.turns.wakes import RunnerWakes
     from dmw.threads.workflow_saving.service import WorkflowSaving
 
 _logger: Final = logging.getLogger(__name__)
+SHUTDOWN_ADVANCE_SECONDS: Final = 30.0
+"""How long shutdown lets woken advances finish before it cancels them; what they left due
+stays in the log for the next start's recovery."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -81,6 +85,8 @@ class ThreadsModule:
     presence: ConnectorPresence
     maintenance: HubMaintenance
     runner: Runner
+    wakes: RunnerWakes
+    """When the runner advances a Thread: in the background, after the append (F162)."""
     results: TurnResults
     tool_uploads: ToolUploads
     source_inputs: SourceInputs
@@ -118,8 +124,9 @@ class ThreadsModule:
         then again the Thread records an older shape projected (`PROJECTION_VERSION`), open
         Threads first; complete turn records whose result entry exists or whose result is
         kept, finish the built-in turns whose lease ran out (the rest once it runs out, at a
-        later sweep), then let the runner decide for every open Thread: a step due before a
-        stop is requested once (T-11)."""
+        later sweep), then wake the runner for every open Thread: a step due before a stop is
+        requested once (T-11), in the background, so one Thread's long preparation holds up
+        no other's recovery (F162)."""
         storage = self.storage
         await storage.ensure_ready()
         upgraded = await storage.turns.upgrade()
@@ -147,13 +154,18 @@ class ThreadsModule:
         await self.review_outcomes.sweep()
         for thread in await storage.threads.list_not_closed():
             await self.review_outcomes.reconcile(thread.thread_id)
-            await self.runner.advance(thread.thread_id)
+            self.wakes.wake(thread.thread_id)
         await self.batches.scheduler.sweep()
 
     async def shut_down(self) -> None:
         """Close the connector connections, then let the built-in turns being taken over and
         the work batch rounds left in the background finish, so that none of it meets a
-        closed database."""
+        closed database. What they wake still advances; then the runner takes no more wakes,
+        its woken advances get `SHUTDOWN_ADVANCE_SECONDS`, and the batch work they started
+        finishes too. A wake dropped here stays due in the log for the next start (F162)."""
         await self.connector_hub.shut_down()
         await self.runner.recoveries.wait()
+        await self.batches.background.wait()
+        self.wakes.close()
+        await self.wakes.settled(SHUTDOWN_ADVANCE_SECONDS)
         await self.batches.background.wait()

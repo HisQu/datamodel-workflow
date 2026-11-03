@@ -132,7 +132,7 @@ class TurnMessages:
             return
         if error.code is ErrorCode.AGENT_SESSION_UNAVAILABLE and turn.session_key is not None:
             await self._forget_session(turn.session_key)
-        await parts.runner.advance(turn.thread_id)
+        parts.wakes.wake(turn.thread_id)
 
     async def status(self, connection: ConnectorConnection, message: TurnStatusMessage) -> None:
         turn = await self.turn_of(connection, TurnId.parse(message.payload.turn_id))
@@ -183,7 +183,7 @@ class TurnMessages:
                 await self._forget_session(turn.session_key)
             if result.problem is not None and result.problem.code == "agent_session_unavailable":
                 await self._forget_session(turn.session_key)
-        await parts.runner.advance(turn.thread_id)
+        parts.wakes.wake(turn.thread_id)
 
     async def cancel_acknowledged(
         self, connection: ConnectorConnection, message: TurnCancelAckMessage
@@ -204,7 +204,7 @@ class TurnMessages:
         end = ServerEnd(never_started=True)
         results = self._parts.results
         if await results.fail(turn, never, outcome=TurnOutcome.CANCELLED, end=end) is not None:
-            await self._parts.runner.advance(turn.thread_id)
+            self._parts.wakes.wake(turn.thread_id)
 
     async def interrupted(self, turn: TurnRecord, *, sent_only: bool = False) -> None:
         """The connector no longer runs the turn: `turn_interrupted`, and its provider may
@@ -215,7 +215,7 @@ class TurnMessages:
         )
         end = ServerEnd(sent_only=sent_only)
         if await self._parts.results.fail(turn, lost, end=end) is not None:
-            await self._parts.runner.advance(turn.thread_id)
+            self._parts.wakes.wake(turn.thread_id)
 
     async def turn_of(self, connection: ConnectorConnection, turn_id: TurnId) -> TurnRecord | None:
         turn = await self._parts.storage.turns.find(turn_id)

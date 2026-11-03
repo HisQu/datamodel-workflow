@@ -24,6 +24,11 @@ class BackgroundTasks:
         self._pending.add(task)
         task.add_done_callback(self._pending.discard)
 
+    @property
+    def idle(self) -> bool:
+        """Whether no work started here is unfinished."""
+        return all(task.done() for task in self._pending)
+
     async def wait(self, timeout_seconds: float | None = None) -> None:
         """Wait until none is left, including work the awaited work started. After
         `timeout_seconds`, what is left is cancelled."""

@@ -81,6 +81,7 @@ from dmw.threads.services.turns.runner_parts import RunnerParts
 from dmw.threads.services.turns.sessions import SessionPolicy
 from dmw.threads.services.turns.turn_access import TurnAccess
 from dmw.threads.services.turns.turn_results import TurnResults
+from dmw.threads.services.turns.wakes import RunnerWakes
 from dmw.threads.workflow_saving.service import WorkflowSaving
 
 if TYPE_CHECKING:
@@ -247,11 +248,13 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         now=now,
     )
     runner.connect_server_tools(builtin_tools)
+    wakes = RunnerWakes(runner)
     presence = ConnectorPresence(started_at=now())
     context = ServiceContext(
         storage=storage,
         log=log,
         runner=runner,
+        wakes=wakes,
         results=results,
         outlines=outlines,
         content=content,
@@ -314,6 +317,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
                 results=results,
                 tool_results=tool_results,
                 runner=runner,
+                wakes=wakes,
                 hosting=hosting,
                 identity=identity,
                 tokens=tokens,
@@ -324,7 +328,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         sender,
     )
     runner.connect_dispatcher(hub)
-    access.connect(hub, runner)
+    access.connect(hub, runner, wakes)
     context.hub = hub
     reads = ThreadReads(context)
     memories = build_thread_memories(
@@ -359,7 +363,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     events.subscribe(TurnProgressed, live.on_turn_progressed)
     if removed_projects is not None:
         # A restored project's Threads go on from where its deletion held them (F121).
-        restores = ProjectRestores(runner, storage, removed_projects)
+        restores = ProjectRestores(wakes, storage, removed_projects)
         events.subscribe(ProjectLifecycleChanged, restores.on_lifecycle_changed)
     events.subscribe(ConnectorRevoked, hub.on_connector_revoked)
     recording = build_knowledge_recording(
@@ -434,10 +438,12 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
                 hosting=hosting,
                 results=results,
                 runner=runner,
+                wakes=wakes,
                 now=now,
             )
         ),
         runner=runner,
+        wakes=wakes,
         results=results,
         tool_uploads=tool_uploads,
         source_inputs=source_inputs,

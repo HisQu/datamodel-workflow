@@ -228,7 +228,7 @@ class Hosting:
         await self._context.require_hub().close_thread_sessions(
             thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
         )
-        await self._context.runner.advance(thread_id)
+        self._context.wakes.wake(thread_id)
         return entry
 
     async def _append_settings(
@@ -282,7 +282,7 @@ class Hosting:
             expected_last=expected_last_entry,
         )
         # Advancing writes the list's projection, so every list shows the new title.
-        await self._context.runner.advance(thread_id)
+        self._context.wakes.wake(thread_id)
         return appended.entry
 
     async def workflow_action(  # noqa: PLR0913 - keyword-only facts of one action
@@ -359,7 +359,7 @@ class Hosting:
             ),
             expected_last=expected_last_entry,
         )
-        await self._context.runner.advance(thread_id)
+        self._context.wakes.wake(thread_id)
         return appended.entry
 
     async def _run_values(
@@ -406,7 +406,7 @@ class Hosting:
         await self._system_hosting_entry(
             loaded, HostingChange.WENT_LIVE, HostingReason.CONNECTOR_RETURNED, connector_id
         )
-        await self._context.runner.advance(thread_id)
+        self._context.wakes.wake(thread_id)
 
     async def _hosting_entry(
         self,
@@ -451,7 +451,7 @@ class Hosting:
             # Someone wrote meanwhile; the next sweep or reconnect looks again.
 
     async def _after(self, thread_id: ThreadId) -> LoadedThread:
-        await self._context.runner.advance(thread_id)
+        self._context.wakes.wake(thread_id)
         return await self._context.runner.load(thread_id)
 
 

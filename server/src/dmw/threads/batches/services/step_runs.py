@@ -213,9 +213,9 @@ class PlanUnitRuns:
         return claim, result
 
     async def advance(self, thread_id: ThreadId) -> None:
-        """Let the Run go on once its step's result is recorded."""
+        """Let the Run go on once its step's result is recorded: the runner, woken (F162)."""
         _, context = self._connected()
-        await context.runner.advance(thread_id)
+        context.wakes.wake(thread_id)
 
     async def run_units(
         self, run_thread: ThreadId, plan_digest: str, unit_threads: set[ThreadId]
