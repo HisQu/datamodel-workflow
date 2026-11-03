@@ -838,7 +838,7 @@ proxy variables only, never a key. `[tool_runtimes.python]`: `enabled`, `uv`,
 converter), `install_timeout_seconds`, `uv_cache_directory`, `torch_backend` (3 Nov, GPU-1;
 built provisionally): uv's `--torch-backend` for both steps, default `auto`, so a tool that
 needs PyTorch gets the build for this PC's graphics card from PyTorch's own index, and `cpu`
-opts out. Only PyTorch's own packages come from that index; wheels only and every hash checked
+opts out; any other value is refused when the file is read. Only PyTorch's own packages come from that index; wheels only and every hash checked
 stay. The CUDA build is a far larger first download, which `install_timeout_seconds` has to
 cover. A connector from before the setting installs each tool environment once more. Where the configured uv doesn't
 start, the connector downloads the uv `versions.toml` pins for this system when the first tool

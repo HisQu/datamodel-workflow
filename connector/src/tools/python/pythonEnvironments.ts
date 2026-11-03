@@ -78,7 +78,7 @@ export interface PythonEnvironmentOptions {
   /** The reviewed first-party wheels a packaged connector carries, each pinned to the carried bytes' digest. */
   readonly carriedWheels?: readonly CarriedWheel[];
   /** uv's `--torch-backend` for tool environments: `auto` takes PyTorch's build for this PC's card, `cpu` opts out (GPU-1). */
-  readonly torchBackend: string;
+  readonly torchBackend: PythonRuntimeConfiguration["torch_backend"];
   readonly installTimeoutMilliseconds: number;
   /** `null`: uv's own default cache. */
   readonly uvCacheDirectory: string | null;

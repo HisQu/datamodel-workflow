@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { ConfigurationError, parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { childEnvironment } from "../../src/childProcess/environment.js";
 import { lockCommands, PythonEnvironments, wheelOnlyRefusal } from "../../src/tools/python/pythonEnvironments.js";
@@ -51,9 +52,19 @@ describe("tool environments install without credentials and from wheels only (se
     expect([...connector.compile, ...connector.sync]).not.toContain("--torch-backend");
   });
 
+  // Spec: GPU-1's setting is auto (the default) or cpu (the opt-out); Sol G1, 3 Nov: a name uv
+  // does not know, such as cu127, must fail when the file is read, not at the first install.
+  it("takes auto or cpu as the PyTorch backend, auto by default, and refuses any other name when it reads the file", () => {
+    expect(parseConfiguration("", "connector.toml").tool_runtimes.python.torch_backend).toBe("auto");
+    expect(parseConfiguration('[tool_runtimes.python]\ntorch_backend = "cpu"\n', "connector.toml").tool_runtimes.python.torch_backend).toBe("cpu");
+    for (const name of ["cu127", "cu128", "rocm6.4", "AUTO", ""]) {
+      expect(() => parseConfiguration(`[tool_runtimes.python]\ntorch_backend = "${name}"\n`, "connector.toml")).toThrow(ConfigurationError);
+    }
+  });
+
   it("keys a tool environment by its backend, so one made for the CPU is not reused for the card", () => {
     const directory = temporaryDirectory("torch-backend-keys");
-    const environments = (torchBackend: string) => new PythonEnvironments({ purpose: "tools", uv: { ensure: () => Promise.reject(new Error("not installed here")) }, pythonPreference: "managed", findLinks: [], torchBackend, installTimeoutMilliseconds: 1000, uvCacheDirectory: null, directory, logger: silentLogger });
+    const environments = (torchBackend: "auto" | "cpu") => new PythonEnvironments({ purpose: "tools", uv: { ensure: () => Promise.reject(new Error("not installed here")) }, pythonPreference: "managed", findLinks: [], torchBackend, installTimeoutMilliseconds: 1000, uvCacheDirectory: null, directory, logger: silentLogger });
     const metadata = { requiresPython: ">=3.12", dependencies: ["embedding[encode]==0.5.1"], excludeNewer: "2026-10-20T00:00:00Z" };
     expect(environments("auto").folderOf(metadata)).not.toBe(environments("cpu").folderOf(metadata));
     expect(environments("auto").folderOf(metadata)).toBe(environments("auto").folderOf(metadata));
