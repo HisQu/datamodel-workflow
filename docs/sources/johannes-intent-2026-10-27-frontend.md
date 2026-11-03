@@ -2064,6 +2064,10 @@ On the publication items for `embedding` (PyPI as `hisqu-embedding`, a licence, 
 
 > ok but can'T we just store that on our own server why we need to publish it, its project internal stuff it can just be handled by the server and synced/downloaded from that for it based on how the workflow needs it. I don#T get the problem here
 
+On "Korpus einbetten" over RG being refused at 13:01 ("The source scope exceeds maximum_scope_units", after a run-to that timed out), and his 13:09 "no … artificial blockers like this", at 13:12:
+
+> Sounds like it s fetching one by one, when it shoudl be a step that takes the whole corpus so i would expect a corpus fetch thats fast and simple
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
