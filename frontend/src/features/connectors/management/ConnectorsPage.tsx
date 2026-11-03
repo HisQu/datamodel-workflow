@@ -11,6 +11,7 @@ import { useSession } from "../../../session/sessionContext";
 import AppButton from "../../../ui/buttons/AppButton";
 import { readThisPcMark, thisPcViewOf, writeThisPcMark, type ThisPcMark } from "../thisPc/thisPc";
 import { usePairedHere } from "../thisPc/usePairedHere";
+import { FollowPcProvider, useFollowing } from "../pcPage/followPc";
 import ConnectorPcLine, { type PcLineAction } from "./ConnectorPcLine";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -27,20 +28,24 @@ export default function ConnectorsPage() {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listConnectors(signal), []);
   const { state, reload, refresh } = useLoad(load);
+  const { following, follow } = useFollowing();
   // The first PC pairs from the connector app, with no page coming back here (F122); it is
-  // asked again until a PC has reported its agents, as the setup waits for it.
-  useRefreshWhile(state.status === "loaded" && reportedPcsOf(state.value).length === 0, WAITING_POLL_MILLISECONDS, refresh);
+  // asked again until a PC has reported its agents, as the setup waits for it. So it is while a
+  // sign-in or a PC's page opened from here is open there (F161).
+  useRefreshWhile((state.status === "loaded" && reportedPcsOf(state.value).length === 0) || following, WAITING_POLL_MILLISECONDS, refresh);
 
   return (
-    <div className="w-full max-w-3xl space-y-6">
-      <div className="space-y-1">
-        <h1 className="app-title text-xl font-semibold">{t("connectors.list.title")}</h1>
-        <p className="app-text-muted text-sm">{t("connectors.list.intro")}</p>
+    <FollowPcProvider value={follow}>
+      <div className="w-full max-w-3xl space-y-6">
+        <div className="space-y-1">
+          <h1 className="app-title text-xl font-semibold">{t("connectors.list.title")}</h1>
+          <p className="app-text-muted text-sm">{t("connectors.list.intro")}</p>
+        </div>
+        {/* The server may well have answered: the list is what failed (TR-B5-04). */}
+        <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} failedTitle={t("connectors.list.loadFailed")} />
+        {state.status === "loaded" ? <ConnectorsOverview connectors={state.value} onChanged={reload} /> : null}
       </div>
-      {/* The server may well have answered: the list is what failed (TR-B5-04). */}
-      <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} failedTitle={t("connectors.list.loadFailed")} />
-      {state.status === "loaded" ? <ConnectorsOverview connectors={state.value} onChanged={reload} /> : null}
-    </div>
+    </FollowPcProvider>
   );
 }
 
