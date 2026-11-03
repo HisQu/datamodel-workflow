@@ -2170,6 +2170,10 @@ After the explanation of 3 (RG_data's manifest holds CRLF checksums for four fil
 
 > why do we care for line endings why we don'T fix the actual mistake if t hats the wy then do it you don't need my permission to make sure our data follows the correct upstream where it is pinned to and broken lineendings shoud not have happened in the first palce no?
 
+On the orchestrator's restatement (remove an accidental or broken Run completely with what it wrote, and data added by mistake; "the data model is the research record ... live data is permanent now"), at 23:45:
+
+> We still are not in the rolled out period the production is not yet set for now we can still remove it. I udnerstand that later we have the requirement that research stays true for now this is not a requirement, i jsut want that working for me for the workshop and the demos before we roll out the plattform everyawhere
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
