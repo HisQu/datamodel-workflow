@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, final
 from dmw.content.public.item_reads import item_read_inputs, item_read_selector
 from dmw.content.public.process import InputSource, SelectorSource, step_declarations
 from dmw.kernel.errors import DmwError
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.turn_entries import PlaceholderUse
 from dmw.threads.preparation.compaction import compact
 from dmw.threads.preparation.few_shot_examples import ranking_for
@@ -192,7 +192,7 @@ class PromptFiller:
         if isinstance(source, SelectorSource):
             ranking = ranking_for(context, step, source)
             rendered = await self._selectors.render(
-                _selector_read(name, source, step, context.plan.input_values),
+                await self._selector(name, source, step, context),
                 context.view.bindings,
                 subject,
                 ranking,
@@ -227,6 +227,29 @@ class PromptFiller:
             label_list=None,
         )
 
+    async def _selector(
+        self,
+        name: str,
+        source: SelectorSource,
+        step: AgentStepDefinition,
+        context: InputContext,
+    ) -> Selector:
+        """The placeholder's selector, reading the item version a run's value or a Workflow
+        default gives its input instead of its own target (Q1 option A). A Workflow default
+        comes in only where the project assigns nothing to the role (module B's plan, 3 Nov,
+        09:40). The Run's content version, or a library it pins, must have that item, as for
+        a picked value (`RESOURCE_NOT_FOUND` otherwise)."""
+        values = context.plan.input_values
+        for input_name, read in item_read_inputs(step).items():
+            if read.placeholder != name or input_name not in values:
+                continue
+            selector, version = item_read_selector(read, input_name, values[input_name])
+            await self._content.process_items.find_item(
+                CollectionVersionRef.parse(context.view.bindings.content_version), version.item_id
+            )
+            return selector
+        return source.selector
+
 
 def _inputs_read(step: AgentStepDefinition) -> Mapping[str, str]:
     """The step input each placeholder reads, by placeholder: an input's own, and the input a
@@ -238,19 +261,3 @@ def _inputs_read(step: AgentStepDefinition) -> Mapping[str, str]:
         if isinstance(source, InputSource)
     }
     return {**reads, **inputs}
-
-
-def _selector_read(
-    name: str,
-    source: SelectorSource,
-    step: AgentStepDefinition,
-    values: Mapping[str, JsonValue],
-) -> Selector:
-    """The placeholder's selector, reading the item version a run's value or a Workflow
-    default gives its input instead of its own target (Q1 option A). A Workflow default comes
-    in only where the project assigns nothing to the role (module B's plan, 3 Nov, 09:40)."""
-    for input_name, read in item_read_inputs(step).items():
-        if read.placeholder != name or input_name not in values:
-            continue
-        return item_read_selector(read, values[input_name])
-    return source.selector

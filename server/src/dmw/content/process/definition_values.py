@@ -34,7 +34,9 @@ __all__ = [
     "is_unset",
 ]
 
-KEY_NAME_PATTERN: Final = r"^[a-z][a-z0-9_]{0,62}$"
+KEY_NAME_LENGTH: Final = 63
+"""The most characters a key name has."""
+KEY_NAME_PATTERN: Final = rf"^[a-z][a-z0-9_]{{0,{KEY_NAME_LENGTH - 1}}}$"
 
 
 class DefinitionModel(ContentModel):

@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.process.datatypes.type_model import item_class
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.model import InputDeclaration
-from dmw.content.process.definition_values import PinnedItemSelector
+from dmw.content.process.definition_values import KEY_NAME_LENGTH, PinnedItemSelector
 from dmw.content.process.selectors import ItemValueSelector, LabelListSelector
 from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.steps import AgentStepDefinition
@@ -86,8 +86,11 @@ def item_reads(definition: StepDefinition, taken: Set[str]) -> Mapping[str, Item
 
 
 def _free(name: str, taken: Set[str]) -> str:
+    """`name`, else the first free one of `name_item`, `name_item_2`, …, its stem shortened so
+    each stays a key name."""
     candidate, number = name, 1
     while candidate in taken:
-        candidate = f"{name}{_SUFFIX}" if number == 1 else f"{name}{_SUFFIX}_{number}"
+        suffix = _SUFFIX if number == 1 else f"{_SUFFIX}_{number}"
+        candidate = f"{name[: KEY_NAME_LENGTH - len(suffix)]}{suffix}"
         number += 1
     return candidate

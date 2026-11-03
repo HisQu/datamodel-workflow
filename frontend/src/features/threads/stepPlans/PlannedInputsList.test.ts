@@ -212,3 +212,25 @@ it("shows a closed part card by its name only", () => {
   expect(entry?.querySelector("summary")?.textContent).not.toContain(ENTRY);
   expect(entry?.textContent.split(i18n.t("workflows.details.entry")).length).toBe(2);
 });
+
+// Spec: Sol r1 S2 (F148 with Q1-A): a part read from the project shows under its input card what keeps it from being
+// filled: the problem its run would fail with, or that it isn't filled yet.
+it("says under a part's input card why it isn't filled", () => {
+  const labels: PlannedInput = { ...missing("labels", [LABEL_LIST], true), label: "Labels", required: false, source: "project_item", value: null, default: { role: "label_list" }, asksPerson: false, itemKinds: ["label_list"] };
+  const problem = { code: "resource_not_found", title: "Not found", status: 404, detail: "The project binds no item to the role 'label_list'.", details: { resource_kind: "role" } };
+  const part: PromptParts["parts"][number] = { name: "labels", source: "selector", selectorKind: "label_list", input: "labels", text: null, referencesRead: [], problem: null };
+  const waiting: PromptParts = { prompt: null, parts: [part] };
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [labels], stepName: (key: string) => key, values: null, onChange: () => undefined, parts: waiting }));
+  });
+  expect(cardOf("Labels")).toContain(i18n.t("threads.plan.parts.notFilled"));
+
+  const refused: PromptParts = { prompt: null, parts: [{ ...part, problem }] };
+  act(() => {
+    root.render(createElement(PlannedInputsList, { inputs: [labels], stepName: (key: string) => key, values: null, onChange: () => undefined, parts: refused }));
+  });
+  expect(cardOf("Labels")).not.toContain(i18n.t("threads.plan.parts.notFilled"));
+  const card = [...container.querySelectorAll("li")].find((item) => item.textContent.includes("Labels"));
+  expect(card?.querySelector("[role='alert']")).not.toBeNull();
+});
+
