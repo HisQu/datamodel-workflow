@@ -401,6 +401,68 @@ def test_fulltext_search_second_page_returns_remaining_results_and_total_count(m
     assert payload["has_next"] is True
 
 
+def test_typed_fulltext_search_filters_before_pagination_and_recounts(monkeypatch):
+    _configure_branch_collections(
+        monkeypatch,
+        annotated_docs=[{"regest_id": "9003"}],
+    )
+    captured = {}
+
+    class _SearchCollection(_FakeCollection):
+        async def aggregate(self, pipeline):
+            captured["pipeline"] = pipeline
+            return _FakeCursor(
+                [
+                    {
+                        "results": [{"id": "9003", "score": 8.2}],
+                        "total": [{"total": 3}],
+                    }
+                ]
+            )
+
+    search_collection = _SearchCollection([])
+
+    async def _fake_get_collection(_db_name, collection_name):
+        if collection_name == "RG_raw":
+            return search_collection
+        if collection_name == "annotations__main":
+            return _FakeCollection([{"regest_id": "9003"}])
+        return _FakeCollection([])
+
+    monkeypatch.setattr(regests_module, "get_collection", _fake_get_collection)
+
+    response = _build_test_client().get(
+        "/api/regests/fulltext/bocholdia"
+        "?page=2&page_size=2&known_total=18864&regest_type=annotated"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "success": True,
+        "page": 2,
+        "page_size": 2,
+        "total": 3,
+        "has_next": False,
+        "results": [{"id": "9003", "type": "annotated", "score": 8.2}],
+    }
+
+    pipeline = captured["pipeline"]
+    lookup_index = next(
+        index for index, stage in enumerate(pipeline) if "$lookup" in stage
+    )
+    match_index = next(
+        index for index, stage in enumerate(pipeline) if "$match" in stage
+    )
+    facet_index = next(
+        index for index, stage in enumerate(pipeline) if "$facet" in stage
+    )
+    assert lookup_index < match_index < facet_index
+    assert pipeline[facet_index]["$facet"]["results"] == [
+        {"$skip": 2},
+        {"$limit": 2},
+    ]
+
+
 def test_annotation_types_are_loaded_from_selected_branch_collection(monkeypatch):
     requested_collection_names = []
     distinct_fields = []

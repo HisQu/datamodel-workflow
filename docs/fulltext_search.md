@@ -96,21 +96,20 @@ an ontology nor an annotation.
 
 ### Pagination and type filtering
 
-Without annotation-label filters, the full-text match count is calculated
-independently of `regest_type`. `total` and `has_next` therefore describe the
-full-text matches, not necessarily the number of results remaining after type
-filtering. Type filtering happens after the search provider returns the
-requested page, so a page can contain fewer than `page_size` results even when
-`has_next` is true.
+Without annotation-label filters, an explicit `regest_type` is applied before
+pagination. `total` and `has_next` describe the matches that have the requested
+representation, so a page is not made sparse by filtering out results after it
+has been selected.
 
 With annotation-label filters, `total` and `has_next` describe the intersection
 of the full-text and annotation-label matches. Type filtering can still reduce
 the number of results returned on a page.
 
 For a page after the first, clients can send the first response's `total` as
-`known_total`. The backend reuses it when it is non-negative; otherwise it
-counts the matches again. `has_next` is calculated as
-`page * page_size < total`.
+`known_total` for searches without annotation-label filters and without an
+explicit `regest_type`. The backend recalculates the total for explicit type
+filters so a stale total from a different type cannot advertise empty pages.
+`has_next` is calculated as `page * page_size < total`.
 
 ## Frontend behavior
 

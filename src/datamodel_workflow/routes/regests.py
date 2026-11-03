@@ -94,6 +94,114 @@ def _dedupe_docs_by_id(docs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return deduped
 
 
+async def _get_typed_regests_by_fulltext(
+    *,
+    db_name: str,
+    raw_collection_name: str,
+    branch_context: branch_storage.BranchContext,
+    query: dict[str, Any],
+    page: int,
+    page_size: int,
+    scoring_option: str,
+    regest_type: str,
+) -> tuple[list[dict[str, Any]], int]:
+    raw_collection = await get_collection(db_name, raw_collection_name)
+    if raw_collection is None:
+        raise RuntimeError(
+            f"Raw regest collection '{raw_collection_name}' is unavailable."
+        )
+
+    pipeline: list[dict[str, Any]] = [
+        {
+            "$search": {
+                "index": "regest_raw_search",
+                **rg_raw.query_to_mongodb(query, scoring_option=scoring_option),
+            }
+        },
+        {
+            "$project": {
+                "_id": 0,
+                "id": 1,
+                "score": {"$meta": "searchScore"},
+            }
+        },
+    ]
+
+    if regest_type in ("annotated", "raw"):
+        pipeline.append(
+            {
+                "$lookup": {
+                    "from": branch_context.annotation_collection,
+                    "let": {"regest_id": "$id"},
+                    "pipeline": [
+                        {
+                            "$match": {
+                                "$expr": {"$eq": ["$regest_id", "$$regest_id"]}
+                            }
+                        },
+                        {"$limit": 1},
+                    ],
+                    "as": "_annotation_matches",
+                }
+            }
+        )
+    if regest_type in ("ontology", "raw"):
+        pipeline.append(
+            {
+                "$lookup": {
+                    "from": branch_context.ontology_collection,
+                    "let": {"regest_id": "$id"},
+                    "pipeline": [
+                        {
+                            "$match": {
+                                "$expr": {"$eq": ["$regest_id", "$$regest_id"]}
+                            }
+                        },
+                        {"$limit": 1},
+                    ],
+                    "as": "_ontology_matches",
+                }
+            }
+        )
+
+    if regest_type == "raw":
+        pipeline.append(
+            {
+                "$match": {
+                    "_annotation_matches.0": {"$exists": False},
+                    "_ontology_matches.0": {"$exists": False},
+                }
+            }
+        )
+    else:
+        match_field = (
+            "_annotation_matches.0"
+            if regest_type == "annotated"
+            else "_ontology_matches.0"
+        )
+        pipeline.append({"$match": {match_field: {"$exists": True}}})
+
+    offset = (page - 1) * page_size
+    pipeline.append(
+        {
+            "$facet": {
+                "results": [{"$skip": offset}, {"$limit": page_size}],
+                "total": [{"$count": "total"}],
+            }
+        }
+    )
+
+    cursor = await raw_collection.aggregate(pipeline)
+    facet_results = await cursor.to_list(length=1)
+    if not facet_results:
+        return [], 0
+
+    facet = facet_results[0]
+    total_results = facet["total"]
+    total = total_results[0]["total"] if total_results else 0
+    return facet["results"], total
+
+
 def create_regests_router(
     *,
     db_name: str,
@@ -194,20 +302,46 @@ def create_regests_router(
             total = 0
 
             if not header_annotation_labels and not subentry_annotation_labels:
-                if page > 1 and known_total is not None and known_total >= 0:
+                if normalized_regest_type is not None and normalized_regest_type in (
+                    "annotated",
+                    "raw",
+                    "ontology",
+                ):
+                    data, total = await _get_typed_regests_by_fulltext(
+                        db_name=db_name,
+                        raw_collection_name=raw_collection_name,
+                        branch_context=branch_context,
+                        query=parsed_query,
+                        page=page,
+                        page_size=page_size,
+                        scoring_option=scoring_option,
+                        regest_type=normalized_regest_type,
+                    )
+                elif (
+                    normalized_regest_type is None
+                    and page > 1
+                    and known_total is not None
+                    and known_total >= 0
+                ):
                     total = known_total
+                    data = await rg_raw.get_regests_by_fulltext(
+                        parsed_query,
+                        page,
+                        page_size,
+                        scoring_option,
+                    )
                 else:
                     total = await rg_raw.count_regests_by_fulltext(
                         branch_context,
                         parsed_query,
                         normalized_regest_type,
                     )
-                data = await rg_raw.get_regests_by_fulltext(
-                    parsed_query,
-                    page,
-                    page_size,
-                    scoring_option,
-                )
+                    data = await rg_raw.get_regests_by_fulltext(
+                        parsed_query,
+                        page,
+                        page_size,
+                        scoring_option,
+                    )
             else:
                 data, total = await branch_storage.get_regests_with_annotations(
                     branch_context,
