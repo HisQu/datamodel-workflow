@@ -77,13 +77,16 @@ const fictionalModel: ToolModelIdentity = { location: "local", id: "example-org/
  * The Node runtime with a fictional model fetch, standing in for the Python runtime's. Its next
  * fetch (`fetch`) writes the revision's snapshot as the Hugging Face cache does and takes
  * `seconds`; or is cut short after its snapshot folder and part of a file are written, as a
- * dropped connection leaves it; or fails at once, as on an offline PC. A failure prints the
- * model folder's path. Each fetch that runs adds a line to `fetchLog`.
+ * dropped connection leaves it; or fails at once, as on an offline PC; or (`shared_store`) puts
+ * its `bytes` where huggingface_hub 1.33 keeps a Xet file, in the cache's shared
+ * `blobs/<2 hex>/<hash>` beside the model's folder, whose snapshot then holds only a link (an
+ * empty file here). A failure prints the model folder's path. Each fetch that runs adds a line
+ * to `fetchLog`.
  */
 class FetchingNodeRuntime extends NodeToolRuntime {
   readonly fetchLog = path.join(temporaryDirectory("fetch-log"), "fetches.txt");
 
-  constructor(public fetch: { readonly kind: "writes"; readonly seconds: number } | { readonly kind: "cut_short" } | { readonly kind: "offline" }) {
+  constructor(public fetch: { readonly kind: "writes"; readonly seconds: number } | { readonly kind: "cut_short" } | { readonly kind: "offline" } | { readonly kind: "shared_store"; readonly bytes: number }) {
     super();
   }
 
@@ -95,7 +98,11 @@ class FetchingNodeRuntime extends NodeToolRuntime {
     const snapshot = path.join(modelDirectory, `models--${model.id.replaceAll("/", "--")}`, "snapshots", model.revision);
     const write = `fs.mkdirSync(${JSON.stringify(snapshot)}, { recursive: true }); fs.writeFileSync(${JSON.stringify(path.join(snapshot, "weights.bin"))}, Buffer.alloc(65536));`;
     const offline = `process.stderr.write("requests.exceptions.ConnectionError: cannot reach huggingface.co for " + ${JSON.stringify(modelDirectory)}); process.exit(1);`;
-    const body = this.fetch.kind === "writes" ? `${write} setTimeout(() => {}, ${String(this.fetch.seconds * 1000)});` : this.fetch.kind === "cut_short" ? `${write} ${offline}` : offline;
+    const store = path.join(modelDirectory, "blobs", "5e", `5e${"0".repeat(62)}`);
+    const shared = this.fetch.kind === "shared_store"
+      ? `fs.mkdirSync(${JSON.stringify(snapshot)}, { recursive: true }); fs.writeFileSync(${JSON.stringify(path.join(snapshot, "weights.bin"))}, ""); fs.mkdirSync(${JSON.stringify(path.dirname(store))}, { recursive: true }); fs.writeFileSync(${JSON.stringify(store)}, Buffer.alloc(${String(this.fetch.bytes)})); setTimeout(() => {}, 1000);`
+      : "";
+    const body = this.fetch.kind === "writes" ? `${write} setTimeout(() => {}, ${String(this.fetch.seconds * 1000)});` : this.fetch.kind === "cut_short" ? `${write} ${offline}` : this.fetch.kind === "shared_store" ? shared : offline;
     const script = `const fs = require("node:fs"); fs.appendFileSync(${JSON.stringify(this.fetchLog)}, "fetch\\n"); ${body}`;
     return { command: process.execPath, args: ["-e", script], cwd: modelDirectory, environment: { ...process.env } };
   }
@@ -180,6 +187,37 @@ describe("the tool runner with the Node runtime", () => {
     const second = await runner.run(withModel(specification("echo"), fictionalModel), new AbortController().signal);
     expect(second.outcome.kind).toBe("completed");
     expect(runtime.fetches).toBe(2);
+  });
+
+  // Spec: the guard and the progress count what the whole model folder gains from the fetch's
+  // start (orchestrator, 3 Nov, after proof job dmw-proof-model-fetch-linux-803a4617-768f: with
+  // huggingface_hub 1.33 the model's own folder held 9 MB of a 1.13 GB fetch at its end).
+  it("counts the bytes a fetch puts in the cache's shared blob store, to the end of the download", async () => {
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools"), runtimes: [new FetchingNodeRuntime({ kind: "shared_store", bytes: 65536 })], stderrLogBytes: 1024, logger: silentLogger, progressCheckMilliseconds: 50 });
+    const reported: ToolRunProgress[] = [];
+    const { outcome } = await runner.run({ ...specification("echo"), model: fictionalModel }, new AbortController().signal, null, null, (progress) => { reported.push(progress); });
+    expect(outcome.kind).toBe("completed");
+    expect(reported.at(-1)).toEqual({ kind: "model_download", model: fictionalModel, receivedBytes: 65536, finished: true });
+  });
+
+  it("stops a fetch at the cap when its bytes go to the cache's shared blob store", async () => {
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools"), runtimes: [new FetchingNodeRuntime({ kind: "shared_store", bytes: 200_000 })], stderrLogBytes: 1024, logger: silentLogger, progressCheckMilliseconds: 50, maximumModelBytes: 100_000 });
+    const { outcome } = await runner.run({ ...specification("echo"), model: fictionalModel }, new AbortController().signal);
+    expect(outcome).toMatchObject({ kind: "failed", reason: "model_unavailable" });
+    expect(outcome.kind === "failed" ? outcome.detail : "").toContain("grew past");
+  });
+
+  it("counts only what a fetch adds, not files the model folder held before it", async () => {
+    const dataDirectory = temporaryDirectory("tools");
+    // What a stopped fetch leaves, as on the sandbox PC that hit the guard (loop L-A, 3 Nov).
+    const leftover = path.join(toolLocalData(dataDirectory).modelDirectory, `models--${fictionalModel.id.replaceAll("/", "--")}`, "blobs", "abandoned.incomplete");
+    fs.mkdirSync(path.dirname(leftover), { recursive: true });
+    fs.writeFileSync(leftover, Buffer.alloc(200_000));
+    const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory, runtimes: [new FetchingNodeRuntime({ kind: "writes", seconds: 1 })], stderrLogBytes: 1024, logger: silentLogger, progressCheckMilliseconds: 50, maximumModelBytes: 100_000 });
+    const reported: ToolRunProgress[] = [];
+    const { outcome } = await runner.run({ ...specification("echo"), model: fictionalModel }, new AbortController().signal, null, null, (progress) => { reported.push(progress); });
+    expect(outcome.kind).toBe("completed");
+    expect(reported.at(-1)).toEqual({ kind: "model_download", model: fictionalModel, receivedBytes: 65536, finished: true });
   });
 
   it("gives every run waiting for one fetch its own progress and its own stop (Sol r1 S3)", async () => {
