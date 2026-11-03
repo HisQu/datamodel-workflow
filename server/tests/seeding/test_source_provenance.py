@@ -310,12 +310,12 @@ def test_a_load_from_another_source_commit_than_the_corpus_records_is_refused_un
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     first = seed_processes(
         api,
-        read_process_seed(_seed(tmp_path, RECORDED_COMMIT, all_records=False)),
+        read_process_seed(_seed(tmp_path / "recorded", RECORDED_COMMIT, all_records=False)),
         project_name="Fictional source seed",
         user=user,
     )
     assert first.corpus is not None
-    other = read_process_seed(_seed(tmp_path, OTHER_COMMIT, all_records=False))
+    other = read_process_seed(_seed(tmp_path / "other", OTHER_COMMIT, all_records=False))
 
     with pytest.raises(SeedingFailedError) as refused:
         seed_processes(api, other, project_name="Fictional source seed", user=user)
@@ -336,11 +336,11 @@ def test_a_load_moves_the_corpus_to_another_source_commit_only_when_asked(
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     seed_processes(
         api,
-        read_process_seed(_seed(tmp_path, RECORDED_COMMIT, all_records=False)),
+        read_process_seed(_seed(tmp_path / "recorded", RECORDED_COMMIT, all_records=False)),
         project_name="Fictional source seed",
         user=user,
     )
-    other = read_process_seed(_seed(tmp_path, OTHER_COMMIT, all_records=False))
+    other = read_process_seed(_seed(tmp_path / "other", OTHER_COMMIT, all_records=False))
 
     moved = seed_processes(
         api, other, project_name="Fictional source seed", user=user, move_corpus_source=True
