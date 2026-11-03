@@ -15,8 +15,6 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.ids import ThreadId
 from dmw.kernel.persistence.documents import SortDirection
-from dmw.threads.batches.persistence.batches import BATCHES_COLLECTION_NAME
-from dmw.threads.batches.persistence.items import ITEMS_COLLECTION_NAME
 from dmw.threads.domain.entries import HostingChange
 from dmw.threads.memories.persistence.memories import MEMORIES_COLLECTION_NAME
 from dmw.threads.persistence.entries import ENTRIES_COLLECTION_NAME
@@ -25,6 +23,7 @@ from dmw.threads.persistence.last_hosts import LAST_HOSTS_COLLECTION_NAME, LAST_
 from dmw.threads.persistence.placements import PLACEMENTS_COLLECTION_NAME
 from dmw.threads.persistence.sessions_offers import OFFERS_COLLECTION_NAME, SESSIONS_COLLECTION_NAME
 from dmw.threads.persistence.threads import THREADS_COLLECTION_NAME
+from dmw.threads.run_removal.persistence.records import named_elsewhere
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -109,36 +108,8 @@ class ImportedRunRecords:
         value, text = thread_id.value, str(thread_id)
         entry_of_it = re.compile(f"^{re.escape(text)}#")
         live: Document = {"thread_id": value}
-        named_elsewhere: list[tuple[str, Document]] = [
-            (
-                ENTRIES_COLLECTION_NAME,
-                {
-                    "thread_id": {"$ne": value},
-                    "$or": [
-                        {"payload.mentions.entry": entry_of_it},
-                        {"payload.bindings.context_outputs": entry_of_it},
-                        {"payload.correction_base.result_ref": entry_of_it},
-                        {"payload.concerns.thread_id": text},
-                    ],
-                },
-            ),
-            (
-                THREADS_COLLECTION_NAME,
-                {"_id": {"$ne": value}, "start_intent.bindings.context_outputs": entry_of_it},
-            ),
-            (
-                BATCHES_COLLECTION_NAME,
-                {
-                    "$or": [
-                        {"plan_source.reference": entry_of_it},
-                        {"assemblies.part_outputs": entry_of_it},
-                    ]
-                },
-            ),
-            (
-                ITEMS_COLLECTION_NAME,
-                {"$or": [{"thread_id": value}, {"earlier_attempts.thread_id": value}]},
-            ),
+        elsewhere = [
+            *named_elsewhere([thread_id]),
             *((name, live) for name in _LIVE_RECORDS),
         ]
         return StoredAdditions(
@@ -158,7 +129,7 @@ class ImportedRunRecords:
             pins=await self._count(
                 PLACEMENTS_COLLECTION_NAME, {"thread_id": value, "pinned_at": {"$ne": None}}
             ),
-            references=sum([await self._count(name, query) for name, query in named_elsewhere]),
+            references=sum([await self._count(name, query) for name, query in elsewhere]),
         )
 
     def _collection(self, name: str) -> DocumentCollection:
