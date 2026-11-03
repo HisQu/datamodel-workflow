@@ -169,7 +169,7 @@ class Pygit2VersionStore:
             tree_id = write_tree(self._repository, base_tree, blobs)
             if tree_id is None:
                 tree_id = self._repository.TreeBuilder().write()
-            committed_at = int(datetime.now(UTC).timestamp())
+            committed_at = int((new_commit.committed_at or datetime.now(UTC)).timestamp())
             committer = pygit2.Signature(
                 self._committer.name, self._committer.email, committed_at, 0
             )

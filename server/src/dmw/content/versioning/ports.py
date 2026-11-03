@@ -173,6 +173,9 @@ class NewCommit:
     tree_base: GitObjectId | None
     changes: tuple[TreeChange | WriteSourceFile, ...]
     description: CommitDescription
+    committed_at: datetime | None = None
+    """When the commit says it was made; now if `None`. A fixed time makes the same commit
+    one ID however often it is written."""
 
 
 @dataclass(frozen=True, slots=True)

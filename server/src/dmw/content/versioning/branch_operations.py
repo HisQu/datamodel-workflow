@@ -9,6 +9,7 @@ same value exactly one wins. Synchronous; callers run them in a worker thread.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.versioning.item_merge import merge_item_changes
@@ -41,6 +42,9 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import GitObjectId
 
 CHANGE_SET_TRAILER: Final = "DMW-Change-Set"
+PROSPECTIVE_MERGE_TIME: Final = datetime(1970, 1, 1, tzinfo=UTC)
+"""The time a prospective merge says it was made. It is named by no ref and never shown, so
+a fixed time makes it one commit for one pair of heads, however often it is asked."""
 HISTORY_SEARCH_LIMIT: Final = 10_000
 """How far back along a branch a lagging record looks for a commit it did not keep: a
 change set's merge commit on `main`, or its first commit on its own branch."""
@@ -157,7 +161,9 @@ def prospective_merge(
 ) -> GitObjectId | None:
     """The commit merging `change_set_head` onto `target_head` would make, written but named
     by no ref, so its tree can be read before the merge (ADR-0044's check of what lands);
-    `None` if the merge would conflict. Its tree is the merge's own: the same item merge."""
+    `None` if the merge would conflict. Its tree is the merge's own: the same item merge.
+    The same heads give the same commit (`PROSPECTIVE_MERGE_TIME`), so a version read once
+    is read again from cache."""
     merge_base = store.merge_base(target_head, change_set_head)
     outcome = merge_item_changes(
         target_changes=store.changed_files(merge_base, target_head),
@@ -171,6 +177,7 @@ def prospective_merge(
             tree_base=target_head,
             changes=outcome.changes_onto_target,
             description=description,
+            committed_at=PROSPECTIVE_MERGE_TIME,
         )
     )
 
