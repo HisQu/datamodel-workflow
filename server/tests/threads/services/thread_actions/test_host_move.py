@@ -15,10 +15,12 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId
 from dmw.threads.domain.entries import HostingChange, HostingChangedPayload, HostingReason
 from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState
+from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.persistence.sessions_offers import StoredAgentSession
 from dmw.threads.services.thread_actions.thread_control import Hosting
 from dmw.threads.services.turns.runner import Runner
 from tests.threads.hub_support import connected
+from tests.threads.services.turns.test_run_to_runs import _started
 
 ADVANCE_SECONDS: Final = 3.0
 """How long the move waits for an advance that may land in it; it can't, once it holds the
@@ -333,13 +335,14 @@ async def test_the_offline_sweep_leaves_the_sessions_of_the_pc_the_thread_moved_
     assert [stored.session_key for stored in still_active] == [on_laptop.session_key]
 
 
-async def test_a_wake_pending_from_a_message_runs_after_the_move_with_its_choice(
-    world: World, monkeypatch: pytest.MonkeyPatch
+async def test_a_wake_pending_from_a_run_to_runs_after_the_move_with_its_choice(
+    processes_world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Sol r2 R2-1 (F162): the host's message is answered before the runner advances. If that
-    advance lands between the move's settings and its go-live, it would request a turn on the
-    PC the Thread leaves, with the new settings, and void the move. It waits for the move."""
-    thread_id = await _start(world, with_workflow=False)
+    """Sol r2 R2-1 (F162): a run to a step is answered before the runner advances. If that
+    advance lands between the move's settings and its go-live, it would request the step on
+    the PC the Thread leaves, with the new settings, and void the move. It waits for the move."""
+    world = processes_world
+    thread_id = await _started(world)
     laptop = _second_pc(world)
     chosen = world.settings().model_copy(update={"permission_profile": "chosen-profile"})
     advance, hosting_entry = Runner.advance, Hosting._hosting_entry  # noqa: SLF001
@@ -363,10 +366,13 @@ async def test_a_wake_pending_from_a_message_runs_after_the_move_with_its_choice
 
     async with connected(world) as desk, connected(world, connector_id=laptop) as moved_to:
         live = await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
-        await world.threads.wakes.settled()
         monkeypatch.setattr(Runner, "advance", held)
-        await world.threads.conversation.append_message(
-            thread_id, text="A fictional question.", mentions=(), client_key="ask", actor=world.host
+        await world.threads.hosting.workflow_action(
+            thread_id,
+            event=WorkflowEventKind.RUN_TO,
+            step_key="comment",
+            expected_last_entry=live.view.last_number,
+            actor=world.host,
         )
         monkeypatch.setattr(Hosting, "_hosting_entry", lets_the_advance_in)
         moved = await world.threads.hosting.attach(
