@@ -31,6 +31,9 @@ type PersonalMemoryPolicyName = Literal["keep", "confirm", "off"]
 """A person's own setting for the memories their agents save for them, by its value
 (memory.md MEM-2's agent memory policy)."""
 
+type ToolApprovalName = Literal["automatic", "ask_in_app"]
+"""A PC owner's tool approval setting in the web app, by its value (`ToolRunStart.approval`)."""
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MemoryRights:
@@ -301,6 +304,11 @@ class ConnectorIdentity(Protocol):
 
     async def is_active(self, connector_id: ConnectorId) -> bool:
         """The device is active and its user enabled."""
+        ...
+
+    async def tool_approval(self, connector_id: ConnectorId) -> ToolApprovalName:
+        """Its owner's tool approval setting in the web app; `ask_in_app` for a device that is
+        not active, so nothing runs unasked on its word."""
         ...
 
 

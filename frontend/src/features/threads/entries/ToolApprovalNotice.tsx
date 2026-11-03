@@ -32,9 +32,9 @@ function Command({ text }: { text: string }) {
 /**
  * A step whose tool version waits for the PC owner's approval (web-app.md WA-3). It says on
  * which PC it runs, plainly when that is not this one, and that it runs by itself once approved
- * (TR-B1-01). Where that PC takes answers from the web app, the host answers right here,
- * wherever they are signed in (TA-6); the PC's own page stays a second place, opened there
- * through the server (F85), and the first answer wins. The terminal is the folded backup.
+ * (TR-B1-01). The host answers right here, wherever they are signed in (TA-6; Johannes, 3 Nov
+ * 18:47); the PC's own page stays a second place, opened there through the server (F85), and
+ * the first answer wins. The terminal is the folded backup.
  */
 export default function ToolApprovalNotice({ approval, waiting, hostConnectorId }: ToolApprovalNoticeProps) {
   const { t } = useTranslation();
@@ -42,8 +42,7 @@ export default function ToolApprovalNotice({ approval, waiting, hostConnectorId 
   const target = useApprovalTarget(hostConnectorId);
   const tool = approvalName(approval, stepName, t("threads.toolApproval.agentsTool"));
   const pc = target?.pc ?? t("threads.toolApproval.hostPc");
-  const pending = waiting && target !== null ? approval.answerable : null;
-  const answerable = pending !== null && pending.pending.web_app_answers === "accepted" ? pending : null;
+  const answerable = waiting && target !== null ? approval.answerable : null;
   return (
     <div role="alert">
       <StatusMessage tone="warning" title={answerable === null ? t("threads.toolApproval.title", { tool }) : t("threads.toolApproval.wantsToRun", { tool, pc })}>
@@ -57,7 +56,7 @@ export default function ToolApprovalNotice({ approval, waiting, hostConnectorId 
         ) : (
           <>
             {waiting ? <p>{t("threads.toolApproval.waiting", { pc })}</p> : null}
-            <p>{pending === null ? t("threads.toolApproval.message") : t("threads.toolApproval.outcomes.off", { pc })}</p>
+            <p>{t("threads.toolApproval.message")}</p>
           </>
         )}
         {target === null || !target.pageServed ? null : (

@@ -9,7 +9,7 @@ import { glowsFor } from "./useConnectorSetup";
 const REPORT_AT = "2026-10-27T08:00:00.000Z";
 
 function status(overrides: Partial<ConnectorStatus>): ConnectorStatus {
-  return { online: false, lastSeenAt: null, reportReceivedAt: null, agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: null, agentsAtOnce: null, ...overrides };
+  return { online: false, lastSeenAt: null, reportReceivedAt: null, runningVersion: null, agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: null, agentsAtOnce: null, ...overrides };
 }
 
 function connector(id: string, connectorStatus: ConnectorStatus, extra: Partial<ListedConnector> = {}): ListedConnector {
@@ -19,6 +19,7 @@ function connector(id: string, connectorStatus: ConnectorStatus, extra: Partial<
     state: "active",
     name: `fictional-${id}`,
     givenName: null,
+    toolApproval: "automatic",
     device: { label: `fictional-${id}`, platformOs: "linux", platformArch: "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
     pairedAt: REPORT_AT,
     revokedAt: null,

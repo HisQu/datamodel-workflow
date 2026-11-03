@@ -19,11 +19,7 @@ from typing import Final
 
 from dmw.content.public.process import write_process_vocabulary_schema
 from dmw.kernel.error_schema import write_error_codes_schema
-from dmw.threads import (
-    write_connector_protocol_schemas,
-    write_frozen_source_scope_schema,
-    write_thread_live_schemas,
-)
+from dmw.threads import write_connector_protocol_schemas, write_thread_live_schemas
 
 EXIT_CODE_USAGE: Final = 2
 
@@ -35,7 +31,6 @@ def main() -> int:
     write_error_codes_schema(Path(sys.argv[1]))
     write_process_vocabulary_schema(Path(sys.argv[1]))
     write_connector_protocol_schemas(Path(sys.argv[1]))
-    write_frozen_source_scope_schema(Path(sys.argv[1]))
     write_thread_live_schemas(Path(sys.argv[1]))
     return 0
 

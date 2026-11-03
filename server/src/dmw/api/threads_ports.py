@@ -15,6 +15,7 @@ from dmw.accounts import (
     SecretToken,
     TokenScope,
     TokenScopeFilter,
+    ToolApprovalMode,
 )
 from dmw.api.routes.content.dependencies import ContentCaller
 from dmw.api.routes.data.dependencies import principal_curates
@@ -29,6 +30,7 @@ from dmw.threads import (
     PersonalMemoryPolicyName,
     PreferredReasoningLevels,
     ReleasePullRequest,
+    ToolApprovalName,
     ToolUploadGrant,
 )
 
@@ -359,6 +361,12 @@ class AccountsConnectorIdentity:
         return (
             await self._accounts.connector_authentication.active_connector(connector_id) is not None
         )
+
+    async def tool_approval(self, connector_id: ConnectorId) -> ToolApprovalName:
+        connector = await self._accounts.connector_authentication.active_connector(connector_id)
+        if connector is None or connector.tool_approval is not ToolApprovalMode.AUTOMATIC:
+            return "ask_in_app"
+        return "automatic"
 
 
 @final

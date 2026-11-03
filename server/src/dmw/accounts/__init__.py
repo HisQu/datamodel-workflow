@@ -45,6 +45,7 @@ from dmw.accounts.domain.connectors import (
     DevicePublicKey,
     PairingTicket,
     PairingTicketState,
+    ToolApprovalMode,
     UserCode,
     connector_signing_input,
 )
@@ -179,12 +180,12 @@ from dmw.accounts.services.connector_authentication import (
 )
 from dmw.accounts.services.connector_pairing import (
     ConnectorPairingService,
-    ConnectorPolicy,
     DevicePollResult,
     IssuedPairingTicket,
     PairingTicketHolder,
     StartedDeviceAuthorization,
 )
+from dmw.accounts.services.connector_policy import ConnectorPolicy
 from dmw.accounts.services.email_links import SIGN_IN_PAGE
 from dmw.accounts.services.invitations import AcceptedInvitation, IssuedInvitation
 from dmw.accounts.services.module import AccountsModule, build_accounts_module
@@ -366,6 +367,7 @@ __all__ = [
     "SystemGroup",
     "TokenScope",
     "TokenScopeFilter",
+    "ToolApprovalMode",
     "User",
     "UserCode",
     "UserPreferences",

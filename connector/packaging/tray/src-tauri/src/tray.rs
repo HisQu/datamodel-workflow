@@ -64,13 +64,9 @@ fn menu(app: &AppHandle, state: &TrayState) -> tauri::Result<Menu<Wry>> {
         items.push(Box::new(item(app, "server", &format!("Server: {server}"), false)?));
     }
     items.push(Box::new(agents_menu(app, state)?));
-    let waiting = status.map_or(0, |status| status.approvals_waiting);
-    let approvals = match waiting {
-        0 => "Tool approvals…".to_string(),
-        1 => "1 tool waits for your approval…".to_string(),
-        count => format!("{count} tools wait for your approval…"),
-    };
-    items.push(Box::new(item(app, "approvals", &approvals, matches!(state, TrayState::Running(_)))?));
+    // A waiting tool is answered in its Run in the web app (Johannes, 3 Nov 18:47: tool approval
+    // "to just be an in app setting"); the page stays for changing or forgetting answers.
+    items.push(Box::new(item(app, "approvals", "Tool approvals…", matches!(state, TrayState::Running(_)))?));
     items.push(Box::new(PredefinedMenuItem::separator(app)?));
     let pair_again = status.is_some_and(|status| status.summary.action == Some(Action::PairAgain));
     if pair_again {

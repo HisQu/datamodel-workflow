@@ -11,7 +11,7 @@
 # Usage: bash connector/packaging/unix/test-install-linux.sh [release folder]
 #   Without a folder, build the committed checkout's Linux release in a limited container.
 #   <release folder>: `current` and `<version>/` with a linux-x86_64 package and the install
-#   script, as `just connector-release-unsigned` writes them on Linux.
+#   script, as `just connector-release` writes them on Linux.
 # Resources carry dmw.owner=connector-install-test and the run's ID; inside a gate run, the
 # gate run's labels (scripts/docker_labels.py). They go on every exit.
 set -euo pipefail
@@ -135,7 +135,7 @@ if [ -z "$release_folder" ]; then
             tar -C /build -xf -
             cd /build
             eval "$(sh scripts/fleet/install-toolchain.sh env)"
-            just connector-release-unsigned /release >&2
+            just connector-release /release >&2
             printf "METRIC release-build peak_memory_bytes=%s\n" "$(cat /sys/fs/cgroup/memory.peak)" >&2
             tar -C /release -cf - .
         ' | tar -C "$release_folder" -xf -
@@ -231,27 +231,13 @@ as_ada sh -ec 'for program in uv python python3; do
 done'
 docker cp "$(host_path "$repository/connector/packaging/unix/library-tool-check.py")" "$run-server:/tmp/library-tool-check.py"
 docker exec "$run-server" python /tmp/library-tool-check.py start "$connector_id"
-# Consent goes through the installed CLI, in ada's own disposable terminal.
-for _ in $(seq 30); do
-    as_ada sh -c '/home/ada/.local/bin/dmw-connector tools list | grep -q merge_rankings' && break
-    # A missing runtime can fail before consent. Keep that actual result in the log.
-    docker exec "$run-server" python /tmp/library-tool-check.py probe
-    sleep 1
-done
-as_ada sh -c 'cat >/tmp/approve-tool.sh' <<'EOF'
-mkfifo /tmp/tool-answer
-script -qec '/home/ada/.local/bin/dmw-connector tools approve' /dev/null </tmp/tool-answer >/tmp/tool-approval.log 2>&1 &
-approver=$!
-exec 3>/tmp/tool-answer
-for _ in $(seq 30); do grep -q 'Run this tool version' /tmp/tool-approval.log && break; sleep 1; done
-printf 'y\n' >&3
-wait "$approver"
-EOF
-as_ada sh /tmp/approve-tool.sh
+# A PC's tool approval is Automatic until its owner sets it in the web app (Johannes, 3 Nov
+# 18:47): the new tool version runs without a prompt, and nothing on this PC waits for an answer.
 docker exec "$run-server" python /tmp/library-tool-check.py finish
+as_ada sh -ec '/home/ada/.local/bin/dmw-connector tools list | grep -q "No tool waits for your approval."'
 # No toolchain or developer checkout is mounted on the client; the downloaded uv is its own.
 as_ada sh -ec 'find /home/ada/.local/share/dmw -path "*/tool-programs/*/uv" -type f | grep -q .'
-pass "installed library tool, pinned uv and managed Python, with no developer runtime"
+pass "installed library tool, unasked under Automatic, pinned uv and managed Python, with no developer runtime"
 
 step "2. Run it again in a terminal: an upgrade in place that asks about the agents"
 # script gives the command a terminal. ada answers each question once it shows, as a person

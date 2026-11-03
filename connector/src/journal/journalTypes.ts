@@ -1,4 +1,4 @@
-import type { AgentSessionMode, ProviderContact, ToolRuntimeIdentity, TurnFinishedPayload } from "../protocol/messages.js";
+import type { AgentSessionMode, ProviderContact, ToolRunRuntimeIdentity, TurnFinishedPayload } from "../protocol/messages.js";
 import { StateMachine } from "../stateMachine/stateMachine.js";
 
 /**
@@ -52,7 +52,7 @@ export interface ToolJournalTurnRecord extends JournalTurnCommon {
   readonly turn_kind: "tool";
   /** Echoed in an interrupted turn's result. */
   readonly run_digest: string;
-  readonly runtime: ToolRuntimeIdentity;
+  readonly runtime: ToolRunRuntimeIdentity;
 }
 
 export type JournalTurnRecord = AgentJournalTurnRecord | ToolJournalTurnRecord;
@@ -75,7 +75,7 @@ interface AcceptedTurnCommon {
 
 export type AcceptedTurn =
   | (AcceptedTurnCommon & { readonly turnKind: "agent"; readonly sessionKey: string; readonly sessionMode: AgentSessionMode })
-  | (AcceptedTurnCommon & { readonly turnKind: "tool"; readonly runDigest: string; readonly runtime: ToolRuntimeIdentity });
+  | (AcceptedTurnCommon & { readonly turnKind: "tool"; readonly runDigest: string; readonly runtime: ToolRunRuntimeIdentity });
 
 /**
  * A record as read from disk. Journals written before tool turns name no `turn_kind`;

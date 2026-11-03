@@ -1,0 +1,29 @@
+{
+  "$defs": {
+    "JsonValue": {}
+  },
+  "$id": "urn:dmw:schema:connector-protocol:1:staged-file",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "One line of a staged listing: the entry as the connector checked it, and its file.",
+  "properties": {
+    "digest": {
+      "pattern": "^(sha256:[0-9a-f]{64}|git-blob-sha1:[0-9a-f]{40}|git-blob-sha256:[0-9a-f]{64})$",
+      "title": "Digest",
+      "type": "string"
+    },
+    "file": {"maxLength": 4096, "minLength": 1, "title": "File", "type": "string"},
+    "label": {
+      "anyOf": [
+        {"$ref": "#/$defs/JsonValue"},
+        {"type": "null"}
+      ],
+      "default": null,
+      "description": "What the server says about the file, passed through to the SDK unread."
+    },
+    "path": {"title": "Path", "type": "string"},
+    "size_bytes": {"minimum": 0, "title": "Size Bytes", "type": "integer"}
+  },
+  "required": ["path", "digest", "size_bytes", "file"],
+  "title": "StagedFile",
+  "type": "object"
+}

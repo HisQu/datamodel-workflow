@@ -9,13 +9,12 @@ import { isPackaged } from "./packagedRuntime.js";
 
 /**
  * The files the connector carries besides its code (plan CI-4.2), by their path in the
- * connector folder, such as `tool-sdk/node/dmw-tool-sdk.mjs`. The packaging script embeds
+ * connector folder, such as `tool-launchers/node/dmw_node_launcher.mjs`. The packaging script embeds
  * each under that name (`scripts/package-sea.mjs`).
  */
 export type BundledFileName =
-  | "tool-sdk/node/dmw-tool-sdk.mjs"
-  | "tool-sdk/python/dmw_tool_sdk.py"
-  | "tool-sdk/python/dmw_tool_launcher.py"
+  | "tool-launchers/node/dmw_node_launcher.mjs"
+  | "tool-launchers/python/dmw_tool_launcher.py"
   | "package-lock.json"
   | "versions.toml";
 

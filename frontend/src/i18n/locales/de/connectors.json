@@ -41,6 +41,7 @@
     "details": "Details",
     "enterCode": "Code eingeben",
     "getConnector": "DMW Connector herunterladen",
+    "getVersion": "{{version}} herunterladen",
     "hideDetails": "Details ausblenden",
     "intro": "Ihr PC führt die Agenten Ihrer Durchläufe aus, mit Ihren eigenen Konten.",
     "lastSeen": "Zuletzt gesehen {{when}}",
@@ -61,6 +62,15 @@
     "startService": "Starten Sie ihn auf {{pc}} mit systemctl --user start dmw-connector; dmw-connector status sagt dort, warum er nicht verbunden ist.",
     "thisPc": "Dieser PC",
     "title": "Diesen PC verbinden",
+    "toolApproval": {
+      "askInApp": "In der App fragen",
+      "askInAppHint": "Ein Durchlauf fragt Sie, bevor eine neue Werkzeugversion auf diesem PC läuft.",
+      "automatic": "Automatisch",
+      "automaticHint": "Neue Werkzeugversionen laufen auf diesem PC, ohne zu fragen.",
+      "label": "Werkzeugfreigabe"
+    },
+    "update": "Auf {{version}} aktualisieren",
+    "updating": "Wird aktualisiert …",
     "useComputerName": "Den Computernamen verwenden ({{name}})",
     "yourPcs": "Ihre PCs"
   },

@@ -1,7 +1,6 @@
 import { parse as parseToml } from "smol-toml";
 
-import type { ToolApprovalDetails, ToolProvenance, ToolTurnStart } from "../../protocol/messages.js";
-import { workspaceFilesOf } from "../../turns/toolTurnSpecification.js";
+import type { ToolApprovalDetails, ToolProvenance, ToolRunStart } from "../../protocol/messages.js";
 import { readScriptMetadata } from "../python/scriptMetadata.js";
 
 /**
@@ -12,23 +11,28 @@ import { readScriptMetadata } from "../python/scriptMetadata.js";
  */
 export type ToolDetails = Readonly<ToolApprovalDetails>;
 
-/** The details of the tool version a turn runs, from the turn's frozen request. */
-export function toolDetailsOfTurn(turn: ToolTurnStart): ToolDetails {
-  const { tool } = turn.tool;
-  const model = turn.tool.model ?? null;
+/**
+ * The details of the tool version a run brings: from the run's limits, model and workspace
+ * files, and from the reviewed tool file itself for what it declares it reads, so the PC owner
+ * sees what the code they approve says, not what the server claims about it.
+ */
+export function toolDetailsOfTurn(turn: ToolRunStart): ToolDetails {
+  const { tool } = turn.run;
+  const model = turn.run.model ?? null;
+  const declared = recordOf(readToolHeader(tool.text)?.["inputs"]) ?? {};
   return {
     tool_ref: tool.ref,
     tool_name: tool.name,
     description: descriptionOf(readToolHeader(tool.text)),
-    runtime: turn.tool.runtime,
-    ...pythonEnvironmentOf(turn.tool.runtime, tool.text),
+    runtime: turn.run.runtime,
+    ...pythonEnvironmentOf(turn.run.runtime, tool.text),
     ...provenanceShown(turn.provenance ?? null),
-    model_use: modelUseClassOf(turn.tool.model_use, model?.location ?? null),
+    model_use: modelUseClassOf(turn.run.model_use, model?.location ?? null),
     model: model === null ? null : `${model.id}@${model.revision}`,
-    limits: turn.tool.limits,
-    input_kinds: [...new Set(Object.values(turn.tool.inputs).flatMap((input) => (input === undefined ? [] : [input.kind])))],
-    workspace_files: Object.values(workspaceFilesOf(turn)),
-    reads_sources: turn.source_read != null,
+    limits: turn.run.limits,
+    input_kinds: [...new Set(Object.values(declared).flatMap((input) => stringsOf(recordOf(input)?.["accepts"])))],
+    workspace_files: Object.values(turn.run.workspace_files).flatMap((file) => (file === undefined ? [] : [file])),
+    reads_sources: Object.keys(turn.run.file_sets).length > 0,
   };
 }
 

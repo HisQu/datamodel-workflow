@@ -17,7 +17,7 @@ from dmw.threads.protocol.envelope import ErrorMessage, ProtocolMessage
 from dmw.threads.protocol.page_messages import PageOpened
 from dmw.threads.protocol.progress import ProgressEvent
 from dmw.threads.protocol.tool_approval_messages import PendingToolApproval, ToolApprovalAnswered
-from dmw.threads.protocol.tool_turns import TurnFinishedPayload
+from dmw.threads.protocol.turn_payloads import TurnFinishedPayload
 from dmw.threads.protocol.turns import TurnAttempt
 from dmw.threads.protocol.values import (
     Base64UrlValue,

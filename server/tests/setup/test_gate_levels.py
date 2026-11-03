@@ -38,7 +38,7 @@ def outcome(*files: tuple[object, ...], rules: object = RULES) -> tuple[str, set
     ("files", "trigger"),
     [
         ([("frontend/nginx.conf", 5)], "security"),  # wt/f114-csp
-        ([("connector/tool-sdk/python/dmw_tool_launcher.py", 18)], "security"),  # tool sandbox
+        ([("connector/tool-launchers/python/dmw_tool_launcher.py", 18)], "security"),  # sandbox
         ([("server/src/dmw/accounts/services/users.py", 26)], "security"),  # pending sign-ups
         ([(".claude/skills/verify/live_acp_turn.mjs", 92)], "gate-runtime"),  # 9f2152f1e
         ([("server/src/dmw/content/process/graph/dmw-process.ttl", 10)], "contract"),  # w05
@@ -94,7 +94,8 @@ def test_l2_from_100_hand_written_lines_or_a_dependency() -> None:
 @pytest.mark.parametrize(
     ("path", "security"),
     [
-        ("connector/tool-sdk/python/dmw_tool_launcher.py", True),
+        ("connector/tool-launchers/python/dmw_tool_launcher.py", True),
+        ("server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py", True),
         ("connector/src/tools/node/nodeToolRuntime.ts", True),
         ("connector/src/tools/python/pythonToolRuntime.ts", True),
         ("connector/src/tools/toolRunner.ts", True),
