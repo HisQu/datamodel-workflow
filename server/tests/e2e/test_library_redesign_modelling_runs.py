@@ -150,6 +150,17 @@ def test_annotation_mode_new_saves_the_reviewed_annotation_set(
         for mark in each(definition, "content", "annotations")
     ]
     assert marks == [(label, quote) for _, quote, label in MARKS], "the set as reviewed"
+    # The annotate step writes to the Run log (thread_log): no background proposal opens a
+    # second change set beside save's; both would be titled "…, from step <key>".
+    listed = demo.world.client.get(
+        f"/api/projects/{demo.project_id}/content/change-sets", headers=demo.world.headers
+    ).json()
+    from_steps = [
+        str(at(found, "change_set_id"))
+        for found in listed
+        if ", from step " in str(at(found, "title"))
+    ]
+    assert from_steps == [change_set], "save's change set is the only one the Run opened"
     assert at(done, "workflow") == project.library_reference(ANNOTATION)
     assert project.library_reference(OLD_ANNOTATION), "the old root runs beside it"
 

@@ -142,7 +142,8 @@ abbreviations (WI-4.2), and the research intent counts as instruction, not evide
   the annotations, review), then Save the annotations (`save_annotations@1`: the reviewed set as
   an annotation-set artifact in the change set this step opens), a curator's review and the
   merge (0.4 step 5; D1 corrected, 3 Nov: approving the review alone only proposed the set).
-  The part saves nothing; the Workflow that nests it does.
+  The part saves nothing; the Workflow that nests it does. Its annotate step writes to the Run
+  log (`thread_log`), so no background proposal opens a second change set (G2 closed).
 - **Modelling mode (new):** the annotation part, Draft the questions, term candidates,
   equivalent terms, the slice, Select similar examples (modelling, 3), propose (into the
   questions' change set, with the question coverage record as a `dmw-question-coverage/1`

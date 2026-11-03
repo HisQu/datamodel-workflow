@@ -94,7 +94,7 @@
     {
       "key": "annotation",
       "role": "main",
-      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@b85a729d5703ce0e08d270274c11482ca28a1a9b"
+      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@99be021dfc88b61e26e38fd5548ac6524ba3444b"
     },
     {
       "key": "questions",
@@ -113,7 +113,7 @@
     {
       "key": "equivalent_terms",
       "role": "input",
-      "workflow": "01a15be9-5843-739a-a993-1f42b251e033@36aaff9b41ab1c7cba20301d1838af3848855ee2"
+      "workflow": "01a15be9-5843-739a-a993-1f42b251e033@941eafa5a19241e62dbfada8929b0c7de7caa761"
     },
     {
       "input_bindings": {
