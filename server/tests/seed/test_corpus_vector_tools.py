@@ -117,7 +117,8 @@ def test_encode_corpus_may_write_as_many_records_as_the_server_accepts() -> None
     records file included, against the tool's `output_megabytes`, and fails the run above it
     (connector/src/tools/toolRunner.ts). The server accepts a records upload up to
     `threads.tools.maximum_streamed_upload_bytes`, so the encoder's allowance holds more than
-    that; at 2 MiB, "Embed the corpus" failed on RG, whose records are about 964 MB."""
+    that; at 2 MiB, "Embed the corpus" failed on RG, whose records are about 390 MB (92,924
+    vectors, fleet job dmw-f162-regenerated-count-49eaa296)."""
     limits = parse_tool((TOOLS / "encode-corpus.py").read_bytes()).content.limits
     defaults = files("dmw.kernel").joinpath("configuration_defaults.toml").read_text()
     streamed = tomllib.loads(defaults)["threads"]["tools"]["maximum_streamed_upload_bytes"]
