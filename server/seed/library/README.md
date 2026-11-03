@@ -48,18 +48,19 @@ checks in code: the runner needs them, so a commit is refused without them.
   newer version is the one below.
 - **Competency questions (new)** and its part **Draft the questions**
   ([proposal](../../../docs/workflow-design-proposal.md) 0.4, built provisionally, side by
-  side with the held root until CS-10): the root asks the research intent; the part checks the
-  current data model, drafts plain-language candidates with their evidence and no invented
-  answers (they stay "not checked", H-01), runs the checks, consolidates, and a person confirms
-  the questions or talks with the agent ("Review the questions", `review_output`). The part
-  never merges: it exports the change set open, and the root's curators review and merge it,
-  as Modelling mode (new) merges it with the model. The draft reads the intent from the Run
-  (`read_thread_entries`): a nested step can't bind its parent's outputs until E1
+  side with the held root until CS-10): the root asks the research intent; the part drafts
+  plain-language candidates with their evidence and no invented answers (they stay "not
+  checked", H-01), consolidates them, runs the checks on the consolidated head, and a person
+  confirms the questions or talks with the agent ("Review the questions", `review_output`).
+  The part never merges: it exports the change set open, and the root's curators review and
+  merge it, as Modelling mode (new) merges it with the model. The draft reads the intent from
+  the Run (`read_thread_entries`): a nested step can't bind its parent's outputs until E1
   (provisional, the package lead's).
-  `consolidate_competency_questions` compares the two check reports and says of each changed
-  question whether it is an update, asked already, a possible duplicate, dropped or new; it
-  never edits or merges, the curator decides. Modelling mode (new) nests Draft the questions
-  without its merge.
+  `consolidate_competency_questions` reads the change set it is given, with its questions, and
+  the data model's questions, and stages a revision there (G-C1): a candidate that repeats a
+  question the data model asks is removed, so that question keeps its ID; a possible duplicate
+  is flagged and never merged; the rest stay new, "not checked" (0.4, D5). It merges nothing;
+  the curator decides. Modelling mode (new) nests Draft the questions without its merge.
 - **Modelling mode** works on the selected entries, one or more. Plan and propose read the
   open `model-gap` questions with their expected answers, give one coverage row per
   question and remove the tag only when its check passes (H-12, D-05).
@@ -123,33 +124,43 @@ recorded, and today's checks would refuse its step anyway.
 
 **Held roots, side by side (2 Nov 2026).** The knowledge-work steps and prompts are revised in
 place, and five new roots marked "(new)" pin the new versions ([workflow-design-proposal.md
-0.2](../../../docs/workflow-design-proposal.md)). Four old roots keep running as they
+0.2](../../../docs/workflow-design-proposal.md)). Three old roots keep running as they
 were: `repin.py` lists them in `HELD_ROOTS`, keeps their files canonical and never repins
 them, so they pin the versions they ran on, which the history builds. A project that pins the
 library therefore lists both sets. The test library (`tests/api/library_extraction.py`)
 replays just those versions before `items/`. They leave `HELD_ROOTS` when CS-10 retires them.
 The old Build the annotation guideline is not held (3 Nov): its one proposing step is the
 render step, which O2's text changed, and a process graph has no step facts for a pinned
-version that is not current, so PS-2 would find it giving nothing. Built provisionally,
-awaiting acceptance.
+version that is not current, so PS-2 would find it giving nothing. The old "Extraction:
+extract instance data" is retired (3 Nov, F158, Johannes: "have that repalce the current
+extraction workflow"): `seed.json` retires it, the history keeps its versions, and the new one
+carries its name without "(new)". Built provisionally, awaiting acceptance.
 
 The five new roots, each `derived_from` its counterpart and marked `"proven": false` (O4: their
 Runs start with "Stop before agent steps"); every agent reads the raw entries, never written-out
 abbreviations (WI-4.2), and the research intent counts as instruction, not evidence (R4):
-- **Annotation mode (new):** Describe the research intent, Select similar examples (accepted
-  annotation sets, 5), annotate, Check the annotations, review. Answering the review proposes
-  the reviewed set to project content, where its curators merge it (no save step).
-- **Modelling mode (new):** Annotation mode (new), Draft the questions, term candidates,
+- **Annotation mode (new):** its part, **Annotation mode: annotate the entry (part)** (Describe
+  the research intent, Select similar examples (accepted annotation sets, 5), annotate, Check
+  the annotations, review), then Save the annotations (`save_annotations@1`: the reviewed set as
+  an annotation-set artifact in the change set this step opens), a curator's review and the
+  merge (0.4 step 5; D1 corrected, 3 Nov: approving the review alone only proposed the set).
+  The part saves nothing; the Workflow that nests it does. Its annotate step writes to the Run
+  log (`thread_log`), so no background proposal opens a second change set (G2 closed).
+- **Modelling mode (new):** the annotation part, Draft the questions, term candidates,
   equivalent terms, the slice, Select similar examples (modelling, 3), propose (into the
-  questions' change set, ending its answer with the question coverage record), the checks,
-  the consolidation of that record, review with Talk with the agent, merge. Plan and assess
+  questions' change set, with the question coverage record as a `dmw-question-coverage/1`
+  artifact there, D4), Save the annotations (into that change set), Check the question coverage
+  (the consolidation again, now requiring the record and staging the agent's suggested
+  questions), the checks, review with Talk with the agent, merge of the model, the questions,
+  the record and the annotations together. Plan and assess
   stay out of the main line: the runner holds a Run at a due step that starts on request.
 - **Competency questions (new):** Describe the research intent, Draft the questions, the
   curators' review, merge.
-- **Extraction (new):** Describe the research intent, Plan the batches, Review the plan, Run
-  the units (on request; each unit a child Run of "Extraction: extract a unit's instance data
-  (new)": context, examples, extract, Check the instance data, unit review), Assemble the vita,
-  Check the instance data, Accept the knowledge data.
+- **Extraction: extract instance data** (it replaced the old one, F158): Describe the research
+  intent, Plan the batches, Review the plan, Run the units (on request; each unit a child Run of
+  "Extraction: extract a unit's instance data": context, examples (accepted examples tagged
+  `abox`), extract, Check the instance data, unit review), Assemble the vita, Check the
+  instance data, Accept the knowledge data.
 - **Build the annotation guideline (new):** render, Check trigger coverage (raw text), the
   checks, review, merge.
 

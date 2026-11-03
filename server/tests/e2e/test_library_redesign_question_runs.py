@@ -3,13 +3,15 @@
 2026): "Draft the questions" alone, and "Competency questions (new)", which nests it and merges.
 The project's data model asks one question already. The root asks the person for the research
 intent; the fake agent reads it from the Run (a nested step can't bind its parent's outputs
-until E1) and proposes plain-language candidates; the checks run on the change set and on the
-bound data model version, the library's consolidation tool runs as shipped on what the checks
-reported, and the curator answers the review. Loop L-C: a duplicate candidate is flagged, not
-merged. Fictional data only."""
+until E1) and proposes plain-language candidates. The library's consolidation tool runs as
+shipped on the change set it is given, with its questions, and on the data model's questions;
+the server commits the revision it stages, the checks run on that head, and the curator answers
+the review (0.4: draft, consolidate, check, review; D5). Loop L-C: a duplicate candidate is
+flagged, not merged. Fictional data only."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -65,11 +67,12 @@ BENEFICE: Final = "Which benefice did a cleric ask for?"
 REQUEST: Final = "We want to know who the register names and what they asked for."
 
 
-def test_draft_the_questions_flags_a_repeated_question_and_merges_nothing(
+def test_draft_the_questions_takes_out_a_repeated_question_and_merges_nothing(
     library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
 ) -> None:
-    """0.4 and L-C: the agent asks again, word for word, a question the data model has. The
-    consolidation names that question, keeps the candidate apart and changes nothing. The
+    """0.4, D5 and L-C: the agent asks again, word for word, a question the data model has. The
+    consolidation gives the candidate that question's ID: the repeat goes from the change set,
+    so the data model's question stands as it is. The checks run on the consolidated head; the
     person confirms the questions; the sub-Workflow has no merge, so it exports the change set
     still open, for the Workflow that nests it to merge (Modelling mode's step 12)."""
     project = pinned_project(library_world, seeded_library.library_project_id)
@@ -80,9 +83,12 @@ def test_draft_the_questions_flags_a_repeated_question_and_merges_nothing(
         go_live(demo, thread)
         change_set = _draft(project, connector, "draft", [PERSONS, BENEFICE])
         consolidated = _consolidate(project, connector, thread, "", tmp_path)
-        drafted = step_outputs(demo, thread, "draft")["result"]
         reviewed = answer(
-            demo, thread, "review", result=drafted, comment="Both stay apart for now."
+            demo,
+            thread,
+            "review",
+            result=consolidated.drafted,
+            comment="The new one stays.",
         )
         done = completed(demo, thread)
 
@@ -96,8 +102,14 @@ def test_draft_the_questions_flags_a_repeated_question_and_merges_nothing(
     new = consolidated.question(BENEFICE)
     assert (at(new, "consolidation"), at(new, "check_status")) == ("new", CheckStatus.NOT_CHECKED)
     assert [at(link, "ref") for link in consolidated.matches] == [asked], "the flag links it"
-    review = demo.api.review(change_set).review
-    assert str(review.head) == at(drafted, "head"), "consolidating changed nothing in it"
+    assert consolidated.staged == [
+        {"operation": "remove", "kind": "competency_question", "item_id": consolidated.repeat}
+    ]
+    assert at(consolidated.change_set, "head") != at(consolidated.drafted, "head"), "a revision"
+    assert str(demo.api.review(change_set).review.head) == at(consolidated.change_set, "head")
+    assert at(consolidated.checked, "change_set_id") == change_set
+    checked_on = at(requested(demo, thread, "tool_turn_requested", "check"), "run", "inputs")
+    assert at(checked_on, "change_set", "value", "head") == at(consolidated.change_set, "head")
     view = demo.get(f"/content/change-sets/{change_set}")
     assert at(view, "change_set", "state") == "open", "Draft the questions merges nothing"
     # A person's answer is its own entry, and its result is the review step's export.
@@ -106,7 +118,7 @@ def test_draft_the_questions_flags_a_repeated_question_and_merges_nothing(
         str(at(item_made(demo, item), "competency_question", "question"))
         for item in each(view, "items")
     ]
-    assert sorted(texts) == sorted([PERSONS, BENEFICE]), "two separate candidates, none merged"
+    assert texts == [BENEFICE], "the repeat went; the new question stays, not merged"
     assert demo.reference(ASKED) == asked, "the data model's question is unchanged"
     assert recorded_kinds(step_outputs(demo, thread, "consolidate")) == declared_outputs(
         DRAFT_THE_QUESTIONS, "consolidate"
@@ -134,8 +146,13 @@ def test_competency_questions_merges_the_reviewed_questions_as_not_checked(
             project, connector, "questions.draft", [REWORDED, BENEFICE], request=REQUEST
         )
         consolidated = _consolidate(project, connector, thread, "questions.", tmp_path)
-        drafted = step_outputs(demo, thread, "questions.draft")["result"]
-        answer(demo, thread, "questions.review", result=drafted, comment="Both are needed.")
+        answer(
+            demo,
+            thread,
+            "questions.review",
+            result=consolidated.drafted,
+            comment="Both are needed.",
+        )
         reason = "Named and asked are two questions."
         # The questions are new, so they check nothing yet: the curator acknowledges that (D-2).
         merge_in_review(
@@ -146,6 +163,7 @@ def test_competency_questions_merges_the_reviewed_questions_as_not_checked(
     worded = consolidated.question(REWORDED)
     assert at(worded, "consolidation") == "possible_duplicate"
     assert asked in [at(found, "focus") for found in each(worded, "findings")]
+    assert consolidated.staged == [], "a possible duplicate is flagged, never merged"
     view = demo.get(f"/content/change-sets/{change_set}")
     assert at(view, "change_set", "state") == "merged"
     made = [at(item_made(demo, item), "competency_question") for item in each(view, "items")]
@@ -154,7 +172,7 @@ def test_competency_questions_merges_the_reviewed_questions_as_not_checked(
     assert demo.reference(ASKED) == asked, "the possible duplicate was not merged into it"
     checked = {
         str(at(result, "title")): at(result, "status")
-        for result in each(consolidated.proposed, "results")
+        for result in each(consolidated.checked, "results")
         if at(result, "kind") == CheckKind.COMPETENCY_QUESTION
     }
     assert (checked[REWORDED], checked[BENEFICE]) == (CheckStatus.NOT_CHECKED,) * 2
@@ -221,15 +239,23 @@ def _draft(
     return str(proposed["change_set_id"])
 
 
+@dataclass(frozen=True, slots=True)
 class _Consolidated:
-    """What the consolidation step was given and what it wrote."""
+    """What the consolidation step was given and wrote, and the checks that followed it."""
 
-    def __init__(
-        self, proposed: dict[str, JsonValue], report: dict[str, JsonValue], matches: list[JsonValue]
-    ) -> None:
-        self.proposed = proposed
-        self.report = report
-        self.matches = matches
+    drafted: dict[str, JsonValue]
+    """The draft step's result, which the tool was given and the review shows (a send-back
+    reaches the agent that made it, Sol r1 S2)."""
+    staged: list[JsonValue]
+    """The edits the tool staged on it."""
+    change_set: dict[str, JsonValue]
+    """The step's `consolidated` output: the change set at the head the server committed."""
+    report: dict[str, JsonValue]
+    matches: list[JsonValue]
+    checked: dict[str, JsonValue]
+    """The check step's report, on that head."""
+    repeat: str | None
+    """The item of a candidate that repeats a question the data model asks, if one does."""
 
     def question(self, text: str) -> dict[str, JsonValue]:
         results = each(self.report, "results")
@@ -240,24 +266,44 @@ class _Consolidated:
 def _consolidate(
     project: PinnedProject, connector: WebSocketTestSession, thread: str, prefix: str, folder: Path
 ) -> _Consolidated:
-    """The connector runs the shipped consolidation tool on what the server sent it: the checks
-    of the change set's head and of the bound data model version, as those steps recorded
-    them."""
+    """The connector runs the shipped consolidation tool on what the server sent it: the drafted
+    change set with its questions at its head, and the data model's questions, each by its
+    version. The server commits the revision it stages; the check step runs on that head."""
     demo = project.demo
     start = demo.next_start(connector)
     assert at(start, "step_key") == f"{prefix}consolidate"
-    proposed = as_object(at(step_outputs(demo, thread, f"{prefix}check")["report"], "value"))
-    current = as_object(at(step_outputs(demo, thread, f"{prefix}current")["report"], "value"))
+    drafted = step_outputs(demo, thread, f"{prefix}draft")["result"]
     sent = at(start, "tool", "inputs")
-    assert (at(sent, "proposed", "value"), at(sent, "current", "value")) == (proposed, current)
+    candidates = as_object(at(sent, "candidates", "value"))
+    assert (candidates["change_set_id"], candidates["head"]) == (
+        at(drafted, "change_set_id"),
+        at(drafted, "head"),
+    )
+    items = each(candidates, "items")
+    assert {at(item, "kind") for item in items} == {"competency_question"}, "its questions only"
+    texts = {str(at(item, "content", "question")): str(at(item, "item_id")) for item in items}
+    existing = [str(at(unit, "unit")) for unit in each(as_object(sent), "existing", "value")]
+    assert existing, "the data model's questions, each by its version"
     written = run_shipped_tool(connector, start, CONSOLIDATE, folder)
+    staged = at(written, "consolidated", "edits")
+    assert isinstance(staged, list)
     matches = written["matches"]
     assert isinstance(matches, list)
-    return _Consolidated(proposed, as_object(written["report"]), matches)
+    change_set = step_outputs(demo, thread, f"{prefix}consolidate")["consolidated"]
+    checked = as_object(at(step_outputs(demo, thread, f"{prefix}check")["report"], "value"))
+    return _Consolidated(
+        drafted=drafted,
+        staged=staged,
+        change_set=change_set,
+        report=as_object(written["report"]),
+        matches=matches,
+        checked=checked,
+        repeat=texts.get(PERSONS),
+    )
 
 
 RUNS: Final = {
-    DRAFT_THE_QUESTIONS: test_draft_the_questions_flags_a_repeated_question_and_merges_nothing,
+    DRAFT_THE_QUESTIONS: test_draft_the_questions_takes_out_a_repeated_question_and_merges_nothing,
     COMPETENCY_QUESTIONS: test_competency_questions_merges_the_reviewed_questions_as_not_checked,
 }
 """Each redesigned question Workflow the tests here run, with the test that runs it."""

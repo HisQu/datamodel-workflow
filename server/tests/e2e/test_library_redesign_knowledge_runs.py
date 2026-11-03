@@ -70,10 +70,10 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 EXTRACTION: Final = "01a19d9d-f145-73fd-a634-1778639ef92f"
-"""Extraction: extract instance data (new): plan, review the plan, run the units on request,
-assemble, check and review the vita."""
+"""Extraction: extract instance data, which replaced the old one (F158): plan, review the plan,
+run the units on request, assemble, check and review the vita."""
 UNIT: Final = "01a19d9d-f145-73fd-a634-177940a5c90e"
-"""Extraction: extract a unit's instance data (new), the Workflow each unit runs."""
+"""Extraction: extract a unit's instance data, the Workflow each unit runs."""
 GUIDELINE: Final = "01a19d9d-f145-73fd-a634-177aabb090ce"
 """Build the annotation guideline (new)."""
 ORTWIN: Final = 'entity:ortwin a ex:Person ; ex:name "Ortwin Fabelmann" .'

@@ -43,7 +43,7 @@ const ITEM_KINDS = enumMembers<ApiSchema<"ProjectItemKind">>({
 const SESSION_MODES = enumMembers<ApiSchema<"SessionMode">>({ thread: true, isolated: true });
 export function decodeProjectItemKind(value: unknown): ApiSchema<"ProjectItemKind"> { return oneOf(value, ITEM_KINDS, "item kind"); }
 const SKILL_USES = enumMembers<ApiSchema<"SkillUseMode">>({ offered: true, requested: true });
-const DESTINATIONS = enumMembers<ApiSchema<"AnnotationDestination">>({ content_change_set: true, knowledge_data: true });
+export const ANNOTATION_DESTINATIONS = enumMembers<ApiSchema<"AnnotationDestination">>({ content_change_set: true, knowledge_data: true, thread_log: true });
 const COMMENT_RULES = enumMembers<ApiSchema<"CommentRule">>({ optional: true, required: true });
 const RELEASE_PARTS = enumMembers<ApiSchema<"ReleasePart">>({ what: true, metadata: true, where: true });
 const IMPORT_MODES = enumMembers<ApiSchema<"ImportMode">>({ replace_all: true, upsert: true });
@@ -118,7 +118,7 @@ function decodeOutput(value: unknown): ApiSchema<"OutputContract"> {
       kind,
       label_list_placeholder: readString(output, "label_list_placeholder"),
       required: readBoolean(output, "required"),
-      destination: readOneOf(output, "destination", DESTINATIONS),
+      destination: readOneOf(output, "destination", ANNOTATION_DESTINATIONS),
     };
   }
   if (kind === "change_set") {

@@ -325,7 +325,7 @@ export type AllowedItemKinds = string[];
 /**
  * Where an annotation step's result goes (Q-43).
  */
-export type AnnotationDestination = "content_change_set" | "knowledge_data";
+export type AnnotationDestination = "content_change_set" | "knowledge_data" | "thread_log";
 /**
  * For annotations: the subject document they anchor to.
  */
@@ -1713,8 +1713,8 @@ export interface RequirementHint {
 export interface ExpectedOutput {
   allowed_item_kinds: AllowedItemKinds;
   /**
-   * For annotations: content change set or knowledge data (Q-43). `None` in turns
-   * requested before the field existed, which went to knowledge data.
+   * For annotations: content change set, knowledge data (Q-43) or the Thread log (G2).
+   * `None` in turns requested before the field existed, which went to knowledge data.
    */
   destination?: AnnotationDestination | null;
   document: Document1;

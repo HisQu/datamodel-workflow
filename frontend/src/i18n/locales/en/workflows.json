@@ -211,7 +211,8 @@
     "fromStep": "from step {{step}}, {{part}}",
     "givesAnnotations": {
       "content_change_set": "annotations, {{need}}, saved as a content change set",
-      "knowledge_data": "annotations, {{need}}, saved into the knowledge data"
+      "knowledge_data": "annotations, {{need}}, saved into the knowledge data",
+      "thread_log": "annotations, {{need}}, kept in the Run"
     },
     "givesChangeSet": "a change set of {{kinds}}, {{need}}",
     "givesInstanceData": "instance data, {{need}}",

@@ -5715,7 +5715,7 @@ export interface components {
          * @description Where an annotation step's result goes (Q-43).
          * @enum {string}
          */
-        AnnotationDestination: "content_change_set" | "knowledge_data";
+        AnnotationDestination: "content_change_set" | "knowledge_data" | "thread_log";
         /**
          * AnnotationSet
          * @description Annotations of one document version against one label list version (W-6).
@@ -9170,8 +9170,8 @@ export interface components {
              */
             allowed_item_kinds: string[];
             /**
-             * @description For annotations: content change set or knowledge data (Q-43). `None` in turns
-             *     requested before the field existed, which went to knowledge data.
+             * @description For annotations: content change set, knowledge data (Q-43) or the Thread log (G2).
+             *     `None` in turns requested before the field existed, which went to knowledge data.
              */
             destination?: components["schemas"]["AnnotationDestination"] | null;
             /**

@@ -734,6 +734,8 @@ dmwp:Annotation a owl:Class , dmwp:BaseType ;
         "Eine Annotation einer Dokumentstelle mit Label und Beleg, wie ein Schritt sie vorschlägt."@de ;
     obo:IAO_0000112 "ex:threads/t5/values/a1 a dmwp:Annotation . \"Lübeck\" tagged as town."@en ,
         "ex:threads/t5/values/a1 a dmwp:Annotation . „Lübeck“ als Stadt markiert."@de ;
+    skos:scopeNote "What an annotation step proposes when its annotations stay in the Thread (destination thread_log): a later step of its run reviews them and saves them into a change set. Not dmwp:AnnotationSet, the artifact that holds saved ones."@en ,
+        "Was ein Annotationsschritt vorschlägt, wenn seine Annotationen im Thread bleiben (Ziel thread_log): Ein späterer Schritt seines Laufs prüft sie und speichert sie in einen Änderungssatz. Nicht dmwp:AnnotationSet, das Artefakt, das gespeicherte enthält."@de ;
     rdfs:comment "K-3 exports these as Web Annotations."@en ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import shutil
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Final
@@ -13,6 +13,7 @@ from dmw.data import ResultKey
 from dmw.kernel.checks import InferenceMode
 from dmw.kernel.json_forms import compact_json_text, readable_json_bytes
 from dmw.seeding import read_process_seed, seed_processes
+from tests.api.library_extraction import kept_as_fixture
 from tests.api.routes.data.test_instance_data_routes import PREFIX_LINES, _statement
 from tests.api.routes.threads.test_threads_routes import MCP_HEADERS
 from tests.content.corpus.test_corpus_lookup_routes import ADMINISTRATOR_EMAIL, PASSWORD
@@ -131,9 +132,11 @@ def bind_library(state: RoundTrip) -> None:
     """Seed reviewed library history over HTTP and bind the project's fictional inputs."""
     api = state.seed_api
     user = api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
+    shipped = read_process_seed(Path(__file__).parents[2] / "seed/library")
+    # The round trip extracts with the retired extraction root, which the history builds (F158).
     library = seed_processes(
         api,
-        read_process_seed(Path(__file__).parents[2] / "seed/library"),
+        replace(shipped, retired=kept_as_fixture(shipped)),
         project_name="Fictional process library",
         user=user,
     )
