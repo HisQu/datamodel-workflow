@@ -12,7 +12,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
-import { decidedResultOf } from "../../threads/entries/humanStepResponse";
+import { decidedResultOf, responseDefinition, reviewPartOf } from "../../threads/entries/humanStepResponse";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import LineageNotice from "../extractions/LineageNotice";
 import MergeActions from "../extractions/MergeActions";
@@ -36,6 +36,8 @@ interface AcceptResultStepProps {
 export default function AcceptResultStep({ threadId, entry, payload }: AcceptResultStepProps) {
   const { t } = useTranslation();
   const decided = useMemo(() => decidedResultOf(payload), [payload]);
+  // The common review part's comment rule (proposal 0.8, O1): with it, every decision carries a comment.
+  const commentRequired = reviewPartOf(responseDefinition(payload.response))?.commentRequired === true;
   const load = useCallback(async (signal: AbortSignal) => {
     if (decided === null) return null;
     return getExtraction("key" in decided ? decided.key : await resultOfEntry(threadId, decided.entry, signal), signal);
@@ -43,16 +45,18 @@ export default function AcceptResultStep({ threadId, entry, payload }: AcceptRes
   const { state, reload } = useLoad(load);
   if (decided === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("data.review.noResult")}</p>;
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
-  return state.value === null ? null : <AcceptResultForm threadId={threadId} entry={entry} extraction={state.value} />;
+  return state.value === null ? null : <AcceptResultForm threadId={threadId} entry={entry} extraction={state.value} commentRequired={commentRequired} />;
 }
 
-function AcceptResultForm({ threadId, entry, extraction }: { threadId: string; entry: ThreadEntry; extraction: Extraction }) {
+function AcceptResultForm({ threadId, entry, extraction, commentRequired }: { threadId: string; entry: ThreadEntry; extraction: Extraction; commentRequired: boolean }) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const submission = useSubmission();
   const [comment, setComment] = useState("");
   const people = useMemberNames(extraction.projectId);
   const busy = submission.state.status === "submitting" || submission.state.status === "succeeded";
+  const commentMissing = comment.trim() === "";
+  const commentLabel = commentRequired ? t("threads.humanStep.commentRequired") : t("data.curation.comment");
   const last = extraction.decisions.at(-1);
   const recorded = last !== undefined && (last.kind === "accept" || last.kind === "reject") ? { kind: last.kind, comment: last.comment } : undefined;
   const decide = (choice: ResultDecision, reason: string = comment) => {
@@ -84,21 +88,21 @@ function AcceptResultForm({ threadId, entry, extraction }: { threadId: string; e
               className={FORM_COMPACT_CONTROL_CLASS}
               rows={2}
               value={comment}
-              aria-label={t("data.curation.comment")}
-              placeholder={t("data.curation.comment")}
+              aria-label={commentLabel}
+              placeholder={commentLabel}
               onChange={(event) => {
                 setComment(event.target.value);
               }}
             />
             <div className="flex gap-2">
               {extraction.labelList === null ? (
-                <MergeActions newerCount={extraction.lineage.pending.filter((pending) => pending.newer).length} disabled={busy} onMerge={() => { decide("accept"); }} />
+                <MergeActions newerCount={extraction.lineage.pending.filter((pending) => pending.newer).length} disabled={busy || (commentRequired && commentMissing)} onMerge={() => { decide("accept"); }} />
               ) : (
-                <AppButton size="sm" variant="primary" disabled={busy} onClick={() => { decide("accept"); }}>
+                <AppButton size="sm" variant="primary" disabled={busy || (commentRequired && commentMissing)} onClick={() => { decide("accept"); }}>
                   {t("data.curation.accept")}
                 </AppButton>
               )}
-              <AppButton size="sm" variant="danger" disabled={busy || comment.trim() === ""} onClick={() => { decide("reject"); }}>
+              <AppButton size="sm" variant="danger" disabled={busy || commentMissing} onClick={() => { decide("reject"); }}>
                 {t("data.curation.reject")}
               </AppButton>
             </div>
