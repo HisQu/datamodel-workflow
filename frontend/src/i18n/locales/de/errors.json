@@ -191,21 +191,21 @@
       "message": "„Administrierende“ jedes Projekts brauchen mindestens ein aktives Mitglied. Fügen Sie zuerst jemand anderen hinzu.",
       "title": "Die letzte Projektadministration muss bleiben"
     },
+    "maintained_item_edited": {
+      "message": "Dieses Element wird aus anderen Elementen erstellt und aktuell gehalten. Ändern Sie, woraus es erstellt wird, oder halten Sie es nicht mehr aktuell.",
+      "title": "Dieses Element wird aktuell gehalten"
+    },
     "malformed_request": {
       "message": "Die App hat etwas gesendet, das der Server nicht lesen konnte. Laden Sie die Seite neu und versuchen Sie es erneut.",
       "title": "Die Anfrage war nicht lesbar"
-    },
-    "merge_blocked_by_shape_violations": {
-      "message": "Die Prüfungen finden Shapes-Verletzungen, die die Version vor dieser Änderung nicht hatte. Das lässt sich nicht bestätigen: Senden Sie die Änderung zurück, damit ihr Datenmodell oder ihre Shapes überarbeitet werden.",
-      "title": "Die Änderung bringt neue Shapes-Verletzungen"
     },
     "merge_blocked_by_maintained_items": {
       "message": "Diese Änderung ändert, woraus ein aktuell gehaltenes Element erstellt wird, und das Element ist noch nicht neu erstellt. Sie lässt sich übernehmen, sobald die Neuerstellung in der Änderung ist.",
       "title": "Wartet auf eine Neuerstellung"
     },
-    "maintained_item_edited": {
-      "message": "Dieses Element wird aus anderen Elementen erstellt und aktuell gehalten. Ändern Sie, woraus es erstellt wird, oder halten Sie es nicht mehr aktuell.",
-      "title": "Dieses Element wird aktuell gehalten"
+    "merge_blocked_by_shape_violations": {
+      "message": "Die Prüfungen finden Shapes-Verletzungen, die die Version vor dieser Änderung nicht hatte. Das lässt sich nicht bestätigen: Senden Sie die Änderung zurück, damit ihr Datenmodell oder ihre Shapes überarbeitet werden.",
+      "title": "Die Änderung bringt neue Shapes-Verletzungen"
     },
     "method_not_allowed": {
       "message": "App und Server passen womöglich nicht zusammen. Laden Sie die Seite neu und versuchen Sie es erneut.",
