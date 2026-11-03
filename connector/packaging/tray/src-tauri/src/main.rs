@@ -18,8 +18,9 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
 fn main() {
     tauri::Builder::default()
-        // First: a second start, or a link on Windows and Linux, reaches the running tray.
-        .plugin(tauri_plugin_single_instance::init(|_app, _argv, _cwd| {}))
+        // First: a second start, or a link on Windows and Linux, reaches the running tray; a
+        // second start from the Start menu runs a stopped connector (F153).
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| connector::on_another_start(app, &argv)))
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())

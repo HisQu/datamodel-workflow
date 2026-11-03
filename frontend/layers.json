@@ -422,11 +422,6 @@
         "reason": "import { CONTROL_ROW_TEXT_CLASS } from \"../../processAuthoring/shared/authoringStyles\"; export these bindings from features/processAuthoring/index.ts."
       },
       {
-        "file": "features/knowledgeData/abox/ABoxSource.tsx",
-        "imports": "features/sources",
-        "reason": "import { useSourceDocument } from \"../../sources/document/useSourceDocument\"; export these bindings from features/sources/index.ts."
-      },
-      {
         "file": "features/knowledgeData/abox/ABoxView.test.ts",
         "imports": "features/sources",
         "reason": "import { READ_THROUGH } from \"../../sources/document/sourceDocumentCache\"; import { SourceDocumentContext } from \"../../sources/document/useSourceDocument\"; export these bindings from features/sources/index.ts."

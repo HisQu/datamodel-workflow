@@ -27,8 +27,8 @@ interface ConnectorPcLineProps {
   connector: ListedConnector;
   /** The PC was renamed or revoked: the list is read again. */
   onChanged: () => void;
-  /** A newer release the server offers for this PC (F159), and the quiet re-read while it updates. */
-  update?: { readonly offer: UpdateOffer; readonly onRefresh: () => void } | undefined;
+  /** A newer release the server offers for this PC (F159). */
+  update?: UpdateOffer | undefined;
   /** Behind Details: correcting which PC this browser is on. */
   thisPcAction?: PcLineAction | undefined;
   /** In the row itself, as when the page asks which PC the person is at. */
@@ -51,8 +51,9 @@ export default function ConnectorPcLine({ connector, onChanged, update, thisPcAc
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="app-title text-sm font-semibold">{connector.name}</span>
         <PcPresence connector={connector} />
-        {update === undefined ? null : <PcUpdate connectorId={connector.connectorId} offer={update.offer} onRefresh={update.onRefresh} />}
-        {connector.status.online || device.platformOs !== "linux" ? null : (
+        {update === undefined ? null : <PcUpdate connectorId={connector.connectorId} offer={update} />}
+        {/* Where it isn't installed (any more), the installer (F153); the line says how to start it where it is. */}
+        {connector.status.online || connector.hostedByServer ? null : (
           <ButtonLink to={appPaths.connectorSetup()} state={GUIDE_STARTS_AT_PAIRING} variant="primary" size="xs">
             {t("connectors.list.getConnector")}
           </ButtonLink>
@@ -95,8 +96,10 @@ export default function ConnectorPcLine({ connector, onChanged, update, thisPcAc
 }
 
 /**
- * Connected, or when it was last seen. PCs with a tray say where to start it there;
- * Linux recovery belongs to the PC line's setup action and folded commands (P-B, F118).
+ * Connected, or when it was last seen. PCs with a tray say to start it from the Start menu: while
+ * the connector isn't running there may be no tray icon to click (F153), and a start from the
+ * Start menu also resumes a tray whose connector stopped. Linux recovery belongs to the PC line's
+ * setup action and folded commands (P-B, F118).
  */
 export function PcPresence({ connector }: { connector: ListedConnector }) {
   const { t, i18n } = useTranslation();

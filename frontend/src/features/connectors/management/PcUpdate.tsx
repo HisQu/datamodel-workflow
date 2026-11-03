@@ -6,36 +6,30 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
-import { WAITING_POLL_MILLISECONDS, useRefreshWhile } from "../setup/useConnectorSetup";
+import { FOLLOW_MILLISECONDS, useFollowPc } from "../pcPage/followPc";
 import type { UpdateOffer } from "./connectorUpdate";
-
-/**
- * How long the line says "Updating…" before it offers Update again: the tray installs once the
- * PC's turns have ended, then the connector comes back with the new version and the line goes.
- */
-const UPDATE_WAIT_MILLISECONDS = 10 * 60_000;
 
 interface PcUpdateProps {
   readonly connectorId: string;
   readonly offer: UpdateOffer;
-  /** Reads the PC list again, quietly, while the PC updates. */
-  readonly onRefresh: () => void;
 }
 
 /**
  * Update for one PC (F159): one click, which that PC's tray turns into check, download,
- * signature check and install. A PC without a tray, or with a connector from before it could
- * be asked, gets the release's installer instead.
+ * signature check and install. The page then follows its PCs (F161) until the connector comes
+ * back with the new version and the line goes; after that time the button returns, since the
+ * tray installs only once the PC's turns have ended. A PC without a tray, or with a connector from
+ * before it could be asked, gets the release's installer instead.
  */
-export default function PcUpdate({ connectorId, offer, onRefresh }: PcUpdateProps) {
+export default function PcUpdate({ connectorId, offer }: PcUpdateProps) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
+  const followPc = useFollowPc();
   const [updating, setUpdating] = useState(false);
   const [needsInstaller, setNeedsInstaller] = useState(false);
-  useRefreshWhile(updating, WAITING_POLL_MILLISECONDS, onRefresh);
   useEffect(() => {
     if (!updating) return undefined;
-    const timer = window.setTimeout(() => { setUpdating(false); }, UPDATE_WAIT_MILLISECONDS);
+    const timer = window.setTimeout(() => { setUpdating(false); }, FOLLOW_MILLISECONDS);
     return () => { window.clearTimeout(timer); };
   }, [updating]);
 
@@ -57,8 +51,10 @@ export default function PcUpdate({ connectorId, offer, onRefresh }: PcUpdateProp
         onClick={() => {
           submit(async () => {
             const outcome = await installConnectorUpdate(connectorId);
-            if (outcome === "sent") setUpdating(true);
-            else if (outcome === "update_needed") setNeedsInstaller(true);
+            if (outcome === "sent") {
+              setUpdating(true);
+              followPc();
+            } else if (outcome === "update_needed") setNeedsInstaller(true);
           });
         }}
       >

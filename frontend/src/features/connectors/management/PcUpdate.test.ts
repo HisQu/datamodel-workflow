@@ -6,13 +6,16 @@ import { I18nextProvider } from "react-i18next";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { ENGLISH, GERMAN } from "../../../i18n/localeResources";
+import { FollowPcProvider } from "../pcPage/followPc";
 import PcUpdate from "./PcUpdate";
 
 const installConnectorUpdate = vi.fn<(connectorId: string) => Promise<"sent" | "no_answer" | "update_needed">>();
 vi.mock("../../../api/connectorsApi", () => ({ installConnectorUpdate: (connectorId: string) => installConnectorUpdate(connectorId) }));
+const followPc = vi.fn<() => void>();
 
 afterEach(() => {
   installConnectorUpdate.mockReset();
+  followPc.mockReset();
   vi.unstubAllGlobals();
 });
 
@@ -23,7 +26,8 @@ async function rendered(language: string, through: "tray" | "installer") {
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => {
-    root.render(createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(PcUpdate, { connectorId: "fictional-pc", offer: { version: "0.1.8", through }, onRefresh: () => undefined }))));
+    const line = createElement(PcUpdate, { connectorId: "fictional-pc", offer: { version: "0.1.8", through } });
+    root.render(createElement(I18nextProvider, { i18n }, createElement(MemoryRouter, {}, createElement(FollowPcProvider, { value: followPc }, line))));
     await Promise.resolve();
   });
   return { container, unmount: () => act(async () => { root.unmount(); await Promise.resolve(); }) };
@@ -36,7 +40,8 @@ async function click(container: HTMLElement, label: string) {
 }
 
 // Spec: F159: one click on Update asks that PC's tray to install the newer release; the line
-// then says it is updating. A connector that can't be asked gets the release's installer.
+// then says it is updating, and the page follows the PC (F161) until it comes back with the new
+// version. A connector that can't be asked gets the release's installer.
 it.each([
   ["en", "Update to 0.1.8", "Updating…"],
   ["de", "Auf 0.1.8 aktualisieren", "Wird aktualisiert …"],
@@ -47,6 +52,7 @@ it.each([
     await click(container, label);
     expect(installConnectorUpdate).toHaveBeenCalledWith("fictional-pc");
     expect(container.textContent).toBe(updating);
+    expect(followPc).toHaveBeenCalledTimes(1);
   } finally {
     await unmount();
   }
