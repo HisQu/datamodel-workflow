@@ -97,8 +97,10 @@ def test_the_page_brings_no_brand_or_language_switch_of_its_own(tool: types.Modu
 
 
 OA: Final = Namespace("http://www.w3.org/ns/oa#")
-ENTRY: Final = "Odo Fabelmann\nprov. de par. eccl. Sonstwo vac. per ob. Imme"
-"""A fictional entry: its head, then one regest, as the converter cuts them."""
+FCX: Final = Namespace("https://hisqu.de/fcx#")
+ENTRY: Final = "Odo Fabelmann\nprov. de par. eccl. Sonstwo vac. per ob. Imme 24 nov. 1413 L 168 277"
+"""A fictional entry: its head, then one regest with its date and archive reference, as the
+converter cuts them."""
 STATEMENTS: Final = "http://example.invalid/id/extractions/t/7/statements/"
 ENTITIES: Final = "http://example.invalid/id/extractions/t/7/entities/"
 
@@ -110,14 +112,19 @@ def _viewer() -> types.SimpleNamespace:
         FCO=fco,
         RGO=Namespace("https://hisqu.de/rgo#"),
         C4O=Namespace("http://purl.org/spar/c4o/"),
-        ENTITY_KINDS=[(fco.Person, ("Persons", "Personen"), "#b5761a"), (None, ("Other",), "")],
+        ENTITY_KINDS=[
+            (fco.Person, ("Persons", "Personen"), "#b5761a"),
+            (fco.Institution, ("Institutions", "Institutionen"), "#5f9516"),
+            (None, ("Other",), ""),
+        ],
+        T=lambda en, de: f'<span class="l-en">{en}</span><span class="l-de">{de}</span>',
     )
 
 
 def _statement(
     graph: Graph,
     number: int,
-    triples: list[tuple[URIRef, URIRef, URIRef]],
+    triples: list[tuple[URIRef, URIRef, URIRef | Literal]],
     spans: list[tuple[int, int]],
 ) -> URIRef:
     """One statement as module D records it (K-9): an annotation, its targets with
@@ -179,7 +186,9 @@ def test_each_accepted_statement_is_put_on_its_fragment_in_the_viewers_form(
         [{"unit": "d@1#subentry.1", "text": regest}],
     )
 
-    opens = tool.project(viewer, graph, accepted, fragments, tool.kinds_of(viewer, cards))
+    opens, _not_shown = tool.project(
+        viewer, graph, accepted, fragments, tool.kinds_of(viewer, cards)
+    )
 
     head_node, regest_node = (fragment.node for fragment in fragments)
     # F94: the tool names no node itself; the entry and its parts carry labels only.
@@ -212,6 +221,87 @@ def test_each_accepted_statement_is_put_on_its_fragment_in_the_viewers_form(
         == URIRef(f"{ENTITIES}x")
         for m in graph.subjects(RDF.type, fco.ExplicitMention)
     ), "a span the text does not say is not drawn"
+
+
+def _span(text: str) -> tuple[int, int]:
+    start = ENTRY.index(text)
+    return start, start + len(text)
+
+
+def test_a_regest_keeps_its_date_and_archive_an_institution_its_kind_and_no_statement_is_lost(
+    tool: types.ModuleType,
+) -> None:
+    """Spec: Johannes, 3 Nov, rendering an RG III extraction in the core viewer: (1) a statement
+    that types the regest (rgo:Regesta) with its date record and archive reference gives them to
+    the regest the page draws, where the viewer reads them; (2) a statement the page cannot show
+    is named, never dropped; (3) an institution shows under Institutions: the entity gets the
+    viewer's kind class above its own, since the viewer reads direct types only."""
+    viewer = _viewer()
+    fco, rgo = viewer.FCO, viewer.RGO
+    regest, date = URIRef(f"{ENTITIES}regest_1"), URIRef(f"{ENTITIES}regest_1_date")
+    church = URIRef(f"{ENTITIES}sonstwo_church")
+    accepted = Graph()
+    dated = _statement(
+        accepted,
+        8,
+        [
+            (regest, RDF.type, rgo.Regesta),
+            (regest, RDFS.label, Literal("Regest 1 of Odo")),
+            (regest, FCX.dateRecord, date),
+            (date, FCX.dateRole, rgo["terminal-date"]),
+            (date, FCX.originalExpression, Literal("24 nov. 1413")),
+            (regest, rgo.hasLocationInArchive, Literal("L 168 277")),
+        ],
+        [_span("24 nov. 1413"), _span("L 168 277")],
+    )
+    institution = _statement(
+        accepted, 2, [(church, RDF.type, rgo.EcclesiasticalInstitution)], [_span("par. eccl.")]
+    )
+    unplaced = _statement(
+        accepted, 10, [(URIRef(f"{ENTITIES}x"), RDF.type, fco.Person)], [(300, 304)]
+    )
+    unanchored = _statement(
+        accepted,
+        3,
+        [(URIRef(f"{ENTITIES}y"), fco.note, Literal("vac. per ob."))],
+        [_span("vac. per ob.")],
+    )
+    cards = [
+        {"iri": str(rgo.EcclesiasticalInstitution), "parents": [str(fco.Institution)]},
+        {"iri": str(fco.Institution), "parents": []},
+        {"iri": str(fco.Person), "parents": []},
+    ]
+    graph = Graph()
+    head, regest_text = ENTRY.split("\n")
+    fragments = tool.fragments(
+        viewer,
+        graph,
+        {"unit": "d@1", "text": ENTRY},
+        [{"unit": "d@1#head", "text": head}],
+        [{"unit": "d@1#subentry.1", "text": regest_text}],
+    )
+
+    opens, not_shown = tool.project(
+        viewer, graph, accepted, fragments, tool.kinds_of(viewer, cards)
+    )
+
+    regest_node = fragments[1].node
+    assert graph.value(regest_node, FCX.dateRecord) == date, "the regest's date"
+    assert (date, FCX.originalExpression, Literal("24 nov. 1413")) in graph
+    assert str(graph.value(regest_node, rgo.hasLocationInArchive)) == "L 168 277"
+    assert str(graph.value(regest_node, RDFS.label)) == "Regest 1", "the page names its parts"
+    assert (church, RDF.type, fco.Institution) in graph, "under Institutions"
+    assert (church, RDF.type, fco.Person) not in graph
+    assert opens.get(church) == institution
+    assert not_shown == [unanchored, unplaced], "named, in their order"
+    assert dated not in not_shown
+
+    page = tool.with_not_shown(viewer, "<main><p>vita</p></main>", not_shown)
+    named = page.split("<p>vita</p>")[1]
+    assert f'data-dmw-statement="{unplaced}"' in named, "each opens its statement"
+    assert "Aussage 3" in named
+    assert "Statement 10" in named
+    assert tool.with_not_shown(viewer, "<main></main>", []) == "<main></main>"
 
 
 def test_the_accepted_statements_are_read_as_one_graph(tool: types.ModuleType) -> None:

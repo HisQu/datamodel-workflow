@@ -4,6 +4,7 @@ import type { KnowledgeInboxEntry } from "../../../api/content/reviewCollaborati
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { proposalPath } from "../../knowledgeData/extractions/proposalPath";
 import OpenReview from "../../knowledgeData/results/OpenReview";
+import { namedPerson } from "../../threads/data/namedPerson";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 
 export default function KnowledgeDataSection({ projectId, entries }: { projectId: string; entries: readonly KnowledgeInboxEntry[] }) {
@@ -15,7 +16,7 @@ export default function KnowledgeDataSection({ projectId, entries }: { projectId
     <ul>{entries.map((entry) => <li key={entry.source}>
       <Link className="app-link text-sm" to={proposalPath(entry.source)}>{entry.document}</Link>{" "}
       <OpenReview source={entry.source} state="proposed" review={null} />
-      <p className="app-text-muted text-xs">{t("data.lineage.inboxEntry", { name: people.nameOf(entry.by), time: formatTimeAgo(entry.recordedAt, i18n.resolvedLanguage), statements: entry.statements, newer: entry.newerPendingCount })}</p>
+      <p className="app-text-muted text-xs">{t("data.lineage.inboxEntry", { ...namedPerson(people, entry.by), time: formatTimeAgo(entry.recordedAt, i18n.resolvedLanguage), statements: entry.statements, newer: entry.newerPendingCount })}</p>
     </li>)}</ul>
   </div>;
 }
