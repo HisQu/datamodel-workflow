@@ -424,6 +424,15 @@ export type ReadsSources = boolean;
 export type RequiresPython = string | null;
 export type Reviewers = string[];
 export type ToolRuntimeKind = "node" | "python";
+/**
+ * The SDK's identity, computed by the connector from its files.
+ */
+export type Digest = string;
+/**
+ * Its file names in the run folder.
+ */
+export type Files = string[];
+export type Version3 = string;
 export type ToolName = string;
 export type ToolRef = string;
 /**
@@ -531,7 +540,7 @@ export type MessageId7 = string;
 export type Payload = TurnFinished | ToolTurnFinished | ToolRunFinished;
 export type ModelId2 = string | null;
 export type Name2 = string;
-export type Version3 = string | null;
+export type Version4 = string | null;
 export type AgentCompactedContext = boolean;
 /**
  * Every agent message of the turn, in order; the last is the answer.
@@ -544,7 +553,7 @@ export type AgentMessages = string[];
 export type InstructionsSha256 = string | null;
 export type Name3 = string;
 export type Sha256 = string;
-export type Version4 = string;
+export type Version5 = string;
 export type Skills = DmwSkillRecord[];
 /**
  * How DMW's skills reached the agent (processes.md P-10).
@@ -567,7 +576,7 @@ export type MemoryUse = "on" | "off";
 export type MemoryWrite = "off";
 export type Loaded1 = boolean;
 export type Name5 = string;
-export type Version5 = string | null;
+export type Version6 = string | null;
 export type Plugins = PersonalPlugin[];
 export type Name6 = string;
 /**
@@ -648,7 +657,7 @@ export type Memoized = boolean;
 /**
  * `sha256-jcs:` of `value` (its RFC 8785 form).
  */
-export type Digest = string;
+export type Digest1 = string;
 export type ValueKind =
   | "text"
   | "choice"
@@ -702,7 +711,7 @@ export type Memoized1 = boolean;
 /**
  * `sha256-jcs:` of `value`.
  */
-export type Digest1 = string;
+export type Digest2 = string;
 export type RunDigest1 = string;
 /**
  * A Python tool's installed environment: `sha256:` of its lock file (every package
@@ -1155,6 +1164,11 @@ export interface ToolApprovalDetails {
   requires_python: RequiresPython;
   reviewers: Reviewers;
   runtime: ToolRuntimeKind;
+  /**
+   * The tool SDK this request also asks about; absent when the PC owner approved it
+   * already, and from connectors before `tool_runs/2`.
+   */
+  sdk?: ToolApprovalSdk | null;
   tool_name: ToolName;
   tool_ref: ToolRef;
   workspace_files: WorkspaceFiles;
@@ -1163,6 +1177,16 @@ export interface ToolRunLimits {
   memory_megabytes: MemoryMegabytes;
   output_megabytes: OutputMegabytes;
   timeout_seconds: TimeoutSeconds;
+}
+/**
+ * The tool SDK a request also asks about (`tool_runs/2`): the server sends it with every
+ * run, and the PC owner approves each version once, as a tool version (the tool-agnostic
+ * connector's design, T-1 (a)).
+ */
+export interface ToolApprovalSdk {
+  digest: Digest;
+  files: Files;
+  version: Version3;
 }
 export interface TurnStatusMessage {
   in_reply_to: InReplyTo5;
@@ -1276,7 +1300,7 @@ export interface AgentRan {
   gta?: GtaComponent | null;
   model_id: ModelId2;
   name: Name2;
-  version: Version3;
+  version: Version4;
 }
 /**
  * What an agent turn ran with (agent-profiles.md AP-3), written by the connector.
@@ -1298,7 +1322,7 @@ export interface DmwLayerRecord {
 export interface DmwSkillRecord {
   name: Name3;
   sha256: Sha256;
-  version: Version4;
+  version: Version5;
 }
 /**
  * The user's own setup in an `extend` turn, by names, counts and digests; never
@@ -1331,7 +1355,7 @@ export interface PersonalServer {
 export interface PersonalPlugin {
   loaded: Loaded1;
   name: Name5;
-  version: Version5;
+  version: Version6;
 }
 export interface PersonalSkill {
   name: Name6;
@@ -1449,7 +1473,7 @@ export interface Outputs {
  * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
  */
 export interface ToolValue {
-  digest: Digest;
+  digest: Digest1;
   kind: ValueKind;
   value: JsonValue;
 }
@@ -1516,7 +1540,7 @@ export interface Outputs1 {
  * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
  */
 export interface ToolRunOutput {
-  digest: Digest1;
+  digest: Digest2;
   value: JsonValue;
 }
 /**

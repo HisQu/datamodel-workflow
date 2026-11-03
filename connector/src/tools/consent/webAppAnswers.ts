@@ -32,13 +32,17 @@ export function askedAgain(
 
 /** What `turn.rejected` reports of the request `turn` waits on. */
 export function pendingApprovalOf(request: ToolConsentRequest & { readonly request_id: string }, ask: ToolConsentAsk, webAppAnswers: WebAppAnswers): PendingToolApproval {
-  const { tool_ref, tool_name, description, runtime, requires_python, dependencies, author, reviewers, provenance_known, model_use, model, limits, input_kinds, workspace_files, reads_sources } = request;
+  const { tool_ref, tool_name, description, runtime, requires_python, dependencies, author, reviewers, provenance_known, model_use, model, limits, input_kinds, workspace_files, reads_sources, sdk } = request;
   return {
     request_id: request.request_id,
     input_digest: ask.input_digest,
     expires_at: new Date(Date.parse(ask.asked_at) + webAppAnswerLifetimeMilliseconds).toISOString(),
     web_app_answers: webAppAnswers,
-    tool: { tool_ref, tool_name, description, runtime, requires_python, dependencies: [...dependencies], author, reviewers: [...reviewers], provenance_known, model_use, model, limits, input_kinds: [...input_kinds], workspace_files: [...workspace_files], reads_sources },
+    tool: {
+      tool_ref, tool_name, description, runtime, requires_python, dependencies: [...dependencies], author, reviewers: [...reviewers], provenance_known, model_use, model, limits, input_kinds: [...input_kinds], workspace_files: [...workspace_files], reads_sources,
+      // The SDK the request also asks about, so the owner sees it wherever they answer (design T-1 (a)).
+      ...(sdk === undefined || sdk === null ? {} : { sdk: { version: sdk.version, digest: sdk.digest, files: [...sdk.files] } }),
+    },
   };
 }
 
@@ -72,8 +76,7 @@ export function webAppAnswerOutcome(
 export function answerFromWebApp(store: ToolConsentStore, answer: ToolApprovalAnswer, context: WebAppAnswerContext): ToolApprovalOutcome {
   const decided = webAppAnswerOutcome(store.openRequests(), answer, context);
   if (decided.outcome !== "recorded") return decided.outcome;
-  const { tool_ref, tool_name } = decided.request;
-  return store.answerWhileWaiting(tool_ref, tool_name, answer.answer, context.now, "web_app", answer.request_id) ? "recorded" : "not_pending";
+  return store.answerWhileWaiting(decided.request.target, answer.answer, context.now, "web_app", answer.request_id) ? "recorded" : "not_pending";
 }
 
 function isCurrent(ask: ToolConsentAsk, now: Date): boolean {

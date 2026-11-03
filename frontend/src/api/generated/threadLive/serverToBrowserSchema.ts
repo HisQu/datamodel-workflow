@@ -2955,6 +2955,14 @@ export const serverToBrowserSchema: object = {
           "type": "array"
         },
         "runtime": {"$ref": "#/$defs/ToolRuntimeKind"},
+        "sdk": {
+          "anyOf": [
+            {"$ref": "#/$defs/ToolApprovalSdk"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The tool SDK this request also asks about; absent when the PC owner approved it\nalready, and from connectors before `tool_runs/2`."
+        },
         "tool_name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Tool Name", "type": "string"},
         "tool_ref": {
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$",
@@ -2986,6 +2994,27 @@ export const serverToBrowserSchema: object = {
         "reads_sources"
       ],
       "title": "ToolApprovalDetails",
+      "type": "object"
+    },
+    "ToolApprovalSdk": {
+      "description": "The tool SDK a request also asks about (`tool_runs/2`): the server sends it with every\nrun, and the PC owner approves each version once, as a tool version (the tool-agnostic\nconnector's design, T-1 (a)).",
+      "properties": {
+        "digest": {
+          "description": "The SDK's identity, computed by the connector from its files.",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "files": {
+          "description": "Its file names in the run folder.",
+          "items": {"type": "string"},
+          "title": "Files",
+          "type": "array"
+        },
+        "version": {"maxLength": 100, "minLength": 1, "title": "Version", "type": "string"}
+      },
+      "required": ["version", "digest", "files"],
+      "title": "ToolApprovalSdk",
       "type": "object"
     },
     "ToolCallEvent": {

@@ -1153,6 +1153,15 @@ export type ProvenanceKnown = boolean;
 export type ReadsSources = boolean;
 export type RequiresPython = string | null;
 export type Reviewers = string[];
+/**
+ * The SDK's identity, computed by the connector from its files.
+ */
+export type Digest2 = string;
+/**
+ * Its file names in the run folder.
+ */
+export type Files = string[];
+export type Version6 = string;
 export type ToolName2 = string;
 export type ToolRef = string;
 /**
@@ -2726,9 +2735,24 @@ export interface ToolApprovalDetails {
   requires_python: RequiresPython;
   reviewers: Reviewers;
   runtime: ToolRuntimeKind;
+  /**
+   * The tool SDK this request also asks about; absent when the PC owner approved it
+   * already, and from connectors before `tool_runs/2`.
+   */
+  sdk?: ToolApprovalSdk | null;
   tool_name: ToolName2;
   tool_ref: ToolRef;
   workspace_files: WorkspaceFiles;
+}
+/**
+ * The tool SDK a request also asks about (`tool_runs/2`): the server sends it with every
+ * run, and the PC owner approves each version once, as a tool version (the tool-agnostic
+ * connector's design, T-1 (a)).
+ */
+export interface ToolApprovalSdk {
+  digest: Digest2;
+  files: Files;
+  version: Version6;
 }
 export interface WaitingTool {
   name: Name7;

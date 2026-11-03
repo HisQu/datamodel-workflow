@@ -10,6 +10,7 @@ import { ToolConsentStore, type ToolConsentRequest } from "../../src/tools/conse
 import { libraryOfferOf } from "../../src/tools/consent/libraryOffer.js";
 import { consentDecision, consentRequestOf, toolConsentGate } from "../../src/tools/consent/toolConsent.js";
 import { gitBlobIdOf } from "../../src/tools/gitBlobId.js";
+import { sdkDigestOf } from "../../src/tools/sdkIdentity.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 import { toolTurnStartMessage } from "../support/toolTurnFixtures.js";
 
@@ -49,11 +50,12 @@ function libraryOf(turn: ToolRunStart): ToolLibrary {
 
 describe("the PC owner's consent to a tool version (security review H-1, connector.md TA-3)", () => {
   it("asks where the level asks, runs where it never asks, and an owner's answer wins at every level", () => {
-    expect(consentDecision("asks", null)).toBe("ask");
-    expect(consentDecision("never_asks", null)).toBe("run");
-    expect(consentDecision("asks", "approved")).toBe("run");
-    expect(consentDecision("asks", "denied")).toBe("denied");
-    expect(consentDecision("never_asks", "denied")).toBe("denied");
+    // The tool version's answer, with the SDK the run brings approved already (its own answer: consentTargets.test.ts).
+    expect(consentDecision("asks", null, "approved")).toBe("ask");
+    expect(consentDecision("never_asks", null, "approved")).toBe("run");
+    expect(consentDecision("asks", "approved", "approved")).toBe("run");
+    expect(consentDecision("asks", "denied", "approved")).toBe("denied");
+    expect(consentDecision("never_asks", "denied", "approved")).toBe("denied");
   });
 
   it("records no request for a run whose level never asks", () => {
@@ -81,7 +83,7 @@ describe("the PC owner's consent to a tool version (security review H-1, connect
 
   it("never lets the page answer a version this PC was not asked about", () => {
     const store = new ToolConsentStore(temporaryDirectory("consent-unknown"));
-    expect(applyPageAction(store, { kind: "answer", tool_ref: libraryTurn().run.tool.ref, answer: "approved", waiting_only: false }, at)).toBe("not_offered");
+    expect(applyPageAction(store, { kind: "answer", tool_ref: libraryTurn().run.tool.ref, answer: "approved" }, at)).toBe("not_offered");
     expect(store.answers()).toEqual([]);
   });
 
@@ -127,8 +129,10 @@ describe("the PC owner's consent to a tool version (security review H-1, connect
   it("keeps one open request per version until it is answered, and forgets an answer on request", () => {
     const store = new ToolConsentStore(temporaryDirectory("consent-store"));
     const start = toolTurnStartMessage().payload;
-    store.recordRequest(consentRequestOf(start, null, new Date("2026-10-20T09:00:00Z")));
-    store.recordRequest(consentRequestOf(start, null, new Date("2026-10-20T09:05:00Z")));
+    // A request about the tool version alone, as when this PC's owner approved its SDK earlier.
+    const target = { tool_ref: start.run.tool.ref };
+    store.recordRequest(consentRequestOf(start, null, new Date("2026-10-20T09:00:00Z"), target));
+    store.recordRequest(consentRequestOf(start, null, new Date("2026-10-20T09:05:00Z"), target));
     expect(store.openRequests().map((request) => request.requested_at)).toEqual(["2026-10-20T09:05:00.000Z"]);
     store.answer(start.run.tool.ref, "fake_tool", "approved", new Date(), "terminal");
     expect(store.openRequests()).toEqual([]);
@@ -158,7 +162,7 @@ describe("approving a reviewed library version in one go (connector.md TA-2)", (
     expect(libraryOfferOf({ ...turn, library: { ...offered, tools: offered.tools.slice(1) } }, at)).toBeNull();
   });
 
-  it("records one answer per version, keeps a declined version declined, and lets the waiting tool run", () => {
+  it("records one answer per version, keeps a declined version declined, and lets the waiting tool run once its SDK is approved too", () => {
     const store = new ToolConsentStore(temporaryDirectory("consent-library"));
     const requests: ToolConsentRequest[] = [];
     const gate = toolConsentGate(store, { onRequest: (request) => requests.push(request) }, "accepted", () => at);
@@ -181,6 +185,10 @@ describe("approving a reviewed library version in one go (connector.md TA-2)", (
       expect.objectContaining({ tool_ref: turn.run.tool.ref, answer: "approved", via: "library", note: `Fictional library ${libraryVersion}` }),
     ]);
     expect(store.openLibraryOffers()).toEqual([]);
+    // A library version holds tool versions; the SDK the run brings is asked about on its own (design T-1 (a)).
+    const sdk = sdkDigestOf(turn.run.sdk.files);
+    expect(gate.check(turn, "asks")).toMatchObject({ decision: "ask", pending: { tool: { sdk: { digest: sdk } } } });
+    expect(applyPageAction(store, { kind: "answer_waiting", target: { tool_ref: turn.run.tool.ref, sdk_digest: sdk }, answer: "approved" }, at)).toBe("applied");
     expect(gate.check(turn, "asks")).toEqual({ decision: "run" });
     expect(applyPageAction(store, { kind: "approve_library", version: "unknown@version" }, at)).toBe("not_offered");
   });

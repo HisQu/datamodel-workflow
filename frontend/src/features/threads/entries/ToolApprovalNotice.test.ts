@@ -91,6 +91,19 @@ describe("answering a waiting tool version where the host is signed in (connecto
     expect(markup).toContain("Runs on Desk PC, not on this PC.");
   });
 
+  it("names in its details the tool helpers the request also asks about, and none once the PC approved them (connector consent, T-1 (a))", () => {
+    const approval = waitingOn("accepted");
+    const answerable = approval.answerable;
+    if (answerable == null) throw new Error("The notice waits on no request.");
+    const sdk = { version: "dmw-tool-sdk/2", digest: `sha256-jcs:${"5d".repeat(32)}`, files: ["dmw-tool-sdk.mjs"] };
+    const asking = { ...approval, answerable: { ...answerable, pending: { ...answerable.pending, tool: { ...answerable.pending.tool, sdk } } } };
+    const markup = renderToStaticMarkup(createElement(ToolApprovalNotice, { approval: asking, waiting: true, hostConnectorId: "host-pc" }));
+    expect(markup).toContain("Tool helpers");
+    expect(markup).toContain("dmw-tool-sdk/2 from the DMW server, new on this PC");
+    const approved = renderToStaticMarkup(createElement(ToolApprovalNotice, { approval, waiting: true, hostConnectorId: "host-pc" }));
+    expect(approved).not.toContain("Tool helpers");
+  });
+
   it("leaves the answer to the PC's own page where its owner turned web app answers off, or the connector reports no request", () => {
     const off = renderToStaticMarkup(createElement(ToolApprovalNotice, { approval: waitingOn("off"), waiting: true, hostConnectorId: "host-pc" }));
     expect(off).toContain("Desk PC takes answers only on its own page.");

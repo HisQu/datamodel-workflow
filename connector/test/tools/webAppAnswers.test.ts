@@ -5,9 +5,10 @@ import { describe, expect, it } from "vitest";
 
 import { applyPageAction } from "../../src/approvalPage/pageView.js";
 import type { PendingToolApproval, ToolApprovalAnswer, ToolRunStart } from "../../src/protocol/messages.js";
-import { ToolConsentStore } from "../../src/tools/consent/consentStore.js";
+import { ToolConsentStore, type ConsentTarget } from "../../src/tools/consent/consentStore.js";
 import { toolConsentGate, type ToolConsentCheck } from "../../src/tools/consent/toolConsent.js";
 import { answerFromWebApp, webAppAnswerLifetimeMilliseconds, type WebAppAnswerContext } from "../../src/tools/consent/webAppAnswers.js";
+import { sdkDigestOf } from "../../src/tools/sdkIdentity.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 import { holdLock } from "../support/heldLock.js";
 import { toolTurnStartMessage } from "../support/toolTurnFixtures.js";
@@ -38,6 +39,11 @@ function waitingVersion(webAppAnswers: "accepted" | "off" = "accepted") {
 
 function answerTo(turn: ToolRunStart, pending: PendingToolApproval, answer: "approved" | "denied" = "approved", answeredBy = owner): ToolApprovalAnswer {
   return { request_id: pending.request_id, turn_id: turn.turn_id, tool_ref: pending.tool.tool_ref, input_digest: pending.input_digest, answer, answered_by: answeredBy };
+}
+
+/** What the first request for `turn` asks about: its tool version and its SDK, both new on this PC. */
+function targetOf(turn: ToolRunStart): ConsentTarget {
+  return { tool_ref: turn.run.tool.ref, sdk_digest: sdkDigestOf(turn.run.sdk.files) };
 }
 
 function context(now: Date, overrides: Partial<WebAppAnswerContext> = {}): WebAppAnswerContext {
@@ -106,11 +112,11 @@ describe("answering a waiting tool version in the web app (connector.md TA-6)", 
   it("lets the first answer win: the page's waiting card comes too late after the web app, and the other way round", () => {
     const first = waitingVersion();
     expect(answerFromWebApp(first.store, answerTo(first.turn, first.pending), context(first.later(1000)))).toBe("recorded");
-    expect(applyPageAction(first.store, { kind: "answer", tool_ref: first.turn.run.tool.ref, answer: "denied", waiting_only: true }, first.later(2000))).toBe("answered_meanwhile");
+    expect(applyPageAction(first.store, { kind: "answer_waiting", target: targetOf(first.turn), answer: "denied" }, first.later(2000))).toBe("answered_meanwhile");
     expect(first.store.answerFor(first.turn.run.tool.ref)).toBe("approved");
 
     const second = waitingVersion();
-    expect(applyPageAction(second.store, { kind: "answer", tool_ref: second.turn.run.tool.ref, answer: "denied", waiting_only: true }, second.later(1000))).toBe("applied");
+    expect(applyPageAction(second.store, { kind: "answer_waiting", target: targetOf(second.turn), answer: "denied" }, second.later(1000))).toBe("applied");
     expect(answerFromWebApp(second.store, answerTo(second.turn, second.pending), context(second.later(2000)))).toBe("not_pending");
     expect(second.store.answerFor(second.turn.run.tool.ref)).toBe("denied");
   });

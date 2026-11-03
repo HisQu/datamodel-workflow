@@ -18091,6 +18091,11 @@ export interface components {
             /** Reviewers */
             reviewers: string[];
             runtime: components["schemas"]["ToolRuntimeKind"];
+            /**
+             * @description The tool SDK this request also asks about; absent when the PC owner approved it
+             *     already, and from connectors before `tool_runs/2`.
+             */
+            sdk?: components["schemas"]["ToolApprovalSdk"] | null;
             /** Tool Name */
             tool_name: string;
             /** Tool Ref */
@@ -18107,6 +18112,26 @@ export interface components {
          * @enum {string}
          */
         ToolApprovalOutcome: "recorded" | "not_pending" | "expired" | "off" | "not_owner";
+        /**
+         * ToolApprovalSdk
+         * @description The tool SDK a request also asks about (`tool_runs/2`): the server sends it with every
+         *     run, and the PC owner approves each version once, as a tool version (the tool-agnostic
+         *     connector's design, T-1 (a)).
+         */
+        ToolApprovalSdk: {
+            /**
+             * Digest
+             * @description The SDK's identity, computed by the connector from its files.
+             */
+            digest: string;
+            /**
+             * Files
+             * @description Its file names in the run folder.
+             */
+            files: string[];
+            /** Version */
+            version: string;
+        };
         /**
          * ToolCallLine
          * @description A tool call in one plain line, what it did and what came back, in each UI language.

@@ -5,10 +5,12 @@ import { ExclusiveLock, LockBusyError } from "../../storage/exclusiveLock.js";
 import type { ToolDetails } from "./toolDetails.js";
 
 /**
- * The PC owner's consent before a tool version runs on their PC for the first time
- * (security review H-1, Q-81 c; connector.md "Consent to each tool version" and "Tool
- * approval"). Review on the server says a project's curators accepted the code; consent
- * says this PC's owner accepts to run it, after seeing who wrote and who reviewed it.
+ * The PC owner's consent before code runs on their PC for the first time (security review
+ * H-1, Q-81 c; connector.md "Consent to each tool version" and "Tool approval"): each tool
+ * version, and each version of the tool SDK the server sends with a run (the tool-agnostic
+ * connector's design, T-1 (a)). Review on the server says a project's curators accepted the
+ * tool's code; consent says this PC's owner accepts to run it, after seeing who wrote and who
+ * reviewed it, and with it the SDK the server's release brings.
  */
 export type ToolConsentAnswer = "approved" | "denied";
 
@@ -26,6 +28,24 @@ export interface ToolConsentRecord {
   readonly note?: string;
 }
 
+/** The owner's answer to one version of the tool SDK, by the digest of its files. */
+export interface SdkConsentRecord {
+  readonly sdk_digest: string;
+  readonly sdk_version: string;
+  readonly answer: ToolConsentAnswer;
+  readonly answered_at: string;
+  readonly via: Exclude<ToolConsentVia, "library">;
+}
+
+/**
+ * What a request asks about: the keys that were unanswered when it was made. Fixed for the
+ * request's life, so an answer applies to exactly what the owner was shown (design I-3).
+ */
+export interface ConsentTarget {
+  readonly tool_ref?: string;
+  readonly sdk_digest?: string;
+}
+
 /** A library version as the owner sees it named. */
 export interface LibraryLabel {
   readonly project_id: string;
@@ -36,7 +56,7 @@ export interface LibraryLabel {
 /** One turn waiting on a request, which an answer relayed from the web app must name (TA-6). */
 export interface ToolConsentAsk {
   readonly turn_id: string;
-  /** The turn's `input_digest`: the tool's code and this run's inputs. */
+  /** The turn's `input_digest`: the tool's code, its SDK and this run's inputs. */
   readonly input_digest: string;
   /** This PC's clock: the answer must come within `webAppAnswerLifetimeMilliseconds`. */
   readonly asked_at: string;
@@ -51,10 +71,12 @@ export interface ToolConsentRequest extends ToolDetails {
   readonly requested_at: string;
   /** The library version the tool came from, when the server sent it and every file checked out. */
   readonly library: LibraryLabel | null;
-  /** Made when the version is first asked, kept while it waits. Absent in requests stored before 29 Oct. */
+  /** Made when the request is first asked, kept while it waits. Absent in requests stored before 29 Oct. */
   readonly request_id?: string;
   /** The turns that asked within the lifetime of an answer from the web app, newest last. */
   readonly asks?: readonly ToolConsentAsk[];
+  /** What it asks about; a request stored before SDKs were asked about asks about its tool version. */
+  readonly target: ConsentTarget;
 }
 
 /** Every tool version of a library version, for one decision (connector.md TA-2). */
@@ -75,6 +97,8 @@ const maximumKeptLibraryOffers = 10;
 interface AnswersFile {
   readonly format: "dmw-tool-consent/1";
   readonly answers: readonly ToolConsentRecord[];
+  /** Absent in files written before SDKs were asked about. */
+  readonly sdk_answers?: readonly SdkConsentRecord[];
 }
 
 interface RequestsFile {
@@ -98,14 +122,20 @@ const requestDefaults = {
   library: null,
 } as const satisfies Partial<ToolConsentRequest>;
 
+/** One request per target: the same keys, the same request. */
+export function targetKey(target: ConsentTarget): string {
+  return `${target.tool_ref ?? ""}|${target.sdk_digest ?? ""}`;
+}
+
 /**
  * The owner's answers, the open requests and the library versions on offer, per paired
  * server (its data folder), as JSON files replaced atomically. `run` writes requests and
  * offers, and answers from the approval page and the web app; the `tools` command writes
- * answers typed in the terminal. A request with an answer is no longer open.
- * Every answer is read and written under one lock file, so an answer given while the
- * version still waits is given once: the first of the terminal, the page and the web app
- * wins (TA-6). Requests and offers are written without it: one lost is asked again.
+ * answers typed in the terminal. Every answer is read and written under one lock file, so an
+ * answer given while a request waits is given once, and the first answer to a key wins: of
+ * the terminal, the page and the web app, and of two requests that share a key (TA-6, design
+ * I-3). Only `forget` and `forgetSdk`, the owner's explicit change, take an answer back.
+ * Requests and offers are written without the lock: one lost is asked again.
  */
 export class ToolConsentStore {
   private readonly answersFile: string;
@@ -121,56 +151,103 @@ export class ToolConsentStore {
   }
 
   answers(): readonly ToolConsentRecord[] {
-    const file = readJsonFile(this.answersFile) as AnswersFile | undefined;
-    return file?.answers ?? [];
+    return this.answersDocument().answers;
+  }
+
+  sdkAnswers(): readonly SdkConsentRecord[] {
+    return this.answersDocument().sdk_answers ?? [];
   }
 
   answerFor(toolRef: string): ToolConsentAnswer | null {
     return this.answers().find((record) => record.tool_ref === toolRef)?.answer ?? null;
   }
 
-  /** Requests the owner has not answered yet, oldest first. */
-  openRequests(): readonly ToolConsentRequest[] {
-    const answered = new Set(this.answers().map((record) => record.tool_ref));
-    return this.requests().filter((request) => !answered.has(request.tool_ref));
-  }
-
-  /** Keeps the newest request per tool version, and drops answered ones. */
-  recordRequest(request: ToolConsentRequest): void {
-    const open = this.openRequests().filter((existing) => existing.tool_ref !== request.tool_ref);
-    writeJsonFileAtomically(this.requestsFile, { format: "dmw-tool-consent-requests/1", requests: [...open, request] } satisfies RequestsFile);
-  }
-
-  answer(toolRef: string, toolName: string, answer: ToolConsentAnswer, answeredAt: Date, via: ToolConsentVia, note?: string): void {
-    this.locked(() => { this.answerAll([{ tool_ref: toolRef, tool_name: toolName }], answer, answeredAt, via, note); });
+  sdkAnswerFor(sdkDigest: string): ToolConsentAnswer | null {
+    return this.sdkAnswers().find((record) => record.sdk_digest === sdkDigest)?.answer ?? null;
   }
 
   /**
-   * Records the answer only while the version still waits, and, given `requestId`, still as
-   * that request; whether it did. Checked and written in one step under the lock, so of two
-   * answers to the same wait only the first counts (TA-6).
+   * Requests the owner can still answer, oldest first: some key of their target is
+   * unanswered, and none is declined (a declined key makes the request impossible, so it is
+   * closed and its turns are refused).
    */
-  answerWhileWaiting(toolRef: string, toolName: string, answer: ToolConsentAnswer, answeredAt: Date, via: ToolConsentVia, requestId?: string): boolean {
+  openRequests(): readonly ToolConsentRequest[] {
+    const tools = new Map(this.answers().map((record) => [record.tool_ref, record.answer]));
+    const sdks = new Map(this.sdkAnswers().map((record) => [record.sdk_digest, record.answer]));
+    return this.requests().filter((request) => {
+      const answers = [
+        ...(request.target.tool_ref === undefined ? [] : [tools.get(request.target.tool_ref) ?? null]),
+        ...(request.target.sdk_digest === undefined ? [] : [sdks.get(request.target.sdk_digest) ?? null]),
+      ];
+      return answers.includes(null) && !answers.includes("denied");
+    });
+  }
+
+  /** Keeps the newest request per target, and drops answered ones. */
+  recordRequest(request: ToolConsentRequest): void {
+    const key = targetKey(request.target);
+    const open = this.openRequests().filter((existing) => targetKey(existing.target) !== key);
+    writeJsonFileAtomically(this.requestsFile, { format: "dmw-tool-consent-requests/1", requests: [...open, request] } satisfies RequestsFile);
+  }
+
+  /** The owner's answer to one tool version, given directly: on the page's list of answers or with a library version. */
+  answer(toolRef: string, toolName: string, answer: ToolConsentAnswer, answeredAt: Date, via: ToolConsentVia, note?: string): void {
+    this.locked(() => { this.answerTools([{ tool_ref: toolRef, tool_name: toolName }], answer, answeredAt, via, note); });
+  }
+
+  /**
+   * Records the answer to the open request with exactly this target (and, given `requestId`,
+   * that ID) only while it waits; whether it did. Checked and written in one step under the
+   * lock. The answer applies to its request's target only, and only to keys still unanswered:
+   * approve sets each, decline declines the tool version when the target holds one unanswered,
+   * else the SDK. A key answered meanwhile, through this request or another, keeps that answer
+   * (TA-6, design I-3).
+   */
+  answerWhileWaiting(target: ConsentTarget, answer: ToolConsentAnswer, answeredAt: Date, via: Exclude<ToolConsentVia, "library">, requestId?: string): boolean {
+    const key = targetKey(target);
     return this.locked(() => {
-      const waiting = this.openRequests().some((open) => open.tool_ref === toolRef && (requestId === undefined || open.request_id === requestId));
-      if (waiting) this.answerAll([{ tool_ref: toolRef, tool_name: toolName }], answer, answeredAt, via);
-      return waiting;
+      const request = this.openRequests().find((open) => targetKey(open.target) === key && (requestId === undefined || open.request_id === requestId));
+      if (request === undefined) return false;
+      const { tool_ref: tool, sdk_digest: sdk } = request.target;
+      const toolOpen = tool !== undefined && this.answerFor(tool) === null;
+      const sdkOpen = sdk !== undefined && this.sdkAnswerFor(sdk) === null;
+      const toolName = request.tool_name;
+      if (answer === "approved") {
+        if (toolOpen) this.answerTools([{ tool_ref: tool, tool_name: toolName }], "approved", answeredAt, via);
+        if (sdkOpen) this.answerSdk(sdk, request.sdk?.version ?? "", "approved", answeredAt, via);
+      } else if (toolOpen) {
+        this.answerTools([{ tool_ref: tool, tool_name: toolName }], "denied", answeredAt, via);
+      } else if (sdkOpen) {
+        this.answerSdk(sdk, request.sdk?.version ?? "", "denied", answeredAt, via);
+      }
+      return true;
     });
   }
 
   /**
    * Forgets the answer for a tool version, so it is asked again; whether there was one. The
-   * request it answered goes too, so the next one gets a new ID and an answer relayed for
-   * the old one finds nothing (TA-6).
+   * requests it answered go too, so the next one gets a new ID and an answer relayed for the
+   * old one finds nothing (TA-6).
    */
   forget(toolRef: string): boolean {
     return this.locked(() => {
       const answers = this.answers();
       const kept = answers.filter((record) => record.tool_ref !== toolRef);
       if (kept.length === answers.length) return false;
-      const requests = this.requests().filter((request) => request.tool_ref !== toolRef);
-      writeJsonFileAtomically(this.requestsFile, { format: "dmw-tool-consent-requests/1", requests } satisfies RequestsFile);
-      writeJsonFileAtomically(this.answersFile, { format: "dmw-tool-consent/1", answers: kept } satisfies AnswersFile);
+      this.writeRequests(this.requests().filter((request) => request.target.tool_ref !== toolRef && request.tool_ref !== toolRef));
+      this.writeAnswers(kept, this.sdkAnswers());
+      return true;
+    });
+  }
+
+  /** Forgets the answer for an SDK version, so it is asked again; whether there was one. */
+  forgetSdk(sdkDigest: string): boolean {
+    return this.locked(() => {
+      const answers = this.sdkAnswers();
+      const kept = answers.filter((record) => record.sdk_digest !== sdkDigest);
+      if (kept.length === answers.length) return false;
+      this.writeRequests(this.requests().filter((request) => request.target.sdk_digest !== sdkDigest));
+      this.writeAnswers(this.answers(), kept);
       return true;
     });
   }
@@ -196,7 +273,7 @@ export class ToolConsentStore {
   /**
    * Approves, in one decision, every tool version of the library version the owner has
    * not answered; a declined one stays declined. The approved versions, or `null` if no
-   * such library version is on offer.
+   * such library version is on offer. The SDK a run brings is asked about on its own.
    */
   approveLibrary(version: string, answeredAt: Date): readonly ToolDetails[] | null {
     const offer = this.libraryOffers().find((candidate) => candidate.version === version);
@@ -204,7 +281,7 @@ export class ToolConsentStore {
     return this.locked(() => {
       const answered = new Set(this.answers().map((record) => record.tool_ref));
       const unanswered = offer.tools.filter((tool) => !answered.has(tool.tool_ref));
-      this.answerAll(unanswered, "approved", answeredAt, "library", `${offer.name} ${offer.version}`);
+      this.answerTools(unanswered, "approved", answeredAt, "library", `${offer.name} ${offer.version}`);
       return unanswered;
     });
   }
@@ -228,7 +305,7 @@ export class ToolConsentStore {
     }
   }
 
-  private answerAll(
+  private answerTools(
     tools: readonly Pick<ToolConsentRecord, "tool_ref" | "tool_name">[],
     answer: ToolConsentAnswer,
     answeredAt: Date,
@@ -245,11 +322,32 @@ export class ToolConsentStore {
       via,
       ...(note === undefined ? {} : { note }),
     }));
-    writeJsonFileAtomically(this.answersFile, { format: "dmw-tool-consent/1", answers: [...others, ...records] } satisfies AnswersFile);
+    this.writeAnswers([...others, ...records], this.sdkAnswers());
+  }
+
+  private answerSdk(sdkDigest: string, sdkVersion: string, answer: ToolConsentAnswer, answeredAt: Date, via: Exclude<ToolConsentVia, "library">): void {
+    const others = this.sdkAnswers().filter((record) => record.sdk_digest !== sdkDigest);
+    const record: SdkConsentRecord = { sdk_digest: sdkDigest, sdk_version: sdkVersion, answer, answered_at: answeredAt.toISOString(), via };
+    this.writeAnswers(this.answers(), [...others, record]);
+  }
+
+  private writeAnswers(answers: readonly ToolConsentRecord[], sdkAnswers: readonly SdkConsentRecord[]): void {
+    writeJsonFileAtomically(this.answersFile, { format: "dmw-tool-consent/1", answers, sdk_answers: sdkAnswers } satisfies AnswersFile);
+  }
+
+  private writeRequests(requests: readonly ToolConsentRequest[]): void {
+    writeJsonFileAtomically(this.requestsFile, { format: "dmw-tool-consent-requests/1", requests } satisfies RequestsFile);
+  }
+
+  private answersDocument(): AnswersFile {
+    return (readJsonFile(this.answersFile) as AnswersFile | undefined) ?? { format: "dmw-tool-consent/1", answers: [] };
   }
 
   private requests(): readonly ToolConsentRequest[] {
     const file = readJsonFile(this.requestsFile) as RequestsFile | undefined;
-    return (file?.requests ?? []).map((request) => ({ ...requestDefaults, ...request }) as ToolConsentRequest);
+    return (file?.requests ?? []).map((stored) => {
+      const request = { ...requestDefaults, ...stored } as Omit<ToolConsentRequest, "target"> & { readonly target?: ConsentTarget };
+      return { ...request, target: request.target ?? { tool_ref: request.tool_ref } };
+    });
   }
 }

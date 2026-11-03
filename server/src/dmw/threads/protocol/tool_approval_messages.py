@@ -13,7 +13,9 @@ it expires, and only while its owner allows answers from the web app. It replies
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Final
+from typing import Annotated, Final
+
+from pydantic import Field, StringConstraints
 
 from dmw.kernel.json_forms.rfc8785 import JcsDigest
 from dmw.threads.protocol.tool_turns import (
@@ -33,6 +35,18 @@ class ToolModelUseShown(StrEnum):
     NONE = "none"
     LOCAL_EMBEDDING = "local_embedding"
     API_EMBEDDING = "api_embedding"
+
+
+class ToolApprovalSdk(ProtocolModel):
+    """The tool SDK a request also asks about (`tool_runs/2`): the server sends it with every
+    run, and the PC owner approves each version once, as a tool version (the tool-agnostic
+    connector's design, T-1 (a))."""
+
+    version: Annotated[str, StringConstraints(min_length=1, max_length=100)]
+    digest: JcsDigest
+    """The SDK's identity, computed by the connector from its files."""
+    files: list[str]
+    """Its file names in the run folder."""
 
 
 class ToolApprovalDetails(ProtocolModel):
@@ -62,6 +76,9 @@ class ToolApprovalDetails(ProtocolModel):
     """Workspace files the step gives it, by the path the participant named."""
     reads_sources: bool
     """Whether it reads the project's source documents through the server."""
+    sdk: ToolApprovalSdk | None = Field(default=None, exclude_if=lambda value: value is None)
+    """The tool SDK this request also asks about; absent when the PC owner approved it
+    already, and from connectors before `tool_runs/2`."""
 
 
 class WebAppAnswers(StrEnum):

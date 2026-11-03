@@ -132,16 +132,23 @@ function technicalDetails(tool) {
 }
 
 /** One tool asking to run here: what it does, who vouches for it, and the decision, first (TR-B1b-03). */
+/** A request by what it asks about: a tool version, the tool helpers, or both. */
+function targetKey(request) {
+  return (request.target.tool_ref || "") + "|" + (request.target.sdk_digest || "");
+}
+
 function waitingSlip(request) {
   const ref = request.tool_ref;
   const name = request.description || request.tool_name;
+  // The answer is for exactly what this card shows (design I-3).
+  const answer = (choice, done) => act("/api/answer", { tool_ref: ref, target: request.target, answer: choice, waiting_only: true }, done, request.back_url);
   return el("article", { class: "slip", "aria-label": request.tool_name },
     el("h3", {}, name),
     vouch(request),
     el("div", { class: "actions" },
-      el("button", { class: "approve", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "approved", waiting_only: true }, t("approved"), request.back_url) }, t("approve")),
-      el("button", { class: "decline", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "denied", waiting_only: true }, t("declined"), request.back_url) }, t("decline")),
-      el("button", { class: "later", type: "button", onclick: () => { setAside.add(ref); refresh(true); } }, t("later")),
+      el("button", { class: "approve", type: "button", onclick: () => answer("approved", t("approved")) }, t("approve")),
+      el("button", { class: "decline", type: "button", onclick: () => answer("denied", t("declined")) }, t("decline")),
+      el("button", { class: "later", type: "button", onclick: () => { setAside.add(targetKey(request)); refresh(true); } }, t("later")),
     ),
     el("p", {}, backLink(request.back_url)),
     technicalDetails(request),
@@ -344,7 +351,7 @@ let scrolledToHash = false;
 function render(view) {
   lastShown = JSON.stringify(view);
   if (notice && Date.now() > notice.until) notice = null;
-  const waiting = view.waiting.filter((request) => !setAside.has(request.tool_ref));
+  const waiting = view.waiting.filter((request) => !setAside.has(targetKey(request)));
   const aside = view.waiting.length - waiting.length;
   show(
     header(),
