@@ -2,10 +2,12 @@
 5, and Modelling mode's save): the reviewed annotation set as its `dmw-annotation-set/1`
 artifact (`annotation_set_edit`, the one conversion), staged as a revision of a change set.
 
-The change set is the one given, at the head given; without one, the change set this step
-opened earlier in this Run (`step_change_set_key`), at its head; else a new one. In a change
-set, this step's artifact is the annotation set of the same documents: a rerun (a talk, a
-send-back) replaces it, or stages nothing when it is unchanged, and never adds a second one.
+The change set is the one given, at the head given, or on a rerun at the head this step's own
+save left (`head_left_by_step`); a head anyone else moved is refused. Without one, the change
+set this step opened earlier in this Run (`step_change_set_key`), at its head; else a new one.
+In a change set, this step's artifact is the annotation set of the same documents: a rerun (a
+talk, a send-back) replaces it, or stages nothing when it is unchanged, and never adds a second
+one.
 The step writes nothing itself: `ToolProposals.revise` commits or proposes what it stages, so
 it is run again safely after a stop.
 """
@@ -26,7 +28,10 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
 from dmw.threads.services.tool_turns.annotation_set_edits import annotation_set_edit
-from dmw.threads.services.tool_turns.change_set_keys import step_change_set_key
+from dmw.threads.services.tool_turns.change_set_keys import (
+    head_left_by_step,
+    step_change_set_key,
+)
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -97,7 +102,21 @@ async def _target(
             {**_object(given.value), "output_kind": "change_set"}
         )
         change_set_id = ChangeSetId.parse(value.change_set_id)
-        return change_set_id, value.head, await change_sets.change_set_view(change_set_id)
+        view = await change_sets.change_set_view(change_set_id)
+        head = str(view.diff.head)
+        left = (
+            None
+            if request.step_key is None
+            else head_left_by_step(view.record, thread_id, request.step_key, SAVED_CHANGE_SET)
+        )
+        if head not in {value.head, left}:
+            raise DmwError(
+                ErrorCode.CONTENT_VERSION_CONFLICT,
+                "The change set moved since this step was given it, and not by this step's own "
+                "save; run the step that gives it again.",
+                details={"change_set_id": value.change_set_id, "given_head": value.head},
+            )
+        return change_set_id, head, view
     if request.step_key is None:
         return None
     keyed = await change_sets.keyed_change_set(
