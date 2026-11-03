@@ -1,0 +1,452 @@
+"""Spec: ADR-0044 and Johannes, 3 Nov 09:42 ("update all the parts that depend on ontology
+together"). A change set that moves what a maintained item is built from waits for its rebuild,
+which joins the same change set; the rebuild records what it read, exactly what the step's own
+reading reads; a merge is judged on the tree it lands, so a change that is fresh at its head but
+not on top of `main` is sent to "update from main"; nothing but the rebuild writes the item.
+Fictional content."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content.process.step_inputs import SelectorSource
+from dmw.content.process.tool_steps import ToolStepDefinition
+from dmw.content.process.tools import parse_tool
+from dmw.content.public.process import ArtifactContent, ArtifactMediaType, StepContent
+from dmw.content.public.project import (
+    CreateItem,
+    OntologyModuleContent,
+    ReplaceItem,
+)
+from dmw.content.services.process.maintained_items import MaintainedState
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId, ProjectId, UserId
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.threads.domain.settings import ThreadBindings
+from dmw.threads.preparation.selector_values import SelectorValueReader
+from tests.content.fictional_definitions import LABELS
+from tests.fictional_ontologies import CORE_TURTLE, PREFIXES
+from tests.support import admit_any_pins
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from pydantic import JsonValue
+
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView, ItemEdit
+
+AUTHOR: Final = UserId.generate()
+TOOL_FILE: Final = """// /// dmw-tool
+// format = "dmw-tool/1"
+// item_id = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9b"
+// name = "build_fictional_guideline"
+// description = "Builds a fictional guideline from labels, properties and terms."
+// runtime = "node"
+// model_use = "none"
+//
+// [inputs.label_list]
+// accepts = ["item"]
+// required = true
+//
+// [inputs.terms]
+// accepts = ["term_cards"]
+// required = true
+//
+// [parameters.language]
+// type = "string"
+// default = "en"
+//
+// [outputs.guideline]
+// kind = "item"
+//
+// [limits]
+// timeout_seconds = 120
+// memory_megabytes = 256
+// output_megabytes = 64
+// ///
+import { readRequest, writeResult } from "./dmw-tool-sdk.mjs";
+"""
+EXTRA_MODULE: Final = PREFIXES + 'ex:Abbey a owl:Class ; rdfs:label "Abbey"@en .\n'
+
+
+def _step(tool: str) -> StepContent:
+    return StepContent.model_validate(
+        {
+            "kind": "step",
+            "definition": {
+                "kind": "tool",
+                "name": "Build the fictional guideline",
+                "description": "",
+                "tool": tool,
+                "inputs": {
+                    "label_list": {
+                        "source": "selector",
+                        "selector": {
+                            "kind": "label_list",
+                            "version": 1,
+                            "label_list": {"role": "label_list"},
+                            "include_examples": "all",
+                            "include_guidelines": True,
+                        },
+                    },
+                    "terms": {
+                        "source": "selector",
+                        "selector": {
+                            "kind": "ontology_terms",
+                            "version": 3,
+                            "filter": "all",
+                            "modules": [],
+                            "term_kinds": ["class", "object_property"],
+                            "render": "term_cards",
+                            "annotation_properties": [],
+                            "annotation_properties_from": {"role": "term_properties"},
+                        },
+                    },
+                },
+                "input_slots": {},
+                "parameters": {},
+                "propose": None,
+                "requirements": [],
+                "limits": None,
+            },
+        }
+    )
+
+
+def _artifact(name: str, content: JsonValue, schema: str = "markdown") -> ArtifactContent:
+    markdown = schema == "markdown"
+    return ArtifactContent.model_validate(
+        {
+            "kind": "artifact",
+            "name": name,
+            "media_type": ArtifactMediaType.MARKDOWN if markdown else ArtifactMediaType.JSON,
+            "schema": schema,
+            "derived_from": [],
+            "content": content,
+        }
+    )
+
+
+def _properties(*iris: str) -> ArtifactContent:
+    return _artifact(
+        "Fictional term properties",
+        {"roles": {"trigger": list(iris)}},
+        "dmw-term-properties/1",
+    )
+
+
+def _bindings(roles: dict[str, JsonValue], maintained: dict[str, JsonValue]) -> ArtifactContent:
+    return _artifact(
+        "Fictional bindings",
+        {"module": "project", "libraries": {}, "roles": roles, "maintained": maintained},
+        "dmw-bindings/1",
+    )
+
+
+def _blocked_items(error: DmwError) -> list[dict[str, JsonValue]]:
+    """The items a `merge_blocked_by_maintained_items` refusal names."""
+    items = error.details["items"]
+    assert isinstance(items, list)
+    return [item for item in items if isinstance(item, dict)]
+
+
+def _built(text: str) -> ArtifactContent:
+    """What the fictional tool would give: the rebuild keeps the item's own name."""
+    return _artifact("Whatever the tool calls it", text)
+
+
+@dataclass(frozen=True, slots=True)
+class World:
+    content: ContentModule
+    project: ProjectId
+    step: str
+    items: dict[str, ItemId]
+    """By name: label list, module, properties, guideline, bindings."""
+    setup: ChangeSetView
+    """The change set that made it, merged where the world was rebuilt."""
+
+    async def propose(self, edits: Sequence[ItemEdit]) -> ChangeSetView:
+        return await self.content.project_change_sets.propose_change_set(
+            project_id=self.project,
+            title="A fictional change",
+            edits=edits,
+            actor=AUTHOR,
+            admit_pins=admit_any_pins,
+        )
+
+    async def rebuild(
+        self, view: ChangeSetView, text: str, item: str = "guideline"
+    ) -> ChangeSetView:
+        return await self.content.maintained_items.commit_rebuilt(
+            view.record.change_set_id,
+            expected_head=view.diff.head,
+            built={self.items[item]: _built(text)},
+            actor=AUTHOR,
+            client_key=f"rebuild-{view.diff.head}-{item}",
+        )
+
+    async def merge(self, view: ChangeSetView) -> None:
+        await self.content.change_sets.merge_change_set(
+            view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Ok."
+        )
+
+    async def head(self, view: ChangeSetView) -> CollectionVersionRef:
+        return CollectionVersionRef(view.record.collection_id, view.diff.head)
+
+
+async def _commit(
+    content: ContentModule, view: ChangeSetView, edits: Sequence[ItemEdit]
+) -> ChangeSetView:
+    return await content.project_change_sets.commit_item_edits(
+        view.record.change_set_id,
+        expected_head=view.diff.head,
+        edits=edits,
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+
+
+def _new(view: ChangeSetView, name: str) -> VersionRef:
+    (reference,) = (item.new for item in view.diff.items if item.name == name)
+    assert reference is not None
+    return reference
+
+
+async def _world(content: ContentModule, *, rebuilt: bool = True) -> World:
+    """`main` holds the tool, its step, the label list, one module, the term properties and
+    a guideline the bindings keep up to date with that step; rebuilt, so fresh."""
+    project = ProjectId.generate()
+    tool = parse_tool(TOOL_FILE.encode()).content
+    view = await content.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Fictional process",
+        edits=[CreateItem(tool)],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
+    )
+    view = await _commit(content, view, [CreateItem(_step(str(_new(view, tool.name))))])
+    step = str(_new(view, "Build the fictional guideline"))
+    view = await _commit(
+        content,
+        view,
+        [
+            CreateItem(LABELS),
+            CreateItem(
+                OntologyModuleContent(kind="ontology_module", name="Core", turtle=CORE_TURTLE)
+            ),
+            CreateItem(_properties("http://www.w3.org/2004/02/skos/core#altLabel")),
+            CreateItem(_artifact("Fictional guideline", "# Not built yet")),
+        ],
+    )
+    items = {item.name: item.item_id for item in view.diff.items}
+    roles: dict[str, JsonValue] = {
+        "label_list": str(items[LABELS.name]),
+        "term_properties": str(items["Fictional term properties"]),
+        "annotation_guideline": str(items["Fictional guideline"]),
+    }
+    declared: dict[str, JsonValue] = {
+        "annotation_guideline": {
+            "step": step,
+            "output": "guideline",
+            "parameters": {"language": "de"},
+        }
+    }
+    view = await _commit(content, view, [CreateItem(_bindings(roles, declared))])
+    names = {
+        "label list": items[LABELS.name],
+        "module": items["Core"],
+        "properties": items["Fictional term properties"],
+        "guideline": items["Fictional guideline"],
+        "bindings": next(
+            item.item_id for item in view.diff.items if item.name == "Fictional bindings"
+        ),
+    }
+    world = World(content=content, project=project, step=step, items=names, setup=view)
+    if rebuilt:
+        view = await world.rebuild(view, "# Built from the first label list")
+        await world.merge(view)
+    return world
+
+
+@pytest.mark.asyncio
+async def test_a_declared_item_is_out_of_date_until_rebuilt_and_records_what_it_read(
+    content_module: ContentModule,
+) -> None:
+    world = await _world(content_module, rebuilt=False)
+    view = world.setup
+    before = (await content_module.maintained_items.at(await world.head(view))).verdicts[0]
+    assert before.state is MaintainedState.STALE
+
+    rebuilt = await world.rebuild(view, "# Built")
+    version = await world.head(rebuilt)
+    after = (await content_module.maintained_items.at(version)).verdicts[0]
+    assert after.state is MaintainedState.FRESH
+    guideline = await content_module.process_items.open_artifact(
+        _new(rebuilt, "Fictional guideline")
+    )
+    assert guideline.name == "Fictional guideline", "the item keeps its own name"
+    assert guideline.built == after.expected
+    assert guideline.derived_from == (
+        str(CollectionVersionRef(version.collection_id, view.diff.head)),
+        *(str(read) for read in after.reads),
+    )
+    assert {read.item_id for read in after.reads} == {
+        world.items["label list"],
+        world.items["module"],
+        world.items["properties"],
+    }
+
+
+@pytest.mark.asyncio
+async def test_what_a_rebuild_reads_is_what_its_step_reads(content_module: ContentModule) -> None:
+    world = await _world(content_module)
+    version = await content_module.project_content.latest_version(world.project)
+    step = await content_module.process_items.open_step(VersionRef.parse(world.step))
+    assert isinstance(step.definition, ToolStepDefinition)
+    reader = SelectorValueReader(content_module)
+    rendered: set[str] = set()
+    for source in step.definition.inputs.values():
+        assert isinstance(source, SelectorSource)
+        value = await reader.render(
+            source.selector,
+            ThreadBindings(content_version=str(version), corpus_version=None, subject=None),
+            None,
+            project_id=world.project,
+        )
+        rendered |= set(value.references_read) - {str(version)}
+    (verdict,) = (await content_module.maintained_items.at(version)).verdicts
+    assert {str(read) for read in verdict.reads} == rendered
+
+
+@pytest.mark.parametrize(
+    "change",
+    ["label list edited", "module added", "properties edited"],
+)
+@pytest.mark.asyncio
+async def test_a_change_that_moves_what_it_reads_waits_for_its_rebuild_in_the_change(
+    content_module: ContentModule, change: str
+) -> None:
+    world = await _world(content_module)
+    edits: dict[str, ItemEdit] = {
+        "label list edited": ReplaceItem(
+            world.items["label list"], LABELS.model_copy(update={"description": "Changed."})
+        ),
+        "module added": CreateItem(
+            OntologyModuleContent(kind="ontology_module", name="Extra", turtle=EXTRA_MODULE)
+        ),
+        "properties edited": ReplaceItem(
+            world.items["properties"], _properties("http://www.w3.org/2000/01/rdf-schema#comment")
+        ),
+    }
+    view = await world.propose([edits[change]])
+
+    with pytest.raises(DmwError) as refused:
+        await world.merge(view)
+    assert refused.value.code is ErrorCode.MERGE_BLOCKED_BY_MAINTAINED_ITEMS
+    (item,) = _blocked_items(refused.value)
+    assert item == {
+        "role": "annotation_guideline",
+        "item_id": str(world.items["guideline"]),
+        "step": world.step,
+        "state": "stale",
+        "problem": None,
+        "fix": "rebuild",
+    }
+
+    await world.merge(await world.rebuild(view, f"# Built after: {change}"))
+    main = await content_module.project_content.latest_version(world.project)
+    (verdict,) = (await content_module.maintained_items.at(main)).verdicts
+    assert verdict.state is MaintainedState.FRESH
+
+
+@pytest.mark.asyncio
+async def test_a_change_that_reads_nothing_it_is_built_from_merges_without_a_rebuild(
+    content_module: ContentModule,
+) -> None:
+    world = await _world(content_module)
+    view = await world.propose([CreateItem(_artifact("Unrelated notes", "# Notes"))])
+    await world.merge(view)
+
+
+@pytest.mark.asyncio
+async def test_nothing_but_the_rebuild_writes_a_maintained_item(
+    content_module: ContentModule,
+) -> None:
+    world = await _world(content_module)
+    with pytest.raises(DmwError) as refused:
+        await world.propose(
+            [ReplaceItem(world.items["guideline"], _artifact("Fictional guideline", "# By hand"))]
+        )
+    assert refused.value.code is ErrorCode.MAINTAINED_ITEM_EDITED
+    view = await world.propose([CreateItem(_artifact("Unrelated notes", "# Notes"))])
+    with pytest.raises(DmwError) as stray:
+        await content_module.maintained_items.commit_rebuilt(
+            view.record.change_set_id,
+            expected_head=view.diff.head,
+            built={world.items["guideline"]: _built("# Not out of date")},
+            actor=AUTHOR,
+            client_key="stray",
+        )
+    assert stray.value.code is ErrorCode.INVALID_VALUE, "only an out-of-date item is rebuilt"
+
+
+@pytest.mark.asyncio
+async def test_a_change_fresh_at_its_head_but_not_on_main_is_sent_to_update_from_main(
+    content_module: ContentModule,
+) -> None:
+    """Y starts keeping a second item up to date, built from the module as it was; X changes
+    the module and merges first. Their items don't overlap, so Git would merge them."""
+    world = await _world(content_module)
+    roles_before: dict[str, JsonValue] = {
+        "label_list": str(world.items["label list"]),
+        "term_properties": str(world.items["properties"]),
+        "annotation_guideline": str(world.items["guideline"]),
+    }
+    declared: JsonValue = {
+        "step": world.step,
+        "output": "guideline",
+        "parameters": {"language": "de"},
+    }
+    second = await world.propose([CreateItem(_artifact("Second guideline", "# Not built"))])
+    second_item = next(
+        item.item_id for item in second.diff.items if item.name == "Second guideline"
+    )
+    second = await _commit(
+        content_module,
+        second,
+        [
+            ReplaceItem(
+                world.items["bindings"],
+                _bindings(
+                    {**roles_before, "second_guideline": str(second_item)},
+                    {"annotation_guideline": declared, "second_guideline": declared},
+                ),
+            )
+        ],
+    )
+    world.items["second"] = second_item
+    second = await world.rebuild(second, "# Second, from the old module", item="second")
+
+    first = await world.propose(
+        [
+            ReplaceItem(
+                world.items["module"],
+                OntologyModuleContent(
+                    kind="ontology_module",
+                    name="Core",
+                    turtle=CORE_TURTLE + EXTRA_MODULE[len(PREFIXES) :],
+                ),
+            )
+        ]
+    )
+    await world.merge(await world.rebuild(first, "# First, from the new module"))
+
+    with pytest.raises(DmwError) as refused:
+        await world.merge(second)
+    assert refused.value.code is ErrorCode.MERGE_BLOCKED_BY_MAINTAINED_ITEMS
+    fixes = {item["role"]: item["fix"] for item in _blocked_items(refused.value)}
+    assert fixes == {"second_guideline": "update_from_main"}
