@@ -48,7 +48,7 @@ from dmw.content.public.process import (
     ValueSource,
     WiringFacts,
     titled_form_schema,
-    translated_workflow_input_label,
+    translated_label,
 )
 from dmw.content.public.project import ProjectItemKind
 from dmw.content.public.services import (
@@ -113,10 +113,10 @@ class PreparedInputBody(DeclaredWorkflowInputBody):
         filled: tuple[str, Mapping[str, Translation] | None] | None = None,
     ) -> Self:
         """`translations`: the Workflow's, whose input this is; its label in `language`, else
-        the label of the step input it fills (`filled`, `translated_workflow_input_label`)."""
+        the label of the step input it fills (`filled`, as `translated_label` takes it)."""
         declaration = prepared.declaration
         fields = DeclaredWorkflowInputBody.of_workflow(declaration).model_dump()
-        label = translated_workflow_input_label(
+        label = translated_label(
             declaration.name, declaration.label, translations, language, filled
         )
         return cls(

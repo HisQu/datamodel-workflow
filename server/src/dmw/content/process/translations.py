@@ -90,34 +90,20 @@ def translated_label(
     label: str,
     translations: Mapping[str, Translation] | None,
     language: str | None,
+    filled: tuple[str, Mapping[str, Translation] | None] | None = None,
 ) -> str:
     """An input's label in `language`, as `translated` picks the language: the translation's
     label for it, whether the input is derived or authored; else `label`, the source text (the
     product lead, 31 Oct, replacing "authored labels win"). Every body that shows an input's
-    label asks here."""
-    found = _translation(translations, language)
-    return label if found is None else (found.input_labels or {}).get(input_name, label)
-
-
-def translated_workflow_input_label(
-    input_name: str,
-    label: str,
-    translations: Mapping[str, Translation] | None,
-    language: str | None,
-    filled: tuple[str, Mapping[str, Translation] | None] | None,
-) -> str:
-    """A Workflow input's label in `language`: the Workflow's translation of it, as
-    `translated_label` picks it; where the Workflow has none for it, the translation of the
-    step input it fills (`filled`: that input's name and its step's translations), so a
-    German page never shows an English label a step already translates (the orchestrator's
-    item 2 of 3 Nov); else `label`, the source text."""
-    own = _translation(translations, language)
-    if own is not None and input_name in (own.input_labels or {}):
-        return translated_label(input_name, label, translations, language)
-    if filled is not None:
-        step = _translation(filled[1], language)
-        if step is not None and filled[0] in (step.input_labels or {}):
-            return translated_label(filled[0], label, filled[1], language)
+    label asks here. For a Workflow input, `filled` names the step input it fills and that
+    step's translations: where the Workflow has no translation for the input, the step's
+    stands in, so a German page shows no English label a step already translates (the
+    orchestrator's item 2 of 3 Nov)."""
+    for name, texts in ((input_name, translations), *(() if filled is None else (filled,))):
+        found = _translation(texts, language)
+        translated = None if found is None else (found.input_labels or {}).get(name)
+        if translated is not None:
+            return translated
     return label
 
 

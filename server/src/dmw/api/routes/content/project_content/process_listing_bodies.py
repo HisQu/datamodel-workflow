@@ -21,7 +21,6 @@ from dmw.content.public.process import (
     translated,
     translated_label,
     translated_name,
-    translated_workflow_input_label,
 )
 from dmw.content.public.services import (
     StepListing,
@@ -186,7 +185,7 @@ class WorkflowListingEntryBody(Body):
             inputs=[
                 DeclaredWorkflowInputBody.of_workflow(item).model_copy(
                     update={
-                        "label": translated_workflow_input_label(
+                        "label": translated_label(
                             item.name,
                             item.label,
                             dict(entry.translations),

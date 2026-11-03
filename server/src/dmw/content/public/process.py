@@ -228,7 +228,6 @@ from dmw.content.process.translations import (
     translated,
     translated_label,
     translated_name,
-    translated_workflow_input_label,
 )
 from dmw.content.process.value_kinds import (
     OUTPUT_DESTINATIONS,
@@ -493,7 +492,6 @@ __all__ = [
     "translated",
     "translated_label",
     "translated_name",
-    "translated_workflow_input_label",
     "value_fits",
     "value_problems",
     "workflow_defaults_at",
