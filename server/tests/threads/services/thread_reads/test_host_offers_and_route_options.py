@@ -4,6 +4,7 @@ unknown and counts as a gap. Fictional people, devices and texts only."""
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 from typing import TYPE_CHECKING, Final
 
@@ -37,6 +38,8 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 UNLISTED_AGENT: Final = "unlisted"
+APPROVED_WITHIN: Final = 30.0
+"""Far above a hand-off's few writes; a hand-off waiting on its own lock never returns."""
 
 
 @pytest.fixture
@@ -245,7 +248,12 @@ async def test_take_over_asks_the_host_who_approves_declines_or_lets_it_expire(
             await offers.approve(_key(approved), expected_last_entry=last - 1, actor=world.host)
         assert moved_on.value.code is ErrorCode.THREAD_LOG_CONFLICT
         assert await _open_to(world, world.host) == [str(approved.offer_id)], "still to decide"
-        handed = await offers.approve(_key(approved), expected_last_entry=last, actor=world.host)
+        # Sol r3 R3-1 (F162): the hand-off writes the asker's settings while it holds the
+        # Thread; the approval returns, and nothing it holds waits for itself.
+        async with asyncio.timeout(APPROVED_WITHIN):
+            handed = await offers.approve(
+                _key(approved), expected_last_entry=last, actor=world.host
+            )
     assert handed.view.host == str(asker)
     assert handed.view.settings.permission_profile == "asker-profile", "the asker's settings"
     assert await _open_to(world, world.host) == []
