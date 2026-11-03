@@ -2090,6 +2090,10 @@ On closing the three broken Runs of today ("Korpus einbetten" after the server t
 
 > Maybe a way to do that in app without much work would be nice, but maybe jsut do that before the demo for ynow to see what is necessary and add that as a required feature for later
 
+On the embedding of RG's corpus ("Embed the corpus" waits for F162 and connector 0.1.7; no fleet host advertises a graphics card; the encode rate is unmeasured), at 18:25:
+
+> It shoudk be done on Kraris GPTler and i allow changing the fleets rules for that
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
