@@ -215,7 +215,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       logger: logger.child({ component: "turns" }),
       tools: new ToolRunner({
         dataDirectory: input.dataDirectory,
-        ...(configuration.cache === undefined ? {} : { maximumSourceCacheBytes: configuration.cache.maximum_megabytes * 1024 * 1024 }),
+        ...(configuration.cache === undefined ? {} : { maximumFileCacheBytes: configuration.cache.maximum_megabytes * 1024 * 1024 }),
         runtimes: toolRuntimes.runtimes,
         stderrLogBytes: configuration.limits.maximum_tool_stderr_log_bytes,
         modelFetchTimeoutMilliseconds: configuration.tool_runtimes.python.install_timeout_seconds * 1000,

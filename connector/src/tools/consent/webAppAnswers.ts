@@ -1,5 +1,5 @@
 import { newMessageId } from "../../protocol/identifiers.js";
-import type { PendingToolApproval, ToolApprovalAnswer, ToolApprovalOutcome, ToolTurnStart, WebAppAnswers } from "../../protocol/messages.js";
+import type { PendingToolApproval, ToolApprovalAnswer, ToolApprovalOutcome, ToolRunStart, WebAppAnswers } from "../../protocol/messages.js";
 import type { ToolConsentAsk, ToolConsentRequest, ToolConsentStore } from "./consentStore.js";
 
 /**
@@ -22,7 +22,7 @@ export const webAppAnswerLifetimeMilliseconds = 2 * 60 * 1000;
 export function askedAgain(
   request: ToolConsentRequest,
   open: ToolConsentRequest | undefined,
-  turn: ToolTurnStart,
+  turn: ToolRunStart,
   at: Date,
 ): { readonly request: ToolConsentRequest & { readonly request_id: string }; readonly ask: ToolConsentAsk } {
   const ask: ToolConsentAsk = { turn_id: turn.turn_id, input_digest: turn.input_digest, asked_at: at.toISOString() };

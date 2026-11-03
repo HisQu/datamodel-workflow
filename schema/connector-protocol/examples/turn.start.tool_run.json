@@ -1,0 +1,63 @@
+{
+  "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-000000000081",
+  "payload": {
+    "attempt": 1,
+    "based_on_entry_number": 11,
+    "file_read": {
+      "token": "fictional-turn-token",
+      "url": "https://dmw.example.invalid/api/v1/connectors/tool-uploads/0192f0d0-8888-7000-8000-000000000081/files"
+    },
+    "input_digest": "sha256-jcs:c5f7493be91a7e6d58c9c35f61959c8136f48531fade5b18d68117e369d5b5c9",
+    "permission_profile": "dmw_tools_only",
+    "project_id": "0192f0d0-4444-7000-8000-000000000004",
+    "provenance": {
+      "author": "Ortwin Fabelmann",
+      "reviewers": ["Cy Curator"]
+    },
+    "request_entry_number": 12,
+    "route": {"kind": "tool_runtime", "runtime": "node"},
+    "run": {
+      "file_sets": {
+        "units": {
+          "digest": "sha256:cf427f513708872e6b0468c22b9e5fc6e0b224b41f424b974df3d1aa3c707c72",
+          "file_count": 1,
+          "total_bytes": 38
+        }
+      },
+      "limits": {"memory_megabytes": 256, "output_megabytes": 16, "timeout_seconds": 60},
+      "model_use": "none",
+      "outputs": {
+        "expanded": {}
+      },
+      "request": {
+        "text": "{\"format\":\"dmw-tool-request/2\",\"tool\":{\"name\":\"expand_abbreviations\",\"ref\":\"0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@3b258969b1a6718048b780ed266b87562ae35599\"},\"parameters\":{\"case_sensitive\":true},\"inputs\":{\"units\":{\"value\":{\"format\":\"dmw-source-scope/1\",\"scope\":{\"corpus\":\"bound\"},\"scope_digest\":\"sha256:5555555555555555555555555555555555555555555555555555555555555555\",\"unit_count\":1,\"content_version\":\"0192f0d0-1111-7000-8000-000000000001@3333333333333333333333333333333333333333\",\"corpus_version\":\"0192f0d0-2222-7000-8000-000000000002@4444444444444444444444444444444444444444\",\"rendering_version\":1},\"files\":true}},\"model\":null}"
+      },
+      "run_digest": "sha256-jcs:ddc4310fdc04fd26b5e8c6a9dcdf78db9b0228d6f61021ba9c7846d7d5aaa655",
+      "runtime": "node",
+      "sdk": {
+        "files": [
+          {
+            "name": "dmw-tool-sdk.mjs",
+            "text": "export const sdkVersion = \"dmw-tool-sdk/2\";\n// The SDK the server sends; abridged in this example.\n"
+          }
+        ],
+        "version": "dmw-tool-sdk/2"
+      },
+      "tool": {
+        "blob_id": "3b258969b1a6718048b780ed266b87562ae35599",
+        "file_name": "expand_abbreviations.mjs",
+        "name": "expand_abbreviations",
+        "ref": "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@3b258969b1a6718048b780ed266b87562ae35599",
+        "text": "// /// dmw-tool\n// format = \"dmw-tool/1\"\n// item_id = \"0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a\"\n// name = \"expand_abbreviations\"\n// runtime = \"node\"\n// model_use = \"none\"\n// ///\nimport { readRequest, writeResult } from \"./dmw-tool-sdk.mjs\";\nconst { inputs } = readRequest();\nwriteResult({ expanded: [...inputs.units].map((unit) => ({ ...unit, text: unit.text.replaceAll(\"Kl.\", \"Kloster\") })) });\n"
+      },
+      "workspace_files": {}
+    },
+    "step_key": "prepare_subject.expand",
+    "thread_id": "0192f0d0-3333-7000-8000-000000000003",
+    "turn_id": "0192f0d0-8888-7000-8000-000000000081"
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-11-03T12:00:00.000Z",
+  "type": "turn.start"
+}

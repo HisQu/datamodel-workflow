@@ -716,9 +716,10 @@ export type EnvironmentDigest2 = string | null;
 export type RuntimeVersion1 = string;
 /**
  * `sha256-jcs:` of `{file name: "sha256:<its bytes>"}` over the SDK files the connector
- * staged (`sdk_digest`).
+ * staged (`sdk_digest`); absent for a run that ended before it staged them. A completed run
+ * without it, or with another, is failed by the server.
  */
-export type SdkDigest = string;
+export type SdkDigest = string | null;
 /**
  * The version of the SDK the run folder held (`dmw-tool-sdk.mjs`, `dmw_tool_sdk.py`).
  */
@@ -1490,11 +1491,11 @@ export interface ToolRunFinished {
   outcome: TurnOutcome;
   problem: Problem | null;
   provider_contact: ProviderContact;
-  run_report: ToolRunReport1;
+  run_report: RunReport;
   started_at: StartedAt2;
   turn_id: TurnId7;
 }
-export interface ToolRunReport1 {
+export interface RunReport {
   input_files?: InputFiles1;
   memoized: Memoized1;
   outputs: Outputs1;
@@ -1530,7 +1531,7 @@ export interface ToolRunRuntimeIdentity {
   model?: ToolModelIdentity | null;
   runtime: ToolRuntimeKind;
   runtime_version: RuntimeVersion1;
-  sdk_digest: SdkDigest;
+  sdk_digest?: SdkDigest;
   sdk_version: SdkVersion1;
 }
 export interface TurnCancelAckMessage {

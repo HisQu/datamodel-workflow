@@ -2,7 +2,7 @@
 
 [[entries]]
 language = "python"
-path = "connector/tool-sdk/python/dmw_tool_launcher.py"
+path = "connector/tool-launchers/python/dmw_tool_launcher.py"
 symbol = "_check"
 kind = "type-ignore"
 count = 1
@@ -10,107 +10,11 @@ reason = "The sandbox audit hook consumes a heterogeneous tuple of captured C fu
 
 [[entries]]
 language = "python"
-path = "connector/tool-sdk/python/dmw_tool_launcher.py"
+path = "connector/tool-launchers/python/dmw_tool_launcher.py"
 symbol = "_location"
 kind = "type-ignore"
 count = 1
 reason = "Audit-hook path normalization calls functions from a heterogeneous capability tuple and accepts only exact str/bytes; no typed capture view describes those callables yet. Generated request types cannot describe this sandbox seam; the connector sandbox owner must narrow it."
-
-[[entries]]
-language = "python"
-path = "connector/tool-sdk/python/dmw_tool_sdk.py"
-symbol = "_SourceUnits.__init__"
-kind = "any"
-count = 1
-reason = "Local source manifests arrive as SDK JSON dictionaries; no typed local-source descriptor is exposed to Python yet. PK-5 SDK work should replace this with the validated manifest view."
-
-[[entries]]
-language = "python"
-path = "connector/tool-sdk/python/dmw_tool_sdk.py"
-symbol = "_local_input"
-kind = "any"
-count = 2
-reason = "SDK input conversion accepts arbitrary inline JSON and replaces local-source descriptors with _SourceUnits; JSON alone cannot describe that runtime union yet. PK-5 should type the SDK input view."
-
-[[entries]]
-language = "python"
-path = "connector/tool-sdk/python/dmw_tool_sdk.py"
-symbol = "_request_document"
-kind = "any"
-count = 1
-reason = "The SDK checks only the request format after json.loads; generated Python request-envelope types are not shipped yet. PK-5 should own the validated request envelope."
-
-[[entries]]
-language = "python"
-path = "connector/tool-sdk/python/dmw_tool_sdk.py"
-symbol = "model"
-kind = "any"
-count = 1
-reason = "Embedding checkpoint metadata is read from the SDK request dictionary; no generated Python model descriptor is shipped yet. PK-2 model provisioning should expose its typed checkpoint view."
-
-[[entries]]
-language = "python"
-path = "connector/tool-sdk/python/dmw_tool_sdk.py"
-symbol = "read_request"
-kind = "any"
-count = 1
-reason = "The SDK projects parameter JSON and inline-or-local inputs from the untyped request envelope; generated Python request/input views are not shipped yet. PK-5 should retire this public Any view."
-
-[[entries]]
-language = "python"
-path = "connector/tool-sdk/python/dmw_tool_sdk.py"
-symbol = "write_result"
-kind = "any"
-count = 1
-reason = "Tool outputs are serialized from a name-to-value dictionary without a Python JSON-value contract; per-tool output schemas are not projected into the SDK yet. PK-5 SDK and PK-6 library tools should type this result seam."
-
-[[entries]]
-language = "python"
-path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
-symbol = "_document"
-kind = "any"
-count = 1
-reason = "Moved from connector/tool-sdk/python (`_request_document`, tool-agnostic connector, 3 Nov): the SDK checks only the format of request.json and run.json after json.loads; no generated Python envelope types are shipped with the SDK yet. PK-5 should own the validated envelopes."
-
-[[entries]]
-language = "python"
-path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
-symbol = "_input"
-kind = "any"
-count = 2
-reason = "Moved from connector/tool-sdk/python (`_local_input`): input conversion accepts arbitrary inline JSON and replaces staged inputs with local views; JSON alone cannot describe that runtime union yet. PK-5 should type the SDK input view."
-
-[[entries]]
-language = "python"
-path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
-symbol = "iter_text_units"
-kind = "any"
-count = 1
-reason = "Moved from connector/tool-sdk/python, where this public iterator had no annotation (`_SourceUnits.__init__` held the escape, now typed): inline text units are any JSON a tool indexes. PK-5 should type the text-unit view."
-
-[[entries]]
-language = "python"
-path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
-symbol = "model"
-kind = "any"
-count = 1
-reason = "Moved from connector/tool-sdk/python: embedding checkpoint metadata is read from the request dictionary; no generated Python model descriptor is shipped yet. PK-2 model provisioning should expose its typed checkpoint view."
-
-[[entries]]
-language = "python"
-path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
-symbol = "read_request"
-kind = "any"
-count = 1
-reason = "Moved from connector/tool-sdk/python: the SDK projects parameter JSON and inline-or-staged inputs from the untyped request envelope; generated Python request/input views are not shipped yet. PK-5 should retire this public Any view."
-
-[[entries]]
-language = "python"
-path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
-symbol = "write_result"
-kind = "any"
-count = 1
-reason = "Moved from connector/tool-sdk/python: tool outputs are serialized from a name-to-value dictionary without a Python JSON-value contract; per-tool output schemas are not projected into the SDK yet. PK-5 SDK and PK-6 library tools should type this result seam."
 
 [[entries]]
 language = "python"
@@ -210,6 +114,54 @@ reason = "inherent: Pydantic TypeAdapter is invariant, so message-union adapters
 
 [[entries]]
 language = "python"
+path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
+symbol = "_document"
+kind = "any"
+count = 1
+reason = "Moved from connector/tool-sdk/python (`_request_document`, tool-agnostic connector, 3 Nov): the SDK checks only the format of request.json and run.json after json.loads; no generated Python envelope types are shipped with the SDK yet. PK-5 should own the validated envelopes."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
+symbol = "_input"
+kind = "any"
+count = 2
+reason = "Moved from connector/tool-sdk/python (`_local_input`): input conversion accepts arbitrary inline JSON and replaces staged inputs with local views; JSON alone cannot describe that runtime union yet. PK-5 should type the SDK input view."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
+symbol = "iter_text_units"
+kind = "any"
+count = 1
+reason = "Moved from connector/tool-sdk/python, where this public iterator had no annotation (`_SourceUnits.__init__` held the escape, now typed): inline text units are any JSON a tool indexes. PK-5 should type the text-unit view."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
+symbol = "model"
+kind = "any"
+count = 1
+reason = "Moved from connector/tool-sdk/python: embedding checkpoint metadata is read from the request dictionary; no generated Python model descriptor is shipped yet. PK-2 model provisioning should expose its typed checkpoint view."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
+symbol = "read_request"
+kind = "any"
+count = 1
+reason = "Moved from connector/tool-sdk/python: the SDK projects parameter JSON and inline-or-staged inputs from the untyped request envelope; generated Python request/input views are not shipped yet. PK-5 should retire this public Any view."
+
+[[entries]]
+language = "python"
+path = "server/src/dmw/threads/tool_runs/sdk/dmw_tool_sdk.py"
+symbol = "write_result"
+kind = "any"
+count = 1
+reason = "Moved from connector/tool-sdk/python: tool outputs are serialized from a name-to-value dictionary without a Python JSON-value contract; per-tool output schemas are not projected into the SDK yet. PK-5 SDK and PK-6 library tools should type this result seam."
+
+[[entries]]
+language = "python"
 path = "tools/annual-reports/dmw_ar/summary.py"
 symbol = "main"
 kind = "type-ignore"
@@ -223,14 +175,6 @@ symbol = "addFormats"
 kind = "as-unknown-as"
 count = 1
 reason = "inherent: ajv-formats CommonJS default export is wrapped under NodeNext; its declaration does not match the callable runtime module shape. Data narrowing or schema generation cannot repair library-module interop."
-
-[[entries]]
-language = "typescript"
-path = "connector/src/tools/sourceInputs/types.ts"
-symbol = "frozenSourceVersion.version"
-kind = "as-unknown-as"
-count = 1
-reason = "A JSON object is format-checked then asserted as the source-version descriptor for field validation; a generated runtime decoder is not wired into this boundary yet. PK-5 source-input work should replace the asserted view."
 
 [[entries]]
 language = "typescript"

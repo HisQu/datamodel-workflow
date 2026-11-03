@@ -241,6 +241,14 @@ export interface LimitsConfiguration {
    */
   maximum_frame_bytes: number;
   /**
+   * How many files one tool run may stage on this PC from the server, all inputs together. A larger run is refused before anything is read.
+   */
+  maximum_staged_input_files: number;
+  /**
+   * What one tool run may stage on this PC from the files the server sends, all inputs together: their bytes, their listings and one allocation unit for each file and folder. A larger run is refused before anything is read.
+   */
+  maximum_staged_input_megabytes: number;
+  /**
    * The end of a tool's stderr kept in the local log, never sent to the server (P-6).
    */
   maximum_tool_stderr_log_bytes: number;
@@ -436,6 +444,14 @@ export interface LimitsConfiguration1 {
    * The connector uses the smaller of this and the server's limit.
    */
   maximum_frame_bytes: number;
+  /**
+   * How many files one tool run may stage on this PC from the server, all inputs together. A larger run is refused before anything is read.
+   */
+  maximum_staged_input_files: number;
+  /**
+   * What one tool run may stage on this PC from the files the server sends, all inputs together: their bytes, their listings and one allocation unit for each file and folder. A larger run is refused before anything is read.
+   */
+  maximum_staged_input_megabytes: number;
   /**
    * The end of a tool's stderr kept in the local log, never sent to the server (P-6).
    */

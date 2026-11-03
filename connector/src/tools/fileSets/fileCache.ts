@@ -1,24 +1,43 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const keyPattern = /^(?:(?:text|manifest)-[0-9a-f]{64}|blob-(?:[0-9a-f]{40}|[0-9a-f]{64}))$/;
+/** A file's key: its digest's algorithm and hex digits (`fileDigest.ts`, `cacheKeyOf`). */
+const keyPattern = /^(?:sha256-[0-9a-f]{64}|git-blob-sha1-[0-9a-f]{40}|git-blob-sha256-[0-9a-f]{64})$/;
 const maximumEntries = 200_000;
 
-/** A byte-bounded disk LRU. Active runs copy files, so eviction cannot break a tool. */
-export class SourceInputCache {
+/**
+ * The key of a file the cache held before files were named by digest algorithm, `null` for
+ * one it no longer keeps: a unit's text was `text-<SHA-256>`, a source file `blob-<Git blob
+ * ID>`, a scope's manifest `manifest-<digest>` (now the server's).
+ */
+function currentKeyOf(name: string): string | null {
+  if (/^text-[0-9a-f]{64}$/.test(name)) return `sha256-${name.slice(5)}`;
+  if (/^blob-[0-9a-f]{40}$/.test(name)) return `git-blob-sha1-${name.slice(5)}`;
+  if (/^blob-[0-9a-f]{64}$/.test(name)) return `git-blob-sha256-${name.slice(5)}`;
+  return null;
+}
+
+/**
+ * The files of file sets kept on this PC between runs, by content digest: a byte-bounded disk
+ * LRU (`[cache] maximum_megabytes`). Active runs copy files out, so eviction cannot break a
+ * tool, and every copy is checked against its digest again before a tool sees it.
+ */
+export class FileCache {
   private readonly entries = new Map<string, number>();
   private bytes = 0;
 
   constructor(private readonly directory: string, private readonly maximumBytes: number) {
-    if (!Number.isSafeInteger(maximumBytes) || maximumBytes < 0) throw new Error("The source cache bound must be a nonnegative integer.");
+    if (!Number.isSafeInteger(maximumBytes) || maximumBytes < 0) throw new Error("The file cache bound must be a nonnegative integer.");
     fs.mkdirSync(directory, { recursive: true });
     // An explicitly bounded index, even if a previous configuration allowed more files.
     const listing = fs.opendirSync(directory);
     try {
       for (let entry = listing.readSync(); entry !== null; entry = listing.readSync()) {
-        if (!keyPattern.test(entry.name) || !entry.isFile()) continue;
-        this.entries.set(entry.name, fs.statSync(this.file(entry.name)).size);
-        this.bytes += this.entries.get(entry.name) ?? 0;
+        if (!entry.isFile()) continue;
+        const name = keyPattern.test(entry.name) ? entry.name : this.renamed(entry.name);
+        if (name === null) continue;
+        this.entries.set(name, fs.statSync(this.file(name)).size);
+        this.bytes += this.entries.get(name) ?? 0;
         if (this.entries.size > maximumEntries) this.evict();
       }
     } finally { listing.closeSync(); }
@@ -48,7 +67,7 @@ export class SourceInputCache {
   }
 
   put(key: string, source: string): void {
-    if (!keyPattern.test(key)) throw new Error("Invalid source cache key.");
+    if (!keyPattern.test(key)) throw new Error("Invalid file cache key.");
     const size = fs.statSync(source).size;
     this.remove(key);
     if (this.maximumBytes === 0 || size > this.maximumBytes) return;
@@ -66,13 +85,28 @@ export class SourceInputCache {
     this.bytes -= size;
   }
 
+  /** An entry the cache kept under its earlier name, renamed once to its key; any other file of the cache's own is removed. */
+  private renamed(name: string): string | null {
+    const key = currentKeyOf(name);
+    try {
+      if (key === null) {
+        if (/^manifest-[0-9a-f]{64}$/.test(name)) fs.rmSync(this.file(name), { force: true });
+        return null;
+      }
+      fs.renameSync(this.file(name), this.file(key));
+      return key;
+    } catch {
+      return null;
+    }
+  }
+
   private trim(): void {
     while (this.entries.size > 0 && (this.maximumBytes === 0 || this.bytes > this.maximumBytes || this.entries.size > maximumEntries)) this.evict();
   }
 
   private evict(): void {
     const oldest = this.entries.keys().next().value;
-    if (oldest === undefined) throw new Error("The source cache index is inconsistent.");
+    if (oldest === undefined) throw new Error("The file cache index is inconsistent.");
     this.remove(oldest);
   }
 

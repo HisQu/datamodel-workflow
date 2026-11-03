@@ -3,6 +3,7 @@ decoding (connector-protocol.md, Testing)."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -33,6 +34,12 @@ from dmw.threads.protocol.schema_export import (
     write_connector_protocol_schemas,
 )
 from dmw.threads.protocol.server_messages import TurnStartMessage
+from dmw.threads.protocol.tool_runs import (
+    ToolRunFinished,
+    ToolRunStart,
+    sdk_digest,
+    tool_run_input_digest,
+)
 from dmw.threads.protocol.tool_turns import (
     ToolTurnFinished,
     ToolTurnStart,
@@ -49,8 +56,9 @@ SCHEMA_ROOT: Final = Path(__file__).resolve().parents[4] / "schema"
 PROTOCOL_DIRECTORY: Final = SCHEMA_ROOT / CONNECTOR_PROTOCOL_DIRECTORY_NAME
 EXAMPLES_DIRECTORY: Final = PROTOCOL_DIRECTORY / "examples"
 EXAMPLE_FILES: Final = sorted(EXAMPLES_DIRECTORY.glob("*.json"))
-VARIANT_SUFFIXES: Final = (".tool.python", ".tool", ".tool_consent")
-"""`<type>.tool.json` shows the tool-turn payload of a type (feature `tool_runs/1`);
+VARIANT_SUFFIXES: Final = (".tool.python", ".tool_run", ".tool", ".tool_consent")
+"""`<type>.tool_run.json` shows the tool-run payload of a type (feature `tool_runs/2`);
+`<type>.tool.json` the tool-turn payload of a type (feature `tool_runs/1`);
 `<type>.tool.python.json` a Python tool's, with a workspace file and an uploaded output;
 `<type>.tool_consent.json` a tool turn waiting for its owner, with the request it waits on
 (feature `tool_approvals/1`)."""
@@ -126,6 +134,31 @@ def test_tool_turn_examples_parse_as_tool_payloads_with_true_digests(variant: st
         model=tool.model,
     )
     assert finished.payload.tool_run.run_digest == tool.run_digest
+
+
+def test_tool_run_examples_parse_as_tool_runs_with_true_digests() -> None:
+    """`tool_runs/2`: the run's digest covers the tool, SDK, request and file sets; the report
+    names the SDK by the digest of its files, and its outputs carry no kind."""
+    start = TurnStartMessage.model_validate(
+        _example(EXAMPLES_DIRECTORY / "turn.start.tool_run.json")
+    )
+    finished = TurnFinishedMessage.model_validate(
+        _example(EXAMPLES_DIRECTORY / "turn.finished.tool_run.json")
+    )
+
+    assert isinstance(start.payload, ToolRunStart)
+    assert isinstance(finished.payload, ToolRunFinished)
+    run = start.payload.run
+    assert start.payload.input_digest == tool_run_input_digest(run)
+    files = {
+        file.name: f"sha256:{hashlib.sha256(file.text.encode()).hexdigest()}"
+        for file in run.sdk.files
+    }
+    report = finished.payload.run_report
+    assert report.runtime.sdk_digest == sdk_digest(files)
+    assert report.run_digest == run.run_digest
+    assert set(report.outputs) == set(run.outputs)
+    assert "kind" not in report.outputs["expanded"].model_dump()
 
 
 def test_agent_turn_payloads_never_parse_as_tool_payloads() -> None:

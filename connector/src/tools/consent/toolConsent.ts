@@ -1,4 +1,4 @@
-import type { PendingToolApproval, ToolTurnStart, WebAppAnswers } from "../../protocol/messages.js";
+import type { PendingToolApproval, ToolRunStart, WebAppAnswers } from "../../protocol/messages.js";
 import type { LibraryLabel, ToolConsentAnswer, ToolConsentRequest, ToolConsentStore } from "./consentStore.js";
 import { libraryOfferOf } from "./libraryOffer.js";
 import { toolDetailsOfTurn } from "./toolDetails.js";
@@ -24,7 +24,7 @@ export function consentDecision(level: ApprovalLevel, answer: ToolConsentAnswer 
 }
 
 /** The request the owner sees for this turn's tool version. */
-export function consentRequestOf(turn: ToolTurnStart, library: LibraryLabel | null, requestedAt: Date): ToolConsentRequest {
+export function consentRequestOf(turn: ToolRunStart, library: LibraryLabel | null, requestedAt: Date): ToolConsentRequest {
   return {
     ...toolDetailsOfTurn(turn),
     project_id: turn.project_id,
@@ -42,7 +42,7 @@ export type ToolConsentCheck =
 
 /** Admission's view of consent: decides, and records the request when the owner must be asked. */
 export interface ToolConsentGate {
-  check(turn: ToolTurnStart, level: ApprovalLevel): ToolConsentCheck;
+  check(turn: ToolRunStart, level: ApprovalLevel): ToolConsentCheck;
 }
 
 export interface ToolConsentEvents {
@@ -58,13 +58,13 @@ export interface ToolConsentEvents {
 export function toolConsentGate(store: ToolConsentStore, events: ToolConsentEvents, webAppAnswers: WebAppAnswers, now: () => Date = () => new Date()): ToolConsentGate {
   return {
     check(turn, level) {
-      const decision = consentDecision(level, store.answerFor(turn.tool.tool.ref));
+      const decision = consentDecision(level, store.answerFor(turn.run.tool.ref));
       if (decision !== "ask") return { decision };
       const at = now();
       const offer = libraryOfferOf(turn, at);
       if (offer !== null) store.recordLibraryOffer(offer);
       // The server sends a waiting turn again until it runs: the owner is asked once per version.
-      const open = store.openRequests().find((existing) => existing.tool_ref === turn.tool.tool.ref);
+      const open = store.openRequests().find((existing) => existing.tool_ref === turn.run.tool.ref);
       const { request, ask } = askedAgain(consentRequestOf(turn, offer, at), open, turn, at);
       store.recordRequest(request);
       if (open === undefined) events.onRequest(request);

@@ -60,8 +60,12 @@ def reported_run(
             for name, file in report.input_files.items()
         },
     )
+    if result.outcome is not TurnOutcome.COMPLETED:
+        # A failed or cancelled run keeps its own problem; nothing of it is recorded as output.
+        return outcome
     suffix = ToolRuntime(runtime.runtime.value).file_suffix
-    if sdk_identity(runtime.sdk_version, suffix) != runtime.sdk_digest:
+    expected = sdk_identity(runtime.sdk_version, suffix)
+    if expected is None or runtime.sdk_digest != expected:
         return _failed(
             outcome,
             DmwError(
@@ -70,8 +74,6 @@ def reported_run(
                 details={"reason": "sdk_mismatch", "sdk_version": runtime.sdk_version},
             ),
         )
-    if result.outcome is not TurnOutcome.COMPLETED:
-        return outcome
     declared = request.run.outputs
     if set(report.outputs) != set(declared):
         difference = (

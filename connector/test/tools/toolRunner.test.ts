@@ -5,18 +5,20 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { silentLogger } from "../../src/logging/logger.js";
 import { spawnProcessTree, waitForExit, type ProcessLaunch } from "../../src/childProcess/processTree.js";
-import { NodeToolRuntime, nodeToolSdkVersion } from "../../src/tools/node/nodeToolRuntime.js";
-import { prepareRunFolder, runFoldersDirectory, writeRunRequest } from "../../src/tools/runFolder.js";
+import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
+import { runFileOf } from "../../src/tools/runFile.js";
+import { prepareRunFolder, runFoldersDirectory, writeRunFile } from "../../src/tools/runFolder.js";
 import { runFolderVariable } from "../../src/tools/toolEnvironment.js";
 import { toolLocalData } from "../../src/tools/localData.js";
-import { buildToolRequest } from "../../src/tools/toolIoFormat.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import type { JsonValue, ToolModelIdentity, ToolRunOutcome, ToolRunSpecification, ToolWorkspaceGrant } from "../../src/tools/toolRunTypes.js";
 import type { ToolRunProgress } from "../../src/tools/workProgress.js";
 import { eventually, fakeToolSource, temporaryDirectory } from "../support/fixtures.js";
-import { modelFetchedEarlier } from "../support/toolTurnFixtures.js";
+import { modelFetchedEarlier, serverSdk } from "../support/toolTurnFixtures.js";
 
 let runCounter = 0;
+/** The inputs every run's request names, as a tool reads them. */
+const fictionalInputs = { units: [{ unit: "urn:example:unit:1", text: "Gerold Erdacht, Bf. v. Sonstwo." }] };
 const fakeToolReference = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@0123456789abcdef0123456789abcdef01234567";
 
 function specification(
@@ -26,12 +28,21 @@ function specification(
   workspace: ToolWorkspaceGrant | null = null,
 ): ToolRunSpecification {
   runCounter += 1;
+  const request = {
+    format: "dmw-tool-request/2",
+    tool: { name: "fake_tool", ref: fakeToolReference },
+    parameters: { behaviour, ...parameters },
+    inputs: { units: { value: fictionalInputs.units } },
+    model: null,
+  };
   return {
     runId: `0192f0d0-7777-7000-8000-${String(runCounter).padStart(12, "0")}`,
     runtime: "node",
     tool: { name: "fake_tool", reference: fakeToolReference, fileName: "fake_tool.mjs", source: fakeToolSource() },
-    parameters: { behaviour, ...parameters },
-    inputs: { units: [{ unit: "urn:example:unit:1", text: "Gerold Erdacht, Bf. v. Sonstwo." }] },
+    sdk: serverSdk(".mjs"),
+    requestText: JSON.stringify(request),
+    fileSets: {},
+    stagingBudget: { maximumBytes: 64 * 1024 * 1024, maximumFiles: 1000 },
     model: null,
     workspaceFiles: {},
     workspaceRoot: null,
@@ -40,6 +51,12 @@ function specification(
     workspace,
     uploads: {},
   };
+}
+
+/** A run of an embedding tool: the connector fetches `model` for it, and the server's request names it for the tool. */
+function withModel(spec: ToolRunSpecification, model: ToolModelIdentity): ToolRunSpecification {
+  const request = JSON.parse(spec.requestText) as Record<string, unknown>;
+  return { ...spec, model, requestText: JSON.stringify({ ...request, model }) };
 }
 
 function setUp() {
@@ -96,18 +113,19 @@ describe("the tool runner with the Node runtime", () => {
   const fictionalKeyVariable = "DMW_TEST_FICTIONAL_API_KEY";
   afterEach(() => { Reflect.deleteProperty(process.env, fictionalKeyVariable); });
 
-  it("runs a tool on its inputs and returns its outputs; the run folder is gone afterwards", async () => {
+  it("runs a tool on the request the server wrote, with the SDK it sent, and returns its outputs; the run folder is gone afterwards", async () => {
     const test = setUp();
-    const base = specification("echo");
-    const spec = { ...base, inputs: { ...base.inputs, plain: { format: "dmw-local-source/1", manifest: "ordinary-inline-data" } } };
-    const outputs = outputsOf(await test.run(spec));
-    expect(outputs["echoed"]).toEqual(spec.inputs);
+    const spec = specification("echo");
+    const result = await test.runner.run(spec, new AbortController().signal);
+    const outputs = outputsOf(result.outcome);
+    expect(outputs["echoed"]).toEqual(fictionalInputs);
     expect(outputs["tool"]).toEqual({ name: "fake_tool", ref: spec.tool.reference });
     expect(outputs["workspace"]).toBeNull();
     expect(outputs["model"]).toBeNull();
-    expect(outputs["sdk_version"]).toBe(nodeToolSdkVersion);
+    expect(outputs["sdk_version"]).toBe(spec.sdk.version);
+    expect(result.sdkDigest).toMatch(/^sha256-jcs:[0-9a-f]{64}$/);
     expect(fs.readdirSync(runFoldersDirectory(test.dataDirectory))).toEqual([]);
-    expect(test.runner.identityOf("node")).toEqual({ runtime: "node", runtime_version: process.versions.node, sdk_version: nodeToolSdkVersion });
+    expect(test.runner.identityOf("node")).toEqual({ runtime: "node", runtime_version: process.versions.node });
   });
 
   it("hands on each new count a tool reports of its work while it runs (F67)", async () => {
@@ -124,7 +142,7 @@ describe("the tool runner with the Node runtime", () => {
   it("hands an embedding tool its local model in request.json", async () => {
     const test = setUp();
     modelFetchedEarlier(test.dataDirectory, fictionalModel);
-    const outputs = outputsOf(await test.run({ ...specification("echo"), model: fictionalModel }));
+    const outputs = outputsOf(await test.run(withModel(specification("echo"), fictionalModel)));
     expect(outputs["model"]).toEqual(fictionalModel);
   });
 
@@ -133,12 +151,12 @@ describe("the tool runner with the Node runtime", () => {
     const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools"), runtimes: [runtime], stderrLogBytes: 1024, logger: silentLogger, progressCheckMilliseconds: 50 });
     const reported: ToolRunProgress[] = [];
     // The fetch takes longer than the tool may run: it counts against neither.
-    const first = await runner.run({ ...specification("echo", { timeoutMilliseconds: 500 }), model: fictionalModel }, new AbortController().signal, null, null, (progress) => { reported.push(progress); });
+    const first = await runner.run(withModel(specification("echo", { timeoutMilliseconds: 500 }), fictionalModel), new AbortController().signal, null, null, (progress) => { reported.push(progress); });
     expect(outputsOf(first.outcome)["model"]).toEqual(fictionalModel);
     expect(reported).toContainEqual({ kind: "model_download", model: fictionalModel, receivedBytes: 65536, finished: false });
     // The download ends where the tool starts, whether or not the tool counts its work (Sol r1 S4).
     expect(reported.at(-1)).toEqual({ kind: "model_download", model: fictionalModel, receivedBytes: 65536, finished: true });
-    const second = await runner.run({ ...specification("echo"), model: fictionalModel }, new AbortController().signal);
+    const second = await runner.run(withModel(specification("echo"), fictionalModel), new AbortController().signal);
     expect(second.outcome.kind).toBe("completed");
     expect(runtime.fetches).toBe(1);
   });
@@ -146,7 +164,7 @@ describe("the tool runner with the Node runtime", () => {
   it("fails the run model_unavailable when the fetch fails, saying why without a local path", async () => {
     const dataDirectory = temporaryDirectory("tools");
     const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory, runtimes: [new FetchingNodeRuntime({ kind: "offline" })], stderrLogBytes: 1024, logger: silentLogger });
-    const { outcome } = await runner.run({ ...specification("echo"), model: fictionalModel }, new AbortController().signal);
+    const { outcome } = await runner.run(withModel(specification("echo"), fictionalModel), new AbortController().signal);
     expect(outcome).toMatchObject({ kind: "failed", reason: "model_unavailable" });
     const detail = outcome.kind === "failed" ? outcome.detail ?? "" : "";
     expect(detail).toContain("could not reach huggingface.co");
@@ -156,10 +174,10 @@ describe("the tool runner with the Node runtime", () => {
   it("fetches again after a fetch cut short, though its snapshot folder is there (Sol r1 S1)", async () => {
     const runtime = new FetchingNodeRuntime({ kind: "cut_short" });
     const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools"), runtimes: [runtime], stderrLogBytes: 1024, logger: silentLogger });
-    const first = await runner.run({ ...specification("echo"), model: fictionalModel }, new AbortController().signal);
+    const first = await runner.run(withModel(specification("echo"), fictionalModel), new AbortController().signal);
     expect(first.outcome).toMatchObject({ kind: "failed", reason: "model_unavailable" });
     runtime.fetch = { kind: "writes", seconds: 0 };
-    const second = await runner.run({ ...specification("echo"), model: fictionalModel }, new AbortController().signal);
+    const second = await runner.run(withModel(specification("echo"), fictionalModel), new AbortController().signal);
     expect(second.outcome.kind).toBe("completed");
     expect(runtime.fetches).toBe(2);
   });
@@ -169,8 +187,8 @@ describe("the tool runner with the Node runtime", () => {
     const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools"), runtimes: [runtime], stderrLogBytes: 1024, logger: silentLogger, progressCheckMilliseconds: 50 });
     const stopFirst = new AbortController();
     const seen = { first: [] as ToolRunProgress[], second: [] as ToolRunProgress[] };
-    const first = runner.run({ ...specification("echo"), model: fictionalModel }, stopFirst.signal, null, null, (progress) => { seen.first.push(progress); });
-    const second = runner.run({ ...specification("echo"), model: fictionalModel }, new AbortController().signal, null, null, (progress) => { seen.second.push(progress); });
+    const first = runner.run(withModel(specification("echo"), fictionalModel), stopFirst.signal, null, null, (progress) => { seen.first.push(progress); });
+    const second = runner.run(withModel(specification("echo"), fictionalModel), new AbortController().signal, null, null, (progress) => { seen.second.push(progress); });
     await eventually(() => seen.first.length > 0 && seen.second.length > 0);
     stopFirst.abort();
     expect((await first).outcome.kind).toBe("stopped");
@@ -183,11 +201,11 @@ describe("the tool runner with the Node runtime", () => {
     const runner = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory: temporaryDirectory("tools"), runtimes: [runtime], stderrLogBytes: 1024, logger: silentLogger, progressCheckMilliseconds: 50 });
     const stopFirst = new AbortController();
     const seen: ToolRunProgress[] = [];
-    const first = runner.run({ ...specification("echo"), model: fictionalModel }, stopFirst.signal, null, null, (progress) => { seen.push(progress); });
+    const first = runner.run(withModel(specification("echo"), fictionalModel), stopFirst.signal, null, null, (progress) => { seen.push(progress); });
     await eventually(() => seen.length > 0);
     stopFirst.abort();
     runtime.fetch = { kind: "writes", seconds: 0 };
-    const second = await runner.run({ ...specification("echo"), model: fictionalModel }, new AbortController().signal);
+    const second = await runner.run(withModel(specification("echo"), fictionalModel), new AbortController().signal);
     expect((await first).outcome.kind).toBe("stopped");
     expect(second.outcome.kind).toBe("completed");
     expect(runtime.fetches).toBe(2);
@@ -263,10 +281,25 @@ describe("the tool runner with the Node runtime", () => {
     expect(await runner.run(specification("echo"), new AbortController().signal)).toEqual({
       outcome: { kind: "failed", reason: "runtime_unavailable", exitCode: null },
       runtime: null,
+      sdkDigest: null,
       inputFiles: {},
     });
     const spec = specification("echo");
     await expect(test.run({ ...spec, tool: { ...spec.tool, fileName: "dmw-tool-sdk.mjs" } })).rejects.toThrow(/tool's name/);
+  });
+
+  it("refuses an SDK file that would take another file's place, or that is not one plain dmw name of the runtime (A-8)", async () => {
+    const test = setUp();
+    const spec = specification("echo");
+    const sdk = (name: string): ToolRunSpecification => ({ ...spec, runId: specification("echo").runId, sdk: { ...spec.sdk, files: [{ name, text: "" }] } });
+    const tool = { ...spec.tool, name: "dmw_tool", fileName: "dmw_tool.mjs" };
+    await expect(test.run({ ...sdk("dmw_tool.mjs"), tool })).rejects.toThrow(/another file's place/);
+    for (const name of ["dmw_node_launcher.mjs", "dmw/../x.mjs", "DMW_TOOL_SDK.mjs", "dmw_sdk.py", "dmw_sdk.mjs.", "json.mjs", "dmw_sdk.mjs:stream"]) {
+      await expect(test.run(sdk(name)), name).rejects.toThrow(/SDK file/);
+    }
+    // Refused before any folder was made.
+    const folders = runFoldersDirectory(test.dataDirectory);
+    expect(fs.existsSync(folders) ? fs.readdirSync(folders) : []).toEqual([]);
   });
 
   it("stops a tool when the caller's stop signal fires", async () => {
@@ -288,7 +321,7 @@ describe("the tool runner with the Node runtime", () => {
     expect(fs.readFileSync(entry, "utf8")).toBe("an index");
   });
 
-  it("ends the tool when the connector's end of stdin closes", async () => {
+  it("ends the tool when the connector's end of stdin closes, whatever SDK the run brought: the launcher's job (CN-12, A-9)", async () => {
     const dataDirectory = temporaryDirectory("tools");
     const runtime = new NodeToolRuntime();
     const spec = specification("wait_for_connector");
@@ -296,9 +329,11 @@ describe("the tool runner with the Node runtime", () => {
       toolFileName: spec.tool.fileName,
       toolFileSuffix: runtime.toolFileSuffix,
       toolSource: spec.tool.source,
-      supportFiles: runtime.supportFiles,
+      launcherFiles: runtime.launcherFiles,
+      sdkFiles: spec.sdk.files,
+      requestText: spec.requestText,
     });
-    writeRunRequest(folder, buildToolRequest(spec, toolLocalData(dataDirectory)));
+    writeRunFile(folder, runFileOf(folder, toolLocalData(dataDirectory), null, {}, {}));
     const child = spawnProcessTree(runtime.launch(folder, spec.limits, { readPaths: [folder.path], writePaths: [folder.outputDirectory] }));
     await new Promise((resolve) => setTimeout(resolve, 500));
     expect(child.exitCode).toBeNull();

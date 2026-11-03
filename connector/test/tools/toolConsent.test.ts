@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { applyPageAction, approvalPageView } from "../../src/approvalPage/pageView.js";
 import { describeRequest } from "../../src/cli/commands/toolsCommand.js";
-import type { ToolLibrary, ToolTurnStart } from "../../src/protocol/messages.js";
+import type { ToolLibrary, ToolRunStart } from "../../src/protocol/messages.js";
 import { ToolConsentStore, type ToolConsentRequest } from "../../src/tools/consent/consentStore.js";
 import { libraryOfferOf } from "../../src/tools/consent/libraryOffer.js";
 import { consentDecision, consentRequestOf, toolConsentGate } from "../../src/tools/consent/toolConsent.js";
@@ -20,7 +20,7 @@ const pythonTool = fs.readFileSync(fileURLToPath(new URL("../fakes/fakePythonToo
 const at = new Date("2026-10-21T09:00:00Z");
 
 /** A turn of the fake Node tool, sent as part of a library version that also holds the fake Python tool. */
-function libraryTurn(reviewers: readonly string[] = ["Fictional curator", "Fictional reviewer"]): ToolTurnStart {
+function libraryTurn(reviewers: readonly string[] = ["Fictional curator", "Fictional reviewer"]): ToolRunStart {
   const start = toolTurnStartMessage().payload;
   const provenance = { author: "Fictional author", reviewers: [...reviewers] };
   const pythonBlob = gitBlobIdOf(pythonTool, 40);
@@ -32,7 +32,7 @@ function libraryTurn(reviewers: readonly string[] = ["Fictional curator", "Ficti
       name: "Fictional library",
       version: libraryVersion,
       tools: [
-        { tool: start.tool.tool, provenance },
+        { tool: start.run.tool, provenance },
         {
           tool: { ref: `0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bb2@${pythonBlob}`, blob_id: pythonBlob, name: "fake_python_tool", file_name: "fake_python_tool.py", text: pythonTool },
           provenance,
@@ -42,7 +42,7 @@ function libraryTurn(reviewers: readonly string[] = ["Fictional curator", "Ficti
   };
 }
 
-function libraryOf(turn: ToolTurnStart): ToolLibrary {
+function libraryOf(turn: ToolRunStart): ToolLibrary {
   if (turn.library == null) throw new Error("The turn names no library.");
   return turn.library;
 }
@@ -65,7 +65,7 @@ describe("the PC owner's consent to a tool version (security review H-1, connect
     expect(asked).toEqual([]);
     expect(store.openRequests()).toEqual([]);
     expect(gate.check(turn, "asks")).toMatchObject({ decision: "ask" });
-    expect(asked).toEqual([turn.tool.tool.ref]);
+    expect(asked).toEqual([turn.run.tool.ref]);
   });
 
   it("asks the owner once per version while the server sends the waiting turn again (TR-B1-01)", () => {
@@ -75,26 +75,29 @@ describe("the PC owner's consent to a tool version (security review H-1, connect
     const turn = toolTurnStartMessage().payload;
     expect(gate.check(turn, "asks")).toMatchObject({ decision: "ask" });
     expect(gate.check(turn, "asks")).toMatchObject({ decision: "ask" });
-    expect(asked).toEqual([turn.tool.tool.ref]);
+    expect(asked).toEqual([turn.run.tool.ref]);
     expect(store.openRequests()).toHaveLength(1);
   });
 
   it("never lets the page answer a version this PC was not asked about", () => {
     const store = new ToolConsentStore(temporaryDirectory("consent-unknown"));
-    expect(applyPageAction(store, { kind: "answer", tool_ref: libraryTurn().tool.tool.ref, answer: "approved", waiting_only: false }, at)).toBe("not_offered");
+    expect(applyPageAction(store, { kind: "answer", tool_ref: libraryTurn().run.tool.ref, answer: "approved", waiting_only: false }, at)).toBe("not_offered");
     expect(store.answers()).toEqual([]);
   });
 
-  it("shows the tool, its version, author, reviewers, runtime, dependencies, limits, model use and reads", () => {
+  it("shows the tool, its version, author, reviewers, runtime, dependencies, limits, model use and reads, what it reads as the reviewed file declares it", () => {
     const start = toolTurnStartMessage({ workspaceFile: "taxonomy/terms.csv" }).payload;
+    const declaring = pythonTool
+      .replace("dependencies = []", 'dependencies = ["numpy==2.5.4"]')
+      .replace('# model_use = "none"\n', '# model_use = "none"\n#\n# [inputs.units]\n# accepts = ["text_units"]\n#\n# [inputs.report]\n# accepts = ["workspace_file"]\n');
     const python = {
       ...start,
-      tool: { ...start.tool, runtime: "python" as const, tool: { ...start.tool.tool, text: pythonTool.replace("dependencies = []", 'dependencies = ["numpy==2.5.4"]') } },
+      run: { ...start.run, runtime: "python" as const, tool: { ...start.run.tool, text: declaring } },
       provenance: { author: "Fictional author", reviewers: ["Fictional author"] },
     };
     const request = consentRequestOf(python, null, at);
     expect(request).toMatchObject({
-      tool_ref: start.tool.tool.ref,
+      tool_ref: start.run.tool.ref,
       tool_name: "fake_tool",
       runtime: "python",
       dependencies: ["numpy==2.5.4"],
@@ -127,12 +130,12 @@ describe("the PC owner's consent to a tool version (security review H-1, connect
     store.recordRequest(consentRequestOf(start, null, new Date("2026-10-20T09:00:00Z")));
     store.recordRequest(consentRequestOf(start, null, new Date("2026-10-20T09:05:00Z")));
     expect(store.openRequests().map((request) => request.requested_at)).toEqual(["2026-10-20T09:05:00.000Z"]);
-    store.answer(start.tool.tool.ref, "fake_tool", "approved", new Date(), "terminal");
+    store.answer(start.run.tool.ref, "fake_tool", "approved", new Date(), "terminal");
     expect(store.openRequests()).toEqual([]);
-    expect(store.answerFor(start.tool.tool.ref)).toBe("approved");
-    expect(store.forget(start.tool.tool.ref)).toBe(true);
-    expect(store.answerFor(start.tool.tool.ref)).toBeNull();
-    expect(store.forget(start.tool.tool.ref)).toBe(false);
+    expect(store.answerFor(start.run.tool.ref)).toBe("approved");
+    expect(store.forget(start.run.tool.ref)).toBe(true);
+    expect(store.answerFor(start.run.tool.ref)).toBeNull();
+    expect(store.forget(start.run.tool.ref)).toBe(false);
   });
 });
 
@@ -175,7 +178,7 @@ describe("approving a reviewed library version in one go (connector.md TA-2)", (
     expect(applyPageAction(store, { kind: "approve_library", version: libraryVersion }, at)).toBe("applied");
     expect(store.answers()).toEqual([
       expect.objectContaining({ tool_ref: pythonRef, answer: "denied", via: "page" }),
-      expect.objectContaining({ tool_ref: turn.tool.tool.ref, answer: "approved", via: "library", note: `Fictional library ${libraryVersion}` }),
+      expect.objectContaining({ tool_ref: turn.run.tool.ref, answer: "approved", via: "library", note: `Fictional library ${libraryVersion}` }),
     ]);
     expect(store.openLibraryOffers()).toEqual([]);
     expect(gate.check(turn, "asks")).toEqual({ decision: "run" });

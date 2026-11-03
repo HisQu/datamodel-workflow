@@ -1,21 +1,35 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { parse as parseToml } from "smol-toml";
 
 import type { ToolConsentConfiguration } from "../../src/config/generated/connectorConfiguration.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
 import { newMessageId } from "../../src/protocol/identifiers.js";
-import type { ServerMessageOfType, ToolModelIdentity, ToolRunRequest, ToolTurnStart } from "../../src/protocol/messages.js";
+import type { FileSetReference, ServerMessageOfType, ToolModelIdentity, ToolRun, ToolRunStart } from "../../src/protocol/messages.js";
 import { consentRequestOf, type ToolConsentCheck } from "../../src/tools/consent/toolConsent.js";
 import { askedAgain, pendingApprovalOf } from "../../src/tools/consent/webAppAnswers.js";
 import { gitBlobIdOf } from "../../src/tools/gitBlobId.js";
 import { localModelSnapshot, toolLocalData } from "../../src/tools/localData.js";
 import { fetchedModelRecord } from "../../src/tools/modelProvisioning.js";
+import type { SdkFile } from "../../src/tools/runFolder.js";
 import { fakeToolSource } from "./fixtures.js";
 
-/** A `turn.start` of a tool turn. */
-export type ToolTurnStartMessage = Omit<ServerMessageOfType<"turn.start">, "payload"> & { payload: ToolTurnStart };
+/** A `turn.start` of a tool run. */
+export type ToolTurnStartMessage = Omit<ServerMessageOfType<"turn.start">, "payload"> & { payload: ToolRunStart };
 
-const fictionalUnits = [
+/** The server's own SDK folder: the tests run tools on the SDK it sends, never a copy that drifts. */
+const serverSdkFolder = fileURLToPath(new URL("../../../server/src/dmw/threads/tool_runs/sdk/", import.meta.url));
+
+/** The SDK the server sends for a runtime: the lock's current version and its files with that suffix. */
+export function serverSdk(suffix: ".mjs" | ".py"): { readonly version: string; readonly files: readonly SdkFile[] } {
+  const lock = parseToml(fs.readFileSync(path.join(serverSdkFolder, "tool-sdk.lock.toml"), "utf8")) as { current: string; versions: Record<string, Record<string, string>> };
+  const names = Object.keys(lock.versions[lock.current] ?? {}).filter((name) => name.endsWith(suffix)).sort();
+  return { version: lock.current, files: names.map((name) => ({ name, text: fs.readFileSync(path.join(serverSdkFolder, name), "utf8") })) };
+}
+
+export const fictionalUnits = [
   {
     unit: "0192f0d0-6666-7000-8000-000000000006@1111111111111111111111111111111111111111#head",
     text: "Gerold Erdacht, Mönch in Kl. Sonstwo.",
@@ -27,28 +41,28 @@ const fictionalUnits = [
 export interface ToolTurnOptions {
   readonly behaviour?: string;
   readonly parameters?: Record<string, unknown>;
-  readonly limits?: Partial<ToolRunRequest["limits"]>;
-  readonly modelUse?: ToolRunRequest["model_use"];
-  /** The embedding model the run names; left out of the request when not given. */
+  readonly limits?: Partial<ToolRun["limits"]>;
+  readonly modelUse?: ToolRun["model_use"];
+  /** The embedding model the run names; left out of the run when not given. */
   readonly model?: ToolModelIdentity;
   readonly permissionProfile?: string;
-  /** Adds a `workspace_file` input `report` naming this path. */
+  /** Adds a workspace file input `report` naming this path. */
   readonly workspaceFile?: string;
   /** Declares the output with an upload of its `documents` field. */
   readonly uploadedOutput?: boolean;
   /** Appends this comment to the tool file: another version of the same tool. */
   readonly variant?: string;
-  /** Changes the request after its digests are computed, as a tampered message would. */
-  readonly tamper?: (request: ToolRunRequest) => ToolRunRequest;
+  /** File set inputs, by name: each a frozen descriptor the request names, staged from `fileRead`. */
+  readonly fileSets?: Readonly<Record<string, { readonly reference: FileSetReference; readonly value: unknown }>>;
+  readonly fileRead?: { readonly url: string; readonly token: string };
+  /** Another SDK than the server's (its files, same version). */
+  readonly sdkFiles?: readonly SdkFile[];
+  /** Changes the run after its digest is computed, as a tampered message would. */
+  readonly tamper?: (run: ToolRun) => ToolRun;
 }
 
 let toolTurnCounter = 0;
 
-/**
- * A valid tool turn running the scripted fake tool, with true digests: the tool file's Git
- * blob ID, each input's digest and the turn's input digest. One declared output,
- * `expanded` (`text_units`), as the seed's `expand_abbreviations`.
- */
 /** A model a fetch put on this PC earlier: its snapshot folder and the record of the finished fetch. */
 export function modelFetchedEarlier(dataDirectory: string, model: ToolModelIdentity): void {
   const localData = toolLocalData(dataDirectory);
@@ -66,32 +80,48 @@ export const fictionalLocalModel: ToolModelIdentity = {
   dimension: 8,
 };
 
+/**
+ * A valid tool run of the scripted fake tool, as the server sends it (`tool_runs/2`): the tool
+ * file with its true Git blob ID, the server's Node SDK, a `request.json` in the SDK's format,
+ * and the run's true input digest. One declared output, `expanded`, as the seed's
+ * `expand_abbreviations`.
+ */
 export function toolTurnStartMessage(options: ToolTurnOptions = {}): ToolTurnStartMessage {
   toolTurnCounter += 1;
   const suffix = String(toolTurnCounter).padStart(12, "0");
   const text = options.variant === undefined ? fakeToolSource() : `${fakeToolSource()}\n// ${options.variant}\n`;
   const blobId = gitBlobIdOf(text, 40);
-  const request: ToolRunRequest = {
-    tool: { ref: `0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@${blobId}`, blob_id: blobId, name: "fake_tool", file_name: "fake_tool.mjs", text },
+  const ref = `0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@${blobId}`;
+  const sdk = serverSdk(".mjs");
+  const fileSets = options.fileSets ?? {};
+  const request = {
+    format: "dmw-tool-request/2",
+    tool: { name: "fake_tool", ref },
+    parameters: { behaviour: options.behaviour ?? "expand", ...options.parameters },
+    inputs: {
+      units: { value: fictionalUnits },
+      ...(options.workspaceFile === undefined ? {} : { report: { value: { path: options.workspaceFile }, workspace_file: true } }),
+      ...Object.fromEntries(Object.entries(fileSets).map(([name, set]) => [name, { value: set.value, files: true }])),
+    },
+    model: options.model ?? null,
+  };
+  const run: ToolRun = {
+    tool: { ref, blob_id: blobId, name: "fake_tool", file_name: "fake_tool.mjs", text },
     runtime: "node",
     model_use: options.modelUse ?? "none",
     ...(options.model === undefined ? {} : { model: options.model }),
-    parameters: { behaviour: options.behaviour ?? "expand", ...options.parameters },
-    inputs: {
-      units: { kind: "text_units", value: fictionalUnits, digest: turnInputDigest(fictionalUnits) },
-      ...(options.workspaceFile === undefined
-        ? {}
-        : { report: { kind: "workspace_file", value: { path: options.workspaceFile }, digest: turnInputDigest({ path: options.workspaceFile }) } }),
-    },
-    outputs: {
-      expanded: options.uploadedOutput === true
-        ? { kind: "text_units", upload: { field: "documents", media_type: "application/x-ndjson", maximum_bytes: 2048 } }
-        : { kind: "text_units" },
-    },
     limits: { timeout_seconds: 30, memory_megabytes: 64, output_megabytes: 1, ...options.limits },
     run_digest: `sha256-jcs:${"ab".repeat(32)}`,
+    outputs: {
+      expanded: options.uploadedOutput === true ? { upload: { field: "documents", media_type: "application/x-ndjson", maximum_bytes: 2048 } } : {},
+    },
+    // The schema's bounds (1 to 8 files) give a tuple type; the server's SDK has one file.
+    sdk: { version: sdk.version, files: (options.sdkFiles ?? sdk.files).map((file) => ({ name: file.name, text: file.text })) as ToolRun["sdk"]["files"] },
+    request: { text: JSON.stringify(request) },
+    workspace_files: options.workspaceFile === undefined ? {} : { report: options.workspaceFile },
+    file_sets: Object.fromEntries(Object.entries(fileSets).map(([name, set]) => [name, set.reference])),
   };
-  const payload: ToolTurnStart = {
+  const payload: ToolRunStart = {
     turn_id: `0192f0d0-8888-7000-8000-${suffix}`,
     attempt: 1,
     thread_id: "0192f0d0-3333-7000-8000-000000000003",
@@ -101,8 +131,9 @@ export function toolTurnStartMessage(options: ToolTurnOptions = {}): ToolTurnSta
     step_key: "prepare_subject.expand",
     route: { kind: "tool_runtime", runtime: "node" },
     permission_profile: options.permissionProfile ?? "dmw_tools_only",
-    tool: options.tamper?.(request) ?? request,
-    input_digest: turnInputDigest(request),
+    run: options.tamper?.(run) ?? run,
+    input_digest: turnInputDigest(run),
+    ...(options.fileRead === undefined ? {} : { file_read: options.fileRead }),
   };
   return { protocol: "dmw-connector/1", message_id: newMessageId(), sent_at: new Date().toISOString(), in_reply_to: null, type: "turn.start", payload };
 }
@@ -117,7 +148,7 @@ export function consentSettings(overrides: Partial<ToolConsentConfiguration> = {
 }
 
 /** The gate's answer for a turn whose version waits for its owner, as the real gate builds it (TA-6). */
-export function askingCheck(turn: ToolTurnStart, at: Date = new Date()): ToolConsentCheck {
+export function askingCheck(turn: ToolRunStart, at: Date = new Date()): ToolConsentCheck {
   const { request, ask } = askedAgain(consentRequestOf(turn, null, at), undefined, turn, at);
   return { decision: "ask", pending: pendingApprovalOf(request, ask, "accepted") };
 }

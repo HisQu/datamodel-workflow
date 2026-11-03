@@ -9,7 +9,7 @@ import { parseServerOrigin } from "../../src/config/serverOrigin.js";
 import { DeviceIdentity } from "../../src/identity/deviceIdentity.js";
 import { readPairingRecord, writePairingRecord } from "../../src/identity/pairingRecord.js";
 import { RotatingFileSink, StructuredLogger } from "../../src/logging/logger.js";
-import type { PendingToolApproval, ServerMessageOfType, ToolTurnStart } from "../../src/protocol/messages.js";
+import type { PendingToolApproval, ServerMessageOfType, ToolRunStart } from "../../src/protocol/messages.js";
 import { runConnector } from "../../src/runtime/connectorRuntime.js";
 import { FakeHubServer } from "../fakes/fakeHubServer.js";
 import { builtInAgentsOffToml, eventually, protocolExamplesDirectory, temporaryDirectory } from "../support/fixtures.js";
@@ -69,7 +69,7 @@ async function runningConnector() {
 type Hub = Awaited<ReturnType<typeof runningConnector>>["hub"];
 
 /** Sends the turn and waits for the request it then waits on. */
-async function waitingOn(hub: Hub, turn: ToolTurnStart): Promise<PendingToolApproval> {
+async function waitingOn(hub: Hub, turn: ToolRunStart): Promise<PendingToolApproval> {
   const before = hub.messagesOfType("turn.rejected").length;
   hub.send("turn.start", turn);
   await eventually(() => hub.messagesOfType("turn.rejected").length > before, 10_000);
@@ -79,7 +79,7 @@ async function waitingOn(hub: Hub, turn: ToolTurnStart): Promise<PendingToolAppr
 }
 
 /** Relays an answer as the server does and returns the connector's outcome. */
-async function relay(hub: Hub, turn: ToolTurnStart, pending: PendingToolApproval, answer: "approved" | "denied"): Promise<unknown> {
+async function relay(hub: Hub, turn: ToolRunStart, pending: PendingToolApproval, answer: "approved" | "denied"): Promise<unknown> {
   const before = hub.messagesOfType("tool_approval.answered").length;
   hub.send("tool_approval.answer", { request_id: pending.request_id, turn_id: turn.turn_id, tool_ref: pending.tool.tool_ref, input_digest: pending.input_digest, answer, answered_by: pairedUserId });
   await eventually(() => hub.messagesOfType("tool_approval.answered").length > before, 10_000);
@@ -161,7 +161,7 @@ describe("a waiting tool version answered in the web app, through the running co
     // Approved in the web app: recorded, and the next attempt runs the tool.
     const first = toolTurnStartMessage().payload;
     const firstPending = await waitingOn(hub, first);
-    expect(firstPending).toMatchObject({ input_digest: first.input_digest, web_app_answers: "accepted", tool: { tool_ref: first.tool.tool.ref } });
+    expect(firstPending).toMatchObject({ input_digest: first.input_digest, web_app_answers: "accepted", tool: { tool_ref: first.run.tool.ref } });
     expect(await relay(hub, first, firstPending, "approved")).toBe("recorded");
     hub.send("turn.start", { ...first, attempt: 2 });
     await eventually(() => hub.messagesOfType("turn.finished").some((message) => message.payload["turn_id"] === first.turn_id), 20_000);
@@ -183,9 +183,9 @@ describe("a waiting tool version answered in the web app, through the running co
     const link = said.findLast((line) => line.includes("#unlock="))?.split(" ").at(-1) ?? "";
     const page = new URL(link);
     const { session } = JSON.parse((await post(`${page.origin}/api/session`, { token: page.hash.replace("#unlock=", "") })).body) as { session: string };
-    const answered = await post(`${page.origin}/api/answer`, { tool_ref: third.tool.tool.ref, answer: "approved", waiting_only: true }, { authorization: `Bearer ${session}` });
+    const answered = await post(`${page.origin}/api/answer`, { tool_ref: third.run.tool.ref, answer: "approved", waiting_only: true }, { authorization: `Bearer ${session}` });
     expect(answered.status).toBe(200);
-    expect(JSON.parse(answered.body)).toMatchObject({ waiting: [], answers: expect.arrayContaining([expect.objectContaining({ tool_ref: first.tool.tool.ref, via: "web_app" })]) as unknown });
+    expect(JSON.parse(answered.body)).toMatchObject({ waiting: [], answers: expect.arrayContaining([expect.objectContaining({ tool_ref: first.run.tool.ref, via: "web_app" })]) as unknown });
     expect(await relay(hub, third, thirdPending, "denied")).toBe("not_pending");
   }, 60_000);
 

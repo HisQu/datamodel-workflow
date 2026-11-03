@@ -1528,6 +1528,35 @@ export const connectorToServerSchema: object = {
       "title": "RouteKind",
       "type": "string"
     },
+    "RunReport": {
+      "properties": {
+        "input_files": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/ToolInputFileReport"}
+          },
+          "title": "Input Files",
+          "type": "object"
+        },
+        "memoized": {"title": "Memoized", "type": "boolean"},
+        "outputs": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/ToolRunOutput"}
+          },
+          "title": "Outputs",
+          "type": "object"
+        },
+        "run_digest": {
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
+          "title": "Run Digest",
+          "type": "string"
+        },
+        "runtime": {"$ref": "#/$defs/ToolRunRuntimeIdentity"},
+        "usage": {"$ref": "#/$defs/TurnUsage"}
+      },
+      "required": ["runtime", "run_digest", "memoized", "outputs", "usage"],
+      "title": "RunReport",
+      "type": "object"
+    },
     "RunningTurn": {
       "properties": {
         "state": {"$ref": "#/$defs/RunningTurnState"},
@@ -1824,7 +1853,7 @@ export const connectorToServerSchema: object = {
           ]
         },
         "provider_contact": {"$ref": "#/$defs/ProviderContact"},
-        "run_report": {"$ref": "#/$defs/dmw__threads__protocol__tool_runs__ToolRunReport"},
+        "run_report": {"$ref": "#/$defs/RunReport"},
         "started_at": {
           "examples": ["2026-10-19T12:00:00.000Z"],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
@@ -1895,6 +1924,45 @@ export const connectorToServerSchema: object = {
       "title": "ToolRunOutput",
       "type": "object"
     },
+    "ToolRunReport": {
+      "properties": {
+        "input_files": {
+          "description": "Per `workspace_file` input, the file the connector read for it.",
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/ToolInputFileReport"}
+          },
+          "title": "Input Files",
+          "type": "object"
+        },
+        "memoized": {
+          "description": "The outputs came from the connector's memo; nothing ran.",
+          "title": "Memoized",
+          "type": "boolean"
+        },
+        "outputs": {
+          "description": "Every declared output when `completed`; empty otherwise.",
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/ToolValue"}
+          },
+          "title": "Outputs",
+          "type": "object"
+        },
+        "run_digest": {
+          "description": "Echoes the request's, so the server checks the memo key it recorded.",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
+          "title": "Run Digest",
+          "type": "string"
+        },
+        "runtime": {"$ref": "#/$defs/ToolRuntimeIdentity"},
+        "usage": {
+          "$ref": "#/$defs/TurnUsage",
+          "description": "Model calls through the loopback endpoint; no records for `model_use = \"none\"`."
+        }
+      },
+      "required": ["runtime", "run_digest", "memoized", "outputs", "usage"],
+      "title": "ToolRunReport",
+      "type": "object"
+    },
     "ToolRunRuntimeIdentity": {
       "description": "The runtime that ran the tool, with the SDK it staged by version and digest.",
       "properties": {
@@ -1924,10 +1992,13 @@ export const connectorToServerSchema: object = {
           "type": "string"
         },
         "sdk_digest": {
-          "description": "`sha256-jcs:` of `{file name: \"sha256:<its bytes>\"}` over the SDK files the connector\nstaged (`sdk_digest`).",
-          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
-          "title": "Sdk Digest",
-          "type": "string"
+          "anyOf": [
+            {"pattern": "^sha256-jcs:[0-9a-f]{64}$", "type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "`sha256-jcs:` of `{file name: \"sha256:<its bytes>\"}` over the SDK files the connector\nstaged (`sdk_digest`); absent for a run that ended before it staged them. A completed run\nwithout it, or with another, is failed by the server.",
+          "title": "Sdk Digest"
         },
         "sdk_version": {
           "description": "The version of the SDK the run folder held (`dmw-tool-sdk.mjs`, `dmw_tool_sdk.py`).",
@@ -1937,7 +2008,7 @@ export const connectorToServerSchema: object = {
           "type": "string"
         }
       },
-      "required": ["runtime", "runtime_version", "sdk_version", "sdk_digest"],
+      "required": ["runtime", "runtime_version", "sdk_version"],
       "title": "ToolRunRuntimeIdentity",
       "type": "object"
     },
@@ -2018,7 +2089,7 @@ export const connectorToServerSchema: object = {
           "title": "Started At",
           "type": "string"
         },
-        "tool_run": {"$ref": "#/$defs/dmw__threads__protocol__tool_turns__ToolRunReport"},
+        "tool_run": {"$ref": "#/$defs/ToolRunReport"},
         "turn_id": {
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
           "title": "Turn Id",
@@ -2704,74 +2775,6 @@ export const connectorToServerSchema: object = {
       },
       "required": ["kind", "done", "total"],
       "title": "WorkProgressEvent",
-      "type": "object"
-    },
-    "dmw__threads__protocol__tool_runs__ToolRunReport": {
-      "properties": {
-        "input_files": {
-          "patternProperties": {
-            "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/ToolInputFileReport"}
-          },
-          "title": "Input Files",
-          "type": "object"
-        },
-        "memoized": {"title": "Memoized", "type": "boolean"},
-        "outputs": {
-          "patternProperties": {
-            "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/ToolRunOutput"}
-          },
-          "title": "Outputs",
-          "type": "object"
-        },
-        "run_digest": {
-          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
-          "title": "Run Digest",
-          "type": "string"
-        },
-        "runtime": {"$ref": "#/$defs/ToolRunRuntimeIdentity"},
-        "usage": {"$ref": "#/$defs/TurnUsage"}
-      },
-      "required": ["runtime", "run_digest", "memoized", "outputs", "usage"],
-      "title": "ToolRunReport",
-      "type": "object"
-    },
-    "dmw__threads__protocol__tool_turns__ToolRunReport": {
-      "properties": {
-        "input_files": {
-          "description": "Per `workspace_file` input, the file the connector read for it.",
-          "patternProperties": {
-            "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/ToolInputFileReport"}
-          },
-          "title": "Input Files",
-          "type": "object"
-        },
-        "memoized": {
-          "description": "The outputs came from the connector's memo; nothing ran.",
-          "title": "Memoized",
-          "type": "boolean"
-        },
-        "outputs": {
-          "description": "Every declared output when `completed`; empty otherwise.",
-          "patternProperties": {
-            "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/ToolValue"}
-          },
-          "title": "Outputs",
-          "type": "object"
-        },
-        "run_digest": {
-          "description": "Echoes the request's, so the server checks the memo key it recorded.",
-          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
-          "title": "Run Digest",
-          "type": "string"
-        },
-        "runtime": {"$ref": "#/$defs/ToolRuntimeIdentity"},
-        "usage": {
-          "$ref": "#/$defs/TurnUsage",
-          "description": "Model calls through the loopback endpoint; no records for `model_use = \"none\"`."
-        }
-      },
-      "required": ["runtime", "run_digest", "memoized", "outputs", "usage"],
-      "title": "ToolRunReport",
       "type": "object"
     }
   },

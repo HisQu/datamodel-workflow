@@ -248,6 +248,18 @@ export const connectorConfigurationSchema: object = {
           "minimum": 65536,
           "type": "integer"
         },
+        "maximum_staged_input_files": {
+          "default": 200000,
+          "description": "How many files one tool run may stage on this PC from the server, all inputs together. A larger run is refused before anything is read.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "maximum_staged_input_megabytes": {
+          "default": 4096,
+          "description": "What one tool run may stage on this PC from the files the server sends, all inputs together: their bytes, their listings and one allocation unit for each file and folder. A larger run is refused before anything is read.",
+          "minimum": 1,
+          "type": "integer"
+        },
         "maximum_tool_stderr_log_bytes": {
           "default": 4096,
           "description": "The end of a tool's stderr kept in the local log, never sent to the server (P-6).",
@@ -298,7 +310,9 @@ export const connectorConfigurationSchema: object = {
         "reconnect_maximum_delay_milliseconds",
         "maximum_concurrent_tool_runs",
         "maximum_tool_stderr_log_bytes",
-        "maximum_workspace_input_megabytes"
+        "maximum_workspace_input_megabytes",
+        "maximum_staged_input_megabytes",
+        "maximum_staged_input_files"
       ],
       "type": "object"
     },

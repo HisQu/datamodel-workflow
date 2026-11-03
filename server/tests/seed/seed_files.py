@@ -31,6 +31,8 @@ from dmw.content.project.rdf_item_files import RdfItemCodec, RdfItemLimits
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import VersionRef
+from dmw.threads.protocol.run_files import RunFile
+from dmw.threads.tool_runs.request_document import REQUEST_FORMAT
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -69,12 +71,14 @@ RDFS: Final = "http://www.w3.org/2000/01/rdf-schema#"
 TRIGGER_PHRASE: Final = f"{PETITIONS}triggerPhrase"
 TERM_CARD_MODULE: Final = f"01a153ae-35c1-736a-b530-cd9f52b4c984@{'2' * 40}"
 """The module version the test's term cards name."""
-TOOL_SDK: Final = Path(__file__).resolve().parents[3] / "connector/tool-sdk/node/dmw-tool-sdk.mjs"
-"""The connector's tool SDK, which it copies into every run folder (processes.md P-2): seed
-tools run on it here, so their SDK calls are the real ones, never a copy that drifts. The
-connector's sandbox and launcher are tested in the connector."""
-PYTHON_TOOL_SDK: Final = TOOL_SDK.parents[1] / "python"
-"""The connector's Python SDK and launcher, which it copies into a Python tool's run folder."""
+TOOL_SDK: Final = Path(str(files("dmw.threads.tool_runs").joinpath("sdk")))
+"""The tool SDK the server sends with every run (`tool_runs/2`), which the connector puts into
+the run folder: seed tools run on it here, so their SDK calls are the real ones, never a copy
+that drifts. The connector's sandbox is tested in the connector."""
+PYTHON_LAUNCHER: Final = (
+    Path(__file__).resolve().parents[3] / "connector/tool-launchers/python/dmw_tool_launcher.py"
+)
+"""The connector's own Python launcher, which starts a Python tool inside its run's limits."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,21 +158,34 @@ def run_seed_tool(
     default) run as the connector starts it (`_launch`), in `folder` as a run folder
     (dmw-tool-io/1): `request` gives its inputs' values and its parameters, and its derived
     data stays under `folder / "derived"`. A Node tool is skipped where Node is not installed."""
-    (folder / "out").mkdir(parents=True, exist_ok=True)
+    for part in ("out", "tmp", "derived", "models"):
+        (folder / part).mkdir(parents=True, exist_ok=True)
     tool = (items / "tools" / tool_file).read_bytes()
     (folder / tool_file).write_bytes(tool)
     command, launch_environment = _launch(tool_file, tool, folder)
     inputs = request.get("inputs", {})
     assert isinstance(inputs, dict)
     document = {
-        "format": "dmw-tool-io/1",
+        "format": REQUEST_FORMAT,
         "tool": {"name": Path(tool_file).stem, "ref": tool_file},
         "parameters": request.get("parameters", {}),
         "inputs": {name: {"value": value} for name, value in inputs.items()},
-        "workspace": None,
-        "derived_data_folder": str(folder / "derived"),
+        "model": None,
     }
     (folder / "request.json").write_text(compact_json_text(document), encoding="utf-8")
+    run = RunFile(
+        format="dmw-run/1",
+        run_folder=str(folder),
+        output_folder=str(folder / "out"),
+        temporary_folder=str(folder / "tmp"),
+        progress_file=str(folder / "tmp" / "progress.json"),
+        derived_data_folder=str(folder / "derived"),
+        model_folder=str(folder / "models"),
+        workspace=None,
+        workspace_files={},
+        file_sets={},
+    )
+    (folder / "run.json").write_text(run.model_dump_json(), encoding="utf-8")
     errors = folder / "stderr.txt"
     with errors.open("w", encoding="utf-8") as stderr:
         # The connector keeps stdin open while the run lasts; closing it ends the run.
@@ -196,13 +213,14 @@ def run_seed_tool(
 
 def _launch(tool_file: str, tool: bytes, folder: Path) -> tuple[list[str], dict[str, str]]:
     """How the connector starts a tool (processes.md P-6) and what it adds to the run's
-    environment: Node with `TOOL_SDK`; a `.py` tool through the connector's launcher, isolated,
-    with the Python SDK beside it, the tool's memory limit and the run's write folders
-    (connector/src/tools/python/pythonToolRuntime.ts). The test's own interpreter stands in for
-    the tool's locked environment, which the connector's tests build."""
+    environment: Node with the server's SDK beside the tool; a `.py` tool through the
+    connector's launcher, isolated, with the server's Python SDK beside it, the tool's memory
+    limit and the run's write folders (connector/src/tools/python/pythonToolRuntime.ts). The
+    test's own interpreter stands in for the tool's locked environment, which the connector's
+    tests build."""
     if tool_file.endswith(".py"):
-        for support in ("dmw_tool_sdk.py", "dmw_tool_launcher.py"):
-            shutil.copyfile(PYTHON_TOOL_SDK / support, folder / support)
+        shutil.copyfile(TOOL_SDK / "dmw_tool_sdk.py", folder / "dmw_tool_sdk.py")
+        shutil.copyfile(PYTHON_LAUNCHER, folder / "dmw_tool_launcher.py")
         writes = [str(folder / "out"), str(folder / "derived")]
         launcher = str(folder / "dmw_tool_launcher.py")
         return [sys.executable, "-I", "-B", "-X", "utf8", launcher, tool_file], {
@@ -213,7 +231,7 @@ def _launch(tool_file: str, tool: bytes, folder: Path) -> tuple[list[str], dict[
     node = shutil.which("node")
     if node is None:
         pytest.skip("Node is not installed")
-    shutil.copyfile(TOOL_SDK, folder / "dmw-tool-sdk.mjs")
+    shutil.copyfile(TOOL_SDK / "dmw-tool-sdk.mjs", folder / "dmw-tool-sdk.mjs")
     return [node, tool_file], {}
 
 

@@ -185,7 +185,7 @@ describe("the approval page server", () => {
     const { page: target, store, start } = await started();
     const json = { "content-type": "application/json", origin: target.origin };
     expect((await request(target, "GET", "/api/view", {})).status).toBe(401);
-    const answer = { tool_ref: start.tool.tool.ref, answer: "approved" };
+    const answer = { tool_ref: start.run.tool.ref, answer: "approved" };
     expect((await request(target, "POST", "/api/answer", json, answer)).status).toBe(401);
 
     const token = new URL(target.signInLink()).hash.replace("#unlock=", "");
@@ -200,11 +200,11 @@ describe("the approval page server", () => {
     expect(JSON.parse(german.body)).toMatchObject({ waiting: [{ vouch: { text: expect.stringMatching(/^Geschrieben von/) as unknown }, rows: expect.arrayContaining([["Laufzeit", expect.any(String)]]) as unknown }] });
     expect((await request(target, "POST", "/api/answer", { ...bearer, origin: "http://127.0.0.1:5173" }, answer)).status).toBe(403);
     expect((await request(target, "POST", "/api/answer", { ...bearer, "content-type": "text/plain" }, answer)).status).toBe(403);
-    expect(store.answerFor(start.tool.tool.ref)).toBeNull();
+    expect(store.answerFor(start.run.tool.ref)).toBeNull();
 
     const answered = await request(target, "POST", "/api/answer", bearer, answer);
     expect(answered.status).toBe(200);
-    expect(store.answers()).toEqual([expect.objectContaining({ tool_ref: start.tool.tool.ref, answer: "approved", via: "page" })]);
+    expect(store.answers()).toEqual([expect.objectContaining({ tool_ref: start.run.tool.ref, answer: "approved", via: "page" })]);
     expect(JSON.parse(answered.body)).toMatchObject({ waiting: [] });
   });
 

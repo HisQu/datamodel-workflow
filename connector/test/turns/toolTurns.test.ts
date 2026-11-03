@@ -5,17 +5,18 @@ import { describe, expect, it, vi } from "vitest";
 import { TurnJournal } from "../../src/journal/turnJournal.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
-import type { ConnectorToServerMessage, ToolTurnFinished } from "../../src/protocol/messages.js";
+import type { ConnectorToServerMessage, ToolRunFinished } from "../../src/protocol/messages.js";
 import { checkOutbound } from "../../src/protocol/validation.js";
 import { CombinedSessionDirectory } from "../../src/routes/sessionDirectory.js";
 import type { TurnRoute } from "../../src/routes/turnRoute.js";
 import { ToolConsentStore, type ToolConsentRequest } from "../../src/tools/consent/consentStore.js";
 import { toolConsentGate, type ToolConsentGate } from "../../src/tools/consent/toolConsent.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
+import { sdkDigestOf } from "../../src/tools/sdkIdentity.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
 import { eventually, everySlotFree, temporaryDirectory, testConfiguration, testServerOrigin } from "../support/fixtures.js";
-import { fictionalLocalModel, modelFetchedEarlier, toolTurnStartMessage, type ToolTurnOptions } from "../support/toolTurnFixtures.js";
+import { fictionalLocalModel, fictionalUnits, modelFetchedEarlier, serverSdk, toolTurnStartMessage, type ToolTurnOptions } from "../support/toolTurnFixtures.js";
 
 const noAgentRoute: TurnRoute = { run: () => Promise.reject(new Error("A tool turn must not reach an agent route.")) };
 
@@ -46,12 +47,12 @@ function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journa
   });
   const ofType = <T extends ConnectorToServerMessage["type"]>(type: T) =>
     sent.filter((message): message is Extract<ConnectorToServerMessage, { type: T }> => message.type === type);
-  const toolResults = () => ofType("turn.finished").map((message) => message.payload as ToolTurnFinished);
+  const toolResults = () => ofType("turn.finished").map((message) => message.payload as ToolRunFinished);
   return { runner, journal, tools, sent, ofType, toolResults, journalFile, consentStore, consentRequests };
 }
 
 /** Runs one tool turn to its `turn.finished` and returns that payload. */
-async function runToolTurn(options: ToolTurnOptions, extraToml = ""): Promise<ToolTurnFinished> {
+async function runToolTurn(options: ToolTurnOptions, extraToml = ""): Promise<ToolRunFinished> {
   const test = setUp(undefined, extraToml);
   const start = toolTurnStartMessage(options);
   test.runner.handleTurnStart(start);
@@ -64,18 +65,19 @@ async function runToolTurn(options: ToolTurnOptions, extraToml = ""): Promise<To
 }
 
 describe("tool turns on the connector", () => {
-  it("runs a reviewed tool and returns each declared output with its kind and digest, contacting no provider", async () => {
+  it("runs a reviewed tool on the SDK the server sent and returns each declared output's value and digest, no kind, contacting no provider", async () => {
     const finished = await runToolTurn({});
-    const expanded = [{ ...(toolTurnStartMessage().payload.tool.inputs["units"]?.value as object[])[0], text: "Gerold Erdacht, Mönch in Kloster Sonstwo." }];
+    const expanded = [{ ...fictionalUnits[0], text: "Gerold Erdacht, Mönch in Kloster Sonstwo." }];
+    const sdk = serverSdk(".mjs");
     expect(finished).toMatchObject({
       outcome: "completed",
       provider_contact: "none",
       problem: null,
-      tool_run: {
-        runtime: { runtime: "node", runtime_version: process.versions.node, sdk_version: "dmw-tool-sdk/1" },
+      run_report: {
+        runtime: { runtime: "node", runtime_version: process.versions.node, sdk_version: sdk.version, sdk_digest: sdkDigestOf(sdk.files) },
         run_digest: `sha256-jcs:${"ab".repeat(32)}`,
         memoized: false,
-        outputs: { expanded: { kind: "text_units", value: expanded, digest: turnInputDigest(expanded) } },
+        outputs: { expanded: { value: expanded, digest: turnInputDigest(expanded) } },
         usage: { records: [] },
       },
     });
@@ -90,7 +92,7 @@ describe("tool turns on the connector", () => {
     ["outputs it did not declare", { behaviour: "undeclared_output" }, { code: "tool_failed", details: { reason: "outputs_not_declared" } }],
   ] as const)("fails the turn on %s, with no outputs", async (_case, options, problem) => {
     const finished = await runToolTurn(options);
-    expect(finished).toMatchObject({ outcome: "failed", provider_contact: "none", problem, tool_run: { outputs: {} } });
+    expect(finished).toMatchObject({ outcome: "failed", provider_contact: "none", problem, run_report: { outputs: {} } });
   });
 
   it("is refused when the PC owner's profile denies item tools, and nothing is journaled", () => {
@@ -107,10 +109,10 @@ describe("tool turns on the connector", () => {
     test.runner.handleTurnStart({ ...first, payload: { ...first.payload, provenance: { author: "Fictional author", reviewers: ["Fictional curator"] } } });
     expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: true, problem: { code: "tool_consent_required" } });
     expect(test.journal.find(first.payload.turn_id)).toBeUndefined();
-    expect(test.consentRequests).toEqual([expect.objectContaining({ tool_ref: first.payload.tool.tool.ref, author: "Fictional author", reviewers: ["Fictional curator"] })]);
+    expect(test.consentRequests).toEqual([expect.objectContaining({ tool_ref: first.payload.run.tool.ref, author: "Fictional author", reviewers: ["Fictional curator"] })]);
     expect(test.consentStore.openRequests()).toHaveLength(1);
 
-    test.consentStore.answer(first.payload.tool.tool.ref, "fake_tool", "approved", new Date(), "page");
+    test.consentStore.answer(first.payload.run.tool.ref, "fake_tool", "approved", new Date(), "page");
     const again = toolTurnStartMessage();
     test.runner.handleTurnStart(again);
     expect(test.ofType("turn.accepted")[0]?.payload.turn_id).toBe(again.payload.turn_id);
@@ -121,7 +123,7 @@ describe("tool turns on the connector", () => {
   it("refuses a version the owner declined", () => {
     const declined = setUp(undefined, "", true);
     const start = toolTurnStartMessage();
-    declined.consentStore.answer(start.payload.tool.tool.ref, "fake_tool", "denied", new Date(), "terminal");
+    declined.consentStore.answer(start.payload.run.tool.ref, "fake_tool", "denied", new Date(), "terminal");
     declined.runner.handleTurnStart(start);
     expect(declined.ofType("turn.rejected")[0]?.payload).toMatchObject({ problem: { code: "item_tools_denied" } });
   });
@@ -143,7 +145,13 @@ describe("tool turns on the connector", () => {
   });
 
   it.each([
-    ["a tool file that is not its blob", { tamper: (request) => ({ ...request, tool: { ...request.tool, text: `${request.tool.text}\n// changed` } }) }, "turn_input_digest_mismatch"],
+    ["a tool file that is not its blob", { tamper: (run) => ({ ...run, tool: { ...run.tool, text: `${run.tool.text}\n// changed` } }) }, "turn_input_digest_mismatch"],
+    ["an SDK file whose bytes changed after the digest", { tamper: (run) => ({ ...run, sdk: { ...run.sdk, files: [{ name: "dmw-tool-sdk.mjs", text: "export const sdkVersion = 'other';" }] } }) }, "turn_input_digest_mismatch"],
+    ["an SDK file named like the runtime's launcher", { sdkFiles: [{ name: "dmw_node_launcher.mjs", text: "" }] }, "protocol_message_invalid"],
+    ["an SDK file that is a path", { sdkFiles: [{ name: "dmw/../x.mjs", text: "" }] }, "protocol_message_invalid"],
+    ["file sets with no way to read them", { fileSets: { source: { reference: { digest: `sha256:${"0".repeat(64)}`, file_count: 0, total_bytes: 0 }, value: {} } } }, "protocol_message_invalid"],
+    ["a file read URL off the paired server", { fileSets: { source: { reference: { digest: `sha256:${"0".repeat(64)}`, file_count: 0, total_bytes: 0 }, value: {} } }, fileRead: { url: "https://elsewhere.example/files", token: "fictional" } }, "protocol_message_invalid"],
+    ["inputs larger than this PC lets a run stage (A-6)", { fileSets: { source: { reference: { digest: `sha256:${"0".repeat(64)}`, file_count: 1, total_bytes: 5 * 1024 * 1024 * 1024 }, value: {} } }, fileRead: { url: `${testServerOrigin}/files`, token: "fictional" } }, "tool_input_unavailable"],
     ["an embedding tool over an API (GTA, ADR-0020)", { modelUse: "embedding", model: { ...fictionalLocalModel, location: "api" } }, "tool_runtime_unavailable"],
     ["an embedding tool that names no model", { modelUse: "embedding" }, "protocol_message_invalid"],
     ["a tool that uses no model but names one", { modelUse: "none", model: fictionalLocalModel }, "protocol_message_invalid"],
@@ -162,13 +170,13 @@ describe("tool turns on the connector", () => {
   it("runs an embedding tool with a local model: the tool gets the model, contacts no provider, and the run names the model", async () => {
     const finished = await runToolTurn({ behaviour: "embed", modelUse: "embedding", model: fictionalLocalModel });
     expect(finished).toMatchObject({ outcome: "completed", provider_contact: "none", problem: null });
-    expect(finished.tool_run.runtime.model).toEqual(fictionalLocalModel);
-    expect(finished.tool_run.outputs["expanded"]?.value).toMatchObject([{ text: "example-org/fictional-embedder@0123456789abcdef0123456789abcdef01234567" }]);
+    expect(finished.run_report.runtime.model).toEqual(fictionalLocalModel);
+    expect(finished.run_report.outputs["expanded"]?.value).toMatchObject([{ text: "example-org/fictional-embedder@0123456789abcdef0123456789abcdef01234567" }]);
   });
 
   it("names no model in the run of a tool that uses none", async () => {
     const finished = await runToolTurn({});
-    expect(finished.tool_run.runtime).not.toHaveProperty("model");
+    expect(finished.run_report.runtime).not.toHaveProperty("model");
   });
 
   it("is refused as busy, retriable, when every tool run slot is taken", () => {
@@ -206,7 +214,7 @@ describe("tool turns on the connector", () => {
       outcome: "failed",
       provider_contact: "none",
       problem: { code: "turn_interrupted", request_id: start.message_id },
-      tool_run: { run_digest: start.payload.tool.run_digest, runtime: { runtime: "node" }, outputs: {} },
+      run_report: { run_digest: start.payload.run.run_digest, runtime: { runtime: "node" }, outputs: {} },
     });
     for (const message of restarted.sent) expect(checkOutbound(message)).toEqual([]);
     restarted.runner.handleTurnStart(start);

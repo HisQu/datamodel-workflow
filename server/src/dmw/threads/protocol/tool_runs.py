@@ -212,9 +212,10 @@ class ToolRunStart(ProtocolModel):
 class ToolRunRuntimeIdentity(ToolRuntimeIdentity):
     """The runtime that ran the tool, with the SDK it staged by version and digest."""
 
-    sdk_digest: JcsDigest
+    sdk_digest: JcsDigest | None = Field(default=None, exclude_if=lambda value: value is None)
     """`sha256-jcs:` of `{file name: "sha256:<its bytes>"}` over the SDK files the connector
-    staged (`sdk_digest`)."""
+    staged (`sdk_digest`); absent for a run that ended before it staged them. A completed run
+    without it, or with another, is failed by the server."""
 
 
 class ToolRunOutput(ProtocolModel):
@@ -225,7 +226,7 @@ class ToolRunOutput(ProtocolModel):
     """`sha256-jcs:` of `value`."""
 
 
-class ToolRunReport(ProtocolModel):
+class RunReport(ProtocolModel):
     runtime: ToolRunRuntimeIdentity
     run_digest: JcsDigest
     memoized: bool
@@ -248,7 +249,7 @@ class ToolRunFinished(ProtocolModel):
     turn_id: UuidV7
     attempt: TurnAttempt
     outcome: TurnOutcome
-    run_report: ToolRunReport
+    run_report: RunReport
     provider_contact: ProviderContact
     problem: Problem | None
     started_at: Timestamp

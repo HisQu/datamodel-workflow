@@ -32,7 +32,7 @@ SKIPPED = {"node_modules", ".venv", "dist", "hosted-sources", "__pycache__", "ge
 # server/pyproject.toml:133-141 and justfile check-tool-* own Any elsewhere via strict mypy. The
 # tool SDK's public values are any JSON a tool indexes; strict mypy allows its explicit Any
 # (server/pyproject.toml, its override), so this check counts it.
-ANY_SCOPES = ("connector/tool-sdk/python/", "server/src/dmw/threads/tool_runs/sdk/")
+ANY_SCOPES = ("connector/tool-launchers/python/", "server/src/dmw/threads/tool_runs/sdk/")
 MISSING_TYPESCRIPT = "needs the frontend's packages: run `npm --prefix frontend ci`"
 
 
