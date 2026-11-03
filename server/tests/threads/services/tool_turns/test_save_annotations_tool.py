@@ -13,7 +13,6 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final, cast
 
 import pytest
-from dmw.threads.services.tool_turns.save_annotations_tool import save_annotations_outputs
 
 from dmw.content.public.corpus import CorpusDocument, Segment
 from dmw.content.public.process import ANNOTATION_SET_SCHEMA, ArtifactContent, ValueKind
@@ -29,6 +28,7 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
     SAVED_CHANGE_SET,
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
+from dmw.threads.services.tool_turns.save_annotations_tool import save_annotations_outputs
 from dmw.threads.services.tool_turns.tool_proposals import step_change_set_key
 from tests.threads.tool_turn_log import built_in_tool_request
 
@@ -236,7 +236,9 @@ async def test_a_second_run_replaces_this_steps_set_or_stages_nothing() -> None:
 async def test_a_second_run_without_a_change_set_revises_the_one_this_step_opened() -> None:
     """Spec: the Workflows lead, 3 Nov: the root's rerun commits on the change set the step
     opened earlier in this Run, as one new revision, not a second change set."""
-    sent_back = SimpleNamespace(change_set_id=CHANGE_SET, open_for_commits=True)
+    sent_back = SimpleNamespace(
+        change_set_id=CHANGE_SET, open_for_commits=True, proposal_ready=True
+    )
     content, _ = _content(held={SAVED: _artifact(_set())}, keyed=sent_back)
 
     staged = await _staged(content, _set(quote="Konrad dux."), given=False)
@@ -258,7 +260,7 @@ async def test_a_second_run_without_a_change_set_revises_the_one_this_step_opene
 async def test_a_rerun_after_this_steps_change_set_closed_is_refused() -> None:
     """Spec: a merged or scrapped change set takes no commits; the step says so instead of
     opening a second change set for the same Run and step."""
-    merged = SimpleNamespace(change_set_id=CHANGE_SET, open_for_commits=False)
+    merged = SimpleNamespace(change_set_id=CHANGE_SET, open_for_commits=False, proposal_ready=True)
     content, _ = _content(held={SAVED: _artifact(_set())}, keyed=merged)
 
     with pytest.raises(DmwError) as refused:

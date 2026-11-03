@@ -330,6 +330,16 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             else None
         )
 
+    async def keyed_change_set(
+        self, project_id: ProjectId, client_key: str
+    ) -> ChangeSetRecord | None:
+        """The change set proposed in the project under `client_key`, whoever proposed it, in
+        any state, so its caller tells one that still takes commits from a closed one."""
+        collection = await self._project_content.project_content(project_id)
+        return await self._context.records.change_sets.find_by_client_key_any_author(
+            collection.collection_id, client_key
+        )
+
     async def run_conflict_check(self, change_set_id: ChangeSetId) -> ConflictCheckRun:
         """The conflict check on the change set's head, with its latest check run."""
         record, collection = await self.project_change_set(change_set_id)

@@ -93,9 +93,13 @@ def test_a_staged_revision_naming_no_change_set_proposes_one_under_a_title() -> 
     assert output_value_problems(
         ValueKind.CHANGE_SET, {"head": HEAD, "title": "Fictional", "edits": []}
     )
-    assert output_value_problems(
-        ValueKind.CHANGE_SET, {**_staged(create), "title": "A title only a new one needs"}
-    )
+    named: JsonValue = {
+        "change_set_id": "0192f0e2-7b1e-7c4d-9b1a-3f5e6d7c8b9a",
+        "head": HEAD,
+        "title": "A title only a new one needs",
+        "edits": [create],
+    }
+    assert output_value_problems(ValueKind.CHANGE_SET, named)
 
 
 def test_a_change_set_is_never_given_to_a_tool_by_value() -> None:

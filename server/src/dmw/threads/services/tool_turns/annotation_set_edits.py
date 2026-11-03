@@ -30,8 +30,12 @@ if TYPE_CHECKING:
 class AnnotationSetEdit:
     """One annotation set as the artifact a change set creates."""
 
-    edit: CreateItem
+    artifact: ArtifactContent
     name: str
+
+    @property
+    def edit(self) -> CreateItem:
+        return CreateItem(content=self.artifact)
 
 
 async def annotation_set_edit(
@@ -66,4 +70,4 @@ async def annotation_set_edit(
         derived_from=sources,
         content=annotations.model_dump(mode="json", exclude={"output_kind"}),
     )
-    return AnnotationSetEdit(edit=CreateItem(content=artifact), name=name)
+    return AnnotationSetEdit(artifact=artifact, name=name)

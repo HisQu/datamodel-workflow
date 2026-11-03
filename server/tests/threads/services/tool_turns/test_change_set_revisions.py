@@ -81,7 +81,8 @@ class _ChangeSets:
         )
 
     async def project_change_set(self, change_set_id: ChangeSetId) -> tuple[object, object]:
-        assert change_set_id == CHANGE_SET
+        if change_set_id != CHANGE_SET:
+            raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No such fictional change set.")
         return self._record(), SimpleNamespace(project_id=self.project)
 
     async def propose_change_set(self, **proposal: object) -> object:
