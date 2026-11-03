@@ -319,7 +319,8 @@ class MaintainedRebuilds:
         entry = await self._conversation.request_turn(
             thread_id,
             turn_kind=TurnKind.STEP,
-            step_key=f"maintained-{item.role}",
+            # The role: a key name, one per item; the free Run has no Workflow step to meet.
+            step_key=item.role,
             step=VersionRef.parse(declaration.step),
             input_entries={},
             client_key=turn_key(item),
