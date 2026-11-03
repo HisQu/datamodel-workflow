@@ -1628,4 +1628,11 @@ date and commits the rebuild; module C runs it
   verdict at the new head decides what runs next.
 - **When it runs:** in the server's Threads background work, every maintenance interval, after
   recovery at startup.
-- Not built yet: "Rebuild on my PC" and "Update from main" as actions of the rebuild's record.
+- **"Rebuild on my PC"** (`MaintainedRebuilds.rebuild_here`): the caller becomes the record's
+  host in a new attempt, with a Thread of their own. A turn the old host's PC was not sent yet
+  is cancelled first; one it was sent may have run, so it is not moved (`thread_busy`). The
+  move is conditional on the record's revision: of two callers the first wins. A failed record
+  may move too, so another PC can try.
+- **"Update from main"** (`MaintainedRebuilds.update_from_main`): module B updates the change set
+  from `main`, and the rebuild at the new head keeps the last host.
+- A rebuild turn's step key is the item's role.

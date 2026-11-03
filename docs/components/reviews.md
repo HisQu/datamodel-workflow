@@ -622,5 +622,8 @@ most sense"; shape A and ADR-0044 accepted at 12:14
 - **Unkept artifacts** get a finding, not a block: the conflict check names each artifact no
   bindings maintain whose `derived_from` names an item the change set changes
   (`derived_source_changed`, level `check`).
-- Not built yet: the person's actions "Rebuild on my PC" and "Update from main" (module C's
-  routes; no new content write route, ADR-0026-D6), and their buttons.
+- **The person's actions** sit with the fix that names them on the review: "Rebuild on my PC"
+  and "Update from main". Both are actions of the rebuild's Run in module C
+  (`POST /api/change-sets/{id}/maintained-rebuild/host` and `…/update-from-main`), not content
+  write routes (ADR-0026-D6). They need `propose_change`, as committing does (built
+  provisionally, awaiting acceptance).
