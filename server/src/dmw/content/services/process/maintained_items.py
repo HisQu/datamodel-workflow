@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import partial
 from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.collections import CollectionKind
@@ -35,6 +36,7 @@ from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.tool_steps import ToolStepDefinition, parse_tool_reference
 from dmw.content.project.edit_operations import ReplaceItem
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.services.change_sets.change_set_reads import diff_base
 from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.term_card_reads import term_card_reads
@@ -60,7 +62,7 @@ if TYPE_CHECKING:
     from dmw.content.services.process.process_items import ProcessItemService
     from dmw.content.services.process.project_libraries import ProjectLibraryService
     from dmw.content.services.project.ontology import OntologyService
-    from dmw.kernel.ids import ChangeSetId, UserId
+    from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
 
@@ -104,6 +106,18 @@ class MaintainedItemsAt:
         return next((verdict for verdict in self.verdicts if verdict.item_id == item_id), None)
 
 
+@dataclass(frozen=True, slots=True)
+class RebuildDue:
+    """An open change set whose head leaves items it concerns out of date: the ones to
+    rebuild now, the first level of their order (module C's runner builds them)."""
+
+    change_set_id: ChangeSetId
+    project_id: ProjectId
+    head: CollectionVersionRef
+    opened_by: UserId
+    items: tuple[MaintainedVerdict, ...]
+
+
 @final
 class MaintainedItemService:
     __slots__ = ("_change_sets", "_context", "_libraries", "_ontology", "_process_items")
@@ -142,6 +156,45 @@ class MaintainedItemService:
             }
         )
         return MaintainedItemsAt(version=version, verdicts=verdicts, order=order)
+
+    async def rebuilds_due(self, limit: int) -> list[RebuildDue]:
+        """The open change sets (at most `limit`, oldest first) whose head leaves items they
+        concern out of date, by the rule the merge gate keeps, and those items' first level.
+        An item out of date in the change set's base already, which it leaves alone, is not
+        its to rebuild; nor is one in a cycle or one that cannot be built (the gate says why)."""
+        due: list[RebuildDue] = []
+        for record in await self._context.records.change_sets.list_open(limit):
+            collection = await self._context.records.collections.find(record.collection_id)
+            if collection is None or collection.kind is not CollectionKind.PROJECT_CONTENT:
+                continue
+            head = await self._change_sets.displayed_head(record, collection)
+            after = await self.at(CollectionVersionRef(record.collection_id, head))
+            stale = [v for v in after.verdicts if v.state is MaintainedState.STALE]
+            if not stale or isinstance(after.order, BuildCycle):
+                continue
+            base = await in_worker_thread(
+                partial(
+                    diff_base,
+                    self._context.open_store(record.collection_id),
+                    record,
+                    head,
+                    self._context.main_branch,
+                )
+            )
+            before = await self.at(CollectionVersionRef(record.collection_id, base))
+            concerned = {v.item_id: v for v in stale if _concerns(v, before.verdict(v.item_id))}
+            level = next((lv for lv in after.order if concerned.keys() & set(lv)), ())
+            if level:
+                due.append(
+                    RebuildDue(
+                        change_set_id=record.change_set_id,
+                        project_id=collection.project_id,
+                        head=after.version,
+                        opened_by=record.opened_by,
+                        items=tuple(concerned[item] for item in level if item in concerned),
+                    )
+                )
+        return due
 
     async def require_mergeable(
         self, record: ChangeSetRecord, head: GitObjectId, target_head: GitObjectId | None

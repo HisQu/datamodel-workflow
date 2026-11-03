@@ -110,6 +110,11 @@ class ChangeSetRecords(Protocol):
         """Records with pending decisions or undelivered notices, oldest first."""
         ...
 
+    async def list_open(self, limit: int) -> list[ChangeSetRecord]:
+        """Change sets that take commits (open or sent back), of every collection, oldest
+        first: what the maintained items' rebuild sweep looks at (ADR-0044)."""
+        ...
+
     async def clear_pending_decisions(
         self, change_set_id: ChangeSetId, decision_ids: Sequence[ReviewDecisionId]
     ) -> None:

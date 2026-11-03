@@ -10,7 +10,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from dmw.content.impact.model import ImpactAcknowledgementRecord, ImpactRecord
-from dmw.content.public.versioning import CollectionKind
+from dmw.content.public.versioning import STATES_THAT_TAKE_COMMITS, CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.content.in_memory_derived_records import InMemoryDerivedRecordRecords
 
@@ -175,6 +175,12 @@ class InMemoryChangeSetRecords:
             record
             for record in self.records.values()
             if record.pending_decisions or record.undelivered_outcomes or record.undelivered_answers
+        ]
+        return sorted(matching, key=lambda record: record.opened_at)[:limit]
+
+    async def list_open(self, limit: int) -> list[ChangeSetRecord]:
+        matching = [
+            record for record in self.records.values() if record.state in STATES_THAT_TAKE_COMMITS
         ]
         return sorted(matching, key=lambda record: record.opened_at)[:limit]
 

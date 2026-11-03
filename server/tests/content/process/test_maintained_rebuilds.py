@@ -401,6 +401,32 @@ async def test_a_change_that_moves_what_it_reads_waits_for_its_rebuild_in_the_ch
 
 
 @pytest.mark.asyncio
+async def test_the_runner_is_told_which_change_sets_wait_for_which_rebuilds(
+    content_module: ContentModule,
+) -> None:
+    """Module C's runner asks module B what to rebuild: the change set that moves what the
+    item reads, at its head, until its rebuild is in it; never an unrelated change set."""
+    world = await _world(content_module)
+    moved = await world.propose(
+        [
+            ReplaceItem(
+                world.items["label list"], LABELS.model_copy(update={"description": "Changed."})
+            )
+        ]
+    )
+    unrelated = await world.propose([CreateItem(_artifact("Unrelated notes", "# Notes"))])
+
+    (due,) = await content_module.maintained_items.rebuilds_due(limit=50)
+    assert (due.change_set_id, due.head.commit) == (moved.record.change_set_id, moved.diff.head)
+    assert due.project_id == world.project
+    assert [item.item_id for item in due.items] == [world.items["guideline"]]
+    assert unrelated.record.change_set_id != due.change_set_id
+
+    await world.rebuild(moved, "# Rebuilt")
+    assert await content_module.maintained_items.rebuilds_due(limit=50) == []
+
+
+@pytest.mark.asyncio
 async def test_a_change_that_reads_nothing_it_is_built_from_merges_without_a_rebuild(
     content_module: ContentModule,
 ) -> None:
