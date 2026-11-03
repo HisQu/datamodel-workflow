@@ -374,7 +374,8 @@
       "compaction": "Kontextverdichtung",
       "destinations": {
         "content_change_set": "in einen Änderungssatz (Datenmodellierung)",
-        "knowledge_data": "in Wissensdaten (Extraktion)"
+        "knowledge_data": "in Wissensdaten (Extraktion)",
+        "thread_log": "im Durchlauf, für einen späteren Schritt"
       },
       "existingPrompt": "Vorhandener Prompt",
       "instructions": "Agentenanweisungen",
