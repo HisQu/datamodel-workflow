@@ -305,7 +305,8 @@ async def test_startup_writes_a_shape_3_record_again_with_module_bs_missing_inpu
 
     stored = await collection.find_one({"_id": thread_id.value})
     assert stored is not None
-    assert stored["projection_version"] == PROJECTION_VERSION == 4
+    # Written in the current shape, which keeps shape 4's planned inputs (shape 5 adds a field).
+    assert stored["projection_version"] == PROJECTION_VERSION >= 4
     rewritten = await restarted.reads.listing(thread_id)
     assert rewritten is not None
     assert rewritten.projection.current_step == needs
