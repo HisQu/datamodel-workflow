@@ -40,17 +40,21 @@ def placements_resolve(
     context: DefinitionContext,
     problems: list[DefinitionProblem],
 ) -> bool:
-    """The structural rules of each placement; whether every pin resolves to its kind."""
+    """The structural rules of each placement; whether every pin resolves to its kind. The
+    type model is read only by a placement that needs it, as the context reads it when first
+    needed: a Workflow of step uses reports an unreadable library at each reference."""
     resolved = True
-    types = context.types()
     for index, use in enumerate(workflow.steps):
         use_path = f"{path}.steps.{index}"
         match use:
             case StepUse():
                 resolved &= _step_use_problems(use, use_path, context, problems)
             case SubWorkflowUse():
-                resolved &= _sub_workflow_use_problems(use, use_path, context, types, problems)
+                resolved &= _sub_workflow_use_problems(
+                    use, use_path, context, context.types(), problems
+                )
             case AbstractStepUse():
+                types = context.types()
                 problems.extend(
                     DefinitionProblem(
                         f"{use_path}.accepts.{position}",
