@@ -295,6 +295,7 @@ layers = [
     "server_keys",
     "module",
     "import_retirements",
+    "run_removal",
     "batches | connector_hub | knowledge_recording | live | memories | workflow_saving",
     "services",
     "preparation",

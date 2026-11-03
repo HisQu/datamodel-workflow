@@ -8,15 +8,11 @@ on is kept with all it has, and counted: a fork, an entry the import did not wri
 a pin, a reference from another Thread or a batch, a live session, a comment or issue on one of
 its entries (module B) or knowledge data recorded from one (module D).
 
-It runs while the server serves, so each Run is closed first, by a conditional append on the
-last entry its check read (`Hosting.close`), as the import writes its own entries: an entry
-that landed since voids the close, and once closed, a writer that checks the Run's state
-refuses. Then everything is checked again under the Run's own lock (`Runner.locks`), which
-messages, pins and turn requests take for their check and their write too, and the Run is
-removed under it. Forks, comments and issues, memory keeps, other Threads' references and
-knowledge data do not take that lock: one that read the Run before its removal and writes
-after the last check, within milliseconds, is not seen (the window the orchestrator put to
-Johannes on 2 Nov).
+It runs while the server serves; module C's one removal of Runs (`run_removal`) closes each
+Run, checks it again under the Run's own lock and removes it there. Forks, comments and issues,
+memory keeps, other Threads' references and knowledge data do not take that lock: one that
+read the Run before its removal and writes after the last check, within milliseconds, is not
+seen (the window the orchestrator put to Johannes on 2 Nov).
 """
 
 from __future__ import annotations
@@ -29,7 +25,6 @@ from dmw.content.public.reviews import DiscussionSubject, SubjectKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.kernel.structured_logging import log_fields
-from dmw.threads.domain.lifecycles import ThreadState
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -37,9 +32,9 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, ThreadId, UserId
     from dmw.threads.import_retirements.persistence.records import ImportedRunRecords
     from dmw.threads.ports import ResultDecisions
+    from dmw.threads.run_removal.service import RunRemoval
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.imports import RecordingProvenance
-    from dmw.threads.services.thread_actions.thread_control import Hosting
 
 _logger: Final = logging.getLogger(__name__)
 
@@ -85,19 +80,19 @@ class RetirementReport:
 
 @final
 class ImportRetirements:
-    __slots__ = ("_context", "_hosting", "_knowledge", "_records")
+    __slots__ = ("_context", "_knowledge", "_records", "_removal")
 
     def __init__(
         self,
         context: ServiceContext,
         *,
         records: ImportedRunRecords,
-        hosting: Hosting,
+        removal: RunRemoval,
         knowledge: ResultDecisions,
     ) -> None:
         self._context = context
         self._records = records
-        self._hosting = hosting
+        self._removal = removal
         self._knowledge = knowledge
 
     async def retire(
@@ -125,31 +120,12 @@ class ImportRetirements:
         self, thread_id: ThreadId, project_id: ProjectId, actor: UserId
     ) -> AddedOnTop | None:
         """`None` once the Run is removed; what keeps it otherwise."""
-        context = self._context
-        if await context.storage.threads.find(thread_id) is not None:
-            loaded = await context.runner.load(thread_id)
-            on_top = await self._added_on_top(thread_id, project_id)
-            if on_top.any:
-                return on_top
-            if loaded.view.state is not ThreadState.CLOSED:
-                try:
-                    await self._hosting.close(
-                        thread_id,
-                        actor,
-                        actor_administers_project=True,
-                        expected_last_entry=loaded.view.last_number,
-                    )
-                except DmwError as error:
-                    if error.code is not ErrorCode.THREAD_LOG_CONFLICT:
-                        raise
-                    # Someone wrote in it since its check: kept; the next load looks again.
-                    return await self._added_on_top(thread_id, project_id)
-        async with context.runner.locks.held(thread_id):
-            on_top = await self._added_on_top(thread_id, project_id)
-            if on_top.any:
-                return on_top
-            await self._records.remove(thread_id)
-        return None
+        return await self._removal.remove_unless_kept(
+            thread_id,
+            actor,
+            kept_by=lambda: self._added_on_top(thread_id, project_id),
+            keeps=lambda on_top: on_top.any,
+        )
 
     async def _added_on_top(self, thread_id: ThreadId, project_id: ProjectId) -> AddedOnTop:
         stored = await self._records.added_on_top(thread_id)

@@ -3,11 +3,8 @@ retires the Runs a seed no longer ships. Only it uses this.
 
 A Run is found by its import record (`threads_imports`): the recording's provenance, stored
 exactly as the saved-run file gave it, in one project. What module C holds that a person or an
-agent added on top of a Run is read here too (`StoredAdditions`). The records that belong only
-to the Run are its Thread record, first, so no read finds a Run whose log is going; then its
-entries, turns, kept HTML pages and people's placements of it; and, last, its import record, so
-a removal cut short is found again by that record and finished. A pin order's entry for a
-removed pin is ignored when read and dropped by the next order (`PinOrderRepository`).
+agent added on top of a Run is read here too (`StoredAdditions`). Removing a Run's own records
+is `run_removal/persistence/records.py`'s.
 """
 
 from __future__ import annotations
@@ -23,13 +20,11 @@ from dmw.threads.batches.persistence.items import ITEMS_COLLECTION_NAME
 from dmw.threads.domain.entries import HostingChange
 from dmw.threads.memories.persistence.memories import MEMORIES_COLLECTION_NAME
 from dmw.threads.persistence.entries import ENTRIES_COLLECTION_NAME
-from dmw.threads.persistence.html_pages import HTML_PAGES_COLLECTION_NAME
 from dmw.threads.persistence.imports import IMPORTS_COLLECTION_NAME, StoredImport
 from dmw.threads.persistence.last_hosts import LAST_HOSTS_COLLECTION_NAME, LAST_PCS_COLLECTION_NAME
 from dmw.threads.persistence.placements import PLACEMENTS_COLLECTION_NAME
 from dmw.threads.persistence.sessions_offers import OFFERS_COLLECTION_NAME, SESSIONS_COLLECTION_NAME
 from dmw.threads.persistence.threads import THREADS_COLLECTION_NAME
-from dmw.threads.persistence.turns import TURNS_COLLECTION_NAME
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -50,13 +45,6 @@ _LIVE_RECORDS: Final = (
     OFFERS_COLLECTION_NAME,
 )
 """Records a Thread gets only once someone hosts it live."""
-_OWN_RECORDS: Final = (
-    ENTRIES_COLLECTION_NAME,
-    TURNS_COLLECTION_NAME,
-    HTML_PAGES_COLLECTION_NAME,
-    PLACEMENTS_COLLECTION_NAME,
-)
-"""Records that belong only to one Thread, by its `thread_id`."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -172,15 +160,6 @@ class ImportedRunRecords:
             ),
             references=sum([await self._count(name, query) for name, query in named_elsewhere]),
         )
-
-    async def remove(self, thread_id: ThreadId) -> None:
-        """Every record that belongs only to the Run: its Thread record first, its import
-        record last. Removing what is already gone is no error."""
-        value = thread_id.value
-        await self._collection(THREADS_COLLECTION_NAME).delete_many({"_id": value})
-        for name in _OWN_RECORDS:
-            await self._collection(name).delete_many({"thread_id": value})
-        await self._collection(IMPORTS_COLLECTION_NAME).delete_many({"_id": value})
 
     def _collection(self, name: str) -> DocumentCollection:
         return self._connection.document_collection(name)

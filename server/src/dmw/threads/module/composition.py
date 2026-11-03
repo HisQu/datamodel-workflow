@@ -46,6 +46,8 @@ from dmw.threads.preparation.selector_values import SelectorValueReader
 from dmw.threads.preparation.tool_turns import ToolPreparationPolicy, ToolTurnBuilder
 from dmw.threads.preparation.turn_builder import TurnBuilder
 from dmw.threads.preparation.turn_policy import PreparationPolicy
+from dmw.threads.run_removal.persistence.records import RunRecords
+from dmw.threads.run_removal.service import RunRemoval
 from dmw.threads.screening import SecretScreening
 from dmw.threads.services.dependencies import ServiceContext, ThreadsPolicy
 from dmw.threads.services.mcp_calls.annotation_proposals import ContentAnnotationProposals
@@ -443,7 +445,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         import_retirements=ImportRetirements(
             context,
             records=ImportedRunRecords(connection),
-            hosting=hosting,
+            removal=RunRemoval(context, records=RunRecords(connection), hosting=hosting),
             knowledge=knowledge,
         ),
         knowledge=recording,
