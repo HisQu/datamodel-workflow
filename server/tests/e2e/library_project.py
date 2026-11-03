@@ -242,16 +242,19 @@ def step_definition(workflow_item: str, step_key: str) -> StepContent:
     return step
 
 
-def declared_outputs(workflow_item: str, step_key: str) -> dict[str, str]:
+def declared_outputs(workflow_item: str, step_key: str, *, held: bool = False) -> dict[str, str]:
     """What a tool step of a library Workflow says it produces: its tool's outputs, each
     output's kind by its name, as the tool's reviewed header declares them, or a built-in
-    tool's interface (`BUILTIN_TOOLS`)."""
+    tool's interface (`BUILTIN_TOOLS`). A `held` root's step runs the tool version the held
+    roots pin, which the history holds where the tool changed since (`_held_text`)."""
     definition = step_definition(workflow_item, step_key).definition
     assert isinstance(definition, ToolStepDefinition)
     if definition.tool.startswith("builtin:"):
         builtin = BUILTIN_TOOLS[BuiltinToolRef.parse(definition.tool)]
         return {name: kind.value for name, kind in builtin.outputs.items()}
-    tool = _definitions()[str(VersionRef.parse(definition.tool).item_id)]
+    tool_id = str(VersionRef.parse(definition.tool).item_id)
+    text = _held_text(tool_id) if held else None
+    tool = _definitions()[tool_id] if text is None else read_item_file(text.encode()).content
     assert isinstance(tool, ToolContent)
     return {name: output.kind.value for name, output in tool.outputs.items()}
 
@@ -293,15 +296,24 @@ def _held_tool(tool_file: str, folder: Path) -> Path:
     shipped one if it is current, else the one version only they reach (`held_pins`),
     written under `folder`."""
     tool_id = str(read_item_file((LIBRARY_ITEMS / "tools" / tool_file).read_bytes()).item_id)
-    pinned = [item.file for item in held_pins().values() if item.item_id == tool_id]
-    if not pinned:
+    text = _held_text(tool_id)
+    if text is None:
         return LIBRARY_ITEMS
-    (text,) = pinned
-    assert text is not None, "a held version is a file"
     items = folder / "held-items"
     (items / "tools").mkdir(parents=True, exist_ok=True)
     (items / "tools" / tool_file).write_bytes(text.encode())
     return items
+
+
+def _held_text(tool_id: str) -> str | None:
+    """The one version of a tool only the held roots reach (`held_pins`), as the history
+    recorded it; `None` where they pin its current version."""
+    pinned = [item.file for item in held_pins().values() if item.item_id == tool_id]
+    if not pinned:
+        return None
+    (text,) = pinned
+    assert text is not None, "a held version is a file"
+    return text
 
 
 def recorded_kinds(outputs: dict[str, dict[str, JsonValue]]) -> dict[str, str]:

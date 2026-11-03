@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tomllib
 from dataclasses import dataclass, fields
 from functools import cache
@@ -23,6 +24,7 @@ import pytest
 
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.definition_files import DefinitionLimits
+from dmw.content.process.tools import parse_tool
 from dmw.content.project.item_files import ItemFileCodec
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.rdf_item_files import RdfItemCodec, RdfItemLimits
@@ -71,6 +73,8 @@ TOOL_SDK: Final = Path(__file__).resolve().parents[3] / "connector/tool-sdk/node
 """The connector's tool SDK, which it copies into every run folder (processes.md P-2): seed
 tools run on it here, so their SDK calls are the real ones, never a copy that drifts. The
 connector's sandbox and launcher are tested in the connector."""
+PYTHON_TOOL_SDK: Final = TOOL_SDK.parents[1] / "python"
+"""The connector's Python SDK and launcher, which it copies into a Python tool's run folder."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,15 +151,13 @@ def run_seed_tool(
     tool_file: str, request: Mapping[str, object], folder: Path, items: Path = ITEMS_DIRECTORY
 ) -> dict[str, JsonValue]:
     """A seed tool's outputs: the checked-in tool of the seed's `items` (this slice's by
-    default) run under the Node on the PATH with `TOOL_SDK`, in `folder` as a run folder
+    default) run as the connector starts it (`_launch`), in `folder` as a run folder
     (dmw-tool-io/1): `request` gives its inputs' values and its parameters, and its derived
-    data stays under `folder / "derived"`. The test is skipped where Node is not installed."""
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("Node is not installed")
+    data stays under `folder / "derived"`. A Node tool is skipped where Node is not installed."""
     (folder / "out").mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(TOOL_SDK, folder / "dmw-tool-sdk.mjs")
-    (folder / tool_file).write_bytes((items / "tools" / tool_file).read_bytes())
+    tool = (items / "tools" / tool_file).read_bytes()
+    (folder / tool_file).write_bytes(tool)
+    command, launch_environment = _launch(tool_file, tool, folder)
     inputs = request.get("inputs", {})
     assert isinstance(inputs, dict)
     document = {
@@ -170,10 +172,10 @@ def run_seed_tool(
     errors = folder / "stderr.txt"
     with errors.open("w", encoding="utf-8") as stderr:
         # The connector keeps stdin open while the run lasts; closing it ends the run.
-        process = subprocess.Popen(  # noqa: S603 - Node on a checked-in seed tool, in a test folder
-            [node, tool_file],
+        process = subprocess.Popen(  # noqa: S603 - a checked-in seed tool, in a test folder
+            command,
             cwd=folder,
-            env={**os.environ, "DMW_RUN_FOLDER": str(folder)},
+            env={**os.environ, "DMW_RUN_FOLDER": str(folder), **launch_environment},
             stdin=subprocess.PIPE,
             stdout=subprocess.DEVNULL,
             stderr=stderr,
@@ -190,6 +192,29 @@ def run_seed_tool(
     result = json.loads((folder / "out" / "result.json").read_text(encoding="utf-8"))
     outputs: dict[str, JsonValue] = result["outputs"]
     return outputs
+
+
+def _launch(tool_file: str, tool: bytes, folder: Path) -> tuple[list[str], dict[str, str]]:
+    """How the connector starts a tool (processes.md P-6) and what it adds to the run's
+    environment: Node with `TOOL_SDK`; a `.py` tool through the connector's launcher, isolated,
+    with the Python SDK beside it, the tool's memory limit and the run's write folders
+    (connector/src/tools/python/pythonToolRuntime.ts). The test's own interpreter stands in for
+    the tool's locked environment, which the connector's tests build."""
+    if tool_file.endswith(".py"):
+        for support in ("dmw_tool_sdk.py", "dmw_tool_launcher.py"):
+            shutil.copyfile(PYTHON_TOOL_SDK / support, folder / support)
+        writes = [str(folder / "out"), str(folder / "derived")]
+        launcher = str(folder / "dmw_tool_launcher.py")
+        return [sys.executable, "-I", "-B", "-X", "utf8", launcher, tool_file], {
+            "DMW_MEMORY_LIMIT_MEGABYTES": str(parse_tool(tool).content.limits.memory_megabytes),
+            "DMW_READ_PATHS": "[]",
+            "DMW_WRITE_PATHS": compact_json_text(writes),
+        }
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node is not installed")
+    shutil.copyfile(TOOL_SDK, folder / "dmw-tool-sdk.mjs")
+    return [node, tool_file], {}
 
 
 def corpus_units() -> list[JsonValue]:

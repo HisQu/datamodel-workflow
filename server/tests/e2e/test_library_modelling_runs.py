@@ -430,7 +430,7 @@ def _annotated_and_reviewed(
     agent reads; its marks; the reviewed set, proposed to project content as reviewed. Both
     steps are Annotation mode's own, placed there, not copies (`versions_used.placement`)."""
     written = step_outputs(demo, thread, f"{prefix}prepare_subject.expand")
-    assert recorded_kinds(written) == declared_outputs(PREPARE, "expand")
+    assert recorded_kinds(written) == declared_outputs(PREPARE, "expand", held=True)
     (unit,) = each(written["expanded"], "value")
     assert ABBREVIATION[1] in str(at(unit, "text")), "the abbreviation written out"
     annotate = requested(demo, thread, "turn_requested", f"{prefix}annotate")

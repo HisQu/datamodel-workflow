@@ -193,7 +193,14 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
     L-B: a deliberately inconsistent ABox (a person who is also a monastery, which the data
     model declares disjoint) is blocked before acceptance (WI-8.3); the agent corrects it."""
     project = pinned_project(library_world, seeded_library.library_project_id)
-    merge_reviewed(library_world, "Persons are not monasteries", [_DISJOINT])
+    # Declaring the classes disjoint changes a used term's signature, a conflict the curator
+    # acknowledges (`term_signature_changed`), as the change means to.
+    merge_reviewed(
+        library_world,
+        "Persons are not monasteries",
+        [_DISJOINT],
+        acknowledging="A person is never a monastery; the model says so on purpose.",
+    )
     demo = project.demo
     example = demo.reference(EXAMPLE.item_id)
     ranking: list[JsonValue] = [{"ref": example, "score": 0.91, "refers_to": "item"}]

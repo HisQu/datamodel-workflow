@@ -21,6 +21,7 @@ from dmw.kernel.checks import CheckStatus
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.seeding.process_seed import git_blob_id
+from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, review_path
 from dmw.seeding.saved_runs import ReplayedChangeSet
 from dmw.threads.protocol.tool_turns import TOOL_RUNS_FEATURE
 from tests.api.routes.data.test_instance_data_routes import (
@@ -387,9 +388,13 @@ def pin_library(
     return {**bindings, "content_version": f"{content['collection_id']}@{head}"}
 
 
-def merge_reviewed(world: ApiWorld, title: str, edits: Sequence[JsonValue]) -> str:
+def merge_reviewed(
+    world: ApiWorld, title: str, edits: Sequence[JsonValue], *, acknowledging: str | None = None
+) -> str:
     """A curator proposes `edits` in the world's project and merges them once the review shows
-    no open finding to acknowledge; the head merged."""
+    no open finding to acknowledge; the head merged. With `acknowledging`, the curator's note,
+    they acknowledge the conflicts the review reports (reviews.md R-3), as a change meant to
+    alter a used term's meaning needs; a failing or unrunnable check still stops the merge."""
     api = DmwApiClient(TestClientTransport(world.client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
     view = _ok(
@@ -402,12 +407,24 @@ def merge_reviewed(world: ApiWorld, title: str, edits: Sequence[JsonValue]) -> s
     )
     change_set_id = str(at(view, "change_set", "change_set_id"))
     review = api.review(change_set_id)
-    if review.open_findings.needs_acknowledgement:
-        checked = _ok(
-            world.client.get(f"/api/content/change-sets/{change_set_id}", headers=world.headers)
-        )
-        raise AssertionError(review.open_findings, _failing_findings(checked["checks"]))
-    api.merge(change_set_id, review.review.head, f"Reviewed: {title}.")
+    findings = review.open_findings
+    acknowledgement: JsonValue = None
+    if findings.needs_acknowledgement:
+        only_conflicts = not findings.failing_check_ids and not findings.not_runnable_check_ids
+        if acknowledging is None or not only_conflicts or not findings.conflict_finding_count:
+            checked = _ok(
+                world.client.get(f"/api/content/change-sets/{change_set_id}", headers=world.headers)
+            )
+            raise AssertionError(findings, _failing_findings(checked["checks"]))
+        seen = api.json("GET", review_path(change_set_id), query=WITHOUT_BLOCKS)
+        acknowledgement = {
+            "check_run_id": nested_value(seen, "review", "checks", "check_run_id"),
+            "conflict_check_id": nested_value(seen, "conflict_check", "conflict_check_id"),
+            "note": acknowledging,
+        }
+    api.merge(
+        change_set_id, review.review.head, f"Reviewed: {title}.", acknowledgement=acknowledgement
+    )
     return str(view["head"])
 
 
