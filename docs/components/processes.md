@@ -502,6 +502,45 @@ sequenceDiagram
   selectors. The link back is recorded: the artifact version's change set has an origin
   entry (R-8), which names the Workflow version that made it.
 
+**As built: abstract steps ([ADR-0043](../adr/0043-abstract-steps-bound-by-the-nesting-workflow.md)
+E1; accepted by Johannes, 3 Nov 2026).** A `WorkflowStep` is one of three placements, told
+apart by `step`, `workflow` or `accepts`:
+
+- **A step use** and **a sub-workflow use**, as above.
+- **An abstract step:** a place with no definition of its own, typed by the classes of
+  definition that may fill it (`accepts`, each reaching `dmwp:StepDefinition` or
+  `dmwp:Workflow`). It has its key, `required`, `role`, `start`, its own wires, a label and a
+  description. A Workflow with a required abstract step is abstract: it never starts a Run
+  (`abstract_workflow`), no entry point offers it, and the library lists it under the
+  Workflows that use it.
+
+A sub-workflow use fills what the nested version leaves open:
+
+- `definitions` binds each of its abstract steps to an exact step or Workflow version. The
+  version must be of an accepted class, no talk step and no abstract Workflow. Every required
+  abstract step is bound, and only abstract steps the nested version places.
+- `input_bindings` wires the nested version's stored declared inputs from the use's own
+  earlier steps; a binding's own `input_bindings` wires the bound definition's open inputs.
+- A parent fills only what its parts leave open. A destination wired twice, one the part
+  wires itself, a wire nothing takes, and a wire to anything but a slot are refused. A
+  nested input a parent wires is not exposed again, so a Run asks for it once.
+
+Flattening resolves it all into ordinary flat steps, still a pure function of the pinned
+versions; the runner is unchanged:
+
+- A bound step is one flat step at the abstract step's key. A bound Workflow is a nested
+  group there and counts one level of `maximum_workflow_depth`.
+- Every wire is resolved in the Workflow whose file holds it, never in a child's.
+- An unbound optional abstract step is absent: no flat step, no card, no skip. A wire from
+  it is dropped where its input is optional and refused where it is required, and an
+  absent export is left out of the Workflow's exports.
+- An outcome condition may name a sub-workflow use and one of its exports; flattening
+  resolves it to the flat step and part module C reads.
+
+Bindings live only in a Workflow version: no run value, start value or agent answer binds
+an abstract step ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D11 unchanged).
+Changing one is a new version. A new skeleton version repins nothing.
+
 ### P-14 · The Workflow view
 
 Johannes: the user stays in control, sees the main pipeline by default, and can expand
@@ -531,6 +570,15 @@ flowchart LR
 - **Pure graph model:** `workflowGraph(workflow, resolved sub-workflows, expanded keys) →
   {nodes, edges}` is plain TypeScript with tests; React Flow only renders. Editing in the
   graph comes later; the MVP edits through items and the agent (P-12).
+
+**As built: abstract steps ([ADR-0043](../adr/0043-abstract-steps-bound-by-the-nesting-workflow.md);
+accepted by Johannes, 3 Nov 2026).** An abstract step is drawn as a placement with its label
+and no definition. Inside a use, what the use binds opens in the abstract steps' places as a
+sub-workflow's steps do, and an unbound optional one is left out. A binding's wires are drawn
+where they are written: from the use's level into the use. The editor does not edit a use's
+bindings yet: it keeps them as stored, except that removing a step drops the wires that read
+it. It does not refuse a wire from a binding use's export on
+kinds: what that export gives depends on the bindings, which module B checks on save.
 
 ### P-15 · Local-first, lazy and memoised
 
