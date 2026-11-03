@@ -2113,6 +2113,25 @@ On the Workflow sweep moving to the next evening (21:16), then on his seven open
 
 > and embedding should be doable as well and most importantly the remvoal of having to sign off any tool use or runs on the PC on a secondary web page that needs to be fixed
 
+On two demo Process schemas for the morning (TBox from a new regest entry, ABox from an entry), at 21:41:
+
+> i expect all my requirements done and i would like to have two demo workflows in the mornign that fully work and produce good outputs so sol reviewed on both criteria, for
+> - tbox creation on a new regesta
+> - abox creation
+> And including a review step
+> And havign this just being based on good info and input. I would like you to task an engineering agent that makes a good workflow proposal and creates those 'Demo workflows for abox and tbox creation for the original intent, where it aligns with the existing datamodel and has the CQs and shacl shapes and the reference old ontology (taxonomy) of the historians, and the necessary tooling, that actually works.
+>
+> I would like full attention for thse two workflows from that subagent that does system design, gets feedback by you, and you make sure it also uses the own subagents for revie (sol) and own subagents for sub design and implementation tasks (opus 5.5) and aligns both on the overall intent of the DMW and the overall idea of how this whole system works.
+>
+> Does that make sense?
+> You can repeat in your own words back to me and i sign off on the task before you schedule that up to be ready in the morning. I expect myself not to have to intervene, so it needs to just work without me there
+
+After the orchestrator's detailed outline of both demos (steps, kinds, inputs, outputs, tools, checks, review), at 22:02:
+
+> ok the Demo 1 what tools are useable for models on which steps and what are the exact inputs and outputs of the steps, how does it lign up, what is reused of what we have, what would have to be built new. The mroe we reuse the better, the less new stuff has to be invented, but toolage needs to be testedn. like the ontology cmpcation toolage or the get ontology terms, is that actually workign as intennded, everythign needs to be vetted individually on its purpsoe to be the best of what it can be odone semantically, that the whole overall workflow actualyl makes sense for what it is doing, you udnerstand, the whole stack needs to work out.
+>
+> I trusst you and sign off on the designs her, just make sure the subagent actualyl udnerstands the tasks and gets the sandbox and vetting and reviewing of its process and aligning with the overall intent correct so thaty you can present me with beautiful demo processes that are intuitive to use, no extra sueless redundant buttons or actuions that need taking for the human, everything just exactly right and in place. So make sure the reviewers are good and the Subagent that is the design lead is coocking ,you can even use two subagents if thats good and they can also use opus subagents. Udnerstand? I allow it
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
