@@ -11,7 +11,7 @@
 # Usage: bash connector/packaging/unix/test-install-linux.sh [release folder]
 #   Without a folder, build the committed checkout's Linux release in a limited container.
 #   <release folder>: `current` and `<version>/` with a linux-x86_64 package and the install
-#   script, as `just connector-release-unsigned` writes them on Linux.
+#   script, as `just connector-release` writes them on Linux.
 # Resources carry dmw.owner=connector-install-test and the run's ID; inside a gate run, the
 # gate run's labels (scripts/docker_labels.py). They go on every exit.
 set -euo pipefail
@@ -135,7 +135,7 @@ if [ -z "$release_folder" ]; then
             tar -C /build -xf -
             cd /build
             eval "$(sh scripts/fleet/install-toolchain.sh env)"
-            just connector-release-unsigned /release >&2
+            just connector-release /release >&2
             printf "METRIC release-build peak_memory_bytes=%s\n" "$(cat /sys/fs/cgroup/memory.peak)" >&2
             tar -C /release -cf - .
         ' | tar -C "$release_folder" -xf -

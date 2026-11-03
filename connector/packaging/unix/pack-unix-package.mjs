@@ -1,7 +1,7 @@
 // Packs the connector executable built on this Linux or macOS system (`npm run package`,
 // scripts/package-sea.mjs) as its release package, and puts the install script beside it
 // (docs/connector-release.md RE-7). The release job runs it on each Linux and macOS runner; the
-// unsigned local build runs it here (build-unsigned-release.mjs).
+// fleet's and a PC's build runs it here (build-release.mjs).
 //
 // Usage: node pack-unix-package.mjs <executable> <release version folder>
 // It writes into the folder:

@@ -12,61 +12,55 @@ own (O-3).
 
 ```mermaid
 flowchart LR
-  Job["connector-release job (GitHub Actions, by hand)"] -- "signs with HisQu's updater key" --> Artifact["artifact connector-release-&lt;version&gt;"]
-  Artifact -- "operator copies" --> Folder["server: release_folder/&lt;version&gt;/ + current"]
-  Folder --> Tray["tray: checks every 4 min, verifies, installs on Install"]
-  Folder --> Web["web app: Download button, or the install command"]
+  Build["build: fleet jobs (or the connector-release workflow), no secret"] -- "tray trusts the public key in tauri.conf.json" --> Built["&lt;version&gt;/: installers, packages, download manifests"]
+  Built -- "just connector-release-sign, on the PC with the key" --> Signed["+ .sig files and latest.json, each signature checked"]
+  Signed -- "operator copies" --> Folder["server: release_folder/&lt;version&gt;/ + current"]
+  Folder --> Tray["tray: checks every 4 min, verifies, installs on Install or the page's Update"]
+  Folder --> Web["web app: Download button, Update per PC, or the install command"]
   Folder --> Script["/connector/install.sh: Linux and macOS"]
 ```
 
-## RE-1 · Johannes, once: the updater signing key (O-5)
+## RE-1 · The updater key (O-5, F159)
 
-The key signs every update. The tray accepts only updates signed with it. Whoever holds it can
-ship code to every connector, so it belongs to HisQu, not to a person's laptop or the DMW server.
-Nobody has made it yet; these steps make it.
+The key signs every update. The tray accepts only updates signed with it: its public key is built
+in from `connector/packaging/tray/src-tauri/tauri.conf.json` (`plugins.updater.pubkey`). Whoever
+holds the private key can ship code to every connector. It is DMW's own key pair; no outside
+authority is involved. Johannes, 3 Nov: "if a signing process is necessary make one up ourselves
+we certainly can do that for the proper way" (F159).
 
-1. **Make the key on a trusted PC**, not a shared or fleet machine. In a terminal, from the
-   repository:
-
-   ```sh
-   cd connector/packaging/tray
-   npm ci
-   npx tauri signer generate --write-keys dmw-updater.key
-   ```
-
-   It asks for a password. Use a long random one from your password manager. It writes
-   `dmw-updater.key` (private, encrypted with that password) and `dmw-updater.key.pub`.
-2. **Store them in GitHub**, repository `HisQu/datamodel-workflow`, Settings › Environments ›
-   New environment `connector-release` (the release job's build uses it):
-   - Required reviewers: yourself, so no run reaches the key without your approval.
-   - Deployment branches: only `v2` (or the branch releases come from).
-   - Environment secret `TAURI_SIGNING_PRIVATE_KEY`: the whole content of `dmw-updater.key`.
-   - Environment secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: the password.
-   - Variable (not secret) `DMW_UPDATER_PUBLIC_KEY`: the whole content of `dmw-updater.key.pub`.
-3. **Keep an offline backup** of `dmw-updater.key` and its password, apart from each other:
-   for example the key on an encrypted USB stick in a safe place, and the password in HisQu's
-   password manager. Without the key, no update can ever reach installed trays again; every
-   PC would need a manual reinstall with a new key.
-4. **Delete the key files from the PC** once stored and backed up.
-
-If the key leaks: make a new one, publish one last release signed with the old key that carries
-the new public key, then switch the secrets. Trays that miss that release need a reinstall.
+- **Where it lives:** on the PC that signs releases, in a folder only its user can read
+  (`~/.dmw-secrets/dmw-connector-updater/`, or `DMW_UPDATER_KEY_FOLDER`): the private key,
+  encrypted by Tauri's signer with a random password nobody saw, and that password, encrypted for
+  that Windows user (DPAPI). `just connector-updater-key generate` made both on 3 Nov (key
+  `554E65EF79BA5D4F`), signed a probe and checked it.
+- **Never on the fleet or on GitHub.** Fleet jobs would carry it into other hosts' inputs and
+  logs. A GitHub environment of this private repository can't require a reviewer (that needs
+  Enterprise), so anyone who can push could read its secrets with a workflow change.
+- **One backup** on another PC of Johannes's, in a user-only folder:
+  `just connector-updater-key backup --to <ssh host>` copies the key, its public key and the
+  password there and checks the copy. Without key and password, no update can reach installed
+  trays again; every PC would need a manual reinstall of a release with a new key.
+- **If it leaks:** make a new one, publish one last release signed with the old key whose tray
+  carries the new public key, then sign with the new one. Trays that miss that release need a
+  reinstall.
 
 ## RE-2 · Making a release
 
 1. Set the version in `connector/package.json` (one version names the connector, the tray and
    the release) and commit it through the usual gate.
-2. Start **connector-release** by hand (Actions › connector-release › Run workflow, or
-   `gh workflow run connector-release.yml --ref <branch>`). Its tray job refuses to run without
-   the key. With **tray** off (`-f tray=false`), it builds the Linux and macOS packages and the
-   install script only, needs no key, and offers them for download only, as RE-6 does.
-3. Download the artifact `connector-release-<version>`. It holds the folder `<version>/` with
-   the installers, the update archives, their `.sig` files, the Linux and macOS packages, the
-   install script, `latest.json`, `downloads.json` and `SHA256SUMS`.
+2. **Build** each system's part with `just connector-release` (build-release.mjs), usually as a
+   fleet job on a Windows host with Rust and a native Linux host, and copy their files into one
+   `<version>/` folder (RE-6 says how runs combine). No secret is needed or given. The
+   `connector-release` workflow builds the same, macOS included, when GitHub Actions can run.
+3. **Sign** on the PC that holds the key: `just connector-release-sign <folder>/<version>`. It
+   signs each update file (`*-setup.exe`, `*.app.tar.gz`) for that version and writes
+   `latest.json`, `downloads.json` and `SHA256SUMS`. Before `latest.json` names a signature, it
+   checks it as the tray will: the trusted key, the exact file, the version. A release signed
+   with any other key, or for another version, writes no `latest.json`.
 
-Later, an hourly candidate check and the fleet canary start this job for new adapter versions
-that passed their tests (provider-updates report §3, §5 items 2, 3 and 5). They change when the
-job runs, not what it does.
+Later, an hourly candidate check and the fleet canary start the build for new adapter versions
+that passed their tests (provider-updates report §3, §5 items 2, 3 and 5). They change when it
+runs, not what it does.
 
 ## RE-3 · Offering it on a DMW server
 
@@ -94,32 +88,41 @@ To withdraw a release, write the previous version into `current`. The release ch
   (99 USD a year) and notarisation would remove that step, if it becomes necessary.
 - **Updates:** the tray checks 15 seconds after it starts, then every 4 minutes while
   connected, and downloads a new release in the background. The menu then shows **Install
-  update … and restart**; it installs between turns. Installing by itself when idle is a tray
-  setting (`install_when_idle`) that stays off until Johannes approves that policy.
+  update … and restart**; it installs between turns. On the Connectors page the PC's line shows
+  **Update to …** as soon as the server offers a newer release: one click there checks,
+  downloads, verifies and installs it through that PC's tray (feature `updates/1`, F159).
+  Installing by itself when idle is a tray setting (`install_when_idle`) that stays off until
+  Johannes approves that policy.
+- **The first keyed release:** a tray trusts only the key it was built with. Releases up to
+  0.1.6 were built without one, so 0.1.7, the first that carries it, is installed by hand once;
+  every release after that comes from within the app.
 - **Going back:** if a new version's connector keeps failing before it ever ran, the menu
-  offers **Go back to version …**, the last version that ran, from the same signed channel.
+  offers **Go back to version …**, the last version that ran, from the same signed channel. The
+  tray installs that version only, never another one the server offers in its place.
 
 ## RE-5 · Testing the signing without the real key
 
-`just test-tray-update-signing` makes a throwaway key in a temporary folder, signs a stand-in
-installer the way the release job does, writes the manifests, and checks the signature as the
-tray's updater does: accepted, refused when changed, bound to its version. The folder and key
-are deleted on every exit.
+`just check-tray` runs `release-signatures.test.mjs`: Tauri's own signer, with throwaway keys
+in a temporary folder deleted on every exit, signs a stand-in installer; the check the release
+tools make accepts it, and refuses it signed with another key, changed, signed for another
+version or with its version edited; the manifest writer then writes `latest.json` only for the
+trusted key. `just test-tray-update-signing` checks such a signature with the updater's own
+library (`minisign-verify`).
 
-## RE-6 · An unsigned release before the key exists
+## RE-6 · A release not signed yet
 
-Until RE-1 is done, a PC can build a release without the updater key:
-`just connector-release-unsigned` (default folder `.local/dmw/connector-releases`). It runs the
-release job's steps for this PC's system and writes `<version>/` with `downloads.json` and
+`just connector-release` (default folder `.local/dmw/connector-releases`) runs the release's
+build steps for this PC's system and writes `<version>/` with `downloads.json` and
 `SHA256SUMS`, and `current`: on Windows the installer (Rust and Node needed); on Linux or macOS
 that system's package and the install script (Node and uv needed). Runs on several systems
 add to one version folder: copy their files together before the last run, whose manifests
-then name them all. Offer it as in RE-3; the web app's Download button and the install command
-then serve it.
+then name them all. Offered as in RE-3, the web app's Download button and the install command
+serve it at once; trays are offered it only once `just connector-release-sign` has written
+its `latest.json`.
 
-Such a tray checks no updates, and the folder has no `latest.json`, so no tray is offered one.
-Its installer carries no code signature, so Windows warns as in RE-4. When the first signed
-release comes, people install it once by hand over the unsigned one; updates work from then on.
+Its installer carries no code signature, so Windows warns as in RE-4. Releases up to 0.1.6 were
+built before the tray carried the updater key; their trays check no updates, so each PC installs
+the first keyed release (0.1.7) by hand once.
 
 ## RE-7 · Linux and macOS: one command
 
