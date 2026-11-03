@@ -3779,6 +3779,22 @@ Seen 10:34 on "Diesen PC verbinden": "Starten Sie ihn über das Symbol des DMW C
 connector is not running, so there is no icon. *Proposed: point to the Start menu entry, or offer the installer when
 it isn't installed. Open: his word.*
 
+### F154 · Reviewing extracted instance data shows the prompt's plain text, not a review view
+
+His words (10:50): "I am not getting the review visualization of the Tbox and Abox extractionms from the extraction
+wrokflow, what went wrong here, why i only get this raw ttl document?"
+- The dialog shows the input as an agent reads it (`threads/preparation/rendering.py:260`, "Instance data about
+  document … Statement 1 …"), not Turtle and not a review view. The review step confirms instance data "as they are"
+  (`HumanStepEntries.tsx:171-172`); it has no view of its own.
+- A readable view already exists and is unused here: `InstanceDataOutput.tsx` (readable triples, each quote linked to
+  its passage).
+- His intended review is not built: WI-9.5, a regest view on the documents page, annotations first, then the fully
+  modelled regest, ontology links opening beside it; R13 (proposal 0.8, "after tonight"): raw passages, ABox
+  assertions and anchors, the Turtle, ontology terms beside it.
+- Extraction is ABox only by design (proposal section 6); the TBox is reviewed in Modelling mode's change review.
+- *Proposed: now, the review step shows the existing readable view instead of the prompt text; next, R13's regest
+  view. Open: his priority.*
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

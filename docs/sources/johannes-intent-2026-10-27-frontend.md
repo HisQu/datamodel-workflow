@@ -2056,3 +2056,7 @@ On a screenshot of "Diesen PC verbinden" (Kraris-GPTler, connector 0.1.2, last s
 (10:46):
 
 > i tried to run the extration wrofklow with opus 5.5 but got an error, please note that down for investigation later
+
+On a screenshot of the Run "Extraktion: Instanzdaten gewinnen", step 3, its input "Instanzdaten" opened in a dialog as numbered plain text ("Instance data about document … Statement 1: <urn:dmw:entity:head> … evidence [subentry.1] …") (10:50):
+
+> I am not getting the review visualization of the Tbox and Abox extractionms from the extraction wrokflow, what went wrong here, why i only get this raw ttl document?
