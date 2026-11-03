@@ -8,8 +8,11 @@ for about six minutes, and then stopped at `maximum_scope_units`. Fictional docu
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
+import sqlite3
+import threading
 import tracemalloc
 from typing import TYPE_CHECKING, Final
 
@@ -29,6 +32,7 @@ from dmw.content.versioning.pygit2_store import Pygit2VersionStoreProvider
 from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.frozen_scopes import file_sets as file_sets_module
+from dmw.threads.frozen_scopes.manifests import ManifestBuilder
 from dmw.threads.protocol.tool_runs import TOOL_RUNS_V2_FEATURE
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.support import at
@@ -44,6 +48,7 @@ if TYPE_CHECKING:
     from dmw.content.versioning.pygit2_store import Pygit2VersionStore
     from dmw.kernel.ids import CollectionId
     from dmw.threads.domain.settings import ThreadBindings
+    from dmw.threads.frozen_scopes.models import UnitKind
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -52,6 +57,8 @@ KIND: Final = "corpus-vectors/1"
 ENTRIES: Final = 300
 """More documents than one contents page holds (128), so a per-document cost would show."""
 MEBIBYTE: Final = 1024 * 1024
+WORKER_SECONDS: Final = 30.0
+"""How long a held worker thread or the test waits for the other side at most."""
 
 
 def _selector(segments: list[str] | None) -> CorpusDocumentsSelector:
@@ -194,6 +201,57 @@ async def test_preparing_a_whole_corpus_holds_its_files_a_batch_at_a_time(
 
     assert frozen.unit_count == len(files) == 48
     assert peak < total / 2, f"held {peak / 1e6:.1f} MB at once of a {total / 1e6:.1f} MB corpus"
+
+
+async def test_a_cancelled_freeze_closes_its_manifest_only_after_its_worker_is_done(
+    processes_world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Cancelled while a worker thread writes a batch into the manifest (a shutdown stops a
+    woken advance after 30 s), the freeze lets the worker finish before it closes and removes
+    the manifest, never writing to a closed database (Sol r2 P2)."""
+    world = processes_world
+    bindings, _ = await _corpus(world)
+    entered, release, finished = threading.Event(), threading.Event(), threading.Event()
+    happened: list[str] = []
+    add, close = ManifestBuilder.add, ManifestBuilder.close
+
+    def held(
+        manifest: ManifestBuilder, table: str, reference: str, kind: UnitKind, text: str
+    ) -> None:
+        first = not entered.is_set()
+        if first:
+            entered.set()
+            release.wait(WORKER_SECONDS)
+        try:
+            add(manifest, table, reference, kind, text)
+            if first:
+                happened.append("added")
+        except sqlite3.ProgrammingError:
+            happened.append("wrote to a closed manifest")
+            raise
+        finally:
+            if first:
+                finished.set()
+
+    def closed(manifest: ManifestBuilder) -> None:
+        happened.append("closed")
+        close(manifest)
+
+    monkeypatch.setattr(ManifestBuilder, "add", held)
+    monkeypatch.setattr(ManifestBuilder, "close", closed)
+    sources = world.threads.source_inputs
+    freeze = asyncio.create_task(sources.freeze_documents(_selector(None), bindings))
+    assert await asyncio.to_thread(entered.wait, WORKER_SECONDS)
+    freeze.cancel()
+    # Without the fix the cancelled freeze ends at once and closes the manifest under the
+    # worker; with it, it is still waiting when this times out.
+    await asyncio.wait({freeze}, timeout=0.2)
+    release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await freeze
+    assert await asyncio.to_thread(finished.wait, WORKER_SECONDS)
+
+    assert happened == ["added", "closed"]
 
 
 async def test_the_running_connector_reads_the_document_files_page_by_page(
