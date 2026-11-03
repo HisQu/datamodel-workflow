@@ -1,15 +1,21 @@
 """The stored records the erasure of Runs reads and removes beyond those `RunRecords` removes
 (F158 part 3): the sub-Runs their batches started, the batches themselves, the Runs' live
-hosting records, what names them elsewhere, and the one audit record each erasure leaves."""
+hosting records, what names them elsewhere, and each erasure's operation record, its audit
+(operation.py)."""
 
 from __future__ import annotations
 
 import re
 import uuid
+from dataclasses import replace
+from datetime import datetime
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.kernel.ids import BatchId, ThreadId
-from dmw.kernel.persistence.documents import SortDirection
+from pydantic import BaseModel, ConfigDict, Field
+
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import BatchId, ProjectId, ThreadId, UserId
+from dmw.kernel.persistence.documents import InsertOutcome, SortDirection
 from dmw.threads.batches.persistence.batches import BATCHES_COLLECTION_NAME
 from dmw.threads.batches.persistence.chunks import CHUNKS_COLLECTION_NAME
 from dmw.threads.batches.persistence.items import ITEMS_COLLECTION_NAME
@@ -19,12 +25,16 @@ from dmw.threads.persistence.last_hosts import LAST_HOSTS_COLLECTION_NAME, LAST_
 from dmw.threads.persistence.sessions_offers import OFFERS_COLLECTION_NAME, SESSIONS_COLLECTION_NAME
 from dmw.threads.persistence.threads import THREADS_COLLECTION_NAME
 from dmw.threads.persistence.turns import TURNS_COLLECTION_NAME
+from dmw.threads.run_erasure.operation import (
+    ErasureOperation,
+    ErasureState,
+    require_transition,
+)
 from dmw.threads.run_removal.persistence.records import OWN_RECORDS, named_elsewhere
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.kernel.ids import ProjectId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
 
@@ -154,8 +164,47 @@ class ErasureRecords:
         for name in (ITEMS_COLLECTION_NAME, CHUNKS_COLLECTION_NAME):
             await self._collection(name).delete_many({"batch_id": {"$in": values}})
 
-    async def record_erasure(self, record: Document) -> None:
-        await self._collection(ERASURES_COLLECTION_NAME).insert_one({"_id": uuid.uuid4(), **record})
+    async def start(self, operation: ErasureOperation) -> ErasureOperation:
+        """The operation stored for its digest: this one, or the one a call stored before."""
+        erasures = self._collection(ERASURES_COLLECTION_NAME)
+        if await erasures.insert_one(_document(operation)) is InsertOutcome.INSERTED:
+            return operation
+        stored = await self.find(operation.digest)
+        if stored is None:  # pragma: no cover - a duplicate key names a stored document
+            message = "An erasure's record is gone."
+            raise DmwError(ErrorCode.INTERNAL_ERROR, message)
+        return stored
+
+    async def find(self, digest: str) -> ErasureOperation | None:
+        found = await self._collection(ERASURES_COLLECTION_NAME).find_one({"_id": digest})
+        return None if found is None else _operation(found)
+
+    async def move(
+        self,
+        operation: ErasureOperation,
+        to: ErasureState,
+        *,
+        kept: dict[str, tuple[str, ...]] | None = None,
+    ) -> ErasureOperation:
+        """The operation in state `to`, written only from its current state, with what kept
+        it for a refusal; `CONTENT_VERSION_CONFLICT` if another call moved it first."""
+        require_transition(operation.state, to)
+        moved = replace(operation, state=to, kept=operation.kept if kept is None else kept)
+        document = _document(moved)
+        changed = {name: document[name] for name in ("state", "kept")}
+        if not await self._collection(ERASURES_COLLECTION_NAME).update_one(
+            {"_id": operation.digest, "state": operation.state.value}, {"$set": changed}
+        ):
+            message = "Another call moved this erasure on; nothing more was done."
+            raise DmwError(ErrorCode.CONTENT_VERSION_CONFLICT, message)
+        return moved
+
+    async def closed(self, operation: ErasureOperation, run: ThreadId) -> ErasureOperation:
+        """Record that this erasure closed `run`, before anything else happens to it."""
+        await self._collection(ERASURES_COLLECTION_NAME).update_one(
+            {"_id": operation.digest}, {"$addToSet": {"closed": run.value}}
+        )
+        return replace(operation, closed=(*operation.closed, run))
 
     async def entry_numbers(self, thread_ids: Sequence[ThreadId]) -> list[tuple[str, int]]:
         found = await self._collection(ENTRIES_COLLECTION_NAME).find_many(
@@ -181,6 +230,65 @@ class ErasureRecords:
             query, sort=(("_id", SortDirection.ASCENDING),), limit=None, fields=("_id",)
         )
         return [str(document["_id"]) for document in found]
+
+
+class _StoredErasure(BaseModel):
+    """An operation as `_document` stores it."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+    id: str = Field(alias="_id")
+    project_id: uuid.UUID
+    by: uuid.UUID
+    started_at: datetime
+    backup: str
+    state: ErasureState
+    roots: tuple[uuid.UUID, ...]
+    sub_runs: tuple[uuid.UUID, ...]
+    batches: tuple[uuid.UUID, ...]
+    results: tuple[str, ...]
+    turns: tuple[str, ...]
+    records: dict[str, int]
+    closed: tuple[uuid.UUID, ...] = ()
+    kept: dict[str, tuple[str, ...]] = {}
+
+
+def _document(operation: ErasureOperation) -> Document:
+    return {
+        "_id": operation.digest,
+        "project_id": operation.project_id.value,
+        "by": operation.by.value,
+        "started_at": operation.started_at,
+        "backup": operation.backup,
+        "state": operation.state.value,
+        "roots": [run.value for run in operation.roots],
+        "sub_runs": [run.value for run in operation.sub_runs],
+        "batches": [batch.value for batch in operation.batches],
+        "results": list(operation.results),
+        "turns": list(operation.turns),
+        "records": dict(operation.records),
+        "closed": [run.value for run in operation.closed],
+        "kept": {kind: list(ids) for kind, ids in operation.kept.items()},
+    }
+
+
+def _operation(document: Document) -> ErasureOperation:
+    stored = _StoredErasure.model_validate(document)
+    return ErasureOperation(
+        digest=stored.id,
+        project_id=ProjectId(stored.project_id),
+        by=UserId(stored.by),
+        started_at=stored.started_at,
+        backup=stored.backup,
+        state=stored.state,
+        roots=tuple(ThreadId(run) for run in stored.roots),
+        sub_runs=tuple(ThreadId(run) for run in stored.sub_runs),
+        batches=tuple(BatchId(batch) for batch in stored.batches),
+        results=stored.results,
+        turns=stored.turns,
+        records=stored.records,
+        closed=tuple(ThreadId(run) for run in stored.closed),
+        kept=stored.kept,
+    )
 
 
 def _item_runs(item: Document) -> list[uuid.UUID]:

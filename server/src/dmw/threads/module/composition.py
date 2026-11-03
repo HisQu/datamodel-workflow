@@ -458,6 +458,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         else RunErasure(
             context,
             records=ErasureRecords(connection),
+            hosting=hosting,
             removal=run_removal,
             results=run_results,
             uploads=tool_uploads,

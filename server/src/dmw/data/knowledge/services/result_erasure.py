@@ -14,11 +14,13 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.data.knowledge.domain.lineages import lineage_of
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ResultKey
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.data.knowledge.domain.curation import ExtractionRecord
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.ids import ProjectId, ThreadId
 
@@ -52,6 +54,37 @@ class ResultErasure:
         records = self._context.records
         await records.ensure_ready()
         own = await records.extractions.list_of_threads(project_id, thread_ids)
+        return await self._kept(own)
+
+    async def erase(self, project_id: ProjectId, results: Sequence[str]) -> int:
+        """Erase exactly these results of the project, graphs first, then their records; how
+        many records went. What keeps them is read again first: a release or a lineage result
+        made since its caller's check refuses it (`ILLEGAL_STATE_TRANSITION`, nothing erased).
+        Running it again erases what is left of them."""
+        records = self._context.records
+        await records.ensure_ready()
+        found = await records.extractions.find_many([ResultKey.parse(key) for key in results])
+        own = [record for record in found if record.facts.project_id == str(project_id)]
+        kept = await self._kept(own)
+        if kept.kept:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "Something now keeps these results; none was erased.",
+                details={"releases": list(kept.released), "built_on": list(kept.built_on)},
+            )
+        iris = self._context.iris
+        for record in own:
+            key = record.facts.key
+            await self._context.store.replace_graphs(
+                {iris.extraction(key): (), iris.provenance_graph(key): ()}
+            )
+        await records.extractions.delete([record.facts.key for record in own])
+        return len(own)
+
+    async def _kept(self, own: Sequence[ExtractionRecord]) -> RunResults:
+        """The results, and what keeps them: releases holding one, other Runs' results in
+        their lineages."""
+        records = self._context.records
         own_keys = {str(record.facts.key) for record in own}
         lineages = sorted({lineage for record in own if (lineage := lineage_of(record.facts))})
         built_on = sorted(
@@ -68,20 +101,3 @@ class ResultErasure:
             released=tuple(f"{v.release.dataset_id}/{v.release.number}" for v in held),
             built_on=tuple(built_on),
         )
-
-    async def erase(self, project_id: ProjectId, results: Sequence[str]) -> int:
-        """Erase exactly these results of the project, graphs first, then their records; how
-        many records went. Its caller confirmed them with `results_of_runs` and that nothing
-        keeps them. Running it again erases what is left of them."""
-        records = self._context.records
-        await records.ensure_ready()
-        found = await records.extractions.find_many([ResultKey.parse(key) for key in results])
-        own = [record for record in found if record.facts.project_id == str(project_id)]
-        iris = self._context.iris
-        for record in own:
-            key = record.facts.key
-            await self._context.store.replace_graphs(
-                {iris.extraction(key): (), iris.provenance_graph(key): ()}
-            )
-        await records.extractions.delete([record.facts.key for record in own])
-        return len(own)

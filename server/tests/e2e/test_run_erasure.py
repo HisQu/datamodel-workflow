@@ -1,11 +1,14 @@
 """Spec (F158 part 3, Johannes, 3 Nov: "remove the failed example of 3/1482 from existance and
-that that workflow run ever ran"; the shape agreed with the orchestrator): a dry run lists, by
-kind and ID, what an extraction Run and its sub-Runs hold and what keeps them, with a digest;
-the erasure takes that digest and leaves no record of the Runs, their results or their batches;
-another Run stays as it was. A changed list erases nothing.
+that that workflow run ever ran"; the shape agreed with the orchestrator, and its state machine,
+3 Nov 17:59): a dry run lists, by kind and ID, what an extraction Run and its sub-Runs hold and
+what keeps them, with a digest; the erasure takes that digest and leaves no record of the Runs,
+their results or their batches; another Run stays as it was. A changed list erases nothing. A
+refusal after the Runs are closed erases nothing and names the Runs it closed. An erasure
+stopped part way is finished by the same call, once.
 
 The Run is the one the Extraction (new) end-to-end test makes: a root Run with one unit Run and
-an accepted vita (fictional data only).
+an accepted vita (fictional data only). The seams a person or a crash would hit inside one call
+are patched at their owners' classes.
 """
 
 from __future__ import annotations
@@ -14,6 +17,10 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.data import RunResults
+from dmw.data.knowledge.services.result_erasure import ResultErasure
+from dmw.threads.run_erasure.persistence.records import ErasureRecords
+from dmw.threads.run_removal.service import RunRemoval
 from tests.api.library_extraction import extractions
 from tests.api.threads_setup import _ok
 from tests.e2e.test_library_redesign_knowledge_runs import (
@@ -22,8 +29,12 @@ from tests.e2e.test_library_redesign_knowledge_runs import (
 from tests.support import at, each
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from pydantic import JsonValue
 
+    from dmw.kernel.ids import BatchId, ProjectId, ThreadId
+    from dmw.threads.run_erasure.operation import ErasureOperation
     from tests.api.companion_captures_setup import SeededLibrary
     from tests.api.threads_setup import ApiWorld
 
@@ -31,6 +42,7 @@ pytestmark = pytest.mark.mongo_integration
 
 ROOT_TITLE: Final = "Extract Ortwin's vita"
 BACKUP: Final = "fictional-backup-before-erasure"
+RELEASE: Final = "fictional-dataset/1"
 
 
 def _root(world: ApiWorld) -> str:
@@ -48,8 +60,28 @@ def _erasure(world: ApiWorld, body: dict[str, JsonValue]) -> tuple[int, JsonValu
     return response.status_code, response.json()
 
 
+def _confirmed(world: ApiWorld, root: str) -> tuple[JsonValue, dict[str, JsonValue]]:
+    """The dry run, and the erase call that confirms it."""
+    status, dry = _erasure(world, {"thread_ids": [root], "dry_run": True})
+    assert status == 200, dry
+    assert at(dry, "erasable") is True, at(dry, "inventory")
+    body: dict[str, JsonValue] = {
+        "thread_ids": [root],
+        "dry_run": False,
+        "confirmed": str(at(dry, "digest")),
+        "backup": BACKUP,
+    }
+    return dry, body
+
+
 def _result_runs(world: ApiWorld) -> set[str]:
     return {str(at(record, "source")).split("#")[0] for record in extractions(world)}
+
+
+def _state(world: ApiWorld, run: str) -> str:
+    found = world.client.get(f"/api/threads/{run}", headers=world.headers)
+    assert found.status_code == 200, found.text
+    return str(at(found.json(), "facts", "state"))
 
 
 def test_an_extraction_run_is_erased_with_its_unit_runs_results_and_batches(
@@ -58,20 +90,12 @@ def test_an_extraction_run_is_erased_with_its_unit_runs_results_and_batches(
     extract_a_vita(library_world, seeded_library)
     root = _root(library_world)
     other = library_world.thread_id
-
-    status, dry = _erasure(library_world, {"thread_ids": [root], "dry_run": True})
-    assert status == 200, dry
-    assert at(dry, "erasable") is True, at(dry, "inventory")
+    dry, confirmed = _confirmed(library_world, root)
     [unit] = [str(run) for run in each(at(dry, "inventory", "sub_runs"))]
     results = each(at(dry, "inventory", "results"))
     assert results, "the accepted vita is listed"
     assert len(each(at(dry, "inventory", "batches"))) == 1, "run_units' batch"
-    confirmed: dict[str, JsonValue] = {
-        "thread_ids": [root],
-        "dry_run": False,
-        "confirmed": str(at(dry, "digest")),
-        "backup": BACKUP,
-    }
+
     status, erased = _erasure(library_world, confirmed)
 
     assert status == 200, erased
@@ -81,27 +105,116 @@ def test_an_extraction_run_is_erased_with_its_unit_runs_results_and_batches(
         assert gone.status_code == 404, gone.text
     assert not _result_runs(library_world) & {root, unit}, "no result of theirs is left"
     assert _ok(library_world.client.get(f"/api/threads/{other}", headers=library_world.headers))
-    status, again = _erasure(library_world, {"thread_ids": [root], "dry_run": True})
-    assert status == 200, again
-    assert at(again, "inventory", "missing") == [root]
+    status, again = _erasure(library_world, confirmed)
+    assert (status, at(again, "erased")) == (200, at(erased, "erased")), "done is done, once"
 
 
-def test_an_erasure_whose_list_changed_erases_nothing(
+def test_an_erasure_whose_list_changed_since_the_dry_run_erases_nothing(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
     extract_a_vita(library_world, seeded_library)
     root = _root(library_world)
-    status, dry = _erasure(library_world, {"thread_ids": [root], "dry_run": True})
-    assert status == 200, dry
-    stale: dict[str, JsonValue] = {
-        "thread_ids": [root],
-        "dry_run": False,
-        "confirmed": "sha256-jcs:" + "0" * 64,
-        "backup": BACKUP,
-    }
+    _dry, confirmed = _confirmed(library_world, root)
+    said = library_world.client.post(
+        f"/api/threads/{root}/messages",
+        json={"text": "One more word on this Run.", "client_message_id": "after-the-dry-run"},
+        headers=library_world.headers,
+    )
+    assert said.status_code in {200, 201}, said.text
 
-    status, refused = _erasure(library_world, stale)
+    status, refused = _erasure(library_world, confirmed)
 
-    assert status == 409, refused
+    assert (status, at(refused, "code")) == (409, "content_version_conflict"), refused
     assert _ok(library_world.client.get(f"/api/threads/{root}", headers=library_world.headers))
     assert root in _result_runs(library_world)
+
+
+def test_a_refusal_after_the_runs_are_closed_erases_nothing_and_names_them(
+    library_world: ApiWorld, seeded_library: SeededLibrary, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A release that holds a result, frozen after the list was confirmed (Sol r1 S5): the
+    check after the fence refuses; the Runs it closed stay closed, nothing is erased, and the
+    same call refuses again."""
+    extract_a_vita(library_world, seeded_library)
+    root = _root(library_world)
+    dry, confirmed = _confirmed(library_world, root)
+    [unit] = [str(run) for run in each(at(dry, "inventory", "sub_runs"))]
+    frozen: list[str] = []
+    start, results_of_runs = ErasureRecords.start, ResultErasure.results_of_runs
+
+    async def stored(records: ErasureRecords, operation: ErasureOperation) -> ErasureOperation:
+        stored_operation = await start(records, operation)
+        frozen.append(operation.digest)
+        return stored_operation
+
+    async def released(
+        erasure: ResultErasure, project_id: ProjectId, runs: Sequence[ThreadId]
+    ) -> RunResults:
+        found = await results_of_runs(erasure, project_id, runs)
+        if not frozen:
+            return found
+        return RunResults(results=found.results, released=(RELEASE,), built_on=())
+
+    monkeypatch.setattr(ErasureRecords, "start", stored)
+    monkeypatch.setattr(ResultErasure, "results_of_runs", released)
+
+    status, refused = _erasure(library_world, confirmed)
+
+    assert (status, at(refused, "code")) == (409, "illegal_state_transition"), refused
+    assert at(refused, "details", "kept", "releases") == [RELEASE]
+    assert set(each(at(refused, "details", "closed"))) <= {root, unit}
+    for run in (root, unit):
+        assert _state(library_world, run) == "closed", "it stays closed for the operator"
+    assert {root, unit} & _result_runs(library_world), "nothing was erased"
+    status, again = _erasure(library_world, confirmed)
+    assert (status, at(again, "details", "kept")) == (409, at(refused, "details", "kept"))
+
+
+def test_an_erasure_stopped_part_way_is_finished_by_the_same_call(
+    library_world: ApiWorld, seeded_library: SeededLibrary, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol r1 S1: the Runs and their results are gone when the call stops; the same digest
+    finishes from the stored operation, though the inventory no longer matches it."""
+    extract_a_vita(library_world, seeded_library)
+    root = _root(library_world)
+    dry, confirmed = _confirmed(library_world, root)
+    remove_batches = ErasureRecords.remove_batches
+
+    async def stops(_records: ErasureRecords, _batches: Sequence[BatchId]) -> None:
+        message = "The server stopped."
+        raise RuntimeError(message)
+
+    monkeypatch.setattr(ErasureRecords, "remove_batches", stops)
+    with pytest.raises(RuntimeError, match="stopped"):
+        _erasure(library_world, confirmed)
+    gone = library_world.client.get(f"/api/threads/{root}", headers=library_world.headers)
+    assert gone.status_code == 404, "the Runs went before the stop"
+    monkeypatch.setattr(ErasureRecords, "remove_batches", remove_batches)
+
+    status, erased = _erasure(library_world, confirmed)
+
+    assert status == 200, erased
+    assert at(erased, "erased", "batches") == len(each(at(dry, "inventory", "batches")))
+
+
+def test_a_run_the_removal_keeps_is_never_counted_as_removed(
+    library_world: ApiWorld, seeded_library: SeededLibrary, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol r1 S6: only `None` from the one removal of Runs means removed; `{}` (a close that
+    met an entry written since) keeps the Run, and the erasure stops before its batches."""
+    extract_a_vita(library_world, seeded_library)
+    root = _root(library_world)
+    dry, confirmed = _confirmed(library_world, root)
+
+    async def kept(*_arguments: object, **_keywords: object) -> dict[str, list[str]]:
+        return {}
+
+    monkeypatch.setattr(RunRemoval, "remove_unless_kept", kept)
+
+    status, stopped = _erasure(library_world, confirmed)
+
+    assert (status, at(stopped, "code")) == (409, "illegal_state_transition"), stopped
+    assert _ok(library_world.client.get(f"/api/threads/{root}", headers=library_world.headers))
+    status, listed = _erasure(library_world, {"thread_ids": [root], "dry_run": True})
+    assert status == 200, listed
+    assert at(listed, "inventory", "batches") == at(dry, "inventory", "batches"), "batches stay"
