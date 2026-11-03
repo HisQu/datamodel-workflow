@@ -38,7 +38,7 @@ from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_s
 from dmw.seeding.targeted_seed import require_replaced_version, require_replaced_versions
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from pydantic import JsonValue
 
@@ -162,17 +162,25 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     retired = frozenset(item.item_id for item in seed.retired)
     history = tuple(replay_history(api, project_id, past, pins, retired) for past in seed.history)
     # The items the seed retired go in its first layer's change set, so that layer's checks
-    # read the head the load leaves, without them (PS-2 on a retired root, 3 Nov).
-    removals, removed_kinds = _retirements(api, project_id, seed)
-    if removals:
-        curated_kinds_added += curate_seeded_kinds(api, project_id, user, removed_kinds)
+    # read the head the load leaves, without them (PS-2 on a retired root, 3 Nov). They are read
+    # once that layer's pending change sets are merged: a load stopped after its proposal has
+    # removed them by then (Sol r1 S1).
+    curated_by_retiring: list[str] = []
+
+    def retirements() -> list[JsonValue]:
+        removals, removed_kinds = _retirements(api, project_id, seed)
+        if removals:
+            curated_by_retiring.extend(curate_seeded_kinds(api, project_id, user, removed_kinds))
+        return removals
+
     layers = (
         *(() if core is None else (core,)),
         *(
-            _seed_layer(api, project_id, seed.name, layer, removals if index == 0 else ())
+            _seed_layer(api, project_id, seed.name, layer, retirements if index == 0 else None)
             for index, layer in enumerate(seed.layers)
         ),
     )
+    curated_kinds_added += tuple(curated_by_retiring)
     runs_retired = retire_runs(api, project_id, seed.retired_runs)
     hosted_sources = _hosted_sources(api, project_id, seed, origin)
     library_pins = pin_libraries(api, project_id, seed)
@@ -217,10 +225,11 @@ def _seed_layer(
     project_id: str,
     seed_name: str,
     layer: SeedLayer,
-    removals: Sequence[JsonValue] = (),
+    retirements: Callable[[], Sequence[JsonValue]] | None = None,
 ) -> LayerReport:
-    """The layer as one merged change set, with `removals` (the items the seed retired) in it,
-    so its checks read the head the load leaves."""
+    """The layer as one merged change set, with the removals `retirements` reads (the items
+    the seed retired) in it, so its checks read the head the load leaves. They are read after
+    the layer's open change sets are merged, so a stopped load's proposal removes them once."""
     title = change_set_title(seed_name, layer.name)
     reason = f"The seed {seed_name}/{layer.name}, loaded by dmw-seed-processes."
     merged = [
@@ -229,6 +238,7 @@ def _seed_layer(
         if change_set.title == title
     ]
     planned = _layer_edits(api, project_id, layer)
+    removals = () if retirements is None else retirements()
     edits = [*planned.edits, *removals]
     # An RDF item is compared as written, but stored canonically: edits the server finds
     # change nothing open no change set, and the layer is unchanged.
