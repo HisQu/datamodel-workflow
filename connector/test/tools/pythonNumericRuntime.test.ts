@@ -13,7 +13,7 @@ const enabled = process.env["DMW_TEST_NUMERIC"] === "1" && uvIsInstalled();
 const modelCache = process.env["DMW_TEST_EMBEDDING_MODEL_CACHE"];
 const header = `# /// script
 # requires-python = "==3.12.*"
-# dependencies = ["numpy==2.3.4", "faiss-cpu==1.12.0", "torch==2.8.0", "embedding[encode,faiss]==0.5.0", "sentence-transformers==5.1.2"]
+# dependencies = ["numpy==2.3.4", "faiss-cpu==1.12.0", "torch==2.8.0", "embedding[encode,faiss]==0.5.1","sentence-transformers==5.1.2"]
 # [tool.uv]
 # exclude-newer = "2026-10-01T00:00:00Z"
 # ///

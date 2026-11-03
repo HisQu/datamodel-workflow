@@ -38,7 +38,7 @@ connector_config := local / "connector.toml"
 # check-tray's Rust builds share one target folder in this user's cache, not 1.5-4 GB in each worktree; cargo locks it while it compiles, so two checks wait for each other (BV-12). A CARGO_TARGET_DIR of your own wins. A release build compiles in a temporary folder of its own (build-unsigned-release.mjs), since Tauri bundles after cargo's lock ends.
 cargo_target := env("CARGO_TARGET_DIR", cache_directory() / "dmw" / "cargo-target")
 # The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels` (commit in scripts/tool_wheels.toml).
-embedding_package_version := "0.5.0"
+embedding_package_version := "0.5.1"
 huggingface_hub_version := "0.36.0"
 # The OWL-RS commit NRESE is built from (Q-79). The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
 nrese_commit := "fcd512258ecbc43f50c0fed91e95220a3c83d6e1"
