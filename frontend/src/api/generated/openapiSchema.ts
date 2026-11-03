@@ -4258,6 +4258,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/server/build": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The deployed commit this server runs, and when it started */
+        get: operations["server_build_api_server_build_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sources/{source_id}/connections": {
         parameters: {
             query?: never;
@@ -16044,6 +16061,20 @@ export interface components {
              * @constant
              */
             kind: "sequence";
+        };
+        /** ServerBuildBody */
+        ServerBuildBody: {
+            /**
+             * Commit
+             * @description The deployed commit; `null` for a server run from a checkout.
+             */
+            commit: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             * @description When this server started: the deploy, or its last restart.
+             */
+            started_at: string;
         };
         /**
          * ServerHostBody
@@ -41898,6 +41929,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProviderSpendOverviewBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    server_build_api_server_build_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerBuildBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

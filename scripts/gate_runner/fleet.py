@@ -48,9 +48,11 @@ CANCELLED: Final = "cancelled"
 PRIORITY: Final = 540
 PRIORITY_REASON: Final = "DMW's gate before a push (`just gate`); DMW stays at or below 550"
 GROUP: Final = "dmw"
-# Inside a job: snapshot slots in the host's DMW cache (scripts/fleet/README.md), so installed
-# packages outlive the job's own directory, which the fleet removes when the job ends.
-HOST_SNAPSHOTS: Final = Path("~/fleet/cache/dmw-gate/gate-snapshots")
+# Inside a job: the host's DMW cache (scripts/fleet/README.md), the root the Linux toolchain uses
+# too (install-toolchain.sh), so installed packages and Pythons outlive the job's own directory,
+# which the fleet removes when the job ends: its snapshot slots, and on Windows uv's own folders.
+HOST_CACHE: Final = Path("~/fleet/cache/dmw-gate")
+HOST_SNAPSHOTS: Final = HOST_CACHE / "gate-snapshots"
 # The job's output, under $FLEET_OUT; the waiting side prints its summary line.
 LOG_NAME: Final = "gate.log"
 SUMMARY_PREFIX: Final = "GATE "

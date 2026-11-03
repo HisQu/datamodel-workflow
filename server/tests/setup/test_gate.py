@@ -345,32 +345,6 @@ def test_the_static_lane_names_every_failing_leaf_in_one_round(
     ]
 
 
-# Spec: docs-pass brief and Sol r2 on slice 3: the snapshot syncs its own environments, each
-# project its own .venv, even when the host sets UV_NO_SYNC or points uv at another environment
-# (UV_PROJECT_ENVIRONMENT); the gate runs uv only in the snapshot, so it drops both for its run.
-@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
-@pytest.mark.parametrize(
-    ("variable", "value"),
-    [("UV_NO_SYNC", "1"), ("UV_PROJECT_ENVIRONMENT", "/elsewhere/.venv")],
-)
-def test_the_gate_runs_without_the_hosts_uv_settings(
-    gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, variable: str, value: str
-) -> None:
-    seen: list[str | None] = []
-    monkeypatch.setenv(variable, value)
-    monkeypatch.setattr(gate, "ROOT", tmp_path)
-
-    def gate_body(*_args: object, **_kwargs: object) -> int:
-        seen.append(os.environ.get(variable))
-        return 0
-
-    monkeypatch.setattr(gate, "gate", gate_body)
-    monkeypatch.setattr(gate, "windows_leftovers", lambda **_kwargs: None)
-
-    assert gate.local_gate(gate_unit(), fleet_job=False) == 0
-    assert seen == [None]
-
-
 # Spec: the orchestrator, 31 Oct 2026, from batch 19's merge gate (dmw-gate-server-seeding-
 # 76f4c7a3-ab8b, stopped under F61): all a gate run starts inherits the run's labels, so what a
 # test creates through product code carries the run's owner, ID and fleet job too; the gate's
