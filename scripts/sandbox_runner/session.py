@@ -154,9 +154,7 @@ def held(cli: str, session: Session, queue_deadline: float) -> int:
     port = free_port()
     started = Started(origin=f"http://127.0.0.1:{port}")
     try:
-        spec = job.held_spec(
-            session.seed, session.sources, port, session.minutes, session.decides
-        )
+        spec = job.held_spec(session.seed, session.sources, port, session.minutes, session.decides)
         # The spec names the job, so a stop while it is submitted, or an answer that can't be
         # read, still cancels it.
         started.job_id = str(spec["id"])
@@ -200,12 +198,14 @@ def connected(session: Session, started: Started) -> None:
     started.executable = connectors.extracted(releases(), session.connector_version, folder)
     run.update(phase="pairing", connector_exe=str(started.executable))
     command = [str(started.executable)]
-    logins = connectors.dedicated_logins(connectors.logins_folder(shared_checkout()))
+    checkout = shared_checkout()
+    logins = connectors.dedicated_logins(connectors.logins_folder(checkout))
+    configuration = connectors.with_tool_wheels(connectors.CONFIGURATION, checkout)
     for role, account in people(run).items():
         stop_if_asked(run)
         connector = run.connector(role, account)
         started.attempted[role] = connector
-        connectors.prepared(connector, logins)
+        connectors.prepared(connector, logins, configuration)
         connectors.pair(command, connector, started.origin, account)
         started.running[role] = connectors.started(command, connector, started.origin)
 
