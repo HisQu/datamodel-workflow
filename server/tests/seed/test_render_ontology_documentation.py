@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import types
+from importlib.resources import files
 from pathlib import Path
 from typing import Final
 
@@ -26,12 +27,19 @@ from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import RDFS
 
 from dmw.kernel.json_forms import compact_json_text
+from dmw.threads.protocol.run_files import RunFile
+from dmw.threads.tool_runs.request_document import REQUEST_FORMAT
 
 TOOL: Final = (
     Path(__file__).resolve().parents[2]
     / "seed/library/items/tools/render-ontology-documentation.py"
 )
-TOOL_SDK: Final = Path(__file__).resolve().parents[3] / "connector/tool-sdk/python"
+TOOL_SDK: Final = Path(str(files("dmw.threads.tool_runs").joinpath("sdk", "dmw_tool_sdk.py")))
+"""The Python SDK the server sends with every run."""
+LAUNCHER: Final = (
+    Path(__file__).resolve().parents[3] / "connector/tool-launchers/python/dmw_tool_launcher.py"
+)
+"""The connector's own launcher, which starts a Python tool inside its run's limits."""
 MODULE: Final = """@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 <https://example.invalid/fictional#Monk> a owl:Class ;
@@ -169,14 +177,14 @@ def test_the_tool_writes_only_where_the_connectors_launcher_lets_a_run_write(
     (run / "dominate/__init__.py").write_text("", encoding="utf-8")
     (run / "dominate/dom_tag.py").write_text(_DOMINATE_STAND_IN, encoding="utf-8")
     shutil.copy(TOOL, run / "tool.py")
-    for name in ("dmw_tool_sdk.py", "dmw_tool_launcher.py"):
-        shutil.copy(TOOL_SDK / name, run / name)
+    shutil.copy(TOOL_SDK, run / "dmw_tool_sdk.py")
+    shutil.copy(LAUNCHER, run / "dmw_tool_launcher.py")
     module = {"kind": "ontology_module", "name": "Fictional", "turtle": MODULE}
     (run / "request.json").write_text(
         compact_json_text(
             {
-                "format": "dmw-tool-io/1",
-                "tool": "fictional@1",
+                "format": REQUEST_FORMAT,
+                "tool": {"name": "render_ontology_documentation", "ref": "fictional@1"},
                 "parameters": {},
                 "inputs": {
                     "module": {
@@ -187,9 +195,24 @@ def test_the_tool_writes_only_where_the_connectors_launcher_lets_a_run_write(
                         }
                     }
                 },
-                "workspace": None,
+                "model": None,
             }
         ),
+        encoding="utf-8",
+    )
+    (run / "run.json").write_text(
+        RunFile(
+            format="dmw-run/1",
+            run_folder=str(run),
+            output_folder=str(run / "out"),
+            temporary_folder=str(run / "tmp"),
+            progress_file=str(run / "tmp" / "progress.json"),
+            derived_data_folder=str(run / "tmp"),
+            model_folder=str(run / "tmp"),
+            workspace=None,
+            workspace_files={},
+            file_sets={},
+        ).model_dump_json(),
         encoding="utf-8",
     )
     environment = {

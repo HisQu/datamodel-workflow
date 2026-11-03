@@ -15,6 +15,7 @@ import { openPage } from "../../src/cli/commands/toolsCommand.js";
 import { silentLogger, StructuredLogger } from "../../src/logging/logger.js";
 import { ToolConsentStore } from "../../src/tools/consent/consentStore.js";
 import { consentRequestOf } from "../../src/tools/consent/toolConsent.js";
+import { sdkDigestOf } from "../../src/tools/sdkIdentity.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 import { consentSettings, toolTurnStartMessage } from "../support/toolTurnFixtures.js";
 
@@ -185,7 +186,9 @@ describe("the approval page server", () => {
     const { page: target, store, start } = await started();
     const json = { "content-type": "application/json", origin: target.origin };
     expect((await request(target, "GET", "/api/view", {})).status).toBe(401);
-    const answer = { tool_ref: start.tool.tool.ref, answer: "approved" };
+    // What a waiting card sends: the request asks about the tool version and the SDK it brings (design T-1 (a)).
+    const sdkDigest = sdkDigestOf(start.run.sdk.files);
+    const answer = { tool_ref: start.run.tool.ref, target: { tool_ref: start.run.tool.ref, sdk_digest: sdkDigest }, answer: "approved", waiting_only: true };
     expect((await request(target, "POST", "/api/answer", json, answer)).status).toBe(401);
 
     const token = new URL(target.signInLink()).hash.replace("#unlock=", "");
@@ -195,16 +198,19 @@ describe("the approval page server", () => {
     const bearer = { ...json, authorization: `Bearer ${session}` };
 
     const view = await request(target, "GET", "/api/view", { authorization: `Bearer ${session}` });
-    expect(JSON.parse(view.body)).toMatchObject({ waiting: [{ tool_name: "fake_tool", author: "Fictional author", vouch: { text: expect.stringMatching(/^Written by/) as unknown } }] });
+    expect(JSON.parse(view.body)).toMatchObject({
+      waiting: [{ tool_name: "fake_tool", author: "Fictional author", vouch: { text: expect.stringMatching(/^Written by/) as unknown }, rows: expect.arrayContaining([["Tool helpers", expect.stringContaining(sdkDigest)]]) as unknown }],
+    });
     const german = await request(target, "GET", "/api/view", { authorization: `Bearer ${session}`, "accept-language": "de-DE,de;q=0.9,en;q=0.8" });
     expect(JSON.parse(german.body)).toMatchObject({ waiting: [{ vouch: { text: expect.stringMatching(/^Geschrieben von/) as unknown }, rows: expect.arrayContaining([["Laufzeit", expect.any(String)]]) as unknown }] });
     expect((await request(target, "POST", "/api/answer", { ...bearer, origin: "http://127.0.0.1:5173" }, answer)).status).toBe(403);
     expect((await request(target, "POST", "/api/answer", { ...bearer, "content-type": "text/plain" }, answer)).status).toBe(403);
-    expect(store.answerFor(start.tool.tool.ref)).toBeNull();
+    expect(store.answerFor(start.run.tool.ref)).toBeNull();
 
     const answered = await request(target, "POST", "/api/answer", bearer, answer);
     expect(answered.status).toBe(200);
-    expect(store.answers()).toEqual([expect.objectContaining({ tool_ref: start.tool.tool.ref, answer: "approved", via: "page" })]);
+    expect(store.answers()).toEqual([expect.objectContaining({ tool_ref: start.run.tool.ref, answer: "approved", via: "page" })]);
+    expect(store.sdkAnswerFor(sdkDigest)).toBe("approved");
     expect(JSON.parse(answered.body)).toMatchObject({ waiting: [] });
   });
 

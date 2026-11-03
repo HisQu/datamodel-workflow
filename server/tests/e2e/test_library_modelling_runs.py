@@ -38,6 +38,7 @@ from tests.e2e.library_project import (
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.support import at, each
+from tests.threads.tool_run_support import input_value, request_of
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -69,7 +70,9 @@ def test_prepare_the_entry_writes_out_its_abbreviations(
         thread = project.start(PREPARE, "Prepare the entry")
         start = attach(demo, thread, connector)
         assert at(start, "step_key") == "expand"
-        written = run_shipped_tool(connector, start, "expand-abbreviations.mjs", tmp_path)
+        written = run_shipped_tool(
+            demo.world.client, connector, start, "expand-abbreviations.mjs", tmp_path
+        )
         done = completed(demo, thread)
 
     read = inputs_read(requested(demo, thread, "tool_turn_requested", "expand"))
@@ -78,7 +81,7 @@ def test_prepare_the_entry_writes_out_its_abbreviations(
     assert recorded_kinds(outputs) == declared_outputs(PREPARE, "expand")
     assert at(outputs["expanded"], "value") == written["expanded"]
     (unit,) = each(outputs["expanded"], "value")
-    original = str(at(start, "tool", "inputs", "units", "value", 0, "text"))
+    original = str(at(input_value(start, "units"), 0, "text"))
     mapped = [
         (text_at(original, span, "original_"), text_at(str(at(unit, "text")), span, ""))
         for span in each(unit, "source_map")
@@ -101,16 +104,16 @@ def test_select_similar_examples_ranks_the_accepted_examples(
         thread = project.start(SIMILAR, "Select similar examples")
         go_live(demo, thread)
         eligible = _tool_turn(demo, connector, "eligible")
-        pools = as_object(at(eligible, "tool", "inputs"))
+        pools = as_object(at(request_of(eligible), "inputs"))
         counts = {name: at(pools, name, "value", "unit_count") for name in pools}
         assert counts == {"annotation_sets": 0, "modelling_examples": 1, "abox_examples": 0}
-        assert at(eligible, "tool", "parameters", "pool") == "modelling"
+        assert at(request_of(eligible), "parameters", "pool") == "modelling"
         candidates: JsonValue = [{"ref": example, "score": 0, "refers_to": "item"}]
-        finish_tool(connector, eligible, {"candidates": ("item_refs", candidates)})
+        finish_tool(connector, eligible, {"candidates": candidates})
         rank = _tool_turn(demo, connector, "rank")
-        assert at(rank, "tool", "inputs", "candidates", "value") == candidates
+        assert input_value(rank, "candidates") == candidates
         ranking: JsonValue = [{"ref": example, "score": 0.91, "refers_to": "item"}]
-        finish_tool(connector, rank, {"examples": ("item_refs", ranking), "note": ("text", "")})
+        finish_tool(connector, rank, {"examples": ranking, "note": ""})
         done = completed(demo, thread)
 
     for step_key, made in (("eligible", [candidates]), ("rank", [ranking, ""])):
@@ -133,19 +136,19 @@ def test_match_equivalent_terms_fuses_the_dense_and_lexical_rankings(
         go_live(demo, thread)
         embed = _tool_turn(demo, connector, "embed")
         index = _index(["Person", "Monastery", "livesIn", "name"])
-        finish_tool(connector, embed, {"index": ("derived", index)})
+        finish_tool(connector, embed, {"index": index})
         dense = _tool_turn(demo, connector, "dense")
-        assert at(dense, "tool", "inputs", "index", "value") == index
-        finish_tool(connector, dense, {"ranking": ("item_refs", dense_ranking)})
+        assert input_value(dense, "index") == index
+        finish_tool(connector, dense, {"ranking": dense_ranking})
         lexical = _tool_turn(demo, connector, "lexical")
-        finish_tool(connector, lexical, {"ranking": ("item_refs", lexical_ranking)})
+        finish_tool(connector, lexical, {"ranking": lexical_ranking})
         fuse = _tool_turn(demo, connector, "fuse")
-        given = {name: at(fuse, "tool", "inputs", name, "value") for name in ("first", "second")}
+        given = {name: input_value(fuse, name) for name in ("first", "second")}
         assert given == {"first": dense_ranking, "second": lexical_ranking}
-        finish_tool(connector, fuse, {"ranking": ("item_refs", fused)})
+        finish_tool(connector, fuse, {"ranking": fused})
         done = completed(demo, thread)
 
-    terms = at(embed, "tool", "inputs", "units", "value", "unit_count")
+    terms = at(input_value(embed, "units"), "unit_count")
     assert terms == 5, "the classes and properties of the project's two modules"
     for step_key, made in (
         ("embed", index),
@@ -175,14 +178,11 @@ def test_check_trigger_coverage_reports_the_triggers_the_corpus_misses(
         thread = project.start(COVERAGE, "Check trigger coverage")
         go_live(demo, thread)
         coverage = _tool_turn(demo, connector, "coverage")
-        sent = as_object(at(coverage, "tool", "inputs"))
+        sent = as_object(at(request_of(coverage), "inputs"))
         assert at(sent, "corpus", "value", "format") == "dmw-source-scope/1", "by reference"
+        assert at(sent, "corpus", "files") is True, "staged as a file set"
         assert PERSON in {str(at(card, "iri")) for card in each(sent, "terms", "value")}
-        finish_tool(
-            connector,
-            coverage,
-            {"misses": ("item_refs", misses), "report": ("check_report", report)},
-        )
+        finish_tool(connector, coverage, {"misses": misses, "report": report})
         done = completed(demo, thread)
 
     read = inputs_read(requested(demo, thread, "tool_turn_requested", "coverage"))

@@ -1,0 +1,26 @@
+{
+  "$defs": {
+    "FileContent": {
+      "properties": {
+        "base64": {"title": "Base64", "type": "string"},
+        "path": {"title": "Path", "type": "string"}
+      },
+      "required": ["path", "base64"],
+      "title": "FileContent",
+      "type": "object"
+    }
+  },
+  "$id": "urn:dmw:schema:connector-protocol:1:file-contents-page",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "As many of the asked-for files as fit a page, in the order asked; at least one.",
+  "properties": {
+    "files": {
+      "items": {"$ref": "#/$defs/FileContent"},
+      "title": "Files",
+      "type": "array"
+    }
+  },
+  "required": ["files"],
+  "title": "FileContentsPage",
+  "type": "object"
+}

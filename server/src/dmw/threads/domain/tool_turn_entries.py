@@ -147,6 +147,9 @@ class ToolRuntimeUsed(ThreadsModel):
     version: Annotated[str, StringConstraints(min_length=1, max_length=200)]
     """The runtime's version, or DMW's server version for a built-in tool."""
     sdk_version: Annotated[str, StringConstraints(min_length=1, max_length=200)] | None
+    sdk_digest: JcsDigest | None = Field(default=None, exclude_if=lambda value: value is None)
+    """The SDK the connector staged, by the identity the PC owner approved (`tool_runs/2`);
+    absent before it and for built-in tools."""
     environment_digest: Sha256Text | None = None
     """A Python tool's installed environment: `sha256:` of its lock file."""
     model: ToolModelIdentity | None = Field(default=None, exclude_if=lambda value: value is None)

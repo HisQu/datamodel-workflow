@@ -4,7 +4,7 @@ what its fake connector is sent and answers. Fictional data only."""
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -15,26 +15,18 @@ from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import VersionRef
 from tests.support import FakePins, at
 from tests.threads.process_support import Proposal, expand_tool, guideline_tool, use, workflow
+from tests.threads.tool_run_support import run_finished
 from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from pydantic import JsonValue
 
     from dmw.kernel.ids import AgentSessionKey
     from dmw.threads import LoadedThread, ThreadEntry
     from dmw.threads.domain.settings import ThreadSettings
     from tests.threads.support import FakeConnectorSocket, World
-
-NO_USAGE: Final[JsonValue] = {
-    "records": [],
-    "total": {
-        "input_tokens": None,
-        "output_tokens": None,
-        "cached_input_tokens": None,
-        "reasoning_tokens": None,
-        "cost": None,
-    },
-}
 
 
 def units(world: World, text: str) -> JsonValue:
@@ -131,28 +123,14 @@ async def nth_turn_start(socket: FakeConnectorSocket, count: int) -> object:
     pytest.fail("the tool run was never sent to the connector")
 
 
-def finish_run(socket: FakeConnectorSocket, start: object, outputs: JsonValue) -> None:
-    turn_id = str(at(start, "turn_id"))
-    socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
-    socket.push(
-        "turn.finished",
-        {
-            "turn_id": turn_id,
-            "attempt": 1,
-            "outcome": "completed",
-            "tool_run": {
-                "runtime": {"runtime": "node", "runtime_version": "24.3.0", "sdk_version": "1.0.0"},
-                "run_digest": at(start, "tool", "run_digest"),
-                "memoized": False,
-                "outputs": outputs,
-                "usage": NO_USAGE,
-            },
-            "provider_contact": "none",
-            "problem": None,
-            "started_at": "2026-10-28T09:00:00.000Z",
-            "finished_at": "2026-10-28T09:00:01.000Z",
-        },
-    )
+def push_finished_run(
+    socket: FakeConnectorSocket, start: object, outputs: Mapping[str, JsonValue]
+) -> None:
+    """The connector accepts the run and reports it finished with `outputs`, each output's
+    value by its name, without waiting for the server's ack (`tool_run_support.run_finished`)."""
+    finished = run_finished(start, outputs)
+    socket.push("turn.accepted", {"turn_id": finished["turn_id"], "attempt": finished["attempt"]})
+    socket.push("turn.finished", finished)
 
 
 async def thread_entries(world: World, loaded: LoadedThread) -> list[ThreadEntry]:

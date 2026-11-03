@@ -337,7 +337,7 @@ check: check-leaves
 
 # The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. A builder's `just gate` runs them all in its static lane; a full gate leaves the server-test leaf to its server shards; everything else runs them through `just check-leaves`. `check-generated` runs first: the web's and the connector's typechecks read what it generates, so a stale generated file is named first, with its patch, not hidden behind their errors. The leaves in `[group('quick')]` take seconds and need no installed packages: a builder's `just gate` runs them on this PC before it submits anything (scripts/gate_runner/cli.py).
 [private]
-_static-checks: check-generated check-core-boundary check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-production-host check-scripts-types check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
+_static-checks: check-generated check-core-boundary check-tool-sdk check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-production-host check-scripts-types check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -424,6 +424,11 @@ code-map:
 check-code-map:
     python scripts/code_map.py --check
 
+# Fail if a tool SDK file changes without a new SDK version, or a version recorded on origin/v2 is changed or removed (server/src/dmw/threads/tool_runs/sdk/tool-sdk.lock.toml; `python scripts/check_tool_sdk.py --record` records a new version).
+[group('quick')]
+check-tool-sdk:
+    python scripts/check_tool_sdk.py
+
 # Fail if the server, connector or web app name a feature-specific library or model (scripts/core_boundary.toml).
 check-core-boundary:
     python scripts/check_core_boundary.py
@@ -482,9 +487,17 @@ check-distribution:
 package-platform output=".local/dmw/platform.zip":
     python scripts/package_platform.py --output "{{output}}"
 
-# Build an unsigned release of the connector for this PC's system into a folder a server offers (docs/connector-release.md RE-6): on Windows the tray and installer, which Windows warns about at install; on Linux or macOS that system's package and the install script (RE-7). Copy its version folder and `current` into the server's connector-releases/.
-connector-release-unsigned folder=(local / "connector-releases"):
-    node connector/packaging/tray/scripts/build-unsigned-release.mjs {{quote(folder)}}
+# Build a release of the connector for this PC's system into a folder a server offers (docs/connector-release.md RE-2), with no secret: on Windows the tray, which trusts DMW's updater key from tauri.conf.json, and its installer, which Windows warns about at install; on Linux or macOS that system's package and the install script (RE-7). Offered for download only until `just connector-release-sign` signs it; then copy its version folder and `current` into the server's connector-releases/.
+connector-release folder=(local / "connector-releases") *flags:
+    node connector/packaging/tray/scripts/build-release.mjs {{quote(folder)}} {{flags}}
+
+# Sign a built release's update files with DMW's updater key on the PC that holds it, and write its latest.json once every signature checks against the key the trays trust (docs/connector-release.md RE-2): `just connector-release-sign <folder>/<version>`.
+connector-release-sign version_folder *flags:
+    node connector/packaging/tray/scripts/sign-release.mjs {{quote(version_folder)}} {{flags}}
+
+# DMW's connector updater key on this PC (docs/connector-release.md RE-1): `generate` once, `public-key`, `backup --to <ssh host>`.
+connector-updater-key *arguments:
+    node connector/packaging/tray/scripts/updater-key.mjs {{arguments}}
 
 # Lint, format check, types, import rules and tests of the server.
 check-server: check-server-static check-server-tests
@@ -521,9 +534,11 @@ check-visible-ids *flags: check-browser
 check-connector:
     npm --prefix connector run check
 
-# Tests and lints of the connector's tray (Rust, ADR-0036); a stand-in connector executable takes the real one's place.
+# Tests and lints of the connector's tray (Rust, ADR-0036); a stand-in connector executable takes the real one's place. The release signatures' checks run with Tauri's own signer (docs/connector-release.md RE-5).
 check-tray $CARGO_TARGET_DIR=cargo_target:
     node connector/packaging/tray/scripts/stand-in-connector.mjs
+    npm --prefix connector/packaging/tray ci --no-audit --no-fund
+    node --test connector/packaging/tray/scripts/release-signatures.test.mjs
     cargo test --manifest-path connector/packaging/tray/src-tauri/Cargo.toml
     cargo clippy --manifest-path connector/packaging/tray/src-tauri/Cargo.toml --all-targets -- -D warnings
 

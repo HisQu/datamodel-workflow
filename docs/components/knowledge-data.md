@@ -1126,7 +1126,7 @@ belongs to a statement, `statement_quads`), so a unit stays far under its 1 MiB 
 many statements a result has, and the units' union is exactly the accepted graph
 (`AcceptedInstanceData.n_triples`). The inline bound and every other input stay as they were.
 Connectors read the units under the feature `statement_units/1` (connector.md, "As built:
-statement units").
+statement units"); since 3 Nov, as any scope's units, in a file set (`tool_runs/2`).
 
 **One page per document, on request.** Documents shows a document's regest live from its
 accepted data (F94); it frames no page. The presentation Workflow ("Render the regests" in RG)

@@ -28,6 +28,7 @@ from tests.mvp3.upstream import (
 )
 from tests.source_control.live_git import commit_file, git
 from tests.support import at, each
+from tests.threads.tool_run_support import input_value
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -60,10 +61,7 @@ def _converted(state: RoundTrip, commit: str) -> dict[str, JsonValue]:
     """Wait for the real two-second source-update sweep; never start its Workflow manually."""
     connector = state.connectors[0]
     start = connector.wait_for("turn.start", lambda p: at(p, "step_key") == "convert")
-    assert (
-        str(at(start, "tool", "inputs", "source", "value", "source"))
-        == f"{state.source_id}@{commit}"
-    )
+    assert str(at(input_value(start, "source"), "source")) == f"{state.source_id}@{commit}"
     connector.convert(start, commit)
     entries = state.wait_until(
         lambda: state.get(f"/api/threads/{start['thread_id']}/entries"),

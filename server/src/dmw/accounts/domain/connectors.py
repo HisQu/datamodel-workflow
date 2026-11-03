@@ -314,6 +314,16 @@ class ConnectorDeviceEvent(StrEnum):
     REVOKE = "revoke"
 
 
+class ToolApprovalMode(StrEnum):
+    """Whether a new tool or SDK version runs on the PC without asking: its owner's setting in
+    the web app (Johannes, 3 Nov 18:47). Built provisionally, awaiting acceptance."""
+
+    AUTOMATIC = "automatic"
+    """Runs without asking; a version its owner declined stays declined. The default."""
+    ASK_IN_APP = "ask_in_app"
+    """Asks in the web app's Run; the PC prompts nothing."""
+
+
 CONNECTOR_DEVICE_STATE_MACHINE: Final = StateMachine[ConnectorDeviceState, ConnectorDeviceEvent](
     name="connector_device",
     transitions=[
@@ -338,6 +348,8 @@ class ConnectorDevice:
     revoked_by: UserId | None
     given_name: str | None = None
     """The name its owner gave the PC (F78); `None` until they rename it."""
+    tool_approval: ToolApprovalMode = ToolApprovalMode.AUTOMATIC
+    """Its owner's tool approval setting; a record stored before it reads `automatic`."""
 
     def __post_init__(self) -> None:
         if self.given_name is not None:

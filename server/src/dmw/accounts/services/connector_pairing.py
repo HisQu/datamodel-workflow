@@ -39,6 +39,7 @@ from dmw.accounts.domain.connectors import (
     PairingTicket,
     PairingTicketState,
     TicketRefusal,
+    ToolApprovalMode,
     UserCode,
     checked_device_text,
 )
@@ -53,6 +54,7 @@ from dmw.kernel.ids import ConnectorId
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
     from datetime import datetime, timedelta
 
     from pydantic import JsonValue
@@ -62,6 +64,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.users import User
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock, SignatureVerifier
+    from dmw.accounts.services.connector_policy import ConnectorPolicy
     from dmw.accounts.services.sessions import AuthenticatedSession
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import UserId
@@ -82,28 +85,6 @@ def _ticket_not_valid(
         ),
     )
     return not_found(ResourceKindName.PAIRING_TICKET, "This pairing link is no longer valid.")
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ConnectorPolicy:
-    """Pairing and authentication settings (from `[threads.connector_hub]`)."""
-
-    server_origin: str
-    """The origin connectors sign; empty refuses pairing and connections."""
-    authorization_lifetime: timedelta
-    poll_interval: timedelta
-    maximum_connectors_per_user: int
-    challenge_lifetime: timedelta
-
-    def require_server_origin(self) -> str:
-        if not self.server_origin:
-            raise DmwError(
-                ErrorCode.CONFIGURATION_INVALID,
-                "Connectors cannot pair or connect until threads.connector_hub.public_origin "
-                "is set.",
-                details={"setting": "threads.connector_hub.public_origin"},
-            )
-        return self.server_origin
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -305,19 +286,40 @@ class ConnectorPairingService:
     ) -> ConnectorDevice:
         """Name one of the principal's own active PCs (F78); `None` goes back to the
         computer's own name. Only its owner may: an administrator manages, not names, it."""
-        connector = await self.owned(principal, connector_id)
         given = None if name is None or name.strip() == "" else name.strip()
         if given is not None:
             checked_device_text(given, field_name="name", maximum_length=MAXIMUM_PC_NAME_LENGTH)
-        if (
-            connector.state is not ConnectorDeviceState.ACTIVE
-            or not await self._storage.connector_devices.rename(connector_id, given)
-        ):
-            raise DmwError(ErrorCode.ILLEGAL_STATE_TRANSITION, "A revoked PC can't be renamed.")
-        renamed = await self._storage.connector_devices.find_by_id(connector_id)
-        if renamed is None:
+        devices = self._storage.connector_devices
+        return await self._change_active(
+            principal, connector_id, lambda: devices.rename(connector_id, given)
+        )
+
+    async def set_tool_approval(
+        self, principal: Principal, connector_id: ConnectorId, mode: ToolApprovalMode
+    ) -> ConnectorDevice:
+        """Set whether new tool and SDK versions run on one of the principal's own active PCs
+        without asking (Johannes, 3 Nov 18:47; built provisionally, awaiting acceptance). Only its
+        owner may, as for its name."""
+        devices = self._storage.connector_devices
+        return await self._change_active(
+            principal, connector_id, lambda: devices.set_tool_approval(connector_id, mode)
+        )
+
+    async def _change_active(
+        self, principal: Principal, connector_id: ConnectorId, write: Callable[[], Awaitable[bool]]
+    ) -> ConnectorDevice:
+        """`write` to one of the principal's own PCs while it is active, then its record."""
+        connector = await self.owned(principal, connector_id)
+        if connector.state is not ConnectorDeviceState.ACTIVE or not await write():
+            raise DmwError(ErrorCode.ILLEGAL_STATE_TRANSITION, "A revoked PC can't be changed.")
+        return await self._written(connector_id)
+
+    async def _written(self, connector_id: ConnectorId) -> ConnectorDevice:
+        """The PC's record as just written."""
+        written = await self._storage.connector_devices.find_by_id(connector_id)
+        if written is None:
             raise not_found(ResourceKindName.CONNECTOR, "The connector disappeared.")
-        return renamed
+        return written
 
     async def revoke(self, principal: Principal, connector_id: ConnectorId) -> ConnectorDevice:
         """Revoke a connector: by its owner, or by an administrator."""
@@ -336,9 +338,7 @@ class ConnectorPairingService:
             raise lost_transition_error(
                 CONNECTOR_DEVICE_STATE_MACHINE, state, ConnectorDeviceEvent.REVOKE
             )
-        revoked = await self._storage.connector_devices.find_by_id(connector_id)
-        if revoked is None:
-            raise not_found(ResourceKindName.CONNECTOR, "The connector disappeared.")
+        revoked = await self._written(connector_id)
         await self._events.publish(
             ConnectorRevoked(connector_id=connector_id, user_id=connector.user_id)
         )

@@ -15,11 +15,11 @@ from dmw.content.public.process import TERM_PROPERTIES_SCHEMA, ArtifactContent
 from dmw.content.public.project import OntologyModuleContent
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
-from dmw.threads.protocol.tool_turns import ToolRunRequest
 from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow
+from tests.threads.tool_run_support import input_value
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -109,7 +109,7 @@ async def _cards_of_a_new_thread(
     await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
     await socket.wait_for("turn.start", count=seen + 1)
     start = at(socket.of_type("turn.start")[seen], "payload")
-    cards = ToolRunRequest.model_validate(at(start, "tool")).inputs["terms"].value
+    cards = input_value(start, "terms")
     assert isinstance(cards, list)
     entries = await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=50)
     requested = next(e.payload for e in entries if isinstance(e.payload, ToolTurnRequestedPayload))

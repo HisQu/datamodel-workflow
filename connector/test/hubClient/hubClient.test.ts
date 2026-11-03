@@ -42,9 +42,10 @@ function recordingDelegate(): RecordingDelegate {
 const servers: FakeHubServer[] = [];
 const hubs: HubClient[] = [];
 
-async function setUp(options: { challengeOrigin?: string; features?: readonly string[] } = {}) {
+async function setUp(options: { challengeOrigin?: string; features?: readonly string[]; underTray?: boolean } = {}) {
   const identity = DeviceIdentity.generate();
-  const server = new FakeHubServer({ connectorId, publicKeyBase64Url: identity.publicKeyBase64Url(), ...options });
+  const { underTray, ...serverOptions } = options;
+  const server = new FakeHubServer({ connectorId, publicKeyBase64Url: identity.publicKeyBase64Url(), ...serverOptions });
   servers.push(server);
   const hub = new HubClient({
     origin: parseServerOrigin(await server.origin()),
@@ -57,6 +58,7 @@ async function setUp(options: { challengeOrigin?: string; features?: readonly st
     reconnectMaximumDelayMilliseconds: 100,
     openSocket: openWebSocket,
     logger: silentLogger,
+    ...(underTray === undefined ? {} : { underTray }),
   });
   hubs.push(hub);
   const delegate = recordingDelegate();
@@ -92,6 +94,18 @@ describe("the hub client against a scripted server", () => {
     expect(hub.agrees("keychain")).toBe(false);
   });
 
+  it("offers the owner's Update (updates/1) only when a tray runs it, which alone can install one (F159)", async () => {
+    const withoutTray = await setUp({ features: ["updates/1"] });
+    withoutTray.hub.start(withoutTray.delegate);
+    const underTray = await setUp({ features: ["updates/1"], underTray: true });
+    underTray.hub.start(underTray.delegate);
+    await eventually(() => withoutTray.hub.connectionState === "ready" && underTray.hub.connectionState === "ready");
+    expect(withoutTray.server.messagesOfType("auth.response")[0]?.payload["features"]).not.toContain("updates/1");
+    expect(withoutTray.hub.agrees("updates/1")).toBe(false);
+    expect(underTray.server.messagesOfType("auth.response")[0]?.payload["features"]).toContain("updates/1");
+    expect(underTray.hub.agrees("updates/1")).toBe(true);
+  });
+
   it("reconnects after a lost connection, authenticates again and rebuilds state from a new hello", async () => {
     const { server, hub, delegate } = await setUp();
     const states: string[] = [];
@@ -122,9 +136,10 @@ describe("the hub client against a scripted server", () => {
       answer: "approved",
       answered_by: "0192f0d0-7777-7000-8000-000000000007",
     });
+    server.send("update.install", {});
     server.send("turn.teleport", {});
-    await eventually(() => delegate.handled.length === 3 && server.messagesOfType("error").length === 1);
-    expect(delegate.handled.map((message) => message.type)).toEqual(["turn.cancel", "agent_sign_in.start", "tool_approval.answer"]);
+    await eventually(() => delegate.handled.length === 4 && server.messagesOfType("error").length === 1);
+    expect(delegate.handled.map((message) => message.type)).toEqual(["turn.cancel", "agent_sign_in.start", "tool_approval.answer", "update.install"]);
     // The account the server paired it with, which a relayed answer must come from (TA-6).
     expect(hub.pairedUserId).toBe("0192f0d0-7777-7000-8000-000000000007");
     expect(server.messagesOfType("error")[0]?.payload["problem"]).toMatchObject({ code: "message_type_unsupported" });

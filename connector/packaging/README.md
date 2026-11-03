@@ -16,8 +16,11 @@ behaviour: the connector (`src/`) stays its one owner, and the tray only shows a
   `just test-connector-install-linux <release folder>` runs it end to end in disposable
   containers: install, upgrade and removal against a fictional server.
 - `tray/`: the Tauri 2 tray and its per-user installer.
-  - `just check-tray`: its tests and lints. `just test-tray-update-signing`: the release signing
-    with a throwaway key.
+  - `just check-tray`: its tests and lints, and the release signatures' checks.
+    `just test-tray-update-signing`: the release signing, checked by the updater's own code.
+  - Releases (docs/connector-release.md): `just connector-release` builds one with no secret,
+    `just connector-release-sign` signs it beside the key, `just connector-updater-key` keeps
+    that key.
   - Icons: `uv run --no-project connector/packaging/tray/icons/generate_tray_icons.py --preview <png>`
     redraws the four state icons from DMW's logo.
   - Build: put the connector executable at `tray/src-tauri/binaries/dmw-connector-<target triple>[.exe]`,

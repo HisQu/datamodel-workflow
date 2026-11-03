@@ -134,7 +134,6 @@ mod tests {
             summary: Summary { level, label: label.into(), detail: None, action: None },
             server: Some("https://dmw.example.invalid".into()),
             turns_running: 0,
-            approvals_waiting: 0,
             agents: vec![],
             log_folder: "logs".into(),
         }

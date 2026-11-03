@@ -1,0 +1,51 @@
+{
+  "$defs": {
+    "FileSetEntry": {
+      "properties": {
+        "digest": {
+          "pattern": "^(sha256:[0-9a-f]{64}|git-blob-sha1:[0-9a-f]{40}|git-blob-sha256:[0-9a-f]{64})$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {"$ref": "#/$defs/JsonValue"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "What the server says about the file, passed through to the SDK unread."
+        },
+        "path": {"title": "Path", "type": "string"},
+        "size_bytes": {"minimum": 0, "title": "Size Bytes", "type": "integer"}
+      },
+      "required": ["path", "digest", "size_bytes"],
+      "title": "FileSetEntry",
+      "type": "object"
+    },
+    "JsonValue": {}
+  },
+  "$id": "urn:dmw:schema:connector-protocol:1:file-set-page",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "One page of a file set's listing, in path order.",
+  "properties": {
+    "digest": {"pattern": "^sha256:[0-9a-f]{64}$", "title": "Digest", "type": "string"},
+    "entries": {
+      "items": {"$ref": "#/$defs/FileSetEntry"},
+      "maxItems": 2000,
+      "title": "Entries",
+      "type": "array"
+    },
+    "file_count": {"minimum": 0, "title": "File Count", "type": "integer"},
+    "next_offset": {
+      "anyOf": [
+        {"minimum": 1, "type": "integer"},
+        {"type": "null"}
+      ],
+      "title": "Next Offset"
+    },
+    "offset": {"minimum": 0, "title": "Offset", "type": "integer"}
+  },
+  "required": ["digest", "file_count", "offset", "next_offset", "entries"],
+  "title": "FileSetPage",
+  "type": "object"
+}

@@ -55,7 +55,7 @@ const adapters = {
  * agent programs (bundledPrograms.ts), versions.toml the uv a PC without one downloads (uvProgram.ts).
  */
 const carriedFiles = {
-  ...Object.fromEntries(["tool-sdk/node/dmw-tool-sdk.mjs", "tool-sdk/python/dmw_tool_sdk.py", "tool-sdk/python/dmw_tool_launcher.py", "package-lock.json"].map((name) => [name, path.join(connectorFolder, name)])),
+  ...Object.fromEntries(["tool-launchers/node/dmw_node_launcher.mjs", "tool-launchers/python/dmw_tool_launcher.py", "package-lock.json"].map((name) => [name, path.join(connectorFolder, name)])),
   "versions.toml": path.join(repositoryFolder, "versions.toml"),
 };
 

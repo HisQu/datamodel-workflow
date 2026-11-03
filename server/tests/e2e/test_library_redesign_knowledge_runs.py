@@ -52,10 +52,12 @@ from tests.e2e.library_project import (
     declared_outputs,
     pinned_project,
     recorded_kinds,
+    run_output_kinds,
     run_shipped_tool,
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import at, each, facts_of, step_progress, workflow_of
+from tests.threads.tool_run_support import request_of
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -114,14 +116,12 @@ def test_guideline_new_checks_raw_coverage_and_merges_without_an_agent(
         thread = project.start(GUIDELINE, "Build the annotation guideline, new")
         render = attach(demo, thread, connector)
         assert at(render, "step_key") == "render"
-        run_shipped_tool(connector, render, "render-annotation-guideline.mjs", tmp_path)
-        coverage = _tool_turn(demo, connector, "coverage")
-        sent = as_object(at(coverage, "tool", "inputs"))
-        finish_tool(
-            connector,
-            coverage,
-            {"misses": ("item_refs", MISSES), "report": ("check_report", COVERAGE_REPORT)},
+        run_shipped_tool(
+            demo.world.client, connector, render, "render-annotation-guideline.mjs", tmp_path
         )
+        coverage = _tool_turn(demo, connector, "coverage")
+        sent = as_object(at(request_of(coverage), "inputs"))
+        finish_tool(connector, coverage, {"misses": MISSES, "report": COVERAGE_REPORT})
         report = as_object(at(step_outputs(demo, thread, "check")["report"], "value"))
         proposed = str(at(step_outputs(demo, thread, "render")["result"], "change_set_id"))
         reviewing = person_request(demo, thread, "review")
@@ -441,9 +441,8 @@ def _examples_ranked(
     ranked examples; the first turn after them."""
     made: dict[str, JsonValue] = {"derived": _index(["ortwin"]), "item_refs": ranking, "text": ""}
     while str(at(start, "step_key")).startswith("examples."):
-        declared = as_object(at(start, "tool", "outputs"))
-        kinds = {name: str(at(output, "kind")) for name, output in declared.items()}
-        finish_tool(connector, start, {name: (kind, made[kind]) for name, kind in kinds.items()})
+        kinds = run_output_kinds(demo, start)
+        finish_tool(connector, start, {name: made[kind] for name, kind in kinds.items()})
         start = demo.next_start(connector)
     return start
 

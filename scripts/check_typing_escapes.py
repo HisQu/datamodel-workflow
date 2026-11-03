@@ -29,8 +29,10 @@ from ratchet_baseline import Baseline, Key, compare
 from tracked_files import tracked_files
 IGNORE = re.compile(r"#\s*(?:type|pyright)\s*:\s*ignore\b", re.IGNORECASE)
 SKIPPED = {"node_modules", ".venv", "dist", "hosted-sources", "__pycache__", "generated"}
-# server/pyproject.toml:133-141 and justfile check-tool-* own Any elsewhere via strict mypy.
-ANY_SCOPE = "connector/tool-sdk/python/"
+# server/pyproject.toml:133-141 and justfile check-tool-* own Any elsewhere via strict mypy. The
+# tool SDK's public values are any JSON a tool indexes; strict mypy allows its explicit Any
+# (server/pyproject.toml, its override), so this check counts it.
+ANY_SCOPES = ("connector/tool-launchers/python/", "server/src/dmw/threads/tool_runs/sdk/")
 MISSING_TYPESCRIPT = "needs the frontend's packages: run `npm --prefix frontend ci`"
 
 
@@ -51,7 +53,7 @@ def product(path: str) -> bool:
         (
             "server/src/",
             "server/seed/library/items/tools/",
-            ANY_SCOPE,
+            *ANY_SCOPES,
             "connector/src/",
             "frontend/src/",
         )
@@ -166,7 +168,7 @@ def measure(root: Path) -> Counter[Key]:
             counts.update(
                 ("python", path, symbol, kind)
                 for symbol, kind in python_escapes(root / path)
-                if kind != "any" or path.startswith(ANY_SCOPE)
+                if kind != "any" or path.startswith(ANY_SCOPES)
             )
     ts_files = [
         p

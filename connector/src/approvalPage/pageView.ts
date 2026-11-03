@@ -1,4 +1,4 @@
-import type { LibraryOffer, ToolConsentAnswer, ToolConsentRecord, ToolConsentRequest, ToolConsentStore } from "../tools/consent/consentStore.js";
+import type { ConsentTarget, LibraryOffer, ToolConsentAnswer, ToolConsentRecord, ToolConsentRequest, ToolConsentStore } from "../tools/consent/consentStore.js";
 import { requestRows, toolRows, vouchOf, type DetailRow } from "../tools/consent/describeTool.js";
 import type { ToolDetails } from "../tools/consent/toolDetails.js";
 import type { PageLanguage } from "./pageTexts.js";
@@ -50,8 +50,10 @@ export function approvalPageView(store: ToolConsentStore, webAppOrigin: string, 
 }
 
 export type PageAction =
-  /** `waiting_only`: an answer on a waiting card, which counts only while the version still waits (the first answer wins, TA-6). */
-  | { readonly kind: "answer"; readonly tool_ref: string; readonly answer: ToolConsentAnswer; readonly waiting_only: boolean }
+  /** An answer on the list of answers: the owner changes the answer to a tool version. */
+  | { readonly kind: "answer"; readonly tool_ref: string; readonly answer: ToolConsentAnswer }
+  /** An answer on a waiting card: it counts only while that request still waits, for exactly what it asks about (the first answer wins, TA-6, design I-3). */
+  | { readonly kind: "answer_waiting"; readonly target: ConsentTarget; readonly answer: ToolConsentAnswer }
   | { readonly kind: "approve_library"; readonly version: string }
   | { readonly kind: "forget"; readonly tool_ref: string };
 
@@ -59,15 +61,23 @@ export type PageAction =
 export function pageActionOf(path: string, body: unknown): PageAction | null {
   if (body === null || typeof body !== "object") return null;
   const fields = body as Record<string, unknown>;
-  const text = (name: string): string | null => {
-    const value = fields[name];
+  const text = (name: string, from: Record<string, unknown> = fields): string | null => {
+    const value = from[name];
     return typeof value === "string" && value.length > 0 && value.length <= 200 ? value : null;
   };
   const toolRef = text("tool_ref");
   switch (path) {
     case "/api/answer": {
       const answer = fields["answer"];
-      return toolRef !== null && (answer === "approved" || answer === "denied") ? { kind: "answer", tool_ref: toolRef, answer, waiting_only: fields["waiting_only"] === true } : null;
+      if (toolRef === null || (answer !== "approved" && answer !== "denied")) return null;
+      if (fields["waiting_only"] !== true) return { kind: "answer", tool_ref: toolRef, answer };
+      // A card names its request's target; without one, the target of a request stored before SDKs were asked about.
+      const shown = fields["target"];
+      if (shown === undefined) return { kind: "answer_waiting", target: { tool_ref: toolRef }, answer };
+      if (shown === null || typeof shown !== "object") return null;
+      const tool = text("tool_ref", shown as Record<string, unknown>);
+      const sdk = text("sdk_digest", shown as Record<string, unknown>);
+      return tool === null && sdk === null ? null : { kind: "answer_waiting", target: { ...(tool === null ? {} : { tool_ref: tool }), ...(sdk === null ? {} : { sdk_digest: sdk }) }, answer };
     }
     case "/api/library": {
       const version = text("version");
@@ -94,10 +104,11 @@ export function applyPageAction(store: ToolConsentStore, action: PageAction, now
     case "answer": {
       const name = knownToolName(store, action.tool_ref);
       if (name === null) return "not_offered";
-      if (!action.waiting_only) store.answer(action.tool_ref, name, action.answer, now, "page");
-      else if (!store.answerWhileWaiting(action.tool_ref, name, action.answer, now, "page")) return "answered_meanwhile";
+      store.answer(action.tool_ref, name, action.answer, now, "page");
       return "applied";
     }
+    case "answer_waiting":
+      return store.answerWhileWaiting(action.target, action.answer, now, "page") ? "applied" : "answered_meanwhile";
     case "approve_library":
       return store.approveLibrary(action.version, now) === null ? "not_offered" : "applied";
     case "forget":

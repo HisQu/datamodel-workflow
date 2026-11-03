@@ -208,12 +208,11 @@ async def test_a_tool_waiting_for_approval_waits_and_runs_once_the_pc_accepts_it
 
 def _pending_approval(start: object, request_id: str) -> dict[str, object]:
     """The request the fictional connector reports, as `tool_approvals/1` does (TA-6)."""
-    tool = at(at(start, "tool"), "tool")
+    tool = at(start, "run", "tool")
     return {
         "request_id": request_id,
         "input_digest": at(start, "input_digest"),
         "expires_at": "2026-10-29T14:12:00.000Z",
-        "web_app_answers": "accepted",
         "tool": {
             "tool_ref": at(tool, "ref"),
             "tool_name": at(tool, "name"),
@@ -293,7 +292,7 @@ async def test_the_host_answers_the_waiting_tool_in_the_thread_and_the_pc_record
         assert at(relayed, "payload") == {
             "request_id": request_id,
             "turn_id": str(turn_id),
-            "tool_ref": at(at(at(first, "tool"), "tool"), "ref"),
+            "tool_ref": at(first, "run", "tool", "ref"),
             "input_digest": at(first, "input_digest"),
             "answer": "approved",
             "answered_by": str(world.host),
@@ -389,7 +388,7 @@ async def test_a_tool_run_its_agent_asked_for_shows_its_waiting_request_too(
         (wait.approval.tool.tool_name, wait.approval.request_id)
         for wait in listed.projection.waits
         if wait.approval is not None
-    ] == ([(str(at(run_start, "tool", "tool", "name")), request_id)] if waits_for_approval else [])
+    ] == ([(str(at(run_start, "run", "tool", "name")), request_id)] if waits_for_approval else [])
     if waits_for_approval:
         (shown_wait,) = facts.projection.waits
         assert shown_wait.tool is not None, "the overview names the tool from its request"

@@ -7,6 +7,7 @@ import { PythonEnvironments } from "../../src/tools/python/pythonEnvironments.js
 import { PythonToolRuntime } from "../../src/tools/python/pythonToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { systemUv, temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
+import { serverSdk } from "../support/toolTurnFixtures.js";
 
 // Opt in: downloads the CPU numeric stack once; uv's cache is retained for later runs.
 const enabled = process.env["DMW_TEST_NUMERIC"] === "1" && uvIsInstalled();
@@ -24,7 +25,7 @@ describe.skipIf(!enabled)("numeric wheels in the confined Python tool runtime (s
     const dataDirectory = temporaryDirectory("numeric-runtime");
     const uv = await systemUv();
     const environments = new PythonEnvironments({ purpose: "tools", uv, pythonPreference: "managed",
-      findLinks: [path.resolve("../.local/dmw/wheels")], installTimeoutMilliseconds: 600_000,
+      findLinks: [path.resolve("../.local/dmw/wheels")], torchBackend: "cpu", installTimeoutMilliseconds: 600_000,
       uvCacheDirectory: null, directory: path.join(dataDirectory, "environments"), logger: silentLogger });
     const runtime = PythonToolRuntime.offer(uv, environments);
     if (runtime === null) throw new Error("uv could not start");
@@ -52,7 +53,9 @@ write_result({"imports": True, "documents": result["index"]["document_count"]})
 `);
     const result = await runner.run({ runId: "0192f0d0-9999-7000-8000-000000000099", runtime: "python",
       tool: { name: "numeric_probe", reference: "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bb2@0123456789abcdef0123456789abcdef01234567", fileName: "numeric_probe.py", source },
-      parameters: modelCache === undefined ? {} : { model_cache: modelCache }, inputs: {}, model: null, workspaceFiles: {}, workspaceRoot: null,
+      sdk: serverSdk(".py"), fileSets: {}, stagingBudget: { maximumBytes: 1024 * 1024, maximumFiles: 10 },
+      requestText: JSON.stringify({ format: "dmw-tool-request/2", tool: { name: "numeric_probe", ref: "numeric_probe" }, parameters: modelCache === undefined ? {} : { model_cache: modelCache }, inputs: {}, model: null }),
+      model: null, workspaceFiles: {}, workspaceRoot: null,
       maximumWorkspaceFileBytes: 1024, workspace: modelCache === undefined ? null : { path: modelCache, access: "read" }, uploads: {},
       limits: { timeoutMilliseconds: modelCache === undefined ? 30_000 : 120_000, memoryMegabytes: 8192, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 4096 },
     }, new AbortController().signal);
