@@ -24,13 +24,15 @@ own items. No server, connector or web app code knows the RG.
 | `abbreviation_table` | **v1's 561 RG abbreviations** from the Embedding package (`rg-derived/items/artifacts/rg-abbreviations.json`) |
 | `reference_vocabularies` | **the historians' taxonomy** as a reference vocabulary for the term matcher (`rg-derived/items/artifacts/reference-vocabularies.json`) |
 | `ontology_conventions` | **RG modelling conventions** for FCO, FCX and RGO after Daniel Motz's worked regests and extraction guide (`items/artifacts/modelling-conventions.md`) |
-| `upstream_modules` | **Upstream ontology modules**: Daniel's six files, all pinned by one commit `c73ab706`, each by repository, path, the source file's SHA-256, the stored item's SHA-256 and licence, with the transformation between them named (`items/artifacts/upstream-ontology-modules.json`) |
+| `upstream_modules` | **Upstream ontology modules**: Daniel's six files, all pinned by one commit `c73ab706`, and W3C OWL-Time, each by repository, path, the source file's SHA-256, the stored item's SHA-256 and licence, with the transformation between them named (`items/artifacts/upstream-ontology-modules.json`) |
 
 Besides: the ontology, which builds on Daniel Motz's stack (FCO 0.8.0, FCX 0.3.0, RGO 0.6.0, branch
 `core` at `c73ab706`, repinned from `rgo-0.5.0-rg-vi-02029@d084bada` on 2026-10-27 (OM-CS-8, to
 `946e76d4`) and to `c73ab706` on 2026-11-03 (F158: definition texts only, no term changed);
 `rg-derived/items/ontology-modules/upstream-*.ttl`, his files' triples unchanged, CC BY 4.0;
-their imports of PROV-O, Web Annotation and HiCO are not pinned and resolve online), and nothing else: the old core (`core@d9cb1be6` and the
+their imports of PROV-O, Web Annotation and HiCO are not pinned and resolve online; W3C OWL-Time,
+in which FCX writes its date records without importing it, is pinned beside them as
+`upstream-owl-time.ttl`, 2026-11-03), and nothing else: the old core (`core@d9cb1be6` and the
 campaign's classes), its bridge, "RG core shapes", the campaign's few-shot examples and their
 starter set left `main` through reviewed change sets and stay in the history
 ([phase 3](../../../docs/demo/rg/ontology-move-phase-3.md)); the campaign's competency questions,

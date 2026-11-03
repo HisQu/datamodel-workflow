@@ -55,7 +55,9 @@ MODEL_NAMESPACES: Final = (
     "https://hisqu.de/fco#",
     "https://hisqu.de/fcx#",
     "https://hisqu.de/rgo#",
+    "http://www.w3.org/2006/time#",
 )
+"""Daniel's stack and OWL-Time, in which FCX's date records are written (fcx:dateRecord)."""
 OA: Final = Namespace("http://www.w3.org/ns/oa#")
 FCO: Final = Namespace("https://hisqu.de/fco#")
 C4O: Final = Namespace("http://purl.org/spar/c4o/")
@@ -134,9 +136,7 @@ def test_each_example_uses_only_the_bound_model_and_quotes_its_input() -> None:
         graph = list(
             pyoxigraph.parse(content.output_turtle.encode(), format=pyoxigraph.RdfFormat.TURTLE)
         )
-        terms = {quad.predicate for quad in graph} | {
-            quad.object for quad in graph if quad.predicate == RDF_TYPE
-        }
+        terms = {quad.predicate for quad in graph} | {quad.object for quad in graph}
         undeclared = {
             term.value
             for term in terms
