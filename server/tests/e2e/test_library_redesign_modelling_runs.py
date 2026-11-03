@@ -213,7 +213,8 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
         (record,) = (
             at(item, "content", "content")
             for item in each(inputs, "candidates", "value", "items")
-            if at(item, "content", "schema") == "dmw-question-coverage/1"
+            if at(item, "kind") == "artifact"
+            and at(item, "content", "schema") == "dmw-question-coverage/1"
         )
         named = [at(row, "question") for row in each(record, "questions")]
         assert named == [drafted.question], "the coverage record names the reviewed question"
