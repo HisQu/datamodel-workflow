@@ -2060,6 +2060,10 @@ On whether the CQ Manager is attached for the consolidation (his question 12:17;
 
 > Consolidate in DMWs review for now, we can still attach the CQ manager later with daniels help
 
+On the publication items for `embedding` (PyPI as `hisqu-embedding`, a licence, the RG data out of the package), at 13:03. This replaces item 2 of his 12:14 acceptance:
+
+> ok but can'T we just store that on our own server why we need to publish it, its project internal stuff it can just be handled by the server and synced/downloaded from that for it based on how the workflow needs it. I don#T get the problem here
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
