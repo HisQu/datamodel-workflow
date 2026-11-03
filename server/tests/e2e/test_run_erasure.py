@@ -82,6 +82,11 @@ def _result_runs(world: ApiWorld) -> set[str]:
     return {str(at(record, "source")).split("#")[0] for record in extractions(world)}
 
 
+def _runs_of(dry: JsonValue, root: str) -> set[str]:
+    """The root and the Runs its batches started: the unit Run records the results."""
+    return {root, *(str(run) for run in each(at(dry, "inventory", "sub_runs")))}
+
+
 def _state(world: ApiWorld, run: str) -> str:
     found = world.client.get(f"/api/threads/{run}", headers=world.headers)
     assert found.status_code == 200, found.text
@@ -118,7 +123,7 @@ def test_an_erasure_whose_list_changed_since_the_dry_run_erases_nothing(
 ) -> None:
     extract_a_vita(library_world, seeded_library)
     root = _root(library_world)
-    _dry, confirmed = _confirmed(library_world, root)
+    dry, confirmed = _confirmed(library_world, root)
     said = library_world.client.post(
         f"/api/threads/{root}/messages",
         json={"text": "One more word on this Run.", "client_message_id": "after-the-dry-run"},
@@ -130,7 +135,7 @@ def test_an_erasure_whose_list_changed_since_the_dry_run_erases_nothing(
 
     assert (status, at(refused, "code")) == (409, "content_version_conflict"), refused
     assert _ok(library_world.client.get(f"/api/threads/{root}", headers=library_world.headers))
-    assert root in _result_runs(library_world)
+    assert _runs_of(dry, root) & _result_runs(library_world), "nothing was erased"
 
 
 def test_a_memory_quoting_the_run_keeps_it(
@@ -170,7 +175,7 @@ def test_a_memory_quoting_the_run_keeps_it(
     )
     assert (status, at(refused, "code")) == (409, "illegal_state_transition"), refused
     assert _ok(library_world.client.get(f"/api/threads/{root}", headers=library_world.headers))
-    assert root in _result_runs(library_world)
+    assert _runs_of(dry, root) & _result_runs(library_world), "nothing was erased"
 
 
 def test_an_erasure_in_another_project_never_touches_this_projects_runs(
@@ -181,7 +186,7 @@ def test_an_erasure_in_another_project_never_touches_this_projects_runs(
     digest or with this one's."""
     extract_a_vita(library_world, seeded_library)
     root = _root(library_world)
-    _dry, confirmed = _confirmed(library_world, root)
+    dry, confirmed = _confirmed(library_world, root)
     created = library_world.client.post(
         "/api/projects", json={"name": "Fictional other project"}, headers=library_world.headers
     )
@@ -200,7 +205,7 @@ def test_an_erasure_in_another_project_never_touches_this_projects_runs(
         )
         assert refused.status_code == 409, refused.text
     assert _ok(library_world.client.get(f"/api/threads/{root}", headers=library_world.headers))
-    assert root in _result_runs(library_world)
+    assert _runs_of(dry, root) & _result_runs(library_world), "nothing was erased"
 
 
 def test_a_refusal_after_the_runs_are_closed_erases_nothing_and_names_them(
@@ -279,42 +284,39 @@ def test_an_entry_newer_than_the_confirmed_list_refuses_at_the_fence(
 def test_a_resumed_erasure_checks_again_before_any_result_goes(
     library_world: ApiWorld, seeded_library: SeededLibrary, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Sol r2 S8: a call stops right after the fence; before it is resumed, someone keeps a
-    memory from the closed root's entry. The resumed call reads everything again first and
-    refuses, so no result goes."""
+    """Sol r2 S8: a call stops right after the fence; before it is resumed, a release comes to
+    hold one of the Runs' results. The resumed call reads everything again first and refuses,
+    so no result goes. (A message to the root would start a turn and keep it as running.)"""
     extract_a_vita(library_world, seeded_library)
     root = _root(library_world)
-    said = library_world.client.post(
-        f"/api/threads/{root}/messages",
-        json={"text": "Ortwin's vita names Lübeck.", "client_message_id": "before-the-list"},
-        headers=library_world.headers,
-    )
-    assert said.status_code in {200, 201}, said.text
-    _dry, confirmed = _confirmed(library_world, root)
+    dry, confirmed = _confirmed(library_world, root)
+    results_of_runs = ResultErasure.results_of_runs
+    stopped: list[bool] = []
 
     async def stops(*_arguments: object) -> int:
+        stopped.append(True)
         message = "The server stopped."
         raise RuntimeError(message)
 
+    async def released(
+        erasure: ResultErasure, project_id: ProjectId, runs: Sequence[ThreadId]
+    ) -> RunResults:
+        found = await results_of_runs(erasure, project_id, runs)
+        if not stopped:
+            return found
+        return RunResults(results=found.results, released=(RELEASE,), built_on=())
+
     with monkeypatch.context() as patched:
         patched.setattr(ResultErasure, "erase", stops)
-        with pytest.raises(RuntimeError, match="stopped"):
-            _erasure(library_world, confirmed)
-    kept = library_world.client.post(
-        f"/api/projects/{library_world.project_id}/memories",
-        json={
-            "title": "Lübeck",
-            "sources": [{"entry": f"{root}#{at(said.json(), 'number')}", "quote": "Lübeck"}],
-        },
-        headers=library_world.headers,
-    )
-    assert kept.status_code == 201, kept.text
+        status, _stopped = _erasure(library_world, confirmed)
+        assert status == 500, "the app answers an unexpected stop with a 500"
+    monkeypatch.setattr(ResultErasure, "results_of_runs", released)
 
     status, refused = _erasure(library_world, confirmed)
 
     assert (status, at(refused, "code")) == (409, "illegal_state_transition"), refused
-    assert each(at(refused, "details", "kept", "memories"))
-    assert root in _result_runs(library_world), "no result went"
+    assert at(refused, "details", "kept", "releases") == [RELEASE]
+    assert _runs_of(dry, root) & _result_runs(library_world), "no result went"
 
 
 def test_a_close_cut_short_admits_only_its_own_entry_on_resume(
@@ -335,8 +337,8 @@ def test_a_close_cut_short_admits_only_its_own_entry_on_resume(
 
     with monkeypatch.context() as patched:
         patched.setattr(ErasureRecords, "fenced", stops)
-        with pytest.raises(RuntimeError, match="stopped"):
-            _erasure(library_world, confirmed)
+        status, _stopped = _erasure(library_world, confirmed)
+        assert status == 500, "the app answers an unexpected stop with a 500"
 
     async def written_since(records: ErasureRecords, digest: str) -> ErasureOperation | None:
         found = await find(records, digest)
@@ -446,8 +448,8 @@ def test_an_erasure_stopped_part_way_is_finished_by_the_same_call(
         raise RuntimeError(message)
 
     monkeypatch.setattr(ErasureRecords, "remove_batches", stops)
-    with pytest.raises(RuntimeError, match="stopped"):
-        _erasure(library_world, confirmed)
+    status, _stopped = _erasure(library_world, confirmed)
+    assert status == 500, "the app answers an unexpected stop with a 500"
     gone = library_world.client.get(f"/api/threads/{root}", headers=library_world.headers)
     assert gone.status_code == 404, "the Runs went before the stop"
     monkeypatch.setattr(ErasureRecords, "remove_batches", remove_batches)
