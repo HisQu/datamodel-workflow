@@ -28,7 +28,8 @@ own items. No server, connector or web app code knows the RG.
 
 Besides: the ontology, which builds on Daniel Motz's stack (FCO 0.8.0, FCX 0.3.0, RGO 0.6.0, branch
 `core` at `c73ab706`, repinned from `rgo-0.5.0-rg-vi-02029@d084bada` on 2026-10-27 (OM-CS-8, to
-`946e76d4`) and to `c73ab706` on 2026-11-03 (F158: definition texts only, no term changed);
+`946e76d4`) and to `c73ab706` on 2026-11-03 (F158: four definitions and one English label
+changed, no term added, removed or deprecated);
 `rg-derived/items/ontology-modules/upstream-*.ttl`, his files' triples unchanged, CC BY 4.0;
 their imports of PROV-O, Web Annotation and HiCO are not pinned and resolve online; W3C OWL-Time,
 in which FCX writes its date records without importing it, is pinned beside them as
@@ -37,7 +38,10 @@ campaign's classes), its bridge, "RG core shapes", the campaign's few-shot examp
 starter set left `main` through reviewed change sets and stay in the history
 ([phase 3](../../../docs/demo/rg/ontology-move-phase-3.md)); the campaign's competency questions,
 whose queries wait for examples on FCO and RGO, the reviewed annotation sets, the historians' taxonomy (`rg-derived/items/artifacts/historians-taxonomy.md`,
-v1 `main@1390cd8`, reference only), and the host's checked context sizes. The corpus is RG
+v1 `main@1390cd8`, reference only), the host's checked context sizes, and Daniel's mockup vitae
+as few-shot examples for instance data (F158, `rg-derived/items/few-shot-examples/rg-*.json`, tag
+`abox`). Each names its RG document as its source; `document-records.json` lets a load name the
+loaded document by key and text digest, which a full load has and the sample does not. The corpus is RG
 1 to RG 10 from `HisQu/RG_data`, one document per Petentenvita, `head` and `subentry`
 segments (`corpus/segmentation.json`); a sample by default.
 

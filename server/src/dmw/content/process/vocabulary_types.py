@@ -42,7 +42,8 @@ type ClassParents = Mapping[str, tuple[str, ...]]
 type ModelClasses = Callable[[], ClassParents]
 """The classes of the model definitions are checked against, read when first needed."""
 
-_TypeIri = Annotated[str, StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9+.-]*:[^\s<>\"{}|\\^`]+$")]
+TypeIri = Annotated[str, StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9+.-]*:[^\s<>\"{}|\\^`]+$")]
+"""A class's IRI as text, as `types` and an abstract step's `accepts` name it."""
 
 
 def _distinct[T](values: tuple[T, ...]) -> tuple[T, ...]:
@@ -65,7 +66,7 @@ def _derivation_source(text: str) -> str:
 
 ProjectTypes = Annotated[
     Annotated[
-        tuple[_TypeIri, ...],
+        tuple[TypeIri, ...],
         Field(min_length=1, max_length=MAXIMUM_TYPES),
         AfterValidator(_distinct),
     ]

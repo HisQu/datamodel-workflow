@@ -206,6 +206,7 @@ class ProcessContractService:
             entry
             for entry in workflows.workflows
             if entry.declarations.resolved
+            and not entry.abstract
             and workflow_eligible(
                 entry.declarations.inputs,
                 entry.declarations.outputs,

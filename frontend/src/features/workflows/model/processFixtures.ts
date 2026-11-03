@@ -80,7 +80,7 @@ function stepUse(key: string, role: StepUse["role"], step: string, extra: Partia
 }
 
 function subWorkflowUse(key: string, role: SubWorkflowUse["role"], workflow: string): SubWorkflowUse {
-  return { kind: "workflow", key, role, workflow };
+  return { kind: "workflow", key, role, workflow, inputBindings: {}, definitions: {} };
 }
 
 export const STEPS: readonly StepSummary[] = [

@@ -29,7 +29,7 @@ from dmw.content.process.steps import AgentStepDefinition, HumanStepDefinition, 
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.tools import ToolContent
-from dmw.content.process.workflows import StepUse, WorkflowContent
+from dmw.content.process.workflows import WorkflowContent, pinned_versions
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files, read_item_version
 from dmw.content.rdf.sparql_terms import sparql_terms
@@ -146,8 +146,7 @@ class _PinnedReader:
                 return self._through((VersionRef.parse(talk),))
             case WorkflowContent(steps=steps):
                 return self._through(
-                    VersionRef.parse(step.step if isinstance(step, StepUse) else step.workflow)
-                    for step in steps
+                    VersionRef.parse(pinned) for step in steps for pinned in pinned_versions(step)
                 )
             case SkillContent(body=body, files=files):
                 named = self._named_in(body)

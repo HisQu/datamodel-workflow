@@ -11,6 +11,7 @@ Imports only project content (to read item files) and the kernel; no module impo
 """
 
 from dmw.seeding.api_client import DmwApiClient, HttpRequest, HttpResponse, HttpTransport
+from dmw.seeding.corpus_loading import CorpusSeedReport
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.process_seed import (
     CorpusSeed,
@@ -20,7 +21,7 @@ from dmw.seeding.process_seed import (
     SeedLayer,
     read_process_seed,
 )
-from dmw.seeding.process_seeding import CorpusSeedReport, LayerReport, SeedReport, seed_processes
+from dmw.seeding.process_seeding import LayerReport, SeedReport, seed_processes
 from dmw.seeding.urllib_transport import UrllibTransport
 
 __all__ = [

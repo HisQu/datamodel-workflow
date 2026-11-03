@@ -19,6 +19,7 @@ one step. Everything else in `server/seed/rg/` holds no RG text: the corpus is l
 | `items/artifacts/historians-taxonomy.md` | the historians' taxonomy, with RG word forms (`rg:stringInRG`) | HisQu/Ontology-Development `main@1390cd8`, `files/raw/rg_ontology.ttl` |
 | `items/label-lists/rg-core-labels.json` | v1's nine core labels and the campaign's, with RG word forms as triggers and quoted examples | the RG campaign, 2026-10-20, on HisQu/RG_data `335bd2dc` |
 | `items/ontology-modules/upstream-*.ttl` | Daniel Motz's six modules (FCO, FCX, RGO), unchanged; their usage examples quote short RG phrases. Beside them W3C OWL-Time (`upstream-owl-time.ttl`), unchanged, in which FCX writes its date records | HisQu/Ontology-Development `core@c73ab706`, CC BY 4.0; w3c/sdw-time `dfe369f0` `rdf/time.ttl`, CC BY 4.0 |
+| `items/few-shot-examples/rg-*.json` | Daniel Motz's mockup vitae RG III 01482, RG VI 02029, RG IX 00109 and RG IV 06680 as instance-data examples (F158): RG text as input and in the Turtle's fragment texts. Each example's notes pin its file by commit, path and SHA-256 | HisQu/Ontology-Development `core@c73ab706`, `src/ontology/mockup/`, CC BY 4.0; the 3/1482 input from RG's corpus at the seed's recorded commit (`HisQu/RG_data@b5b325e8`, `corpus/source.json`) |
 | `rg-demo-update/` | a targeted seed: moves a server's demo step and demo Workflow from F163's versions to these, whose extraction reads RG's modelling conventions, and nothing else ([its README](rg-demo-update/README.md)) | `rg-demo-examples/` items |
 | `rg-render-update/` | a targeted seed: moves a server's "Render the regests" tool, step and Workflow (`../items/`) from the versions RG shipped at origin/v2 `73c110e82` to the current ones, and nothing else; its tool change waits for a second curator ([its README](rg-render-update/README.md)) | `../items/` |
 | `rg-core-repin/` | a targeted seed: moves a server's RG project to these modules and their pins, over exactly the versions RG shipped before (origin/v2 `73c110e82`), and nothing else ([its README](rg-core-repin/README.md)) | this folder's items |
@@ -28,4 +29,5 @@ one step. Everything else in `server/seed/rg/` holds no RG text: the corpus is l
 
 The recorded example runs and the campaign's four annotation sets left the seed on 2 Nov
 (decision 4A): both example pools start empty. The history still holds the change sets that
-made the sets, so `seed.json` retires them after its layers.
+made the sets, so `seed.json` retires them after its layers, and names the recordings it
+retired (`retired_runs`), so a project's next load removes the Runs imported from them.

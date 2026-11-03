@@ -9,7 +9,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
-import { decidedResultOf } from "../../threads/entries/humanStepResponse";
+import { decidedResultOf, responseDefinition, reviewPartOf } from "../../threads/entries/humanStepResponse";
 import { namedPerson } from "../../threads/data/namedPerson";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import LineageNotice from "../extractions/LineageNotice";
@@ -34,18 +34,20 @@ interface AcceptResultStepProps {
 export default function AcceptResultStep({ threadId, entry, payload }: AcceptResultStepProps) {
   const { t } = useTranslation();
   const decided = useMemo(() => decidedResultOf(payload), [payload]);
+  // The common review part's comment rule (proposal 0.8, O1): with it, every decision carries a comment.
+  const commentRequired = reviewPartOf(responseDefinition(payload.response))?.commentRequired === true;
   const load = useCallback(async (signal: AbortSignal) => {
     if (decided === null || "assembly" in decided) return null;
     return getExtraction("key" in decided ? decided.key : await resultOfEntry(threadId, decided.entry, signal), signal);
   }, [decided, threadId]);
   const { state, reload } = useLoad(load);
   if (decided === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("data.review.noResult")}</p>;
-  if ("assembly" in decided) return <AcceptVitaStep threadId={threadId} entry={entry} assembly={decided.assembly} />;
+  if ("assembly" in decided) return <AcceptVitaStep threadId={threadId} entry={entry} assembly={decided.assembly} commentRequired={commentRequired} />;
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
-  return state.value === null ? null : <AcceptResultForm threadId={threadId} entry={entry} extraction={state.value} />;
+  return state.value === null ? null : <AcceptResultForm threadId={threadId} entry={entry} extraction={state.value} commentRequired={commentRequired} />;
 }
 
-function AcceptResultForm({ threadId, entry, extraction }: { threadId: string; entry: ThreadEntry; extraction: Extraction }) {
+function AcceptResultForm({ threadId, entry, extraction, commentRequired }: { threadId: string; entry: ThreadEntry; extraction: Extraction; commentRequired: boolean }) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const people = useMemberNames(extraction.projectId);
@@ -73,6 +75,7 @@ function AcceptResultForm({ threadId, entry, extraction }: { threadId: string; e
           merge={extraction.labelList === null ? { newerCount: extraction.lineage.pending.filter((pending) => pending.newer).length } : null}
           notCurator={extraction.state === "proposed" ? t(extraction.labelList === null ? "data.lineage.notCurator" : "data.curation.notCurator") : null}
           recorded={recordedDecision(extraction)}
+          commentRequired={commentRequired}
         />
       </section>
     </div>

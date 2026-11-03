@@ -81,6 +81,27 @@ def test_a_staged_revision_names_its_change_set_head_and_edits() -> None:
     )
 
 
+def test_a_staged_revision_naming_no_change_set_proposes_one_under_a_title() -> None:
+    """Spec: G2: without a change set, the staged edits open a new one, which needs its
+    title; a change set is named by its ID and head together, never one alone."""
+    create: JsonValue = {"operation": "create", "content": QUESTION}
+
+    assert (
+        output_value_problems(ValueKind.CHANGE_SET, {"title": "Fictional", "edits": [create]}) == ()
+    )
+    assert output_value_problems(ValueKind.CHANGE_SET, {"edits": [create]})
+    assert output_value_problems(
+        ValueKind.CHANGE_SET, {"head": HEAD, "title": "Fictional", "edits": []}
+    )
+    named: JsonValue = {
+        "change_set_id": "0192f0e2-7b1e-7c4d-9b1a-3f5e6d7c8b9a",
+        "head": HEAD,
+        "title": "A title only a new one needs",
+        "edits": [create],
+    }
+    assert output_value_problems(ValueKind.CHANGE_SET, named)
+
+
 def test_a_change_set_is_never_given_to_a_tool_by_value() -> None:
     """Spec: value_kinds.py: change set values are made by DMW itself; a staged revision is
     an output form only."""

@@ -119,7 +119,7 @@ class OutlineReader:
                     _outline_step(step, by_key.get(step.key), flat.placement(step))
                     for step in flat.steps
                 ),
-                outcome_conditions=flat.outcome_conditions,
+                outcomes=flat.resolved_outcomes,
             ),
             planner=planner,
         )

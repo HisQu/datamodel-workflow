@@ -24,7 +24,7 @@
   "limits": null,
   "name": "Annotate the entry for modelling",
   "output": {
-    "destination": "content_change_set",
+    "destination": "thread_log",
     "kind": "annotations",
     "label_list_placeholder": "labels",
     "required": true

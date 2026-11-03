@@ -12,7 +12,9 @@ import CurrentStep from "./CurrentStep";
 import type { StepFocusView } from "./useStepFocus";
 import { useRunDraft } from "./useRunDraft";
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
+// The answer form of a waiting person step is its own view; here only where it shows.
+vi.mock("./WaitingStepView", () => ({ default: () => "the-waiting-view" }));
 vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()] }));
 // F33's two buttons; "derive-here" chooses Derive, as the real buttons' second one does.
 vi.mock("../../../versions/workflowEdit/WorkflowEditButtons", () => ({
@@ -253,4 +255,17 @@ it("shows a prefilled item by its class, version and origin, with Edit opening i
   expect(button("pick-an-item")?.dataset["label"]).toBe("Fictional guide");
   await click("workflows.inputCard.edit");
   expect(prepare).toHaveBeenCalledExactlyOnceWith({ kind: "edit", projectId: "fictional-project", item: { itemKind: "artifact", name: "Fictional guide", reference: GUIDE } });
+});
+
+// Spec: P1 of the F143 lead's run-frame proposal (IM-THREAD: each fact said once): a waiting person step shows what its
+// request asks, the instructions its log entry leaves to it, in place of the step's general description.
+it("shows a waiting person step's instructions in place of its description", async () => {
+  const instructions = "Review the fictional change set.";
+  const request = { number: 7, payload: { kind: "human_step_requested", step: "review@1", step_key: "review", instructions, inputs: [], translations: null, response: { kind: "text" } } } as unknown as StepFocusView["waitingRequest"];
+  const review = { start: "automatic", number: "1", reads: [], step: { kind: "human", description: "The person reviews what the step before proposed." } } as never;
+  await show({ current: { stepKey: "review", position: 1, state: "waitingForYou", shown: "input" }, steps: new Map([["review", review]]), waitingRequest: request });
+
+  expect(container.textContent).toContain(instructions);
+  expect(container.textContent).not.toContain("The person reviews what the step before proposed.");
+  expect(container.textContent).toContain("the-waiting-view");
 });

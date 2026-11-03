@@ -1,7 +1,7 @@
 import {
   builtInToolName,
   itemIdOf,
-  referenceOfStep,
+  pinnedReferences,
   targetKey,
   type ArtifactSummary,
   type ItemTarget,
@@ -234,7 +234,8 @@ function requestKey(pending: Pending): string {
 }
 
 function followWorkflow(workflow: WorkflowDefinition): Wanted[] {
-  return workflow.steps.map((step) => ({ kind: "process", reference: referenceOfStep(step) }));
+  // A use's bound definitions are read too, so its abstract steps draw what fills them (ADR-0043 D2).
+  return workflow.steps.flatMap((step) => pinnedReferences(step).map((reference): Wanted => ({ kind: "process", reference })));
 }
 
 function followStep(step: StepSummary): Wanted[] {

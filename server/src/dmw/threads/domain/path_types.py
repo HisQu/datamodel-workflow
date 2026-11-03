@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
     from dmw.content.public.process import (
         CapabilityRequirement,
-        OutcomeCondition,
+        ResolvedOutcome,
         StepStart,
         ValueKind,
         WorkflowRole,
@@ -75,9 +75,9 @@ class WorkflowOutline:
 
     workflow: VersionRef
     steps: tuple[OutlineStep, ...]
-    outcome_conditions: tuple[OutcomeCondition, ...] | None = None
-    """What a run must show to have done what the Workflow promises (W-22); `None`: none
-    declared."""
+    outcomes: tuple[ResolvedOutcome, ...] | None = None
+    """What a run must show to have done what the Workflow promises (W-22), each with the flat
+    step and part it reads (ADR-0043 D7); `None`: none declared."""
 
     def step(self, key: str) -> OutlineStep | None:
         return next((step for step in self.steps if step.key == key), None)
@@ -164,6 +164,8 @@ class OpenHumanStep:
     step_key: str
     response_kind: str
     """Its response's `kind`, which names who may answer it (`answering.request_audience`)."""
+    change_set_id: str | None = None
+    """The change set a review request decides (`HumanStepRequestedPayload.reviewed_change_set`)."""
 
 
 @dataclass(frozen=True, slots=True)

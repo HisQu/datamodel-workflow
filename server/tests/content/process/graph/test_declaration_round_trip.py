@@ -28,7 +28,6 @@ from dmw.content.process.graph.declaration_reader import (
     GraphTool,
     GraphToolInput,
     GraphToolOutput,
-    PlacedStep,
 )
 from dmw.content.process.graph.declaration_triples import declaration_statements
 from dmw.content.process.graph.item_triples import builtin_tool_iri
@@ -47,7 +46,7 @@ from dmw.content.process.tools import (
     ToolInterface,
     parse_tool,
 )
-from dmw.content.process.workflows import StepUse, WorkflowContent
+from dmw.content.process.workflows import WorkflowContent
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import CollectionId, ProjectId
@@ -56,6 +55,7 @@ from dmw.kernel.rdf import Quad
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.content.fictional_definitions import new_reference, propose_annotation_workflow
+from tests.content.process.graph.test_abstract_step_graph import placed_as_declared
 from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.content.process.test_project_libraries import AUTHOR, merged
 from tests.seed.test_library_seed import LIBRARY, SEED_GRAPHS, _versions
@@ -302,15 +302,7 @@ def test_declarations_survive_the_graph_on_every_seed(seed: str) -> None:
             checked += 1
         if isinstance(content, WorkflowContent):
             assert reader.workflow_steps(subject) == tuple(
-                PlacedStep(
-                    key=use.key,
-                    definition=IRIS.item_version(
-                        VersionRef.parse(use.step if isinstance(use, StepUse) else use.workflow)
-                    ),
-                    role=use.role,
-                    start=use.start if isinstance(use, StepUse) else None,
-                )
-                for use in content.steps
+                placed_as_declared(use, IRIS) for use in content.steps
             )
         if isinstance(content, ToolContent):
             descriptions = {name: output.description for name, output in content.outputs.items()}

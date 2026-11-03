@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { HumanStepRequestedPayload } from "../../../api/threads/liveMessages";
-import { decidedResultOf } from "./humanStepResponse";
+import { decidedResultOf, responseDefinition, reviewPartOf } from "./humanStepResponse";
 
 const request = (input: HumanStepRequestedPayload["inputs"][number]): HumanStepRequestedPayload => ({
   kind: "human_step_requested", step_key: "accept", step: "fictional-step@1111111111111111111111111111111111111111", instructions: "Accept or reject it.",
@@ -37,4 +37,17 @@ it("names an assembled vita an acceptance step decides by its manifest, never as
   expect(decidedResultOf(assembled)).toEqual({
     assembly: { vita, complete: false, missingUnits: ["u2"], partOutputs: ["unit-run#9"], membership: [["unit-run#9"]], digest: `sha256-jcs:${"b".repeat(64)}` },
   });
+});
+
+it("reads every review kind's common part: what it reviews, whether a comment is required, whether it offers a talk", () => {
+  // Spec: proposal 0.8, O1, "How E2 is built" (Johannes, 3 Nov): one common review part, each kind adds its decisions.
+  for (const kind of ["review_output", "review_change_set", "decide_results", "review_memory"]) {
+    expect(reviewPartOf(responseDefinition({ kind, input: "reviewed", comment: "required", talk: "talk-step@1" }))).toEqual({
+      input: "reviewed",
+      commentRequired: true,
+      talk: true,
+    });
+  }
+  expect(reviewPartOf(responseDefinition({ kind: "review_memory", input: "memory" }))).toEqual({ input: "memory", commentRequired: false, talk: false });
+  expect(reviewPartOf(responseDefinition({ kind: "text" }))).toBeNull();
 });

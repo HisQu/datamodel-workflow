@@ -33,11 +33,12 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
   listWorkflows: vi.fn().mockResolvedValue({
     version: "project@model",
     workflows: [
-      { reference: "annotate@1", name: "Fictional annotation", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, inputs: [{ label: "Subject", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true }], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
-      { reference: "guideline@1", name: "Fictional guideline", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], purpose: null, library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
-      { reference: "expand@1", name: "Fictional expansion", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], purpose: null, library: null, fromBasis: true, partOf: [{ reference: "annotate@1", name: "Fictional annotation" }], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
-      { reference: "accept@1", name: "Fictional acceptance", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, inputs: [], purpose: "accept_results", library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
-      { reference: "edit@1", name: "Fictional item edit", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, inputs: [], purpose: "edit_item", library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
+      { reference: "annotate@1", name: "Fictional annotation", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [{ label: "Subject", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true }], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
+      { reference: "guideline@1", name: "Fictional guideline", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: null, library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
+      { reference: "expand@1", name: "Fictional expansion", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: null, library: null, fromBasis: true, partOf: [{ reference: "annotate@1", name: "Fictional annotation" }], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
+      { reference: "accept@1", name: "Fictional acceptance", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "accept_results", library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
+      { reference: "edit@1", name: "Fictional item edit", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, abstract: false, inputs: [], purpose: "edit_item", library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
+      { reference: "develop@1", name: "Fictional skeleton", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, abstract: true, inputs: [], purpose: null, library: null, fromBasis: true, partOf: [], kindClass: "https://w3id.org/hisqu/dmw/process#Workflow", kindOf: null, theme: null, searchText: "" },
     ],
   }),
   openProjectContent: vi.fn(),
@@ -248,6 +249,11 @@ it("offers the acceptance Workflow, whose result is picked here, and not one tha
   const offered = container.querySelector("fieldset")?.textContent ?? "";
   expect(offered).toContain("Fictional acceptance");
   expect(offered).not.toContain("Fictional item edit");
+});
+
+// Spec: ADR-0043 D1, an abstract Workflow never starts a Run; entry points leave it out.
+it("does not offer an abstract Workflow", () => {
+  expect(container.querySelector("fieldset")?.textContent ?? "").not.toContain("Fictional skeleton");
 });
 
 // Spec: F97: the chooser is every Workflow list (`WorkflowGroupList`, its own test); each Workflow's card carries its marks.

@@ -433,8 +433,7 @@
     "annotations_one": "{{count}} annotation of <document/> with labels from <labels/>",
     "annotations_other": "{{count}} annotations of <document/> with labels from <labels/>",
     "changeSetProposed": "Proposed a change set.",
-    "instanceData_one": "{{count}} statement about <document/> against the data model <model/>",
-    "instanceData_other": "{{count}} statements about <document/> against the data model <model/>",
+    "instanceDataAbout": "About <document/> against the data model <model/>",
     "openReview": "Open review",
     "stepResult": "{{step}}: result",
     "title": "Step output"
@@ -462,6 +461,7 @@
     },
     "prompt": {"label": "Prompt", "source": "Prewritten in the step."},
     "reasons": {
+      "abstract_workflow": "This Workflow runs only inside a Workflow that fills its abstract steps",
       "does_not_resolve": "The Workflow’s steps do not resolve",
       "invalid_value": "“{{input}}” does not fit ({{kinds}})",
       "missing_context": "This Run still needs {{kinds}}",

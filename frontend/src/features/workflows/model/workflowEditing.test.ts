@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { StepPorts } from "../../../api/content/processDefinitions";
 import { workflowChanges, workflowGraphDiff } from "./workflowChanges";
-import { keyFromName, workflowDraft, type Binding, type WorkflowDraftAction } from "./workflowDraft";
+import { keyFromName, referenceOf, workflowDraft, type Binding, type WorkflowDraftAction } from "./workflowDraft";
 import { connectionAllowed } from "../graph/canvasEditing";
 import { portHandle } from "./graphPorts";
 import { bindableSources, bindRefusal, inputsAccepting, subWorkflowPorts, type PortCatalogue } from "./workflowPorts";
@@ -116,7 +116,7 @@ describe("workflowDraft", () => {
     // B's cascade gives all placements of the source in a Workflow one copy; the editor's draft follows it.
     const twice = apply(BASE, { type: "add", use: { kind: "step", reference: GATHER }, role: "main", name: "Gather links" });
     const repinned = apply(twice, { type: "repin", from: GATHER, to: GATHER_NEXT });
-    expect(repinned.steps.map((step) => ("step" in step ? step.step : step.workflow))).toEqual([GATHER_NEXT, DECIDE, GATHER_NEXT]);
+    expect(repinned.steps.map(referenceOf)).toEqual([GATHER_NEXT, DECIDE, GATHER_NEXT]);
   });
 
   it("derives unique keys from names", () => {
@@ -158,6 +158,28 @@ describe("workflowPorts", () => {
     expect(bindableSources(withFind, PORTS, "decide_links", "links")).toEqual([{ from_step: "gather_links", part: "answer" }]);
     expect(bindableSources(withFind, PORTS, "gather_links", "annotations")).toEqual([{ from_step: "find", part: "annotations" }]);
   });
+
+  // Spec: ADR-0043 D6 (Sol r2 R2-1, r3): what a use that binds abstract steps exports depends on its bindings, nested however deep, which only module B resolves, so the editor does not refuse it on kinds.
+  it("leaves the kinds of a binding use's exports to the server, nested too", () => {
+    const SKELETON = "0192f0e2-cccc-7000-8000-000000000007@s1";
+    const SPECIALISED = "0192f0e2-cccc-7000-8000-000000000008@w1";
+    const skeleton: WorkflowContent = {
+      ...FIND_WORKFLOW,
+      name: "Develop a result",
+      steps: [{ key: "produce", role: "main", accepts: ["https://w3id.org/hisqu/dmw/process#StepDefinition"], required: true, start: "automatic", input_bindings: {}, label: "Produce", description: "" }],
+      exports: { result: { from_step: "produce", part: "result" } },
+    };
+    const develop = { key: "develop", role: "main", workflow: SKELETON, definitions: { produce: { definition: ANNOTATE } } } as const;
+    const specialised: WorkflowContent = { ...FIND_WORKFLOW, name: "Annotate", steps: [develop], exports: { result: { from_step: "develop", part: "result" } } };
+    const withSkeleton: PortCatalogue = new Map([...PORTS, [SKELETON, subWorkflowPorts(skeleton, INNER)]]);
+    const ports: PortCatalogue = new Map([...withSkeleton, [SPECIALISED, subWorkflowPorts(specialised, withSkeleton)]]);
+    const direct: WorkflowContent = { ...BASE, steps: [develop, ...BASE.steps] };
+    const nested: WorkflowContent = { ...BASE, steps: [{ key: "annotate", role: "main", workflow: SPECIALISED }, ...BASE.steps] };
+
+    expect(bindRefusal(direct, ports, "decide_links", "links", { from_step: "develop", part: "result" })).toBeNull();
+    expect(bindRefusal(nested, ports, "decide_links", "links", { from_step: "annotate", part: "result" })).toBeNull();
+    expect(bindableSources(nested, ports, "decide_links", "links")).toContainEqual({ from_step: "annotate", part: "result" });
+  });
 });
 
 describe("workflowChanges", () => {
@@ -172,12 +194,24 @@ describe("workflowChanges", () => {
 
   it("lists what a draft changes in the Workflow's own words", () => {
     expect(workflowChanges(BASE, draft)).toEqual([
-      { kind: "stepAdded", key: "find", reference: FIND, role: "main", subWorkflow: true },
+      { kind: "stepAdded", key: "find", use: { kind: "workflow", reference: FIND }, role: "main" },
       { kind: "bindingAdded", key: "gather_links", slot: "annotations", from: { from_step: "find", part: "annotations" } },
       { kind: "startChanged", key: "decide_links", before: "on_request", after: "automatic" },
       { kind: "exportAdded", name: "links", from: { from_step: "decide_links", part: "comment" } },
     ]);
     expect(workflowChanges(BASE, BASE)).toEqual([]);
+  });
+
+  // Spec: AU-8, a review shows what a change set changes; ADR-0043 D9, a binding changes only by a new Workflow version, so a rebinding is a change of its use.
+  it("lists what a sub-workflow use binds to an abstract step as a change of that use", () => {
+    const use = (definitions: Readonly<Record<string, { definition: string }>>): WorkflowContent => ({ ...BASE, steps: [...BASE.steps, { key: "develop", role: "main", workflow: FIND, definitions }] });
+    const before = use({ produce: { definition: GATHER } });
+    const after = use({ produce: { definition: GATHER_NEXT }, review: { definition: DECIDE } });
+    expect(workflowChanges(before, after)).toEqual([
+      { kind: "definitionBound", key: "develop", abstractStep: "produce", before: GATHER, after: GATHER_NEXT },
+      { kind: "definitionBound", key: "develop", abstractStep: "review", before: null, after: DECIDE },
+    ]);
+    expect(workflowGraphDiff(before, after).nodes.map((node) => `${node.status} ${node.key}`)).toContain("changed develop");
   });
 
   // WD-1+3 D-9: the Workflow's own name or description, in either language, is a change worth saving.

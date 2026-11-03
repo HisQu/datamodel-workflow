@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { enumMembers, type ApiSchema } from "../../../api/apiSchema";
-import type { AgentStepDefinition } from "../../../api/content/authoring/stepDecoders";
+import { ANNOTATION_DESTINATIONS, type AgentStepDefinition } from "../../../api/content/authoring/stepDecoders";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import FieldProblems from "../draft/FieldProblems";
@@ -175,7 +175,7 @@ function OutputFields({ step, names, onChange }: { step: AgentStepDefinition; na
               </select>
             )}
           </Field>
-          {(["content_change_set", "knowledge_data"] as const).map((destination) => (
+          {ANNOTATION_DESTINATIONS.map((destination) => (
             <OptionLabel key={destination}>
               <input type="radio" checked={output.destination === destination} onChange={() => { onChange({ ...step, output: { ...output, destination } }); }} />
               {t(`authoring.step.agent.destinations.${destination}`)}

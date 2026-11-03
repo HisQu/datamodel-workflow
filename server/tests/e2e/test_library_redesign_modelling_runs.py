@@ -5,8 +5,9 @@ questions come from his intent before modelling). Each test starts one new root 
 project's entry, runs every step with the fake connector over the real API, answers as the
 person where a step asks one, and checks what review loop L-A (0.7) checks: the agents read the
 raw entry and the research intent, never the written-out abbreviations; the modelling agent
-reads the reviewed questions and adds its model to their change set, with a coverage record;
-the one merge saves the model and the questions together. Fictional data only."""
+reads the reviewed questions and adds its model to their change set, with its coverage record
+as an artifact there (D4); the one merge saves the model, the questions and the record
+together. Fictional data only."""
 
 from __future__ import annotations
 
@@ -27,13 +28,14 @@ from tests.e2e.acceptance_demo import (
     finish_agent,
     go_live,
     input_text,
+    item_made,
     last_result,
     merge_in_review,
     requested,
     step_outputs,
     waiting_step,
 )
-from tests.e2e.acceptance_script import check_report, mark
+from tests.e2e.acceptance_script import mark
 from tests.e2e.library_project import (
     ABBREVIATION,
     EXAMPLE,
@@ -57,7 +59,10 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 ANNOTATION: Final = "01a19d9d-f145-73fd-a634-17761e41772b"
-"""Annotation mode: annotate the entry (new)."""
+"""Annotation mode: annotate the entry (new): its part, then save, review and merge."""
+ANNOTATION_PART: Final = "01a1a0df-4f92-7311-89c3-39c8e93fc9df"
+"""Annotation mode: annotate the entry (part), which the two roots nest."""
+ANNOTATION_SET: Final = "dmw-annotation-set/1"
 MODELLING: Final = "01a19d9d-f145-73fd-a634-17772b1ec490"
 """Modelling mode: annotate and model (new), which runs it as its first part `annotation`."""
 OLD_ANNOTATION: Final = "01a19cb5-642f-75be-9be3-20a90ebb1882"
@@ -81,17 +86,18 @@ PARISH: Final = (
 """The new class the modelling agent proposes, aligned as the module's own terms are."""
 
 
-def test_annotation_mode_new_annotates_the_raw_entry_for_the_research_intent(
+def test_annotate_the_entry_part_annotates_the_raw_entry_for_the_research_intent(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
-    """The person states the research intent; similar annotated examples are selected (the
-    pool starts empty, 0.5); the agent, started on its own (5A), annotates the raw entry with
-    the intent as its instruction; a participant reviews the annotations. The old Annotation
-    mode stays in the library beside it (0.2)."""
+    """Annotation mode's part (0.4 steps 1 to 4), which Annotation mode (new) and Modelling mode
+    (new) nest: the person states the research intent; similar annotated examples are selected
+    (the pool starts empty, 0.5); the agent, started on its own (5A), annotates the raw entry
+    with the intent as its instruction; the annotations are checked; a participant reviews
+    them. The part saves nothing: the Workflow that nests it does (D1 corrected)."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     with current_connector(library_world) as connector:
-        thread = project.start(ANNOTATION, "Annotate Ortwin's entry (new)")
+        thread = project.start(ANNOTATION_PART, "Annotate Ortwin's entry (part)")
         go_live(demo, thread)
         answer(demo, thread, "intent", comment=INTENT)
         annotate = _after_examples(demo, connector, "examples.")
@@ -104,6 +110,57 @@ def test_annotation_mode_new_annotates_the_raw_entry_for_the_research_intent(
     _reads_the_raw_entry(input_text(requested(demo, thread, "turn_requested", "annotate")))
     checked = step_outputs(demo, thread, "check_annotations")["report"]
     assert at(checked, "value", "status") == "pass", "spans and labels checked before review"
+    assert at(done, "workflow") == project.library_reference(ANNOTATION_PART)
+
+
+def test_annotation_mode_new_saves_the_reviewed_annotation_set(
+    library_world: ApiWorld, seeded_library: SeededLibrary
+) -> None:
+    """0.4, Annotation mode step 5 and D1 corrected (L-B, 3 Nov): run on its own, Annotation mode
+    (new) ends with the reviewed set saved. Its part annotates and a participant reviews; the
+    save step puts the reviewed set, as an annotation-set artifact, in a change set; a curator
+    reviews and merges it. The old Annotation mode stays in the library beside it (0.2)."""
+    project = pinned_project(library_world, seeded_library.library_project_id)
+    demo = project.demo
+    with current_connector(library_world) as connector:
+        thread = project.start(ANNOTATION, "Annotate and save Ortwin's entry (new)")
+        go_live(demo, thread)
+        answer(demo, thread, "annotation.intent", comment=INTENT)
+        annotate = _after_examples(demo, connector, "annotation.examples.")
+        mark(demo, connector, annotate, "annotation.annotate", MARKS)
+        answer(
+            demo,
+            thread,
+            "annotation.review_annotations",
+            result=last_result(demo, thread),
+            comment=COMMENT,
+        )
+        saved = step_outputs(demo, thread, "save")["change_set"]
+        change_set = str(at(saved, "change_set_id"))
+        merge_in_review(demo, thread, change_set, "The annotations stand as reviewed.")
+        done = completed(demo, thread)
+
+    view = demo.get(f"/content/change-sets/{change_set}")
+    assert at(view, "change_set", "state") == "merged", "the reviewed set is saved"
+    (item,) = each(view, "items")
+    definition = at(item_made(demo, item), "definition")
+    assert at(definition, "schema") == ANNOTATION_SET
+    marks = [
+        (at(mark, "label"), at(mark, "quote"))
+        for mark in each(definition, "content", "annotations")
+    ]
+    assert marks == [(label, quote) for _, quote, label in MARKS], "the set as reviewed"
+    # The annotate step writes to the Run log (thread_log): no background proposal opens a
+    # second change set beside save's; both would be titled "…, from step <key>".
+    listed = demo.world.client.get(
+        f"/api/projects/{demo.project_id}/content/change-sets", headers=demo.world.headers
+    ).json()
+    from_steps = [
+        str(at(found, "change_set_id"))
+        for found in listed
+        if ", from step " in str(at(found, "title"))
+    ]
+    assert from_steps == [change_set], "save's change set is the only one the Run opened"
     assert at(done, "workflow") == project.library_reference(ANNOTATION)
     assert project.library_reference(OLD_ANNOTATION), "the old root runs beside it"
 
@@ -111,13 +168,13 @@ def test_annotation_mode_new_annotates_the_raw_entry_for_the_research_intent(
 def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
     library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
 ) -> None:
-    """Annotation mode (new) runs first; the questions are drafted from the intent, checked,
-    consolidated and confirmed by a person; term candidates, equivalent terms, the slice and
-    similar examples follow; the agent proposes a new class and the entry's example into the
-    questions' change set and ends its answer with a coverage record naming the reviewed
-    question; the checks and the consolidation run; the curator talks with the agent once, which
-    reruns it, the checks and the consolidation; one curator merge saves the model and the
-    questions together (0.4, L-A)."""
+    """Annotation mode (new) runs first; the questions are drafted from the intent,
+    consolidated, checked and confirmed by a person; term candidates, equivalent terms, the
+    slice and similar examples follow; the agent proposes a new class, the entry's example and
+    the coverage record naming the reviewed question into the questions' change set; the
+    coverage step and then the checks run; the curator talks with the agent once, which reruns
+    it, the coverage step and the checks; one curator merge saves the model, the questions and
+    the record together (0.4, L-A, D4, D5)."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     with current_connector(library_world) as connector:
@@ -140,10 +197,11 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
         propose = _after_examples(demo, connector, "equivalent_terms.", "examples.")
         example = _propose_into(demo, connector, propose, drafted)
         proposing = input_text(requested(demo, thread, "turn_requested", "propose"))
-        report = check_report(demo, thread)
         first = _consolidate(demo, connector, "coverage", tmp_path)
+        report = as_object(at(step_outputs(demo, thread, "check")["report"], "value"))
         talked = _talk_once(demo, connector, thread, drafted, example)
         second = _consolidate(demo, connector, "coverage", tmp_path)
+        rechecked = as_object(at(step_outputs(demo, thread, "check")["report"], "value"))
         # The drafted question is new, so it checks nothing yet: the curator acknowledges that
         # (D-2) when merging it with the model.
         merge_in_review(
@@ -161,20 +219,61 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
     sliced = requested(demo, thread, "tool_turn_requested", "slice")
     assert "expanded" not in as_object(at(sliced, "run", "inputs")), "the slice reads raw text"
     for consolidated in (first, second):
-        given = str(at(consolidated.start, "tool", "inputs", "coverage", "value"))
-        assert drafted.question in given, "the coverage record names the reviewed question"
+        inputs = as_object(at(consolidated.start, "tool", "inputs"))
+        assert "coverage" not in inputs, "the record is no text in the answer (D4)"
+        (record,) = (
+            at(item, "content", "content")
+            for item in each(inputs, "candidates", "value", "items")
+            if at(item, "kind") == "artifact"
+            and at(item, "content", "schema") == "dmw-question-coverage/1"
+        )
+        named = [at(row, "question") for row in each(record, "questions")]
+        assert named == [drafted.question], "the coverage record names the reviewed question"
         assert "not_covered" not in compact_json_text(consolidated.written), consolidated.written
-    assert talked, "the talk reran propose, then the checks and the consolidation"
+        assert at(consolidated.written, "consolidated", "edits") == [], "nothing to stage"
+    assert talked, "the talk reran propose, then the coverage step and the checks"
+    assert at(rechecked, "change_set_id") == drafted.change_set
+    _saved_on_the_latest_head(demo, thread, drafted, second)
     view = demo.get(f"/content/change-sets/{drafted.change_set}")
     kinds = sorted(str(at(item, "kind")) for item in each(view, "items"))
-    assert kinds == ["competency_question", "few_shot_example", "ontology_module"], kinds
-    assert at(view, "change_set", "state") == "merged", "the model and the questions together"
+    assert kinds == [
+        "artifact",
+        "artifact",
+        "competency_question",
+        "few_shot_example",
+        "ontology_module",
+    ], kinds
+    schemas = sorted(
+        str(at(item_made(demo, item), "definition", "schema"))
+        for item in each(view, "items")
+        if at(item, "kind") == "artifact"
+    )
+    assert schemas == [ANNOTATION_SET, "dmw-question-coverage/1"], "annotations and record"
+    assert at(view, "change_set", "state") == "merged", "everything merged together (D1)"
     assert (at(report, "change_set_id"), at(report, "status")) == (
         drafted.change_set,
         CheckStatus.PASSED,
     )
     assert at(done, "workflow") == project.library_reference(MODELLING)
     assert project.library_reference(OLD_MODELLING), "the old root runs beside it"
+
+
+def _saved_on_the_latest_head(
+    demo: Demo, thread: str, drafted: _Drafted, after_talk: _Consolidated
+) -> None:
+    """Save puts the reviewed set in the questions' change set, and the talk reran it on
+    propose's new head: the coverage step after the talk reads the head that save's rerun gave,
+    which holds the set (save_annotations S1: a rerun on a given change set)."""
+    saved = step_outputs(demo, thread, "save")["change_set"]
+    assert at(saved, "change_set_id") == drafted.change_set, "the set is saved with the model"
+    reread = at(after_talk.start, "tool", "inputs", "candidates", "value")
+    assert at(reread, "head") == at(saved, "head"), "coverage reads save's latest head"
+    schemas = [
+        at(item, "content", "schema")
+        for item in each(reread, "items")
+        if at(item, "kind") == "artifact"
+    ]
+    assert ANNOTATION_SET in schemas, "the set is in the head coverage reads after the talk"
 
 
 def _reads_the_raw_entry(text: str) -> None:
@@ -202,9 +301,9 @@ class _Consolidated:
 def _draft_questions(
     demo: Demo, connector: WebSocketTestSession, thread: str, folder: Path
 ) -> _Drafted:
-    """Draft the questions, nested: the agent drafts one question from the intent; the checks
-    run; the shipped consolidation tool compares them; a person confirms the change set
-    without merging it."""
+    """Draft the questions, nested: the agent drafts one question from the intent; the shipped
+    consolidation tool consolidates it with the data model's; the checks run; a person confirms
+    the change set without merging it."""
     draft = demo.next_start(connector)
     assert at(draft, "step_key") == "questions.draft"
     accept_turn(connector, draft)
@@ -222,13 +321,16 @@ def _draft_questions(
     assert proposed["outcome"] == "proposed", proposed
     finish_agent(connector, draft, "Drafted one question from the intent.")
     _consolidate(demo, connector, "questions.consolidate", folder)
-    answer(demo, thread, "questions.review", result=last_result(demo, thread), comment="Fine.")
+    step_outputs(demo, thread, "questions.check")
+    drafted = step_outputs(demo, thread, "questions.draft")["result"]
+    answer(demo, thread, "questions.review", result=drafted, comment="Fine.")
     (made,) = each(proposed, "items")
     return _Drafted(str(proposed["change_set_id"]), str(at(made, "item_id")))
 
 
-def _coverage(question: str) -> str:
-    """The question coverage record that ends the modelling agent's answer (0.4 step 8)."""
+def _coverage(demo: Demo, question: str) -> JsonValue:
+    """The question coverage record the modelling agent adds to its change set (0.4 step 8,
+    D4): an artifact of schema `dmw-question-coverage/1` naming the reviewed question."""
     row: JsonValue = {
         "question": question,
         "text": QUESTION,
@@ -236,18 +338,29 @@ def _coverage(question: str) -> str:
         "answer": "answers",
         "by": ["ex:Person"],
         "argument": "Ortwin is typed as a person.",
-        "evidence": [{"segment": "head", "quote": "Ortwin Fabelmann"}],
-        "check": "not_checked",
+        "evidence": [{"segment": f"{demo.entry}#head", "quote": "Ortwin Fabelmann"}],
     }
-    return "```json\n" + compact_json_text({"entries": [], "questions": [row]}) + "\n```"
+    return {
+        "operation": "create",
+        "content": {
+            "kind": "artifact",
+            "name": "Question coverage",
+            # PS-1: every process item version has a one-sentence description.
+            "description": "The change answers which persons the register names.",
+            "media_type": "application/json",
+            "schema": "dmw-question-coverage/1",
+            "derived_from": [demo.entry],
+            "content": {"entries": [demo.entry], "questions": [row]},
+        },
+    }
 
 
 def _propose_into(
     demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue], drafted: _Drafted
 ) -> tuple[str, str]:
-    """The modelling agent adds a new class and the entry's example to the questions' change
-    set (propose_change_set with its ID and head) and ends its answer with the coverage record;
-    the example's item ID and new version."""
+    """The modelling agent adds a new class, the entry's example and the coverage record to the
+    questions' change set (propose_change_set with its ID and head); the example's item ID and
+    new version."""
     assert at(start, "step_key") == "propose"
     accept_turn(connector, start)
     head = str(demo.api.review(drafted.change_set).review.head)
@@ -260,7 +373,11 @@ def _propose_into(
         "remove_turtle": "",
     }
     example: JsonValue = {**EXAMPLE.content, "name": "Ortwin Fabelmann, reviewed"}
-    edits: list[JsonValue] = [patch, {"operation": "create", "content": example}]
+    edits: list[JsonValue] = [
+        patch,
+        {"operation": "create", "content": example},
+        _coverage(demo, drafted.question),
+    ]
     proposed = call(
         demo,
         start,
@@ -274,7 +391,7 @@ def _propose_into(
     )
     assert proposed["outcome"] == "proposed", proposed
     assert proposed["change_set_id"] == drafted.change_set, "into the questions' change set"
-    finish_agent(connector, start, f"Modelled the entry.\n{_coverage(drafted.question)}")
+    finish_agent(connector, start, "Modelled the entry; the record names the question.")
     (made,) = (item for item in each(proposed, "items") if at(item, "kind") == "few_shot_example")
     return str(at(made, "item_id")), str(at(made, "new_version"))
 
@@ -287,8 +404,9 @@ def _talk_once(
     example: tuple[str, str],
 ) -> bool:
     """The curator talks with the agent from the waiting review (E2, WI-10.4): the agent's step
-    runs again in its session, revises the example in the same change set, and ends its answer
-    with the record again; the checks run again. Whether the rerun was a talk of propose."""
+    runs again in its session and revises the example in the same change set, whose coverage
+    record stays; the coverage step and the checks run again after it. Whether the rerun was a
+    talk of propose."""
     review = waiting_step(demo, thread)
     assert at(review, "step_key") == "review"
     demo.post(
@@ -322,8 +440,7 @@ def _talk_once(
         },
     )
     assert proposed["outcome"] == "proposed", proposed
-    finish_agent(connector, rerun, f"Named him as written.\n{_coverage(drafted.question)}")
-    check_report(demo, thread)
+    finish_agent(connector, rerun, "Named him as written.")
     return at(requested(demo, thread, "turn_requested", "propose"), "talk") is not None
 
 
@@ -369,7 +486,8 @@ def _finish_empty(connector: WebSocketTestSession, start: dict[str, JsonValue]) 
 
 
 RUNS: Final = {
-    ANNOTATION: test_annotation_mode_new_annotates_the_raw_entry_for_the_research_intent,
+    ANNOTATION_PART: test_annotate_the_entry_part_annotates_the_raw_entry_for_the_research_intent,
+    ANNOTATION: test_annotation_mode_new_saves_the_reviewed_annotation_set,
     MODELLING: test_modelling_mode_new_merges_the_model_with_the_reviewed_questions,
 }
 """Each library Workflow the tests here run, with the test that runs it."""

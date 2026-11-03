@@ -58,6 +58,7 @@ from dmw.kernel.ids import CollectionId, ItemId, ProjectId, UserId
 from dmw.kernel.instance_iris import InstanceIris
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
+from tests.content.process.graph.abstract_step_graph_inputs import abstract_step_versions
 from tests.seed.seed_files import seed_items
 
 if TYPE_CHECKING:
@@ -207,6 +208,7 @@ def fictional_versions() -> list[ProcessItemVersion]:
         for blob, content in fictional
     )
     versions.extend(_talk(seed))
+    versions.extend(abstract_step_versions(seed))
     return versions
 
 

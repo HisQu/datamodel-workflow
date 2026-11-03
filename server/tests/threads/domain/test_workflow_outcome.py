@@ -15,6 +15,7 @@ from dmw.content.public.process import (
     ChoiceMade,
     OutcomeCondition,
     OutputPartName,
+    ResolvedOutcome,
     ValueKind,
 )
 from dmw.content.public.reviews import ReviewDecisionKind
@@ -49,10 +50,19 @@ DRAFT, CHECKER, REVIEWER = (
 
 
 def _outline(*conditions: OutcomeCondition) -> WorkflowOutline:
+    """Conditions on top-level steps, each read at its own step (module B's flattening)."""
     return WorkflowOutline(
         workflow=WORKFLOW,
         steps=(DRAFT, CHECKER, REVIEWER),
-        outcome_conditions=conditions or None,
+        outcomes=tuple(
+            ResolvedOutcome(
+                condition=condition,
+                step=condition.step,
+                part=condition.part or OutputPartName.CHOICE.value,
+            )
+            for condition in conditions
+        )
+        or None,
     )
 
 
@@ -70,11 +80,11 @@ def _drafted(log: LogBuilder, *, result: bool = True) -> None:
     log.finished(turn, request, output_entry=output)
 
 
-def _checked(log: LogBuilder, status: str) -> int:
+def _checked(log: LogBuilder, status: str, step_key: str = "check") -> int:
     """The check step's run; the entry of its report."""
     turn = TurnId.generate()
     request = log.appended(
-        built_in_tool_request(turn, step_key="check", based_on_entry=len(log.entries)),
+        built_in_tool_request(turn, step_key=step_key, based_on_entry=len(log.entries)),
         by_system=True,
     )
     report: JsonValue = {"status": status}
@@ -121,7 +131,7 @@ def _view(log: LogBuilder, outline: WorkflowOutline) -> PathView:
 
 
 def _outcome(log: LogBuilder, outline: WorkflowOutline) -> WorkflowOutcome:
-    return workflow_outcome(outline.outcome_conditions, _view(log, outline))
+    return workflow_outcome(outline.outcomes, _view(log, outline))
 
 
 def test_a_run_whose_workflow_declares_nothing_shows_its_completion_never_success() -> None:
@@ -183,6 +193,33 @@ def test_every_condition_met_is_satisfied_and_a_check_that_could_not_run_decides
     assert _outcome(passed, outline).state is OutcomeState.SATISFIED
     check = _outcome(cannot_run, outline).conditions[0]
     assert (check.state, check.found) == (ConditionState.UNDETERMINED, "cannot_run")
+
+
+def test_an_outcome_on_a_nested_export_reads_the_inner_step_and_shows_as_declared() -> None:
+    """ADR-0043 D7, acceptance 14: Modelling mode's `check_passes` on its `annotation` use's
+    `report` export reads the nested check step module B resolved it to."""
+    nested = replace(CHECKER, key="annotation.develop.check")
+    declared = CheckPasses(kind="check_passes", step="annotation", part="report")
+    outline = WorkflowOutline(
+        workflow=WORKFLOW,
+        steps=(DRAFT, nested, REVIEWER),
+        outcomes=(
+            ResolvedOutcome(condition=declared, step="annotation.develop.check", part="report"),
+        ),
+    )
+    log = LogBuilder().started(workflow=True)
+    _drafted(log)
+    report = _checked(log, "pass", step_key="annotation.develop.check")
+
+    outcome = _outcome(log, outline)
+
+    assert outcome.state is OutcomeState.SATISFIED
+    (condition,) = outcome.conditions
+    assert (condition.condition, condition.found, condition.evidence_entry) == (
+        declared,
+        "pass",
+        report,
+    )
 
 
 def test_a_rerun_check_lends_its_earlier_report_to_nothing() -> None:

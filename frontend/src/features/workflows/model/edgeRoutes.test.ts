@@ -133,7 +133,7 @@ describe("skip lanes", () => {
       name: "Outer",
       description: "",
       exports: {},
-      steps: [{ kind: "workflow", key: "inner", role: "main", workflow: ANNOTATE_AND_MODEL }],
+      steps: [{ kind: "workflow", key: "inner", role: "main", workflow: ANNOTATE_AND_MODEL, inputBindings: {}, definitions: {} }],
     };
     const base = fixtureCatalogue();
     const catalogue = fixtureCatalogue({ workflows: new Map([...base.workflows, [outer.reference, outer]]) });

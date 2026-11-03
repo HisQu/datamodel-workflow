@@ -1,55 +1,39 @@
+import { useMemo } from "react";
 import { Trans } from "react-i18next";
-import { Link } from "react-router";
 import type { InstanceDataSet } from "../../../api/threads/liveMessages";
-import { readableTriple } from "../../../shared/formatting/triples";
-import { parseContentAddress } from "../../../shared/references/contentReferences";
-import { appPaths } from "../../../shared/routing/appPaths";
-import DocumentVersionName from "../../sources/document/DocumentVersionName";
-import { segmentDisplayName } from "../../sources/document/documentNames";
-import ContentVersionName from "../../versions/labels/ContentVersionName";
+import { ABoxView, proposedStatements, type UnrecordedInstanceData } from "../../knowledgeData";
+import { DocumentVersionName } from "../../sources";
+import { ContentVersionName } from "../../versions";
 import { useThreadContext } from "../page/threadPageContext";
 
-/** A step's instance data in the Thread (knowledge-data.md K-9): each statement as readable triples, then its passages. */
-export default function InstanceDataOutput({ output }: { output: InstanceDataSet }) {
-  const { overview } = useThreadContext();
+/**
+ * A step's instance data in the Run (knowledge-data.md K-9), in the one instance-data view, the
+ * regest (F154), under the document and the data model version it was written against.
+ */
+export default function InstanceDataOutput({ output, entry }: { output: InstanceDataSet; entry: number | undefined }) {
+  const { overview, threadId } = useThreadContext();
   return (
-    <div className="space-y-1 text-sm">
-      <p>
+    <div className="space-y-2">
+      <p className="text-sm">
         <Trans
-          i18nKey="threads.output.instanceData"
-          count={output.statements.length}
+          i18nKey="threads.output.instanceDataAbout"
           components={{ document: <DocumentVersionName reference={output.document} />, model: <ContentVersionName projectId={overview.projectId} reference={output.model} /> }}
         />
       </p>
-      <ul className="space-y-1 text-xs">
-        {output.statements.map((statement) => (
-          <li key={statement.triples.join("\n")}>
-            {statement.triples.map((triple) => (
-              <span key={triple} className="block font-mono">{readableTriple(triple)}</span>
-            ))}
-            {statement.evidence.map((span) => (
-              <span key={`${span.segment}:${String(span.start)}`} className="app-text-muted block">
-                <q>{span.quote}</q> <EvidenceSegment segment={span.segment} />
-              </span>
-            ))}
-            {statement.note === "" ? null : <span className="app-text-muted block">{statement.note}</span>}
-          </li>
-        ))}
-      </ul>
+      <ProposedInstanceData set={output} entry={entry === undefined ? null : `${threadId}#${String(entry)}`} projectId={overview.projectId} />
     </div>
   );
 }
 
-/** The segment a quote is from, by its readable name, linking to it in the document version. */
-function EvidenceSegment({ segment }: { segment: string }) {
-  const address = parseContentAddress(segment);
-  const version = address?.document.version ?? null;
-  if (address === null || version === null || address.segmentPath === null) {
-    return <span className="break-all font-mono text-[10px]">{segment}</span>;
-  }
-  return (
-    <Link to={appPaths.sourceDocument({ documentId: address.document.documentId, version }, address.segmentPath)} title={segment} className="app-link">
-      {segmentDisplayName(address.segmentPath)}
-    </Link>
-  );
+/** A set not recorded as a result, as the instance-data view draws it; asked about as the entry that holds it where there is one. */
+export function ProposedInstanceData({ set, entry, projectId }: { set: InstanceDataSet; entry: string | null; projectId: string }) {
+  const subject = useMemo((): UnrecordedInstanceData => ({
+    source: entry ?? set.document,
+    projectId: entry === null ? undefined : projectId,
+    document: set.document,
+    model: set.model,
+    accepted: false,
+    instanceStatements: proposedStatements(set),
+  }), [set, entry, projectId]);
+  return <ABoxView extraction={subject} />;
 }

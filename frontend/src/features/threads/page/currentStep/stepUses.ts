@@ -1,6 +1,6 @@
 import type { LoadedProcess } from "../../../workflows/data/processCatalogue";
 import type { OutputPartReference } from "../../../../api/content/processDefinitions";
-import { expandableNodeIds, workflowGraph, type GraphNode, type SourceGraphNode, type StepGraphNode } from "../../../workflows/model/workflowGraph";
+import { expandableNodeIds, isSourceNode, workflowGraph, type GraphNode, type SourceGraphNode, type StepGraphNode } from "../../../workflows/model/workflowGraph";
 
 /**
  * An item a step reads from the project, as the Workflow graph resolves it (F103): the
@@ -73,7 +73,7 @@ export function stepsInWorkflow(process: LoadedProcess): ReadonlyMap<string, Ste
     if (edge.kind !== "then" && source?.kind === "step" && source.progressKey !== null && slot !== undefined && part !== undefined) {
       producers.set(edge.target, { ...producers.get(edge.target), [slot]: { fromStep: source.progressKey, part } });
     }
-    const item = source === undefined || source.kind === "step" || source.kind === "sub_workflow" ? null : readItemOf(source);
+    const item = source === undefined || !isSourceNode(source) ? null : readItemOf(source);
     if (edge.kind === "read" && item !== null && slot !== undefined) {
       reads.set(edge.target, [...(reads.get(edge.target) ?? []), { slot, ...item }]);
     }

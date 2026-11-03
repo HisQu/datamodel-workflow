@@ -325,7 +325,7 @@ export type AllowedItemKinds = string[];
 /**
  * Where an annotation step's result goes (Q-43).
  */
-export type AnnotationDestination = "content_change_set" | "knowledge_data";
+export type AnnotationDestination = "content_change_set" | "knowledge_data" | "thread_log";
 /**
  * For annotations: the subject document they anchor to.
  */
@@ -1093,6 +1093,11 @@ export type ThreadDisplayStatus =
  */
 export type RequestAudience =
   "host" | "participants" | "change_set_curators" | "result_curators" | "memory_owner";
+/**
+ * The change set a review request decides: the review's identity, which a step key isn't,
+ * as another Workflow may use the same key.
+ */
+export type ChangeSetId2 = string | null;
 export type RequestEntry6 = number;
 export type ResponseKind = string;
 export type StepKey11 = string;
@@ -1196,6 +1201,7 @@ export type Part4 = string;
 export type Step6 = string;
 export type Choice1 = string;
 export type Kind30 = "choice_made";
+export type Part5 = string | null;
 export type Step7 = string;
 /**
  * The entry that shows it: B's outcome notice for a change set, else the step's output.
@@ -1707,8 +1713,8 @@ export interface RequirementHint {
 export interface ExpectedOutput {
   allowed_item_kinds: AllowedItemKinds;
   /**
-   * For annotations: content change set or knowledge data (Q-43). `None` in turns
-   * requested before the field existed, which went to knowledge data.
+   * For annotations: content change set, knowledge data (Q-43) or the Thread log (G2).
+   * `None` in turns requested before the field existed, which went to knowledge data.
    */
   destination?: AnnotationDestination | null;
   document: Document1;
@@ -2664,6 +2670,7 @@ export interface ProjectedStep {
  */
 export interface ProjectedHumanStep {
   audience: RequestAudience;
+  change_set_id?: ChangeSetId2;
   request_entry: RequestEntry6;
   response_kind: ResponseKind;
   step_key: StepKey11;
@@ -2774,6 +2781,7 @@ export interface ChangeSetMerged {
 export interface ChoiceMade {
   choice: Choice1;
   kind: Kind30;
+  part?: Part5;
   step: Step7;
 }
 /**

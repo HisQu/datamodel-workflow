@@ -1,54 +1,95 @@
 {
   "format": "dmw-tool-fixture/1",
   "inputs": {
-    "coverage": {
-      "kind": "text",
-      "value": "Added nothing for benefices yet.\n\n```json\n{\"entries\": [\"0192f0e2-0000-7000-8000-000000000045@6666666666666666666666666666666666666666\"], \"questions\": [{\"question\": \"0192f0e2-0000-7000-8000-000000000042\", \"text\": \"Which benefice did a cleric ask for?\", \"origin\": \"reviewed\", \"answer\": \"open\", \"by\": [], \"argument\": \"The data model has no benefices.\", \"evidence\": [], \"check\": \"not_checked\"}, {\"question\": null, \"text\": \"Which office did a cleric hold?\", \"origin\": \"suggested_by_agent\", \"answer\": \"open\", \"by\": [], \"argument\": \"The entry names an office.\", \"evidence\": [], \"check\": \"not_checked\"}]}\n```\n"
-    },
-    "current": {
-      "kind": "check_report",
-      "value": {
-        "results": [
-          {
-            "check_id": "0192f0e2-0000-7000-8000-000000000041@1111111111111111111111111111111111111111",
-            "kind": "competency_question",
-            "status": "pass",
-            "title": "Which persons does the register name?"
-          }
-        ],
-        "status": "pass",
-        "version": "0192f0e2-0000-7000-8000-000000000040@2222222222222222222222222222222222222222"
-      }
-    },
-    "proposed": {
-      "kind": "check_report",
+    "candidates": {
+      "kind": "change_set",
       "value": {
         "change_set_id": "0192f0e2-0000-7000-8000-000000000043",
-        "results": [
+        "head": "5555555555555555555555555555555555555555",
+        "items": [
           {
-            "check_id": "0192f0e2-0000-7000-8000-000000000041@1111111111111111111111111111111111111111",
+            "change": "added",
+            "content": {
+              "example_answer": null,
+              "expected_result": null,
+              "kind": "competency_question",
+              "question": "Which persons does the register name?",
+              "sparql": null,
+              "tags": []
+            },
+            "item_id": "0192f0e2-0000-7000-8000-000000000044",
             "kind": "competency_question",
-            "status": "pass",
-            "title": "Which persons does the register name?"
+            "ref": "0192f0e2-0000-7000-8000-000000000044@4444444444444444444444444444444444444444"
           },
           {
-            "check_id": "0192f0e2-0000-7000-8000-000000000042@3333333333333333333333333333333333333333",
+            "change": "added",
+            "content": {
+              "example_answer": null,
+              "expected_result": null,
+              "kind": "competency_question",
+              "question": "Which benefice did a cleric ask for?",
+              "sparql": null,
+              "tags": []
+            },
+            "item_id": "0192f0e2-0000-7000-8000-000000000042",
             "kind": "competency_question",
-            "status": "not_checked",
-            "title": "Which benefice did a cleric ask for?"
+            "ref": "0192f0e2-0000-7000-8000-000000000042@2222222222222222222222222222222222222222"
           },
           {
-            "check_id": "0192f0e2-0000-7000-8000-000000000044@4444444444444444444444444444444444444444",
-            "kind": "competency_question",
-            "status": "not_checked",
-            "title": "Which persons are named in the register?"
+            "change": "added",
+            "content": {
+              "content": {
+                "entries": [
+                  "0192f0e2-0000-7000-8000-000000000045@6666666666666666666666666666666666666666"
+                ],
+                "questions": [
+                  {
+                    "answer": "open",
+                    "argument": "The data model has no benefices.",
+                    "by": [],
+                    "evidence": [],
+                    "origin": "reviewed",
+                    "question": "0192f0e2-0000-7000-8000-000000000042",
+                    "text": "Which benefice did a cleric ask for?"
+                  },
+                  {
+                    "answer": "open",
+                    "argument": "The entry names an office.",
+                    "by": [],
+                    "evidence": [],
+                    "origin": "suggested_by_agent",
+                    "question": null,
+                    "text": "Which office did a cleric hold?"
+                  }
+                ]
+              },
+              "derived_from": [
+                "0192f0e2-0000-7000-8000-000000000045@6666666666666666666666666666666666666666"
+              ],
+              "kind": "artifact",
+              "media_type": "application/json",
+              "name": "Question coverage",
+              "schema": "dmw-question-coverage/1"
+            },
+            "item_id": "0192f0e2-0000-7000-8000-000000000046",
+            "kind": "artifact",
+            "ref": "0192f0e2-0000-7000-8000-000000000046@7777777777777777777777777777777777777777"
           }
-        ],
-        "status": "pass",
-        "version": "0192f0e2-0000-7000-8000-000000000040@5555555555555555555555555555555555555555"
+        ]
       }
+    },
+    "existing": {
+      "kind": "text_units",
+      "value": [
+        {
+          "source_map": [],
+          "text": "Which persons does the register name?",
+          "text_sha256": "sha256:b1835976e489dd360ae85f258aa21ee6dbd54acf1b73ac4e69f4a453130bbe8c",
+          "unit": "0192f0e2-0000-7000-8000-000000000041@1111111111111111111111111111111111111111"
+        }
+      ]
     }
   },
-  "parameters": {"similarity": 0.7},
+  "parameters": {"coverage": "required", "similarity": 0.7},
   "tool": "items/tools/consolidate-competency-questions.py"
 }

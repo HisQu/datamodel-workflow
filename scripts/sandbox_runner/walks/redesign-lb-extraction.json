@@ -13,11 +13,10 @@
           "shot": "lb-01-workflows-side-by-side",
           "wait": 4000
         },
-        {"hover": "Extraction: extract instance data (new)"},
         {"exact": true, "hover": "Extraction: extract instance data"},
-        {"hover": "Extraction: extract a unit's instance data (new)"},
+        {"hover": "Extraction: extract a unit's instance data"},
         {
-          "click": "Extraction: extract a unit's instance data (new)",
+          "click": "Extraction: extract a unit's instance data",
           "dump": true,
           "full": true,
           "nth": 0,
@@ -38,7 +37,7 @@
         {"hover": "Show the settings of Review the instance data", "role": "button"},
         {"goto": "/workflows", "wait": 4000},
         {
-          "click": "Extraction: extract instance data (new)",
+          "click": "Extraction: extract instance data",
           "dump": true,
           "full": true,
           "nth": 0,
@@ -87,8 +86,8 @@
           "shot": "lb-07-workflows-de",
           "wait": 4000
         },
-        {"hover": "Extraktion: Instanzdaten gewinnen (neu)"},
-        {"hover": "Extraktion: Instanzdaten einer Einheit gewinnen (neu)"}
+        {"exact": true, "hover": "Extraktion: Instanzdaten gewinnen"},
+        {"hover": "Extraktion: Instanzdaten einer Einheit gewinnen"}
       ],
       "as": "historian",
       "locale": "de-DE"
