@@ -57,8 +57,9 @@ Fresh Windows PC: start with the [numbered Khaleesi setup](../2026-10-21/khalees
    [workflow design 0.5](../../workflow-design-proposal.md)), so both example pools start
    empty. Their merged change sets stay in the history; the four annotation sets the
    history makes are retired after the items (`seed.json` `retired`). On a server that
-   loaded them, the next load of this seed retires the sets; the recorded Runs it imported
-   stay until a seed can retire those too.
+   loaded them, the next load of this seed retires the sets and asks the project to remove
+   the Runs it imported from the recordings it names in `retired_runs`, unless people built
+   on them; the load prints what it removed and kept.
 2. **Start a stack** and set up the first administrator (the repository README, "Set up"
    and "First steps"), or use the [Windows setup](../2026-10-21/khaleesi-setup.md).
    That administrator is the curator account the seed and the campaign use.
@@ -347,6 +348,15 @@ differs, a digest that does not match its value, and a run that ends live. It wr
 entries through the Thread log, numbered 1 to n with idempotency keys and their recorded
 times; a second import returns the same Thread. Imported entries set off nothing (no
 annotation proposal, no knowledge data). The Thread carries `imported_example`.
+
+**How retiring works.** A seed lists the recordings it no longer ships in `seed.json`
+`retired_runs`, by the provenance their files gave them. Its next load posts them to
+`POST /api/projects/{id}/threads/imports/retirements`, as whoever runs the project. The server
+removes the project's Runs imported from them, found by their import record's provenance, with
+the records that are only their own. It keeps, and counts, a Run that people or agents built on:
+a fork, a note or any later entry, a memory, a pin, a reference from another Run or a batch, a
+comment or issue on one of its entries, or knowledge data recorded from it. It first closes each
+Run conditional on the last entry it checked, so an entry that lands meanwhile keeps it.
 
 **Known limits.** The model versions an imported Thread names are this project's version
 at import, not the recording's (the item versions are exact). Check-run IDs inside a check

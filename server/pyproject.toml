@@ -294,6 +294,7 @@ containers = ["dmw.threads"]
 layers = [
     "server_keys",
     "module",
+    "import_retirements",
     "batches | connector_hub | knowledge_recording | live | memories | workflow_saving",
     "services",
     "preparation",

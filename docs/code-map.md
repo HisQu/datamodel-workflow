@@ -107,6 +107,8 @@ Owner: DMW server.
     - **`domain/`** Threads' domain layer: entries, paths, lifecycles and the runner's decisions, with no storage.
     - **`extraction_planning/`** Batch planning and vita assembly for extraction runs (workflows.md W-14): pure, deterministic functions. The built-in tool steps that call them are in `threads/services/tool_turns/batch_tools.py`; the batch runner executes a plan unit by unit (`threads/batches/services/plan_execution.py`).
     - **`frozen_scopes/`** Frozen source manifests and bounded turn-scoped delivery.
+    - **`import_retirements/`** Retiring imported example Runs a seed no longer ships, unless people built on them.
+      - **`persistence/`** Stored records only the retirement of imported Runs reads and removes.
     - **`knowledge_recording/`** Handing Thread outputs that are data to module D: which entries hold them and the facts recorded for each (knowledge-data.md K-1, K-2).
     - **`live/`** Live updates to the browser: the hub, the message shapes and the project feed.
     - **`memories/`** Memories: notes and verbatim Thread passages kept at hand (C-C2, memory.md).
