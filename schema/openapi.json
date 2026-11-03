@@ -14197,6 +14197,15 @@
         "title": "ProjectPermissionsBody",
         "type": "object"
       },
+      "ProjectRenameBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {"maxLength": 200, "title": "Name", "type": "string"}
+        },
+        "required": ["name"],
+        "title": "ProjectRenameBody",
+        "type": "object"
+      },
       "ProjectRole": {
         "enum": ["reader", "contributor", "project_administrator"],
         "title": "ProjectRole",
@@ -17802,6 +17811,28 @@
         },
         "required": ["kind"],
         "title": "SequenceStructure",
+        "type": "object"
+      },
+      "ServerBuildBody": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The deployed commit; `null` for a server run from a checkout.",
+            "title": "Commit"
+          },
+          "started_at": {
+            "description": "When this server started: the deploy, or its last restart.",
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": ["commit", "started_at"],
+        "title": "ServerBuildBody",
         "type": "object"
       },
       "ServerHostBody": {
@@ -37652,7 +37683,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`project_limit_reached`: the member has created as many projects as the installation allows."
+            "description": "`project_limit_reached`: the member has created as many projects as the installation allows; `resource_already_exists`: an active project has this name."
           },
           "422": {
             "content": {
@@ -43997,6 +44028,92 @@
         "tags": ["memories"]
       }
     },
+    "/api/projects/{project_id}/name": {
+      "put": {
+        "operationId": "rename_project_api_projects__project_id__name_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ProjectRenameBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProjectBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no such project, or it is deleted already."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: the name is taken."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Rename a project (project administrators and administrators)",
+        "tags": ["projects"]
+      }
+    },
     "/api/projects/{project_id}/permission-history": {
       "get": {
         "operationId": "list_permission_history_api_projects__project_id__permission_history_get",
@@ -47345,6 +47462,50 @@
         },
         "summary": "The providers' own spend this month, read with the configured admin keys",
         "tags": ["server keys"]
+      }
+    },
+    "/api/server/build": {
+      "get": {
+        "operationId": "server_build_api_server_build_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ServerBuildBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The deployed commit this server runs, and when it started",
+        "tags": ["server"]
       }
     },
     "/api/sources/{source_id}/connections": {

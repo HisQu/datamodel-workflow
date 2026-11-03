@@ -1,1 +1,6 @@
-{"ontology": "Data model", "sources": "Documents", "threads": "Runs", "workflows": "Workflows"}
+{
+  "ontology": "Data model",
+  "sources": "Documents",
+  "threads": "Runs",
+  "workflows": "Process schemas"
+}

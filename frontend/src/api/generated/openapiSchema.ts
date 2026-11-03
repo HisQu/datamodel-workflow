@@ -3676,6 +3676,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a project (project administrators and administrators) */
+        put: operations["rename_project_api_projects__project_id__name_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/permission-history": {
         parameters: {
             query?: never;
@@ -4250,6 +4267,23 @@ export interface paths {
          *     that fails says why and is never shown as zero.
          */
         get: operations["read_provider_spend_api_server_keys_provider_spend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/server/build": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The deployed commit this server runs, and when it started */
+        get: operations["server_build_api_server_build_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13760,6 +13794,11 @@ export interface components {
              */
             item_curators: components["schemas"]["PersonBody"][] | null;
         };
+        /** ProjectRenameBody */
+        ProjectRenameBody: {
+            /** Name */
+            name: string;
+        };
         /**
          * ProjectRole
          * @enum {string}
@@ -16089,6 +16128,20 @@ export interface components {
              * @constant
              */
             kind: "sequence";
+        };
+        /** ServerBuildBody */
+        ServerBuildBody: {
+            /**
+             * Commit
+             * @description The deployed commit; `null` for a server run from a checkout.
+             */
+            commit: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             * @description When this server started: the deploy, or its last restart.
+             */
+            started_at: string;
         };
         /**
          * ServerHostBody
@@ -33010,7 +33063,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `project_limit_reached`: the member has created as many projects as the installation allows. */
+            /** @description `project_limit_reached`: the member has created as many projects as the installation allows; `resource_already_exists`: an active project has this name. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -38856,6 +38909,91 @@ export interface operations {
             };
         };
     };
+    rename_project_api_projects__project_id__name_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectRenameBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no such project, or it is deleted already. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_already_exists`: the name is taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     list_permission_history_api_projects__project_id__permission_history_get: {
         parameters: {
             query?: {
@@ -41954,6 +42092,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProviderSpendOverviewBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    server_build_api_server_build_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerBuildBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

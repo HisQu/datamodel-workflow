@@ -7,7 +7,7 @@ export function catalogueNote(t: TFunction, catalogue: ReportedCatalogue | null)
   if (catalogue === null) return null;
   if (catalogue.state === "failed") return t("connectors.routes.catalogueFailed");
   if (catalogue.invalid === 0 && catalogue.overBudget === 0) return null;
-  return t("connectors.routes.catalogueLeftOut", { reported: catalogue.reported, invalid: catalogue.invalid, overBudget: catalogue.overBudget });
+  return t("connectors.routes.catalogueLeftOut", { reported: t("connectors.routes.factCount", { count: catalogue.reported }), invalid: catalogue.invalid, overBudget: catalogue.overBudget });
 }
 
 /** Optional facts the report's shared limit left out (R4-2): said, never a block; `null` when none. */

@@ -11,7 +11,7 @@ Verbinden Sie GitHub, um die privaten Repositorys Ihrer Wahl zu importieren. Die
   GitHub.
 - **Ihre Tokens bleiben verschlüsselt auf dem Server.** DMW nutzt sie nur zum Abrufen. Sie
   erscheinen nie in Ihrem Browser, in einem Durchlauf, bei einem Agenten oder auf einem
-  Connector.
+  DMW Connector.
 - **Jeder Abruf wird erneut geprüft:** dass Sie noch verbunden sind, im Projekt noch die
   Kuratierung verwalten dürfen und das Repository noch lesen können. Sonst kommt nichts Neues
   herein.

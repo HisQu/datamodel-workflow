@@ -11,6 +11,16 @@ import { decodePerson, type HistoryPerson } from "./people";
 
 export type ProjectState = ApiSchema<"ProjectState">;
 
+export async function renameProject(projectId: string, name: string): Promise<void> {
+  const body: ApiSchema<"ProjectRenameBody"> = { name };
+  await requestJson({
+    method: "PUT",
+    path: `/projects/${encodeURIComponent(projectId)}/name`,
+    body: jsonBody(body),
+    decodeResponse: (response) => readObject(response, "renamed project"),
+  });
+}
+
 const REMOVED_STATES = enumMembers<Exclude<ProjectState, "active">>({ deleted: true, purging: true, purged: true });
 
 export interface DeletedProject {

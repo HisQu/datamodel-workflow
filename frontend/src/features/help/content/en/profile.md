@@ -18,11 +18,11 @@ the same four pages as the menu, as tabs.
 | Language | English or German, for the app and the help. |
 | Theme | Light, Dark, Retro or Neon. |
 | Run view | How the agent's tool calls show. |
-| Workflow graph | How much each card shows. |
+| Process schema graph | How much each card shows. |
 | Help | Whether help opens in a new tab. |
 
 A change of language or theme applies at once in every open tab of DMW, the help included.
-The Workflow graph and Help settings are saved with your account, so they are the same on
+The process schema graph and Help settings are saved with your account, so they are the same on
 every device; the others are kept in this browser.
 
 ## How help opens {#help-tab}
@@ -31,7 +31,7 @@ every device; the others are kept in this browser.
 closes that tab and takes you back. Turn it off to have help take the place of the page;
 **?** in the help then brings you back to the page you came from.
 
-## Your connectors, connections and memories {#connectors-memories}
+## Your DMW Connectors, connections and memories {#connectors-memories}
 
 **Connect this PC** lists the PCs paired with your account; see [Connect your PC](/help/connectors).
 **Connections** on the account page links your account to outside services such as GitHub;
