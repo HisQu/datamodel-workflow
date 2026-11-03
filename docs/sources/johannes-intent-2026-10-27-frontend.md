@@ -2174,6 +2174,14 @@ On the orchestrator's restatement (remove an accidental or broken Run completely
 
 > We still are not in the rolled out period the production is not yet set for now we can still remove it. I udnerstand that later we have the requirement that research stays true for now this is not a requirement, i jsut want that working for me for the workshop and the demos before we roll out the plattform everyawhere
 
+At 23:48:
+
+> jsut make sure no data is removed that is still needed like accounts etc. we can remove absolutely try out runs that we jsut did to test the plattform on the live deployed rollout, i want all thigns sorted properly as i stated and ofc we need to change records here because for example something stupid happened where new workflows keep getting added isntead of the old ones corrected and said that they are the ones replacing the old ones with a derived from statement, where we don'T show all the deprecated workflows but the correct new ones ntead, we need to keep it clean and simple for the demos we canÄtafford all rfull of shit that nobody wants to see and that bloats the frontend makign it unuseable am i clear
+
+On the reasoning-level coder's question (gate now at priority 540, or hold until the merge gates and demos are done), at 23:48:
+
+> no i really need to go to sleep so i expect you to take it from here and resume all the packages that actually get thigns rollign and useable for me in the mornign as expected and stated earlier and vocabulary and process ontolgoy are part of that too
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
