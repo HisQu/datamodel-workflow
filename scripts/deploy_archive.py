@@ -4,12 +4,16 @@
 where server/Dockerfile installs it, with the requirement it is in `.dmw-requirement`
 (dmw.threads.server_keys.installed_gta). The deploy host needs no GitHub access: the GTA commit
 comes from this PC's mirror, fetched if missing, as the gate's fleet jobs get it
-(gate_runner/gta_input.py). Nothing of GTA is committed to DMW."""
+(gate_runner/gta_input.py). Nothing of GTA is committed to DMW.
+
+It also names its commit in `dmw/server/build.json`, which the server image carries to the help
+menu (dmw.api.routes.server_build, F160): the deployed server says which commit it runs."""
 
 from __future__ import annotations
 
 import argparse
 import io
+import json
 import subprocess
 import sys
 import tarfile
@@ -30,6 +34,8 @@ GTA_FOLDER: Final = "server/gta/"
 SERVER_DEFAULTS: Final = "server/src/dmw/kernel/configuration_defaults.toml"
 """Where a commit pins its server's GTA, as the image's build reads it."""
 REQUIREMENT_FILE: Final = ".dmw-requirement"
+BUILD_FILE: Final = "server/build.json"
+"""The commit the archive carries, in the server image's build context; ignored by git."""
 
 
 def gta_requirement(commit: str) -> str:
@@ -54,10 +60,14 @@ def write_archive(commit: str, output: Path) -> None:
                 for member in members:
                     content = members.extractfile(member) if member.isfile() else None
                     archive.addfile(member, content)
-        recorded = f"{requirement}\n".encode()
-        record = tarfile.TarInfo(PREFIX + GTA_FOLDER + REQUIREMENT_FILE)
-        record.size, record.mode = len(recorded), 0o644
-        archive.addfile(record, io.BytesIO(recorded))
+        for name, text in (
+            (GTA_FOLDER + REQUIREMENT_FILE, f"{requirement}\n"),
+            (BUILD_FILE, f"{json.dumps({'commit': commit})}\n"),  # noqa: TID251 - bare Python
+        ):
+            recorded = text.encode()
+            record = tarfile.TarInfo(PREFIX + name)
+            record.size, record.mode = len(recorded), 0o644
+            archive.addfile(record, io.BytesIO(recorded))
 
 
 def _git(repository: Path, *arguments: str) -> bytes:

@@ -6,9 +6,12 @@ import { spaced } from "../../../workflows/inputCards/typeWords";
 import { editIntent, useHerePath, useThreadPreparation } from "../../prepare";
 import { useThreadContext } from "../threadPageContext";
 import type { StepRead } from "../currentStep/stepUses";
+import type { StepGraphNode } from "../../../workflows/model/workflowGraph";
+import { stepPortLabel } from "../../../workflows/model/stepPortLabel";
 
 interface StepReadsProps {
   readonly reads: readonly StepRead[];
+  readonly node: StepGraphNode;
   /** The project's bindings artifact, where a role's item is changed; `null` when none was read. */
   readonly bindings: string | null;
 }
@@ -19,8 +22,8 @@ interface StepReadsProps {
  * step's result is reviewed (F104). Items the project's bindings choose (PG-5) are changed
  * in the bindings' edit Thread, the one place that choice is made.
  */
-export default function StepReads({ reads, bindings }: StepReadsProps) {
-  const { t } = useTranslation();
+export default function StepReads({ reads, node, bindings }: StepReadsProps) {
+  const { t, i18n } = useTranslation();
   const { overview } = useThreadContext();
   const preparation = useThreadPreparation();
   const here = useHerePath();
@@ -29,17 +32,21 @@ export default function StepReads({ reads, bindings }: StepReadsProps) {
   return (
     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
       <span className="app-text-muted">{t("threads.steps.reads")}</span>
-      {reads.map((read) => (
-        <WorkspaceLink
-          key={`${read.slot}:${read.reference}`}
-          route={appPaths.item(read.reference)}
-          placement="beside"
-          className="app-link underline"
-          title={read.role === null ? spaced(read.slot) : t("threads.steps.boundBy", { slot: spaced(read.slot), role: spaced(read.role) })}
-        >
-          {read.name}
-        </WorkspaceLink>
-      ))}
+      {reads.map((read) => {
+        const label = stepPortLabel(node, read.slot, "input", t, i18n.resolvedLanguage);
+        const slot = label ?? `\`${read.slot}\``;
+        return (
+          <WorkspaceLink
+            key={`${read.slot}:${read.reference}`}
+            route={appPaths.item(read.reference)}
+            placement="beside"
+            className="app-link underline"
+            title={read.role === null ? slot : t("threads.steps.boundBy", { slot, role: spaced(read.role) })}
+          >
+            {read.name}
+          </WorkspaceLink>
+        );
+      })}
       {bound.length === 0 || bindings === null ? null : (
         <AppButton
           variant="ghost"

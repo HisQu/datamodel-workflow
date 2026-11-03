@@ -1,13 +1,13 @@
 # Dokumente importieren
 
-Dokumente kommen über einen Import-Workflow herein, wie jede andere Arbeit in DMW: Er läuft
-in einem Durchlauf, und eine Kuratorin oder ein Kurator prüft das Ergebnis, bevor es die neue
+Dokumente kommen über ein Import-Prozessschema herein, wie jede andere Arbeit in DMW: Es wird
+in einem Durchlauf ausgeführt, und eine Kuratorin oder ein Kurator sieht das Ergebnis im Review durch, bevor es die neue
 Version des Korpus wird.
 
 ## Wie ein Import läuft {#how}
 
-**Importieren** über der Dokumentliste öffnet den Import neben der Seite. Er nennt den
-Import-Workflow, der läuft, und sein Werkzeug. Ein neues Projekt hat von Anfang an einen:
+**Importieren** über der Dokumentliste öffnet den Import neben der Seite. Er nennt das
+Import-Prozessschema, das ausgeführt wird, und sein Werkzeug. Ein neues Projekt hat von Anfang an eines:
 „Ingest text documents“ aus der DMW-Bibliothek, mit dem Werkzeug `convert_text_documents`.
 
 1. Wählen Sie **Lokal** oder **Cloud**, das Korpus und was importiert werden soll.
@@ -17,14 +17,14 @@ Import-Workflow, der läuft, und sein Werkzeug. Ein neues Projekt hat von Anfang
    Korpus.
 
 Wie Dokumente in Segmente geteilt werden, folgt den **Segmentierungsregeln** des Projekts,
-die der Workflow liest. Passen Sie sie über einen Änderungssatz an Ihre Dokumente an.
+die das Prozessschema liest. Passen Sie sie über einen Änderungssatz an Ihre Dokumente an.
 
 Ist **Starten** grau, steht der Grund daneben: Dateien wählen, eine Adresse angeben, das
-Korpus benennen, oder das Projekt hat noch keinen Import-Workflow.
+Korpus benennen, oder das Projekt hat noch kein Import-Prozessschema.
 
 > [!NOTE/Den Import ändern]
 > **Werkzeug öffnen** zeigt, wie das Werkzeug arbeitet. Ändern Sie es wie jedes andere
-> Element: Die Änderung wird in einem Durchlauf geprüft, bevor sie zählt.
+> Element: Die Änderung wird in einem Durchlauf im Review durchgesehen, bevor sie zählt.
 
 ## Von Ihrem PC {#local}
 
@@ -34,7 +34,7 @@ Dateien oder einen Ordner zu wählen. Wählen Sie dann das Korpus oder benennen 
 - **Eine JSON-Lines-Datei** (`.jsonl`) wird sofort importiert, als neue Version des Korpus.
   Jede Zeile ist ein Dokument: `{"key": "…", "text": "…", "metadata": {…}}`. Die Schlüssel
   müssen eindeutig sein.
-- **Textdokumente** werden hochgeladen, und der Import-Workflow wandelt sie in einem Durchlauf
+- **Textdokumente** werden hochgeladen, und das Import-Prozessschema wandelt sie in einem Durchlauf
   um.
 
 ### Wie der Ordner aussehen muss {#folder}
@@ -64,7 +64,7 @@ Commits **automatisch** oder **auf Anforderung** importiert werden. Unter **Erwe
 der Branch (`main`) und wie oft DMW nach neuen Commits sieht.
 
 DMW hält eine eigene Kopie des Repositorys und liest nur aus dem Original. Jeder neue Commit
-führt den Import-Workflow in einem Durchlauf aus und wird geprüft, wie bei einem Upload. Die
+führt das Import-Prozessschema in einem Durchlauf aus und wird im Review durchgesehen, wie bei einem Upload. Die
 verbundenen Quellen stehen auf der Seite Dokumente, mit **Jetzt aktualisieren**.
 
 > [!NOTE/Private Repositorys]

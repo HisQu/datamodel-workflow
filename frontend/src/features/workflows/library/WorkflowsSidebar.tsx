@@ -7,7 +7,7 @@ export default function WorkflowsSidebar() {
   const { t } = useTranslation();
   const projectId = useProjects().selectedProjectId;
   if (projectId === null) {
-    return <p className="app-text-muted px-4 py-3 text-xs">{t("threads.list.chooseProject")}</p>;
+    return <p className="app-text-muted px-4 py-3 text-xs">{t("projects.needed.title")}</p>;
   }
   return <WorkflowLibrary projectId={projectId} />;
 }

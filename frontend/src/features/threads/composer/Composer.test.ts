@@ -82,7 +82,7 @@ describe("a Run whose route the host's connector can't run now", () => {
     ["model_unavailable", "this LLM is not offered"],
   ] as const)("says the agent can't answer: %s", async (reason, words) => {
     await act(async () => { root.render(createElement(Composer, { facts: { ...LIVE_AND_IDLE, routeUnavailableBecause: reason }, onFork: vi.fn() })); await Promise.resolve(); });
-    expect(container.textContent).toContain(`The agent can't answer on the host's PC: ${words}.`);
+    expect(container.textContent).toContain(`The agent can't answer on the PC this Run runs on: ${words}.`);
   });
 });
 

@@ -47,7 +47,8 @@ export default function ConnectorPcLine({ connector, onChanged, thisPcAction, ro
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="app-title text-sm font-semibold">{connector.name}</span>
         <PcPresence connector={connector} />
-        {connector.status.online || device.platformOs !== "linux" ? null : (
+        {/* Where it isn't installed (any more), the installer (F153); the line says how to start it where it is. */}
+        {connector.status.online || connector.hostedByServer ? null : (
           <ButtonLink to={appPaths.connectorSetup()} state={GUIDE_STARTS_AT_PAIRING} variant="primary" size="xs">
             {t("connectors.list.getConnector")}
           </ButtonLink>
@@ -90,8 +91,10 @@ export default function ConnectorPcLine({ connector, onChanged, thisPcAction, ro
 }
 
 /**
- * Connected, or when it was last seen. PCs with a tray say where to start it there;
- * Linux recovery belongs to the PC line's setup action and folded commands (P-B, F118).
+ * Connected, or when it was last seen. PCs with a tray say to start it from the Start menu: while
+ * the connector isn't running there may be no tray icon to click (F153), and a start from the
+ * Start menu also resumes a tray whose connector stopped. Linux recovery belongs to the PC line's
+ * setup action and folded commands (P-B, F118).
  */
 export function PcPresence({ connector }: { connector: ListedConnector }) {
   const { t, i18n } = useTranslation();

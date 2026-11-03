@@ -30,7 +30,13 @@ from dmw.accounts.domain.project_lifecycle import (
     ProjectTransition,
 )
 from dmw.accounts.domain.values import invalid_value
-from dmw.accounts.services.shared_lookups import existing_project, lost_transition_error
+from dmw.accounts.services.project_names import require_available_project_name
+from dmw.accounts.services.shared_lookups import (
+    ResourceKindName,
+    existing_project,
+    lost_transition_error,
+    not_found,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import ProjectLifecycleChanged
 from dmw.kernel.structured_logging import log_fields
@@ -40,6 +46,7 @@ if TYPE_CHECKING:
 
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.projects import Project
+    from dmw.accounts.domain.values import ProjectName
     from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock, ProjectDataPurger
     from dmw.accounts.services.access_control import AccessControl
@@ -96,6 +103,20 @@ class ProjectLifecycle:
     def purge_available(self) -> bool:
         """Whether every module that holds project data can purge it."""
         return not self._unpurged
+
+    async def rename(
+        self, principal: Principal, project_id: ProjectId, name: ProjectName
+    ) -> Project:
+        """The same administrators who may delete may rename an active project."""
+        await self._access.require(principal, Action.DELETE_PROJECT, ProjectResource(project_id))
+        project = await existing_project(self._storage.projects, project_id)
+        if project.name == name:
+            return project
+        await require_available_project_name(self._storage.projects, name, excluding=project_id)
+        renamed = await self._storage.projects.rename(project_id, name)
+        if renamed is None:
+            raise not_found(ResourceKindName.PROJECT, "This project was deleted.")
+        return renamed
 
     async def delete(
         self, principal: Principal, project_id: ProjectId, *, typed_name: str

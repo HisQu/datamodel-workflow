@@ -22,7 +22,7 @@ it moves with it. Putting someone into **Administrators** makes them an administ
 
 ## Server keys {#server-keys}
 
-API keys the server uses for people without a connector, each with a monthly budget, and
+API keys the server uses for people without a DMW Connector, each with a monthly budget, and
 what the providers count as spent. Who may use them is a group permission. How to set it up:
 [Server keys](/help/server-keys).
 
@@ -44,5 +44,5 @@ is set up, projects whose rules allow it publish there.
 
 ## Tools on members' PCs {#tool-consent}
 
-Which tools may run on a PC, and the connector's permission profile, are set on that PC by its
+Which tools may run on a PC, and the DMW Connector's permission profile, are set on that PC by its
 owner, not in Administration.

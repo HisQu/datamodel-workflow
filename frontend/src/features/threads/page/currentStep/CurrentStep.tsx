@@ -149,7 +149,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
           ) : summary === null || summary.description === "" ? null : (
             <p className="text-sm">{summary.description}</p>
           )}
-          {step === undefined ? null : <StepReads reads={step.reads} bindings={focus.bindings} />}
+          {step === undefined ? null : <StepReads reads={step.reads} node={step} bindings={focus.bindings} />}
           {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
             <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />
           ) : null}

@@ -86,7 +86,7 @@ function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () 
           <p className="app-text-muted truncate text-xs">
             {t("serverKeys.keyDetails", {
               hint: serverKey.hint,
-              models: serverKey.models.length,
+              models: t("serverKeys.llmCount", { count: serverKey.models.length }),
               time: formatDateTime(serverKey.addedAt, i18n.language),
             })}
           </p>

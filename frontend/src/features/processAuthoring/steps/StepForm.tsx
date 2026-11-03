@@ -22,6 +22,7 @@ import { newPromptEdit, NO_PROMPT, promptDraftOf, type PromptDraft } from "./pro
 import { newStepDefinition, STEP_FORM_KINDS, stepContentOf, withAgentInstructions, withKind } from "./stepDefinitions";
 import ToolStepFields from "./ToolStepFields";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
+import { stepKindText } from "../../workflows";
 
 /** The step a form starts from: a stored version, or nothing for a new step. */
 export interface StepBase {
@@ -111,7 +112,7 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef, 
         <div className="flex flex-wrap items-center gap-2">
           <SegmentedControl
             label={t("authoring.step.kind")}
-            options={STEP_FORM_KINDS.map((kind) => ({ key: kind, label: t(`authoring.step.kinds.${kind}`), disabled: base !== null && step.kind !== kind }))}
+            options={STEP_FORM_KINDS.map((kind) => ({ key: kind, label: stepKindText(kind, t), disabled: base !== null && step.kind !== kind }))}
             selected={step.kind}
             onSelect={(kind) => { setStep(withKind(step, kind)); }}
             size="regular"

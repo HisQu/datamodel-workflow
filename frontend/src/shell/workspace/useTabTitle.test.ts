@@ -12,7 +12,7 @@ function Shows({ shows }: { shows: TabShows | null }) {
   return null;
 }
 
-it("names a tab after what it shows: a Workflow as 'Workflow: …', a Thread, a document and the rest by their own name (IM-SHELL, F116)", async () => {
+it("names a tab after what it shows: a process schema as 'Process schema: …', a Thread, a document and the rest by their own name (IM-SHELL, F116)", async () => {
   await i18n.changeLanguage("en");
   const setTitle = vi.fn<(title: string | null) => void>();
   const workspace = { setTitle } as unknown as Workspace;
@@ -31,6 +31,6 @@ it("names a tab after what it shows: a Workflow as 'Workflow: …', a Thread, a 
   await show({ kind: "preparation", heading: "Work on an item", name: "Annotate" });
   await show({ kind: "preparation", heading: "Start a Run", name: "" });
   await show(null);
-  expect(setTitle.mock.calls).toEqual([["Workflow: Annotate the letters"], ["Annotate letter 12"], ["Letter 12"], ["Work on an item: Annotate"], ["Start a Run"], [null]]);
+  expect(setTitle.mock.calls).toEqual([["Process schema: Annotate the letters"], ["Annotate letter 12"], ["Letter 12"], ["Work on an item: Annotate"], ["Start a Run"], [null]]);
   act(() => { root.unmount(); });
 });
