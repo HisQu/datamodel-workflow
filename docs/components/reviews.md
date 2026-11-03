@@ -589,3 +589,26 @@ The rules here stay module B's: decisions on exact heads (R-1), coverage and fou
   before it records the decision and before the Git merge. The record's write,
   conditional on its revision, refuses it after. Merges a person asks for through the
   routes carry no token.
+
+## As built: a merge waits for the items it keeps up to date (ADR-0044, 2026-11-03)
+
+Johannes, 3 Nov 09:42: "The update all the parts that depend on ontology together would make
+most sense"; shape A and ADR-0044 accepted at 12:14
+([his words](../sources/johannes-intent-2026-10-27-frontend.md)).
+
+- **The rule.** A merge that changes a maintained item, its declaration or what its step reads
+  must leave the item fresh: `merge_blocked_by_maintained_items` (409), and no acknowledgement
+  overrides it. An item already out of date on the target, which the merge leaves alone, does not
+  block it.
+- **Judged on what lands.** The rule is asked on the tree the merge makes, at the target head the
+  merge then moves from (`MaintainedItemService.require_mergeable`, through the one merge admission,
+  `merge_admissions.py`). So every merge path is under it: a person's, a Run's merge step, a system
+  change, a seed's replay.
+- **The details** name each item: its role, item, step, state (`stale` or `unbuildable`), the
+  problem where it cannot be built, and the `fix`: `rebuild` (the change set's rebuild has not run,
+  or failed), `update_from_main` (fresh at the reviewed head, out of date only on top of `main`) or
+  `change_declaration` (its step, a source or its item cannot be built).
+- **Only the rebuild writes a maintained item** (`maintained_item_edited`, 409, for any other edit;
+  `built` is left out of every other write).
+- Not built yet: the rebuild's runner (module C), "Update from main", and the conflict check's
+  finding for unmaintained items built from what a change changes.
