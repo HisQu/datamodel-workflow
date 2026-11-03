@@ -2146,6 +2146,18 @@ At 23:10:
 
 > ok from now i trust you to make sure everythign runs without oversight, ill be off until the morning have a good turn ;)
 
+Back briefly, with a screenshot of the thread lineage, at 23:27:
+
+> also it seems like a lot has halted i dont see you that busy right now like the lineage almost empty, do you think you can take on more then because i gave you permission if thigns move swift that you can take on more right
+
+With a screenshot of the fleet's hosts (office-pc and phuoc-yu nearly idle), at 23:29:
+
+> fleet has lots of capacity as you see why is not more runnign in parallel on office and phuoc-yu seems like the processors and ram are lmsot empty
+
+At 23:31:
+
+> also why do the gates take so long, maybe you can do a little bit of introspection and check and optimize the gate times a bit with a sol subagent so that it overall works more siftly and gates don't bottleneck progress
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
