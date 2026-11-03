@@ -1980,3 +1980,29 @@ On the corpus-index store format (the server stores the vectors once as derived 
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
+
+## His answers in the orchestrator's thread (3 Nov, 00:28 to 09:06)
+
+Recorded by the orchestrator, verbatim, in the order he wrote them.
+
+Before leaving for the night (00:28):
+
+> please don'T get blocked in the meantime i wont be here for approvals or inputs so take liberties here, but let me know in the morning if somethign was missed that needs my attention
+> i ll check in on the finished resulkts and the new deployed version somewhere around 5:00 in the morning ;)
+
+On which PC runs RG's first full corpus encode (08:48):
+
+> Kraris GPTler on the Graphics card preferably as it should be faster there (the 4090 with cuda will just rip through the embedding tasks!)
+
+On the finding that last night's library tools need a newer connector than the published 0.1.5, because the tool SDK ships inside the connector (09:02):
+
+> I don't get it, feels like wrong ownership. The connector needs to be agnostic for any tooling while mainly providing the llm support, the sandbox and so on should just work as if the model are running tools on your computer in the sandbox area
+
+On the two ways forward (A: deploy with connector 0.1.6 now and build the agnostic connector as the next package, recommended; B: build it first and deploy tomorrow) (09:03):
+
+> Yes publish newest connector if necessary and
+> Elaborate the other open points
+
+On the orchestrator's open points, each with its recommendation: removing the seeded RG Runs nobody built on, at a quiet load; accepting ADR-0043 with its four provisional decisions and six term names; Q1 option A, a project's filled parts as step inputs defaulting to the project's setting; keeping the Workflows' departures D1 to D7 and the change to the old "Build the annotation guideline"; one common review class in the next E2 package; ontology-only library pin moves applied automatically and announced; O4 and O5 restarted once the deploy path is clear (09:06):
+
+> I take all the recommendations here
