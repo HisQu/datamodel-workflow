@@ -18,6 +18,10 @@ proposed:
   once the skip is recorded: the agent's, with the agent's `step_output` entry as the
   origin, or in a chain an earlier review's answer, with that answer as the origin.
 
+Annotations whose destination is `thread_log` stay in the Thread for a later step of the
+Run, such as `builtin:save_annotations@1` (G2): nothing proposes them here, and like content
+annotations they and their reviews are no knowledge data (`kept_from_knowledge_data`).
+
 Pure functions over a Thread's path and its Workflow's outline; services build and propose
 the artifact.
 """
@@ -25,7 +29,7 @@ the artifact.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import AnnotationDestination, OutputPartName
 from dmw.threads.domain.entries import (
@@ -93,6 +97,21 @@ def goes_to_content(request: object) -> bool:
     )
 
 
+_KEPT_FROM_KNOWLEDGE_DATA: Final = frozenset(
+    {AnnotationDestination.CONTENT_CHANGE_SET, AnnotationDestination.THREAD_LOG}
+)
+
+
+def kept_from_knowledge_data(request: object) -> bool:
+    """Whether this is a turn request whose annotations are no knowledge data (K-1): they are
+    meant for project content (`goes_to_content`), or stay in the Thread log for a later
+    step to save (G2)."""
+    return (
+        isinstance(request, TurnRequestedPayload)
+        and request.expected_output.destination in _KEPT_FROM_KNOWLEDGE_DATA
+    )
+
+
 def may_settle(payload: EntryPayload) -> bool:
     """Whether an entry of this kind can make content annotations due: a completed turn
     with an output, an answer with an annotation set, or a skipped step. A completed
@@ -127,18 +146,22 @@ def all_due(
     return [due for due in found if due is not None]
 
 
-def reviews_content_annotations(
+def reviews_annotations_kept_from_data(
     path: Sequence[ThreadEntry], request: HumanStepRequestedPayload
 ) -> bool:
-    """Whether a human step shows, directly or through earlier answers that reviewed it,
-    an agent output meant for project content. Its answer is then no knowledge data
-    (knowledge-data.md K-1): it reaches content through a proposal."""
-    indexed = _PathIndex(path, None)
-    return any(
-        indexed.from_content(shown.from_entry)
-        for shown in request.inputs
-        if shown.from_entry is not None
-    )
+    """Whether a human step reviews, directly or through earlier answers that reviewed it,
+    an agent output that is no knowledge data (`kept_from_knowledge_data`). Its answer is
+    then none either (knowledge-data.md K-1): it reaches content through a proposal, or
+    through the step that saves it. Inputs shown as context play no part (Sol r2 S2)."""
+    reviewed = _reviewed_entry(request)
+    return reviewed is not None and _PathIndex(path, None).kept_from_data(reviewed)
+
+
+def _reviewed_entry(request: HumanStepRequestedPayload) -> int | None:
+    """The entry a `review_output` request shows for confirming or editing, whose output its
+    answer is."""
+    reviewed = request.reviewed_input() if request.response.get("kind") == "review_output" else None
+    return None if reviewed is None else reviewed.from_entry
 
 
 @final
@@ -200,12 +223,8 @@ class _PathIndex:
 
     def reviewed(self, request: HumanStepRequestedPayload) -> ContentAnnotations | None:
         """The content annotations a review request shows (`_carried_by`)."""
-        reviewed = (
-            request.reviewed_input() if request.response.get("kind") == "review_output" else None
-        )
-        if reviewed is None or reviewed.from_entry is None:
-            return None
-        return self._carried_by(reviewed.from_entry)
+        number = _reviewed_entry(request)
+        return None if number is None else self._carried_by(number)
 
     def _carried_by(self, number: int) -> ContentAnnotations | None:
         """The content annotations entry `number` carries: an agent's final output its set;
@@ -229,20 +248,17 @@ class _PathIndex:
             case _:
                 return None
 
-    def from_content(self, number: int) -> bool:
-        """Whether the entry is an agent output meant for project content, or an answer
-        to a human step that showed one. An answer only names earlier entries."""
+    def kept_from_data(self, number: int) -> bool:
+        """Whether the entry is an agent output that is no knowledge data, or an answer to
+        a review of one. An answer only names earlier entries."""
         entry = self._by_number.get(number)
         match entry.payload if entry is not None else None:
             case StepOutputPayload(turn_id=turn_id):
-                return goes_to_content(self._requests.get(turn_id))
+                return kept_from_knowledge_data(self._requests.get(turn_id))
             case HumanInputPayload(answers_entry=answers):
                 asked = self._request(answers)
-                return asked is not None and any(
-                    self.from_content(shown.from_entry)
-                    for shown in asked.inputs
-                    if shown.from_entry is not None and shown.from_entry < number
-                )
+                reviewed = None if asked is None else _reviewed_entry(asked)
+                return reviewed is not None and reviewed < number and self.kept_from_data(reviewed)
             case _:
                 return False
 

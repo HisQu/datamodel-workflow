@@ -158,8 +158,9 @@ IMPORT_MODES: Final[Mapping[ImportMode, Iri]] = {
 ANNOTATION_DESTINATION_CLASSES: Final[Mapping[AnnotationDestination, Iri]] = {
     AnnotationDestination.CONTENT_CHANGE_SET: KIND_CLASSES[ProjectItemKind.ARTIFACT],
     AnnotationDestination.KNOWLEDGE_DATA: DMWP.term("ExtractionResult"),
+    AnnotationDestination.THREAD_LOG: DMWP.term("Annotation"),
 }
-"""What an annotation step proposes, by where its result goes (Q-43)."""
+"""What an annotation step proposes, by where its result goes (Q-43, G2)."""
 
 MEDIA_TYPES: Final[Mapping[ArtifactMediaType, Iri]] = {
     media_type: Iri(f"https://www.iana.org/assignments/media-types/{media_type.value}")

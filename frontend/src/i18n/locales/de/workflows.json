@@ -208,7 +208,8 @@
     "fromStep": "aus Schritt {{step}}, {{part}}",
     "givesAnnotations": {
       "content_change_set": "Annotationen, {{need}}, als Inhalts-Änderungssatz gespeichert",
-      "knowledge_data": "Annotationen, {{need}}, in die Wissensdaten gespeichert"
+      "knowledge_data": "Annotationen, {{need}}, in die Wissensdaten gespeichert",
+      "thread_log": "Annotationen, {{need}}, im Durchlauf behalten"
     },
     "givesChangeSet": "ein Änderungssatz mit {{kinds}}, {{need}}",
     "givesInstanceData": "Instanzdaten, {{need}}",

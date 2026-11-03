@@ -1,7 +1,9 @@
-"""`builtin:save_annotations@1` in a Run (G2): after the agent annotates and a person confirms
-the marks, the save step records its `change_set` part, the change set that holds the reviewed
-set as its `dmw-annotation-set/1` artifact, so a later review and merge step can bind it.
-The real path over a disposable MongoDB with a fake connector. Fictional entries only."""
+"""`builtin:save_annotations@1` in a Run (G2): after the agent annotates into the Thread log
+(`destination: thread_log`) and a person confirms the marks, the save step records its
+`change_set` part, the change set that holds the reviewed set as its `dmw-annotation-set/1`
+artifact, so a later review and merge step can bind it. The save step's change set is the only
+one: the annotate step raises no background proposal, and nothing goes to module D. The real
+path over a disposable MongoDB with a fake connector. Fictional entries only."""
 
 from __future__ import annotations
 
@@ -44,9 +46,7 @@ async def _workflow(world: World) -> tuple[VersionRef, CollectionVersionRef]:
     prompt = await proposal.add(ANNOTATION_PROMPT)
     labels = await proposal.add(LABELS)
     annotate = await proposal.add(
-        annotation_step(
-            prompt, labels.split("@")[0], required=True, destination="content_change_set"
-        )
+        annotation_step(prompt, labels.split("@")[0], required=True, destination="thread_log")
     )
     review = await proposal.add(REVIEW_OUTPUT_STEP)
     save = await proposal.add(
@@ -109,6 +109,7 @@ async def test_the_save_step_records_the_change_set_holding_the_reviewed_set(
             ),
             "the save step's change_set part",
         )
+        await settle(world, socket)
 
     assert isinstance(saved.payload, StepOutputPayload)
     result = saved.payload.output
@@ -128,3 +129,11 @@ async def test_the_save_step_records_the_change_set_holding_the_reviewed_set(
         ("Nirgendwo", "place")
     ]
     assert content["label_list"] == reviewed.value.label_list
+
+    listed = await world.content.project_change_sets.list_change_sets(
+        world.project_id, state=None, limit=50
+    )
+    assert [record.title for record in listed if "from step" in record.title] == [
+        view.record.title
+    ], "the annotate step proposes nothing in the background"
+    assert world.knowledge.recorded == [], "neither the set nor its review is knowledge data"
