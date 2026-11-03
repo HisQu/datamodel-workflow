@@ -2021,3 +2021,11 @@ On ADR-0032 amendment 2 (a part a prompt reads from the project is a step input;
 > Please add thst adr to current deploy target
 
 > But for the inputs it needs to be configurable if they are kept as defaults or stay open not just always become defaults that is just how it will go most likely
+
+On the orchestrator's explanation of the three value sources (picked for the Run, the Workflow's default, the project's assignment of an item to a role, in that order) and "keep as default" or "leave open" when a Run is saved as a Workflow (09:40):
+
+> Leave open could also be human input at that step, it depends. Defaults don't overrule project settings. Defaults can be that it is a project setting
+
+On whether choosing the project's annotation guideline uses a rebuilt guideline when what it is built from changes (09:39):
+
+> Ok but choosing the projects annotation guidline still builds it new on updated dependencies right?
