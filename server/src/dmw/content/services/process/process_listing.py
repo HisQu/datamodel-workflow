@@ -131,11 +131,17 @@ class WorkflowListingEntry:
 
     @property
     def first_step_inputs(self) -> tuple[InputDeclaration, ...]:
-        """What the step it runs first takes, as that step declares it, whatever the
-        Workflow exposes (F28, F123); none when its pins do not resolve."""
-        if self.flat is None or not self.flat.steps:
+        """What the first step that takes anything takes, as that step declares it, whatever
+        the Workflow exposes (F28, F123); none when its pins do not resolve. A step before it
+        that takes nothing, such as a person describing the research intent, decides nothing
+        about what the Workflow begins with (the library sweep, 3 Nov)."""
+        if self.flat is None:
             return ()
-        return self.step_declarations[self.flat.steps[0].key].inputs
+        for step in self.flat.steps:
+            declarations = self.step_declarations.get(step.key)
+            if declarations is not None and declarations.inputs:
+                return declarations.inputs
+        return ()
 
 
 @dataclass(frozen=True, slots=True)
