@@ -2048,3 +2048,11 @@ On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model"
 On a screenshot of the seeded example Run "Draft competency questions: petitions, mandates and dispensations" (recorded 20 Oct; the request, the agent's turn of 25 tool calls, two proposed change sets, the agent's closing message) (10:24):
 
 > What was going on here, explain the draft workflow for CQs?
+
+On a screenshot of "Diesen PC verbinden" (Kraris-GPTler, connector 0.1.2, last seen yesterday; Claude Agent and Codex "bereit" in the details, "PC offline" on the cards) (10:34):
+
+> does my connector run on Kraris GPTler?
+
+(10:46):
+
+> i tried to run the extration wrofklow with opus 5.5 but got an error, please note that down for investigation later

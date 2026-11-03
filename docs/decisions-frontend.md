@@ -3751,6 +3751,34 @@ His words (2 Nov, 18:20): "the seed should not have failed old runs in it". He t
 
 Built as proposal section 0.5.
 
+## F151 to F153 · Grilling round on the deploy candidate `4756b4920` (3 Nov)
+
+### F151 · "Stop before agent steps": a Run setting, placed with the Run's settings; it holds for "Run to here"
+
+His words (10:22): "Vor Agentenschritten anhalten, is a setting that i would expect global for the thread not for
+individual steps? Maybe there is a valid reason for the toggle to be there though?"
+- It is already the Run's setting (`threads/domain/settings.py:174`). It sits in the Workflow header beside "Workflow
+  wechseln…" (`WorkflowSteps.tsx:165`), which reads as the Workflow's or a step's. *Proposed (A): move it beside the
+  Run's other settings, "Läuft auf" and the LLM choice (`ChooseAgent.tsx`, `RunsWithCard.tsx`). Open: his answer.*
+- **Defect against his O4 answer:** `runner.py:250` skips the stop during "Run to here"
+  (`stops = … and not run_to`). With pull execution every dependency runs through "Run to here", so the toggle would
+  stop nothing. With it on, an agent dependency stops and shows its filled inputs and prompt; only the agent step he
+  picked himself runs at once.
+
+### F152 · The extraction Workflow with Opus 5.5 failed: investigate
+
+His words (10:46): "i tried to run the extration wrofklow with opus 5.5 but got an error, please note that down for
+investigation later". No error text was captured. Known at the time: his own connector was not running on
+Kraris-GPTler (installed 0.1.2, last seen 2 Nov; only the loops' sandbox connectors ran); the live server is
+`0be3ee070`, the library tools of the candidate need connector 0.1.6. The investigation reads the Run's own error
+entry first.
+
+### F153 · The Connectors page tells you to start the connector from a tray icon that isn't there
+
+Seen 10:34 on "Diesen PC verbinden": "Starten Sie ihn über das Symbol des DMW Connectors in der Taskleiste" while the
+connector is not running, so there is no icon. *Proposed: point to the Start menu entry, or offer the installer when
+it isn't installed. Open: his word.*
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
