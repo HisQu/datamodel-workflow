@@ -84,6 +84,7 @@
     "hideDiff": "Hide changes",
     "items_one": "{{count}} item",
     "items_other": "{{count}} items",
+    "keptUpToDateBy": "Kept up to date by",
     "loading": "Reading the artifact's versions and readers…",
     "madeBy": "Made by",
     "madeFrom": "Made from",

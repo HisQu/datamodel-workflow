@@ -215,8 +215,15 @@ export function decodeArtifactContent(content: JsonObject): ArtifactContent {
     ...keptMembers(content, { ...PROCESS_MEMBERS, description: (description) => readString({ description }, "description") }),
     schema: readString(content, "schema"),
     derived_from: content["derived_from"] === null || content["derived_from"] === undefined ? [] : readStrings(content["derived_from"], "derived from"),
+    ...(content["built"] === null || content["built"] === undefined ? {} : { built: decodeBuiltRecord(content["built"]) }),
     content: content["content"],
   };
+}
+
+/** The step that built a maintained artifact, and the digest of what it read (ADR-0044). */
+function decodeBuiltRecord(value: unknown): ApiSchema<"BuiltRecord"> {
+  const built = readObject(value, "built");
+  return { step: readString(built, "step"), digest: readString(built, "digest") };
 }
 
 function decodeToolInterface(content: JsonObject): ToolInterface {
