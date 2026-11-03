@@ -14,8 +14,10 @@ import pytest
 
 from dmw.content.public.project import ReplaceItem
 from dmw.content.public.services import MaintainedState
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ThreadId, TurnId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
+from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.maintained_rebuilds import RebuildState
 from dmw.threads.services.turns.turn_results import turn_finished_key
 from tests.content.fictional_definitions import LABELS
@@ -208,19 +210,55 @@ async def test_a_turn_the_hosts_pc_refuses_fails_the_rebuild_with_its_reason(
     assert await _head(world, view) == view.diff.head
 
 
-def _refuse(socket: FakeConnectorSocket, start: object, code: str) -> None:
+async def test_rebuild_on_my_pc_moves_a_rebuild_its_hosts_pc_was_not_sent_to_the_callers_pc(
+    world: World,
+) -> None:
+    """Spec: R-INV-5 (package 2 plan): "Rebuild on my PC" makes the caller the host, on their
+    online connector; it first cancels a turn the old host's PC was not sent; a turn already
+    sent may have run, so it is not moved."""
+    _, view, connector = await _changed(world)
+    rebuilds = world.threads.maintained_rebuilds
+    change_set = view.record.change_set_id
+
+    async with connected(world, connector_id=connector, features=[TOOL_RUNS]) as author_pc:
+        await rebuilds.sweep()
+        await author_pc.wait_for("turn.start")
+        first = at(author_pc.of_type("turn.start")[0], "payload")
+        with pytest.raises(DmwError) as sent:
+            await rebuilds.rebuild_here(change_set, actor=world.host)
+        assert sent.value.code is ErrorCode.THREAD_BUSY, "a sent turn is not moved"
+        _refuse(author_pc, first, "connector_busy", retriable=True)  # queued again, never run
+        await author_pc.until_handled()
+        moved = await rebuilds.rebuild_here(change_set, actor=world.host)
+
+    assert (moved.host, moved.attempt) == (world.host, 2)
+    old = await world.threads.storage.turns.find(TurnId.parse(str(at(first, "turn_id"))))
+    assert old is not None
+    assert old.state is TurnState.CANCELLED
+    async with connected(world, features=[TOOL_RUNS]) as my_pc:
+        await rebuilds.sweep()
+        await my_pc.wait_for("turn.start")
+        second = at(my_pc.of_type("turn.start")[0], "payload")
+    assert at(second, "thread_id") != at(first, "thread_id")
+    record = await _record(world, view)
+    assert (record.host, record.state) == (world.host, RebuildState.RUNNING)
+
+
+def _refuse(
+    socket: FakeConnectorSocket, start: object, code: str, *, retriable: bool = False
+) -> None:
     turn_id = str(at(start, "turn_id"))
     socket.push(
         "turn.rejected",
         {
             "turn_id": turn_id,
             "attempt": at(start, "attempt"),
-            "retriable": False,
+            "retriable": retriable,
             "problem": {
                 "type": f"urn:dmw:error:{code}",
                 "title": code,
-                "status": 403,
-                "detail": "This PC runs no item tools.",
+                "status": 503 if retriable else 403,
+                "detail": "This PC cannot run it now.",
                 "instance": f"urn:dmw:connector-message:{turn_id}",
                 "code": code,
                 "request_id": turn_id,

@@ -33,7 +33,7 @@ from dmw.kernel.ids import TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.kernel.structured_logging import log_fields
-from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.lifecycles import ThreadState, TurnState
 from dmw.threads.domain.maintained_rebuilds import (
     ItemRebuildEvent,
     ItemRebuildState,
@@ -54,7 +54,8 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Mapping
 
     from dmw.content.public.services import MaintainedVerdict, RebuildDue
-    from dmw.kernel.ids import ChangeSetId, ItemId, ThreadId
+    from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, ThreadId, UserId
+    from dmw.kernel.refs import GitObjectId
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.conversation import Conversation
     from dmw.threads.services.thread_actions.thread_control import Hosting
@@ -99,6 +100,75 @@ class MaintainedRebuilds:
         for record in await self._context.storage.maintained_rebuilds.open(_LISTED):
             if (record.change_set_id, record.head) not in due:
                 await self._guarded(record.change_set_id, self._settle(record))
+
+    async def project_of(self, change_set_id: ChangeSetId) -> ProjectId:
+        """The project whose content the change set changes, for the caller's permission."""
+        _, collection = await self._context.content.project_change_sets.project_change_set(
+            change_set_id
+        )
+        return collection.project_id
+
+    async def update_from_main(
+        self, change_set_id: ChangeSetId, *, expected_head: GitObjectId, actor: UserId
+    ) -> tuple[GitObjectId, MaintainedRebuild | None]:
+        """ "Update from main" (ADR-0044; built provisionally, awaiting acceptance): module B
+        merges `main` into the change set, item by item, as `actor`, whom the caller found may
+        commit to it; then the rebuild at its new head, hosted as the last one was, which the
+        sweep runs and the old head's ends. The new head, and its rebuild; `None` when nothing
+        there waits for one."""
+        view = await self._context.content.project_change_sets.update_from_main(
+            change_set_id, expected_head=expected_head, actor=actor
+        )
+        due = await self._context.content.maintained_items.rebuild_due(change_set_id)
+        return view.diff.head, await self._ensure(due) if due is not None else None
+
+    async def rebuild_here(self, change_set_id: ChangeSetId, *, actor: UserId) -> MaintainedRebuild:
+        """ "Rebuild on my PC" (R-INV-5; built provisionally, awaiting acceptance): `actor`,
+        whom the caller found may commit to the change set, hosts its rebuild at its current
+        head from now on; the next sweep starts it in a Thread of theirs. A turn the old host's
+        PC was never sent is cancelled first; one it was sent may have run, so it is not moved
+        (`THREAD_BUSY` until it ends). Of two at once the first wins; the other gets the
+        record with the winner as its host (RA-6)."""
+        due = await self._context.content.maintained_items.rebuild_due(change_set_id)
+        if due is None:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "Nothing this change set keeps up to date waits for a rebuild.",
+                details={"change_set_id": str(change_set_id)},
+            )
+        record = await self._ensure(due)
+        if record.host == actor and record.state is not RebuildState.FAILED:
+            return record
+        moved = record.hosted_by(actor)  # refuses a committed or superseded record
+        for item in record.items:
+            if record.thread_id is not None and item.turn_id is not None:
+                await self._cancel_unsent(record, record.thread_id, item.turn_id)
+        saved = await self._save(moved)
+        if saved is None:
+            found = await self._context.storage.maintained_rebuilds.find(change_set_id, record.head)
+            return found or record
+        if record.thread_id is not None:
+            with contextlib.suppress(DmwError):
+                await self._hosting.close(
+                    record.thread_id, record.host, actor_administers_project=False
+                )
+        return saved
+
+    async def _cancel_unsent(
+        self, record: MaintainedRebuild, thread_id: ThreadId, turn_id: TurnId
+    ) -> None:
+        """Cancel an open turn the host's PC was never sent; `THREAD_BUSY` for one it was."""
+        turn = await self._context.storage.turns.find(turn_id)
+        if turn is not None and turn.is_open and turn.state is TurnState.QUEUED:
+            with contextlib.suppress(IllegalStateTransitionError):  # decided meanwhile
+                turn = await self._conversation.cancel_turn(thread_id, turn_id, record.host)
+        if turn is not None and turn.is_open:
+            raise DmwError(
+                ErrorCode.THREAD_BUSY,
+                "Its host's PC was sent this rebuild and may have run it: wait until it ends, "
+                "or cancel it, then rebuild it on your PC.",
+                details={"thread_id": str(thread_id), "turn_id": str(turn_id)},
+            )
 
     async def _settle(self, record: MaintainedRebuild) -> None:
         """A record the listing did not name: run it if its change set still waits for it
@@ -264,7 +334,10 @@ class MaintainedRebuilds:
                 details={"step": declaration.step},
             )
         turn = TurnId.parse(payload.turn_id)
-        await self._save(record.with_item(item.moved(ItemRebuildEvent.REQUESTED, turn)))
+        if await self._save(record.with_item(item.moved(ItemRebuildEvent.REQUESTED, turn))) is None:
+            # The record moved meanwhile ("Rebuild on my PC"): this turn is no one's to run.
+            with contextlib.suppress(IllegalStateTransitionError):
+                await self._conversation.cancel_turn(thread_id, turn, record.host)
 
     async def _built(
         self, thread_id: ThreadId, item: RebuildItem

@@ -1053,6 +1053,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/change-sets/{change_set_id}/maintained-rebuild/host": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rebuild on my PC: the caller's PC rebuilds the change set's kept-up-to-date items
+         * @description A rebuild step its host's PC was not sent yet is cancelled there; one it was sent may have run and is not moved (`thread_busy`). Of two callers at once the first wins; the other's answer names the winner as host.
+         */
+        post: operations["rebuild_here_api_change_sets__change_set_id__maintained_rebuild_host_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/change-sets/{change_set_id}/maintained-rebuild/update-from-main": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Update from main: take what landed on main into the change set, item by item; its kept-up-to-date items are rebuilt at the new head */
+        post: operations["update_from_main_api_change_sets__change_set_id__maintained_rebuild_update_from_main_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companion-apps/{app_id}/captures": {
         parameters: {
             query?: never;
@@ -11823,6 +11860,28 @@ export interface components {
              */
             step: string;
         };
+        /** MaintainedRebuildBody */
+        MaintainedRebuildBody: {
+            /** Change Set Id */
+            change_set_id: string;
+            /**
+             * Head
+             * @description The change set's head the rebuild builds at.
+             */
+            head: string;
+            /**
+             * Host
+             * @description Whose PC runs it.
+             */
+            host: string | null;
+            /** @description null: nothing at this head waits for a rebuild. */
+            state: components["schemas"]["RebuildState"] | null;
+            /**
+             * Thread Id
+             * @description The Run it runs in; null until it starts on its host's PC.
+             */
+            thread_id: string | null;
+        };
         /** MarkRequestBody */
         MarkRequestBody: {
             /**
@@ -14318,6 +14377,11 @@ export interface components {
              */
             status: "ready";
         };
+        /**
+         * RebuildState
+         * @enum {string}
+         */
+        RebuildState: "running" | "waiting_for_host" | "committed" | "failed" | "superseded";
         /** RecentWorkflowsBody */
         RecentWorkflowsBody: {
             /**
@@ -19036,6 +19100,14 @@ export interface components {
             marks: components["schemas"]["ReviewMarkBody"][];
             /** Units */
             units: components["schemas"]["ReviewUnitBody"][];
+        };
+        /** UpdateFromMainBody */
+        UpdateFromMainBody: {
+            /**
+             * Expected Head
+             * @description The change set's head the caller saw.
+             */
+            expected_head: string;
         };
         /**
          * UpdatePolicy
@@ -24635,6 +24707,194 @@ export interface operations {
                 };
             };
             /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    rebuild_here_api_change_sets__change_set_id__maintained_rebuild_host_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintainedRebuildBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`; `thread_busy` while its host's PC runs a rebuild step; `content_version_conflict` (the change set moved) or `change_set_merge_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    update_from_main_api_change_sets__change_set_id__maintained_rebuild_update_from_main_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFromMainBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintainedRebuildBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`; `thread_busy` while its host's PC runs a rebuild step; `content_version_conflict` (the change set moved) or `change_set_merge_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
