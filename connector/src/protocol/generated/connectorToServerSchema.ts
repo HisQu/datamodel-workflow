@@ -1135,10 +1135,9 @@ export const connectorToServerSchema: object = {
           "title": "Request Id",
           "type": "string"
         },
-        "tool": {"$ref": "#/$defs/ToolApprovalDetails"},
-        "web_app_answers": {"$ref": "#/$defs/WebAppAnswers"}
+        "tool": {"$ref": "#/$defs/ToolApprovalDetails"}
       },
-      "required": ["request_id", "input_digest", "expires_at", "web_app_answers", "tool"],
+      "required": ["request_id", "input_digest", "expires_at", "tool"],
       "title": "PendingToolApproval",
       "type": "object"
     },
@@ -1743,7 +1742,7 @@ export const connectorToServerSchema: object = {
     },
     "ToolApprovalOutcome": {
       "description": "What came of a `tool_approval.answer`, as the connector reports it.",
-      "enum": ["recorded", "not_pending", "expired", "off", "not_owner"],
+      "enum": ["recorded", "not_pending", "expired", "not_owner"],
       "title": "ToolApprovalOutcome",
       "type": "string"
     },
@@ -2609,12 +2608,6 @@ export const connectorToServerSchema: object = {
       ],
       "title": "UsageTotals",
       "type": "object"
-    },
-    "WebAppAnswers": {
-      "description": "Whether the PC's owner lets the web app answer for this PC (`[tool_consent]\nweb_app_answers`).",
-      "enum": ["accepted", "off"],
-      "title": "WebAppAnswers",
-      "type": "string"
     },
     "WorkProgressEvent": {
       "description": "A tool's own count of its work so far, such as documents converted of all (F67): what\na step's progress bar shows. The connector reads it about once a second.",

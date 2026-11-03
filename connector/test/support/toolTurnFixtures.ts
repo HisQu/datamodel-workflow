@@ -57,6 +57,8 @@ export interface ToolTurnOptions {
   readonly fileRead?: { readonly url: string; readonly token: string };
   /** Another SDK than the server's (its files, same version). */
   readonly sdkFiles?: readonly SdkFile[];
+  /** The PC owner's tool approval setting in the web app; by default the app asks. */
+  readonly approval?: "automatic" | "ask_in_app";
   /** Changes the run after its digest is computed, as a tampered message would. */
   readonly tamper?: (run: ToolRun) => ToolRun;
 }
@@ -133,6 +135,7 @@ export function toolTurnStartMessage(options: ToolTurnOptions = {}): ToolTurnSta
     permission_profile: options.permissionProfile ?? "dmw_tools_only",
     run: options.tamper?.(run) ?? run,
     input_digest: turnInputDigest(run),
+    approval: options.approval ?? "ask_in_app",
     ...(options.fileRead === undefined ? {} : { file_read: options.fileRead }),
   };
   return { protocol: "dmw-connector/1", message_id: newMessageId(), sent_at: new Date().toISOString(), in_reply_to: null, type: "turn.start", payload };
@@ -142,7 +145,6 @@ export function toolTurnStartMessage(options: ToolTurnOptions = {}): ToolTurnSta
 export function consentSettings(overrides: Partial<ToolConsentConfiguration> = {}): ToolConsentConfiguration {
   return {
     page: { enabled: false, port: 0, open_browser: "never" },
-    web_app_answers: "accepted",
     ...overrides,
   };
 }
@@ -150,5 +152,5 @@ export function consentSettings(overrides: Partial<ToolConsentConfiguration> = {
 /** The gate's answer for a turn whose version waits for its owner, as the real gate builds it (TA-6). */
 export function askingCheck(turn: ToolRunStart, at: Date = new Date()): ToolConsentCheck {
   const { request, ask } = askedAgain(consentRequestOf(turn, null, at), undefined, turn, at);
-  return { decision: "ask", pending: pendingApprovalOf(request, ask, "accepted") };
+  return { decision: "ask", pending: pendingApprovalOf(request, ask) };
 }

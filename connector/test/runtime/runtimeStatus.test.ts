@@ -39,8 +39,9 @@ describe("the connector's status for the tray (F50, CI-4.4)", () => {
     expect(runningStatus(facts({ turnsRunning: 2 })).summary).toMatchObject({ level: "ready", label: "Working on 2 turns" });
   });
 
-  it("needs the person for a waiting tool approval, or when no agent is ready, with the program's own line", () => {
-    expect(runningStatus(facts({ approvalsWaiting: 1 })).summary).toMatchObject({ level: "needs_you", label: "A tool waits for your approval" });
+  it("needs the person when no agent is ready, with the program's own line; a waiting tool approval is the web app's, not this PC's", () => {
+    // Johannes, 3 Nov 18:47: approval is answered in the app, never prompted on the PC.
+    expect(runningStatus(facts({ approvalsWaiting: 1 })).summary.level).toBe("ready");
     const missing = runningStatus(facts({ agents: [agent("not_installed", { kind: "no_bundled", program: "Claude Code" })] }));
     expect(missing.summary).toEqual({ level: "needs_you", label: "No agent is ready on this PC", detail: "DMW has no bundled Claude Code for this system. Use your own install." });
     const incompatible = runningStatus(facts({ agents: [agent("ready", null, "incompatible")] }));

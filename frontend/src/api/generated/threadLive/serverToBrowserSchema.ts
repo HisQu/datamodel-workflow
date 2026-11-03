@@ -1278,10 +1278,9 @@ export const serverToBrowserSchema: object = {
           "title": "Request Id",
           "type": "string"
         },
-        "tool": {"$ref": "#/$defs/ToolApprovalDetails"},
-        "web_app_answers": {"$ref": "#/$defs/WebAppAnswers"}
+        "tool": {"$ref": "#/$defs/ToolApprovalDetails"}
       },
-      "required": ["request_id", "input_digest", "expires_at", "web_app_answers", "tool"],
+      "required": ["request_id", "input_digest", "expires_at", "tool"],
       "title": "PendingToolApproval",
       "type": "object"
     },
@@ -4604,12 +4603,6 @@ export const serverToBrowserSchema: object = {
       "required": ["reference", "name"],
       "title": "WaitingTool",
       "type": "object"
-    },
-    "WebAppAnswers": {
-      "description": "Whether the PC's owner lets the web app answer for this PC (`[tool_consent]\nweb_app_answers`).",
-      "enum": ["accepted", "off"],
-      "title": "WebAppAnswers",
-      "type": "string"
     },
     "WorkProgressEvent": {
       "description": "A tool's own count of its work so far, such as documents converted of all (F67): what\na step's progress bar shows. The connector reads it about once a second.",

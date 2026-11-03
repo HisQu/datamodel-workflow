@@ -161,7 +161,7 @@ describe("a waiting tool version answered in the web app, through the running co
     // Approved in the web app: recorded, and the next attempt runs the tool.
     const first = toolTurnStartMessage().payload;
     const firstPending = await waitingOn(hub, first);
-    expect(firstPending).toMatchObject({ input_digest: first.input_digest, web_app_answers: "accepted", tool: { tool_ref: first.run.tool.ref } });
+    expect(firstPending).toMatchObject({ input_digest: first.input_digest, tool: { tool_ref: first.run.tool.ref } });
     expect(await relay(hub, first, firstPending, "approved")).toBe("recorded");
     hub.send("turn.start", { ...first, attempt: 2 });
     await eventually(() => hub.messagesOfType("turn.finished").some((message) => message.payload["turn_id"] === first.turn_id), 20_000);
@@ -180,6 +180,10 @@ describe("a waiting tool version answered in the web app, through the running co
     // Answered on the PC's own page first: the web app's answer then finds nothing.
     const third = toolTurnStartMessage({ variant: "a third version" }).payload;
     const thirdPending = await waitingOn(hub, third);
+    // A waiting tool opens nothing on the PC (Johannes, 3 Nov 18:47): its owner asks for the
+    // page's sign-in link, as `dmw-connector tools page` does.
+    const pageUrl = said.find((line) => line.startsWith("Tool approvals and agents on this PC: "))?.split(" ")[7] ?? "";
+    expect((await post(new URL("api/sign-in-link", pageUrl).toString(), {})).status).toBe(202);
     const link = said.findLast((line) => line.includes("#unlock="))?.split(" ").at(-1) ?? "";
     const page = new URL(link);
     const { session } = JSON.parse((await post(`${page.origin}/api/session`, { token: page.hash.replace("#unlock=", "") })).body) as { session: string };

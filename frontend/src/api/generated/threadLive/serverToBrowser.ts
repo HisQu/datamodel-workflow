@@ -1173,11 +1173,6 @@ export type ToolRef = string;
  * Workspace files the step gives it, by the path the participant named.
  */
 export type WorkspaceFiles = string[];
-/**
- * Whether the PC's owner lets the web app answer for this PC (`[tool_consent]
- * web_app_answers`).
- */
-export type WebAppAnswers = "accepted" | "off";
 export type WaitKind = "approval" | "slot";
 export type RequestEntry7 = number;
 /**
@@ -2719,7 +2714,6 @@ export interface PendingToolApproval {
   input_digest: InputDigest1;
   request_id: RequestId;
   tool: ToolApprovalDetails;
-  web_app_answers: WebAppAnswers;
 }
 /**
  * What the PC owner sees about a tool version before answering, the same on the PC's

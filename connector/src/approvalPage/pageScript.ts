@@ -358,8 +358,6 @@ function render(view) {
     notice ? el("p", { class: "notice" + (notice.problem ? " problem" : ""), role: "status" }, notice.text, notice.back ? [" ", backLink(notice.back)] : null) : null,
     el("h2", { id: "approvals" }, view.waiting.length === 0 ? t("nothingWaits") : t("waiting", { count: view.waiting.length })),
     waiting.length === 0 && aside === 0 ? el("p", { class: "empty" }, t("emptyWaiting")) : null,
-    // The owner's own answer may also come from the web app, relayed by the server (TA-6).
-    view.web_app_answers === "accepted" ? el("p", { class: "note" }, t("webAppAnswers")) : null,
     waiting.map(waitingSlip),
     aside > 0 ? el("p", {}, t("setAside", { count: aside }), el("button", { class: "later", type: "button", onclick: () => { setAside.clear(); refresh(true); } }, t("showThem"))) : null,
     view.libraries.length > 0 ? view.libraries.map((offer) => librarySlip(offer, view.waiting)) : null,

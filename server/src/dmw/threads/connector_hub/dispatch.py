@@ -45,6 +45,7 @@ if TYPE_CHECKING:
     from dmw.threads.frozen_scopes.file_sets import FileSets
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import (
+        ConnectorIdentity,
         ParticipantDirectory,
         SessionTokens,
         ToolUploadTokens,
@@ -81,6 +82,7 @@ class TurnSender:
         *,
         tool_files: ToolFiles,
         participants: ParticipantDirectory,
+        connectors: ConnectorIdentity,
         file_sets: FileSets,
         upload_tokens: ToolUploadTokens,
         upload_url: str,
@@ -101,6 +103,7 @@ class TurnSender:
             events,
             tool_files=tool_files,
             participants=participants,
+            connectors=connectors,
             file_sets=file_sets,
             upload_tokens=upload_tokens,
             upload_url=upload_url,

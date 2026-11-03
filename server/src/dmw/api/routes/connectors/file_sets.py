@@ -12,7 +12,7 @@ from dmw.api.problem_responses import error_response
 from dmw.api.request_ids import request_id_of
 from dmw.api.routes.connectors.turn_bearer import TurnBearer, admit_turn_bearer
 from dmw.kernel.errors import DmwError
-from dmw.threads.protocol.tool_runs import (
+from dmw.threads import (
     FILE_SET_PAGE_ENTRIES,
     FileContentsPage,
     FileContentsRead,

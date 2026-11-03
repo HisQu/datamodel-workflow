@@ -6,8 +6,10 @@ for the turn (`tool_consent_required`), so the server shows it in the Thread and
 approval state of its own. When the PC owner answers in the web app, the server relays the
 answer with `tool_approval.answer`. The connector records it only for its own paired account,
 for that exact request (its ID, the tool version and the turn's input digest), once, before
-it expires, and only while its owner allows answers from the web app. It replies with
-`tool_approval.answered`. The PC's own page and terminal still answer; the first answer wins.
+it expires. It replies with `tool_approval.answered`. The web app is where the question is
+answered (Johannes, 3 Nov 18:47): the PC prompts nothing itself; its own page and terminal
+still answer if its owner opens them, and the first answer wins. Whether the app is asked at all
+is the PC's setting in the web app (`ToolRunStart.approval`).
 """
 
 from __future__ import annotations
@@ -81,15 +83,6 @@ class ToolApprovalDetails(ProtocolModel):
     already, and from connectors before `tool_runs/2`."""
 
 
-class WebAppAnswers(StrEnum):
-    """Whether the PC's owner lets the web app answer for this PC (`[tool_consent]
-    web_app_answers`)."""
-
-    ACCEPTED = "accepted"
-    OFF = "off"
-    """Only the PC's own page and its terminal answer."""
-
-
 class PendingToolApproval(ProtocolModel):
     """The request a tool turn waits on, as the connector holds it."""
 
@@ -99,7 +92,6 @@ class PendingToolApproval(ProtocolModel):
     """The turn's `input_digest`: the tool's code and this run's inputs."""
     expires_at: Timestamp
     """After this, the connector takes no answer relayed for this turn; each attempt renews it."""
-    web_app_answers: WebAppAnswers
     tool: ToolApprovalDetails
 
 
@@ -130,8 +122,6 @@ class ToolApprovalOutcome(StrEnum):
     """No such request waits: it was answered already, here or on the PC, or never matched."""
     EXPIRED = "expired"
     """The turn has not asked again within the request's lifetime."""
-    OFF = "off"
-    """The PC's owner lets only the PC's own page and terminal answer."""
     NOT_OWNER = "not_owner"
     """The answer is not from the account the connector is paired with."""
 

@@ -5,7 +5,6 @@ declared; a result naming an SDK this server does not send fails. Fictional data
 
 from __future__ import annotations
 
-import asyncio
 import base64
 import hashlib
 import json
@@ -29,11 +28,12 @@ from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, expand_tool, tool_step, use, workflow
 from tests.threads.services.tool_turns.test_tool_turns import _entries, _start
 from tests.threads.tool_run_support import finish_run, run_of, runtime_of
+from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.threads import LoadedThread
+    from dmw.threads import LoadedThread, ToolApprovalName
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -91,6 +91,25 @@ async def test_a_tool_run_carries_its_tool_sdk_and_request_and_its_outputs_take_
     assert finished.runtime.sdk_digest == sdk_identity(run.sdk.version, ".mjs")
 
 
+@pytest.mark.parametrize("setting", [None, "ask_in_app", "automatic"])
+async def test_a_run_carries_its_pcs_tool_approval_setting(
+    world: World, setting: ToolApprovalName | None
+) -> None:
+    """Johannes, 3 Nov 18:47: the PC's tool approval is a setting in the web app. The server
+    sends its owner's choice with each run, outside `run`; a PC that never chose gets the
+    default, Automatic (built provisionally, awaiting acceptance)."""
+    if setting is not None:
+        world.identity.approvals[world.connector_id] = setting
+    loaded = await _expand_run(world)
+    async with connected(world, features=[TOOL_RUNS_V2_FEATURE]) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        start = at(socket.of_type("turn.start")[0], "payload")
+        assert at(start, "approval") == (setting or "automatic")
+        assert at(start, "input_digest") == tool_run_input_digest(run_of(start)), "not in `run`"
+        await finish_run(socket, start, {"expanded": EXPANDED})
+
+
 async def test_a_result_naming_an_sdk_this_server_did_not_send_fails(world: World) -> None:
     loaded = await _expand_run(world)
     async with connected(world, features=[TOOL_RUNS_V2_FEATURE]) as socket:
@@ -145,6 +164,12 @@ async def test_a_scope_is_a_file_set_only_its_running_connector_reads(world: Wor
         with pytest.raises(DmwError):
             await file_sets.contents(turn_id, world.connector_id, "units", ["../units/00000000"])
         await finish_run(socket, start, {"expanded": []})
-        await asyncio.sleep(0.1)
-        with pytest.raises(DmwError):
-            await file_sets.page(turn_id, world.connector_id, "units", offset=0, limit=10)
+
+        async def ended() -> bool | None:
+            try:
+                await file_sets.page(turn_id, world.connector_id, "units", offset=0, limit=10)
+            except DmwError:
+                return True
+            return None
+
+        assert await wait_until(ended, "the file set's reads to end with its run")

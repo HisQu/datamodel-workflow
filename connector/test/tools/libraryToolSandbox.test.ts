@@ -128,7 +128,7 @@ describe("the library tools in the connector's sandbox", () => {
         request_entry_number: 2, based_on_entry_number: 1, step_key: "ad_hoc",
         route: { kind: "tool_runtime", runtime: run.runtime },
         permission_profile: workspace === null ? "dmw_tools_only" : "fixture-tools",
-        run, input_digest: turnInputDigest(run),
+        run, input_digest: turnInputDigest(run), approval: "automatic",
       };
       const configuration = testConfiguration(workspace === null ? "" : workspaceProfile(workspace));
       const specification = toolRunSpecificationOf(turn, configuration);

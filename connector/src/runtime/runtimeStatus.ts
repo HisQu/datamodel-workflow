@@ -9,7 +9,7 @@ import trayTexts from "../locales/tray.json" with { type: "json" };
  * How the running connector is, in one word the tray turns into a colour (F50, plan CI-4.4):
  * - `starting`: connecting to the server;
  * - `ready`: connected, with an agent ready;
- * - `needs_you`: connected, but waiting for the person (a tool approval, or no agent ready);
+ * - `needs_you`: connected, but waiting for the person on this PC (no agent ready);
  * - `error`: the server can't be reached or refused this PC.
  */
 export type StatusLevel = "starting" | "ready" | "needs_you" | "error";
@@ -92,9 +92,7 @@ function summaryOf(facts: RunningFacts, agents: readonly StatusAgent[]): StatusS
     case "ready":
       break;
   }
-  if (facts.approvalsWaiting > 0) {
-    return { level: "needs_you", label: facts.approvalsWaiting === 1 ? "A tool waits for your approval" : `${String(facts.approvalsWaiting)} tools wait for your approval`, detail: "Open the approvals to answer." };
-  }
+  // A waiting tool approval is answered in the web app's Run, never on this PC (Johannes, 3 Nov 18:47).
   if (!agents.some((agent) => agent.state === "ready" && agent.compatibility !== "incompatible")) {
     const line = agents.find((agent) => agent.program_line !== null)?.program_line ?? agents.find((agent) => agent.compatibility === "incompatible")?.compatibility_detail ?? null;
     return { level: "needs_you", label: "No agent is ready on this PC", detail: line ?? "Set up an agent: install it, then sign in on this PC's page." };

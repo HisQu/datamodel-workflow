@@ -213,7 +213,6 @@ def _pending_approval(start: object, request_id: str) -> dict[str, object]:
         "request_id": request_id,
         "input_digest": at(start, "input_digest"),
         "expires_at": "2026-10-29T14:12:00.000Z",
-        "web_app_answers": "accepted",
         "tool": {
             "tool_ref": at(tool, "ref"),
             "tool_name": at(tool, "name"),

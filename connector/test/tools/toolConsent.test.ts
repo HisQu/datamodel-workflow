@@ -61,7 +61,7 @@ describe("the PC owner's consent to a tool version (security review H-1, connect
   it("records no request for a run whose level never asks", () => {
     const store = new ToolConsentStore(temporaryDirectory("consent-never-asks"));
     const asked: string[] = [];
-    const gate = toolConsentGate(store, { onRequest: (request) => asked.push(request.tool_ref) }, "accepted", () => at);
+    const gate = toolConsentGate(store, { onRequest: (request) => asked.push(request.tool_ref) }, () => at);
     const turn = toolTurnStartMessage().payload;
     expect(gate.check(turn, "never_asks")).toEqual({ decision: "run" });
     expect(asked).toEqual([]);
@@ -73,7 +73,7 @@ describe("the PC owner's consent to a tool version (security review H-1, connect
   it("asks the owner once per version while the server sends the waiting turn again (TR-B1-01)", () => {
     const store = new ToolConsentStore(temporaryDirectory("consent-asked-once"));
     const asked: string[] = [];
-    const gate = toolConsentGate(store, { onRequest: (request) => asked.push(request.tool_ref) }, "accepted", () => at);
+    const gate = toolConsentGate(store, { onRequest: (request) => asked.push(request.tool_ref) }, () => at);
     const turn = toolTurnStartMessage().payload;
     expect(gate.check(turn, "asks")).toMatchObject({ decision: "ask" });
     expect(gate.check(turn, "asks")).toMatchObject({ decision: "ask" });
@@ -165,7 +165,7 @@ describe("approving a reviewed library version in one go (connector.md TA-2)", (
   it("records one answer per version, keeps a declined version declined, and lets the waiting tool run once its SDK is approved too", () => {
     const store = new ToolConsentStore(temporaryDirectory("consent-library"));
     const requests: ToolConsentRequest[] = [];
-    const gate = toolConsentGate(store, { onRequest: (request) => requests.push(request) }, "accepted", () => at);
+    const gate = toolConsentGate(store, { onRequest: (request) => requests.push(request) }, () => at);
     const turn = libraryTurn();
     expect(gate.check(turn, "asks")).toMatchObject({ decision: "ask" });
     expect(requests[0]?.library).toEqual({ project_id: library, name: "Fictional library", version: libraryVersion });

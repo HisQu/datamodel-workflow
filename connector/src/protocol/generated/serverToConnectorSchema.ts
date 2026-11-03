@@ -963,6 +963,12 @@ export const serverToConnectorSchema: object = {
       "title": "SdkFile",
       "type": "object"
     },
+    "ToolApproval": {
+      "description": "Whether a new tool or SDK version runs on this PC without asking: its owner's setting in\nthe web app (Johannes, 3 Nov 18:47; built provisionally, awaiting acceptance). The PC\nfollows the server's word: it prompts nothing itself.",
+      "enum": ["automatic", "ask_in_app"],
+      "title": "ToolApproval",
+      "type": "string"
+    },
     "ToolApprovalAnswer": {
       "description": "The PC owner's answer in the web app to one waiting request.",
       "properties": {
@@ -1321,6 +1327,10 @@ export const serverToConnectorSchema: object = {
     "ToolRunStart": {
       "description": "The `turn.start` payload of a tool run (`tool_runs/2`).",
       "properties": {
+        "approval": {
+          "$ref": "#/$defs/ToolApproval",
+          "description": "The PC owner's tool approval setting at this attempt; outside `run`, as it may change."
+        },
         "attempt": {"minimum": 1, "title": "Attempt", "type": "integer"},
         "based_on_entry_number": {
           "minimum": 1,
@@ -1413,7 +1423,8 @@ export const serverToConnectorSchema: object = {
         "route",
         "permission_profile",
         "run",
-        "input_digest"
+        "input_digest",
+        "approval"
       ],
       "title": "ToolRunStart",
       "type": "object"

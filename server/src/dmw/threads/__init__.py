@@ -150,6 +150,7 @@ from dmw.threads.ports import (
     ReleasePullRequest,
     RemovedProjects,
     SessionTokens,
+    ToolApprovalName,
     ToolUploadGrant,
     ToolUploadTokens,
 )
@@ -164,6 +165,12 @@ from dmw.threads.protocol.tool_approval_messages import (
     PendingToolApproval,
     ToolApprovalChoice,
     ToolApprovalOutcome,
+)
+from dmw.threads.protocol.tool_runs import (
+    FILE_SET_PAGE_ENTRIES,
+    FileContentsPage,
+    FileContentsRead,
+    FileSetPage,
 )
 from dmw.threads.protocol.tool_turns import tool_value_digest
 from dmw.threads.protocol.turns import (
@@ -240,6 +247,7 @@ from dmw.threads.workflow_saving.service import SavedStep, SavedWorkflow, Workfl
 
 __all__ = [
     "DMW_TOOLS",
+    "FILE_SET_PAGE_ENTRIES",
     "PERSON_PLACEMENT_EVENTS",
     "RUN_TOOL",
     "WEBSOCKET_SUBPROTOCOL",
@@ -286,6 +294,9 @@ __all__ = [
     "CuratorStanding",
     "EntryMention",
     "EvidenceDraft",
+    "FileContentsPage",
+    "FileContentsRead",
+    "FileSetPage",
     "ForkPreview",
     "ForkRequest",
     "FrozenSourceVersion",
@@ -405,6 +416,7 @@ __all__ = [
     "ThreadsModule",
     "ThreadsStepCatalogue",
     "ToolApprovalChoice",
+    "ToolApprovalName",
     "ToolApprovalOutcome",
     "ToolCallLine",
     "ToolCallRecord",

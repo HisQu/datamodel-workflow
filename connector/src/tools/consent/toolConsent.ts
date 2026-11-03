@@ -1,4 +1,4 @@
-import type { PendingToolApproval, ToolRunStart, WebAppAnswers } from "../../protocol/messages.js";
+import type { PendingToolApproval, ToolRunStart } from "../../protocol/messages.js";
 import { sdkDigestOf } from "../sdkIdentity.js";
 import { type ConsentTarget, type LibraryLabel, type ToolConsentAnswer, type ToolConsentRequest, type ToolConsentStore } from "./consentStore.js";
 import { libraryOfferOf } from "./libraryOffer.js";
@@ -73,14 +73,15 @@ export interface ToolConsentEvents {
 }
 
 /**
- * The gate: the owner's earlier answers or the run's level decide first. Otherwise the
- * request for what is unanswered is recorded, with its library version on offer, and the
- * owner is asked: on this PC, and in the web app as far as `webAppAnswers` allows (TA-6).
+ * The gate: the owner's earlier answers decide first, then the PC's setting in the web app
+ * (`approval`, Johannes, 3 Nov 18:47): Automatic runs what is unanswered, as a level that never
+ * asks does; Ask in the app follows the run's level. Otherwise the request for what is
+ * unanswered is recorded, with its library version on offer, and the owner is asked in the web
+ * app's Run (TA-6); this PC prompts nothing.
  */
 export function toolConsentGate(
   store: ToolConsentStore,
   events: ToolConsentEvents,
-  webAppAnswers: WebAppAnswers,
   now: () => Date = () => new Date(),
   sdkTrust: SdkTrust = ownerAnswerForSdk(store),
 ): ToolConsentGate {
@@ -90,7 +91,7 @@ export function toolConsentGate(
       const sdk = sdkDigestOf(turn.run.sdk.files);
       const toolAnswer = store.answerFor(tool);
       const sdkAnswer = sdkTrust(turn.run.sdk, sdk);
-      const decision = consentDecision(level, toolAnswer, sdkAnswer);
+      const decision = consentDecision(turn.approval === "automatic" ? "never_asks" : level, toolAnswer, sdkAnswer);
       if (decision !== "ask") return { decision };
       const at = now();
       const offer = libraryOfferOf(turn, at);
@@ -102,7 +103,7 @@ export function toolConsentGate(
       const { request, ask } = askedAgain(consentRequestOf(turn, offer, at, open?.target ?? unanswered), open, turn, at);
       store.recordRequest(request);
       if (open === undefined) events.onRequest(request);
-      return { decision: "ask", pending: pendingApprovalOf(request, ask, webAppAnswers) };
+      return { decision: "ask", pending: pendingApprovalOf(request, ask) };
     },
   };
 }

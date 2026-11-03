@@ -4483,6 +4483,10 @@
             "title": "Revoked At"
           },
           "state": {"$ref": "#/components/schemas/ConnectorDeviceState"},
+          "tool_approval": {
+            "$ref": "#/components/schemas/ToolApprovalMode",
+            "description": "Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`)."
+          },
           "user_id": {"title": "User Id", "type": "string"}
         },
         "required": [
@@ -4491,6 +4495,7 @@
           "state",
           "name",
           "given_name",
+          "tool_approval",
           "device",
           "paired_at",
           "revoked_at"
@@ -4536,6 +4541,10 @@
           },
           "state": {"$ref": "#/components/schemas/ConnectorDeviceState"},
           "status": {"$ref": "#/components/schemas/ConnectorStatusBody"},
+          "tool_approval": {
+            "$ref": "#/components/schemas/ToolApprovalMode",
+            "description": "Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`)."
+          },
           "user_id": {"title": "User Id", "type": "string"}
         },
         "required": [
@@ -4544,6 +4553,7 @@
           "state",
           "name",
           "given_name",
+          "tool_approval",
           "device",
           "paired_at",
           "revoked_at",
@@ -4580,22 +4590,6 @@
         },
         "required": ["section"],
         "title": "ConnectorPageOpenRequestBody",
-        "type": "object"
-      },
-      "ConnectorRenameRequestBody": {
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "anyOf": [
-              {"maxLength": 80, "type": "string"},
-              {"type": "null"}
-            ],
-            "description": "The PC's new name, 1 to 80 characters; `null` or empty for the computer's own.",
-            "title": "Name"
-          }
-        },
-        "required": ["name"],
-        "title": "ConnectorRenameRequestBody",
         "type": "object"
       },
       "ConnectorServerAddressBody": {
@@ -4677,6 +4671,29 @@
           "route_availability"
         ],
         "title": "ConnectorStatusBody",
+        "type": "object"
+      },
+      "ConnectorUpdateRequestBody": {
+        "additionalProperties": false,
+        "description": "What changes on one of your PCs: only the fields the body names.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {"maxLength": 80, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The PC's new name, 1 to 80 characters; `null` or empty for the computer's own. Left out: unchanged.",
+            "title": "Name"
+          },
+          "tool_approval": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ToolApprovalMode"},
+              {"type": "null"}
+            ],
+            "description": "Its tool approval setting (built provisionally, awaiting acceptance). Left out: unchanged."
+          }
+        },
+        "title": "ConnectorUpdateRequestBody",
         "type": "object"
       },
       "CoreOntology": {
@@ -12611,10 +12628,9 @@
             "title": "Request Id",
             "type": "string"
           },
-          "tool": {"$ref": "#/components/schemas/ToolApprovalDetails"},
-          "web_app_answers": {"$ref": "#/components/schemas/WebAppAnswers"}
+          "tool": {"$ref": "#/components/schemas/ToolApprovalDetails"}
         },
-        "required": ["request_id", "input_digest", "expires_at", "web_app_answers", "tool"],
+        "required": ["request_id", "input_digest", "expires_at", "tool"],
         "title": "PendingToolApproval",
         "type": "object"
       },
@@ -21189,9 +21205,15 @@
         "title": "ToolApprovalDetails",
         "type": "object"
       },
+      "ToolApprovalMode": {
+        "description": "Whether a new tool or SDK version runs on the PC without asking: its owner's setting in\nthe web app (Johannes, 3 Nov 18:47). Built provisionally, awaiting acceptance.",
+        "enum": ["automatic", "ask_in_app"],
+        "title": "ToolApprovalMode",
+        "type": "string"
+      },
       "ToolApprovalOutcome": {
         "description": "What came of a `tool_approval.answer`, as the connector reports it.",
-        "enum": ["recorded", "not_pending", "expired", "off", "not_owner"],
+        "enum": ["recorded", "not_pending", "expired", "not_owner"],
         "title": "ToolApprovalOutcome",
         "type": "string"
       },
@@ -23772,12 +23794,6 @@
         "required": ["reference", "name"],
         "title": "WaitingTool",
         "type": "object"
-      },
-      "WebAppAnswers": {
-        "description": "Whether the PC's owner lets the web app answer for this PC (`[tool_consent]\nweb_app_answers`).",
-        "enum": ["accepted", "off"],
-        "title": "WebAppAnswers",
-        "type": "string"
       },
       "WireBody": {
         "additionalProperties": false,
@@ -30292,7 +30308,7 @@
         "tags": ["connectors"]
       },
       "patch": {
-        "operationId": "rename_connector_api_connectors__connector_id__patch",
+        "operationId": "update_connector_api_connectors__connector_id__patch",
         "parameters": [
           {
             "in": "path",
@@ -30304,7 +30320,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {"$ref": "#/components/schemas/ConnectorRenameRequestBody"}
+              "schema": {"$ref": "#/components/schemas/ConnectorUpdateRequestBody"}
             }
           },
           "required": true
@@ -30373,7 +30389,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Rename one of your PCs (F78); a null name goes back to the computer's own",
+        "summary": "Rename one of your PCs (F78; a null name goes back to the computer's own) or set its tool approval",
         "tags": ["connectors"]
       }
     },
@@ -50256,7 +50272,7 @@
     },
     "/api/threads/{thread_id}/turns/{turn_id}/tool-approval": {
       "post": {
-        "description": "The server relays the answer to the PC's connector, which records it only for its own paired account and that exact waiting request, once, before it expires, and only while its owner allows answers from the web app (connector.md TA-6). The connector's page and terminal still answer; the first answer wins.",
+        "description": "The server relays the answer to the PC's connector, which records it only for its own paired account and that exact waiting request, once, before it expires (connector.md TA-6). The connector's page and terminal still answer; the first answer wins.",
         "operationId": "answer_tool_approval_api_threads__thread_id__turns__turn_id__tool_approval_post",
         "parameters": [
           {

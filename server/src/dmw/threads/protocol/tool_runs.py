@@ -15,6 +15,7 @@ turn (`ToolTurnStart`) by its required `run`; its result is a `ToolRunFinished`,
 from __future__ import annotations
 
 import re
+from enum import StrEnum
 from typing import TYPE_CHECKING, Annotated, Final, Self
 
 from pydantic import (
@@ -184,6 +185,17 @@ class ToolRun(ProtocolModel):
     file_sets: dict[ToolValueName, FileSetReference]
 
 
+class ToolApproval(StrEnum):
+    """Whether a new tool or SDK version runs on this PC without asking: its owner's setting in
+    the web app (Johannes, 3 Nov 18:47; built provisionally, awaiting acceptance). The PC
+    follows the server's word: it prompts nothing itself."""
+
+    AUTOMATIC = "automatic"
+    """Runs without asking; a version its owner declined stays declined."""
+    ASK_IN_APP = "ask_in_app"
+    """Asks in the web app's Run (TA-6), as the agent's permission mode decides (TA-3)."""
+
+
 class ToolRunStart(ProtocolModel):
     """The `turn.start` payload of a tool run (`tool_runs/2`)."""
 
@@ -199,6 +211,8 @@ class ToolRunStart(ProtocolModel):
     run: ToolRun
     input_digest: JcsDigest
     """`sha256-jcs:` of `run`; the connector checks it before use."""
+    approval: ToolApproval
+    """The PC owner's tool approval setting at this attempt; outside `run`, as it may change."""
     called_in: UuidV7 | None = Field(default=None, exclude_if=lambda value: value is None)
     output_upload: ToolOutputUpload | None = Field(
         default=None, exclude_if=lambda value: value is None

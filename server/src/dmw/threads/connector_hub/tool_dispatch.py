@@ -27,6 +27,7 @@ from dmw.threads.events import publish_state_changed
 from dmw.threads.protocol.tool_runs import (
     TOOL_RUNS_V2_FEATURE,
     SdkFile,
+    ToolApproval,
     ToolRun,
     ToolRunOutputDeclaration,
     ToolRunRequestFile,
@@ -57,7 +58,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.turn_record import TurnRecord
     from dmw.threads.frozen_scopes.file_sets import FileSets
     from dmw.threads.persistence.storage import ThreadsStorage
-    from dmw.threads.ports import ParticipantDirectory, ToolUploadTokens
+    from dmw.threads.ports import ConnectorIdentity, ParticipantDirectory, ToolUploadTokens
     from dmw.threads.services.tool_turns.tool_uploads import UploadLimits
     from dmw.threads.services.turns.turn_results import TurnResults
 
@@ -72,6 +73,7 @@ class ToolTurnSender:
     """Sends one tool turn to the connector that runs it, in the turn's lane (`TurnSender`)."""
 
     __slots__ = (
+        "_connectors",
         "_events",
         "_file_sets",
         "_grant",
@@ -92,6 +94,7 @@ class ToolTurnSender:
         *,
         tool_files: ToolFiles,
         participants: ParticipantDirectory,
+        connectors: ConnectorIdentity,
         file_sets: FileSets,
         upload_tokens: ToolUploadTokens,
         upload_url: str,
@@ -102,6 +105,7 @@ class ToolTurnSender:
     ) -> None:
         self._storage = storage
         self._events = events
+        self._connectors = connectors
         self._tool_files = tool_files
         self._offers = ToolOffers(tool_files, participants)
         self._file_sets = file_sets
@@ -166,6 +170,7 @@ class ToolTurnSender:
         library = await self._offers.library(
             CollectionVersionRef.parse(request.versions_used.content_version), reference
         )
+        approval = ToolApproval(await self._connectors.tool_approval(connection.connector_id))
         granted = await self._grant(connection, turn)
         if granted is None:
             return
@@ -184,6 +189,7 @@ class ToolTurnSender:
             permission_profile=profile,
             run=run,
             input_digest=tool_run_input_digest(run),
+            approval=approval,
             called_in=request.called_in
             if TOOL_RUNS_IN_TURN_FEATURE in connection.features
             else None,

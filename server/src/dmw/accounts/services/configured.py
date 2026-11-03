@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from dmw.accounts.adapters.recording_email_sender import RecordingEmailSender
 from dmw.accounts.adapters.resend_email_sender import ResendEmailSender
-from dmw.accounts.services.connector_pairing import ConnectorPolicy
+from dmw.accounts.services.connector_policy import ConnectorPolicy
 from dmw.accounts.services.login_throttle import LoginBackoff, LoginThrottle
 from dmw.accounts.services.request_throttle import RequestThrottle
 from dmw.kernel.config import EmailSenderKind

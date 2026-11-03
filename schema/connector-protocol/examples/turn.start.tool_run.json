@@ -2,6 +2,7 @@
   "in_reply_to": null,
   "message_id": "0192f0d0-0000-7000-8000-000000000081",
   "payload": {
+    "approval": "automatic",
     "attempt": 1,
     "based_on_entry_number": 11,
     "file_read": {

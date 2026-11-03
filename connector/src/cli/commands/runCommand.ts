@@ -59,10 +59,6 @@ async function runWith(flags: CommonFlags, tray: TrayChannel | null, stop: Abort
       apiKeyStore: context.apiKeys,
       deviceKeyStore: context.deviceKeys,
       logger: context.logger.child({ server: server.origin }),
-      onToolConsentRequest: (request) => {
-        say(`${request.tool_name} is waiting for your approval on this PC.`);
-        say(`Approve it on the approval page below, or with \`dmw-connector tools approve --server ${server.origin}\` in another terminal. The step continues automatically after approval.`);
-      },
       say,
       ...(tray === null ? {} : { tray }),
     },

@@ -42,7 +42,7 @@ function pendingOf(check: ToolConsentCheck): PendingToolApproval {
 function twoReleases() {
   const directory = temporaryDirectory("consent-targets");
   const store = new ToolConsentStore(directory);
-  const gate = toolConsentGate(store, { onRequest: () => undefined }, "accepted", () => askedAt);
+  const gate = toolConsentGate(store, { onRequest: () => undefined }, () => askedAt);
   const first = turnWithSdk("release one");
   const second = turnWithSdk("release two");
   return { directory, store, gate, first, second };
@@ -52,7 +52,7 @@ function relayed(turn: ToolRunStart, pending: PendingToolApproval, answer: "appr
   return { request_id: pending.request_id, turn_id: turn.turn_id, tool_ref: pending.tool.tool_ref, input_digest: pending.input_digest, answer, answered_by: owner };
 }
 
-const webApp: WebAppAnswerContext = { webAppAnswers: "accepted", pairedUserId: owner, now: new Date(askedAt.getTime() + 1000) };
+const webApp: WebAppAnswerContext = { pairedUserId: owner, now: new Date(askedAt.getTime() + 1000) };
 
 describe("consent to the tool SDK the server sends (design T-1 (a))", () => {
   it("runs only with both keys approved; a declined key refuses at every level; a level that never asks runs what is unanswered", () => {
@@ -180,13 +180,13 @@ describe("consent to the tool SDK the server sends (design T-1 (a))", () => {
 
   it("asks nothing about an SDK its trust check vouches for, and refuses one it rejects, so a release signature can replace the owner's answer (T-1 (b))", () => {
     const { store, first } = twoReleases();
-    const signed = toolConsentGate(store, { onRequest: () => undefined }, "accepted", () => askedAt, () => "approved");
+    const signed = toolConsentGate(store, { onRequest: () => undefined }, () => askedAt, () => "approved");
     const pending = pendingOf(signed.check(first, "asks"));
     expect(pending.tool.sdk).toBeUndefined();
     expect(store.openRequests().map((request) => request.target)).toEqual([{ tool_ref: first.run.tool.ref }]);
     expect(applyPageAction(store, { kind: "answer_waiting", target: { tool_ref: first.run.tool.ref }, answer: "approved" }, askedAt)).toBe("applied");
     expect(signed.check({ ...first, attempt: 2 }, "asks")).toEqual({ decision: "run" });
-    const rejected = toolConsentGate(store, { onRequest: () => undefined }, "accepted", () => askedAt, () => "denied");
+    const rejected = toolConsentGate(store, { onRequest: () => undefined }, () => askedAt, () => "denied");
     expect(rejected.check({ ...first, attempt: 3 }, "never_asks")).toEqual({ decision: "denied" });
   });
 

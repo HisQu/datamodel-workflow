@@ -19,6 +19,7 @@ from dmw.accounts import (
     DevicePublicKey,
     PairingTicketState,
     SessionTransport,
+    ToolApprovalMode,
 )
 from dmw.accounts.persistence.connectors import (
     PAIRING_TICKETS_COLLECTION_NAME,
@@ -378,6 +379,44 @@ async def test_only_its_owner_names_a_pc_and_clearing_goes_back_to_its_own_name(
     await pairing.revoke(principal_of(member), connector_id)
     with pytest.raises(DmwError) as revoked:
         await pairing.rename(principal_of(member), connector_id, "Too late")
+
+    assert not_theirs.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert revoked.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+
+
+async def test_a_pcs_tool_approval_is_automatic_until_its_owner_sets_it_in_the_app(
+    connector_accounts: AccountsModule,
+) -> None:
+    """Johannes, 3 Nov 18:47: tool approval is a setting in the web app, per PC. A PC paired
+    before it and one paired now are Automatic (built provisionally, awaiting acceptance); only
+    its owner changes it, and the PC's connector reads it while the PC is active."""
+    administrator = await set_up_administrator(connector_accounts)
+    member = await invite_and_accept(connector_accounts, administrator, "fictional.member")
+    _, connector_id = await _paired(connector_accounts, member, Ed25519PrivateKey.generate())
+    pairing = connector_accounts.connector_pairing
+    authentication = connector_accounts.connector_authentication
+
+    paired = await pairing.owned(principal_of(member), connector_id)
+    assert paired.tool_approval is ToolApprovalMode.AUTOMATIC
+    asking = await pairing.set_tool_approval(
+        principal_of(member), connector_id, ToolApprovalMode.ASK_IN_APP
+    )
+    assert asking.tool_approval is ToolApprovalMode.ASK_IN_APP
+    active = await authentication.active_connector(connector_id)
+    assert active is not None
+    assert active.tool_approval is ToolApprovalMode.ASK_IN_APP
+    assert (await pairing.rename(principal_of(member), connector_id, "Desk")).tool_approval is (
+        ToolApprovalMode.ASK_IN_APP
+    ), "a rename leaves the setting"
+    with pytest.raises(DmwError) as not_theirs:
+        await pairing.set_tool_approval(
+            principal_of(administrator), connector_id, ToolApprovalMode.AUTOMATIC
+        )
+    await pairing.revoke(principal_of(member), connector_id)
+    with pytest.raises(DmwError) as revoked:
+        await pairing.set_tool_approval(
+            principal_of(member), connector_id, ToolApprovalMode.AUTOMATIC
+        )
 
     assert not_theirs.value.code is ErrorCode.RESOURCE_NOT_FOUND
     assert revoked.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION

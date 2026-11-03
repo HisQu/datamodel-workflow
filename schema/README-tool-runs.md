@@ -27,10 +27,11 @@ built: the tool-agnostic connector").
   the required `run_report` field: each output's `{value, digest}`, the runtime identity with
   `sdk_digest`, `memoized`, `usage` and `input_files`. A failed run names its problem:
   `tool_timed_out`, `tool_failed`, `tool_output_too_large`. A refusal by the PC owner's
-  profile is `turn.rejected` with `item_tools_denied` (not retriable). A tool version or SDK
-  the PC's owner has not approved yet is `turn.rejected` with `tool_consent_required` (not
-  retriable; connector.md, consent). `turn.start` names the version's author and reviewers
-  in `provenance`, outside `run`, so `input_digest` does not cover it.
+  profile is `turn.rejected` with `item_tools_denied` (not retriable). Under the PC's
+  `approval` `ask_in_app`, a tool version or SDK its owner has not approved yet is
+  `turn.rejected` with `tool_consent_required` (retriable; connector.md TA-6). `turn.start`
+  names the version's author and reviewers in `provenance`, and the PC's `approval`, outside
+  `run`, so `input_digest` covers neither.
 - Digests: `input_digest` is the JCS (RFC 8785) SHA-256 of `run`; each output's `digest` is
   the JCS SHA-256 of its `value`; `run_digest` is the server's memo key. `sdk_digest` is the
   JCS SHA-256 of `{file name: "sha256:<its bytes>"}`. A file set's digest is `sha256:` over

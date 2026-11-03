@@ -439,11 +439,6 @@ export type ToolRef = string;
  * Workspace files the step gives it, by the path the participant named.
  */
 export type WorkspaceFiles = string[];
-/**
- * Whether the PC's owner lets the web app answer for this PC (`[tool_consent]
- * web_app_answers`).
- */
-export type WebAppAnswers = "accepted" | "off";
 export type Retriable = boolean;
 export type TurnId2 = string;
 export type Protocol4 = "dmw-connector/1";
@@ -766,7 +761,7 @@ export type MessageId12 = string;
 /**
  * What came of a `tool_approval.answer`, as the connector reports it.
  */
-export type ToolApprovalOutcome = "recorded" | "not_pending" | "expired" | "off" | "not_owner";
+export type ToolApprovalOutcome = "recorded" | "not_pending" | "expired" | "not_owner";
 export type Protocol12 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
@@ -1086,7 +1081,6 @@ export interface PendingToolApproval {
   input_digest: InputDigest;
   request_id: RequestId1;
   tool: ToolApprovalDetails;
-  web_app_answers: WebAppAnswers;
 }
 /**
  * What the PC owner sees about a tool version before answering, the same on the PC's

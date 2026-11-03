@@ -348,6 +348,10 @@ export type AgentSkills = string[];
 export type Dmw = string[];
 export type SkillServers = string[];
 export type TurnId = string;
+/**
+ * The PC owner's tool approval setting at this attempt; outside `run`, as it may change.
+ */
+export type ToolApproval = "automatic" | "ask_in_app";
 export type Attempt1 = number;
 export type BasedOnEntryNumber1 = number;
 export type CalledIn = string | null;
@@ -866,6 +870,7 @@ export interface TurnTools {
  * The `turn.start` payload of a tool run (`tool_runs/2`).
  */
 export interface ToolRunStart {
+  approval: ToolApproval;
   attempt: Attempt1;
   based_on_entry_number: BasedOnEntryNumber1;
   called_in?: CalledIn;

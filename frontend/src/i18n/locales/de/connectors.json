@@ -61,6 +61,13 @@
     "startService": "Starten Sie ihn auf {{pc}} mit systemctl --user start dmw-connector; dmw-connector status sagt dort, warum er nicht verbunden ist.",
     "thisPc": "Dieser PC",
     "title": "Diesen PC verbinden",
+    "toolApproval": {
+      "askInApp": "In der App fragen",
+      "askInAppHint": "Ein Durchlauf fragt Sie, bevor eine neue Werkzeugversion auf diesem PC läuft.",
+      "automatic": "Automatisch",
+      "automaticHint": "Neue Werkzeugversionen laufen auf diesem PC, ohne zu fragen.",
+      "label": "Werkzeugfreigabe"
+    },
     "useComputerName": "Den Computernamen verwenden ({{name}})",
     "yourPcs": "Ihre PCs"
   },

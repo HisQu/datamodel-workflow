@@ -33,7 +33,7 @@ function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journa
   const tools = new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 512, logger: silentLogger });
   const runner = new TurnRunner({
     serverOrigin: testServerOrigin,
-    toolConsent: askOwner ? toolConsentGate(consentStore, { onRequest: (request) => consentRequests.push(request) }, "accepted") : runEveryVersion,
+    toolConsent: askOwner ? toolConsentGate(consentStore, { onRequest: (request) => consentRequests.push(request) }) : runEveryVersion,
     configuration: testConfiguration(extraToml),
     journal,
     routes: { agent: noAgentRoute, apiKey: noAgentRoute },
@@ -110,9 +110,11 @@ describe("tool turns on the connector", () => {
     expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: true, problem: { code: "tool_consent_required" } });
     expect(test.journal.find(first.payload.turn_id)).toBeUndefined();
     expect(test.consentRequests).toEqual([expect.objectContaining({ tool_ref: first.payload.run.tool.ref, author: "Fictional author", reviewers: ["Fictional curator"] })]);
-    expect(test.consentStore.openRequests()).toHaveLength(1);
+    const [waiting] = test.consentStore.openRequests();
+    if (waiting === undefined) throw new Error("No request waits.");
 
-    test.consentStore.answer(first.payload.run.tool.ref, "fake_tool", "approved", new Date(), "page");
+    // The owner approves the waiting request: its tool version and the SDK it brings (T-1 (a)).
+    expect(test.consentStore.answerWhileWaiting(waiting.target, "approved", new Date(), "web_app")).toBe(true);
     const again = toolTurnStartMessage();
     test.runner.handleTurnStart(again);
     expect(test.ofType("turn.accepted")[0]?.payload.turn_id).toBe(again.payload.turn_id);

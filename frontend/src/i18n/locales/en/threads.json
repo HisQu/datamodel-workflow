@@ -774,7 +774,7 @@
     "inTerminal": "In a terminal on that PC:",
     "limits": "{{seconds}} s, {{memory}} MB memory, {{output}} MB output",
     "localEmbedding": "Local",
-    "message": "Only the owner of the PC that hosts this Run can allow this new tool version, once, on that PC's approval page.",
+    "message": "Only the owner of the PC that hosts this Run can allow this new tool version.",
     "nodeOnly": "Node's built-in modules only",
     "notThisPc": "Runs on {{pc}}, not on this PC.",
     "openApprovalsOn": "Open the approvals on {{pc}}",
@@ -785,7 +785,6 @@
       "noAnswer": "{{pc}} did not answer. Try again, or answer on {{pc}}.",
       "notOwner": "Only the account {{pc}} is paired with can answer.",
       "notPending": "Already answered, on {{pc}} or here; nothing changed.",
-      "off": "{{pc}} takes answers only on its own page.",
       "updateNeeded": "Update the DMW Connector on {{pc}} to answer here; until then, answer on {{pc}}."
     },
     "readsSources": "the project's source documents",

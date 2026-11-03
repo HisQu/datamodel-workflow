@@ -144,9 +144,6 @@ profile = "dedicated"                       # or "user": the user's normal agent
 profile_environment_variable = "CLAUDE_CONFIG_DIR"
 permission_mode = "default"                 # tool approval: one of the agent's own modes (TA-3)
 
-[tool_consent]
-web_app_answers = "accepted"                # or "off": answers only on this PC (TA-6)
-
 [agents.codex]
 adapter = "@agentclientprotocol/codex-acp"
 profile = "dedicated"
@@ -1222,8 +1219,7 @@ from the PC; it is the question for Johannes below.
 
 - **Where it shows.** A tool turn's `turn.rejected` with `tool_consent_required` carries the
   request it waits on (`pending_approval`, feature `tool_approvals/1`): the request ID, the
-  turn's input digest, when it expires, whether the PC takes web app answers, and the tool's
-  details as the page shows them. The server keeps the newest copy on the turn while it
+  turn's input digest, when it expires, and the tool's details as the page shows them. The server keeps the newest copy on the turn while it
   waits and lists every waiting turn of the Thread with it (`awaiting_approvals`): the open
   turn, and a tool run its agent asked for (`run_tool`) beside its agent's turn. It holds no
   answer of its own. The host's current step, or the tool run's block, shows "‹tool› wants
@@ -1234,11 +1230,10 @@ from the PC; it is the question for Johannes below.
   `answer`); only the Thread's host who hosted the turn may answer, and only while the turn
   waits on that request. The hub sends `tool_approval.answer` to the turn's connector and
   waits up to ten seconds for `tool_approval.answered`, whose outcome the step shows:
-  `recorded`, `not_pending`, `expired`, `off` or `not_owner`; `no_answer` and
+  `recorded`, `not_pending`, `expired` or `not_owner`; `no_answer` and
   `update_needed` come from the server. Once recorded, the turn is sent again at once.
 - **What the connector takes** (`src/tools/consent/webAppAnswers.ts`). It records the answer
-  as the owner's (`via: web_app`) only when all of these hold: the PC's owner allows it
-  (`[tool_consent] web_app_answers`, default `accepted`); the answer comes from the account
+  as the owner's (`via: web_app`) only when all of these hold: the answer comes from the account
   the server said the connector is paired with (`connection.welcome` `user_id`); it names an
   open request by its ID, its tool version, and a turn that waits on it with that turn's
   input digest, which covers the tool's code and this run's inputs; and that turn asked
@@ -1256,24 +1251,38 @@ from the PC; it is the question for Johannes below.
   reply, so the step says the PC did not answer and the person tries again. The
   page reads its view every few seconds, so its card closes; the Thread's prompt closes
   when the turn runs or fails. Changing a given answer stays possible from the page's list.
-- **Turning it off.** `web_app_answers = "off"` under `[tool_consent]` in `connector.toml`:
-  the Thread then says the PC takes answers only on its own page, and offers to open it
-  there. A toggle on the PC's own page is not built (F49 wants no console); the running
-  connector reads the setting when it starts.
+- **The PC's setting** (Johannes, 3 Nov 18:47: "i would like that to just be an in app
+  setting like with all the things in t3 code or providers where you just autoapprove or have
+  approval at least be in app i can't have that always pop upnon some remote PC where i am
+  not at when i am using the app"; built provisionally, awaiting acceptance). Each PC's
+  **Tool approval** sits in its Details on the Connectors page: **Automatic** (the default,
+  also for a PC paired before the setting) or **Ask in the app**. The server keeps it on the
+  PC's record (`tool_approval`, set through `PATCH /connectors/{id}`, its owner only) and
+  sends it with every run (`ToolRunStart.approval`, outside `run` and its digest). Automatic
+  runs a new tool and SDK version as the agent's mode that never asks does (TA-3); Ask in the
+  app waits as above, in the Run. Either way the PC prompts nothing: no browser opens, the
+  terminal prints no link, and the tray shows no waiting approvals. A version its owner
+  declined stays declined under Automatic. Retired with it: `[tool_consent] web_app_answers`
+  (an older file still loads; the key is ignored) and the `off` outcome.
 
 **Security reasoning.** Without the relay, approving needs the owner's hands on the PC: a
 compromised server or a stolen web login can ask, never approve. With it, the answer passes
 the server, so it is exactly as trustworthy as the server and the owner's web session. What
 bounds that: an answer applies only to a version a turn on that PC is waiting for right now
 (no blanket grant, no library, no change of the permission mode); only from the account the
-PC is paired with; once; and the owner can turn it off for each PC. What it does not bound: a
-compromised DMW server can send a tool turn and then answer it, so in every permission mode
-it gets what TA-3's "Honest limits" already grant it in the mode that never asks: a reviewed
-tool version runs within the runtimes' limits, which are defence in depth, not a sandbox. A
-stolen web session can approve a version a turn waits for while it waits. The closing step
-is an answer signed in the browser with a key the PC linked once (D38 (a)'s "linked with a
-code shown in the connector's window"), which the server could relay but not forge; it is
-not built.
+PC is paired with; once. What it does not bound: a compromised DMW server can send a tool
+turn and then answer it, so in every permission mode it gets what TA-3's "Honest limits"
+already grant it in the mode that never asks: a reviewed tool version runs within the
+runtimes' limits, which are defence in depth, not a sandbox. A stolen web session can approve
+a version a turn waits for while it waits.
+
+With the setting in the app (3 Nov), the server's word decides. Under Automatic, the default,
+a compromised server runs the code it sends on every PC so set; under Ask in the app it can
+forge the answer or change the setting itself. The PC-side guard of design T-1 (a), the
+owner's answer on the PC, is gone in both. A release signature checked through `SdkTrust`
+(T-1 (b)) brings it back for the SDK; tool code would need its own signature (reviewers'
+signatures), which is not built, nor is an answer signed in the browser with a key the PC
+linked once (D38 (a)'s "linked with a code shown in the connector's window").
 
 ### As built: who may open the page (2026-10-26, app audit)
 

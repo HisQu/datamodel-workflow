@@ -23,11 +23,11 @@ function pendingOf(check: ToolConsentCheck): PendingToolApproval {
 }
 
 /** A store and gate on this PC, and the first turn's waiting request. */
-function waitingVersion(webAppAnswers: "accepted" | "off" = "accepted") {
+function waitingVersion() {
   const directory = temporaryDirectory("web-app-answers");
   const store = new ToolConsentStore(directory);
   let now = askedAt;
-  const gate = toolConsentGate(store, { onRequest: () => undefined }, webAppAnswers, () => now);
+  const gate = toolConsentGate(store, { onRequest: () => undefined }, () => now);
   const turn = toolTurnStartMessage().payload;
   const pending = pendingOf(gate.check(turn, "asks"));
   const later = (milliseconds: number): Date => {
@@ -47,13 +47,13 @@ function targetOf(turn: ToolRunStart): ConsentTarget {
 }
 
 function context(now: Date, overrides: Partial<WebAppAnswerContext> = {}): WebAppAnswerContext {
-  return { webAppAnswers: "accepted", pairedUserId: owner, now, ...overrides };
+  return { pairedUserId: owner, now, ...overrides };
 }
 
 describe("answering a waiting tool version in the web app (connector.md TA-6)", () => {
   it("reports the waiting request with each attempt: one ID while it waits, renewed for the turn that asks", () => {
     const { gate, turn, pending, later } = waitingVersion();
-    expect(pending).toMatchObject({ input_digest: turn.input_digest, web_app_answers: "accepted", tool: { tool_ref: turn.run.tool.ref, tool_name: "fake_tool" } });
+    expect(pending).toMatchObject({ input_digest: turn.input_digest, tool: { tool_ref: turn.run.tool.ref, tool_name: "fake_tool" } });
     expect(Date.parse(pending.expires_at) - askedAt.getTime()).toBe(webAppAnswerLifetimeMilliseconds);
     later(5000);
     const again = pendingOf(gate.check({ ...turn, attempt: 2 }, "asks"));
@@ -83,14 +83,10 @@ describe("answering a waiting tool version in the web app (connector.md TA-6)", 
     expect(store.openRequests()).toHaveLength(1);
   });
 
-  it("takes nothing when the owner turned web app answers off, or from another account than the paired one", () => {
-    const off = waitingVersion("off");
-    expect(off.pending.web_app_answers).toBe("off");
-    expect(answerFromWebApp(off.store, answerTo(off.turn, off.pending), context(off.later(1000), { webAppAnswers: "off" }))).toBe("off");
+  it("takes nothing from another account than the paired one", () => {
     const { store, turn, pending, later } = waitingVersion();
     expect(answerFromWebApp(store, answerTo(turn, pending, "approved", someoneElse), context(later(1000)))).toBe("not_owner");
     expect(answerFromWebApp(store, answerTo(turn, pending), context(later(1000), { pairedUserId: null }))).toBe("not_owner");
-    expect(off.store.answers()).toEqual([]);
     expect(store.answers()).toEqual([]);
   });
 
@@ -124,7 +120,7 @@ describe("answering a waiting tool version in the web app (connector.md TA-6)", 
   it("lets an answer another process gives while holding the store's lock win over the web app's (S1)", async () => {
     const directory = temporaryDirectory("web-app-answers-race");
     const store = new ToolConsentStore(directory);
-    const gate = toolConsentGate(store, { onRequest: () => undefined }, "accepted", () => askedAt);
+    const gate = toolConsentGate(store, { onRequest: () => undefined }, () => askedAt);
     const turn = toolTurnStartMessage().payload;
     const pending = pendingOf(gate.check(turn, "asks"));
     // The `tools` command in another terminal: it holds the lock, records a decline after the

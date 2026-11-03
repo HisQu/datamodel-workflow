@@ -36,6 +36,7 @@ from tests.threads.process_support import (
     workflow,
 )
 from tests.threads.tool_run_support import finish_run, request_of, run_of
+from tests.threads.waiting import wait_for_item
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -322,11 +323,15 @@ async def test_a_connector_of_tool_runs_1_gets_no_tool_turn_and_is_told_to_updat
         welcome = at(socket.of_type("connection.welcome")[0], "payload", "features")
         assert welcome == [], "the server no longer speaks tool_runs/1"
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
-        await asyncio.sleep(0.5)
+        refused = await wait_for_item(
+            lambda: _entries(world, loaded),
+            lambda entry: isinstance(entry.payload, ToolTurnFinishedPayload),
+            "the refused tool turn's finish",
+        )
         assert socket.of_type("turn.start") == []
 
-    entries = await _entries(world, loaded)
-    finished = next(e.payload for e in entries if isinstance(e.payload, ToolTurnFinishedPayload))
+    finished = refused.payload
+    assert isinstance(finished, ToolTurnFinishedPayload)
     assert finished.outcome.value == "failed"
     assert finished.problem is not None
     assert finished.problem.code == "tool_runtime_unavailable"

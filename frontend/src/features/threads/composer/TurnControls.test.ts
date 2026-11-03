@@ -22,7 +22,7 @@ const approval: ToolApproval = {
   answerable: {
     threadId: "fictional-thread", turnId: "tool-turn",
     pending: {
-      request_id: "fictional-request", input_digest: "sha256:fictional", expires_at: "2026-10-30T00:00:00Z", web_app_answers: "accepted",
+      request_id: "fictional-request", input_digest: "sha256:fictional", expires_at: "2026-10-30T00:00:00Z",
       tool: { tool_ref: "tool@fictional", tool_name: "expand_abbreviations", description: null, runtime: "node", requires_python: null, dependencies: [], author: "Fictional author", reviewers: [], provenance_known: true, model_use: "none", model: null, limits: null, input_kinds: [], workspace_files: [], reads_sources: false },
     },
   },

@@ -296,6 +296,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         events,
         tool_files=content.process_items,
         participants=participants,
+        connectors=identity,
         file_sets=file_sets,
         upload_tokens=upload_tokens,
         upload_url=f"{hub_settings.public_origin}{settings.tools.upload_path}",

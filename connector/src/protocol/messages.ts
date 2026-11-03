@@ -133,7 +133,6 @@ export type AgentSignInStart = ToServer.AgentSignInStart;
 export type PendingToolApproval = ToServer.PendingToolApproval;
 /** What the PC owner sees about a tool version before answering, here and in the web app. */
 export type ToolApprovalDetails = ToServer.ToolApprovalDetails;
-export type WebAppAnswers = ToServer.WebAppAnswers;
 /** What came of an answer relayed from the web app. */
 export type ToolApprovalOutcome = ToServer.ToolApprovalOutcome;
 export type Problem = ToServer.Problem;

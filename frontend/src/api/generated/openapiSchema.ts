@@ -1376,8 +1376,8 @@ export interface paths {
         delete: operations["revoke_connector_api_connectors__connector_id__delete"];
         options?: never;
         head?: never;
-        /** Rename one of your PCs (F78); a null name goes back to the computer's own */
-        patch: operations["rename_connector_api_connectors__connector_id__patch"];
+        /** Rename one of your PCs (F78; a null name goes back to the computer's own) or set its tool approval */
+        patch: operations["update_connector_api_connectors__connector_id__patch"];
         trace?: never;
     };
     "/api/connectors/{connector_id}/agents/{agent_id}/sign-in": {
@@ -4810,7 +4810,7 @@ export interface paths {
         put?: never;
         /**
          * Answer the tool version a turn waits for, on your PC (host only)
-         * @description The server relays the answer to the PC's connector, which records it only for its own paired account and that exact waiting request, once, before it expires, and only while its owner allows answers from the web app (connector.md TA-6). The connector's page and terminal still answer; the first answer wins.
+         * @description The server relays the answer to the PC's connector, which records it only for its own paired account and that exact waiting request, once, before it expires (connector.md TA-6). The connector's page and terminal still answer; the first answer wins.
          */
         post: operations["answer_tool_approval_api_threads__thread_id__turns__turn_id__tool_approval_post"];
         delete?: never;
@@ -7667,6 +7667,8 @@ export interface components {
             /** Revoked At */
             revoked_at: string | null;
             state: components["schemas"]["ConnectorDeviceState"];
+            /** @description Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`). */
+            tool_approval: components["schemas"]["ToolApprovalMode"];
             /** User Id */
             user_id: string;
         };
@@ -7704,6 +7706,8 @@ export interface components {
             revoked_at: string | null;
             state: components["schemas"]["ConnectorDeviceState"];
             status: components["schemas"]["ConnectorStatusBody"];
+            /** @description Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`). */
+            tool_approval: components["schemas"]["ToolApprovalMode"];
             /** User Id */
             user_id: string;
         };
@@ -7722,14 +7726,6 @@ export interface components {
         ConnectorPageOpenRequestBody: {
             /** @description Where the connector's page opens. */
             section: components["schemas"]["PageSection"];
-        };
-        /** ConnectorRenameRequestBody */
-        ConnectorRenameRequestBody: {
-            /**
-             * Name
-             * @description The PC's new name, 1 to 80 characters; `null` or empty for the computer's own.
-             */
-            name: string | null;
         };
         /**
          * ConnectorServerAddressBody
@@ -7773,6 +7769,19 @@ export interface components {
              * @description Each reported agent's and API-key route's availability, the one answer setup, the provider cards, the LLM picker and dispatch use (CP-11). A blocked route has a refused key or no credit left (Q-93): a turn skips it.
              */
             route_availability: components["schemas"]["RouteAvailabilityBody"][];
+        };
+        /**
+         * ConnectorUpdateRequestBody
+         * @description What changes on one of your PCs: only the fields the body names.
+         */
+        ConnectorUpdateRequestBody: {
+            /**
+             * Name
+             * @description The PC's new name, 1 to 80 characters; `null` or empty for the computer's own. Left out: unchanged.
+             */
+            name?: string | null;
+            /** @description Its tool approval setting (built provisionally, awaiting acceptance). Left out: unchanged. */
+            tool_approval?: components["schemas"]["ToolApprovalMode"] | null;
         };
         /** CoreOntology */
         CoreOntology: {
@@ -12852,7 +12861,6 @@ export interface components {
              */
             request_id: string;
             tool: components["schemas"]["ToolApprovalDetails"];
-            web_app_answers: components["schemas"]["WebAppAnswers"];
         };
         /** PerItemChangeSets */
         PerItemChangeSets: {
@@ -18126,11 +18134,18 @@ export interface components {
             workspace_files: string[];
         };
         /**
+         * ToolApprovalMode
+         * @description Whether a new tool or SDK version runs on the PC without asking: its owner's setting in
+         *     the web app (Johannes, 3 Nov 18:47). Built provisionally, awaiting acceptance.
+         * @enum {string}
+         */
+        ToolApprovalMode: "automatic" | "ask_in_app";
+        /**
          * ToolApprovalOutcome
          * @description What came of a `tool_approval.answer`, as the connector reports it.
          * @enum {string}
          */
-        ToolApprovalOutcome: "recorded" | "not_pending" | "expired" | "off" | "not_owner";
+        ToolApprovalOutcome: "recorded" | "not_pending" | "expired" | "not_owner";
         /**
          * ToolApprovalSdk
          * @description The tool SDK a request also asks about (`tool_runs/2`): the server sends it with every
@@ -19506,13 +19521,6 @@ export interface components {
              */
             reference: string;
         };
-        /**
-         * WebAppAnswers
-         * @description Whether the PC's owner lets the web app answer for this PC (`[tool_consent]
-         *     web_app_answers`).
-         * @enum {string}
-         */
-        WebAppAnswers: "accepted" | "off";
         /** WireBody */
         WireBody: {
             /**
@@ -25837,7 +25845,7 @@ export interface operations {
             };
         };
     };
-    rename_connector_api_connectors__connector_id__patch: {
+    update_connector_api_connectors__connector_id__patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -25848,7 +25856,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConnectorRenameRequestBody"];
+                "application/json": components["schemas"]["ConnectorUpdateRequestBody"];
             };
         };
         responses: {

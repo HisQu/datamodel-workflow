@@ -75,7 +75,6 @@ export function outcomeTextKey(outcome: ToolApprovalOutcome, answer: "approved" 
   const keys: Readonly<Record<Exclude<ToolApprovalOutcome, "recorded">, string>> = {
     not_pending: "notPending",
     expired: "expired",
-    off: "off",
     not_owner: "notOwner",
     no_answer: "noAnswer",
     update_needed: "updateNeeded",
