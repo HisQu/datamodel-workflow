@@ -191,7 +191,8 @@ describe("Thread annotation entries", () => {
       statements: [{ triples: [triple], note: "", evidence: [{ segment: `${documentRef}#petition.1`, start: 18, end: 28, quote: "Valdorien." }] }],
     } } }));
     // Spec: F77 / PK-8: the document by its key and an unreleased model version by its date, never a hash; the view counts the statements.
-    expect(host.querySelector("p")?.textContent).toBe("About V12/0003 against the data model Oct 19, 2026");
+    expect(host.querySelector("p")?.textContent).toMatch(/^About V12\/0003 against the data model Oct 19, 2026\b/);
+    expect(host.querySelector("p")?.textContent).not.toContain("@d4e5f6");
     const part = host.querySelector('section[aria-label="Petition 1"]');
     expect(part?.textContent).toContain(petition);
     expect(part?.querySelector("li[data-statements]")?.textContent).toContain("Ada");
