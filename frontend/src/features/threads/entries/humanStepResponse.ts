@@ -1,5 +1,6 @@
 import type { HumanStepRequestedPayload } from "../../../api/threads/liveMessages";
 import { isJsonObject } from "../../../api/http/jsonDecoding";
+import { decodeVitaAssembly, type VitaAssembly } from "../../../api/threads/batchesApi";
 import { RELEASE_PARTS, type ReleasePart } from "../../knowledgeData/releases/releaseRequest";
 
 /**
@@ -81,8 +82,14 @@ export function reviewedChangeSetOf(payload: HumanStepRequestedPayload): string 
   return value?.output_kind === "change_set" ? value.change_set_id : null;
 }
 
-/** How an acceptance step names its result: by the path entry that answered its review, or by key. */
-export type DecidedResult = { readonly entry: number } | { readonly key: string };
+/**
+ * How an acceptance step names what it decides: one result, by the path entry that answered
+ * its review or by key, or an assembled vita, whose parts its one answer decides (E4).
+ */
+export type DecidedResult = { readonly entry: number } | { readonly key: string } | { readonly assembly: VitaAssembly };
+
+/** The schema of an assembled vita's manifest item (`dmw-abox-batch/1`). */
+const ASSEMBLED_VITA_SCHEMA = "dmw-abox-batch/1";
 
 /**
  * The result an acceptance step decides (ADR-0026 slice 3a), as its request froze it: the
@@ -94,8 +101,14 @@ export function decidedResultOf(payload: HumanStepRequestedPayload): DecidedResu
   const definition = responseDefinition(payload.response);
   if (definition.kind !== "decide_results") return null;
   const input = payload.inputs.find((candidate) => candidate.slot === definition.input);
-  const kind = input?.value?.output_kind;
+  const value = input?.value;
+  const kind = value?.output_kind;
   if ((kind === "annotations" || kind === "instance_data") && input?.from_entry != null) return { entry: input.from_entry };
+  if (value?.output_kind === "value" && value.value_kind === "item") {
+    // An item is decided only as an assembled vita (the server's `decided_assembly`).
+    const artifact = isJsonObject(value.value) ? value.value["content"] : undefined;
+    return isJsonObject(artifact) && artifact["schema"] === ASSEMBLED_VITA_SCHEMA ? { assembly: decodeVitaAssembly(artifact["content"]) } : null;
+  }
   const key = inputText(payload, definition.input);
   return key === null ? null : { key };
 }
