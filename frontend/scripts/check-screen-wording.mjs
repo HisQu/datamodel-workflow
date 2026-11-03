@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Landing stock phrases (quality-inventory B3) and ADR-0041's retired screen name.
+// Landing stock phrases (quality-inventory B3) and retired screen names.
 // Other wording needs editorial review; Help's "Get started" is legitimate navigation.
 // Baseline entries only shrink, as in check-model-wording.mjs; no regeneration option.
 import fs from "node:fs";
@@ -8,7 +8,13 @@ import { readLocale } from "./localeTexts.mjs";
 
 const BASELINE = fileURLToPath(new URL("./screen-wording-baseline.json", import.meta.url));
 const RULE = "E-stock-narrow";
-const THREAD_NAME = /\bthreads?\b/i;
+// Names the screen and help no longer say, with no baseline; identifiers keep them (F129).
+const RETIRED_NAMES = [
+  // Both also inside German compounds, such as Threadverlauf or Unter-Workflow.
+  { rule: "E-thread-name", pattern: /thread/i, use: "Run or Durchlauf (ADR-0041)" },
+  { rule: "E-workflow-name", pattern: /workflow/i, use: "process schema or Prozessschema (Johannes, 3 Nov 2026)" },
+];
+const retiredNames = (wording) => RETIRED_NAMES.filter(({ pattern }) => pattern.test(wording));
 const HELP = fileURLToPath(new URL("../src/features/help/content/", import.meta.url));
 const PATTERNS = {
   en: /^(?:Ready to start\?|Get started|Learn more|Turn documents into structured knowledge)$|\b(?:shared, versioned environment|agents that help at every step)\b/i,
@@ -31,8 +37,8 @@ const problems = [];
 for (const [language, pattern] of Object.entries(PATTERNS)) {
   for (const [key, text] of readLocale(language)) {
     const wording = STRUCTURE.reduce((value, part) => value.replace(part, " "), text).replace(/\s+/g, " ").trim();
-    if (THREAD_NAME.test(wording)) {
-      problems.push(`${language} ${key} E-thread-name: use Run or Durchlauf (ADR-0041); no baseline allowed.`);
+    for (const { rule, use } of retiredNames(wording)) {
+      problems.push(`${language} ${key} ${rule}: use ${use}; no baseline allowed.`);
     }
     if (!key.startsWith("landing.") || OWNER_KEYS.has(key)) continue;
     // Inventory units are texts containing a match, not matched words.
@@ -41,8 +47,8 @@ for (const [language, pattern] of Object.entries(PATTERNS)) {
   for (const file of fs.readdirSync(`${HELP}/${language}`).filter((name) => name.endsWith(".md"))) {
     const text = fs.readFileSync(`${HELP}/${language}/${file}`, "utf8").replace(/```[\s\S]*?```/g, " ");
     const wording = STRUCTURE.reduce((value, part) => value.replace(part, " "), text);
-    if (THREAD_NAME.test(wording)) {
-      problems.push(`${language} help/${file} E-thread-name: use Run or Durchlauf (ADR-0041); no baseline allowed.`);
+    for (const { rule, use } of retiredNames(wording)) {
+      problems.push(`${language} help/${file} ${rule}: use ${use}; no baseline allowed.`);
     }
   }
 }
@@ -70,4 +76,4 @@ if (problems.length > 0) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log(`Screen wording: ${found.size} stock-phrase texts, all in the baseline; no retired Thread names.`);
+console.log(`Screen wording: ${found.size} stock-phrase texts, all in the baseline; no retired names.`);

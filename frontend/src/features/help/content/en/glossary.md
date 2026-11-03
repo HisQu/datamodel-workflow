@@ -18,7 +18,7 @@ like any item.
 
 ## Batch {#batch}
 
-One Workflow applied to many documents; each document becomes an ordinary Run.
+One process schema applied to many documents; each document becomes an ordinary Run.
 
 ## Change set {#change-set}
 
@@ -27,9 +27,9 @@ Items that belong together are merged together, or not at all.
 
 ## Checks {#checks}
 
-What DMW tests on every change set: whether the data model contradicts itself, whether a class
-can have no members, whether data fits the shapes, and whether the competency questions still
-get answers.
+What DMW tests automatically on every change set: whether the data model contradicts itself,
+whether a class can have no members, whether data fits the shapes, and whether the competency
+questions still get answers. A review is what people do; a check is what DMW runs.
 
 ## Competency question {#competency-question}
 
@@ -39,17 +39,12 @@ with a query (in SPARQL) that tests it.
 ## Conflict {#conflict}
 
 A finding that something other items rely on was removed or now contradicts them. Findings are
-sorted into conflict, check and info.
-
-## Connector {#connector}
-
-A small program on your PC that runs the agent with your own subscription. You pair it with
-your account once.
+sorted into conflict, needs inspection and info.
 
 ## Content version {#content-version}
 
-The versions of all a project's items at one saved state: its data model, Workflows, skills,
-tools and the rest. A merged change set makes a new content version.
+The versions of all a project's items at one saved state: its data model, process schemas,
+skills, tools and the rest. A merged change set makes a new content version.
 
 ## Corpus {#corpus}
 
@@ -62,30 +57,40 @@ A person who may approve and merge change sets of a kind, for example the data m
 ## Data model {#data-model}
 
 How the project describes its world: classes, properties, shapes and competency questions, kept
-in modules. Also called the ontology.
+in ontology modules. Also called the ontology.
+
+## Data release {#release}
+
+Accepted statements frozen as a checked, licensed set that never changes, checked against the
+data model at one content version.
+
+## DMW Connector {#connector}
+
+A small program on your PC that runs the agent with your own subscription. You pair it with
+your account once.
 
 ## Document {#document}
 
 One unit of work in the corpus, such as one letter or one register entry.
 
-## Export {#export}
+## Download, publish {#export}
 
-Downloading a release with its provenance, as N-Quads or TriG, or publishing it to
+Downloading a data release with its provenance, as N-Quads or TriG, or publishing it to
 ResearchSpace.
 
 ## Fork {#fork}
 
-A copy of a Run up to a chosen entry, continued on its own. The original stays as it is.
+A copy of a Run up to a chosen Run entry, continued on its own. The original stays as it is.
 
-## Host, going live {#host}
+## Where a Run runs {#host}
 
-The person whose connector runs the agent for a Run. Putting a Run live attaches your
-connector.
+A Run's agent runs on one person's PC, through their DMW Connector. A Run is connected while
+that DMW Connector is online. **Run on your PC** moves it to yours.
 
 ## Item {#item}
 
-Anything a project curates and versions, such as a Workflow, a skill or a module of the data
-model, across all its versions, with its curators and its lifecycle.
+Anything a project curates and versions, such as a process schema, a skill or an ontology
+module of the data model, across all its versions, with its curators and its lifecycle.
 
 ## Label list {#label-list}
 
@@ -96,24 +101,30 @@ The labels annotators may use, each with a description and guidelines.
 A personal note only you and your agents can read in later Runs, with links to the
 passages it comes from.
 
+## Process schema {#workflow}
+
+A saved, versioned sequence of steps for a task. What runs is a Run: starting a Run with a
+process schema walks you through its steps.
+
 ## Project {#project}
 
-A corpus, its data model and the Workflows a team applies to them.
+A corpus, its data model and the process schemas a team applies to them.
 
 ## Provenance {#provenance}
 
-The record of where a result came from: which document version, step, Workflow version and
-LLM, and who reviewed it. DMW records it; the agent never writes it.
+The record of where a result came from: which document version, step, process schema version
+and LLM, and who reviewed it. DMW records it; the agent never writes it.
 
-## Release {#release}
+## Review, approve, merge {#review}
 
-Accepted results frozen as a checked, licensed set that never changes, checked against the data model
-at one content version.
+What people do with a change set in its Run: mark each section as reviewed, approve the change
+set, then merge it as a new version; or send it back, or scrap it. Every decision records who,
+when and why.
 
-## Review, merge {#review}
+## Run {#thread}
 
-Deciding on a change set in its Run: merge it as a new version, request changes, or scrap
-it. Every decision records who, when and why.
+One piece of work, shown as a chat: messages, the agent's answers, the steps it ran and what
+they produced. Several people can write in one Run.
 
 ## Segment {#segment}
 
@@ -132,7 +143,7 @@ tools and artifacts.
 
 ## Step {#step}
 
-One stage of a Workflow.
+One stage of a process schema.
 
 ### Agent step {#step-agent}
 
@@ -140,7 +151,7 @@ Gives the agent a task.
 
 ### Person step {#step-human}
 
-Asks someone to answer, check or decide.
+Asks someone to answer, review or decide.
 
 ### Tool step {#step-tool}
 
@@ -150,23 +161,13 @@ Runs a reviewed program.
 
 Sends a review's changes back to the agent of the reviewed step.
 
-## Run {#thread}
-
-One piece of work, shown as a chat: messages, the agent's answers, the steps it ran and what
-they produced. Several people can write in one Run.
-
 ## Tool {#tool}
 
-A reviewed, versioned program with a declared interface that a step runs on the host's PC, or
-that ships with DMW. Tools, and the skills that bundle them, are the items that can run code.
-The first time a tool version runs on a PC, its owner approves it there.
+A reviewed, versioned program with a declared interface that a step runs on the PC the Run
+runs on, or that ships with DMW. Tools, and the skills that bundle them, are the items that can
+run code. The first time a tool version runs on a PC, its owner approves it there.
 
 ## Version {#version}
 
-A fixed state of something: a document, the data model, a label list, a Workflow. A version
-never changes; a change makes a new one.
-
-## Workflow {#workflow}
-
-A saved, versioned sequence of steps for a task. Starting a Run with it walks you through
-its steps.
+A fixed state of something: a document, the data model, a label list, a process schema. A
+version never changes; a change makes a new one.

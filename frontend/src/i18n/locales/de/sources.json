@@ -4,21 +4,22 @@
     "corpus": "Korpus: {{name}}",
     "details": "Details",
     "empty": "Dieses Projekt hat keine Quellverbindungen.",
-    "host": "Host",
+    "host": "Läuft auf dem PC von",
     "loading": "Quellverbindungen werden geladen…",
     "none": "noch keiner",
     "policies": {"automatic": "Automatisch", "on_demand": "Auf Anfrage"},
     "policy": "Aktualisierung",
-    "sample": "Stichprobe mit {{count}} Einträgen",
+    "sample_one": "Stichprobe mit {{count}} Eintrag",
+    "sample_other": "Stichprobe mit {{count}} Einträgen",
     "states": {
       "failed": "Aktualisierung fehlgeschlagen",
       "pending": "Aktualisierung vorgemerkt",
-      "proposed": "Aktualisierung wartet auf Prüfung",
+      "proposed": "Aktualisierung wartet auf Review",
       "running": "Aktualisierungs-Durchlauf läuft",
       "up_to_date": "Auf dem neuesten Stand",
       "update_available": "Aktualisierung verfügbar",
-      "waiting_for_approval": "Aktualisierung wartet auf die Freigabe eines Werkzeugs auf dem PC des Hosts",
-      "waiting_for_host": "Warten, bis der Connector des Hosts online ist",
+      "waiting_for_approval": "Aktualisierung wartet auf die Freigabe eines Werkzeugs auf dem PC, auf dem sie läuft",
+      "waiting_for_host": "Warten, bis der DMW Connector des PCs, auf dem sie läuft, online ist",
       "waiting_for_you": "Aktualisierung wartet auf Sie"
     },
     "title": "Quellverbindungen",
@@ -45,7 +46,7 @@
       "openResult": "Öffnen",
       "openResultHint": "Das Ergebnis, aus dem diese Aussagen stammen",
       "openResultNumbered": "Öffnen {{number}}",
-      "openReview": "Prüfung öffnen",
+      "openReview": "Review öffnen",
       "openThread": "Durchlauf öffnen",
       "otherVersion": "Auf",
       "proposeEdits": "Änderungen vorschlagen",
@@ -74,7 +75,7 @@
   },
   "import": {
     "advanced": "Erweitert",
-    "asDocuments": "Die Dateien werden hochgeladen, und der Import-Workflow wandelt sie in einem Durchlauf um. Kuratierende prüfen das Ergebnis.",
+    "asDocuments": "Die Dateien werden hochgeladen, und ein Durchlauf des Import-Prozessschemas wandelt sie um. Das Ergebnis geht zum Review an Kuratierende.",
     "asJsonLines": "Eine JSON-Lines-Datei wird direkt importiert, als neue Korpusversion.",
     "blockers": {
       "chooseFiles": "Wählen Sie zuerst eine Datei oder einen Ordner.",
@@ -83,10 +84,10 @@
       "enterRemote": "Geben Sie zuerst die Adresse des Repositorys an.",
       "installApp": "Installieren Sie zuerst DMWs App im Repository.",
       "nameCorpus": "Geben Sie dem Korpus zuerst einen Namen.",
-      "noContentYet": "Dieses Projekt hat noch keine Inhalte und daher keinen Import-Workflow. DMW gibt jedem Projekt die DMW-Bibliothek mit „Ingest text documents“; der Server fügt sie beim nächsten Start hinzu.",
-      "noImportWorkflow": "Wählen Sie eine JSON-Lines-Datei oder bitten Sie die Projektadministration, einen Import-Workflow einzurichten.",
-      "workflowsFailed": "Die Import-Workflows ließen sich nicht lesen; siehe die Meldung oben.",
-      "workflowsLoading": "Der Import-Workflow wird gesucht …"
+      "noContentYet": "Dieses Projekt hat noch keine Inhalte und daher kein Import-Prozessschema. DMW gibt jedem Projekt die DMW-Bibliothek mit „Textdokumente einlesen“; der Server fügt sie beim nächsten Start hinzu.",
+      "noImportWorkflow": "Wählen Sie eine JSON-Lines-Datei oder bitten Sie die Projektadministration, ein Import-Prozessschema einzurichten.",
+      "workflowsFailed": "Die Import-Prozessschemata ließen sich nicht lesen; siehe die Meldung oben.",
+      "workflowsLoading": "Das Import-Prozessschema wird gesucht …"
     },
     "button": "Importieren",
     "cloud": {
@@ -143,7 +144,7 @@
     "newCorpusName": "Name des neuen Korpus",
     "openTool": "Werkzeug öffnen",
     "openToolHint": "Sehen Sie nach, wie es arbeitet; „Den Agenten fragen“ auf seiner Seite macht eine neue Version.",
-    "openWorkflow": "Workflow öffnen",
+    "openWorkflow": "Prozessschema öffnen",
     "otherProject": "Dieser Import wurde in einem anderen Projekt vorbereitet. Wählen Sie dieses Projekt oben, um fortzufahren, oder starten Sie den Import hier neu.",
     "replaceSegmentation": "Segmentierung dieses Korpus ersetzen (segmentiert jedes Dokument neu)",
     "result": {
@@ -166,10 +167,10 @@
       "uploaded_other": "{{count}} Dateien sind jetzt Commit {{commit}} von „{{source}}“, für „{{corpus}}“."
     },
     "run": {
-      "failed": "Der Import-Workflow konnte nicht starten; die Quellverbindungen sagen, warum.",
+      "failed": "Der Import-Durchlauf konnte nicht starten; die Quellverbindungen sagen, warum.",
       "open": "Durchlauf öffnen",
-      "started": "Der Import läuft als Workflow in einem Durchlauf.",
-      "starting": "Der Import-Workflow startet in einem Durchlauf …",
+      "started": "Der Import läuft als Durchlauf des Import-Prozessschemas.",
+      "starting": "Der Import-Durchlauf startet …",
       "unknown": "Der Durchlauf des Imports erscheint unter Quellverbindungen."
     },
     "segmentation": "Segmentierung",
@@ -184,9 +185,9 @@
     },
     "title": "Dokumente importieren",
     "tool": "Werkzeug: {{name}}",
-    "workflow": "Import-Workflow",
-    "workflowHint": "Läuft in einem Durchlauf: Dort prüfen Sie, was er gefunden hat, und Kuratierende übernehmen das Ergebnis.",
-    "workflowPinned": "Uploads in dieses Korpus führen den Workflow aus, den sein erster Upload gewählt hat, in einem Durchlauf."
+    "workflow": "Import-Prozessschema",
+    "workflowHint": "Läuft in einem Durchlauf: Dort sehen Sie durch, was er gefunden hat, und Kuratierende übernehmen das Ergebnis.",
+    "workflowPinned": "Uploads in dieses Korpus laufen als Durchlauf des Prozessschemas, das sein erster Upload gewählt hat."
   },
   "index": {
     "intro": "Wählen Sie ein Dokument, um es zu lesen oder einen Durchlauf damit zu starten.",

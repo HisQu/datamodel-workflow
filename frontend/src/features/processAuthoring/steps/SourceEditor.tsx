@@ -1,5 +1,6 @@
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import type { InputSlot, PlaceholderSource, ValueKind } from "../../../api/content/authoring/selectorDecoders";
+import type { StepDefinition } from "../../../api/content/authoring/stepDecoders";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import { newSelector, selectorChoiceKey, selectorChoices } from "./selectorChoices";
@@ -7,8 +8,10 @@ import SelectorFields from "./SelectorFields";
 import { NESTED_OPTIONS_CLASS } from "../shared/authoringStyles";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import FieldGroup from "../../../ui/forms/FieldGroup";
+import { inputLabel } from "./inputLabel";
 
 interface SourceEditorProps {
+  definition: StepDefinition;
   /** What is being filled, as the user reads it: `{labels}` or `paragraphs`. */
   label: string;
   /** The name an input slot gets: the placeholder's or the tool input's. */
@@ -31,8 +34,9 @@ type SourceMode = "selector" | "input" | "none";
  * when the step is prepared, or an input slot that a Workflow binds to an earlier step's
  * output. Exactly one source each.
  */
-export default function SourceEditor({ label, slotName, source, slot, options, accepts, optional, onChange }: SourceEditorProps) {
-  const { t } = useTranslation();
+export default function SourceEditor({ label, slotName, definition, source, slot, options, accepts, optional, onChange }: SourceEditorProps) {
+  const { t, i18n } = useTranslation();
+  const inputName = source?.source === "input" ? inputLabel(definition, source.input, i18n.resolvedLanguage) : null;
   const catalogue = options.catalogue.status === "loaded" ? options.catalogue.value : null;
   const current = source?.source === "selector" ? source.selector : null;
   const choices = selectorChoices(catalogue, accepts, current);
@@ -89,7 +93,7 @@ export default function SourceEditor({ label, slotName, source, slot, options, a
       ) : null}
       {source?.source === "input" && slot !== null ? (
         <FieldGroup legend={t("authoring.source.slotOf", { name: label })} legendHidden className={NESTED_OPTIONS_CLASS}>
-          <span className="app-text-muted">{t("authoring.source.slot", { slot: source.input })}</span>
+          <span className="app-text-muted"><Trans i18nKey="authoring.source.slot" components={{ slot: inputName === null ? <code>{source.input}</code> : <span>{inputName}</span> }} /></span>
           {accepts === null ? (
             valueKinds.map((kind) => (
               <OptionLabel key={kind}>

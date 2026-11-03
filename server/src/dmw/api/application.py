@@ -48,6 +48,7 @@ from dmw.api.routes.content import CONTENT_ROUTERS
 from dmw.api.routes.data import DATA_ROUTERS, identifiers_router
 from dmw.api.routes.git import git_router
 from dmw.api.routes.process_authoring import PROCESS_AUTHORING_ROUTERS
+from dmw.api.routes.server_build import BUILD_FILE, server_build_router
 from dmw.api.routes.server_keys import SERVER_KEYS_ROUTERS
 from dmw.api.routes.threads import THREADS_ROUTERS
 from dmw.api.security_headers import SecurityHeadersMiddleware
@@ -352,6 +353,8 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
     register_framework_error_handlers(application)
     for router in (
         health_router,
+        # Which deploy runs (F160): the archive's commit and this start, for the help menu.
+        server_build_router(BUILD_FILE, started_at=SystemClock().now()),
         *ACCOUNTS_ROUTERS,
         *CONTENT_ROUTERS,
         *PROCESS_AUTHORING_ROUTERS,

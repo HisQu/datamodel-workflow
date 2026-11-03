@@ -7,7 +7,7 @@ export default function ImpactReportView({ report }: { report: ImpactReport }) {
   const results = report.findings.filter((finding) => finding.module === "data" && finding.kind === "result");
   const count = (impact: AnchorImpact) => results.filter((finding) => finding.impact === impact).length;
   return <div className="space-y-2 text-sm">
-    <p>{t("importProposals.impact.summary", { documents: report.documentsChanged, changed: count("changed"), unchanged: count("unchanged"), moved: count("moved"), removed: count("removed") })}</p>
+    <p>{t("importProposals.impact.summary", { documents: t("importProposals.impact.documentsChanged", { count: report.documentsChanged }), changed: count("changed"), unchanged: count("unchanged"), moved: count("moved"), removed: count("removed") })}</p>
     {results.length === 0 ? <StatusMessage tone="warning" className="p-2">{t("importProposals.impact.absent")}</StatusMessage> : null}
     {report.findings.length > 0 ? <details>
       <summary className="cursor-pointer">{t("importProposals.impact.findings", { count: report.findings.length })}</summary>

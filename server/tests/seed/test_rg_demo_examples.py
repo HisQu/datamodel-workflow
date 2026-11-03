@@ -4,8 +4,8 @@ workflows. For the demo workflows, use always these three examples."
 
 A seed loaded into the existing RG project: Daniel Motz's three worked vitae as few-shot example
 items, a step derived from the library's "Extract instance data from the entry" that always
-shows them, and a Workflow derived from Extraction (new) that runs it. The ranked path through
-the corpus index stays as the library has it. No RG text is in this file.
+shows them, and a Workflow derived from the library's Extraction that runs it. The ranked path
+through the corpus index stays as the library has it. No RG text is in this file.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ DEMO_ITEMS: Final = DEMO / "items"
 RG_LAYERS: Final = (SEEDS / "rg" / "items", SEEDS / "rg" / "rg-derived" / "items")
 LIBRARY_ITEMS: Final = SEEDS / "library" / "items"
 EXTRACTION_NEW: Final = "01a19d9d-f145-73fd-a634-177940a5c90e"
-"""The library's "Extraction: extract a unit's instance data (new)"."""
+"""The library's "Extraction: extract a unit's instance data"."""
 LIBRARY_EXTRACT_STEP: Final = "01a15e6f-347c-74c0-bd8c-5e88ab740cb7"
 """The library's "Extract instance data from the entry", which it runs."""
 DANIELS_VITAE: Final = ("RG III 01482", "RG VI 02029", "RG IX 00185")

@@ -7,9 +7,13 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import CommandFold from "../CommandFold";
 import ConnectorCommandLine, { type ConnectorCommand } from "../ConnectorCommandLine";
+import { useFollowPc } from "./followPc";
 
 /** The connector's answer, or that it went offline before it could give one. */
 type Answer = ConnectorPageOutcome | "started" | "already_open" | "offline";
+
+/** The answers after which the PC soon reports something new: a sign-in or its page is open there (F161). */
+const FOLLOWED: ReadonlySet<Answer> = new Set<Answer>(["started", "already_open", "opened"]);
 
 /** What each answer tells the person; the ones that opened nothing show the command too. */
 const ANSWER_TEXT: Readonly<Record<Answer, { key: string; withCommand: boolean }>> = {
@@ -42,17 +46,21 @@ interface OpenOnPcProps {
 /**
  * An "on ‹PC›" action (F85): the server asks that PC's connector to open its own page there,
  * signed in, or to start one agent's own sign-in there (F122), and the connector's answer shows
- * here live. The browser never guesses which PC it runs on, and no app link is involved.
+ * here live. The browser never guesses which PC it runs on, and no app link is involved. Once a
+ * sign-in or the page is open there, the page that lists the PCs follows them (F161).
  */
 export default function OpenOnPc({ connectorId, pc, section, signInAgent, label, command, variant = "primary" }: OpenOnPcProps) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
   const [answer, setAnswer] = useState<Answer | null>(null);
+  const { follow: followPc } = useFollowPc();
   const open = () => {
     setAnswer(null);
     submit(async () => {
       try {
-        setAnswer(await askPc(connectorId, section, signInAgent));
+        const answered = await askPc(connectorId, section, signInAgent);
+        setAnswer(answered);
+        if (FOLLOWED.has(answered)) followPc();
       } catch (caught) {
         if (!isProblemWithCode(toUiError(caught), "connector_offline")) throw caught;
         setAnswer("offline");

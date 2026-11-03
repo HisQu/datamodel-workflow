@@ -2,7 +2,7 @@
 
 DMW hilft einem Team, aus einem Stapel historischer Dokumente ein Datenmodell und abfragbare
 Daten zu machen. Sie lesen die Quellen, ein KI-Agent erledigt die mühsamen Teile, und jede
-Änderung wird von Menschen geprüft, bevor sie zählt.
+Änderung wird von Menschen im Review durchgesehen, bevor sie zählt.
 
 ## So arbeitet DMW {#how-it-works}
 
@@ -10,12 +10,12 @@ Daten zu machen. Sie lesen die Quellen, ein KI-Agent erledigt die mühsamen Teil
 2. **Durchläufe** sind der Ort der Arbeit: Sie und ein Agent gehen Dokumente Schritt für Schritt
    durch, in einem Chat, der laufend gespeichert wird.
 3. **Nichts ändert sich direkt.** Was der Agent oder Kolleginnen und Kollegen vorschlagen,
-   wird in einem Änderungssatz gesammelt und in einem Durchlauf geprüft. Erst das Übernehmen
+   wird in einem Änderungssatz gesammelt und in einem Durchlauf im Review durchgesehen. Erst das Übernehmen
    macht daraus eine neue Version.
-4. **Workflows** halten gute Arbeitsweisen fest, damit der nächste Durchlauf oder ein Lauf über
+4. **Prozessschemata** halten gute Arbeitsweisen fest, damit der nächste Durchlauf oder eine Stapelverarbeitung über
    tausend Dokumente ihnen folgt.
 5. **Datenmodell und Daten** wachsen aus den übernommenen Änderungen; angenommene Daten werden
-   veröffentlicht und exportiert.
+   als Datenveröffentlichungen veröffentlicht und heruntergeladen.
 
 ## Die vier Bereiche {#sections}
 
@@ -25,8 +25,8 @@ Die obere Leiste enthält das Projektmenü und vier Bereiche:
 |---|---|
 | Dokumente | Das Korpus hereinholen und lesen. |
 | Durchläufe | Mit dem Agenten und anderen arbeiten; sehen, was auf Sie wartet. |
-| Workflows | Die Schritte lesen und ändern, nach denen Ihr Team arbeitet. |
-| Datenmodell | Seine Begriffe, Prüfungen, extrahierten Daten und Veröffentlichungen ansehen. |
+| Prozessschemata | Die Schritte lesen und ändern, nach denen Ihr Team arbeitet. |
+| Datenmodell | Seine Begriffe, Prüfungen, extrahierten Daten und Datenveröffentlichungen ansehen. |
 
 Rechts stehen **?** für die Hilfe und Ihr Avatar für das Kontomenü.
 
@@ -36,15 +36,15 @@ Rechts stehen **?** für die Hilfe und Ihr Avatar für das Kontomenü.
 2. [Importieren Sie einige Dokumente](/help/import).
 3. [Verbinden Sie Ihren PC](/help/connectors), einmalig.
 4. [Starten Sie einen Durchlauf](/help/threads#start) zu einem Dokument und
-   [schalten Sie ihn live](/help/threads#go-live).
-5. Prüfen Sie die Arbeit des Agenten und dann [den Änderungssatz](/help/reviews).
+   [verbinden Sie ihn](/help/threads#go-live).
+5. Sehen Sie die Arbeit des Agenten durch und dann [den Änderungssatz im Review](/help/reviews).
 
 ## Was Sie brauchen {#before-you-start}
 
 - Ein Konto im DMW Ihres Teams oder eine Einladung von einer Administratorin oder einem
   Administrator.
-- Für den Agenten: den Connector von DMW auf Ihrem PC und ein Abonnement von Claude Code oder
-  Codex, bei dem Sie angemeldet sind. Lesen, prüfen und übernehmen können Sie auch ohne.
+- Für den Agenten: den DMW Connector auf Ihrem PC und ein Abonnement von Claude Code oder
+  Codex, bei dem Sie angemeldet sind. Lesen, im Review durchsehen und übernehmen können Sie auch ohne.
 - Ein Projekt. Um DMW allein auszuprobieren, genügen ein leeres Projekt und einige
   Textdateien.
 

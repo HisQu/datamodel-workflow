@@ -143,7 +143,6 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
   "reviews.item.textFields": REVIEWED_TEXT_FIELD_NAMES,
   "authoring.library.tabs": LIBRARY_TABS,
   "authoring.library.new": NEW_ITEMS.map((item) => item.key),
-  "authoring.step.kinds": STEP_FORM_KINDS,
   "authoring.step.kindHints": STEP_FORM_KINDS,
   "authoring.step.parameter.problems": PARAMETER_PROBLEMS,
   "authoring.selector.kinds": SELECTOR_KINDS,
@@ -220,6 +219,13 @@ describe("locales", () => {
       ([key, text]) => placeholders(text).join() !== placeholders(LOCALES.de.get(key) ?? "").join(),
     );
     expect(mismatched.map(([key]) => key)).toEqual([]);
+  });
+
+  // Spec: the orchestrator's item of 3 Nov ("1 neuere Vorschläge" in the knowledge data inbox): words after a count
+  // agree with it, so the text has plural forms, and i18next picks one only by `count`.
+  it.each(Object.entries(LOCALES))("%s has plural forms wherever a count is followed by words", (_language, locale) => {
+    const withoutForms = [...locale].filter(([key, text]) => /\{\{count\}\}\s*\p{L}/u.test(text) && !/_(zero|one|two|few|many|other)$/u.test(key));
+    expect(withoutForms.map(([key]) => key)).toEqual([]);
   });
 
   it("have the same area files in English and German", () => {

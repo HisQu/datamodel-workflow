@@ -75,7 +75,7 @@
   "artifactPage": {
     "byHand": "Made by hand: no sources recorded.",
     "byPerson": "made by a person",
-    "byWorkflow": "made by the Workflow",
+    "byWorkflow": "made by the process schema",
     "changeSet": "Change set",
     "content": "Content",
     "current": "current version",
@@ -92,16 +92,16 @@
     "noVersions": "No version merged yet.",
     "notCurrent": "an earlier version",
     "openCurrent": "Open the current version",
-    "outdatedHint": "Something it was made from changed since. Run the Workflow that made it again to bring it in step; the conflict check lists it as “check”.",
+    "outdatedHint": "Something it was made from changed since. Start a new Run of the process schema that made it to bring it in step; the conflict check lists it as “needs inspection”.",
     "pinned": "pinned",
     "readBy": "Read by",
-    "readByNone": "No step, skill or Workflow reads it yet.",
+    "readByNone": "No step, skill or process schema reads it yet.",
     "reads": {
       "bundled": "bundles it as a file",
-      "selector": "a selector names it",
+      "selector": "a selection rule names it",
       "skill": "offers a skill that bundles it",
       "step": "runs a step that reads it",
-      "sub_workflow": "runs a sub-workflow that reads it"
+      "sub_workflow": "runs a sub-schema that reads it"
     },
     "showDiff": "Show changes",
     "shown": "shown",
@@ -117,11 +117,11 @@
   "ask": {
     "aboutDraft": "Please write this {{kind}} for me and propose it in a change set. My draft so far (“{{name}}”):\n\n```json\n{{draft}}\n```\n",
     "aboutItem": "About the {{kind}} “{{name}}” @ {{reference}}: ",
-    "aboutItemWithin": "About the {{kind}} “{{name}}” @ {{reference}}, as the Workflow @ {{within}} runs it: ",
+    "aboutItemWithin": "About the {{kind}} “{{name}}” @ {{reference}}, as used in the process schema @ {{within}}: ",
     "button": "Ask the agent",
     "kinds": {
       "artifact": "artifact",
-      "capability_overrides": "capability overrides",
+      "capability_overrides": "capability corrections",
       "competency_question": "competency question",
       "few_shot_example": "few-shot example",
       "label_list": "label list",
@@ -131,7 +131,7 @@
       "skill": "skill",
       "step": "step",
       "tool": "tool",
-      "workflow": "Workflow"
+      "workflow": "Process schema"
     },
     "newItem": "Please write a new {{kind}} for this project and propose it in a change set: "
   },
@@ -143,14 +143,14 @@
   "capabilities": {
     "about": "About",
     "addEntry": "Add an assertion",
-    "addTitle": "Add capability overrides: {{name}}",
+    "addTitle": "Add capability corrections: {{name}}",
     "agentMatch": "Agent name (glob)",
     "blockedEntries": "Add at least one assertion.",
-    "blockedName": "Give the overrides a name first.",
+    "blockedName": "Give the capability corrections a name first.",
     "chooseKey": "Choose a capability",
     "description": "Description",
-    "editPageTitle": "Edit capability overrides: {{name}}",
-    "editTitle": "Edit capability overrides: {{name}}",
+    "editPageTitle": "Edit capability corrections: {{name}}",
+    "editTitle": "Edit capability corrections: {{name}}",
     "entries": "Assertions",
     "entriesHint": "Each matches agents by their own name, or APIs by their host, and LLMs by ID; * matches anything, and an agent's default LLM only with *.",
     "hostMatch": "API host (glob)",
@@ -159,19 +159,19 @@
     "loadingVocabulary": "Loading the capability vocabulary…",
     "modelMatch": "LLM ID (glob)",
     "name": "Name",
-    "newTitle": "New capability overrides",
+    "newTitle": "New capability corrections",
     "no": "no",
     "note": "Why",
     "notePlaceholder": "How the team knows this",
     "removeEntry": "Remove",
-    "reviewNotice": "Once merged, Runs bound to the new content version use these overrides.",
-    "routeKind": "Route",
+    "reviewNotice": "Once merged, Runs bound to the new content version use these corrections.",
+    "routeKind": "LLM route",
     "routeKinds": {"agent": "Agent (ACP)", "api_key": "API with a key"},
     "unnamed": "unnamed",
     "value": "Value",
     "yes": "yes"
   },
-  "catalogueMissing": "The server's step catalogue could not be read, so selector kinds, DMW tools and built-in tools are offered only as far as the draft already names them.",
+  "catalogueMissing": "The server's step catalogue could not be read, so kinds of selection rule, DMW tools and built-in tools are offered only as far as the draft already names them.",
   "changeSet": {
     "add": "Add to change set",
     "added": "Added to the change set.",
@@ -214,9 +214,9 @@
     "whole": "(whole)"
   },
   "edit": {
-    "inGraph": "A Workflow is edited in its graph.",
+    "inGraph": "A process schema is edited in its graph.",
     "openItem": "Open the item",
-    "openWorkflow": "Open the Workflow",
+    "openWorkflow": "Open the process schema",
     "withAgent": "Items of this kind are written with the agent: their text and code are reviewed as text."
   },
   "item": {
@@ -261,7 +261,7 @@
       "skills": "New skill",
       "steps": "New step",
       "tools": "New tool with the agent…",
-      "workflows": "New Workflow with the agent…"
+      "workflows": "New process schema with the agent…"
     },
     "tabs": {
       "artifacts": "Artifacts",
@@ -271,7 +271,7 @@
       "skills": "Skills",
       "steps": "Steps",
       "tools": "Tools",
-      "workflows": "Workflows"
+      "workflows": "Process schemas"
     },
     "title": "Library"
   },
@@ -286,10 +286,10 @@
     "includeExamples": "examples",
     "includeGuidelines": "with guidelines",
     "item": "Item read into {{name}}",
-    "json": "Selector of {{name}} as JSON",
-    "jsonInvalid": "Not a valid selector yet; the last valid one is kept.",
+    "json": "Selection rule of {{name}} as JSON",
+    "jsonInvalid": "Not a valid selection rule yet; the last valid one is kept.",
     "kinds": {
-      "accepted_instance_data": "Accepted instance data",
+      "accepted_instance_data": "Accepted statements",
       "competency_questions": "Competency questions",
       "corpus_documents": "Corpus documents",
       "derived_records": "Derived records",
@@ -299,12 +299,12 @@
       "label_list": "Label list",
       "ontology_terms": "Ontology terms",
       "reference_vocabularies": "Reference vocabularies",
-      "source_scope": "Source scope",
+      "source_scope": "Source selection",
       "source_version": "Source version",
       "subject_text": "Subject text"
     },
     "labelList": "Label list read into {{name}}",
-    "notAtMain": "{{item}}… (not at main)",
+    "notAtMain": "{{item}}… (not in the current version)",
     "pinned": "pinned",
     "pinnedHint": "Exactly this version.",
     "render": "Rendering",
@@ -319,12 +319,12 @@
   },
   "similar": {
     "empty": "No similar items found.",
-    "invalidUse": "This item cannot be added to this Workflow.",
+    "invalidUse": "This item cannot be added to this process schema.",
     "loading": "Finding similar items…",
-    "noWorkflows": "No other Workflows are available.",
+    "noWorkflows": "No other process schemas are available.",
     "open": "Open",
     "title": "Similar existing items",
-    "use": "Use in a Workflow"
+    "use": "Use in a process schema"
   },
   "skill": {
     "about": "About",
@@ -359,13 +359,13 @@
   },
   "source": {
     "accepts": "accepts {{kinds}}",
-    "modes": {"input": "Input slot", "none": "Not used", "selector": "Selector"},
-    "of": "Source of {{name}}",
+    "modes": {"input": "Input", "none": "Not used", "selector": "Selection rule"},
+    "of": "Input source of {{name}}",
     "required": "required",
-    "selectorOf": "Selector of {{name}}",
-    "slot": "Slot {{slot}}",
-    "slotHint": "A Workflow binds it to an earlier step's output.",
-    "slotOf": "Input slot of {{name}}"
+    "selectorOf": "Selection rule of {{name}}",
+    "slot": "Input: <slot/>",
+    "slotHint": "A process schema binds it to an earlier step's output.",
+    "slotOf": "Input of {{name}}"
   },
   "step": {
     "about": "About",
@@ -424,7 +424,7 @@
       "addOption": "Add option",
       "comment": {"optional": "comment optional", "required": "comment required"},
       "inputs": "Inputs shown to the participant",
-      "inputsHint": "Each an input slot a Workflow links.",
+      "inputsHint": "Each is an input that a process schema links.",
       "instructions": "Instructions",
       "instructionsHint": "Markdown, shown to the participant.",
       "newInput": "New input name",
@@ -453,7 +453,6 @@
       "human": "Response: text, choice or review.",
       "tool": "Runs one reviewed tool on frozen inputs. No agent, no prompt."
     },
-    "kinds": {"agent": "Agent", "human": "Human", "tool": "Tool"},
     "name": "Name",
     "newTitle": "New step",
     "optional": "optional",
@@ -480,7 +479,7 @@
       "remove": "Remove",
       "removeNamed": "Remove the requirement {{name}}",
       "rule": "Rule",
-      "title": "Requirements of the route",
+      "title": "Requirements of the LLM route",
       "value": "Value"
     },
     "tool": {
@@ -488,13 +487,13 @@
       "choose": "Choose a tool",
       "hint": "Reviewed tools of the project and built-in tools.",
       "inputs": "Inputs",
-      "inputsHint": "Exactly what the tool declares; each from a selector or an input slot.",
+      "inputsHint": "Exactly what the tool declares; each from a selection rule or an input.",
       "intoBoundCorpus": "into the Run's corpus, as a change set a curator merges ({{mode}})",
       "loading": "Reading the tool's interface…",
       "newArtifact": "a new artifact",
       "noInputs": "The tool takes no inputs.",
       "noItemOutput": "This tool has no item output to propose.",
-      "parameters": "Parameters",
+      "parameters": "Tool parameters",
       "parametersHint": "Empty means the tool's default, which is part of the tool version.",
       "propose": "Propose an output",
       "proposeHint": "Optional: propose an item output as an artifact when the step completes.",
@@ -507,9 +506,9 @@
     },
     "unnamed": "unnamed",
     "versionNotice": {
-      "inRoot": "Saved as a copy; the Workflow it is in uses it once the change is merged.",
-      "inWorkflow": "This Workflow uses the new version once you save the Workflow.",
-      "pinned": "Workflows keep the version they pin until they are updated."
+      "inRoot": "Saved as a copy; the process schema it is in uses it once the change is merged.",
+      "inWorkflow": "This process schema uses the new version once you save it.",
+      "pinned": "Process schemas keep the version they pin until they are updated."
     },
     "withAgent": "Write it with the agent instead"
   },

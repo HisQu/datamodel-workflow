@@ -1,16 +1,16 @@
-# Run on many documents
+# Apply to many documents
 
-A **batch** applies one Workflow to many documents. Each document becomes an ordinary Run,
-run on your connector.
+A **batch** applies one process schema to many documents. Each document becomes an ordinary Run,
+run on your DMW Connector.
 
 ## Try it on one document first {#try}
 
-Run the Workflow on one document in a Run. When the result is right, start the batch from
-that Run, so it runs exactly that Workflow version.
+Start a Run of the process schema on one document. When the result is right, start the batch from
+that Run, so it runs exactly that process schema version.
 
 ## Start a batch {#start}
 
-In the Run, choose **More → Run on many documents**:
+In the Run, choose **More → Apply to many documents**:
 
 1. Choose the documents: the whole corpus, chosen keys, or a metadata value.
 2. Press **Show what it runs on** and check the list.
