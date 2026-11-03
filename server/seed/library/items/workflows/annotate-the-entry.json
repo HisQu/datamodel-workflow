@@ -67,7 +67,7 @@
     }
   ],
   "derived_from": null,
-  "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, and have a participant review them; the Workflow that nests it saves them.",
+  "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, and have a participant review them; the process schema that nests it saves them.",
   "exports": {
     "annotations": {"from_step": "review_annotations", "part": "result"},
     "comment": {"from_step": "review_annotations", "part": "comment"},
@@ -75,7 +75,7 @@
   },
   "format": "dmw-workflow/2",
   "item_id": "01a1a0df-4f92-7311-89c3-39c8e93fc9df",
-  "name": "Annotation mode: annotate the entry (part)",
+  "name": "Annotate the entry",
   "proven": false,
   "steps": [
     {
@@ -123,14 +123,14 @@
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Annotieren Sie die Einträge im Originaltext mit ähnlichen Beispielen und dem Forschungsanliegen und lassen Sie sie prüfen; der umgebende Workflow speichert sie.",
+      "description": "Annotieren Sie die Einträge im Originaltext mit ähnlichen Beispielen und dem Forschungsanliegen und lassen Sie sie prüfen; das umgebende Prozessschema speichert sie.",
       "input_labels": {"subject": "Dokument oder Auswahl"},
-      "name": "Annotationsmodus: den Eintrag annotieren (Teil)"
+      "name": "Den Eintrag annotieren"
     },
     "en": {
-      "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, and have a participant review them; the Workflow that nests it saves them.",
+      "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, and have a participant review them; the process schema that nests it saves them.",
       "input_labels": {"subject": "Document or selection"},
-      "name": "Annotation mode: annotate the entry (part)"
+      "name": "Annotate the entry"
     }
   }
 }

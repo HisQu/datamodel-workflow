@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Create the annotation guideline from the labels and data model, and propose it for review.",
+  "description": "Render the annotation guideline from the label list and data model, check its triggers against the raw corpus, then review and merge it.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28bb2699dcbe",
@@ -9,6 +9,7 @@
     {"kind": "check_passes", "part": "report", "step": "check"},
     {"kind": "change_set_merged", "part": "result", "step": "review"}
   ],
+  "proven": false,
   "steps": [
     {
       "input_bindings": {},
@@ -16,6 +17,13 @@
       "role": "main",
       "start": "automatic",
       "step": "01a15806-d722-75c5-a78e-28b6426228b0@e654afcbc11bb530dfd53b581b17d3f74c8db0c4"
+    },
+    {
+      "input_bindings": {},
+      "key": "coverage",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15bda-2a58-75b8-a5bf-65c4904d276b@59dd082fb0bf8286958652fbd2a52f5f2c6cb028"
     },
     {
       "input_bindings": {
@@ -49,8 +57,12 @@
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Erstellen Sie die Annotationsrichtlinie aus den Labels und dem Datenmodell und schlagen Sie sie zur Prüfung vor.",
+      "description": "Erstellen Sie die Annotationsrichtlinie aus der Labelliste und dem Datenmodell, gleichen Sie ihre Auslöser mit dem Rohtext des Korpus ab, dann prüfen und übernehmen Sie sie.",
       "name": "Die Annotationsrichtlinie erstellen"
+    },
+    "en": {
+      "description": "Render the annotation guideline from the label list and data model, check its triggers against the raw corpus, then review and merge it.",
+      "name": "Build the annotation guideline"
     }
   }
 }

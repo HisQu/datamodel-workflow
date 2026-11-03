@@ -7,9 +7,7 @@ from __future__ import annotations
 import base64
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
-from functools import cache
 from pathlib import Path
-from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.datatypes.type_model import core_types
@@ -197,15 +195,15 @@ def current_library() -> ProcessSeed:
     """The shipped library as a new project can hold it, without the history that made it:
     its items but those no new item may be (deprecated ones, which only a history makes).
     The rest pin one another's current versions (`seed/library/repin.py --check`, run by
-    tests/seed/test_library_seed.py), but for the roots repin.py holds (`HELD_ROOTS`): the
-    older versions they pin, and what those pin, are replayed first from the history as one
-    change set, as a fresh install's history replay makes them. History replay
+    tests/seed/test_library_seed.py), but where a lineage (`derived_from`) pins an older
+    version: those, and what they pin, are replayed first from the history as one change set,
+    as a fresh install's history replay makes them. History replay
     is defended by `test_the_installation_replays_the_library_history_into_its_own_project`
     in tests/content/upgrades/test_process_ontology_upgrade.py; first-start/restart by
     tests/api/test_dmw_library_labels.py and tests/api/test_dmw_library_restart.py, sharing
     tests/api/shipped_library.py's starts. The retired extraction root (`WORKFLOW`, F158) is
     the engine tests' extraction fixture: the new Extraction root's lineage pins its last
-    version, which the held change set replays, and the test library does not retire it."""
+    version, which that change set replays, and the test library does not retire it."""
     seed = read_process_seed(LIBRARY)
     layers = tuple(
         replace(layer, items=tuple(item for item in layer.items if _may_start(item)))
@@ -220,17 +218,6 @@ def kept_as_fixture(seed: ProcessSeed) -> tuple[RetiredItem, ...]:
     return tuple(item for item in seed.retired if item.item_id != WORKFLOW)
 
 
-@cache
-def held_pins() -> Mapping[str, ReplayedItem]:
-    """The versions the shipped library's items pin that none of them is, by pin, each as the
-    history recorded it: what only the held roots reach (`HELD_ROOTS`)."""
-    seed = read_process_seed(LIBRARY)
-    items = tuple(item for layer in seed.layers for item in layer.items if _may_start(item))
-    current = {f"{item.file.item_id}@{item.blob}" for item in items}
-    needed = _held_items(seed.history, items)
-    return MappingProxyType({pin: item for pin, item in needed.items() if pin not in current})
-
-
 def _held_versions(
     history: tuple[ChangeSetHistory, ...], items: tuple[SeedItem, ...]
 ) -> tuple[ChangeSetHistory, ...]:
@@ -241,7 +228,7 @@ def _held_versions(
         return ()
     held = ReplayedChangeSet(
         recorded_change_set_id="held-roots",
-        title="The versions the held roots pin",
+        title="The older versions the library's lineage pins",
         merged=True,
         merge_reason="Replayed from the history before items/, as a fresh install does.",
         items=tuple(needed.values()),

@@ -7,10 +7,10 @@
         {"click": "/Choose a project/", "role": "button"},
         {"click": "RG", "exact": true, "role": "menuitem", "wait": 2000},
         {"dump": true, "full": true, "goto": "/workflows", "shot": "cq-01-workflows", "wait": 4000},
-        {"hover": "Competency questions (new)"},
+        {"hover": "Draft competency questions"},
         {"hover": "Draft competency questions"},
         {
-          "click": "Competency questions (new)",
+          "click": "Draft competency questions",
           "dump": true,
           "full": true,
           "nth": 0,
@@ -61,7 +61,7 @@
           "shot": "cq-05-workflows-de",
           "wait": 4000
         },
-        {"hover": "Kompetenzfragen (neu)"},
+        {"hover": "Kompetenzfragen entwerfen"},
         {"hover": "Kompetenzfragen entwerfen"}
       ],
       "as": "historian",

@@ -1,6 +1,7 @@
 """The redesigned competency-question Workflows run end to end in a project that pins the library
 (`library_project.py`; docs/workflow-design-proposal.md section 0.4, agreed by Johannes on 2 Nov
-2026): "Draft the questions" alone, and "Competency questions (new)", which nests it and merges.
+2026): "Draft and consolidate the questions" alone, and "Draft competency questions", which
+nests it and merges (the next version of that item since the sweep, Johannes 3 Nov 17:05).
 The project's data model asks one question already. The root asks the person for the research
 intent; the fake agent reads it from the Run (a nested step can't bind its parent's outputs
 until E1) and proposes plain-language candidates. The library's consolidation tool runs as
@@ -57,7 +58,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 DRAFT_THE_QUESTIONS: Final = "01a19d9d-f145-73fd-a634-177c6cf5f293"
-COMPETENCY_QUESTIONS: Final = "01a19d9d-f145-73fd-a634-177b08d00324"
+COMPETENCY_QUESTIONS: Final = "01a15806-d722-75c5-a78e-28bcd4532639"
 CONSOLIDATE: Final = "consolidate-competency-questions.py"
 ASKED: Final = "019a0000-0000-7000-8000-000000000301"
 """The question the project's data model asks already."""

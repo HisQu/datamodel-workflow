@@ -38,7 +38,7 @@
   "theme": "corpus",
   "translations": {
     "de": {
-      "description": "Erweitert und kodiert einmal die Einträge der Korpusversion ohne Vektoren und veröffentlicht sie, sobald jeder Eintrag sie hat, sodass Läufe sie lesen und nichts kodieren.",
+      "description": "Erweitert und kodiert einmal die Einträge der Korpusversion ohne Vektoren und veröffentlicht sie, sobald jeder Eintrag sie hat, sodass Durchläufe sie lesen und nichts kodieren.",
       "name": "Korpus einbetten"
     },
     "en": {

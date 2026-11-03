@@ -58,15 +58,13 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.mongo_integration
 
-ANNOTATION: Final = "01a19d9d-f145-73fd-a634-17761e41772b"
-"""Annotation mode: annotate the entry (new): its part, then save, review and merge."""
+ANNOTATION: Final = "01a19cb5-642f-75be-9be3-20a90ebb1882"
+"""Annotation mode: annotate the entry: its part, then save, review and merge."""
 ANNOTATION_PART: Final = "01a1a0df-4f92-7311-89c3-39c8e93fc9df"
-"""Annotation mode: annotate the entry (part), which the two roots nest."""
+"""Annotate the entry, the part the two roots nest."""
 ANNOTATION_SET: Final = "dmw-annotation-set/1"
-MODELLING: Final = "01a19d9d-f145-73fd-a634-17772b1ec490"
-"""Modelling mode: annotate and model (new), which runs it as its first part `annotation`."""
-OLD_ANNOTATION: Final = "01a19cb5-642f-75be-9be3-20a90ebb1882"
-OLD_MODELLING: Final = "01a15806-d722-75c5-a78e-28ba8305c95a"
+MODELLING: Final = "01a15806-d722-75c5-a78e-28ba8305c95a"
+"""Modelling mode: annotate and model, which runs it as its first part `annotation`."""
 INTENT: Final = "Which benefices does Ortwin petition for, and who petitions on his behalf?"
 MARKS: Final = (("head", "Ortwin Fabelmann", "person"), ("subentry.1", "Sonstwo", "place"))
 """What the annotating agent marks in the entry: segment path, quote and label."""
@@ -89,15 +87,15 @@ PARISH: Final = (
 def test_annotate_the_entry_part_annotates_the_raw_entry_for_the_research_intent(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
-    """Annotation mode's part (0.4 steps 1 to 4), which Annotation mode (new) and Modelling mode
-    (new) nest: the person states the research intent; similar annotated examples are selected
+    """Annotation mode's part (0.4 steps 1 to 4), which Annotation mode and Modelling mode
+    nest: the person states the research intent; similar annotated examples are selected
     (the pool starts empty, 0.5); the agent, started on its own (5A), annotates the raw entry
     with the intent as its instruction; the annotations are checked; a participant reviews
     them. The part saves nothing: the Workflow that nests it does (D1 corrected)."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     with current_connector(library_world) as connector:
-        thread = project.start(ANNOTATION_PART, "Annotate Ortwin's entry (part)")
+        thread = project.start(ANNOTATION_PART, "Annotate Ortwin's entry")
         go_live(demo, thread)
         answer(demo, thread, "intent", comment=INTENT)
         annotate = _after_examples(demo, connector, "examples.")
@@ -117,13 +115,14 @@ def test_annotation_mode_new_saves_the_reviewed_annotation_set(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
     """0.4, Annotation mode step 5 and D1 corrected (L-B, 3 Nov): run on its own, Annotation mode
-    (new) ends with the reviewed set saved. Its part annotates and a participant reviews; the
-    save step puts the reviewed set, as an annotation-set artifact, in a change set; a curator
-    reviews and merges it. The old Annotation mode stays in the library beside it (0.2)."""
+    ends with the reviewed set saved. Its part annotates and a participant reviews; the save
+    step puts the reviewed set, as an annotation-set artifact, in a change set; a curator
+    reviews and merges it. It is the next version of the old Annotation mode, under its item ID
+    (the sweep, Johannes 3 Nov 17:05)."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     with current_connector(library_world) as connector:
-        thread = project.start(ANNOTATION, "Annotate and save Ortwin's entry (new)")
+        thread = project.start(ANNOTATION, "Annotate and save Ortwin's entry")
         go_live(demo, thread)
         answer(demo, thread, "annotation.intent", comment=INTENT)
         annotate = _after_examples(demo, connector, "annotation.examples.")
@@ -162,13 +161,12 @@ def test_annotation_mode_new_saves_the_reviewed_annotation_set(
     ]
     assert from_steps == [change_set], "save's change set is the only one the Run opened"
     assert at(done, "workflow") == project.library_reference(ANNOTATION)
-    assert project.library_reference(OLD_ANNOTATION), "the old root runs beside it"
 
 
 def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
     library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
 ) -> None:
-    """Annotation mode (new) runs first; the questions are drafted from the intent,
+    """Annotation mode's part runs first; the questions are drafted from the intent,
     consolidated, checked and confirmed by a person; term candidates, equivalent terms, the
     slice and similar examples follow; the agent proposes a new class, the entry's example and
     the coverage record naming the reviewed question into the questions' change set; the
@@ -178,7 +176,7 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     with current_connector(library_world) as connector:
-        thread = project.start(MODELLING, "Model Ortwin's entry (new)")
+        thread = project.start(MODELLING, "Model Ortwin's entry")
         go_live(demo, thread)
         answer(demo, thread, "annotation.intent", comment=INTENT)
         annotate = _after_examples(demo, connector, "annotation.examples.")
@@ -255,7 +253,6 @@ def test_modelling_mode_new_merges_the_model_with_the_reviewed_questions(
         CheckStatus.PASSED,
     )
     assert at(done, "workflow") == project.library_reference(MODELLING)
-    assert project.library_reference(OLD_MODELLING), "the old root runs beside it"
 
 
 def _saved_on_the_latest_head(
