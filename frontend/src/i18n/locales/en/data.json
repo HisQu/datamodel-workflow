@@ -1,11 +1,9 @@
 {
   "abox": {
     "counts": "{{statements}} statements · {{individuals}} individuals",
-    "coverageHint": "Highlighted passages support statements. Unhighlighted text has no recorded evidence.",
     "download": "Download N-Quads",
     "overview": "Overview",
     "provenance": "Provenance",
-    "source": "Source",
     "sourceUnavailable": "This document reference is unavailable.",
     "technical": "Technical details",
     "title": "Instance data"

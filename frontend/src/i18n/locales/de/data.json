@@ -1,11 +1,9 @@
 {
   "abox": {
     "counts": "{{statements}} Aussagen · {{individuals}} Individuen",
-    "coverageHint": "Markierte Passagen belegen Aussagen. Für unmarkierten Text sind keine Belege erfasst.",
     "download": "N-Quads herunterladen",
     "overview": "Übersicht",
     "provenance": "Herkunft",
-    "source": "Quelle",
     "sourceUnavailable": "Diese Dokumentreferenz ist nicht verfügbar.",
     "technical": "Technische Details",
     "title": "Instanzdaten"

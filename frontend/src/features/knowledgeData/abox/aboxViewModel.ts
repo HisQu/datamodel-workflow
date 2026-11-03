@@ -2,6 +2,7 @@ import type { TermLabel } from "../../../api/content/ontologyApi";
 import type { VitaAssembly } from "../../../api/threads/batchesApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
+import type { InstanceDataSet } from "../../../api/threads/liveMessages";
 import { readableTriple } from "../../../shared/formatting/triples";
 import { parseNTriple, RDF_TYPE } from "../../../shared/rdf/nTriples";
 import { orderedLabels } from "../../ontology/viewer/ontologyModel";
@@ -22,27 +23,6 @@ export interface Individual {
   /** The IRIs of the classes it is typed with. */
   readonly classes: string[];
   readonly lines: { triple: string; text: string; statement: InstanceStatement }[];
-}
-
-/** One triple's terms: the predicate and, for a typing, the class, which the Data model has. */
-export interface TripleTerms {
-  readonly subject: string;
-  readonly predicate: string;
-  readonly object: string;
-  /** The IRI the object names when the triple types its subject; `null` otherwise. */
-  readonly objectClass: string | null;
-}
-
-export function tripleTerms(triple: string): TripleTerms | null {
-  const terms = /^<([^>]*)>\s+<([^>]*)>\s+(.*?)\s*\.$/.exec(triple);
-  if (terms?.[1] === undefined || terms[2] === undefined || terms[3] === undefined) return null;
-  const objectIri = /^<([^>]*)>$/.exec(terms[3])?.[1];
-  return {
-    subject: terms[1],
-    predicate: terms[2],
-    object: terms[3],
-    objectClass: terms[2] === RDF_TYPE && objectIri !== undefined ? objectIri : null,
-  };
 }
 
 /**
@@ -166,21 +146,51 @@ export function mostSpecificClasses(classes: readonly string[], parentsOf: (iri:
   return classes.filter((iri) => !general.has(iri));
 }
 
-export interface EvidenceRange {
-  readonly start: number;
-  readonly end: number;
-  readonly statement: number;
-}
-
-/** The server anchors all evidence in document-wide Unicode code points. */
-export function evidenceRanges(reference: string, statements: readonly InstanceStatement[]): EvidenceRange[] {
-  return statements.flatMap((statement) => statement.evidence
-    .filter((span) => span.segment.split("#")[0] === reference)
-    .map((span) => ({ start: span.start, end: span.end, statement: statement.number })));
-}
-
 export function wholeGraph(statements: readonly InstanceStatement[]): string {
   return [...new Set(statements.flatMap((statement) => statement.triples))].join("\n");
+}
+
+/** Statements not recorded as one result: a proposal under review, or a vita assembled from its parts' results. */
+export interface UnrecordedInstanceData {
+  /** What its statements are keyed by and asked about as: the Thread entry that holds them, where there is one. */
+  readonly source: string;
+  /** Where selecting their words asks the agent about them (F96); `undefined`: not asked about here. */
+  readonly projectId: string | undefined;
+  /** The document version (`<document>@<version>`) whose text they are drawn on. */
+  readonly document: string;
+  /** The model version they were written against (`<collection>@<commit>`), where their terms open. */
+  readonly model: string;
+  readonly accepted: boolean;
+  readonly instanceStatements: readonly InstanceStatement[];
+}
+
+/**
+ * A vita assembled from its parts' results as the instance-data view draws it: on the vita's
+ * text, its terms opening at the first part's model version, accepted once every part is.
+ */
+export function assembledVita(vita: string, parts: readonly Pick<Extraction, "model" | "state">[], statements: readonly InstanceStatement[]): UnrecordedInstanceData {
+  return {
+    source: vita,
+    projectId: undefined,
+    document: vita,
+    model: parts[0]?.model ?? "",
+    accepted: parts.length > 0 && parts.every((part) => part.state === "accepted"),
+    instanceStatements: statements,
+  };
+}
+
+/**
+ * A step's proposed set as statements the instance-data view draws (F154): numbered in its
+ * order from 1, as the text an agent reads numbers them; without IRIs, which recording gives.
+ */
+export function proposedStatements(set: InstanceDataSet): InstanceStatement[] {
+  return set.statements.map((statement, index) => ({
+    number: index + 1,
+    iri: "",
+    note: statement.note,
+    triples: statement.triples,
+    evidence: statement.evidence.map((span) => ({ ...span, segmentIri: "" })),
+  }));
 }
 
 /** Match assemble_vita: plan-order statements, sorted triple keys, document evidence only. */

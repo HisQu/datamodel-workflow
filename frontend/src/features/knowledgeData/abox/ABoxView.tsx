@@ -1,92 +1,63 @@
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Extraction, InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
-import { shortTerm } from "../../../shared/formatting/triples";
+import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
+import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Tabs from "../../../ui/navigation/Tabs";
+import type { PlacedStatement, RegestResult } from "../../sources/document/regest/regestParts";
+import TextWithStatements from "../../sources/document/regest/TextWithStatements";
+import { useSourceDocument } from "../../sources/document/useSourceDocument";
 import ProvenancePanel from "../provenance/ProvenancePanel";
-import ABoxSource from "./ABoxSource";
 import ABoxTechnicalDetails from "./ABoxTechnicalDetails";
-import { groupIndividuals, tripleTerms } from "./aboxViewModel";
-import TermLink from "./TermLink";
+import { groupIndividuals, type UnrecordedInstanceData } from "./aboxViewModel";
 
-/** Instance data to show: a recorded result, or statements assembled from several (a batch's vita). */
-export type ABoxSubject = Extraction | (Pick<Extraction, "document" | "instanceStatements"> & Partial<Pick<Extraction, "threadId" | "outputEntry">>);
+/** Instance data to show: a recorded result, or statements not recorded as one. */
+export type ABoxSubject = Extraction | UnrecordedInstanceData;
 
-type ABoxTab = "overview" | "source" | "provenance";
+const TABS = ["overview", "provenance"] as const;
+type ABoxTab = (typeof TABS)[number];
 
 /**
- * The one view of instance data (F84 H-21): its statements by individual, each statement's
- * passage in the source, and, for a recorded result, its provenance; the page that shows a
- * result names its state once. A class or property opens on the Data model beside, at the
- * model version the data was written against. Where it was decided is its review step's
- * job, not this view's.
+ * The one view of instance data (F84 H-21, F154): its document's regest, each statement beside
+ * the part of the text that says it (`TextWithStatements`, the Documents page's view), a
+ * proposal's statements drawn apart from accepted ones; the Turtle one click away; and, for a
+ * recorded result, its provenance. The result's page, its review steps and an assembled vita
+ * show it alike, before and after acceptance. Where it is decided is its review step's job, not
+ * this view's.
  */
 export default function ABoxView({ extraction, statementParts }: { extraction: ABoxSubject; statementParts?: (number: number) => ReactNode }) {
   const { t, i18n } = useTranslation();
   const [tab, setTab] = useState<ABoxTab>("overview");
-  const [selected, setSelected] = useState<number | null>(null);
-  const individuals = groupIndividuals(extraction.instanceStatements, i18n.resolvedLanguage ?? "en");
   const recorded = "decisions" in extraction ? extraction : null;
-  const commit = recorded?.model?.split("@")[1] ?? null;
-  const tabs: readonly ABoxTab[] = recorded === null ? ["overview", "source"] : ["overview", "source", "provenance"];
-  const picked = extraction.instanceStatements.find((statement) => statement.number === selected);
+  const individuals = useMemo(() => groupIndividuals(extraction.instanceStatements, i18n.resolvedLanguage ?? "en").length, [extraction.instanceStatements, i18n.resolvedLanguage]);
+  const regest = <ABoxRegest subject={extraction} statementParts={statementParts} />;
   return (
     <section className="app-card space-y-3 p-3" aria-label={t("data.abox.title")}>
-      <h3 className="app-title font-semibold">{t("data.abox.counts", { statements: extraction.instanceStatements.length, individuals: individuals.length })}</h3>
-      <Tabs label={t("data.abox.title")} options={tabs.map((name) => ({ key: name, label: t(`data.abox.${name}`) }))} selected={tab} onSelect={setTab}>
-        {tab === "overview" ? (
-          <div className="space-y-3">
-            {individuals.map((individual) => (
-              <section key={individual.iri} className="app-surface rounded border p-3">
-                <h4 className="flex flex-wrap items-center gap-2 font-semibold">
-                  <span title={individual.iri}>{individual.name ?? shortTerm(individual.iri)}</span>
-                  {individual.classes.map((iri) => <span key={iri} className="text-xs font-normal"><TermLink iri={iri} commit={commit} /></span>)}
-                </h4>
-                <ul className="mt-2 space-y-1">
-                  {individual.lines.map(({ triple, text, statement }) => (
-                    <li key={`${statement.number}:${triple}`}>
-                      <button type="button" className="app-link text-left text-sm" onClick={() => { setSelected(statement.number); setTab("source"); }}>{text}</button>
-                      {statementParts?.(statement.number)}
-                      {statement.note === "" ? null : <p className="app-text-muted text-xs">{statement.note}</p>}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
-        ) : tab === "source" ? (
-          <div className="space-y-3">
-            {picked === undefined ? <p className="app-text-muted text-sm">{t("data.abox.coverageHint")}</p> : <StatementTerms statement={picked} commit={commit} />}
-            <ABoxSource reference={extraction.document} statements={extraction.instanceStatements} selected={selected} />
-          </div>
-        ) : recorded === null ? null : (
-          <ProvenancePanel extraction={recorded} />
-        )}
-      </Tabs>
-      <ABoxTechnicalDetails extraction={extraction} />
+      <h3 className="app-title font-semibold">{t("data.abox.counts", { statements: extraction.instanceStatements.length, individuals })}</h3>
+      {recorded === null ? regest : (
+        <Tabs label={t("data.abox.title")} options={TABS.map((name) => ({ key: name, label: t(`data.abox.${name}`) }))} selected={tab} onSelect={setTab}>
+          {tab === "overview" ? regest : <ProvenancePanel extraction={recorded} />}
+        </Tabs>
+      )}
+      <ABoxTechnicalDetails extraction={recorded ?? extraction} />
     </section>
   );
 }
 
-/** The statement picked for its passage, with its terms opening on the Data model. */
-function StatementTerms({ statement, commit }: { statement: InstanceStatement; commit: string | null }) {
-  return (
-    <ul className="space-y-0.5 text-sm">
-      {statement.triples.map((triple) => {
-        const terms = tripleTerms(triple);
-        return (
-          <li key={triple} className="flex flex-wrap gap-1">
-            {terms === null ? triple : (
-              <>
-                <span title={terms.subject}>{shortTerm(`<${terms.subject}>`)}</span>
-                <TermLink iri={terms.predicate} commit={commit} />
-                {terms.objectClass === null ? <span>{shortTerm(terms.object)}</span> : <TermLink iri={terms.objectClass} commit={commit} />}
-              </>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
+/** The statements drawn on their document's text, once it is read. */
+function ABoxRegest({ subject, statementParts }: { subject: ABoxSubject; statementParts: ((number: number) => ReactNode) | undefined }) {
+  const { t } = useTranslation();
+  const { state, reload } = useSourceDocument(parseDocumentVersionRef(subject.document));
+  const accepted = "decisions" in subject ? subject.state === "accepted" : subject.accepted;
+  const results = useMemo((): readonly RegestResult[] => [{
+    source: subject.source,
+    model: subject.model ?? "",
+    accepted,
+    statements: subject.instanceStatements,
+  }], [subject.source, subject.model, accepted, subject.instanceStatements]);
+  const extra = useMemo(() => (statementParts === undefined ? undefined : (placed: PlacedStatement) => statementParts(placed.statement.number)), [statementParts]);
+  if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
+  if (state.value === null) return <p>{t("data.abox.sourceUnavailable")}</p>;
+  return <TextWithStatements document={state.value} results={results} annotations={null} askInProject={subject.projectId} askWith={null} statementExtra={extra} />;
 }
