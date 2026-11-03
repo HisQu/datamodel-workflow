@@ -1,25 +1,34 @@
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { limitsText, readName, sizeText } from "./contextText";
 import type { ResourceAccess } from "./resourceAccess";
 import { tokens, type AgentContext, type StepContext, type ToolContext } from "./stepContext";
 import EmptyState from "../../../ui/feedback/EmptyState";
+import StepPortName, { PortName, StepName } from "../model/StepPortName";
+import { portHandle, portOfHandle } from "../model/graphPorts";
+import type { StepGraphNode, WorkflowGraph } from "../model/workflowGraph";
+
+interface StepContextDetailsProps {
+  context: StepContext;
+  node: StepGraphNode;
+  graph: WorkflowGraph;
+}
 
 /** One step's reads, writes and agent context or tool limits, as the context panel shows them. */
-export default function StepContextDetails({ context }: { context: StepContext }) {
+export default function StepContextDetails({ context, node, graph }: StepContextDetailsProps) {
   const { t } = useTranslation();
   return (
     <div className="space-y-3 text-xs">
       {context.agent === null ? null : <AgentDetails agent={context.agent} />}
       {context.tool === null ? null : <ToolDetails tool={context.tool} />}
-      <ReadList title={t("workflows.context.reads")} reads={context.reads.filter((read) => read.access !== "search")} />
-      <ReadList title={t("workflows.context.writes")} reads={context.writes.filter((read) => read.access !== "search")} />
+      <ReadList title={t("workflows.context.reads")} reads={context.reads.filter((read) => read.access !== "search")} node={node} graph={graph} />
+      <ReadList title={t("workflows.context.writes")} reads={context.writes.filter((read) => read.access !== "search")} node={node} graph={graph} />
     </div>
   );
 }
 
-function ReadList({ title, reads }: { title: string; reads: readonly ResourceAccess[] }) {
+function ReadList({ title, reads, node, graph }: { title: string; reads: readonly ResourceAccess[] } & Pick<StepContextDetailsProps, "node" | "graph">) {
   const { t } = useTranslation();
   return (
     <section className="space-y-1">
@@ -29,7 +38,7 @@ function ReadList({ title, reads }: { title: string; reads: readonly ResourceAcc
       ) : (
         <ul className="space-y-1">
           {reads.map((read, index) => (
-            <ReadRow key={`${read.via}-${String(index)}`} read={read} />
+            <ReadRow key={`${read.via}-${String(index)}`} read={read} node={node} graph={graph} />
           ))}
         </ul>
       )}
@@ -38,10 +47,18 @@ function ReadList({ title, reads }: { title: string; reads: readonly ResourceAcc
 }
 
 /** One read: its resource and access as chips, then what, through which input, limits and size. */
-function ReadRow({ read }: { read: ResourceAccess }) {
+function ReadRow({ read, node, graph }: { read: ResourceAccess } & Pick<StepContextDetailsProps, "node" | "graph">) {
   const { t, i18n } = useTranslation();
   const limits = limitsText(read, t);
-  const from = read.access !== "step_input" ? null : read.from === null ? t("workflows.context.unbound") : t("workflows.context.from", { step: read.from.fromStep, part: read.from.part });
+  const edge = read.access === "step_input" ? graph.edges.find((candidate) => candidate.target === node.id && candidate.targetPort === portHandle.input(read.name)) : undefined;
+  const producer = graph.nodes.find((candidate) => candidate.id === edge?.source);
+  const part = portOfHandle(edge?.sourcePort, "out") ?? read.from?.part;
+  const from = read.access !== "step_input" ? null : read.from === null ? t("workflows.context.unbound") : (
+    <Trans i18nKey="workflows.context.from" components={{
+      step: <StepName node={producer} stepKey={read.from.fromStep} />,
+      part: <PortName node={producer} name={part ?? read.from.part} direction="output" />,
+    }} />
+  );
   return (
     <li className="app-context-read flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
       <span className={`app-context-access app-context-access-${read.access}`} title={t(`workflows.context.accessHelp.${read.access}`)}>
@@ -49,7 +66,7 @@ function ReadRow({ read }: { read: ResourceAccess }) {
       </span>
       <span className="app-text-muted">{t(`workflows.context.resources.${read.resource}`)}</span>
       {read.reference === null ? (
-        <span className="app-title font-medium">{readName(read, t)}</span>
+        <span className="app-title font-medium">{read.access === "step_input" && read.from !== null ? <StepPortName node={node} stepKey={node.stepKey} name={read.name} direction="input" /> : readName(read, t)}</span>
       ) : (
         <Link to={appPaths.item(read.reference)} className="app-link font-medium underline">{readName(read, t)}</Link>
       )}

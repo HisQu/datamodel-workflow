@@ -82,6 +82,7 @@ function DeclaredFields({ step, declared, options, check, onChange }: ToolStepFi
               </p>
               {input.description === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{input.description}</p>}
               <SourceEditor
+                definition={step}
                 label={name}
                 slotName={name}
                 source={step.inputs[name] ?? null}

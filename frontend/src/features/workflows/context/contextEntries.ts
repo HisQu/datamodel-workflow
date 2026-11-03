@@ -7,6 +7,9 @@ import { stepContext, type StepContext } from "./stepContext";
 
 /** One step of the shown Workflow in the context map: its graph node, number and context. */
 export interface ContextEntry {
+  /** The already loaded graph supplies names for the step's inputs and their producers. */
+  readonly node: StepGraphNode;
+  readonly graph: WorkflowGraph;
   /** The node's ID in the graph, open or closed alike. */
   readonly nodeId: string;
   readonly number: string;
@@ -27,7 +30,7 @@ export function contextEntries(process: LoadedProcess, loaded: ContextSources): 
   return numberedSteps(graph).map((node): ContextEntry => {
     const definition = loaded.definitions.get(node.reference);
     const context = definition === undefined ? null : stepContext(definition, bindingsOf(node, byId, process.workflow), loaded.sources);
-    return { nodeId: node.id, number: node.number ?? "", name: node.step?.name ?? node.stepKey, address: nodeAddress(node), context };
+    return { node, graph, nodeId: node.id, number: node.number ?? "", name: node.step?.name ?? node.stepKey, address: nodeAddress(node), context };
   });
 }
 
