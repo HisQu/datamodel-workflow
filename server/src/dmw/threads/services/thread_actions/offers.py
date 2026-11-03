@@ -260,7 +260,8 @@ class Offers:
     ) -> None:
         """The taker's settings as their change after the hand-off. An entry appended
         meanwhile (a message) moves the log on: set them once more on the log as it is, as
-        the web app's settings change does, so they are never lost."""
+        the web app's settings change does, so they are never lost. Written while the
+        hand-off holds the Thread, so they advance nothing: it advances once it lets go."""
         bindings = (await self._context.runner.load(thread_id)).view.bindings
         try:
             await self._hosting.change_settings(
@@ -269,6 +270,7 @@ class Offers:
                 settings=settings,
                 bindings=bindings,
                 actor=taker,
+                advance=False,
             )
         except DmwError as error:
             if error.code is not ErrorCode.THREAD_LOG_CONFLICT:
@@ -280,6 +282,7 @@ class Offers:
                 settings=settings,
                 bindings=now.bindings,
                 actor=taker,
+                advance=False,
             )
 
     def _require_online(self, connector_id: ConnectorId, owner: UserId, message: str) -> None:

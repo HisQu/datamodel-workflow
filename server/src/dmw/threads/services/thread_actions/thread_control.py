@@ -91,12 +91,11 @@ class Hosting:
     ) -> LoadedThread:
         """Make the Thread live on one of the host's online connectors, or move it there from
         the one it is live on (TR-B1b-02), with `settings` when the host chose them, written
-        conditional on `expected_last_entry`. A Thread without a route takes the automatic
-        choice on that connector instead (`AutomaticHosting`), as the host's own settings
-        change (F55). Hosting orders it all: a move first checks no turn is open on the PC it
-        leaves, before anything is written; then the settings, which retire the Thread's
-        sessions, the go-live conditional on them, and the closing of the sessions the PC it
-        leaves opened meanwhile; nothing runs in between."""
+        conditional on `expected_last_entry`; without a route, the automatic choice on that
+        connector (`AutomaticHosting`), as the host's own settings change (F55). A move first
+        checks no turn is open on the PC it leaves, before anything is written; then the
+        settings, which retire the Thread's sessions, the go-live conditional on them, and the
+        closing of the sessions the PC it leaves opened meanwhile; nothing runs in between."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         leaves = _live_on(loaded.view)
@@ -205,7 +204,7 @@ class Hosting:
             await self._hosting_entry(thread_id, actor, reopens)
         return await self._after(thread_id)
 
-    async def change_settings(
+    async def change_settings(  # noqa: PLR0913 - keyword-only facts of one change
         self,
         thread_id: ThreadId,
         *,
@@ -213,9 +212,10 @@ class Hosting:
         settings: ThreadSettings,
         bindings: ThreadBindings,
         actor: UserId,
+        advance: bool = True,
     ) -> ThreadEntry:
-        """The host replaces settings and bindings; open agent sessions close, because
-        what they were started with may no longer hold (T-5)."""
+        """The host replaces settings and bindings; open agent sessions close (T-5). With
+        `advance=False` the caller holds the Thread and advances it once it lets go (F162)."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         entry = await self._append_settings(
@@ -228,7 +228,8 @@ class Hosting:
         await self._context.require_hub().close_thread_sessions(
             thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
         )
-        await self._context.runner.advance(thread_id)
+        if advance:
+            await self._context.runner.advance(thread_id)
         return entry
 
     async def _append_settings(
@@ -296,8 +297,7 @@ class Hosting:
         input_values: Mapping[str, JsonValue] | None = None,
     ) -> ThreadEntry:
         """Skip a step, leave or resume the Workflow, or run it to a step with the current
-        step's typed values (PC-3). Another Workflow starts on the Thread through
-        `WorkflowSwitches` (F126)."""
+        step's typed values (PC-3); another Workflow starts through `WorkflowSwitches` (F126)."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         require_writer(loaded.view, actor)  # a closed Run is read-only
