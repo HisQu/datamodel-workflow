@@ -210,6 +210,10 @@ CHECKED_INSTANCE_DATA_INPUT: Final = "instance_data"
 CHECK_REPORT_OUTPUT: Final = "report"
 CHECK_ANNOTATIONS: Final = BuiltinToolRef(name="check_annotations", version=1)
 CHECKED_ANNOTATIONS_INPUT: Final = "annotations"
+SAVE_ANNOTATIONS: Final = BuiltinToolRef(name="save_annotations", version=1)
+SAVED_ANNOTATIONS_INPUT: Final = "annotations"
+SAVED_CHANGE_SET: Final = "change_set"
+"""The input it may be given and the output it gives: the change set holding the set."""
 MERGE_CHANGE_SET: Final = BuiltinToolRef(name="merge_change_set", version=1)
 MERGED_CHANGE_SET_INPUT: Final = "change_set"
 MERGE_OUTPUT: Final = "merged"
@@ -260,6 +264,29 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
             model_use=ModelUse.NONE,
             limits=None,
         ),
+        SAVE_ANNOTATIONS: ToolInterface(
+            inputs=MappingProxyType(
+                {
+                    SAVED_ANNOTATIONS_INPUT: ToolInput(
+                        accepts=(ValueKind.ANNOTATIONS,),
+                        required=True,
+                        description="The reviewed annotation set to save.",
+                    ),
+                    SAVED_CHANGE_SET: ToolInput(
+                        accepts=(ValueKind.CHANGE_SET,),
+                        required=False,
+                        description=(
+                            "The change set to save it in, at the head given; without one, "
+                            "the change set this step opened in this Run, or a new one."
+                        ),
+                    ),
+                }
+            ),
+            parameters=MappingProxyType({}),
+            outputs=MappingProxyType({SAVED_CHANGE_SET: ValueKind.CHANGE_SET}),
+            model_use=ModelUse.NONE,
+            limits=None,
+        ),
         MERGE_CHANGE_SET: ToolInterface(
             inputs=MappingProxyType(
                 {
@@ -289,7 +316,8 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
 """Built-in tools (P-3): SHACL, competency questions, consistency and unsatisfiable
 classes over a change-set head or the bound model version, through D's check contract, or
 instance data's checks before its acceptance (E3); the spans and labels of an annotation set
-(workflow-design-proposal.md 0.4); the merge of a change set; the four stateless steps of the
+(workflow-design-proposal.md 0.4), and its saving into a change set (G2); the merge of a
+change set; the four stateless steps of the
 memory cleanup (memory.md MEM-6); the release and its publication (ADR-0026 slice 3b); and an
 ontology module's publication (V14)."""
 
@@ -302,6 +330,9 @@ BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyTyp
         CHECK_ANNOTATIONS: "Check an annotation set with the checks every submission passes: "
         "each quote at its offsets in its source, each label in its label list, no span "
         "marked twice with one label. Overlapping spans pass.",
+        SAVE_ANNOTATIONS: "Save a reviewed annotation set as its artifact in a change set: the "
+        "one given, the one this step opened in this Run, or a new one. A rerun replaces "
+        "the set it saved before, or leaves it when nothing changed.",
         MERGE_CHANGE_SET: "Merge the change set a curator asked to merge in the review step "
         "before it, as that curator, after module B checks the merge rules again (ADR-0026-D2).",
         **BATCH_DESCRIPTIONS,

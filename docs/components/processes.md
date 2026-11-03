@@ -934,7 +934,11 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
   output `report` (`check_report`, one result `annotations`); it runs the validator every
   submission and a person's edit pass, so a quote off its offsets, a label outside the
   label list and the same span with the same label twice fail, and overlapping spans pass
-  (0.8 O2, built provisionally, awaiting acceptance). Not memoised yet.
+  (0.8 O2, built provisionally, awaiting acceptance). `builtin:save_annotations@1` (G2,
+  Annotation mode step 5 and Modelling mode's save): inputs `annotations` and an optional
+  `change_set`, output `change_set`; it stages the set's artifact (`annotation_set_edit`) on
+  the change set given, else on the one this step opened in this Run, else as a new one, and
+  a rerun replaces the set of the same documents or stages nothing (3 Nov). Not memoised yet.
 - **Reviewed-only (P-5):** "reachable from `main`" is checked as "in `main`'s tree at its
   head or at a commit of its first-parent history". A definition check does not require
   bundled or pinned tools to be reviewed (a change set may propose a tool and its step
@@ -957,10 +961,14 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
   staged revision `{change_set_id, head, edits}`, the edits in the item edit bodies HTTP and
   `propose_change_set` take (module B, `edit_bodies.py`). It is never proposed and needs a
   `change_set` input. When the run completes, the server commits the edits on that change
-  set, only if the run was given it from the Thread's log at that head, as the host, by
-  `commit_item_edits` (checks run again), keyed by turn and output; the output part is the
-  change set at its new head. No merge. `competency_questions@1` renders `text_units` for
-  tools, one unit per question.
+  set, only if the run was given it from the Thread's log at that head, or opened it under
+  this step's own key in this Run, as the host, by `commit_item_edits` (checks run again),
+  keyed by turn and output; the output part is the change set at its new head. A staged
+  revision naming no change set but a `title` opens one, as the host, under the key
+  `tool-step:<thread>:<step>:<output>` (one per Run, step and output), origin the entries the
+  run read; it is refused when the run was given a change set, or that key's change set was
+  merged or scrapped (3 Nov, G2). No merge. `competency_questions@1` renders `text_units`
+  for tools, one unit per question.
 - **Skills (P-8, P-10):** `render_skill` does not write bundled tool code into the folder;
   the generated Tools section says to call `run_tool` (W2-6). The turn records its
   skills (`skills` on `turn_requested`); the turn note names them and asks for requested

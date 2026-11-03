@@ -17,7 +17,8 @@ where its kind says (`OUTPUT_DESTINATIONS`):
   nothing.
 
 A `change_set` output is no proposal: it is a staged revision of a change set the run was
-given, and `revise` commits its edits there (G-C1).
+given, or of the one this step opened in this Run, and `revise` commits its edits there
+(G-C1). One naming no change set opens one, keyed by Run, step and output (G2).
 """
 
 from __future__ import annotations
@@ -54,9 +55,16 @@ from dmw.content.public.project import (
 )
 from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
+from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
-from dmw.kernel.refs import CollectionVersionRef, GitObjectId, SegmentRef, VersionRef
+from dmw.kernel.refs import (
+    CollectionVersionRef,
+    GitObjectId,
+    SegmentRef,
+    ThreadEntryRef,
+    VersionRef,
+)
 from dmw.threads.domain.turn_entries import ChangeSetResult
 
 if TYPE_CHECKING:
@@ -68,8 +76,8 @@ if TYPE_CHECKING:
     from dmw.content.public.process import ProposalTarget, ProposeOutput
     from dmw.content.public.project import ItemEdit
     from dmw.content.public.services import PinAdmission
-    from dmw.kernel.ids import CollectionId, ProjectId, TurnId, UserId
-    from dmw.kernel.refs import ThreadEntryRef
+    from dmw.content.public.versioning import ChangeSetRecord, CollectionRecord
+    from dmw.kernel.ids import CollectionId, ProjectId, ThreadId, TurnId, UserId
     from dmw.threads.domain.tool_turn_entries import (
         ToolInputFile,
         ToolRuntimeUsed,
@@ -81,10 +89,23 @@ if TYPE_CHECKING:
 _ITEM_CONTENT: Final = TypeAdapter[ItemContent](ItemContent)
 
 
+MAXIMUM_CLIENT_KEY: Final = 200
+"""Module B's bound on a proposal's client key (`ProjectChangeSetService.propose`)."""
+
+
 def _proposal_key(run: ProposedRun, propose: ProposeOutput) -> str:
     """One proposal per turn and output: recording the turn's kept result again after a
     stop resumes the change set it opened (ADR-0026, option A)."""
     return f"tool-turn:{run.turn_id}:{propose.output}"
+
+
+def step_change_set_key(thread_id: ThreadId, step_key: str, output: str) -> str:
+    """The client key of the change set a step's `change_set` output opens: one per Run, step
+    and output, so the step's rerun, a talk or a send-back, finds it again (G2)."""
+    key = f"tool-step:{thread_id}:{step_key}:{output}"
+    if len(key) <= MAXIMUM_CLIENT_KEY:
+        return key
+    return f"tool-step:{thread_id}:{sha256_digest(f'{step_key}:{output}'.encode())}"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -93,6 +114,7 @@ class ProposedRun:
 
     project_id: ProjectId
     host: UserId
+    thread_id: ThreadId
     turn_id: TurnId
     request: ToolTurnRequestedPayload
     runtime: ToolRuntimeUsed | None
@@ -163,9 +185,11 @@ class ToolProposals:
 
     async def revise(self, run: ProposedRun, *, output: str, value: JsonValue) -> ChangeSetResult:
         """Commit a `change_set` output, a staged revision, on the change set it names: one
-        the run was given from this Thread's log, at the head it was given, as one new
-        revision by module B's edit path, which checks it again (G-C1, R1). Keyed by turn and
-        output, so a recovery that finds its own commit makes none. No edits leave it."""
+        the run was given from this Thread's log, at the head it was given, or the one this
+        step opened in this Run (`step_change_set_key`), as one new revision by module B's
+        edit path, which checks it again (G-C1, R1). Keyed by turn and output, so a recovery
+        that finds its own commit makes none. No edits leave it. A revision naming no change
+        set opens one (`_open`)."""
         try:
             staged = StagedChangeSetValue.model_validate(value)
         except ValidationError as error:
@@ -175,16 +199,11 @@ class ToolProposals:
                 details={"output": output, "problems": str(error.error_count())},
                 cause=error,
             ) from error
-        if not _was_given(run.request, staged):
-            raise DmwError(
-                ErrorCode.OUTPUT_INVALID,
-                "A change set output revises a change set its step was given, at the head it "
-                "was given.",
-                details={"output": output, "change_set_id": staged.change_set_id},
-            )
+        if staged.change_set_id is None or staged.head is None:
+            return await self._open(run, output=output, staged=staged)
         change_sets = self._content.project_change_sets
         change_set_id = ChangeSetId.parse(staged.change_set_id)
-        record, collection = await change_sets.project_change_set(change_set_id)
+        record, collection = await self._authorised(run, output, change_set_id, staged.head)
         if collection.project_id != run.project_id:
             raise DmwError(
                 ErrorCode.OUTPUT_INVALID,
@@ -213,6 +232,82 @@ class ToolProposals:
             admit_pins=self._admission(run),
         )
         return unchanged.model_copy(update={"head": str(view.diff.head)})
+
+    async def _authorised(
+        self, run: ProposedRun, output: str, change_set_id: ChangeSetId, head: str
+    ) -> tuple[ChangeSetRecord, CollectionRecord]:
+        """The change set's record, if the run may revise it: given from this Thread's log at
+        this head, or opened under this step's own key in this Run."""
+        refused = DmwError(
+            ErrorCode.OUTPUT_INVALID,
+            "A change set output revises a change set its step was given, at the head it was "
+            "given, or the one this step opened.",
+            details={"output": output, "change_set_id": str(change_set_id)},
+        )
+        given = _was_given(run.request, str(change_set_id), head)
+        step_key = run.request.step_key
+        if not given and step_key is None:
+            raise refused
+        try:
+            record, collection = await self._content.project_change_sets.project_change_set(
+                change_set_id
+            )
+        except DmwError as error:
+            if given or error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+                raise
+            raise refused from error
+        if not given and record.client_key != step_change_set_key(
+            run.thread_id, str(step_key), output
+        ):
+            raise refused
+        return record, collection
+
+    async def _open(
+        self, run: ProposedRun, *, output: str, staged: StagedChangeSetValue
+    ) -> ChangeSetResult:
+        """A staged revision naming no change set: propose one with its edits as the host,
+        under the key of this Run, step and output, so a recovery returns the same one;
+        origin the entries the run read. Refused when the run was given a change set, or
+        when the key's change set is merged or scrapped."""
+        if any(given.kind is ValueKind.CHANGE_SET for given in run.request.run.inputs.values()):
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "A tool given a change set revises that one; it opens no other.",
+                details={"output": output},
+            )
+        step_key = run.request.step_key
+        origin = tuple(
+            dict.fromkeys(
+                ThreadEntryRef(thread_id=run.thread_id, entry_number=use.input_entry)
+                for use in run.request.versions_used.inputs
+                if use.input_entry is not None
+            )
+        )
+        view = await self._content.project_change_sets.propose_change_set(
+            project_id=run.project_id,
+            title=str(staged.title),
+            edits=[edit.to_edit() for edit in staged.edits],
+            actor=run.host,
+            origin=ChangeSetOrigin(thread_entries=origin) if origin else None,
+            client_key=(
+                step_change_set_key(run.thread_id, step_key, output)
+                if step_key is not None
+                else f"tool-turn:{run.turn_id}:{output}"
+            ),
+            admit_pins=self._admission(run),
+        )
+        if not view.record.open_for_commits:
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "This step's change set was merged or scrapped, so it takes no more edits; "
+                "start a new Run to save them.",
+                details={"output": output, "change_set_id": str(view.record.change_set_id)},
+            )
+        return ChangeSetResult(
+            output_kind="change_set",
+            change_set_id=str(view.record.change_set_id),
+            head=str(view.diff.head),
+        )
 
     def _admission(self, run: ProposedRun) -> PinAdmission:
         """The host's admission of the pins the output writes (JD-2): a tool acts with its
@@ -370,7 +465,7 @@ def _proposed_content(
     return content
 
 
-def _was_given(request: ToolTurnRequestedPayload, staged: StagedChangeSetValue) -> bool:
+def _was_given(request: ToolTurnRequestedPayload, change_set_id: str, head: str) -> bool:
     """Whether a `change_set` input of the run holds this change set of project content at
     this head, bound to an entry of the Thread's log."""
     from_log = {use.input for use in request.versions_used.inputs if use.input_entry is not None}
@@ -381,8 +476,8 @@ def _was_given(request: ToolTurnRequestedPayload, staged: StagedChangeSetValue) 
             and name in from_log
             and isinstance(value, dict)
             and value.get("collection", "project_content") == "project_content"
-            and value.get("change_set_id") == staged.change_set_id
-            and value.get("head") == staged.head
+            and value.get("change_set_id") == change_set_id
+            and value.get("head") == head
         ):
             return True
     return False

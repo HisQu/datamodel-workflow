@@ -13,8 +13,9 @@ import pytest
 
 from dmw.content.public.process import ValueKind
 from dmw.content.public.project import CreateItem, RemoveItem
+from dmw.content.public.versioning import ChangeSetOrigin, ChangeSetState
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, ProjectId, TurnId, UserId
+from dmw.kernel.ids import ChangeSetId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import GitObjectId
 from dmw.threads.domain.tool_turn_entries import ToolInputUse
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
@@ -44,6 +45,8 @@ QUESTION: Final[dict[str, JsonValue]] = {
 
 
 PROJECT: Final = ProjectId.generate()
+THREAD: Final = ThreadId.generate()
+STEP_KEY: Final = f"tool-step:{THREAD}:consolidate:consolidated"
 
 
 class _ChangeSets:
@@ -53,19 +56,39 @@ class _ChangeSets:
         *,
         project: ProjectId = PROJECT,
         checked: bool = True,
+        opened_by_key: str | None = None,
+        state: ChangeSetState = ChangeSetState.OPEN,
     ) -> None:
         """`keyed`: the change set record's last keyed commit, `client_key` and `head`;
-        `project`: whose change set it is; `checked`: whether its head has a check run."""
+        `project`: whose change set it is; `checked`: whether its head has a check run;
+        `opened_by_key`: the client key it was proposed under; `state`: its state, also of
+        one `propose_change_set` returns."""
         self.keyed = keyed
         self.project = project
         self.checked = checked
+        self.opened_by_key = opened_by_key
+        self.state = state
         self.commits: list[dict[str, object]] = []
+        self.proposals: list[dict[str, object]] = []
         self.check_runs = 0
 
+    def _record(self) -> SimpleNamespace:
+        return SimpleNamespace(
+            change_set_id=CHANGE_SET,
+            last_keyed_commit=self.keyed,
+            client_key=self.opened_by_key,
+            open_for_commits=self.state in {ChangeSetState.OPEN, ChangeSetState.SENT_BACK},
+        )
+
     async def project_change_set(self, change_set_id: ChangeSetId) -> tuple[object, object]:
-        assert change_set_id == CHANGE_SET
-        return SimpleNamespace(last_keyed_commit=self.keyed), SimpleNamespace(
-            project_id=self.project
+        if change_set_id != CHANGE_SET:
+            raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No such fictional change set.")
+        return self._record(), SimpleNamespace(project_id=self.project)
+
+    async def propose_change_set(self, **proposal: object) -> object:
+        self.proposals.append(proposal)
+        return SimpleNamespace(
+            record=self._record(), diff=SimpleNamespace(head=GitObjectId(NEW_HEAD))
         )
 
     async def change_set_view(self, change_set_id: ChangeSetId) -> object:
@@ -90,17 +113,20 @@ def _proposals(change_sets: _ChangeSets) -> ToolProposals:
     return ToolProposals(content, cast("ToolUploads", None), None)
 
 
-def _run(*, head: str = HEAD, from_entry: int | None = 7) -> ProposedRun:
-    given: JsonValue = {"change_set_id": str(CHANGE_SET), "head": head}
+def _run(*, head: str = HEAD, from_entry: int | None = 7, given: bool = True) -> ProposedRun:
+    """A run of the step `consolidate`, given the change set at `head` from entry
+    `from_entry`; with `given` false, given only a text input from entry `from_entry`."""
+    value: JsonValue = {"change_set_id": str(CHANGE_SET), "head": head}
+    kind, name = (ValueKind.CHANGE_SET, "candidates") if given else (ValueKind.TEXT, "notes")
+    if not given:
+        value = "A fictional note."
     request = built_in_tool_request(TURN, step_key="consolidate", based_on_entry=8)
     request = request.model_copy(
         update={
             "run": request.run.model_copy(
                 update={
                     "inputs": {
-                        "candidates": ToolValue(
-                            kind=ValueKind.CHANGE_SET, value=given, digest=tool_value_digest(given)
-                        )
+                        name: ToolValue(kind=kind, value=value, digest=tool_value_digest(value))
                     }
                 }
             ),
@@ -108,7 +134,7 @@ def _run(*, head: str = HEAD, from_entry: int | None = 7) -> ProposedRun:
                 update={
                     "inputs": (
                         ToolInputUse(
-                            input="candidates",
+                            input=name,
                             source="input",
                             selector_kind=None,
                             selector_version=None,
@@ -123,6 +149,7 @@ def _run(*, head: str = HEAD, from_entry: int | None = 7) -> ProposedRun:
     return ProposedRun(
         project_id=PROJECT,
         host=HOST,
+        thread_id=THREAD,
         turn_id=TURN,
         request=request,
         runtime=None,
@@ -222,3 +249,72 @@ async def test_no_edits_keep_the_change_set_at_its_head() -> None:
 
     assert (result.change_set_id, result.head) == (str(CHANGE_SET), HEAD)
     assert change_sets.commits == []
+
+
+NEW_SET: Final[JsonValue] = {"title": "A fictional proposal", "edits": [EDITS[0]]}
+
+
+@pytest.mark.asyncio
+async def test_a_staged_revision_naming_no_change_set_opens_one_keyed_by_run_and_step() -> None:
+    """Spec: G2 (`save_annotations` without a change set): one new change set as the host,
+    under a key of this Run, step and output, so a recovery or a rerun finds it again; its
+    origin is the entries the run read."""
+    change_sets = _ChangeSets()
+
+    result = await _proposals(change_sets).revise(
+        _run(given=False), output="consolidated", value=NEW_SET
+    )
+
+    assert (result.change_set_id, result.head) == (str(CHANGE_SET), NEW_HEAD)
+    [proposal] = change_sets.proposals
+    assert proposal["project_id"] == PROJECT
+    assert proposal["title"] == "A fictional proposal"
+    assert proposal["actor"] == HOST
+    assert proposal["client_key"] == STEP_KEY
+    origin = proposal["origin"]
+    assert isinstance(origin, ChangeSetOrigin)
+    assert [(ref.thread_id, ref.entry_number) for ref in origin.thread_entries] == [(THREAD, 7)]
+    edits = proposal["edits"]
+    assert isinstance(edits, list)
+    assert [type(edit) for edit in edits] == [CreateItem]
+    assert change_sets.commits == []
+
+
+@pytest.mark.asyncio
+async def test_a_new_change_set_is_refused_when_the_run_was_given_one_or_its_key_closed() -> None:
+    """Spec: a tool given a change set revises that one; and a key whose change set was merged
+    or scrapped is never written again."""
+    given = _ChangeSets()
+    with pytest.raises(DmwError) as refused:
+        await _proposals(given).revise(_run(), output="consolidated", value=NEW_SET)
+    assert refused.value.code is ErrorCode.OUTPUT_INVALID
+    assert given.proposals == []
+
+    closed = _ChangeSets(state=ChangeSetState.MERGED)
+    with pytest.raises(DmwError) as refused:
+        await _proposals(closed).revise(_run(given=False), output="consolidated", value=NEW_SET)
+    assert refused.value.code is ErrorCode.OUTPUT_INVALID
+
+
+@pytest.mark.asyncio
+async def test_the_change_set_this_step_opened_is_revised_without_being_given() -> None:
+    """Spec: G2's rerun without a change set: the change set proposed under this Run's and
+    step's own key takes the staged edits as one new revision."""
+    change_sets = _ChangeSets(opened_by_key=STEP_KEY)
+
+    result = await _proposals(change_sets).revise(
+        _run(given=False), output="consolidated", value=_staged(*EDITS)
+    )
+
+    assert result.head == NEW_HEAD
+    [commit] = change_sets.commits
+    assert commit["expected_head"] == GitObjectId(HEAD)
+    assert commit["client_key"] == f"tool-turn:{TURN}:consolidated"
+
+    foreign = _ChangeSets(opened_by_key=f"tool-step:{ThreadId.generate()}:consolidate:consolidated")
+    with pytest.raises(DmwError) as refused:
+        await _proposals(foreign).revise(
+            _run(given=False), output="consolidated", value=_staged(*EDITS)
+        )
+    assert refused.value.code is ErrorCode.OUTPUT_INVALID
+    assert foreign.commits == []

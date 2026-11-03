@@ -27,7 +27,8 @@ from dmw.threads.batches.persistence.chunks import (
 )
 from dmw.threads.batches.persistence.items import StoredProblem
 from dmw.threads.domain.content_annotations import all_due
-from dmw.threads.services.mcp_calls.annotation_proposals import annotation_set_edit, proposal_key
+from dmw.threads.services.mcp_calls.annotation_proposals import proposal_key
+from dmw.threads.services.tool_turns.annotation_set_edits import annotation_set_edit
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -163,7 +164,10 @@ class ChunkProposals:
             loaded = await self._context.runner.load(item.thread_id)
             for due in all_due(loaded.path, loaded.outline):
                 built = await annotation_set_edit(
-                    self._context.content, due.request, due.annotations
+                    self._context.content,
+                    due.annotations,
+                    content_version=due.request.versions_used.content_version,
+                    subject=due.request.versions_used.subject,
                 )
                 edits.append(built.edit)
                 origin.append(
