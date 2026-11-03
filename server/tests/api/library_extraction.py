@@ -47,12 +47,6 @@ if TYPE_CHECKING:
 
 LIBRARY = Path(__file__).resolve().parents[2] / "seed" / "library"
 WORKFLOW = "01a15e6f-3a8e-702a-97f7-3ac811a95a50"
-"""The extraction these tests run: "Extraction: extract instance data", a small four-step
-extraction (prepare, extract, review, accept) that exercises the engine. It is a test fixture,
-not a shipped Workflow: F158 (Johannes, 3 Nov) retires it from the library for its successor,
-covered by tests/e2e/test_library_redesign_knowledge_runs.py. Once the library's items no
-longer hold it, `current_library` takes its last version from the library's history, as a
-fresh install's replay made it, and keeps it out of the test library's `retired`."""
 
 
 @contextmanager
@@ -215,50 +209,27 @@ def current_library() -> ProcessSeed:
         replace(layer, items=tuple(item for item in layer.items if _may_start(item)))
         for layer in seed.layers
     )
-    items = tuple(item for layer in layers for item in layer.items)
-    held = _held_versions(seed.history, items, _retired_fixtures(seed.history, items))
-    retired = tuple(entry for entry in seed.retired if str(entry.item_id) != WORKFLOW)
-    return replace(seed, layers=layers, history=held, retired=retired)
+    held = _held_versions(seed.history, tuple(item for layer in layers for item in layer.items))
+    return replace(seed, layers=layers, history=held)
 
 
 @cache
 def held_pins() -> Mapping[str, ReplayedItem]:
     """The versions the shipped library's items pin that none of them is, by pin, each as the
-    history recorded it: what only the held roots reach (`HELD_ROOTS`), and the fixture
-    `WORKFLOW` once the library retired it."""
+    history recorded it: what only the held roots reach (`HELD_ROOTS`)."""
     seed = read_process_seed(LIBRARY)
     items = tuple(item for layer in seed.layers for item in layer.items if _may_start(item))
     current = {f"{item.file.item_id}@{item.blob}" for item in items}
-    needed = _held_items(seed.history, items, _retired_fixtures(seed.history, items))
+    needed = _held_items(seed.history, items)
     return MappingProxyType({pin: item for pin, item in needed.items() if pin not in current})
 
 
-def _retired_fixtures(
-    history: tuple[ChangeSetHistory, ...], items: tuple[SeedItem, ...]
-) -> tuple[ReplayedItem, ...]:
-    """`WORKFLOW`'s last recorded version, when the library's items no longer hold it."""
-    if any(str(item.file.item_id) == WORKFLOW for item in items):
-        return ()
-    recorded = [
-        item
-        for past in history
-        for change_set in past.change_sets
-        for listed in (change_set.items, *(revision.items for revision in change_set.revisions))
-        for item in listed
-        if item.item_id == WORKFLOW and item.file is not None
-    ]
-    return tuple(recorded[-1:])
-
-
 def _held_versions(
-    history: tuple[ChangeSetHistory, ...],
-    items: tuple[SeedItem, ...],
-    fixtures: tuple[ReplayedItem, ...] = (),
+    history: tuple[ChangeSetHistory, ...], items: tuple[SeedItem, ...]
 ) -> tuple[ChangeSetHistory, ...]:
-    """The versions `items` and `fixtures` pin that none of them is, what those pin in turn,
-    current or not, and the fixtures themselves, each as the history recorded it, in one
-    change set; none if every pin is current and there is no fixture."""
-    needed = _held_items(history, items, fixtures)
+    """The versions `items` pin that none of them is, what those pin in turn, current or not,
+    each as the history recorded it, in one change set; none if every pin is current."""
+    needed = _held_items(history, items)
     if not needed:
         return ()
     held = ReplayedChangeSet(
@@ -272,14 +243,12 @@ def _held_versions(
 
 
 def _held_items(
-    history: tuple[ChangeSetHistory, ...],
-    items: tuple[SeedItem, ...],
-    fixtures: tuple[ReplayedItem, ...] = (),
+    history: tuple[ChangeSetHistory, ...], items: tuple[SeedItem, ...]
 ) -> dict[str, ReplayedItem]:
     """The versions `items` pin that none of them is, and every version those pin in turn, by
-    pin; each fixture, and everything it pins, as older versions. A current version an older
-    one pins is in it too: the change set is replayed before items/ makes the current ones, so
-    what it pins must be in it (as a fresh install's history built it before them)."""
+    pin. A current version an older one pins is in it too: the change set is replayed before
+    items/ makes the current ones, so what it pins must be in it (as a fresh install's history
+    built it before them)."""
     recorded = {
         f"{item.item_id}@{git_blob_id(item.file.encode())}": item
         for past in history
@@ -291,10 +260,6 @@ def _held_items(
     current = {f"{item.file.item_id}@{item.blob}" for item in items}
     pending = [(item.file.content, False) for item in items if item.stored_as_written]
     needed: dict[str, ReplayedItem] = {}
-    for fixture in fixtures:
-        assert fixture.file is not None
-        needed[f"{fixture.item_id}@{git_blob_id(fixture.file.encode())}"] = fixture
-        pending.append((read_item_file(fixture.file.encode()).content, True))
     while pending:
         content, older = pending.pop()
         for _path, pin in structured_references(

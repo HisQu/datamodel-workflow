@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import shutil
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Final
@@ -13,7 +13,6 @@ from dmw.data import ResultKey
 from dmw.kernel.checks import InferenceMode
 from dmw.kernel.json_forms import compact_json_text, readable_json_bytes
 from dmw.seeding import read_process_seed, seed_processes
-from tests.api.library_extraction import WORKFLOW as EXTRACTION_FIXTURE
 from tests.api.routes.data.test_instance_data_routes import PREFIX_LINES, _statement
 from tests.api.routes.threads.test_threads_routes import MCP_HEADERS
 from tests.content.corpus.test_corpus_lookup_routes import ADMINISTRATOR_EMAIL, PASSWORD
@@ -132,13 +131,9 @@ def bind_library(state: RoundTrip) -> None:
     """Seed reviewed library history over HTTP and bind the project's fictional inputs."""
     api = state.seed_api
     user = api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
-    shipped = read_process_seed(Path(__file__).parents[2] / "seed/library")
-    # The extraction this round trip runs is a test fixture once the library retires it
-    # (F158): its history builds it, and the test library keeps it (library_extraction.WORKFLOW).
-    kept = tuple(entry for entry in shipped.retired if str(entry.item_id) != EXTRACTION_FIXTURE)
     library = seed_processes(
         api,
-        replace(shipped, retired=kept),
+        read_process_seed(Path(__file__).parents[2] / "seed/library"),
         project_name="Fictional process library",
         user=user,
     )
@@ -149,7 +144,7 @@ def bind_library(state: RoundTrip) -> None:
     rg_version = api.project_content(rg.project_id).latest_version
     workflows = {
         "update_source": (rg.project_id, "01a17e05-1203-77a8-9c68-728782c41f6d"),
-        "extract": (library.project_id, EXTRACTION_FIXTURE),
+        "extract": (library.project_id, "01a15e6f-3a8e-702a-97f7-3ac811a95a50"),
         "correct": (library.project_id, "01a15ec0-9928-7280-ba3b-cedf2aabee48"),
     }
     for role, (project_id, item) in workflows.items():
