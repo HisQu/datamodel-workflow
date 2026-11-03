@@ -198,9 +198,10 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
     [proposal 0.8](workflow-design-proposal.md), "His answers").
 - **An agent step shows what it runs with:** its prompt template is an input, with its placeholders and their filled
   values, not behind "Technical"; its tools, skills and LLM route show with their defaults. Changing any of them in a
-  Run is a recorded step edit, and the Run derives. Values a person fills now become defaults when the Run is saved as
-  a derived Workflow ("we later put them as defaults for when the workflow derives to a more mature version of
-  itself", O4, 3 Nov).
+  Run is a recorded step edit, and the Run derives. When the Run is saved as a derived Workflow, each filled input is
+  either kept as default or left open, the person's choice ("it needs to be configurable if they are kept as defaults
+  or stay open not just always become defaults", 09:37); left open may mean the step asks a person ("Leave open could
+  also be human input at that step", 09:40).
 - **The header:** one level, with nothing crucial under More ([F67](decisions-frontend.md#f67--the-thread-view-round-3)).
 - **A review is a step of its Run** and opens there, never as a separate page (ADR-0031 D4). It says why it exists,
   what changes in readable terms, and what is asked of the person. It fits the change: a small one shows the obvious
@@ -218,7 +219,12 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
 - **Every part a prompt fills itself** (corpus description, guideline, label list, entries, examples) is an
   expandable input before the step runs, changeable for this Run, and visible in the run graph ([F148](decisions-frontend.md#f148--the-filled-prompt-and-its-parts-are-visible-and-changeable-before-a-step-runs), 2 Nov).
   Parts filled from a project setting (guideline, label list, corpus description) are step inputs that default to
-  the project's setting (Q1 = A, 3 Nov 09:06, "I take all the recommendations here").
+  the project's setting (Q1 = A, 3 Nov 09:06). Order: the value picked for the Run, then the project's setting, then
+  the Workflow's fixed default; a default can itself be "the project's setting" ("Defaults don't overrule project
+  settings. Defaults can be that it is a project setting", 09:40; ADR-0032 amendment 2).
+  - **Parts built by tools from the ontology (the guideline first) rebuild by themselves** with the ontology change,
+    in the same change set, as in v1; never a stale card asking for a manual rebuild ("its no agent eunning and just
+    tooling, why was that not done like in v1 … update all the parts that depend on ontology together", 09:42).
 - **What the Run shows:**
   - the Workflow instance with every input it runs with, the guideline included ([F103](decisions-frontend.md#f103--the-thread-as-a-workflow-instance-which-inputs-it-runs-with-including-the-guideline)). The guideline is one of
     the Run's inputs, prefilled from the project's binding with that source named (ADR-0032 D4), and changeable
