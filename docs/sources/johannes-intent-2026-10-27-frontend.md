@@ -2064,3 +2064,8 @@ On a screenshot of the Run "Extraktion: Instanzdaten gewinnen", step 3, its inpu
 On the companion's answer (no review view built; R13 follows) (10:52):
 
 > i expected the regest viewer we joinked from daniels core branch here, how is that incorporated?
+
+On the companion's proposal (the review step shows proposed statements in the same regest component; next frontend package), with a screenshot of the result's page ("Arbeitsstand von Sie", "75 Aussagen · 112 Individuen", Herkunft with Run entry and step version IDs, "Kuratierung", "In die Wissensdaten des Projekts übernehmen") (10:54):
+
+> yes i agree now here
+> What will happen when i press In die Wissensdaten des Projekts übernehmen?

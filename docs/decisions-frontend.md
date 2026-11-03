@@ -3800,7 +3800,17 @@ wrokflow, what went wrong here, why i only get this raw ttl document?"
   its statements beside it; pointing at one highlights its words; terms open at their model version. It draws only
   **accepted** statements (`TextWithStatements.tsx:15`), so it appears after acceptance, never in the review.
 - *Proposed: the instance-data review step shows the proposed statements in that same component (one view, before
-  and after acceptance), with the Turtle one click away; no second viewer. That is R13's ABox part. Open: his word.*
+  and after acceptance), with the Turtle one click away; no second viewer. That is R13's ABox part.*
+- **Decided (10:54): "yes i agree now here".** The next frontend package.
+
+### F155 · The result page: raw IDs under "Herkunft", and "von Sie"
+
+Seen 10:54 on a result's page: "Herkunft" lists the Run entry (`01a1a0cb-…#70`), the step's key `review_extraction`,
+the step version (`01a15e6f-…@ad4b1e6c…`) and the reviewed result (`…#66`) as raw IDs, against F77/F78 and F94's
+"semantic useful information isntead of those arbitrary IDs". "Arbeitsstand von Sie" and "von Sie, vor 3 Min." are
+wrong German ("von Ihnen", or the name). *Proposed: names and links in place of IDs (the Run's title and entry, the
+step's name and version label, "Ihre Prüfung"), raw IDs under "Technische Details" only; fix the pronoun. Open: his
+word.*
 
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
