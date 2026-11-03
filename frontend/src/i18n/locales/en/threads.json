@@ -474,6 +474,7 @@
       "context": "From this Run",
       "missing": "Enter a value",
       "missingFromThread": "Not set for this Run",
+      "projectRole": "The project's {{role}}",
       "run_value": "Entered for this run",
       "step_default": "The step’s default",
       "wired_output": "Result of “{{step}}”",

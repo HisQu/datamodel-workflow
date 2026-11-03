@@ -176,6 +176,9 @@ class AboxBatchContent(DefinitionModel):
         if not set(self.stale_units) <= set(self.missing_units):
             message = "a stale unit counts as missing"
             raise ValueError(message)
+        if len(self.part_outputs) != len(self.required_units) - len(set(self.missing_units)):
+            message = "an assembly lists one part output for each required unit not missing"
+            raise ValueError(message)
         return self
 
 

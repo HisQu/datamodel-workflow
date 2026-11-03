@@ -49,6 +49,7 @@ from dmw.content.process.declarations.step_declarations import (
     binding_of,
     takes_only_bindings,
 )
+from dmw.content.process.declarations.value_sources import GIVEN_SOURCES, ValueSource, default_of
 from dmw.content.process.flattening import KEY_SEPARATOR
 from dmw.content.process.graph.item_triples import version_classes
 from dmw.content.process.steps import StepContent
@@ -76,22 +77,6 @@ if TYPE_CHECKING:
         WorkflowInputDeclaration,
     )
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
-
-
-class ValueSource(StrEnum):
-    RUN_VALUE = "run_value"
-    WIRED_OUTPUT = "wired_output"
-    """The output of the earlier step the input is wired to."""
-    CARRIED_OUTPUT = "carried_output"
-    """An output a step of an earlier Workflow of the Thread made, carried into this one when
-    the Thread switched to it (F126)."""
-    CONTEXT = "context"
-    WORKFLOW_DEFAULT = "workflow_default"
-    STEP_DEFAULT = "step_default"
-    WIRED_PENDING = "wired_pending"
-    """The earlier step the input is wired to has not run: it fills the input when it does
-    (Johannes, 27 Oct, point 8)."""
-    MISSING = "missing"
 
 
 class DisabledCode(StrEnum):
@@ -340,29 +325,12 @@ def _value_of(  # noqa: PLR0913 - the type model by keyword
     return default_of(workflow_defaults.get(destination), step_defaults.get(destination))
 
 
-def default_of(
-    workflow_default: JsonValue, step_default: JsonValue
-) -> tuple[ValueSource, JsonValue]:
-    """The default that applies without a run value: the Workflow's, else the step's."""
-    if workflow_default is not None:
-        return ValueSource.WORKFLOW_DEFAULT, workflow_default
-    if step_default is not None:
-        return ValueSource.STEP_DEFAULT, step_default
-    return ValueSource.MISSING, None
-
-
 def _reason(
     code: DisabledCode, declaration: InputDeclaration, source: ValueSource | None = None
 ) -> DisabledReason:
     return DisabledReason(
         code=code, input=declaration.name, accepts=declaration.accepts, source=source
     )
-
-
-GIVEN_SOURCES: Final = frozenset(
-    {ValueSource.RUN_VALUE, ValueSource.WORKFLOW_DEFAULT, ValueSource.STEP_DEFAULT}
-)
-"""The sources that give a value, which must fit the input's types."""
 
 
 def workflow_defaults_at(

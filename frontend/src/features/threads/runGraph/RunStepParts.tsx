@@ -37,25 +37,24 @@ export default function RunStepParts({ threadId, projectId, plan, beforeItRuns, 
     return promptPartTitle(part, reference === null ? null : (items.get(reference)?.name ?? null), t);
   };
   return (
-    <dl className="app-flow-details-lines">
-      <div className="contents">
-        <dt>{t("workflows.details.labels.filled")}</dt>
-        <dd>
-          <ul>
-            {parts.parts.map((part) => (
-              <li key={part.name}>
-                {part.text === null ? (
-                  <span>
-                    {titleOf(part)} <span className="app-text-muted">{t("threads.plan.parts.notFilled")}</span>
-                  </span>
-                ) : (
-                  <FilledText summary={titleOf(part)} text={part.text} />
-                )}
-              </li>
-            ))}
-          </ul>
-        </dd>
-      </div>
-    </dl>
+    // A row of the card's own list, so it scrolls with the card's lines (taste round, 3 Nov, shot de-6).
+    <div className="contents">
+      <dt>{t("workflows.details.labels.filled")}</dt>
+      <dd>
+        <ul>
+          {parts.parts.map((part) => (
+            <li key={part.name}>
+              {part.text === null ? (
+                <span>
+                  {titleOf(part)} <span className="app-text-muted">{t("threads.plan.parts.notFilled")}</span>
+                </span>
+              ) : (
+                <FilledText summary={titleOf(part)} text={part.text} />
+              )}
+            </li>
+          ))}
+        </ul>
+      </dd>
+    </div>
   );
 }

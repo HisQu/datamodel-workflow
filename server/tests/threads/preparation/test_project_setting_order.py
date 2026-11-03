@@ -1,0 +1,143 @@
+"""Spec: Q1 option A as Johannes ordered it (3 Nov, 09:40: "Defaults don't overrule project
+settings. Defaults can be that it is a project setting"; ADR-0032 amendment 2). For a part a step
+reads through a project role, here its guideline: the value picked for this Run comes first, then
+the project's setting (the item its bindings assign to the role), then a fixed default, the
+Workflow's, used only where the project assigns nothing to the role. Through the real path over
+a disposable MongoDB; fictional content only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content.public.process import (
+    ArtifactContent,
+    PromptContent,
+    StepContent,
+    WorkflowInputDeclaration,
+    step_declarations,
+)
+from dmw.kernel.refs import VersionRef
+from tests.threads.fictional_threads import LABELS, annotation_step
+from tests.threads.process_support import Proposal, use, workflow
+
+if TYPE_CHECKING:
+    from dmw.threads import LoadedThread
+    from tests.threads.support import World
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+PROJECTS: Final = "Mark the invented register's people."
+"""The guideline the project's bindings assign to the role."""
+FIXED: Final = "Mark the invented register's places."
+"""The guideline the Workflow names as its fixed default."""
+PICKED: Final = "Mark the invented register's ships."
+"""Another guideline, picked for one Run."""
+
+
+async def test_the_projects_setting_comes_before_the_workflows_fixed_default(world: World) -> None:
+    loaded, _ = await _start(world, binds_role=True)
+    assert await _guideline(world, loaded) == PROJECTS
+
+
+async def test_the_fixed_default_applies_where_the_project_assigns_nothing(world: World) -> None:
+    loaded, _ = await _start(world, binds_role=False)
+    assert await _guideline(world, loaded) == FIXED
+
+
+async def test_a_value_picked_for_the_run_comes_before_both(world: World) -> None:
+    loaded, picked = await _start(world, binds_role=True)
+    assert await _guideline(world, loaded, {"guideline": picked}) == PICKED
+
+
+async def _guideline(
+    world: World, loaded: LoadedThread, values: dict[str, str] | None = None
+) -> str | None:
+    """The text the step's guideline part reads now, with `values` given for the Run."""
+    parts = await world.threads.reads.prompt_parts(
+        loaded.thread.thread_id, "annotate", values=values
+    )
+    (guideline,) = [part for part in parts.parts if part.use.placeholder == "guideline"]
+    return guideline.text
+
+
+async def _start(world: World, *, binds_role: bool) -> tuple[LoadedThread, str]:
+    """A Run whose step reads its guideline through the role `annotation_guideline`, in a
+    Workflow whose fixed default is another guideline; the project's bindings assign the role
+    (`binds_role`) or nothing. Returns the Run and a third guideline's version, to pick."""
+    proposal = Proposal(world)
+    prompt = await proposal.add(
+        PromptContent(kind="prompt", name="Annotate", text="{guideline}\n{labels}\n{document}")
+    )
+    labels = (await proposal.add(LABELS)).split("@")[0]
+    projects = await proposal.add(_guideline_artifact("The project's guideline", PROJECTS))
+    fixed = await proposal.add(_guideline_artifact("A fixed guideline", FIXED))
+    picked = await proposal.add(_guideline_artifact("Another guideline", PICKED))
+    if binds_role:
+        await proposal.add(_bindings({"annotation_guideline": projects.split("@")[0]}))
+    step_content = _guided_step(prompt, labels)
+    step = await proposal.add(step_content)
+    (guideline,) = [
+        declaration
+        for declaration in step_declarations(step_content.definition, None).inputs
+        if declaration.name == "guideline"
+    ]
+    fixed_default = WorkflowInputDeclaration(
+        **{**guideline.model_dump(), "default": fixed}, destination="annotate.guideline"
+    )
+    pipeline = await proposal.add(
+        workflow([use("annotate", step, start="on_request")]).model_copy(
+            update={"declared_inputs": (fixed_default,)}
+        )
+    )
+    version = await proposal.merge()
+    loaded = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Annotate a fictional entry by the project's guideline",
+        workflow=VersionRef.parse(pipeline),
+        bindings=world.bindings.model_copy(update={"content_version": str(version)}),
+        settings=world.settings(),
+        actor=world.host,
+        client_key=f"start-{binds_role}",
+    )
+    return loaded, picked
+
+
+def _guided_step(prompt: str, labels: str) -> StepContent:
+    step = annotation_step(prompt, labels, required=False).model_dump(mode="json")
+    definition = step["definition"]
+    assert isinstance(definition, dict)
+    placeholders = definition["placeholders"]
+    assert isinstance(placeholders, dict)
+    placeholders["guideline"] = {
+        "source": "selector",
+        "selector": {"kind": "item", "version": 1, "item": {"role": "annotation_guideline"}},
+    }
+    return StepContent.model_validate(step)
+
+
+def _guideline_artifact(name: str, text: str) -> ArtifactContent:
+    return ArtifactContent.model_validate(
+        {
+            "kind": "artifact",
+            "name": name,
+            "media_type": "text/markdown",
+            "schema": "markdown",
+            "derived_from": [],
+            "content": text,
+        }
+    )
+
+
+def _bindings(roles: dict[str, str]) -> ArtifactContent:
+    return ArtifactContent.model_validate(
+        {
+            "kind": "artifact",
+            "name": "Fictional bindings",
+            "media_type": "application/json",
+            "schema": "dmw-bindings/1",
+            "derived_from": [],
+            "content": {"module": "project", "libraries": {}, "roles": roles},
+        }
+    )

@@ -50,22 +50,25 @@ class FilledPart:
     label_list: VersionRef | None
     """For a label list selector: the version it resolved to."""
 
-    def part(self, level: int, source: SelectorSource | InputSource) -> PromptPart:
-        """The part at the reduction level compaction chose."""
+    def part(self, level: int, input_name: str | None) -> PromptPart:
+        """The part at the reduction level compaction chose; `input_name`, the step input it
+        reads, if any."""
         return PromptPart(
             use=self.use.model_copy(update={"reduction_level": level}),
-            input=source.input if isinstance(source, InputSource) else None,
+            input=input_name,
             text=self.texts[level],
             problem=None,
         )
 
 
-def unfilled_part(name: str, source: SelectorSource | InputSource, error: DmwError) -> PromptPart:
+def unfilled_part(
+    name: str, source: SelectorSource | InputSource, input_name: str | None, error: DmwError
+) -> PromptPart:
     """A placeholder its fill refused: it waits for its input's value or an earlier step's
     output (`missing_input`), or for values given to another input to fit; any other refusal
     is the problem its run would fail with."""
     selector = source.selector if isinstance(source, SelectorSource) else None
-    slot = source.input if isinstance(source, InputSource) else None
+    slot = input_name
     return PromptPart(
         use=PlaceholderUse(
             placeholder=name,

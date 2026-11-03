@@ -13,7 +13,7 @@ import { recordedProblemError } from "../entries/recordedProblems";
 import { valueText } from "../status/valueText";
 import FilledText, { VALUE_PREVIEW_CLASS } from "./FilledText";
 import { shownValue, sourceNote, sourceText, type StepNameOf } from "./planText";
-import { firstLine, partItemReference, promptPartTitle } from "./promptPartWords";
+import { partItemReference, promptPartTitle } from "./promptPartWords";
 import PlannedValueField from "./PlannedValueField";
 import { picksItsValue } from "./valuePicking";
 import ValueEditor from "./ValueEditor";
@@ -64,14 +64,17 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
 export default function PlannedInputsList<Input extends PlannedInput>({ inputs, stepName, values, onChange, keyOf = (input) => input.name, prompt = null, parts = null, pickItemsIn, pickResultsIn, onEditItem = null }: PlannedInputsListProps<Input>) {
   const { t } = useTranslation();
   // An input an earlier step's output fills shows what that step made (`made`), never its default (Sol c1, C1-01).
-  const prefilledOf = (input: Input) => (input.made !== null ? null : (input.value ?? (input.source === "wired_pending" ? null : input.default)));
+  // A part the step reads from the project (Q1 option A) holds the version its prompt read: the one the card shows.
+  const readOf = (input: Input): string | null => parts?.parts.find((part) => part.input === input.name)?.referencesRead[0] ?? null;
+  const prefilledOf = (input: Input) =>
+    input.made !== null ? null : input.source === "project_item" ? readOf(input) : (input.value ?? (input.source === "wired_pending" ? null : input.default));
   // The item an item input holds, given here or prefilled: a value holds only its reference.
   const itemReferenceOf = (input: Input): string | null => {
     const held = values?.[keyOf(input)] ?? prefilledOf(input);
     return input.takesItem && typeof held === "string" ? held : null;
   };
   // The parts a selector fills go with the prompt, in the list that shows it.
-  const selectorParts = prompt === null ? [] : (parts?.parts ?? []).filter((part) => part.source === "selector");
+  const selectorParts = prompt === null ? [] : (parts?.parts ?? []).filter((part) => part.source === "selector" && part.input === null);
   const items = useItemFacts(pickItemsIn, [...inputs.flatMap((input) => itemReferenceOf(input) ?? []), ...selectorParts.flatMap((part) => partItemReference(part) ?? [])]);
   // The text an input part puts in the prompt, by the input it reads.
   const filledOf = (input: Input): string | null => parts?.parts.find((part) => part.input === input.name)?.text ?? null;
@@ -89,10 +92,11 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
       {selectorParts.map((part) => {
         const reference = partItemReference(part);
         const title = promptPartTitle(part, reference === null ? null : (items.get(reference)?.name ?? null), t);
+        // Closed, the card says only its name; its text opens below (taste round, 3 Nov).
         return (
-          <InputCard key={`part:${part.name}`} title={title} facts={{ type: title, version: null, origin: null, edit: null }} onEdit={null}>
-            <PartText part={part} />
-          </InputCard>
+          <li key={`part:${part.name}`} className="app-card min-w-0 space-y-1.5 p-2 text-sm">
+            <PartText part={part} title={title} />
+          </li>
         );
       })}
       {ordered.map((input) => {
@@ -124,14 +128,14 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
                   itemName={item?.name ?? null}
                 />
                 {/* What the prompt reads of the value given here, where that is more than the field shows: a picked item's text. */}
-                {filledOf(input) === (given ?? prefilled) ? null : filledText(filledOf(input))}
+                {filledOf(input) === (given ?? prefilled) ? null : filledText(item?.name ?? input.label, filledOf(input))}
               </>
             ) : input.made !== null ? (
               // An earlier step's output, read-only, as module C sums it up (WD-4): never an editor's value; it opens to
               // the text the prompt reads from it (F148).
               <Preview summary={valueText(input.made, t)} filled={filledOf(input)} />
             ) : prefilled === null ? (
-              filledText(filledOf(input))
+              filledText(input.label, filledOf(input))
             ) : typeof prefilled === "boolean" ? (
               <ValueEditor label={input.label} accepts={input.accepts} lineages={input.lineages} value={prefilled} disabled={true} onChange={() => undefined} />
             ) : (
@@ -169,16 +173,21 @@ function Preview({ summary, filled }: { summary: string; filled: string | null }
   return filled === null || filled === summary ? <p className={VALUE_PREVIEW_CLASS}>{summary}</p> : <FilledText summary={summary} text={filled} />;
 }
 
-function filledText(text: string | null) {
-  return text === null ? null : <FilledText summary={firstLine(text)} text={text} />;
+/** What the prompt reads of an input, closed under the name `summary`. */
+function filledText(summary: string, text: string | null) {
+  return text === null ? null : <FilledText summary={summary} text={text} />;
 }
 
-/** A part a selector fills: its text to open, the problem its run would fail with, or that it isn't filled yet. */
-function PartText({ part }: { part: PromptPart }) {
+/** A part a selector fills, by its name: its text to open, the problem its run would fail with, or that it isn't filled yet. */
+function PartText({ part, title }: { part: PromptPart; title: string }) {
   const { t } = useTranslation();
-  if (part.text !== null) return <FilledText summary={firstLine(part.text)} text={part.text} />;
-  if (part.problem !== null) return <ErrorNotice error={recordedProblemError(part.problem)} compact={true} />;
-  return <p className="app-text-muted text-xs">{t("threads.plan.parts.notFilled")}</p>;
+  if (part.text !== null) return <FilledText summary={title} text={part.text} asTitle={true} />;
+  return (
+    <>
+      <span className="font-medium">{title}</span>
+      {part.problem === null ? <p className="app-text-muted text-xs">{t("threads.plan.parts.notFilled")}</p> : <ErrorNotice error={recordedProblemError(part.problem)} compact={true} />}
+    </>
+  );
 }
 
 /** Sources a run's value would override silently: an earlier step's output, the one a step will give, one an earlier Workflow made (F126), or the Thread's. */

@@ -8,6 +8,7 @@ import { ItemNameContext, type ItemNameCache } from "../../items";
 import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow } from "../model/processFixtures";
 import { workflowGraph } from "../model/workflowGraph";
 import CardDetails from "./CardDetails";
+import { RunStepDetails } from "./runStepDetails";
 
 vi.mock("../../../api/content/authoring/processAuthoringApi", () => ({ readAuthoredItem: () => new Promise(() => undefined) }));
 
@@ -37,6 +38,33 @@ it.each([
     const skills = [...container.querySelectorAll("dt")].find((term) => term.textContent === "Skills")?.nextElementSibling?.textContent ?? "";
     expect(skills).toContain(shown);
     expect(skills).not.toMatch(/fictional/);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+// Spec: the 3 Nov taste finding, the orchestrator's follow-up 2 (shot de-6): on the run graph, what a card shows of its Run
+// scrolls with the card's own lines in one area, so neither is cut off at half the card's height, in either language.
+it("puts the Run's lines in the card's one scrolling list", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const catalogue = fixtureCatalogue();
+  const node = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), catalogue, new Set()).nodes.find((candidate) => candidate.kind === "step" && candidate.progressKey !== null);
+  if (node === undefined) throw new Error("fixture has a step");
+  const names = { nameOf: () => new Promise<string | null>(() => undefined) } as unknown as ItemNameCache;
+  const runLines = () => createElement("div", { className: "contents", "data-testid": "run-lines" }, createElement("dt", null, "filled"), createElement("dd", null, "the part"));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(ItemNameContext.Provider, { value: names },
+        createElement(RunStepDetails.Provider, { value: runLines },
+          createElement(CardDetails, { node, title: "A step", context: { catalogue, numberOf: () => null, previousStep: null, axes: null }, style: {} })))));
+      await Promise.resolve();
+    });
+    const lists = container.querySelectorAll("dl.app-flow-details-lines");
+    expect(lists).toHaveLength(1);
+    expect(lists[0]?.querySelector('[data-testid="run-lines"]')).not.toBeNull();
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }

@@ -13,7 +13,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.datatypes.base_types import REPRESENTATIONS, BaseType
-from dmw.content.process.declarations.fitting import ValueSource, is_context_input
+from dmw.content.process.declarations.fitting import (
+    is_context_input,
+)
+from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.tools import (
     EnumParameter,
     IntegerParameter,

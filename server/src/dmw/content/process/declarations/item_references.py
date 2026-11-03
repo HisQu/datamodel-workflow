@@ -18,7 +18,9 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.process.datatypes.type_model import TypeModel
+    from dmw.content.process.declarations.item_reads import ItemRead
     from dmw.content.process.declarations.model import InputDeclaration
+    from dmw.content.process.selectors import ItemValueSelector, LabelListSelector
 
 
 def picked_reference(
@@ -92,3 +94,11 @@ def takes_one_item(declaration: InputDeclaration, types: TypeModel) -> bool:
         and REPRESENTATIONS[base].value_kind is ValueKind.ITEM
         for reference in declaration.accepts
     )
+
+
+def item_read_selector(read: ItemRead, value: JsonValue) -> ItemValueSelector | LabelListSelector:
+    """The selector of a part read from one project item as a run reads it with `value` for its
+    input (Q1 option A): the version the value names, an item value's or a reference's, else
+    the selector's own target."""
+    version = named_version(value, texts_are_references=True)
+    return read.selector if version is None else read.reading(version)

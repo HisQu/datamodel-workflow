@@ -121,7 +121,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   const labelOf = (name: string) => plan?.inputs.find((input) => input.name === name)?.label ?? name;
 
   const kind = summary === null ? null : stepKindOfDefinition(summary.kind);
-  const filledParts = parts?.parts.filter((part) => part.source === "selector" && part.text !== null).length ?? 0;
+  const filledParts = parts?.parts.filter((part) => part.source === "selector" && part.input === null && part.text !== null).length ?? 0;
   // Stopped before this agent step (O4), it waits for Run: what it will send is shown open, to review first.
   const stopped = agentStep && overview.settings.stop_before_agent_steps === true && current.state === "ready";
 

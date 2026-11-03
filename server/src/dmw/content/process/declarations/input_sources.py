@@ -36,11 +36,8 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.declarations.fitting import (
-    GIVEN_SOURCES,
     DisabledCode,
     DisabledReason,
-    ValueSource,
-    default_of,
     filled,
     is_context_input,
     takes,
@@ -57,6 +54,12 @@ from dmw.content.process.declarations.step_declarations import (
     InputTarget,
     input_target,
     value_inputs,
+)
+from dmw.content.process.declarations.value_sources import (
+    GIVEN_SOURCES,
+    ValueSource,
+    default_of,
+    item_read_default,
 )
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.steps import AgentStepDefinition
@@ -106,6 +109,9 @@ class WiringFacts:
     carried: Mapping[str, JsonValue] = field(default_factory=lambda: MappingProxyType({}))
     """The inputs an output of an earlier Workflow of the Thread fills, by destination, each
     with what it gave as far as the caller shows it (F126)."""
+    bound_roles: frozenset[str] | None = None
+    """The roles the project's bindings assign at the content version (PG-5); `None` while not
+    read, which counts a role as assigned."""
 
 
 NOTHING_RAN: Final = WiringFacts()
@@ -289,12 +295,18 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
         target = input_target(definition, declaration, types)
         name = declaration.name
         wire = wires.get(name) if target is InputTarget.SLOT else None
-        default_source, default = default_of(workflow_defaults.get(name), declaration.default)
+        default_source, default = (
+            item_read_default(
+                workflow_defaults.get(name),
+                declaration.default,
+                bound_roles=facts.bound_roles,
+            )
+            if target is InputTarget.ITEM_READ
+            else default_of(workflow_defaults.get(name), declaration.default)
+        )
         # A slot only a ranking reads takes an entry or a wire, never a value (W-4); a
         # binding takes the Thread's.
-        takes = target is InputTarget.PARAMETER or (
-            target is InputTarget.SLOT and name in takes_values
-        )
+        takes = target in _VALUE_TARGETS or (target is InputTarget.SLOT and name in takes_values)
         source, value = _source(declaration, target, wire, facts, values, takes=takes, types=types)
         # A carried output fills a slot that no run value or produced wire fills, the order
         # a run reads them in (`turn_inputs.wired_or_carried`).
@@ -344,6 +356,10 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
         reasons=tuple(reasons),
         person_inputs=tuple(person_inputs),
     )
+
+
+_VALUE_TARGETS: Final = frozenset({InputTarget.PARAMETER, InputTarget.ITEM_READ})
+"""The targets a run's value always fills; a slot only where a placeholder reads it."""
 
 
 def _asks_person(declaration: InputDeclaration, source: ValueSource, *, takes: bool) -> bool:
