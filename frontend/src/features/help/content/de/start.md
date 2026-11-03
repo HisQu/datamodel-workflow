@@ -1,15 +1,28 @@
 # Willkommen beim Datamodelworkflow (DMW)
 
-Der DMW dient dazu Forscherinnen und Forschern zu ermöglichen große historische
-Datensätze mit Unterstützung durch KI-Agenten in Datenmodellen zusammenzufassen,
-aus denen Daten dann gezielt abgefragt werden können.
+Der Datamodel-Workflow unterstützt bei der systematischen Extraktion von Informationen
+aus seriellen Quellen. 
+Auf Basis des Korpus erlaubt der DMW eine Ontologie zu bauen und Aussagen zu der vom
+Nutzenden definierten Domäne zu machen.
+
+Der Ablauf der Extraktionen wird über Prozessschemata definiert, die eine gespeicherte,
+versionierte Folge von Schritten für verschiedene Aufgaben darstellen.
+
+Um Dokumente aus dem Korpus zu bearbeiten werden Prozessschemata werden als einzelne
+Durchläufe instanziert und dann Schritt-für-Schritt abgearbeitet. 
+Sollte sich innerhalb eines Durchlaufes die Notwendigkeit ergeben von den vom
+Prozessschemata vorgegebenen Schritten abzuweichen ist das jederzeit flexibel
+möglich.
+
+Diese abgeänderten Schrittfolgen können dann als neue Workflows abgespeichert werden
+und als Vorlage für zukünftige Durchläufe verwendet werden.
 
 ## Wichtigste Komponenten des DMW {#components}
 - **Projekte** beinhalten einen Datenkorpus und werden genutzt
    um Workflows zu erstellen oder einzelne Threads durchzuführen.
    Sie können Mitglieder Ihres Teams in Ihre Projekte einladen oder
    hinzufügen.
-- **Workflows** sind Schemata mit denen Daten innerhalb einzelner
+- **Prozessschemata** sind Schemata mit denen Daten innerhalb einzelner
    Durchläufe abgearbeitet werden können. Sie beinhalten
    Schritt-für-Schritt Anleitungen die abgearbeitet werden müssen. 
 - **Durchläufe** führen einen bestimmten Workflow auf ausgewählten
