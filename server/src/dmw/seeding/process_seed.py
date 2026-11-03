@@ -259,9 +259,9 @@ class ProcessSeed:
     """The DMW process ontology it ships as its project's core: its released modules of graph
     `process`, also in `items/`. A load brings the one a project holds to the release before
     anything else, since every change set's checks read it (M-4)."""
-    shipped: frozenset[str] | None = None
-    """Blob IDs of every version of its item files the seed ever shipped
-    (`shipped_versions.py`); `None` until a load reads them from the seed's checkout."""
+    shipped: tuple[bytes, ...] | None = None
+    """Earlier versions of its item files (`shipped_versions.py`); `None` until a load reads
+    them from the Git history of the seed's checkout."""
 
     @property
     def items(self) -> tuple[SeedItem, ...]:

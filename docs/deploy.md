@@ -198,7 +198,10 @@ differs from `server/seed/rg/corpus/source.json`, the load refuses, naming both;
 decided passes `--move-corpus-source` to the loader (`… seed-rg-full admin@example.org RG
 --move-corpus-source`). A loaded project's items: a seed with a history replaces each item whose
 content differs from the seed's (`REPLACE_CHANGED`), so the load also brings changed items, such
-as a repinned ontology module, as its own reviewed change set.
+as a repinned ontology module, as its own reviewed change set. It writes only over versions the
+seed shipped: an item a person changed on the server since is kept, by the layers, the bindings
+(but for their library pins), the history's replay and the removal of retired items alike, and
+the output names each in a `Kept …` line. Read those lines before accepting the load.
 
 After RG is loaded, give it its provenance mapping (docs/distribution.md, "Load RG
 separately"): copy `server/seed/rg/provenance-mapping.toml` to the installation's

@@ -78,7 +78,7 @@ class _Loaded:
         return replace(
             seed,
             layers=(SeedLayer("items", items, REPLACE_CHANGED),),
-            shipped=frozenset(item.blob for item in self.seed.items),
+            shipped=tuple(item.content for item in self.seed.items),
         )
 
     def load(self, seed: ProcessSeed) -> SeedReport:
