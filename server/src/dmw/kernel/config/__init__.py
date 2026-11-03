@@ -82,6 +82,7 @@ from dmw.kernel.config.loader import (
     load_settings,
     merge_configuration_values,
     shipped_capability_vocabulary,
+    shipped_content_settings,
 )
 from dmw.kernel.config.section import (
     SettingsSection,
@@ -184,4 +185,5 @@ __all__ = [
     "load_settings",
     "merge_configuration_values",
     "shipped_capability_vocabulary",
+    "shipped_content_settings",
 ]

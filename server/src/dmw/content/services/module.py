@@ -18,10 +18,7 @@ from dmw.content.git_host.source_imports import SourceImports
 from dmw.content.git_host.source_versions import SourceVersionReads
 from dmw.content.git_host.workspaces import WorkspaceService
 from dmw.content.persistence.mongo import MongoContentRecords
-from dmw.content.process.definition_files import DefinitionLimits
-from dmw.content.project.item_files import ItemFileCodec
-from dmw.content.project.rdf_item_files import RdfItemCodec, RdfItemLimits
-from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
+from dmw.content.project.stored_items import item_file_codec
 from dmw.content.search.adapters import SearchAdapters, light_search_adapters
 from dmw.content.search.mongo_corpus_search import (
     DOCUMENTS_COLLECTION,
@@ -292,27 +289,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
             maximum_segment_depth=settings.maximum_segment_depth,
             maximum_boundary_pattern_length=settings.maximum_boundary_pattern_length,
         ),
-        item_files=ItemFileCodec(
-            rdf=RdfItemCodec(
-                syntax=OxigraphRdfSyntax(),
-                limits=RdfItemLimits(
-                    maximum_item_bytes=settings.maximum_item_bytes,
-                    maximum_item_triples=settings.maximum_item_triples,
-                ),
-            ),
-            definition_limits=DefinitionLimits(
-                maximum_item_bytes=settings.maximum_item_bytes,
-                maximum_prompt_characters=settings.maximum_prompt_characters,
-                maximum_labels_per_list=settings.maximum_labels_per_list,
-                maximum_workflow_steps=settings.maximum_workflow_steps,
-                maximum_workflow_depth=settings.maximum_workflow_depth,
-                maximum_tool_file_bytes=settings.maximum_tool_file_bytes,
-                maximum_skill_description_characters=(
-                    settings.maximum_skill_description_characters
-                ),
-            ),
-            capability_vocabulary=settings.vocabulary(),
-        ),
+        item_files=item_file_codec(settings),
         check_engine=check_engine,
         step_catalogue=step_catalogue,
         corpus_search=corpus_search,

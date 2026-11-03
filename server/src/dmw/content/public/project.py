@@ -88,6 +88,7 @@ from dmw.content.project.item_kinds import (
     ItemLocation,
     ProjectItemKind,
 )
+from dmw.content.project.stored_items import stored_item_bytes
 from dmw.content.rdf.terms import BlankNode, RdfTriple
 from dmw.content.rdf.terms import Literal as RdfLiteral
 from dmw.content.services.project.ontology_releases import PreparedRelease
@@ -175,4 +176,5 @@ __all__ = [
     "fitted_name",
     "output_value_problems",
     "read_item_file",
+    "stored_item_bytes",
 ]
