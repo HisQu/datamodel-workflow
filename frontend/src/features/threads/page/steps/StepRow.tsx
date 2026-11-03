@@ -114,7 +114,7 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
         {open ? (
           <div className="mt-1 space-y-1.5 pb-1 pl-1">
             {description === "" ? null : <p className="text-sm">{description}</p>}
-            {step === undefined ? null : <StepReads reads={step.reads} bindings={bindings} />}
+            {step === undefined ? null : <StepReads reads={step.reads} node={step} bindings={bindings} />}
             {shownPlan === undefined ? null : (
               <>
                 <RunsWithCard plan={shownPlan} />

@@ -255,7 +255,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           <ExportsPanel draft={draft} ports={ports} dispatch={dispatch} />
           <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
             <h3 id={headingId} className="app-title text-sm font-semibold">{t("workflows.edit.changes")}</h3>
-            <WorkflowChangeList changes={changes} />
+            <WorkflowChangeList changes={changes} before={base.content} after={draft} catalogue={catalogue} />
             {problems.general.length > 0 ? <ul className="app-error-text space-y-0.5 text-xs">{problems.general.map((problem) => <li key={problem}>{problem}</li>)}</ul> : null}
           </section>
         </div>

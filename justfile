@@ -210,9 +210,9 @@ _checkout_folder := if justfile_directory() =~ '[\\/]\.local[\\/]wt[\\/][^\\/]+$
 rg_data := env("RG_DATA_DIRECTORY", _checkout_folder / "components" / "RG_data")
 rg_per_volume := env("RG_SAMPLE_PER_VOLUME", "40")
 rg_work := local / "rg-import"
-rg_sample := "--per-volume " + rg_per_volume
+rg_sample := "--per-volume " + rg_per_volume + " --include-example-sources ../../server/seed/rg"
 
-# Load the RG project: RG's data, processes and bindings pinning the DMW library the server installs, 40 entries from each of RG 1 to 9, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
+# Load the RG project: RG's data, processes and bindings pinning the DMW library the server installs, 40 entries from each of RG 1 to 9 and those its few-shot examples come from, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
 seed-rg email project="RG" *flags: (_seed-rg email project rg_sample "sample.jsonl" flags)
 
 # The same with every RG entry (72,696 in the current RG_data): about 37 minutes on a Windows PC.

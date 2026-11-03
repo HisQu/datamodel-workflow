@@ -40,11 +40,11 @@
       "title": "Der Agent ist gescheitert"
     },
     "agent_session_unavailable": {
-      "message": "Die Sitzung des Agenten auf dem PC des Hosts ist weg. Der Zug läuft in einer neuen Sitzung erneut; es wurde nichts bezahlt.",
+      "message": "Die Sitzung des Agenten auf dem PC, auf dem der Durchlauf läuft, ist weg. Der Zug läuft in einer neuen Sitzung erneut; es wurde nichts bezahlt.",
       "title": "Agentensitzung beendet"
     },
     "agent_unavailable": {
-      "message": "Der gewählte Agent ist auf dem PC des Hosts nicht installiert, nicht angemeldet oder funktioniert nicht.",
+      "message": "Der gewählte Agent ist auf dem PC, auf dem der Durchlauf läuft, nicht installiert, nicht angemeldet oder funktioniert nicht.",
       "title": "Agent nicht verfügbar"
     },
     "authentication_required": {
@@ -60,24 +60,24 @@
       "title": "Der Server ist falsch eingerichtet"
     },
     "connector_busy": {
-      "message": "Der Connector führt so viele Züge aus, wie er darf. Der Zug wird erneut gesendet, sobald einer fertig ist.",
-      "title": "Connector ausgelastet"
+      "message": "Der DMW Connector führt so viele Züge aus, wie er darf. Der Zug wird erneut gesendet, sobald einer fertig ist.",
+      "title": "DMW Connector ausgelastet"
     },
     "connector_limit_reached": {
-      "message": "Ihr Konto hat bereits so viele aktive Connectors, wie erlaubt sind. Widerrufen Sie unter Profil → Diesen PC verbinden einen, den Sie nicht mehr nutzen, und bestätigen Sie dann erneut.",
-      "title": "Zu viele Connectors"
+      "message": "Ihr Konto hat bereits so viele aktive DMW Connectors, wie erlaubt sind. Widerrufen Sie unter Profil → Diesen PC verbinden einen, den Sie nicht mehr nutzen, und bestätigen Sie dann erneut.",
+      "title": "Zu viele DMW Connectors"
     },
     "connector_lost": {
-      "message": "Der Connector hat während des Zugs nicht mehr geantwortet. Der Zug hat den Anbieter vielleicht erreicht, deshalb wird er nicht von selbst wiederholt.",
-      "title": "Connector verloren"
+      "message": "Der DMW Connector hat während des Zugs nicht mehr geantwortet. Der Zug hat den Anbieter vielleicht erreicht, deshalb wird er nicht von selbst wiederholt.",
+      "title": "DMW Connector verloren"
     },
     "connector_offline": {
-      "message": "Dieser Connector läuft nicht. Starten Sie ihn auf Ihrem PC und versuchen Sie es erneut.",
-      "title": "Connector offline"
+      "message": "Dieser DMW Connector läuft nicht. Starten Sie ihn auf Ihrem PC und versuchen Sie es erneut.",
+      "title": "DMW Connector offline"
     },
     "connector_revoked": {
       "message": "Dieser PC kann keine Schritte mehr ausführen. Verbinden Sie ihn auf der Seite Diesen PC verbinden neu, oder lassen Sie einen anderen PC diesen Durchlauf ausführen.",
-      "title": "Der Connector dieses PCs wurde widerrufen"
+      "title": "Der DMW Connector dieses PCs wurde widerrufen"
     },
     "content_limit_exceeded": {
       "message": "Das ist größer, als der Server erlaubt. Teilen Sie es auf, oder bitten Sie die Person, die DMW betreibt, die Grenze zu erhöhen.",
@@ -104,7 +104,7 @@
       "title": "Die Anfrage wurde nicht angenommen"
     },
     "dataset_checks_failed": {
-      "message": "Die gewählten Ergebnisse bestehen ihre Prüfungen als eine Veröffentlichung nicht. Der Bericht unten sagt, welches Ergebnis gegen welche Inhaltsversion warum nicht bestand.",
+      "message": "Die gewählten Ergebnisse bestehen ihre Prüfungen als eine Datenveröffentlichung nicht. Der Bericht unten sagt, welches Ergebnis gegen welche Inhaltsversion warum nicht bestand.",
       "title": "Veröffentlichungsprüfungen nicht bestanden"
     },
     "dataset_member_invalid": {
@@ -116,11 +116,11 @@
       "title": "Eine andere Version kam zuerst"
     },
     "dataset_version_unchecked": {
-      "message": "Diese Version wurde nicht als Ganzes geprüft und kann daher nicht exportiert werden. Legen Sie eine neue Version mit denselben Ergebnissen an, um sie zu prüfen.",
+      "message": "Diese Version wurde nicht als Ganzes geprüft und kann daher nicht in ResearchSpace veröffentlicht werden. Legen Sie eine neue Version mit denselben Ergebnissen an, um sie zu prüfen.",
       "title": "Version nicht geprüft"
     },
     "definition_invalid": {
-      "message": "Workflow, Schritt oder Prompt passen nicht zu ihrem Format. Die Details sagen, was zu ändern ist.",
+      "message": "Prozessschema, Schritt oder Prompt passen nicht zu ihrem Format. Die Details sagen, was zu ändern ist.",
       "title": "Definition ungültig"
     },
     "dependency_unavailable": {
@@ -136,7 +136,7 @@
       "title": "Dieser Link funktioniert nicht"
     },
     "export_target_failed": {
-      "message": "Das Exportziel hat die Daten abgelehnt oder war nicht erreichbar. Der Export ist als fehlgeschlagen vermerkt; versuche es noch einmal.",
+      "message": "Das Veröffentlichungsziel hat die Daten abgelehnt oder war nicht erreichbar. Das Veröffentlichen ist als fehlgeschlagen vermerkt; versuchen Sie es noch einmal.",
       "title": "Das Ziel hat die Daten nicht angenommen"
     },
     "first_administrator_setup_closed": {
@@ -180,7 +180,7 @@
       "title": "Diese Versionsangabe ist ungültig"
     },
     "item_tools_denied": {
-      "message": "Entweder hat die Person, der der PC gehört, dieses Werkzeug dort abgelehnt, oder das Profil dieses PCs lässt keine Werkzeuge laufen. Nur sie kann das ändern: auf der Freigabeseite dieses PCs oder in den Einstellungen seines Connectors. Der Grund des Connectors steht unten.",
+      "message": "Entweder hat die Person, der der PC gehört, dieses Werkzeug dort abgelehnt, oder das Profil dieses PCs lässt keine Werkzeuge laufen. Nur sie kann das ändern: auf der Freigabeseite dieses PCs oder in den Einstellungen seines DMW Connectors. Der Grund des DMW Connectors steht unten.",
       "title": "Dieser PC lässt das Werkzeug nicht laufen"
     },
     "last_administrator": {
@@ -204,7 +204,7 @@
       "title": "Der Server erlaubt diese Aktion nicht"
     },
     "model_unavailable": {
-      "message": "Der Agent oder die API auf dem PC des Hosts bietet das gewählte LLM nicht an. Der Host kann ein anderes wählen.",
+      "message": "Der Agent oder die API auf dem PC, auf dem der Durchlauf läuft, bietet das gewählte LLM nicht an. Die Person, der der PC gehört, kann ein anderes wählen.",
       "title": "LLM nicht verfügbar"
     },
     "ontology_release_checks_failed": {
@@ -216,17 +216,17 @@
       "title": "Ergebnis ungültig"
     },
     "permission_denied": {
-      "message": "Ihre Rolle erlaubt das in diesem Projekt nicht. Fragen Sie die Projektadministration, wenn Sie es brauchen.",
+      "message": "Ihre Berechtigungen erlauben das in diesem Projekt nicht. Fragen Sie die Projektadministration, wenn Sie es brauchen.",
       "reasons": {
         "project_access_ended": {
-          "message": "Der Zug endete, weil sein Host dieses Projekt nicht mehr lesen darf. Die Projektadministration kann den Zugriff zurückgeben.",
-          "title": "Der Host hat keinen Zugriff mehr auf dieses Projekt"
+          "message": "Der Zug endete, weil die Person, auf deren PC der Durchlauf läuft, dieses Projekt nicht mehr lesen darf. Die Projektadministration kann den Zugriff zurückgeben.",
+          "title": "Die Person, auf deren PC der Durchlauf läuft, hat keinen Zugriff mehr auf dieses Projekt"
         }
       },
       "title": "Nicht erlaubt"
     },
     "permission_profile_unknown": {
-      "message": "Der Connector des Hosts hat kein Berechtigungsprofil dieses Namens. Der Host kann eines wählen, das er meldet.",
+      "message": "Der DMW Connector des PCs, auf dem der Durchlauf läuft, hat kein Berechtigungsprofil dieses Namens. Die Person, der der PC gehört, kann eines wählen, das er meldet.",
       "title": "Unbekanntes Berechtigungsprofil"
     },
     "project_creation_not_allowed": {
@@ -282,10 +282,10 @@
         }
       },
       "resourceKinds": {
-        "connector": "Diesen Connector gibt es nicht, oder er gehört nicht Ihnen. Laden Sie die Liste der Connectors neu.",
-        "device_authorization": "Zu diesem Code gibt es keine Kopplung. Vergleichen Sie ihn mit dem Code, den Ihr Connector zeigt. Wurde der Connector beendet oder neu gestartet, starten Sie die Kopplung auf dem PC erneut.",
+        "connector": "Diesen DMW Connector gibt es nicht, oder er gehört nicht Ihnen. Laden Sie die Liste der DMW Connectors neu.",
+        "device_authorization": "Zu diesem Code gibt es keine Kopplung. Vergleichen Sie ihn mit dem Code, den Ihr DMW Connector zeigt. Wurde der DMW Connector beendet oder neu gestartet, starten Sie die Kopplung auf dem PC erneut.",
         "entry": "Der Durchlauf hat keinen Eintrag mit dieser Nummer.",
-        "host_offer": "Dieses Host-Angebot gibt es nicht, oder es ist nicht für Sie. Bitten Sie den Host, es erneut zu senden.",
+        "host_offer": "Dieses Angebot gibt es nicht, oder es ist nicht für Sie. Bitten Sie die Person, auf deren PC der Durchlauf läuft, es erneut zu senden.",
         "ontology_term": "Diese Version der Ontologie enthält diesen Begriff nicht. Er wurde vielleicht später hinzugefügt oder entfernt; wählen Sie eine andere Version.",
         "thread": "Es gibt keinen Durchlauf mit dieser ID, oder Sie dürfen ihn nicht lesen. Prüfen Sie den Link oder die Referenz.",
         "turn": "Diesen Zug gibt es in dem Durchlauf nicht. Laden Sie den Durchlauf neu."
@@ -345,15 +345,15 @@
       "title": "Durchlauf-Protokoll beschädigt"
     },
     "thread_not_live": {
-      "message": "Der Connector des Hosts ist offline, also kann gerade nur der Host schreiben. Zweigen Sie den Durchlauf ab, um selbst weiterzumachen.",
-      "title": "Der Durchlauf ist nicht live"
+      "message": "Der DMW Connector des PCs, auf dem der Durchlauf läuft, ist offline, also kann gerade nur die Person schreiben, der dieser PC gehört. Forken Sie den Durchlauf, um selbst weiterzumachen.",
+      "title": "Der Durchlauf ist nicht verbunden"
     },
     "tool_call_limit_exceeded": {
       "message": "Der Agent hat öfter Werkzeuge aufgerufen, als dieser Zug erlaubt, und wurde gestoppt.",
       "title": "Zu viele Werkzeugaufrufe"
     },
     "tool_consent_required": {
-      "message": "Diese Version des Werkzeugs lief auf dem PC des Hosts noch nie. Die Person, der der PC gehört, gibt sie im Durchlauf frei; dann läuft der Schritt von selbst weiter.",
+      "message": "Diese Version des Werkzeugs lief auf dem PC, auf dem der Durchlauf läuft, noch nie. Die Person, der der PC gehört, gibt sie im Durchlauf frei; dann läuft der Schritt von selbst weiter.",
       "title": "Werkzeug freigeben"
     },
     "tool_environment_failed": {
@@ -377,8 +377,8 @@
       "title": "Werkzeug nicht erlaubt"
     },
     "tool_not_reviewed": {
-      "message": "Sie läuft, sobald ihre Änderung ins Projekt übernommen ist. Bitten Sie eine Kuratorin oder einen Kurator um die Prüfung.",
-      "title": "Diese Werkzeugversion ist noch nicht geprüft"
+      "message": "Sie läuft, sobald ihre Änderung ins Projekt übernommen ist. Bitten Sie eine Kuratorin oder einen Kurator um ein Review.",
+      "title": "Diese Werkzeugversion hatte noch kein Review"
     },
     "tool_output_too_large": {
       "message": "Führen Sie es auf einem kleineren Teil der Dokumente aus. Details nennen die Grenze.",
@@ -392,7 +392,7 @@
       "message": "Ihm fehlt ein neuerer DMW Connector oder die Laufzeit des Werkzeugs.",
       "reasons": {
         "connector_outdated": {
-          "message": "Aktualisieren Sie den Connector auf {{pc}} und führen Sie den Schritt erneut aus.",
+          "message": "Aktualisieren Sie den DMW Connector auf {{pc}} und führen Sie den Schritt erneut aus.",
           "title": "DMW Connector ist veraltet"
         }
       },
@@ -403,7 +403,7 @@
       "title": "Die Zeit des Werkzeugs ist abgelaufen"
     },
     "turn_interrupted": {
-      "message": "Der Connector wurde während des Zugs neu gestartet. Der Zug hat den Anbieter vielleicht erreicht, deshalb wird er nicht von selbst wiederholt; führen Sie ihn bei Bedarf erneut aus.",
+      "message": "Der DMW Connector wurde während des Zugs neu gestartet. Der Zug hat den Anbieter vielleicht erreicht, deshalb wird er nicht von selbst wiederholt; führen Sie ihn bei Bedarf erneut aus.",
       "title": "Zug unterbrochen"
     },
     "turn_timed_out": {
@@ -415,7 +415,7 @@
       "title": "Der Server meldet ein Problem"
     },
     "workspace_access_denied": {
-      "message": "Welche Ordner Werkzeuge lesen dürfen, legt die Person, der der PC gehört, in den Einstellungen des Connectors auf diesem PC fest.",
+      "message": "Welche Ordner Werkzeuge lesen dürfen, legt die Person, der der PC gehört, in den Einstellungen des DMW Connectors auf diesem PC fest.",
       "title": "Das Werkzeug darf auf diesem PC keine Dateien lesen"
     }
   },

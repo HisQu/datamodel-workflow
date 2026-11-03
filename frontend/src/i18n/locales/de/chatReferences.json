@@ -5,7 +5,7 @@
   "chips": "Wird mit Ihrer Nachricht gesendet",
   "documentText": "Dokumenttext",
   "edit": "Bearbeiten",
-  "entry": "Eintrag #{{number}}",
+  "entry": "Durchlauf-Eintrag #{{number}}",
   "newThread": "Neuer Durchlauf daneben",
   "remove": "{{name}} entfernen",
   "selection": "Ausgewählter Text",

@@ -1,31 +1,31 @@
 # Install an agent on your PC
 
-DMW's connector runs an AI agent on your PC for your Runs. It can use **Claude Code**,
+The DMW Connector runs an AI agent on your PC for your Runs. It can use **Claude Code**,
 **Codex** and **OpenCode**. You need one of them, with an account or subscription for it.
 
 ## Bundled or your own {#included}
 
-- **Claude Code and Codex come with the connector.** When you connect your PC, the DMW
+- **Claude Code and Codex come with the DMW Connector.** When you connect your PC, the DMW
   Connector app asks about each: what it is, how big its download is (a few hundred MB), and
-  whether to **Download** it with the connector. **Download** is the first choice. If one is
+  whether to **Download** it with the DMW Connector. **Download** is the first choice. If one is
   already installed on your PC, the app doesn't ask and DMW uses yours.
 - **You can change this later,** for each one, on the PC's own page: press **Set up on ‹PC›**
   or **Sign in on ‹PC›** on the agent's card on the **Connect this PC** page, and it opens on that
-  PC (or use the app's menu there: **Agents › Set up agents on this PC**). It shows both side
+  PC (or use the app's menu there: **Agents › Set up agents on this PC…**). It shows both side
   by side:
-  - **Bundled**: the version the connector was released and tested with. Choosing it
-    downloads it once; the page shows its size. It changes only with a connector update.
-  - **Your install**: the Claude Code or Codex you installed yourself. The connector finds
+  - **Bundled**: the version the DMW Connector was released and tested with. Choosing it
+    downloads it once; the page shows its size. It changes only with a DMW Connector update.
+  - **Your install**: the Claude Code or Codex you installed yourself. The DMW Connector finds
     it and shows its version. It updates itself; what a newer version can do, DMW learns
     when it runs it.
 
-  Press **Use** to switch. If you haven't chosen yet, the page has a **Download** button.
+  Press **Use** to switch. If you haven't chosen yet, the page has a **Download ‹agent› ‹version›** button.
   Claude Code needs a Claude Pro, Max, Team or Enterprise plan, or a Console account; Codex
   signs in with ChatGPT.
-- **OpenCode you install yourself.** The connector starts it as `opencode acp`. It runs its
+- **OpenCode you install yourself.** The DMW Connector starts it as `opencode acp`. It runs its
   free LLMs without an account; sign in for more.
 
-The connector never installs, updates or signs in an agent by itself. It downloads a bundled
+The DMW Connector never installs, updates or signs in an agent by itself. It downloads a bundled
 program only once you chose it: when you connected your PC, or on the PC's page.
 
 ## Official install pages {#install}
@@ -42,7 +42,7 @@ Bash.
 
 ## How DMW finds them {#discovery}
 
-When the connector starts, and when its settings change, it asks each agent who it is,
+When the DMW Connector starts, and when its settings change, it asks each agent who it is,
 without opening a session. It reports each one to DMW, and the **Connect this PC** page shows a
 card per agent: **Ready**, **Sign-in needed**, **Not installed**, **Not working** or
 **PC offline**.

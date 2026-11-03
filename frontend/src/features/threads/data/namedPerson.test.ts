@@ -14,7 +14,7 @@ it("names the viewer in a result's sentences as German and English say it, and a
     expect(german(key, { ...values, ...namedPerson(people, "viewer") })).toMatch(/\bvon Ihnen\b/);
     expect(german(key, { ...values, ...namedPerson(people, "someone") })).toContain("Anna Fiktiv");
   }
-  expect(german("data.provenance.review", namedPerson(people, "viewer"))).toBe("Ihre Prüfung");
+  expect(german("data.provenance.review", namedPerson(people, "viewer"))).toBe("Ihr Review");
   expect(german("data.provenance.review", namedPerson(people, "someone"))).toContain("Anna Fiktiv");
   const english = i18n.getFixedT("en");
   expect(english("data.lineage.workingState", namedPerson({ ...people, nameOf: () => "you" }, "viewer"))).toBe("Your working state");

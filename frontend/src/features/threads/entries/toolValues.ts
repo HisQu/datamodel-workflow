@@ -43,7 +43,7 @@ export type ValuePreview =
 /** A short view of a value; `none` when only the JSON says it well. */
 export function valuePreview(kind: ValueKind, value: unknown): ValuePreview {
   if (kind === "source_version" && isJsonObject(value) && value["format"] === "dmw-source-version/1" && typeof value["source"] === "string" && typeof value["commit"] === "string" && typeof value["selected_count"] === "number" && typeof value["selected_bytes"] === "number") {
-    return { kind: "text", text: i18n.t("threads.toolTurn.sourceVersionSummary", { source: value["source"], commit: shortReference("gitObject", value["commit"]), files: value["selected_count"], bytes: value["selected_bytes"] }) };
+    return { kind: "text", text: i18n.t("threads.toolTurn.sourceVersionSummary", { source: value["source"], commit: shortReference("gitObject", value["commit"]), files: i18n.t("threads.toolTurn.fileCount", { count: value["selected_count"] }), bytes: i18n.t("threads.toolTurn.byteCount", { count: value["selected_bytes"] }) }) };
   }
   if ((kind === "text" || kind === "choice") && typeof value === "string") {
     return { kind: "text", text: value };
