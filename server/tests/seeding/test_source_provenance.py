@@ -20,7 +20,7 @@ from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding import (
     DmwApiClient,
     SeedingFailedError,
-    process_seeding,
+    corpus_loading,
     read_process_seed,
     seed_processes,
 )
@@ -267,7 +267,7 @@ def test_source_finalization_checks_batches_under_the_same_document_limit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Spec: robust seeds: the final provenance record cannot undo bounded uploading."""
-    monkeypatch.setattr(process_seeding, "CORPUS_IMPORT_CHUNK_DOCUMENTS", 2)
+    monkeypatch.setattr(corpus_loading, "CORPUS_IMPORT_CHUNK_DOCUMENTS", 2)
     with running_application(
         tmp_path, maximum_documents_per_import=2, local_mirrors=True
     ) as client:

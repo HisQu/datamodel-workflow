@@ -14,13 +14,13 @@ version, as a new version of the same item, so steps that name the item read it 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from io import BytesIO
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ModuleKind, ProjectBindings
 from dmw.content.public.project import read_item_file
 from dmw.seeding.api_client import DMW_LIBRARY_NAME
+from dmw.seeding.corpus_loading import CorpusSeedReport, import_corpus, record_seed_source
 from dmw.seeding.document_versions import loaded_seed
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.hosted_sources import HostedSourceReport, seed_hosted_sources
@@ -36,26 +36,13 @@ from dmw.seeding.project_curators import curate_seeded_kinds
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
-
     from pydantic import JsonValue
 
     from dmw.seeding.api_client import ChangeSetHead, DmwApiClient, SignedInUser
-    from dmw.seeding.process_seed import CorpusSeed, ProcessSeed, SeedItem
+    from dmw.seeding.process_seed import ProcessSeed, SeedItem
 
 _OPEN_STATE: Final = "open"
 CORE_LAYER: Final = "DMW process ontology"
-CORPUS_IMPORT_CHUNK_DOCUMENTS: Final = 2000
-"""A batch took about 50 s in a local rehearsal, syncing Git objects to disk.
-The client waits 120 s."""
-
-
-@dataclass(frozen=True, slots=True)
-class CorpusSeedReport:
-    corpus_id: str
-    corpus_version: str
-    corpus_changed: bool
-    source_provenance: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,7 +138,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
         (project_id, False) if project_id is not None else _project(api, project_name)
     )
     curated_kinds_added = _make_curator(api, project_id, user, seed)
-    corpus = None if seed.corpus is None else _import_corpus(api, project_id, seed.corpus)
+    corpus = None if seed.corpus is None else import_corpus(api, project_id, seed.corpus)
     seed, loaded = loaded_seed(api, seed, None if corpus is None else corpus.corpus_version)
     core = _update_core(api, project_id, seed)
     _declare_library(api, project_id, seed)
@@ -165,32 +152,8 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     curated_kinds_added += _retire(api, project_id, user, seed)
     hosted_sources = _hosted_sources(api, project_id, seed, origin)
     library_pins = pin_libraries(api, project_id, seed)
-    if (
-        corpus is not None
-        and seed.corpus is not None
-        and seed.corpus.source is not None
-        and seed.corpus.documents_json_lines is not None
-    ):
-        recorded = api.json(
-            "POST",
-            f"/corpora/{corpus.corpus_id}/seed-source",
-            json_body={
-                "source": seed.corpus.source.model_dump(mode="json"),
-                "documents_json_lines": seed.corpus.documents_json_lines.decode(),
-                "expected_version": corpus.corpus_version.split("@", 1)[1],
-            },
-        )
-        if not isinstance(recorded, dict) or not isinstance(recorded.get("version"), str):
-            message = "The server returned no version for the seed source import."
-            raise SeedingFailedError(message)
-        source = seed.corpus.source
-        scope = "all" if source.selection == "all" else f"sample of {len(source.selection)}"
-        corpus = CorpusSeedReport(
-            corpus.corpus_id,
-            str(recorded["version"]),
-            corpus.corpus_changed,
-            f"{source.repository}@{source.commit} ({scope}; historical derivation unverified)",
-        )
+    if corpus is not None and seed.corpus is not None:
+        corpus = record_seed_source(api, corpus, seed.corpus)
     saved_runs = seed_saved_runs(api, project_id, seed.saved_runs, pins, loaded)
     if pins is not None and seed.saved_runs:
         library_pins = pin_libraries(api, project_id, seed)  # the runs' replays pinned older
@@ -305,43 +268,6 @@ def _make_curator(
     if seed.corpus is not None:
         seeded.add(CORPUS_CURATION_KIND)
     return curate_seeded_kinds(api, project_id, user, seeded)
-
-
-def _import_corpus(api: DmwApiClient, project_id: str, corpus: CorpusSeed) -> CorpusSeedReport:
-    existing = [entry for entry in api.corpora(project_id) if entry.name == corpus.name]
-    summary = (
-        existing[0] if existing else api.create_corpus(project_id, corpus.name, corpus.segmentation)
-    )
-    if corpus.documents_json_lines is None:
-        return CorpusSeedReport(
-            corpus_id=summary.corpus_id,
-            corpus_version=summary.latest_version,
-            corpus_changed=not existing,
-        )
-    version, changed = summary.latest_version, not existing
-    for chunk in _document_chunks(corpus.documents_json_lines):
-        imported = api.import_json_lines(summary.corpus_id, chunk)
-        version, changed = imported.version, changed or imported.created_version
-    return CorpusSeedReport(
-        corpus_id=summary.corpus_id,
-        corpus_version=version,
-        corpus_changed=changed,
-        source_provenance=None
-        if corpus.source_dropped is None
-        else f"not recorded; DROPPED: {corpus.source_dropped}",
-    )
-
-
-def _document_chunks(documents_json_lines: bytes) -> Iterator[bytes]:
-    """Yield one request batch without materializing all split lines and chunks."""
-    lines: list[bytes] = []
-    for line in BytesIO(documents_json_lines):
-        lines.append(line)
-        if len(lines) == CORPUS_IMPORT_CHUNK_DOCUMENTS:
-            yield b"".join(lines)
-            lines.clear()
-    if lines:
-        yield b"".join(lines)
 
 
 def _edit(
