@@ -1,8 +1,9 @@
 """`builtin:save_annotations@1` (G2; workflow-design-proposal.md 0.4, Annotation mode step 5,
 and Modelling mode's save): the reviewed annotation set as its `dmw-annotation-set/1` artifact
 (the one conversion, `annotation_set_edit`), staged as a revision. With a change set given, on
-that change set at the head given; without one, on the change set this step opened earlier in
-this Run, or as a new change set. The step writes nothing itself: `ToolProposals.revise`
+that change set at the head given, or on a rerun at the head this step's own save left; a head
+anyone else moved is refused. Without one, on the change set this step opened earlier in this
+Run, or as a new change set. The step writes nothing itself: `ToolProposals.revise`
 commits the staged revision. A rerun replaces this step's artifact, the annotation set of the
 same documents, or stages nothing when it is unchanged; it never adds a second one.
 Fictional data only."""
@@ -90,9 +91,12 @@ def _content(
     *,
     held: dict[VersionRef, dict[str, JsonValue]] | None = None,
     keyed: SimpleNamespace | None = None,
+    head: str = GIVEN_HEAD,
+    last_commit: SimpleNamespace | None = None,
 ) -> tuple[ContentModule, list[str]]:
-    """Content whose change set holds `held` artifacts; `keyed`, the record of the change set
-    this step opened earlier in this Run, if any. Also the client keys looked up."""
+    """Content whose change set holds `held` artifacts at `head`, its last keyed commit
+    `last_commit`; `keyed`, the record of the change set this step opened earlier in this
+    Run, if any. Also the client keys looked up."""
     looked_up: list[str] = []
     artifacts = held or {}
 
@@ -117,7 +121,10 @@ def _content(
             )
             for reference in artifacts
         )
-        return SimpleNamespace(diff=SimpleNamespace(head=GitObjectId(KEYED_HEAD), items=items))
+        return SimpleNamespace(
+            diff=SimpleNamespace(head=GitObjectId(head), items=items),
+            record=SimpleNamespace(last_keyed_commit=last_commit),
+        )
 
     async def open_artifact(reference: VersionRef) -> ArtifactContent:
         return ArtifactContent.model_validate(artifacts[reference])
@@ -212,15 +219,17 @@ async def test_a_given_change_set_gets_the_set_at_the_head_it_was_given() -> Non
 async def test_a_second_run_replaces_this_steps_set_or_stages_nothing() -> None:
     """Spec: the Workflows lead, 3 Nov: a rerun (talk, send-back) meets the change set that
     already holds this step's annotation set; it replaces it, or makes no edit when it is
-    unchanged, never a second artifact."""
-    content, _ = _content(held={SAVED: _artifact(_set())})
+    unchanged, never a second artifact. It is still given the change set at the head before
+    its first save, and stages on the head that save left (Sol r1 S1)."""
+    first_save = _commit(f"tool-step:{THREAD}:save:change_set@{TurnId.generate()}")
+    content, _ = _content(held={SAVED: _artifact(_set())}, head=KEYED_HEAD, last_commit=first_save)
 
     changed = await _staged(content, _set(quote="Konrad dux."), given=True)
     unchanged = await _staged(content, _set(), given=True)
 
     assert changed == {
         "change_set_id": str(CHANGE_SET),
-        "head": GIVEN_HEAD,
+        "head": KEYED_HEAD,
         "edits": [
             {
                 "operation": "replace",
@@ -229,7 +238,40 @@ async def test_a_second_run_replaces_this_steps_set_or_stages_nothing() -> None:
             }
         ],
     }
-    assert unchanged == {"change_set_id": str(CHANGE_SET), "head": GIVEN_HEAD, "edits": []}
+    assert unchanged == {"change_set_id": str(CHANGE_SET), "head": KEYED_HEAD, "edits": []}
+
+
+def _commit(key: str, head: str = KEYED_HEAD) -> SimpleNamespace:
+    """A change set's last keyed commit: its key and the head it left."""
+    return SimpleNamespace(client_key=key, head=GitObjectId(head))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "last_commit",
+    [
+        pytest.param(None, id="unkeyed"),
+        pytest.param(
+            _commit(f"tool-step:{THREAD}:review:change_set@{TurnId.generate()}"), id="another-step"
+        ),
+        pytest.param(
+            _commit(f"tool-step:{THREAD}:save:change_set@{TurnId.generate()}", GIVEN_HEAD),
+            id="written-after-this-step",
+        ),
+    ],
+)
+async def test_a_given_change_set_someone_else_moved_is_refused(
+    last_commit: SimpleNamespace | None,
+) -> None:
+    """Spec: G-C1, a moved head is refused: the change set is no longer at the head the
+    step was given, nor at one this step's own save left, so its edits would not be the
+    ones a review saw."""
+    content, _ = _content(head=KEYED_HEAD, last_commit=last_commit)
+
+    with pytest.raises(DmwError) as refused:
+        await _staged(content, _set(), given=True)
+
+    assert refused.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
 
 
 @pytest.mark.asyncio
@@ -239,7 +281,7 @@ async def test_a_second_run_without_a_change_set_revises_the_one_this_step_opene
     sent_back = SimpleNamespace(
         change_set_id=CHANGE_SET, open_for_commits=True, proposal_ready=True
     )
-    content, _ = _content(held={SAVED: _artifact(_set())}, keyed=sent_back)
+    content, _ = _content(held={SAVED: _artifact(_set())}, keyed=sent_back, head=KEYED_HEAD)
 
     staged = await _staged(content, _set(quote="Konrad dux."), given=False)
 
