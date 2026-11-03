@@ -18,11 +18,11 @@ Profil hat dieselben vier Seiten wie das Menü, als Reiter.
 | Sprache | Deutsch oder Englisch, für die App und die Hilfe. |
 | Design | Hell, Dunkel, Retro oder Neon. |
 | Durchlauf-Ansicht | Wie die Werkzeugaufrufe des Agenten erscheinen. |
-| Workflow-Graph | Wie viel jede Karte zeigt. |
+| Prozessschema-Graph | Wie viel jede Karte zeigt. |
 | Hilfe | Ob sich die Hilfe in einem neuen Tab öffnet. |
 
 Eine Änderung von Sprache oder Design gilt sofort in jedem offenen Tab von DMW, auch in der
-Hilfe. Die Einstellungen zu Workflow-Graph und Hilfe werden mit Ihrem Konto gespeichert und
+Hilfe. Die Einstellungen zu Prozessschema-Graph und Hilfe werden mit Ihrem Konto gespeichert und
 sind daher auf jedem Gerät gleich; die anderen bleiben in diesem Browser.
 
 ## Wie sich die Hilfe öffnet {#help-tab}
@@ -32,7 +32,7 @@ der App, und **?** in der Hilfe schließt diesen Tab und bringt Sie zurück. Sch
 aus, ersetzt die Hilfe die Seite; **?** in der Hilfe bringt Sie dann zur Seite zurück, von der
 Sie kamen.
 
-## Ihre Connectors, Verbindungen und Erinnerungen {#connectors-memories}
+## Ihre DMW Connectors, Verbindungen und Erinnerungen {#connectors-memories}
 
 **Diesen PC verbinden** listet die mit Ihrem Konto gekoppelten PCs; siehe
 [Den eigenen PC verbinden](/help/connectors). **Verbindungen** auf der Kontoseite verknüpft Ihr

@@ -15,7 +15,7 @@
   },
   "keep": {
     "explanation": "The memory links to these Run passages so agents can read their exact wording.",
-    "fromEntry": "Entry #{{number}}",
+    "fromEntry": "Run entry #{{number}}",
     "note": "Note (optional)",
     "noteHelp": "In your own words, if the passage alone does not say why it matters.",
     "skipped_one": "{{count}} selected part cannot be quoted and is left out: it is not text of a message, answer or comment.",

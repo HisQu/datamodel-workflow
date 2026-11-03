@@ -1,9 +1,9 @@
 {
   "basis": {
     "core": "Geschützte Basis",
-    "coreHint": "DMWs eigene Basiswerkzeuge, die jedes Projekt erbt. Sie ändern sich nur mit DMWs Releases; nur Administratoren öffnen sie.",
+    "coreHint": "DMWs eigene Basiswerkzeuge, die jedes Projekt erbt. Sie ändern sich nur mit neuen DMW-Versionen; nur Administratoren öffnen sie.",
     "inherited": "Erbt die DMW-Basis",
-    "inheritedHint": "Mit dem Projekt eingerichtet und mit DMWs Releases auf jede neuere DMW-Basis gebracht; die eigenen Elemente des Projekts erweitern sie.",
+    "inheritedHint": "Mit dem Projekt eingerichtet und mit neuen DMW-Versionen auf jede neuere DMW-Basis gebracht; die eigenen Elemente des Projekts erweitern sie.",
     "inheritedRelease": "DMW-Basis {{release}}",
     "update": "Aktualisierung verfügbar"
   },
@@ -59,9 +59,9 @@
     },
     "export": {
       "gitBundle": "Git-Bundle",
-      "hint": "Laden Sie herunter, was dieses Projekt veröffentlicht, oder das ganze Projekt. Veröffentlichungen entstehen hier oder auf der Seite Datenmodell.",
-      "latestRelease": "Neueste Veröffentlichung",
-      "title": "Exportieren",
+      "hint": "Laden Sie herunter, was dieses Projekt veröffentlicht, oder das ganze Projekt. Datenveröffentlichungen entstehen hier oder auf der Seite Datenmodell.",
+      "latestRelease": "Neueste Datenveröffentlichung",
+      "title": "Herunterladen",
       "wholeProject": "Das ganze Projekt"
     },
     "members": {"person": "Person", "throughGroup": "über {{group}}"},
@@ -76,16 +76,16 @@
         "new_member_role": "Standardgruppe beim Hinzufügen",
         "personal_skills_in_shared_threads": "Persönliche Skills in geteilten Durchläufen",
         "pinning_projects": "Projekte, die diese Bibliothek festlegen dürfen",
-        "publish_to_researchspace": "Veröffentlichungen in ResearchSpace zeigen",
-        "release_roles": "Wer Veröffentlichungen erstellen darf",
+        "publish_to_researchspace": "Datenveröffentlichungen in ResearchSpace veröffentlichen",
+        "release_roles": "Wer Datenveröffentlichungen erstellen darf",
         "server_key_groups": "Wer die API-Schlüssel des Servers nutzen darf"
       },
       "otherAuthors": "Andere Autorinnen und Autoren",
-      "pinningProjectOther": "Projekt {{id}}",
+      "pinningProjectOther": "Nicht verfügbares Projekt",
       "pinningProjectsDefaultsHint": "An: Ein neues Projekt beginnt mit einer leeren Liste. Niemand kann es als Bibliothek festlegen, bis seine Administration Projekte aufführt.",
       "pinningProjectsHint": "Aus: Wer diese Bibliothek lesen kann, darf sie in jedem Projekt festlegen, in dem er oder sie Änderungen vorschlagen darf. An: Nur die hier aufgeführten Projekte dürfen einen Pin hinzufügen oder auf eine andere Version setzen. Bestehende Pins behalten ihre Version und funktionieren weiter.",
       "pinningProjectsOnly": "Nur die hier aufgeführten Projekte dürfen dieses Projekt als Bibliothek festlegen",
-      "publishToResearchSpaceHint": "Veröffentlichungen lassen sich dann in das ResearchSpace der Installation bringen, wo das Projekt eigene Graphen und Seiten bekommt. Ausschalten nimmt die Seiten des Projekts heraus; seine veröffentlichten Graphen bleiben. Gilt, sobald die Administration ResearchSpace verbunden hat.",
+      "publishToResearchSpaceHint": "Datenveröffentlichungen lassen sich dann im ResearchSpace der Installation veröffentlichen, wo das Projekt eigene Graphen und Seiten bekommt. Ausschalten nimmt die Seiten des Projekts heraus; seine veröffentlichten Graphen bleiben. Gilt, sobald die Administration ResearchSpace verbunden hat.",
       "secondCurator": "Werkzeuge und Skills mit Code brauchen eine zweite Freigabe",
       "title": "Regeln"
     },

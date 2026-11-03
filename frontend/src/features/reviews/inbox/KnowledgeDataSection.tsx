@@ -16,7 +16,7 @@ export default function KnowledgeDataSection({ projectId, entries }: { projectId
     <ul>{entries.map((entry) => <li key={entry.source}>
       <Link className="app-link text-sm" to={proposalPath(entry.source)}>{entry.document}</Link>{" "}
       <OpenReview source={entry.source} state="proposed" review={null} />
-      <p className="app-text-muted text-xs">{t("data.lineage.inboxEntry", { ...namedPerson(people, entry.by), time: formatTimeAgo(entry.recordedAt, i18n.resolvedLanguage), statements: entry.statements, newer: entry.newerPendingCount })}</p>
+      <p className="app-text-muted text-xs">{t("data.lineage.inboxEntry", { ...namedPerson(people, entry.by), time: formatTimeAgo(entry.recordedAt, i18n.resolvedLanguage), statements: t("data.counts.statements", { count: entry.statements }), newer: t("data.counts.newerProposals", { count: entry.newerPendingCount }) })}</p>
     </li>)}</ul>
   </div>;
 }

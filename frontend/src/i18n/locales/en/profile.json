@@ -57,7 +57,7 @@
     "memories": "My memories",
     "preferences": "Personal preferences"
   },
-  "personalPermissions": "Which tools may run on your PC, and what agents may do there, is set on that PC: in your connector's permission profile, and when a Run asks you. See",
+  "personalPermissions": "Which tools may run on your PC, and what agents may do there, is set on that PC: in your DMW Connector's permission profile, and when a Run asks you. See",
   "signUpEmails": {
     "hint": "An email for each new sign-up, when this installation sends email.",
     "label": "Emails about sign-ups",
@@ -80,8 +80,8 @@
   },
   "title": "Profile",
   "workflowView": {
-    "density": "Workflow cards",
-    "densityHint": "The default for a Workflow page; its toolbar changes that page only.",
-    "layout": "Workflow graph direction"
+    "density": "Process schema cards",
+    "densityHint": "The default for a process schema page; its toolbar changes that page only.",
+    "layout": "Process schema graph direction"
   }
 }

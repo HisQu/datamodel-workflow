@@ -18,7 +18,7 @@
     "keyFingerprint": "Schlüssel-Fingerabdruck",
     "label": "Computername",
     "platform": "System",
-    "version": "Connector-Version"
+    "version": "Version des DMW Connectors"
   },
   "download": {
     "button": "DMW Connector {{version}} für {{system}} herunterladen ({{size}} MB)",
@@ -29,7 +29,7 @@
     "linuxNote": "Erlauben Sie nach dem Herunterladen, die Datei als Programm auszuführen.",
     "macNote": "Nicht von Apple signiert: macOS blockiert ihn beim ersten Mal. Öffnen Sie Systemeinstellungen › Datenschutz & Sicherheit und wählen Sie Trotzdem öffnen.",
     "none": "Dieser Server bietet noch kein Installationsprogramm an.",
-    "noneAdministrator": "Legen Sie eine Connector-Version in seinen Release-Ordner (threads.connector_hub.release_folder).",
+    "noneAdministrator": "Legen Sie eine Version des DMW Connectors in seinen Release-Ordner (threads.connector_hub.release_folder).",
     "noneForSystem": "Für dieses System gibt es noch kein Installationsprogramm. Verwenden Sie stattdessen unten einen Befehl.",
     "noneMember": "Bitten Sie Ihre Administration, eines bereitzustellen.",
     "nothingOpened": "Nichts geöffnet? Installieren Sie zuerst den DMW Connector und versuchen Sie es dann erneut.",
@@ -52,7 +52,7 @@
     "pcName": "PC-Name",
     "rename": "Umbenennen",
     "revoke": "Widerrufen",
-    "revokeConfirm": "Connector widerrufen",
+    "revokeConfirm": "DMW Connector widerrufen",
     "revokeConfirmMessage": "„{{label}}“ widerrufen? Die Verbindung wird getrennt und kann nicht wieder aufgebaut werden. Das lässt sich nicht rückgängig machen; um den PC wieder zu nutzen, koppeln Sie ihn neu.",
     "revokeConfirmTitle": "„{{label}}“ widerrufen",
     "revoking": "Wird widerrufen …",
@@ -72,24 +72,24 @@
       "note": "Wo Sie es gelesen haben",
       "notePlaceholder": "Zum Beispiel: die Seite des Anbieters zu diesem LLM",
       "question": "Tragen Sie das vom LLM-Anbieter angegebene Kontextfenster ein.",
-      "reviewNotice": "Kommt als Eintrag für Fähigkeitsüberschreibungen in einen Änderungssatz. Die Kuration prüft ihn wie jeden Eintrag.",
+      "reviewNotice": "Kommt als Element für Fähigkeitskorrekturen in einen Änderungssatz. Kuratierende sehen es im Review durch wie jedes Element.",
       "title": "Kontextgröße von {{model}} ist unbekannt",
       "tokens": "Kontextgröße (Tokens)"
     }
   },
   "pairCommand": {
-    "notConfigured": "Dieser Server hat keine Connector-Adresse eingestellt (threads.connector_hub.public_origin), daher können Connectoren noch nicht koppeln. Fragen Sie die Administration."
+    "notConfigured": "Dieser Server hat keine Adresse für DMW Connectors eingestellt (threads.connector_hub.public_origin), daher können DMW Connectors noch nicht koppeln. Fragen Sie die Administration."
   },
   "pairing": {
     "account": "Ihr Konto",
     "accountValue": "{{displayName}} ({{email}})",
     "approve": "Kopplung bestätigen",
-    "approvedMessage": "„{{label}}“ ist jetzt mit Ihrem Konto gekoppelt. Der Connector bemerkt das bei seiner nächsten Abfrage von selbst; Sie können diese Seite schließen.",
-    "approvedTitle": "Connector gekoppelt",
+    "approvedMessage": "„{{label}}“ ist jetzt mit Ihrem Konto gekoppelt. Der DMW Connector bemerkt das bei seiner nächsten Abfrage von selbst; Sie können diese Seite schließen.",
+    "approvedTitle": "DMW Connector gekoppelt",
     "approving": "Wird bestätigt …",
     "closed": {
       "approved": {
-        "message": "Die Kopplung von „{{label}}“ wurde schon bestätigt. Wenn Sie das waren, steht der Connector in Ihrer Liste der Connectors.",
+        "message": "Die Kopplung von „{{label}}“ wurde schon bestätigt. Wenn Sie das waren, steht der DMW Connector in Ihrer Liste der DMW Connectors.",
         "title": "Dieser Code wurde bereits bestätigt"
       },
       "denied": {
@@ -104,23 +104,23 @@
     "code": "Code",
     "codeHelp": "Acht Buchstaben. Groß- und Kleinschreibung und der Bindestrich spielen keine Rolle.",
     "codeInvalidCharacter": "„{{character}}“ kommt in Codes nie vor. Codes bestehen nur aus diesen Buchstaben: {{alphabet}}.",
-    "codeLabel": "Code vom Connector",
+    "codeLabel": "Code vom DMW Connector",
     "codeWrongLength": "Ein Code hat acht Buchstaben, dieser hat {{letterCount}}.",
-    "deniedMessage": "Es wurde nichts gekoppelt. Der Connector auf „{{label}}“ erfährt, dass die Kopplung abgelehnt wurde.",
+    "deniedMessage": "Es wurde nichts gekoppelt. Der DMW Connector auf „{{label}}“ erfährt, dass die Kopplung abgelehnt wurde.",
     "deniedTitle": "Kopplung abgelehnt",
     "deny": "Ablehnen",
     "denying": "Wird abgelehnt …",
     "expiresAt": "Code gültig bis",
-    "intro": "Ihr Connector zeigt einen Code wie WDJB-MJHT. Geben Sie ihn hier ein, um zu sehen, welcher PC gekoppelt werden möchte, und bestätigen oder lehnen Sie ab.",
+    "intro": "Ihr DMW Connector zeigt einen Code wie WDJB-MJHT. Geben Sie ihn hier ein, um zu sehen, welcher PC gekoppelt werden möchte, und bestätigen oder lehnen Sie ab.",
     "lookUp": "Anfrage anzeigen",
     "lookingUp": "Code wird nachgeschlagen …",
     "otherCode": "Anderen Code eingeben",
     "requestTitle": "Dieser PC möchte mit Ihrem Konto gekoppelt werden",
     "requestedAt": "Angefragt",
-    "selfReported": "PC-Name, System und Version sind Angaben des Connectors über sich selbst.",
+    "selfReported": "PC-Name, System und Version sind Angaben des DMW Connectors über sich selbst.",
     "server": "DMW-Server",
     "title": "PC verbinden: Code eingeben",
-    "warningMessage": "Bestätigen Sie nur, wenn Sie den Connector gerade selbst auf Ihrem PC gestartet haben und er den Code {{userCode}} zeigt. Wenn Ihnen jemand diesen Link oder Code geschickt hat, lehnen Sie ab: Eine Bestätigung ließe dessen PC unter Ihrem Konto arbeiten.",
+    "warningMessage": "Bestätigen Sie nur, wenn Sie den DMW Connector gerade selbst auf Ihrem PC gestartet haben und er den Code {{userCode}} zeigt. Wenn Ihnen jemand diesen Link oder Code geschickt hat, lehnen Sie ab: Eine Bestätigung ließe dessen PC unter Ihrem Konto arbeiten.",
     "warningTitle": "Bestätigen Sie nur eine Kopplung, die Sie selbst gestartet haben"
   },
   "pcPage": {
@@ -166,9 +166,11 @@
       "openai_compatible": "OpenAI-kompatibel"
     },
     "catalogueFailed": "Sein LLM-Katalog konnte nicht gelesen werden.",
-    "catalogueLeftOut": "LLM-Katalog: {{reported}} Angaben gemeldet; {{invalid}} ungültige und {{overBudget}} über der Grenze des Berichts ausgelassen.",
-    "factsOmitted_one": "{{count}} Angabe dazu passte nicht in die Grenze des Berichts, die alle Routen dieses PCs teilen, und wurde ausgelassen; sie blockiert keine Turns.",
-    "factsOmitted_other": "{{count}} Angaben dazu passten nicht in die Grenze des Berichts, die alle Routen dieses PCs teilen, und wurden ausgelassen; sie blockieren keine Turns.",
+    "catalogueLeftOut": "LLM-Katalog: {{reported}}; {{invalid}} ungültige und {{overBudget}} über der Grenze des Berichts ausgelassen.",
+    "factCount_one": "{{count}} Angabe gemeldet",
+    "factCount_other": "{{count}} Angaben gemeldet",
+    "factsOmitted_one": "{{count}} Angabe dazu passte nicht in die Grenze des Berichts, die alle LLM-Routen dieses PCs teilen, und wurde ausgelassen; sie blockiert keine Turns.",
+    "factsOmitted_other": "{{count}} Angaben dazu passten nicht in die Grenze des Berichts, die alle LLM-Routen dieses PCs teilen, und wurden ausgelassen; sie blockieren keine Turns.",
     "gta": "API-Routen laufen über GTA {{version}} ({{revision}}).",
     "gtaNotStarted": "GTA, über das die API-Routen laufen, ist noch nicht gestartet.",
     "kind": "Läuft über",
@@ -183,8 +185,8 @@
       "rate_limited": "Ratenlimit",
       "unavailable": "Anbieter nicht erreichbar"
     },
-    "route": "Route",
-    "skipped": "Turns überspringen diese Route und nehmen die nächste erlaubte Route des Durchlaufs.",
+    "route": "LLM-Route",
+    "skipped": "Turns überspringen diese LLM-Route und nehmen die nächste erlaubte LLM-Route des Durchlaufs.",
     "sources": "Fähigkeiten",
     "status": "Status",
     "title": "Agenten und API-Routen"
@@ -194,23 +196,23 @@
       "needOne": "Sie brauchen mindestens einen Agenten oder API-Schlüssel, der bereit ist."
     },
     "button": {
-      "cloudNeedsPermission": "Ohne Connector auf Ihrem PC laufen Cloud-LLMs nur über die API-Schlüssel des Servers, und nur für die Gruppen, die ein Projekt in seinen Einstellungen nennt. Bitten Sie die Projektadministration, Sie aufzunehmen, oder verbinden Sie Ihren PC.",
+      "cloudNeedsPermission": "Ohne DMW Connector auf Ihrem PC laufen Cloud-LLMs nur über die API-Schlüssel des Servers, und nur für die Gruppen, die ein Projekt in seinen Einstellungen nennt. Bitten Sie die Projektadministration, Sie aufzunehmen, oder verbinden Sie Ihren PC.",
       "label": "Diesen PC verbinden",
       "nothingRunsTitle": "Nichts von Ihnen ist verbunden"
     },
     "check": "Erneut prüfen",
     "continue": "Einrichtung fortsetzen",
     "done": {
-      "body": "Ihr Connector kann jetzt Durchläufe ausführen.",
-      "connectors": "Ihre Connectoren",
+      "body": "Ihr DMW Connector kann jetzt Durchläufe ausführen.",
+      "connectors": "Ihre DMW Connectors",
       "startThread": "Durchlauf zu einem Dokument starten",
       "title": "Dieser PC ist bereit"
     },
     "followCurrent": "Zum aktuellen Schritt",
     "later": "Später erledigen",
-    "pair": {"waiting": "Warte auf Ihren Connector …"},
+    "pair": {"waiting": "Warte auf Ihren DMW Connector …"},
     "serverAddress": {
-      "administrator": "Setzen Sie threads.connector_hub.public_origin auf die öffentliche Adresse dieses Servers und starten Sie den Server neu. Connectoren koppeln sich mit dieser Adresse.",
+      "administrator": "Setzen Sie threads.connector_hub.public_origin auf die öffentliche Adresse dieses Servers und starten Sie den Server neu. DMW Connectors koppeln sich mit dieser Adresse.",
       "member": "Ihre Administration muss erst die Serveradresse festlegen."
     },
     "start": {
@@ -226,7 +228,7 @@
     "steps": {
       "agents": "Agenten und API-Schlüssel",
       "done": "Fertig",
-      "pair": "Connector holen und koppeln",
+      "pair": "DMW Connector holen und koppeln",
       "server_address": "Serveradresse",
       "start": "Starten",
       "welcome": "Willkommen"
@@ -235,7 +237,7 @@
     "title": "Diesen PC einrichten",
     "welcome": {
       "body": "Nutzen Sie Ihre eigenen Agenten-Abos und API-Schlüssel auf diesem PC.",
-      "notNow": "Jetzt nicht, ich lese und prüfe nur",
+      "notNow": "Jetzt nicht, ich lese nur und mache Reviews",
       "start": "Diesen PC einrichten"
     }
   },

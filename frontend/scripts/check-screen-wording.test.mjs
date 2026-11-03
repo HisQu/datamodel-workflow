@@ -11,7 +11,8 @@ const RETIRED = [
   {
     rule: "E-thread-name",
     file: "threads",
-    shown: [{ title: "Open a tHrEaD", hint: "THREADS" }, "# Thread\n\nFind your threads.\n"],
+    // Each probe alone: any case, and inside a German compound.
+    shown: { locale: ["Open a tHrEaD", "THREADS", "Den Threadverlauf öffnen"], help: ["# Thread\n\nFind your threads.\n"] },
     kept: [
       { thread: "Run {{thread}}", threads: "Durchläufe", config: "Set threads.connector_hub.public_origin" },
       "# Runs {#thread}\n[Runs](/help/threads#start)\n`ThreadId`\n```toml\n[threads.server_keys]\n```\n",
@@ -20,7 +21,7 @@ const RETIRED = [
   {
     rule: "E-workflow-name",
     file: "workflows",
-    shown: [{ title: "Unter-Workflow öffnen", hint: "WORKFLOWS" }, "# Workflow graph\n\nOpen a workflow.\n"],
+    shown: { locale: ["Open a wOrKfLoW", "Unter-Workflow öffnen", "Workflowgraph"], help: ["# Workflow graph\n\nOpen a workflow.\n"] },
     kept: [
       { workflow: "Process schema {{workflow}}", list: "Prozessschemata", item: "Format `dmw-workflow/2`" },
       "# Process schemas {#workflow}\n[Process schemas](/help/workflows#start)\n`WorkflowId`\n```toml\n[workflows.library]\n```\n",
@@ -45,7 +46,8 @@ for (const { rule, file, shown, kept } of RETIRED) {
       const localeFile = path.join(root, "src/i18n/locales", language, `${file}.json`);
       const helpFile = path.join(root, "src/features/help/content", language, `${file}.md`);
       const check = () => spawnSync(process.execPath, [path.join(scripts, "check-screen-wording.mjs")], { encoding: "utf8" });
-      for (const [target, text] of [[localeFile, JSON.stringify(shown[0])], [helpFile, shown[1]]]) {
+      const probes = [...shown.locale.map((text) => [localeFile, JSON.stringify({ title: text })]), ...shown.help.map((text) => [helpFile, text])];
+      for (const [target, text] of probes) {
         fs.writeFileSync(target, text);
         const result = check();
         expect(result.status, result.stderr).toBe(1);
