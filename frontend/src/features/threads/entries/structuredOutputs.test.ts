@@ -181,16 +181,24 @@ describe("Thread annotation entries", () => {
     expect(host.querySelectorAll("ul[aria-label^='Annotations in']")).toHaveLength(2);
   });
 
-  it("names the document, the content version of its data model and the evidence segments of statements", async () => {
+  it("draws a step's instance data in the regest, under its document and data model version, with the Turtle one click away", async () => {
+    // Spec: F154 oversight (orchestrator, 3 Nov 16:46): the Run's agent-output entry shows instance data in the one
+    // instance-data view, the regest, with the Turtle under Technical details, not as readable triples.
     const modelRef = "c0de0000-0000-4000-8000-000000000003@d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5";
+    const triple = "<urn:dmw:entity:ada> <http://www.w3.org/2000/01/rdf-schema#label> \"Ada\" .";
     await render(createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output: {
       output_kind: "instance_data", document: documentRef, model: modelRef,
-      statements: [{ triples: ["<urn:dmw:entity:ada> <http://www.w3.org/2000/01/rdf-schema#label> \"Ada\" ."], note: "", evidence: [{ segment: `${documentRef}#petition.1`, start: 18, end: 28, quote: "Valdorien." }] }],
+      statements: [{ triples: [triple], note: "", evidence: [{ segment: `${documentRef}#petition.1`, start: 18, end: 28, quote: "Valdorien." }] }],
     } } }));
-    // Spec: F77 / PK-8: an unreleased model version is named by its date, never a hash.
-    expect(host.querySelector("p")?.textContent).toContain("1 statement about V12/0003 against the data model Oct 19, 2026");
-    expect(host.querySelector("p")?.textContent).not.toContain("@d4e5f6");
-    expect(host.textContent).toContain("Valdorien. Petition 1");
+    // Spec: F77 / PK-8: the document by its key and an unreleased model version by its date, never a hash; the view counts the statements.
+    expect(host.querySelector("p")?.textContent).toBe("About V12/0003 against the data model Oct 19, 2026");
+    const part = host.querySelector('section[aria-label="Petition 1"]');
+    expect(part?.textContent).toContain(petition);
+    expect(part?.querySelector("li[data-statements]")?.textContent).toContain("Ada");
+    const technical = [...host.querySelectorAll("details")].find((element) => element.querySelector(":scope > summary")?.textContent === i18n.t("data.abox.technical"));
+    expect(technical?.open).toBe(false);
+    expect(technical?.querySelector("pre")?.textContent).toBe(triple);
+    expect(host.textContent.replace(technical?.textContent ?? "", "")).not.toContain("urn:dmw:entity");
     expect(host.textContent).not.toContain("0d0c0000");
     expect(host.textContent).not.toContain("c0de0000");
   });
