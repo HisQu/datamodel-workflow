@@ -17573,6 +17573,28 @@
         "title": "SequenceStructure",
         "type": "object"
       },
+      "ServerBuildBody": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The deployed commit; `null` for a server run from a checkout.",
+            "title": "Commit"
+          },
+          "started_at": {
+            "description": "When this server started: the deploy, or its last restart.",
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": ["commit", "started_at"],
+        "title": "ServerBuildBody",
+        "type": "object"
+      },
       "ServerHostBody": {
         "additionalProperties": false,
         "description": "A person's \"DMW server\": a connector of theirs that runs their turns on the keys.",
@@ -46962,6 +46984,50 @@
         },
         "summary": "The providers' own spend this month, read with the configured admin keys",
         "tags": ["server keys"]
+      }
+    },
+    "/api/server/build": {
+      "get": {
+        "operationId": "server_build_api_server_build_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ServerBuildBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The deployed commit this server runs, and when it started",
+        "tags": ["server"]
       }
     },
     "/api/sources/{source_id}/connections": {

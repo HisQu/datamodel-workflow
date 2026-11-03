@@ -8,17 +8,14 @@ import HelpMenu from "./HelpMenu";
 
 const serverBuild = vi.hoisted(() => ({ readServerBuild: vi.fn<() => Promise<{ commit: string | null; startedAt: string }>>() }));
 vi.mock("../../api/serverBuildApi", () => serverBuild);
-// The help menu opens help as Personal preferences say; their defaults will do.
-vi.mock("../profile/preferences/userPreferences", async () => {
-  const { DEFAULT_USER_PREFERENCES } = await import("../../api/userPreferencesApi");
-  return { useUserPreferences: () => ({ preferences: DEFAULT_USER_PREFERENCES }) };
-});
+// How help opens is not this test's question.
+vi.mock("./opening/helpOpening", () => ({ useHelpOpener: () => ({ open: vi.fn() }) }));
 
 const COMMIT = "92a99090d6fe8a030366adf85d74b55561927b7c";
 let container: HTMLDivElement;
 let root: Root;
 
-beforeEach(async () => {
+beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   container = document.createElement("div");
   document.body.append(container);
@@ -37,7 +34,7 @@ async function openMenu(language: string) {
     await Promise.resolve();
   });
   await act(async () => {
-    (document.querySelector('[aria-haspopup="menu"]') as HTMLElement | null)?.click();
+    document.querySelector<HTMLElement>('[aria-haspopup="menu"]')?.click();
     for (let round = 0; round < 5; round += 1) await Promise.resolve();
   });
 }
@@ -49,8 +46,8 @@ it.each([["en"], ["de"]])("names the deployed commit and its start in the help m
   serverBuild.readServerBuild.mockResolvedValue({ commit: COMMIT, startedAt: "2026-11-03T10:48:00.000Z" });
   await openMenu(language);
   const menu = document.querySelector('[role="menu"]')?.parentElement;
-  expect(menu?.textContent).toContain("DMW 92a99090");
-  expect(menu?.lastElementChild?.textContent).toContain("92a99090");
+  expect(menu?.textContent).toContain("DMW 92a9909 ");
+  expect(menu?.lastElementChild?.textContent).toContain("92a9909");
 });
 
 it("shows no build line where the server names no deploy", async () => {

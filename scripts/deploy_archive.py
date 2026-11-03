@@ -7,7 +7,7 @@ comes from this PC's mirror, fetched if missing, as the gate's fleet jobs get it
 (gate_runner/gta_input.py). Nothing of GTA is committed to DMW.
 
 It also names its commit in `dmw/server/build.json`, which the server image carries to the help
-menu (dmw.api.server_build, F160): the deployed server says which commit it runs."""
+menu (dmw.api.routes.server_build, F160): the deployed server says which commit it runs."""
 
 from __future__ import annotations
 
@@ -60,11 +60,11 @@ def write_archive(commit: str, output: Path) -> None:
                 for member in members:
                     content = members.extractfile(member) if member.isfile() else None
                     archive.addfile(member, content)
-        for name, content in (
+        for name, text in (
             (GTA_FOLDER + REQUIREMENT_FILE, f"{requirement}\n"),
             (BUILD_FILE, f"{json.dumps({'commit': commit})}\n"),  # noqa: TID251 - bare Python
         ):
-            recorded = content.encode()
+            recorded = text.encode()
             record = tarfile.TarInfo(PREFIX + name)
             record.size, record.mode = len(recorded), 0o644
             archive.addfile(record, io.BytesIO(recorded))
