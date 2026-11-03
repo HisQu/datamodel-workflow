@@ -350,15 +350,9 @@ def _proposed_content(
                 derived_from=sources,
                 content=value,
             )
-        item = ItemValue.model_validate(value)
-        content = _ITEM_CONTENT.validate_python(item.content)
     except ValidationError as error:
-        raise DmwError(
-            ErrorCode.OUTPUT_INVALID,
-            "The proposed output is not a valid item.",
-            details={"output": propose.output, "problems": str(error.error_count())},
-            cause=error,
-        ) from error
+        raise _not_an_item(propose.output, error) from error
+    content = item_output_content(propose.output, value)
     if content.item_kind is not target.kind:
         raise DmwError(
             ErrorCode.OUTPUT_INVALID,
@@ -368,6 +362,23 @@ def _proposed_content(
     if isinstance(content, ArtifactContent):
         return content.model_copy(update={"derived_from": sources, "name": target.name})
     return content
+
+
+def item_output_content(output: str, value: JsonValue) -> ItemContent:
+    """The item an `item` output holds; `OUTPUT_INVALID` if it holds no valid item."""
+    try:
+        return _ITEM_CONTENT.validate_python(ItemValue.model_validate(value).content)
+    except ValidationError as error:
+        raise _not_an_item(output, error) from error
+
+
+def _not_an_item(output: str, error: ValidationError) -> DmwError:
+    return DmwError(
+        ErrorCode.OUTPUT_INVALID,
+        "The output is not a valid item.",
+        details={"output": output, "problems": str(error.error_count())},
+        cause=error,
+    )
 
 
 def _was_given(request: ToolTurnRequestedPayload, staged: StagedChangeSetValue) -> bool:

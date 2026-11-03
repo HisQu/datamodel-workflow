@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
     from dmw.threads.services.thread_actions.conversation import Conversation
     from dmw.threads.services.thread_actions.imports import ThreadImports
+    from dmw.threads.services.thread_actions.maintained_rebuilds import MaintainedRebuilds
     from dmw.threads.services.thread_actions.offers import Offers
     from dmw.threads.services.thread_actions.placements import ThreadPlacements
     from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
@@ -102,6 +103,8 @@ class ThreadsModule:
     """What became of the change sets Threads proposed or review (ADR-0026-D4)."""
     source_updates: SourceUpdates
     """Corpora that follow hosted sources are updated by Workflows (M3-1)."""
+    maintained_rebuilds: MaintainedRebuilds
+    """Maintained items rebuild by themselves on their host's PC (ADR-0044)."""
 
     async def ensure_storage_ready(self) -> None:
         await self.storage.ensure_ready()

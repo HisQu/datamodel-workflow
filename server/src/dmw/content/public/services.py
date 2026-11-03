@@ -36,6 +36,11 @@ from dmw.content.services.corpus.impact import (
     ImpactReport,
     ImpactReportService,
 )
+from dmw.content.services.process.maintained_items import (
+    MaintainedItemService,
+    MaintainedVerdict,
+    RebuildDue,
+)
 from dmw.content.services.process.model_closure import ClosureView
 from dmw.content.services.process.process_contracts import (
     CompatibleProcesses,
@@ -167,6 +172,8 @@ __all__ = [
     "KindAdmission",
     "LatestDocumentVersion",
     "MadeOutput",
+    "MaintainedItemService",
+    "MaintainedVerdict",
     "ModelCores",
     "ModuleOrigin",
     "ModuleSummary",
@@ -185,6 +192,7 @@ __all__ = [
     "ProjectChangeSetService",
     "ProjectContentService",
     "ProjectCurators",
+    "RebuildDue",
     "ReferenceConceptResult",
     "ReferenceSearchResult",
     "ReferenceVocabularyService",
