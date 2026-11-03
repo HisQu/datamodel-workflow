@@ -198,7 +198,7 @@ export const serverToBrowserSchema: object = {
     },
     "AnnotationDestination": {
       "description": "Where an annotation step's result goes (Q-43).",
-      "enum": ["content_change_set", "knowledge_data"],
+      "enum": ["content_change_set", "knowledge_data", "thread_log"],
       "title": "AnnotationDestination",
       "type": "string"
     },
@@ -608,7 +608,7 @@ export const serverToBrowserSchema: object = {
             {"type": "null"}
           ],
           "default": null,
-          "description": "For annotations: content change set or knowledge data (Q-43). `None` in turns\nrequested before the field existed, which went to knowledge data."
+          "description": "For annotations: content change set, knowledge data (Q-43) or the Thread log (G2).\n`None` in turns requested before the field existed, which went to knowledge data."
         },
         "document": {
           "anyOf": [
