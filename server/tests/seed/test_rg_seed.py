@@ -75,7 +75,7 @@ OLD_CORE_NAMESPACE: Final = "https://hisqu.de/ontology#"
 NAMING_THE_OLD_CORE: Final = frozenset({"modelling-conventions.md"})
 """The conventions name the old namespace only to forbid it."""
 RDF_TYPE: Final = pyoxigraph.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
-DANIELS_COMMIT: Final = "946e76d4e2723184f05eb52eecf8fa79cfe29f19"
+DANIELS_COMMIT: Final = "c73ab7067b9c80aa1eb0851929c8f5c76606803b"
 
 
 # The tests share one parse of the bundle, so they share one worker: its history alone is
