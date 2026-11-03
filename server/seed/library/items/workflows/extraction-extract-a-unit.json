@@ -135,7 +135,13 @@
   "translations": {
     "de": {
       "description": "Gewinnen Sie aus dem Rohtext einer Einheit Individuen und belegte Aussagen, mit dem Ontologieausschnitt und ähnlichen Beispielen, und prüfen Sie sie.",
-      "input_labels": {"subject": "Dokument oder Auswahl"},
+      "input_labels": {
+        "example_count": "Anzahl der Beispiele",
+        "example_pool": "Beispielbestand",
+        "intent": "Forschungsanliegen",
+        "ranking_policy": "Rangfolge",
+        "subject": "Dokument oder Auswahl"
+      },
       "name": "Extraktion: Instanzdaten einer Einheit gewinnen"
     },
     "en": {

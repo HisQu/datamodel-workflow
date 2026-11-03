@@ -57,6 +57,7 @@
   "translations": {
     "de": {
       "description": "Bearbeiten Sie ein Element und reichen Sie die Änderung zur Prüfung ein.",
+      "input_labels": {"item": "Element"},
       "name": "Ein Element bearbeiten"
     }
   }
