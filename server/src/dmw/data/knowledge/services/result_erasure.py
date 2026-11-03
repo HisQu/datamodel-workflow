@@ -73,11 +73,17 @@ class ResultErasure:
                 details={"releases": list(kept.released), "built_on": list(kept.built_on)},
             )
         iris = self._context.iris
-        for record in own:
-            key = record.facts.key
-            await self._context.store.replace_graphs(
-                {iris.extraction(key): (), iris.provenance_graph(key): ()}
-            )
+        # Dropped, not emptied: an empty graph would still name the Run's result.
+        await self._context.store.drop_graphs(
+            [
+                graph
+                for record in own
+                for graph in (
+                    iris.extraction(record.facts.key),
+                    iris.provenance_graph(record.facts.key),
+                )
+            ]
+        )
         await records.extractions.delete([record.facts.key for record in own])
         return len(own)
 

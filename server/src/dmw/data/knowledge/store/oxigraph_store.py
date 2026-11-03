@@ -81,6 +81,12 @@ class OxigraphKnowledgeStore:
             raise _update_unsupported()
         return await self._threads.run(lambda: _scratch_update(base, graph, updates))
 
+    async def drop_graphs(self, graphs: Sequence[Iri]) -> None:
+        if not graphs:
+            return
+        update = " ;\n".join(f"DROP SILENT GRAPH <{graph.value}>" for graph in sorted(graphs))
+        await self._threads.run(lambda: self._opened().update(update))
+
     async def missing_graphs(self, graphs: Sequence[Iri]) -> frozenset[Iri]:
         def missing() -> frozenset[Iri]:
             store = self._opened()
