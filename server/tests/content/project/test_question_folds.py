@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.domain.project_items import CompetencyQuestionVersion
 from dmw.content.project.edit_operations import CreateItem
 from dmw.content.project.item_contents import (
     CompetencyQuestionContent,
@@ -107,7 +108,7 @@ async def _kept(
     (item,) = (item for item in view.diff.items if item.item_id == item_id)
     assert item.new is not None
     opened = await content_module.project_content.open_item(item.new)
-    assert isinstance(opened.content, CompetencyQuestionContent)
+    assert isinstance(opened, CompetencyQuestionVersion)
     return opened.content
 
 

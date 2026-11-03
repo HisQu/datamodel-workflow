@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ChangeSetView, NothingToChange
+from dmw.content.project.question_folds import fold_edits, fold_message, folded_questions_at
 from dmw.content.services.change_sets.change_set_heads import (
     touched_items,
 )
@@ -30,6 +31,7 @@ from dmw.content.services.change_sets.check_runs import (
 )
 from dmw.content.services.change_sets.edit_planning import (
     ANY_ITEM_KIND,
+    NO_LIBRARY_PINS,
     KindAdmission,
     PinAdmission,
     plan_project_edits,
@@ -60,9 +62,11 @@ if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetOrigin, ChangeSetRecord
     from dmw.content.domain.collections import CollectionRecord
     from dmw.content.domain.project_items import CheckRun
+    from dmw.content.project.competency_question_files import StoredCompetencyQuestion
     from dmw.content.project.edit_operations import ProjectEdit
     from dmw.content.project.item_edits import PlannedItemEdits
     from dmw.content.project.item_kinds import ItemLocation
+    from dmw.content.project.question_folds import QuestionFold
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
@@ -242,29 +246,65 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         client_key: str | None = None,
         admit_pins: PinAdmission,
         admit_kinds: KindAdmission = ANY_ITEM_KIND,
+        message: str | None = None,
     ) -> ChangeSetView:
         """Commit `edits` on `expected_head` and check the new head. Edits that change
         nothing make no commit and no new check run. Without `run_checks` the caller runs
         them once it has recorded what the commit was for (a candidate resolution). The
         record keeps a `client_key` with the head this write left. `admit_pins` is asked
         about the pins the edits write anew on `expected_head` (JD-2), `admit_kinds` about
-        the kinds they write."""
+        the kinds they write. `message` says what the commit is for; by default, what the
+        edits do."""
         record, _ = await self.project_change_set(change_set_id)
-        current_head = await self._change_sets.change_set_head(change_set_id)
-        if current_head != expected_head:
-            raise DmwError(
-                ErrorCode.CONTENT_VERSION_CONFLICT,
-                "The change set has a newer head, or takes no commits; read it again.",
-                details={"change_set_id": str(change_set_id), "state": record.state.value},
-            )
+        await self._require_head(record, expected_head)
         plan = await self._planned(
             record.collection_id, expected_head, edits, admit_pins, admit_kinds
         )
+        if message is not None:
+            plan = replace(plan, message=message)
         head = await self._commit_plan(record, expected_head, plan, actor)
         await record_keyed_commit(self._context, record, client_key, head or expected_head)
         if head is not None and run_checks:
             await self.run_checks(change_set_id)
         return await self.change_set_view(change_set_id)
+
+    async def fold_questions(  # noqa: PLR0913 - one fold, by keyword
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        fold: QuestionFold,
+        reviewed_head: GitObjectId,
+        actor: UserId,
+        comment: str | None = None,
+        client_key: str | None = None,
+    ) -> ChangeSetView:
+        """Fold competency questions at `reviewed_head` into one (D6 fold): one commit at a
+        new head, checked again. Who may fold is the caller's to admit (ADR-0026-D6)."""
+        record, collection = await self.project_change_set(change_set_id)
+        await self._require_head(record, reviewed_head)
+
+        def read() -> tuple[StoredCompetencyQuestion, tuple[StoredCompetencyQuestion, ...]]:
+            store = self._context.open_store(collection.collection_id)
+            return folded_questions_at(store, reviewed_head, fold)
+
+        kept, folded = await in_worker_thread(read)
+        return await self.commit_item_edits(
+            change_set_id,
+            expected_head=reviewed_head,
+            edits=fold_edits(fold, kept, folded),
+            actor=actor,
+            client_key=client_key,
+            admit_pins=NO_LIBRARY_PINS,
+            message=fold_message(fold, comment),
+        )
+
+    async def _require_head(self, record: ChangeSetRecord, expected_head: GitObjectId) -> None:
+        if await self._change_sets.change_set_head(record.change_set_id) != expected_head:
+            raise DmwError(
+                ErrorCode.CONTENT_VERSION_CONFLICT,
+                "The change set has a newer head, or takes no commits; read it again.",
+                details={"change_set_id": str(record.change_set_id), "state": record.state.value},
+            )
 
     async def describe(self, change_set_id: ChangeSetId, *, description: str) -> None:
         """Say anew what an open change set proposes, as its proposer; one no longer open for

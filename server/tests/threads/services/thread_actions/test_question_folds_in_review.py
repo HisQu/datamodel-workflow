@@ -71,7 +71,12 @@ async def _questions_on_main(world: World) -> tuple[ItemId, ItemId]:
 
 
 async def _fold(
-    world: World, change_set: ChangeSetId, head: str, *, questions: tuple[ItemId, ItemId], by: UserId
+    world: World,
+    change_set: ChangeSetId,
+    head: str,
+    *,
+    questions: tuple[ItemId, ItemId],
+    by: UserId,
 ) -> ChangeSetView:
     kept, folded = questions
     return await world.threads.change_set_reviews.fold_subject(

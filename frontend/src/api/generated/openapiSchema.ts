@@ -1612,6 +1612,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/change-sets/{change_set_id}/folds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fold competency questions at the reviewed head into one kept question
+         * @description While the change set's review step waits, by a curator of every question named. The kept question takes the new words, if any, and records the folded ones with their import provenance, so a CQ Manager re-import doesn't bring them back; they are removed in one commit at a new head, which is checked again. Built provisionally, awaiting acceptance.
+         */
+        post: operations["fold_questions_api_content_change_sets__change_set_id__folds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/change-sets/{change_set_id}/marks": {
         parameters: {
             query?: never;
@@ -7390,6 +7410,12 @@ export interface components {
             /** @description What the query must give for the check to pass; null: the query runs, but the question is not checked and never passes (H-01). */
             expected_result: components["schemas"]["ExpectedResult"] | null;
             /**
+             * Folded
+             * @description The questions folded into this one, in the order folded; left out when none, so questions stored before folds keep their bytes.
+             * @default []
+             */
+            folded: components["schemas"]["FoldedQuestion"][];
+            /**
              * @description What the query asks: the model, or the process graph (PG-4).
              * @default model
              */
@@ -9613,6 +9639,28 @@ export interface components {
         FloatingItemSelector: {
             /** Item */
             item: string;
+        };
+        /** FoldedBody */
+        FoldedBody: {
+            /** Change Set Id */
+            change_set_id: string;
+            /**
+             * Head
+             * @description The change set's new head, which its review now shows.
+             */
+            head: string;
+        };
+        /**
+         * FoldedQuestion
+         * @description A question a curator folded into the one that records it (D6 fold, built
+         *     provisionally, awaiting acceptance): its words and where it was imported from, so a CQ
+         *     Manager re-import doesn't bring it back. Its versions stay in the content history.
+         */
+        FoldedQuestion: {
+            /** Item Id */
+            item_id: string;
+            provenance?: components["schemas"]["QuestionProvenance"] | null;
+            question: components["schemas"]["QuestionText"];
         };
         /** ForkBody */
         ForkBody: {
@@ -14287,6 +14335,39 @@ export interface components {
          * @enum {string}
          */
         PublicationState: "requested" | "exporting" | "configuring" | "applying" | "published" | "failed";
+        /** QuestionFoldBody */
+        QuestionFoldBody: {
+            /**
+             * Client Key
+             * @description Key of this write, kept with the head it left (`last_keyed_commit`).
+             */
+            client_key: string;
+            /**
+             * Comment
+             * @description Why; the fold's commit message says it.
+             */
+            comment?: string | null;
+            /**
+             * Fold
+             * @description The questions folded into it and removed, by item ID; at least one.
+             */
+            fold: string[];
+            /**
+             * Keep
+             * @description The question kept: its item ID.
+             */
+            keep: string;
+            /**
+             * Question
+             * @description New words for the kept question; null keeps its own.
+             */
+            question?: string | null;
+            /**
+             * Reviewed Head
+             * @description The head the curator saw; anything newer is stale.
+             */
+            reviewed_head: string;
+        };
         /** QuestionImportBody */
         QuestionImportBody: {
             /** Csv */
@@ -27291,6 +27372,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    fold_questions_api_content_change_sets__change_set_id__folds_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionFoldBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoldedBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: the change set. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_version_conflict` (the head moved; read it again) or `illegal_state_transition` (no review step waits on the change set). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `secret_detected`, or `invalid_value` on `keep`, `fold` or `question`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */

@@ -36,10 +36,12 @@ from dmw.threads.domain.entries import (
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.services.thread_actions.conversation import HUMAN_INPUT_KEY_PREFIX
 from dmw.threads.services.thread_actions.human_responses import comment_rule_problem
+from dmw.threads.services.thread_actions.review_folds import fold_in_review
 from dmw.threads.services.thread_log.log import EntryDraft
 from dmw.threads.services.turns.review_subjects import reviewed_change_set
 
 if TYPE_CHECKING:
+    from dmw.content.public.project import ChangeSetView, QuestionFold
     from dmw.content.public.reviews import ReviewDecision
     from dmw.kernel.ids import ChangeSetId, ThreadId, UserId
     from dmw.kernel.refs import GitObjectId
@@ -207,6 +209,42 @@ class ChangeSetReviewAnswers:
             idempotency_key=f"{HUMAN_INPUT_KEY_PREFIX}{client_key}",
             actor=actor,
             change_set_id=change_set_id,
+        )
+
+    async def fold_subject(  # noqa: PLR0913 - one fold, by keyword
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        fold: QuestionFold,
+        reviewed_head: GitObjectId,
+        comment: str | None,
+        client_key: str,
+        actor: UserId,
+    ) -> ChangeSetView:
+        """Fold questions while the Thread step that decides the change set waits (D6 fold,
+        ADR-0026-D6); it keeps waiting, for answers on the new head. Refused unless that
+        step waits on this change set; `fold_in_review` says the rest."""
+        subject = await self._context.content.review_subjects.find(change_set_id)
+        if subject is not None:
+            async with self._context.runner.locks.held(subject.thread_id):
+                if (found := await self._waiting_subject(change_set_id)) is not None:
+                    loaded, waiting = found
+                    await self._reviewed_request(loaded, waiting.request_entry, change_set_id)
+                    return await fold_in_review(
+                        self._context,
+                        self._curation,
+                        loaded.thread.project_id,
+                        change_set_id,
+                        fold=fold,
+                        reviewed_head=reviewed_head,
+                        comment=comment,
+                        client_key=client_key,
+                        actor=actor,
+                    )
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "No review step decides this change set, so its questions can't be folded.",
+            details={"change_set_id": str(change_set_id)},
         )
 
     async def subject_refusal(self, change_set_id: ChangeSetId) -> StepRefusal | None:
