@@ -18,8 +18,12 @@ from dmw.content.project.competency_question_files import (
     parse_competency_question,
     serialise_competency_question,
 )
-from dmw.content.project.item_contents import CompetencyQuestionContent, FoldedQuestion
-from dmw.content.project.question_folds import QuestionFold
+from dmw.content.project.item_contents import (
+    MAXIMUM_FOLDED_QUESTIONS,
+    CompetencyQuestionContent,
+    FoldedQuestion,
+)
+from dmw.content.project.question_folds import QuestionFold, with_kept_folds
 from dmw.content.project.question_provenance import QuestionProvenance
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -96,3 +100,31 @@ def test_a_fold_names_one_kept_question_and_distinct_others(
 def test_new_words_are_trimmed_as_a_question_is() -> None:
     fold = QuestionFold(keep=KEPT, fold=(FOLDED,), question="  Which monks?  ")
     assert fold.question == "Which monks?"
+
+
+def _question_folding(*item_ids: ItemId) -> CompetencyQuestionContent:
+    return CompetencyQuestionContent(
+        kind="competency_question",
+        question="Which fictional monks lived in Cloudvale?",
+        sparql=None,
+        example_answer=None,
+        expected_result=None,
+        tags=(),
+        folded=tuple(
+            FoldedQuestion(item_id=str(item_id), question="Who were Cloudvale's monks?")
+            for item_id in item_ids
+        ),
+    )
+
+
+def test_kept_folds_never_make_a_question_its_file_refuses() -> None:
+    """Sol r2 S2: a replacement at the limit, plus the stored question's own fold, would
+    write a file that no longer reads; it is refused instead."""
+    stored = _question_folding(FOLDED)
+    full = _question_folding(*(ItemId.generate() for _ in range(MAXIMUM_FOLDED_QUESTIONS)))
+
+    with pytest.raises(DmwError) as refused:
+        with_kept_folds(full, stored)
+
+    assert refused.value.code is ErrorCode.INVALID_VALUE
+    assert refused.value.details["field"] == "folded"
