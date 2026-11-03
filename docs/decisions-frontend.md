@@ -3861,6 +3861,13 @@ extraction, how can i add the few shot exampels from my disk, on my PC?"
 - **Repin decided (11:22):** "Ok then please makesure we udpate to the newest version as well!" RG's ontology moves
   from Daniel's commit of 14 Oct (`d084bad`, FCO 0.7.0, RGO 0.5.0) to the newest `core`, through the existing repin
   path ("Import pinned ontology modules"); this changes CO-7's pin, on his word.
+  - *Corrected (11:23, the coder):* RG was already repinned to `core@946e76d4` on 27 Oct (`63467667f`); CO-7's text was
+    stale. The remaining step to `c73ab706` changes definition texts only (175 terms before and after). Done in
+    `28f03c3a4`; examples in `de341eb6e` (3/1482, 6/2029, IX 00109 and IV 06680 from `rgi_instances.ttl`).
+    `rgi_RG_IX_00185.ttl` uses its own provisional `rgx:` vocabulary: held, *recommended: leave out. Open: his word.*
+- **Removal of 3/1482 decided (11:44, in the orchestrator's thread, `517bb92a5`):** "Yes go ahead on removing the
+  3/1482 run". Removal, not withdrawal; it is new deletion code, proven on a disposable copy. The exact list goes to him
+  once as a scope check before the live run; anything another Run or person built on is kept and named.
 
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
