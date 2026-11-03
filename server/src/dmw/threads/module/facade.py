@@ -154,8 +154,12 @@ class ThreadsModule:
     async def shut_down(self) -> None:
         """Close the connector connections, then let the built-in turns being taken over and
         the work batch rounds left in the background finish, so that none of it meets a
-        closed database."""
+        closed database. What they wake still advances; then the runner takes no more wakes,
+        its woken advances get `SHUTDOWN_ADVANCE_SECONDS`, and the batch work they started
+        finishes too. A wake dropped here stays due in the log for the next start (F162)."""
         await self.connector_hub.shut_down()
-        await self.wakes.settled(SHUTDOWN_ADVANCE_SECONDS)
         await self.runner.recoveries.wait()
+        await self.batches.background.wait()
+        self.wakes.close()
+        await self.wakes.settled(SHUTDOWN_ADVANCE_SECONDS)
         await self.batches.background.wait()
