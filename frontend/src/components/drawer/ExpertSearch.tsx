@@ -88,7 +88,12 @@ export default function ExpertSearch({
   const { activeBranch } = useOntologyBranch();
 
   const handleSearchSubmit = (event: React.FormEvent) => {
-    if (searchQuery.trim() && !searchLoading) {
+    const hasAnnotationLabels =
+      headerAnnotationLabels.length > 0 || subentryAnnotationLabels.length > 0;
+    if (
+      (searchQuery.trim() || (hasAnnotationLabels && !searchOntologyBoxes)) &&
+      !searchLoading
+    ) {
       setOpen(false);
       setSearchHelpOpen(false);
     }

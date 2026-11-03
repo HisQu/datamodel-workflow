@@ -7,8 +7,10 @@ parsing in the backend to displaying and paging results in the frontend.
 
 The search field in the regest drawer distinguishes regest-ID lookup from
 full-text search. A non-empty query that is not recognized as a regest ID is
-passed to `App.tsx`, which requests the full-text endpoint. The request includes
-the active ontology branch and, when selected, the active regest type.
+passed to `App.tsx`, which requests the full-text endpoint. If annotation labels
+are selected, the user can also submit an empty query to search by those labels
+alone. The request includes the active ontology branch and, when selected, the
+active regest type.
 
 The backend parses the query and delegates counting and retrieval to
 `MongoDBAPI.RG_raw`. For each returned regest ID, it checks the annotation and
@@ -65,9 +67,10 @@ an empty `results` list.
 
 Users can optionally pass `header_annotation_labels` and
 `subentry_annotation_labels` to restrict results to regests matching the
-selected annotation labels. The backend runs the full-text search and the
-annotation-label search, then returns the intersection of their matching
-regest IDs.
+selected annotation labels. With a non-empty query, the backend combines
+full-text and annotation-label matches. With an empty query, at least one
+annotation label is required and results are matched by the selected labels
+alone.
 
 The backend does not retain the complete set of matches between requests.
 Consequently, each page request repeats the searches and computes the

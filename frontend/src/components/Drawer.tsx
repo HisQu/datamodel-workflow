@@ -356,7 +356,12 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const handleSearch = async (event: React.FormEvent) => {
     event.preventDefault();
     const trimmedQuery = searchQuery.trim();
-    if (!trimmedQuery) {
+    const hasAnnotationLabels =
+      headerAnnotationLabels.length > 0 || subentryAnnotationLabels.length > 0;
+    if (
+      !trimmedQuery &&
+      (!hasAnnotationLabels || searchOntologyBoxes)
+    ) {
       return;
     }
 

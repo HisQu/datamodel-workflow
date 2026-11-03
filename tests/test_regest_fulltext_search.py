@@ -271,6 +271,50 @@ def test_fulltext_search_with_annotation_uses_selected_label_endpoint(monkeypatc
     }
 
 
+def test_fulltext_search_with_annotation_accepts_empty_query(monkeypatch):
+    _configure_branch_collections(monkeypatch)
+    calls = {}
+
+    async def _fake_get_regests_with_annotations(
+        _context,
+        parsed_query,
+        header_labels,
+        subentry_labels,
+        _page,
+        _page_size,
+        _scoring_option,
+    ):
+        calls["args"] = (parsed_query, header_labels, subentry_labels)
+        return [{"id": "5555", "score": 7.5}], 1
+
+    monkeypatch.setattr(
+        branch_storage,
+        "get_regests_with_annotations",
+        _fake_get_regests_with_annotations,
+    )
+
+    client = _build_test_client()
+    response = client.get(
+        "/api/regests/fulltext-with-annotation"
+        "?header_annotation_labels=Person"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["results"] == [
+        {"id": "5555", "type": "raw", "score": 7.5}
+    ]
+    assert calls["args"] == (None, ["Person"], [])
+
+
+def test_fulltext_search_rejects_empty_query_without_annotation_labels(monkeypatch):
+    _configure_branch_collections(monkeypatch)
+
+    client = _build_test_client()
+    response = client.get("/api/regests/fulltext-with-annotation")
+
+    assert response.status_code == 400
+
+
 def test_get_regests_with_annotations_returns_total_from_single_search(monkeypatch):
     captured = {}
     matches = [

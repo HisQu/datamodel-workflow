@@ -146,10 +146,11 @@ def create_regests_router(
             )
 
     @router.get("/api/regests/fulltext/{query}")
+    @router.get("/api/regests/fulltext-with-annotation")
     @router.get("/api/regests/fulltext-with-annotation/{query}")
     async def get_fulltext_regests(
-        query: str,
         http_request: Request,
+        query: str = "",
         page: int = 1,
         page_size: int = 50,
         known_total: Optional[int] = None,
@@ -161,6 +162,16 @@ def create_regests_router(
     ):
         """Search regests by full-text query, optionally filtering annotation labels."""
         try:
+            if (
+                not query.strip()
+                and not header_annotation_labels
+                and not subentry_annotation_labels
+            ):
+                raise HTTPException(
+                    status_code=400,
+                    detail="An empty query requires at least one annotation label.",
+                )
+
             normalized_regest_type = (
                 regest_type.lower() if regest_type and regest_type != "all" else None
             )

@@ -656,7 +656,7 @@ async def get_ontologies_with_annotations(
 
 async def get_regests_with_annotations(
     context: BranchContext,
-    query: dict,
+    query: dict | None,
     header_annotation_labels: list[str],
     subentry_annotation_labels: list[str],
     page: int,

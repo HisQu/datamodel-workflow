@@ -224,7 +224,9 @@ const AppInner: React.FC = () => {
         const endpoint = searchOntologyBoxes
           ? `/api/get/fulltextontology/${encodeURIComponent(query)}`
           : hasAnnotationLabels
-            ? `/api/regests/fulltext-with-annotation/${encodeURIComponent(query)}`
+            ? query.trim()
+              ? `/api/regests/fulltext-with-annotation/${encodeURIComponent(query)}`
+              : "/api/regests/fulltext-with-annotation"
             : `/api/regests/fulltext/${encodeURIComponent(query)}`;
         const baseUrl = apiUrl(withBranchQuery(endpoint, activeBranch));
         const url = new URL(baseUrl);
