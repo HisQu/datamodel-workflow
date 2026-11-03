@@ -22865,19 +22865,6 @@
         "title": "UnitsBody",
         "type": "object"
       },
-      "UpdateFromMainBody": {
-        "additionalProperties": false,
-        "properties": {
-          "expected_head": {
-            "description": "The change set's head the caller saw.",
-            "title": "Expected Head",
-            "type": "string"
-          }
-        },
-        "required": ["expected_head"],
-        "title": "UpdateFromMainBody",
-        "type": "object"
-      },
       "UpdatePolicy": {
         "enum": ["automatic", "on_demand"],
         "title": "UpdatePolicy",
@@ -32963,111 +32950,6 @@
         },
         "summary": "The change set's review units at its head, and the marks on them",
         "tags": ["curation"]
-      }
-    },
-    "/api/content/change-sets/{change_set_id}/update-from-main": {
-      "post": {
-        "operationId": "update_from_main_api_content_change_sets__change_set_id__update_from_main_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "change_set_id",
-            "required": true,
-            "schema": {"title": "Change Set Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/UpdateFromMainBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ChangeSetViewBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`invalid_identifier` or `invalid_version_reference`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: corpus, version or document."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_version_conflict` (the change set moved; read it again) or `illegal_state_transition`."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_limit_exceeded`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`request_validation_failed`, `rdf_syntax_invalid` or `invalid_value`."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Take what landed on main since into the change set, item by item; the new head is checked and its kept-up-to-date items are rebuilt there (ADR-0044)",
-        "tags": ["change sets"]
       }
     },
     "/api/content/change-sets/{change_set_id}/version-plan": {
