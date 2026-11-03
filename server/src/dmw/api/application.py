@@ -48,10 +48,10 @@ from dmw.api.routes.content import CONTENT_ROUTERS
 from dmw.api.routes.data import DATA_ROUTERS, identifiers_router
 from dmw.api.routes.git import git_router
 from dmw.api.routes.process_authoring import PROCESS_AUTHORING_ROUTERS
+from dmw.api.routes.server_build import BUILD_FILE, server_build_router
 from dmw.api.routes.server_keys import SERVER_KEYS_ROUTERS
 from dmw.api.routes.threads import THREADS_ROUTERS
 from dmw.api.security_headers import SecurityHeadersMiddleware
-from dmw.api.server_build import BUILD_FILE, server_build_router
 from dmw.api.server_keys_ports import AccountsServerHostAccounts
 from dmw.api.threads_people import AccountsPeoplePermissions
 from dmw.api.threads_ports import (

@@ -3,14 +3,12 @@ import { useTranslation } from "react-i18next";
 import { readServerBuild } from "../../api/serverBuildApi";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
+import { shortReference } from "../../shared/references/shortReferences";
 import TopbarControl from "../../ui/buttons/TopbarControl";
 import MenuButton, { type MenuSection } from "../../ui/overlays/MenuButton";
 import { useIssueReport } from "../issueReports/issueReportContext";
 import { HELP_ARTICLES, HELP_GLOSSARY, HELP_START, type HelpArticleId } from "./helpArticles";
 import { useHelpOpener } from "./opening/helpOpening";
-
-/** The deployed commit, as people tell commits apart: its first characters (`git log --oneline`). */
-const SHOWN_COMMIT_CHARACTERS = 8;
 
 /** The "?" in the top bar, left of the account menu (web-app.md WA-6): help on this page, the
  * guide and the glossary, opened as Personal preferences say, then "Report a problem…" (F13).
@@ -26,7 +24,7 @@ export default function HelpMenu({ className, article }: { className?: string; a
   const footer =
     build.status !== "loaded" || commit === null ? undefined : (
       <p className="app-text-muted px-3 py-2 text-xs" title={commit}>
-        {t("help.build", { commit: commit.slice(0, SHOWN_COMMIT_CHARACTERS), started: formatDateTime(build.value.startedAt, i18n.resolvedLanguage) })}
+        {t("help.build", { commit: shortReference("gitObject", commit), started: formatDateTime(build.value.startedAt, i18n.resolvedLanguage) })}
       </p>
     );
   const sections: MenuSection[] = [

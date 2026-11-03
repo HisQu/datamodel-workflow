@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
-from dmw.api.server_build import deployed_commit
+from dmw.api.routes.server_build import deployed_commit
 from dmw.kernel.json_forms import readable_json_text
 from tests.content.mongo_support import SETUP_TOKEN, mongo_test_settings, release_test_database
 
