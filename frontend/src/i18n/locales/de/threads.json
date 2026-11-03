@@ -1,5 +1,5 @@
 {
-  "actions": {"handOff": "Übergeben …", "reopen": "Wieder öffnen"},
+  "actions": {"handOff": "Übergeben …", "remove": "Entfernen", "reopen": "Wieder öffnen"},
   "composer": {
     "add": "Einfügen…",
     "addSearch": "Artefakt oder Werkzeug zum Einfügen finden",
@@ -620,6 +620,41 @@
       "pending": "wartet"
     },
     "working": "Der Agent arbeitet …"
+  },
+  "remove": {
+    "goes": {"results_one": "{{count}} Ergebnis", "results_other": "{{count}} Ergebnisse", "runs_one": "{{count}} Durchlauf", "runs_other": "{{count}} Durchläufe"},
+    "kept": {
+      "already_erased_one": "{{count}} Ergebnis bereits entfernt",
+      "already_erased_other": "{{count}} Ergebnisse bereits entfernt",
+      "change_sets_one": "{{count}} Änderungssatz",
+      "change_sets_other": "{{count}} Änderungssätze",
+      "comments_one": "{{count}} Kommentar oder Issue",
+      "comments_other": "{{count}} Kommentare oder Issues",
+      "forks_one": "{{count}} Fork",
+      "forks_other": "{{count}} Forks",
+      "lineage_one": "{{count}} Ergebnis eines anderen Durchlaufs",
+      "lineage_other": "{{count}} Ergebnisse anderer Durchläufe",
+      "memories_one": "{{count}} Erinnerung",
+      "memories_other": "{{count}} Erinnerungen",
+      "moved_one": "{{count}} Durchlauf seit dem Schließen geändert",
+      "moved_other": "{{count}} Durchläufe seit dem Schließen geändert",
+      "named_elsewhere_one": "{{count}} Verweis an anderer Stelle",
+      "named_elsewhere_other": "{{count}} Verweise an anderer Stelle",
+      "recorded_since_one": "{{count}} Ergebnis seit der Liste aufgezeichnet",
+      "recorded_since_other": "{{count}} Ergebnisse seit der Liste aufgezeichnet",
+      "releases_one": "{{count}} Datenveröffentlichung",
+      "releases_other": "{{count}} Datenveröffentlichungen",
+      "running_one": "{{count}} Durchlauf arbeitet noch",
+      "running_other": "{{count}} Durchläufe arbeiten noch",
+      "started_since_one": "{{count}} Durchlauf seit der Liste gestartet",
+      "started_since_other": "{{count}} Durchläufe seit der Liste gestartet",
+      "written_since_one": "{{count}} Durchlauf seit der Liste geändert",
+      "written_since_other": "{{count}} Durchläufe seit der Liste geändert"
+    },
+    "keptBy": "Gehalten durch",
+    "keptReason": "Gehalten durch, was die Liste nennt",
+    "title": "„{{title}}“ entfernen?",
+    "unlisted": "Was entfernt würde, ließ sich nicht auflisten"
   },
   "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
   "routeNotReady": {

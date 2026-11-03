@@ -1,5 +1,5 @@
 {
-  "actions": {"handOff": "Hand off…", "reopen": "Reopen"},
+  "actions": {"handOff": "Hand off…", "remove": "Remove", "reopen": "Reopen"},
   "composer": {
     "add": "Add…",
     "addSearch": "Find an artifact or tool to insert",
@@ -620,6 +620,41 @@
       "pending": "waiting"
     },
     "working": "The agent is working…"
+  },
+  "remove": {
+    "goes": {"results_one": "{{count}} result", "results_other": "{{count}} results", "runs_one": "{{count}} Run", "runs_other": "{{count}} Runs"},
+    "kept": {
+      "already_erased_one": "{{count}} result already removed",
+      "already_erased_other": "{{count}} results already removed",
+      "change_sets_one": "{{count}} change set",
+      "change_sets_other": "{{count}} change sets",
+      "comments_one": "{{count}} comment or issue",
+      "comments_other": "{{count}} comments or issues",
+      "forks_one": "{{count}} fork",
+      "forks_other": "{{count}} forks",
+      "lineage_one": "{{count}} result of another Run",
+      "lineage_other": "{{count}} results of other Runs",
+      "memories_one": "{{count}} memory",
+      "memories_other": "{{count}} memories",
+      "moved_one": "{{count}} Run changed since it was closed",
+      "moved_other": "{{count}} Runs changed since they were closed",
+      "named_elsewhere_one": "{{count}} reference elsewhere",
+      "named_elsewhere_other": "{{count}} references elsewhere",
+      "recorded_since_one": "{{count}} result recorded since the list",
+      "recorded_since_other": "{{count}} results recorded since the list",
+      "releases_one": "{{count}} data release",
+      "releases_other": "{{count}} data releases",
+      "running_one": "{{count}} Run still working",
+      "running_other": "{{count}} Runs still working",
+      "started_since_one": "{{count}} Run started since the list",
+      "started_since_other": "{{count}} Runs started since the list",
+      "written_since_one": "{{count}} Run written to since the list",
+      "written_since_other": "{{count}} Runs written to since the list"
+    },
+    "keptBy": "Kept by",
+    "keptReason": "Kept by what the list names",
+    "title": "Remove “{{title}}”?",
+    "unlisted": "What goes could not be listed"
   },
   "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
   "routeNotReady": {

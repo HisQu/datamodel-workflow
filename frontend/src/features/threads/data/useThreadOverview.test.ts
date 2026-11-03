@@ -3,7 +3,7 @@ import type { ThreadBindings, ThreadFacts, ThreadSettings, ThreadStateMessage } 
 import { withFacts, type ThreadIdentity } from "../../../api/threads/threadDecoders";
 import { currentOverview } from "./useThreadOverview";
 
-const IDENTITY: ThreadIdentity = { threadId: "0192f0c6-0000-7000-8000-00000000000a", projectId: "project-1", parent: null, firstOwnNumber: 1, importedExample: null };
+const IDENTITY: ThreadIdentity = { threadId: "0192f0c6-0000-7000-8000-00000000000a", projectId: "project-1", parent: null, firstOwnNumber: 1, importedExample: null, mayRemove: false };
 
 function facts(revision: number, through: number, state: ThreadFacts["state"], status: ThreadFacts["projection"]["display_status"]): ThreadFacts {
   return {
