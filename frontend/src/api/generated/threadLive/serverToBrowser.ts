@@ -1093,6 +1093,11 @@ export type ThreadDisplayStatus =
  */
 export type RequestAudience =
   "host" | "participants" | "change_set_curators" | "result_curators" | "memory_owner";
+/**
+ * The change set a review request decides: the review's identity, which a step key isn't,
+ * as another Workflow may use the same key.
+ */
+export type ChangeSetId2 = string | null;
 export type RequestEntry6 = number;
 export type ResponseKind = string;
 export type StepKey11 = string;
@@ -2665,6 +2670,7 @@ export interface ProjectedStep {
  */
 export interface ProjectedHumanStep {
   audience: RequestAudience;
+  change_set_id?: ChangeSetId2;
   request_entry: RequestEntry6;
   response_kind: ResponseKind;
   step_key: StepKey11;

@@ -164,6 +164,8 @@ class OpenHumanStep:
     step_key: str
     response_kind: str
     """Its response's `kind`, which names who may answer it (`answering.request_audience`)."""
+    change_set_id: str | None = None
+    """The change set a review request decides (`HumanStepRequestedPayload.reviewed_change_set`)."""
 
 
 @dataclass(frozen=True, slots=True)
