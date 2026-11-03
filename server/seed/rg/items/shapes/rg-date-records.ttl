@@ -1,0 +1,73 @@
+# dmw-shapes/1
+# item_id: 01a1a34f-f542-7176-badf-77addabc4d12
+# name: RG date records
+# inference: owl_2_rl
+
+@prefix fcx: <https://hisqu.de/fcx#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rgo: <https://hisqu.de/rgo#> .
+@prefix rgs: <https://w3id.org/hisqu/rg-shapes#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix time: <http://www.w3.org/2006/time#> .
+
+rgs:DatePartsShape a sh:NodeShape ;
+    rdfs:comment "A date record with none of its parts is no date: the dateless demo Runs of 3 Nov wrote one with its expression only." ;
+    sh:message "A date record gives the parts its date gives (time:year, time:month, time:day); one with none is no date." ;
+    sh:or ( [
+        sh:minCount "1"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+        sh:path time:year
+    ] [
+        sh:minCount "1"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+        sh:path time:month
+    ] [
+        sh:minCount "1"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+        sh:path time:day
+    ] ) ;
+    sh:targetObjectsOf fcx:dateRecord .
+
+rgs:DateRecordShape a sh:NodeShape ;
+    rdfs:comment "RG's modelling conventions, rule 2.9: a regest's date is a date record in OWL-Time with its calendar, the date as written and only the parts the expression gives, never filled in. A few regests give a date without a year, so a missing year warns." ;
+    sh:property [
+        sh:datatype time:generalMonth ;
+        sh:message "A Julian month is a time:generalMonth, never a Gregorian xsd:gMonth." ;
+        sh:path time:month
+    ] , [
+        sh:message "A date record gives its year (time:year), unless the date as written has none." ;
+        sh:minCount "1"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+        sh:path time:year ;
+        sh:severity sh:Warning
+    ] , [
+        sh:datatype time:generalYear ;
+        sh:message "A Julian year is a time:generalYear, never a Gregorian xsd:gYear." ;
+        sh:path time:year
+    ] , [
+        sh:datatype time:generalDay ;
+        sh:message "A Julian day is a time:generalDay, never a Gregorian xsd:gDay." ;
+        sh:path time:day
+    ] , [
+        sh:hasValue fcx:julianCalendar ;
+        sh:message "A date record names its calendar, time:hasTRS fcx:julianCalendar: RG dates are Julian." ;
+        sh:path time:hasTRS
+    ] , [
+        sh:message "A date record keeps the date as written (fcx:originalExpression)." ;
+        sh:minCount "1"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+        sh:path fcx:originalExpression
+    ] ;
+    sh:targetObjectsOf fcx:dateRecord .
+
+rgs:RegestDateShape a sh:NodeShape ;
+    sh:property [
+        sh:message "A regest gives its date as a date record (fcx:dateRecord), when it has one." ;
+        sh:minCount "1"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+        sh:path fcx:dateRecord ;
+        sh:severity sh:Warning
+    ] ;
+    sh:targetClass rgo:Regesta .
+
+rgs:StatedDateShape a sh:NodeShape ;
+    sh:property [
+        sh:maxCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+        sh:message "RG dates are Julian: a regest's date is a date record (fcx:dateRecord), never fcx:statedDate." ;
+        sh:path fcx:statedDate
+    ] ;
+    sh:targetSubjectsOf fcx:statedDate .
