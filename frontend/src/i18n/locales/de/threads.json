@@ -622,7 +622,12 @@
     "working": "Der Agent arbeitet …"
   },
   "remove": {
-    "goes": {"results_one": "{{count}} Ergebnis", "results_other": "{{count}} Ergebnisse", "runs_one": "{{count}} Durchlauf", "runs_other": "{{count}} Durchläufe"},
+    "goes": {
+      "results_one": "{{count}} Ergebnis",
+      "results_other": "{{count}} Ergebnisse",
+      "runs_one": "{{count}} Durchlauf",
+      "runs_other": "{{count}} Durchläufe"
+    },
     "kept": {
       "already_erased_one": "{{count}} Ergebnis bereits entfernt",
       "already_erased_other": "{{count}} Ergebnisse bereits entfernt",

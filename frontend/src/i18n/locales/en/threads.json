@@ -622,7 +622,12 @@
     "working": "The agent is working…"
   },
   "remove": {
-    "goes": {"results_one": "{{count}} result", "results_other": "{{count}} results", "runs_one": "{{count}} Run", "runs_other": "{{count}} Runs"},
+    "goes": {
+      "results_one": "{{count}} result",
+      "results_other": "{{count}} results",
+      "runs_one": "{{count}} Run",
+      "runs_other": "{{count}} Runs"
+    },
     "kept": {
       "already_erased_one": "{{count}} result already removed",
       "already_erased_other": "{{count}} results already removed",
