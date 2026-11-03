@@ -18,7 +18,7 @@ from dmw.content.public.process import (
     WorkflowInputDeclaration,
     step_declarations,
 )
-from dmw.kernel.errors import ErrorCode
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 from tests.threads.fictional_threads import LABELS, annotation_step
@@ -53,17 +53,16 @@ async def test_a_value_picked_for_the_run_comes_before_both(world: World) -> Non
     assert await _guideline(world, loaded, {"guideline": picked}) == PICKED
 
 
-async def test_a_fixed_default_the_run_cannot_read_is_its_parts_problem(world: World) -> None:
-    """Sol r1 S1: a Workflow default naming a version outside the Run's content version is
-    refused as a run's picked value is, never read."""
+async def test_a_fixed_default_naming_an_item_the_project_may_not_name_is_refused(
+    world: World,
+) -> None:
+    """Sol r1 S1: a Workflow's fixed default for a part read from the project names only a
+    version the project may name. Its write is refused otherwise (`pin_admission`), so a Run
+    never reads an item from outside the project through it."""
     elsewhere = f"{ItemId.generate()}@{'c' * 40}"
-    loaded, _ = await _start(world, binds_role=False, fixed_default=elsewhere)
-    parts = await world.threads.reads.prompt_parts(loaded.thread.thread_id, "annotate")
-    (guideline,) = [part for part in parts.parts if part.use.placeholder == "guideline"]
-    assert guideline.text is None
-    assert guideline.problem is not None
-    assert guideline.problem.code == ErrorCode.RESOURCE_NOT_FOUND.identifier
-    assert parts.prompt is None
+    with pytest.raises(DmwError) as refused:
+        await _start(world, binds_role=False, fixed_default=elsewhere)
+    assert refused.value.code is ErrorCode.DEFINITION_INVALID
 
 
 async def _guideline(

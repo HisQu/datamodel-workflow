@@ -98,11 +98,11 @@ def takes_one_item(declaration: InputDeclaration, types: TypeModel) -> bool:
 
 def item_read_selector(
     read: ItemRead, input_name: str, value: JsonValue
-) -> tuple[ItemValueSelector | LabelListSelector, VersionRef]:
+) -> ItemValueSelector | LabelListSelector:
     """The selector of a part read from one project item as a run reads it with `value` for its
-    input `input_name` (Q1 option A), and the version it reads: the one the value names, an
-    item value's or a reference's. A value that names none is refused (`INVALID_VALUE`),
-    never read as the selector's own target."""
+    input `input_name` (Q1 option A): pinned to the version the value names, an item value's or
+    a reference's. A value that names none is refused (`INVALID_VALUE`), never read as the
+    selector's own target."""
     version = named_version(value, texts_are_references=True)
     if version is None:
         raise DmwError(
@@ -110,4 +110,4 @@ def item_read_selector(
             "A value for a part read from a project item must name the item's version.",
             details={"field": f"input_values.{input_name}", "rule": "item_version"},
         )
-    return read.reading(version), version
+    return read.reading(version)

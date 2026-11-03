@@ -167,11 +167,13 @@ def test_a_value_for_an_item_read_names_a_version_or_is_refused() -> None:
     """Sol r1 S4: a run's value for a part read from the project is read as the version it
     names; one that names none is refused, never read as the project's item instead."""
     read = item_read_inputs(_step())["guideline"]
-    selector, version = item_read_selector(read, "guideline", PICKED_GUIDELINE)
-    assert str(version) == PICKED_GUIDELINE
-    assert selector.model_dump(mode="json")["item"] == {"version": PICKED_GUIDELINE}
+    pinned = {"version": PICKED_GUIDELINE}
+    selector = item_read_selector(read, "guideline", PICKED_GUIDELINE)
+    assert selector.model_dump(mode="json")["item"] == pinned
     item_value: JsonValue = {"ref": PICKED_GUIDELINE, "kind": "artifact", "content": "A guideline."}
-    assert str(item_read_selector(read, "guideline", item_value)[1]) == PICKED_GUIDELINE
+    assert item_read_selector(read, "guideline", item_value).model_dump(mode="json")["item"] == (
+        pinned
+    )
     with pytest.raises(DmwError) as refused:
         item_read_selector(read, "guideline", {"kind": "artifact", "content": "No version."})
     assert refused.value.details["field"] == "input_values.guideline"
