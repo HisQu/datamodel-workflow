@@ -22,7 +22,7 @@
   "tool": "builtin:plan_batches@1",
   "translations": {
     "de": {
-      "description": "Plant die Einheiten des einen ausgewählten Dokuments des Durchlaufs durch Code ohne LLM: ganz, wenn sie ins Budget passt, sonst mit wiederholtem Kopf geteilt; ein zweites Dokument wird mit Begründung abgelehnt.",
+      "description": "Plant per Code ohne LLM die Einheiten des einen ausgewählten Dokuments: ganz, wenn es ins Budget passt, sonst mit wiederholtem Kopf geteilt; ein zweites Dokument wird mit Begründung abgelehnt.",
       "input_labels": {"units": "Dokument"},
       "name": "Die Stapel planen"
     },

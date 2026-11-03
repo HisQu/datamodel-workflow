@@ -35,7 +35,7 @@
   "tool": "builtin:run_plan_units@1",
   "translations": {
     "de": {
-      "description": "Führt jede Einheit des bestätigten Plans in dessen Reihenfolge als Durchlauf des Extraktions-Prozessschemas für eine Einheit mit dem Forschungsanliegen aus und listet die endgültigen Instanzdaten jeder Einheit.",
+      "description": "Führt jede Einheit des bestätigten Plans der Reihe nach als Durchlauf des Prozessschemas für eine Einheit mit dem Forschungsanliegen aus und listet ihre endgültigen Instanzdaten.",
       "input_labels": {
         "intent": "Forschungsanliegen",
         "plan": "Bestätigter Plan",
