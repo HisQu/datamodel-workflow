@@ -66,7 +66,9 @@ interface MenuButtonProps {
   className?: string;
   /** Shown above the items, outside the menu's keyboard order, such as whose account menu this is. */
   header?: ReactNode;
-  /** Shown below the items, outside the menu's keyboard order, such as which deploy runs (F160). */
+  /** Shown below the items, outside the menu's keyboard order, such as which deploy runs (F160).
+   * It draws its own separator, so a footer that renders nothing leaves none, and it mounts only
+   * while the menu is open. */
   footer?: ReactNode;
 }
 
@@ -212,7 +214,7 @@ export default function MenuButton({ sections: given, renderTrigger, align = "le
             </Fragment>
           ))}
         </div>
-        {footer === undefined ? null : <><div aria-hidden="true" className="app-menu-separator" />{footer}</>}
+        {footer}
       </DropdownPopover>
     </div>
   );
