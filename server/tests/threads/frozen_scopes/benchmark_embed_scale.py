@@ -26,6 +26,8 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.corpus.serialisation import parse_document
+from dmw.content.corpus.tree_layout import DOCUMENTS_DIRECTORY
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
 from dmw.content.services.corpus.corpora import CorpusService
 from dmw.content.services.corpus.derived_records import DerivedRecordService
@@ -45,6 +47,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.content.domain.documents import CorpusDocument
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -53,6 +56,8 @@ ENTRIES: Final = 72_696
 IMPORTS: Final = 37
 TEST_SECONDS: Final = 840.0
 """Below the gate's 900 s per-test fault timeout, so a slow request still reports."""
+FILES_SECONDS: Final = 120.0
+"""Kept for measuring the corpus as files after the request."""
 
 UNITS: Final[JsonValue] = {
     "source": "selector",
@@ -199,6 +204,70 @@ async def _import_corpus(world: World) -> CollectionVersionRef:
     return version
 
 
+def _units_of(document: CorpusDocument) -> int:
+    """The heads and subentries a tool reads from one document, each as its text."""
+    count = 0
+    segments = list(document.root_segment.children)
+    while segments:
+        segment = segments.pop()
+        if segment.segment_type in {"head", "subentry"}:
+            document.text_of(segment).encode("utf-8")
+            count += 1
+        segments.extend(segment.children)
+    return count
+
+
+async def _corpus_as_files(world: World, corpus: CollectionVersionRef) -> list[str]:
+    """The same input as the corpus version's document files: listed from its tree and one
+    records query, each file read once from one opened repository, and turned into the heads
+    and subentries a tool reads (the reader's work on the PC, timed here)."""
+    context = world.content.corpora._context  # noqa: SLF001 - one opened store, as files are read
+    prefix = f"{DOCUMENTS_DIRECTORY.text}/"
+    start = perf_counter()
+    entries = await asyncio.to_thread(
+        lambda: [
+            entry
+            for entry in context.open_store(corpus.collection_id).iter_tree_entries(corpus.commit)
+            if entry.path.startswith(prefix)
+        ]
+    )
+    listed = perf_counter() - start
+    start = perf_counter()
+    references = await world.content.corpora.document_references(corpus)
+    referenced = perf_counter() - start
+    start = perf_counter()
+    missing = await world.content.corpora.derived_records.without_records(
+        corpus.collection_id, "corpus-vectors/1", references
+    )
+    filtered = perf_counter() - start
+
+    def read_all() -> tuple[int, int, float, float]:
+        store = context.open_store(corpus.collection_id)
+        size = units = 0
+        reading = parsing = 0.0
+        for entry in entries:
+            began = perf_counter()
+            data = store.read_blob(entry.object_id)
+            reading += perf_counter() - began
+            assert data is not None
+            size += len(data)
+            began = perf_counter()
+            units += _units_of(parse_document(data))
+            parsing += perf_counter() - began
+        return size, units, reading, parsing
+
+    size, units, reading, parsing = await asyncio.to_thread(read_all)
+    megabytes = sum(entry.size for entry in entries) / 1e6
+    return [
+        f"files: {len(entries)} document files listed from the tree with sizes, "
+        f"{megabytes:.1f} MB, in {listed:.2f} s",
+        f"files: {len(references)} document references from the tree in {referenced:.2f} s",
+        f"files: {len(missing)} without corpus-vectors/1 records, one query, {filtered:.2f} s",
+        f"files: every document read once, {size / 1e6:.1f} MB, {reading:.2f} s",
+        f"files: {units} heads and subentries from the documents in {parsing:.2f} s",
+    ]
+
+
 def _report(record_property: Callable[[str, object], None], lines: list[str]) -> None:
     for number, line in enumerate(lines):
         record_property(f"f162-{number:02}", line)
@@ -239,7 +308,7 @@ async def test_a_run_to_the_corpus_step_over_rgs_size(
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
         view = (await world.threads.runner.load(thread_id)).view
         _measure(monkeypatch, meter)
-        budget = TEST_SECONDS - (perf_counter() - began)
+        budget = TEST_SECONDS - FILES_SECONDS - (perf_counter() - began)
         start = perf_counter()
         try:
             async with asyncio.timeout(budget):
@@ -266,4 +335,5 @@ async def test_a_run_to_the_corpus_step_over_rgs_size(
         units = payload.run.inputs["units"].value
         count = units.get("unit_count") if isinstance(units, dict) else None
         lines.append(f"frozen units: {count}")
+    lines.extend(await _corpus_as_files(world, corpus))
     _report(record_property, lines)
