@@ -1,0 +1,44 @@
+{
+  "seed": "staged:tests.e2e.vita_world",
+  "segments": [
+    {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@vita", "shot": "en-01-vita-review", "wait": 6000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@vita", "shot": "de-01-vita-review", "wait": 6000},
+        {
+          "click": "In die Wissensdaten des Projekts übernehmen",
+          "exact": true,
+          "nth": 0,
+          "role": "button",
+          "wait": 1500
+        },
+        {
+          "click": "In die Wissensdaten des Projekts übernehmen",
+          "dump": true,
+          "exact": true,
+          "full": true,
+          "nth": 0,
+          "optional": true,
+          "role": "button",
+          "shot": "de-02-vita-accepted",
+          "wait": 5000
+        },
+        {"dump": true, "full": true, "goto": "@document", "shot": "de-03-document", "wait": 6000}
+      ],
+      "as": "administrator"
+    },
+    {
+      "actions": [
+        {"dump": true, "full": true, "goto": "@document", "shot": "en-02-document", "wait": 6000}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    }
+  ]
+}

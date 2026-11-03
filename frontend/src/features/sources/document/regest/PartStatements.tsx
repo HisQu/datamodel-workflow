@@ -1,5 +1,5 @@
 import { EyeIcon } from "@heroicons/react/24/outline";
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../annotation/textEvidence";
 import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
@@ -16,15 +16,18 @@ interface PartStatementsProps {
   readonly focus: EvidenceFocus;
   /** Where selecting a statement's words asks the agent about its result (F96); `undefined` without a project. */
   readonly askInProject: string | undefined;
+  /** What a statement's line also shows. */
+  readonly extra: ((statement: PlacedStatement) => ReactNode) | undefined;
 }
 
 /**
  * What the data says about one part of the text, beside it (O-1): each statement once, compact.
- * Pointing at one highlights its words in the text; its button, or a click on the line, keeps
- * them highlighted, and a kept statement offers to ask about its result (F96). `data-statements`
- * lets a click on the words find it again.
+ * A statement not accepted, such as a proposal under review, is drawn apart from accepted ones
+ * (F154). Pointing at one highlights its words in the text; its button, or a click on the line,
+ * keeps them highlighted, and a kept statement offers to ask about its result (F96).
+ * `data-statements` lets a click on the words find it again.
  */
-export default function PartStatements({ items, individuals, focus, askInProject }: PartStatementsProps) {
+export default function PartStatements({ items, individuals, focus, askInProject, extra }: PartStatementsProps) {
   const { t } = useTranslation();
   return (
     <ul className="space-y-1 text-sm">
@@ -46,10 +49,12 @@ export default function PartStatements({ items, individuals, focus, askInProject
             onMouseEnter={() => { focus.onPoint(keys); }}
             onMouseLeave={() => { focus.onPoint(null); }}
             onClick={keepOnClick}
-            className={classNames("flex cursor-pointer items-start gap-2 rounded px-2 py-1", highlighted && "app-evidence-focused")}
+            className={classNames("flex cursor-pointer items-start gap-2 rounded px-2 py-1", !item.shown.accepted && "app-statement-proposed", highlighted && "app-evidence-focused")}
           >
             <div className="min-w-0 flex-1 space-y-1">
+              {item.shown.accepted ? null : <span className="sr-only">{t("sources.document.regest.proposed")}</span>}
               {askInProject === undefined ? summary : <SelectionToChat projectId={askInProject} subject={subject}>{summary}</SelectionToChat>}
+              {extra?.(item.shown)}
               {kept && askInProject !== undefined ? <AskInChatButton projectId={askInProject} subject={subject} /> : null}
             </div>
             <IconButton
