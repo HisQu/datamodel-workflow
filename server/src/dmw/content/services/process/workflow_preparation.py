@@ -22,7 +22,6 @@ from dmw.content.process.declarations.fitting import (
     DisabledCode,
     DisabledReason,
     Readiness,
-    ValueSource,
     is_context_input,
     offered_output,
     readiness,
@@ -37,6 +36,7 @@ from dmw.content.process.declarations.input_sources import (
     step_plans,
 )
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
+from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.services.process.process_listing import step_version_declarations
 from dmw.content.services.process.project_libraries import searched_modules
 from dmw.content.services.process.run_versions import definition_reader

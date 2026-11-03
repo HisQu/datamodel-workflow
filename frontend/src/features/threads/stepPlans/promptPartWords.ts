@@ -32,8 +32,3 @@ export function promptPartTitle(part: PromptPart, itemName: string | null, t: TF
       return spaced(part.name);
   }
 }
-
-/** A filled text's first line, as the line its fold shows closed. */
-export function firstLine(text: string): string {
-  return text.trimStart().split("\n", 1)[0] ?? "";
-}

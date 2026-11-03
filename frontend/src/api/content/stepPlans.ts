@@ -23,6 +23,7 @@ export const VALUE_SOURCES = enumMembers<ValueSource>({
   context: true,
   workflow_default: true,
   step_default: true,
+  project_item: true,
   wired_pending: true,
   missing: true,
 });

@@ -45,8 +45,9 @@ export default function CardDetails({ node, title, context, style }: { node: Gra
             </dd>
           </div>
         ))}
+        {/* The Run's lines, in the same list: one area scrolls, so neither is cut at half the card. */}
+        {runDetails === null || node.kind !== "step" || node.progressKey === null ? null : runDetails(node.progressKey)}
       </dl>
-      {runDetails === null || node.kind !== "step" || node.progressKey === null ? null : runDetails(node.progressKey)}
     </div>
   );
 }

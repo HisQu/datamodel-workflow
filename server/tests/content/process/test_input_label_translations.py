@@ -17,10 +17,14 @@ from dmw.api.routes.content.project_content.process_contracts import (
     PreparedWorkflowBody,
 )
 from dmw.content.process.datatypes.type_model import core_types
-from dmw.content.process.declarations.fitting import PreparedInput, Readiness, ValueSource
+from dmw.content.process.declarations.fitting import (
+    PreparedInput,
+    Readiness,
+)
 from dmw.content.process.declarations.form_schema import form_schema
 from dmw.content.process.declarations.input_sources import AskedInput, PlannedInput, StepPlan
 from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
+from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.declarations.workflow_declarations import WorkflowDeclarations
 from dmw.content.process.translations import Translation
 from dmw.content.services.process.process_listing import WorkflowListingEntry

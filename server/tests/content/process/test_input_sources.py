@@ -14,7 +14,6 @@ from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
 from dmw.content.process.declarations.fitting import (
     DisabledCode,
-    ValueSource,
 )
 from dmw.content.process.declarations.input_sources import (
     NOTHING_RAN,
@@ -27,6 +26,7 @@ from dmw.content.process.declarations.item_references import (
 from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
 from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.declarations.step_values import step_values
+from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.declarations.workflow_declarations import WorkflowDeclarations
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
 from dmw.content.process.graph.vocabulary import DMWP

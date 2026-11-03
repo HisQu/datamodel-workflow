@@ -14,7 +14,6 @@ from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.fitting import (
     DisabledCode,
-    ValueSource,
     offered_output,
     takes,
     workflow_eligible,
@@ -27,6 +26,7 @@ from dmw.content.process.declarations.input_sources import (
 )
 from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
 from dmw.content.process.declarations.step_declarations import step_declarations
+from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.declarations.workflow_declarations import WorkflowDeclarations
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.value_kinds import ValueKind

@@ -19194,7 +19194,7 @@ export interface components {
          * ValueSource
          * @enum {string}
          */
-        ValueSource: "run_value" | "wired_output" | "carried_output" | "context" | "workflow_default" | "step_default" | "wired_pending" | "missing";
+        ValueSource: "run_value" | "wired_output" | "carried_output" | "context" | "workflow_default" | "step_default" | "project_item" | "wired_pending" | "missing";
         VariableName: string;
         /**
          * VersionBump

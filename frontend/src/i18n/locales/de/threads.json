@@ -479,6 +479,7 @@
       "context": "Aus diesem Durchlauf",
       "missing": "Bitte einen Wert eingeben",
       "missingFromThread": "Für diesen Durchlauf nicht gesetzt",
+      "projectRole": "{{role}} des Projekts",
       "run_value": "Für diesen Durchlauf eingegeben",
       "step_default": "Standardwert des Schritts",
       "wired_output": "Ergebnis von „{{step}}“",

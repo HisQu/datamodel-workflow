@@ -11,7 +11,14 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.process import PromptContent, StepContent
+from dmw.content.public.process import (
+    InputTarget,
+    PromptContent,
+    StepContent,
+    WorkflowInputDeclaration,
+    input_target,
+    step_declarations,
+)
 from dmw.kernel.errors import ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
@@ -78,8 +85,9 @@ async def test_a_part_waiting_for_its_input_says_so_and_the_others_are_filled(
     prompt = await proposal.add(
         PromptContent(kind="prompt", name="Comment", text="Entry:\n{document}\n\nNote: {note}")
     )
-    step = await proposal.add(_comment_step(prompt))
-    loaded = await _start(world, proposal, step, start="on_request")
+    comment = _comment_step(prompt)
+    step = await proposal.add(comment)
+    loaded = await _start(world, proposal, step, start="on_request", asked=comment)
     thread_id = loaded.thread.thread_id
 
     waiting = await world.threads.reads.prompt_parts(thread_id, "annotate")
@@ -104,8 +112,9 @@ async def test_one_input_without_its_value_leaves_only_its_own_part_unfilled(
     prompt = await proposal.add(
         PromptContent(kind="prompt", name="Sign", text="{document} {note} {signature}")
     )
-    step = await proposal.add(_comment_step(prompt, signed=True))
-    loaded = await _start(world, proposal, step, start="on_request")
+    signed = _comment_step(prompt, signed=True)
+    step = await proposal.add(signed)
+    loaded = await _start(world, proposal, step, start="on_request", asked=signed)
 
     parts = await world.threads.reads.prompt_parts(
         loaded.thread.thread_id, "annotate", values={"note": NOTE}
@@ -125,8 +134,9 @@ async def test_a_picked_item_the_run_cannot_read_marks_its_part_and_the_rest_fil
     prompt = await proposal.add(
         PromptContent(kind="prompt", name="Comment", text="{document} {note}")
     )
-    step = await proposal.add(_comment_step(prompt, note_accepts="item"))
-    loaded = await _start(world, proposal, step, start="on_request")
+    picking = _comment_step(prompt, note_accepts="item")
+    step = await proposal.add(picking)
+    loaded = await _start(world, proposal, step, start="on_request", asked=picking)
 
     elsewhere = f"{ItemId.generate()}@{'c' * 40}"
     parts = await world.threads.reads.prompt_parts(
@@ -141,9 +151,27 @@ async def test_a_picked_item_the_run_cannot_read_marks_its_part_and_the_rest_fil
 
 
 async def _start(
-    world: World, proposal: Proposal, step: str, *, start: str = "automatic"
+    world: World,
+    proposal: Proposal,
+    step: str,
+    *,
+    start: str = "automatic",
+    asked: StepContent | None = None,
 ) -> LoadedThread:
-    pipeline = await proposal.add(workflow([use("annotate", step, start=start)]))
+    """The Run; `asked`, the step's content, whose required inputs nothing binds: the Workflow
+    declares them as given by a person (W-7 option B)."""
+    content = workflow([use("annotate", step, start=start)])
+    if asked is not None:
+        declared = tuple(
+            WorkflowInputDeclaration(
+                **declaration.model_dump(), destination=f"annotate.{declaration.name}"
+            )
+            for declaration in step_declarations(asked.definition, None).inputs
+            if declaration.required
+            and input_target(asked.definition, declaration) is InputTarget.SLOT
+        )
+        content = content.model_copy(update={"declared_inputs": declared})
+    pipeline = await proposal.add(content)
     version = await proposal.merge()
     return await world.threads.starts.start(
         project_id=world.project_id,
