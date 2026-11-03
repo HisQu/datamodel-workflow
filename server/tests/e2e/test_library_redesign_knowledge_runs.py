@@ -11,13 +11,17 @@ data only."""
 from __future__ import annotations
 
 import hashlib
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.api.resources import ApplicationResources
 from dmw.content.public.project import OntologyModuleContent
 from dmw.kernel.checks import CheckStatus
+from dmw.kernel.ids import ThreadId
 from dmw.kernel.json_forms import jcs_text
+from dmw.threads.domain.lifecycles import TurnState
 from tests.api.library_extraction import extractions, finish_tool, merge_reviewed
 from tests.api.routes.data.test_instance_data_routes import PREFIX_LINES, _statement
 from tests.api.routes.threads.test_threads_routes import _tool
@@ -394,8 +398,36 @@ def _unit_start(demo: Demo, connector: WebSocketTestSession, thread: str) -> dic
                         "steps": progress,
                     }
                 )
-        message = f"{missing}; batches: {found or listed}"
+        turns = _server_turns(demo, thread)
+        message = f"{missing}; batches: {found or listed}; server turns: {turns}"
         raise AssertionError(message) from missing
+
+
+def _server_turns(demo: Demo, thread: str) -> list[dict[str, object]]:
+    """The Run's built-in turns as the store holds them now: state, claim and lease, so a
+    step that never ran is told from one that was claimed and holds (E4's run_units)."""
+    client = demo.world.client
+    resources = client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    assert client.portal is not None
+    turns = client.portal.call(
+        resources.threads.storage.turns.list_of_thread, ThreadId.parse(thread), list(TurnState)
+    )
+    return [
+        {
+            "turn": str(turn.turn_id),
+            "request_entry": turn.request_entry,
+            "state": turn.state.value,
+            "attempt": turn.attempt,
+            "lease_token": turn.lease_token,
+            "lease_expires_at": str(turn.lease_expires_at),
+            "updated_at": str(turn.updated_at),
+            "finished_entry": turn.finished_entry,
+            "now": str(datetime.now(UTC)),
+        }
+        for turn in turns
+        if turn.runs_on_server
+    ]
 
 
 def _examples_ranked(
