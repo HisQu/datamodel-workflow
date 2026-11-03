@@ -121,6 +121,7 @@
     "annotationLabelsLoadFailed": "Annotation-Labels konnten nicht geladen werden.",
     "selectAnnotationLabels": "Labels auswählen",
     "annotationLabelsSelected": "{{count}} ausgewählt",
+    "clearFilters": "Filter zurücksetzen",
     "searchInputFormatHint": "Volle ID (z.B. 10300057) oder Kurzform (z.B. 3/57).",
     "searchPlaceholderFull": "z.B. 10300057",
     "searchPlaceholderShort": "z.B. 3/57",

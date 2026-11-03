@@ -472,6 +472,19 @@ export default function ExpertSearch({
                       </div>
                     ))}
                   </section>
+                  <AppButton
+                    type="button"
+                    onClick={() => {
+                      onTypeFilterChange("all");
+                      onHeaderAnnotationLabelsChange([]);
+                      onSubentryAnnotationLabelsChange([]);
+                    }}
+                    fullWidth={true}
+                    variant="secondary"
+                    size="sm"
+                  >
+                    {t("drawer.clearFilters")}
+                  </AppButton>
                 </>
               )}
             </div>
