@@ -3892,6 +3892,10 @@ actually have that feature". The tray said "This build has no update key, so it 
     it up itself under rule.credentials-never-in-logs: generated, stored as the GitHub environment's secrets, never
     printed, with a backup whose location it tells him.
   - Proven by a real tray going from one release to the next without a manual install, after one last manual install.
+  - **Added (12:43):** "if a signing process is necessary make one up ourselves we certainly can do that for the
+    proper way". The updater key is exactly that: DMW's own key pair, no outside authority. Windows code signing stays
+    the university certificate before real users (memory `connector-code-signing`); a self-made code-signing
+    certificate would only silence the warning on PCs that are told to trust it.
 
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 

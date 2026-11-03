@@ -2147,3 +2147,7 @@ With a screenshot of the tray tooltip "DMW Connector: Connected to datamodel.his
 On the companion's answer (install 0.1.6 by hand once; for self-updates he sets up the updater key, RE-1) (12:42):
 
 > just make sure the update works seemless from within the app, thats the point i dont care if its signed
+
+(12:43):
+
+> if a signing process is necessary make one up ourselves we certainly can do that for the proper way
