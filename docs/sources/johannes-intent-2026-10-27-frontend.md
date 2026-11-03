@@ -2166,6 +2166,10 @@ On three questions: (1) bring back a bulk "Close (N)" beside "Settle (N)" for se
 > 2. ok sure can select multiple runs if necessary for something, not sure. Runs should jsut be somethign that we can select in a workflow that works on runs. But thats not priority now. Not sure why that came up ata ll
 > 3. Also not sure what problem we try solving here
 
+After the explanation of 3 (RG_data's manifest holds CRLF checksums for four files, so DMW's guard rejects the commit that matches live RG), at 23:43:
+
+> why do we care for line endings why we don'T fix the actual mistake if t hats the wy then do it you don't need my permission to make sure our data follows the correct upstream where it is pinned to and broken lineendings shoud not have happened in the first palce no?
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
