@@ -100,9 +100,12 @@ def test_an_old_agent_step_takes_its_subject_and_slots_derived_on_read() -> None
     declarations = step_declarations(step.definition, None)
 
     assert declarations.inputs_derived
-    (subject,) = declarations.inputs
+    # Q1 option A (Johannes, 3 Nov): the label list the step reads is an optional input too.
+    subject, labels = declarations.inputs
     assert (subject.name, subject.accepts, subject.required) == ("subject", SUBJECT, True)
     assert input_target(step.definition, subject) is InputTarget.BINDING
+    assert (labels.name, labels.required) == ("labels", False)
+    assert input_target(step.definition, labels) is InputTarget.ITEM_READ
     assert [(output.name, output.produces) for output in declarations.outputs] == [
         ("answer", (TypeRef.of_base(BaseType.STRING),)),
         ("result", (TypeRef.of_base(BaseType.ANNOTATION, many=True),)),

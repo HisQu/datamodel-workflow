@@ -195,6 +195,10 @@ export type Documents = string[];
 export type Model = string;
 export type OutputKind = "instance_data";
 /**
+ * What it claims about the passage (R6); an interpretive statement is never accepted.
+ */
+export type ClaimKind = "explicit" | "interpretive" | "unresolved";
+/**
  * @minItems 1
  */
 export type Evidence = [InstanceEvidence, ...InstanceEvidence[]];
@@ -456,6 +460,7 @@ export type ValueKind =
   | "release_request"
   | "release"
   | "html_page"
+  | "derived_records"
   | "memory"
   | "result";
 /**
@@ -1571,6 +1576,7 @@ export interface InstanceDataSet {
  * note. A statement without evidence cannot be recorded (K-9).
  */
 export interface InstanceStatement {
+  claim?: ClaimKind;
   evidence: Evidence;
   note: Note;
   triples: Triples;

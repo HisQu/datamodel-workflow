@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.events import ChangeSetOutcomeRecorded, ConnectorRevoked, ProjectLifecycleChanged
 from dmw.threads.batches import build_batch_runs
+from dmw.threads.batches.services.step_runs import PlanUnitRuns
 from dmw.threads.capabilities.overrides import load_installation_rules
 from dmw.threads.capabilities.route_check import CapabilityChecker
 from dmw.threads.connector_hub.dispatch import TurnSender
@@ -68,7 +69,7 @@ from dmw.threads.services.tool_turns.builtin_tools import BuiltinToolRunner
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools
 from dmw.threads.services.tool_turns.tool_proposals import ToolProposals
 from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
-from dmw.threads.services.tool_turns.tool_uploads import ToolUploads
+from dmw.threads.services.tool_turns.tool_uploads import ToolUploads, UploadLimits
 from dmw.threads.services.turns.outlines import OutlineReader
 from dmw.threads.services.turns.presence import ConnectorPresence
 from dmw.threads.services.turns.project_restores import ProjectRestores
@@ -202,10 +203,12 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             removed_projects=removed_projects,
         )
     )
+    upload_limits = UploadLimits(
+        whole=settings.tools.maximum_upload_bytes,
+        streamed=settings.tools.maximum_streamed_upload_bytes,
+    )
     tool_uploads = ToolUploads(
-        storage,
-        directory=Path(settings.tools.upload_directory),
-        maximum_bytes=settings.tools.maximum_upload_bytes,
+        storage, directory=Path(settings.tools.upload_directory), limits=upload_limits
     )
     tool_results = ToolTurnResults(
         storage=storage,
@@ -218,6 +221,12 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         maximum_output_bytes=settings.tools.maximum_inline_output_bytes,
     )
     results.connect_tool_entries(tool_results)
+    builtin_claims = BuiltinTurnClaims(
+        storage,
+        events,
+        lease=timedelta(seconds=settings.tools.builtin_lease_seconds),
+        now=now,
+    )
     builtin_tools = BuiltinToolRunner(
         storage=storage,
         source_inputs=source_inputs,
@@ -226,12 +235,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         turn_results=results,
         log=log,
         curation=change_set_curation,
-        claims=BuiltinTurnClaims(
-            storage,
-            events,
-            lease=timedelta(seconds=settings.tools.builtin_lease_seconds),
-            now=now,
-        ),
+        claims=builtin_claims,
         releases=releases,
         release_permission=release_permission,
         release_publisher=release_publisher,
@@ -290,7 +294,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         participants=participants,
         upload_tokens=upload_tokens,
         upload_url=f"{hub_settings.public_origin}{settings.tools.upload_path}",
-        maximum_upload_bytes=settings.tools.maximum_upload_bytes,
+        upload_limits=upload_limits,
         results=results,
         access=access,
         now=now,
@@ -385,6 +389,11 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     review_outcomes = ReviewOutcomes(context, change_set_reviews)
     events.subscribe(ChangeSetOutcomeRecorded, review_outcomes.on_outcome_recorded)
     events.subscribe(ThreadEntryAppended, batches.scheduler.on_entry_appended)
+    batch_steps = PlanUnitRuns(builtin_claims)
+    batch_steps.connect(batches, context, knowledge)
+    builtin_tools.connect_batches(batch_steps)
+    recording.acceptances.connect_batches(batch_steps)
+    batches.scheduler.connect_parent(builtin_tools)
     return ThreadsModule(
         settings=settings,
         storage=storage,

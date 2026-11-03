@@ -3,20 +3,24 @@
   "format": "dmw-step/2",
   "inputs": {
     "result": {
-      "accepts": ["annotations", "instance_data", "result"],
+      "accepts": ["annotations", "instance_data", "item", "result"],
       "required": true
     }
   },
-  "instructions": "Check each statement or annotation against its passage and provenance. For annotations, choose **Accept into the knowledge data**. For instance data, choose **Merge into the project's knowledge data**. To reject either result, choose **Reject** and explain why in a comment. A curator of its labels or the project's knowledge data decides.",
+  "instructions": "Check each statement or annotation against its passage and provenance. For annotations, choose **Accept into the knowledge data**. For instance data, choose **Merge into the project's knowledge data**; an assembled vita is accepted whole, only when all its parts are complete and current. To reject either result, choose **Reject** and explain why in a comment. A curator of its labels or the project's knowledge data decides.",
   "item_id": "01a1813d-96f0-7556-9642-44e51e280ae0",
   "kind": "human",
   "name": "Accept the knowledge data",
-  "response": {"input": "result", "kind": "decide_results"},
+  "response": {
+    "input": "result",
+    "kind": "decide_results",
+    "talk": "01a18355-eba4-7251-b462-ae2d5b3ba29b@7e9b636fbc79ed6976680512a64c74d243cc3e6f"
+  },
   "translations": {
     "de": {
       "description": "Kuratoren übernehmen das zuvor geprüfte Ergebnis in die Wissensdaten oder lehnen es mit einer Begründung ab.",
       "input_labels": {"result": "Ergebnis zur Prüfung"},
-      "instructions": "Prüfen Sie jede Aussage oder Annotation anhand ihrer Textstelle und Herkunft. Wählen Sie für Annotationen **In die Wissensdaten übernehmen**, für Instanzdaten **In die Wissensdaten des Projekts übernehmen**. Um ein Ergebnis abzulehnen, wählen Sie **Ablehnen** und begründen Sie dies im Kommentar. Ein Kurator der zugehörigen Labels oder der Wissensdaten des Projekts entscheidet.",
+      "instructions": "Prüfen Sie jede Aussage oder Annotation anhand ihrer Textstelle und Herkunft. Wählen Sie für Annotationen **In die Wissensdaten übernehmen**, für Instanzdaten **In die Wissensdaten des Projekts übernehmen**; eine zusammengesetzte Vita wird als Ganzes übernommen, nur wenn alle ihre Teile vollständig und aktuell sind. Um ein Ergebnis abzulehnen, wählen Sie **Ablehnen** und begründen Sie dies im Kommentar. Ein Kurator der zugehörigen Labels oder der Wissensdaten des Projekts entscheidet.",
       "name": "Die Wissensdaten übernehmen"
     },
     "en": {

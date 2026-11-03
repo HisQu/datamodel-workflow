@@ -19,6 +19,11 @@ project's one offer.
   the library now holds in another version, so its curators see it: WordPress lists a child
   theme's outdated template copies, and Debian keeps an edited configuration file and sets the
   package's new one beside it.
+- **The DMW basis alone.** A version that changes nothing but the library's ontology modules
+  is applied with the installation's basis standing, which no project rule withholds, and its
+  change set says so (Johannes, 3 Nov: "ontology-only library pin moves are applied
+  automatically, and announced in the project"). Any other change still waits where the
+  project's rules keep system changes for its curators.
 - **A retired library Workflow.** A library Workflow the project's bindings name that the
   new version no longer holds has no version there to run; the update stops naming it and
   says so, rather than wait on the library shapes for the project's curators.
@@ -60,6 +65,10 @@ _KEY_PREFIX: Final = "dmw-library-update:"
 """Every update and offer since ADR-0037 D3 is keyed so, with the library commit it pins."""
 _WAITING: Final = (ChangeSetState.OPEN, ChangeSetState.SENT_BACK)
 _SHOWN_COPIES: Final = 20
+BASIS_ONLY_NOTE: Final = (
+    "This version changes only the DMW basis, the library's ontology, so it is applied in "
+    "every project."
+)
 
 
 class LibraryUpdate(StrEnum):
@@ -105,7 +114,7 @@ class LibraryUpdates:
         self._system_changes = system_changes
         self._version_labels = version_labels
 
-    async def keep_current(
+    async def keep_current(  # noqa: PLR0913 - the project, the library and the system parts, by keyword
         self,
         project_id: ProjectId,
         library: ProjectId,
@@ -113,9 +122,11 @@ class LibraryUpdates:
         actor: UserId,
         admission: PinAdmission,
         standing: StandingOf,
+        basis_standing: StandingOf,
     ) -> LibraryUpdate:
         """Pin the library's latest version in the project, as `actor`, the installation,
-        with module A's `admission` of the pin and its `standing` to merge; withdraw the
+        with module A's `admission` of the pin and its `standing` to merge, or its
+        `basis_standing` when the move changes only the DMW basis; withdraw the
         offers it left for other versions. A refusal by the review raises, after those are
         withdrawn: the update then waits for the project's curators."""
         latest = await self._project_content.latest_version(library)
@@ -133,6 +144,8 @@ class LibraryUpdates:
             return LibraryUpdate.LEFT
         head = await self._project_content.latest_version(project_id)
         note = await self._note(head, library, latest, pinning.retired_workflows)
+        if pinning.only_ontology:
+            note = f"{BASIS_ONLY_NOTE} {note}"
         proposed = await self._project_change_sets.propose(
             project_id=project_id,
             title=UPDATE_TITLE,
@@ -154,7 +167,7 @@ class LibraryUpdates:
             project_id,
             proposed,
             actor=actor,
-            standing=standing,
+            standing=basis_standing if pinning.only_ontology else standing,
             reason=f"Applied with the release that ships it. {note}",
         )
         return LibraryUpdate.APPLIED if merged else LibraryUpdate.WAITING

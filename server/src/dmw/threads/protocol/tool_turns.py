@@ -67,6 +67,9 @@ SOURCE_INPUTS_FEATURE: Final = "source_inputs/1"
 STATEMENT_UNITS_FEATURE: Final = "statement_units/1"
 """Frozen scope units of kind `statement`: module D's accepted instance data, one K-9
 statement each, which the connector reads like any source unit (connector.md)."""
+RECORD_UNITS_FEATURE: Final = "record_units/1"
+"""Frozen scope units of kind `record`: module B's derived records, one per document, whose
+text is the record's bytes in base64, read like any source unit (`derived_records@1`)."""
 TOOL_RUNS_IN_TURN_FEATURE: Final = "tool_runs_in_turn/1"
 """`ToolTurnStart.called_in`: the agent turn whose `run_tool` call asked for the run (W2-6), whose
 permission mode the run's approval follows (connector.md TA-3)."""

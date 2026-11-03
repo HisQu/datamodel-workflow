@@ -1,25 +1,29 @@
 """The library's corpus and memory Workflows run end to end in a project that pins the library
 (`library_project.py`; Johannes, 2 Nov 2026: "Ok but only if the processes that are up now
 already proofed to work"): ingesting uploaded text documents and replacing the corpus from
-document records, each proposed as a corpus import; keeping a memory, reviewing one an agent
-proposed, and the memory cleanup. Each test starts the Workflow as the web app or the server
-does, runs every step with the fake connector over the real API, answers as the person where
-a step asks one, and checks each step's output against its definition. Fictional data only."""
+document records, each proposed as a corpus import; embedding the corpus once; keeping a
+memory, reviewing one an agent proposed, and the memory cleanup. Each test starts the Workflow
+as the web app or the server does, runs every step with the fake connector over the real API,
+answers as the person where a step asks one, and checks each step's output against its
+definition. Fictional data only."""
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import io
 import tarfile
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.kernel.json_forms import compact_json_text
+from dmw.kernel.json_forms import compact_json_text, jcs_text
 from tests.api.library_extraction import finish_tool, upload_output
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import accept_turn
 from tests.e2e.acceptance_demo import (
     answer,
+    attach,
     completed,
     finish_agent,
     go_live,
@@ -37,6 +41,7 @@ from tests.support import at, each, workflow_of
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
+    from starlette.testclient import WebSocketTestSession
 
     from tests.api.companion_captures_setup import SeededLibrary
     from tests.api.threads_setup import ApiWorld
@@ -50,6 +55,10 @@ RECORDS: Final = "01a158ba-bbf0-767c-a4e1-ec33b3e319bf"
 KEEP: Final = "01a17d13-e68d-74dd-9105-661253d469cb"
 REVIEW: Final = "01a17d13-e68d-74dd-9105-661365e150cf"
 CLEANUP: Final = "01a15e24-f3b2-7638-abb1-6ef55805c9a1"
+EMBED: Final = "01a19dc1-de58-7f4d-80bb-8812f9567b86"
+VECTORS: Final = "corpus-vectors/1"
+ENCODER: Final[dict[str, JsonValue]] = {"encoder": "fictional", "dimension": 2}
+"""What the fake encoder says made its records: their identity."""
 LETTER: Final = "Ortwin Fabelmann, cleric, asks again.\n1. For a benefice in Nirgendwo."
 PASSAGE: Final = "Dates before 1582 follow the Julian calendar in this fictional register."
 QUOTE: Final = "follow the Julian calendar"
@@ -241,6 +250,76 @@ def test_clean_up_memories_runs_the_four_cleanup_tools_and_asks_the_owners(
     assert at(done, "workflow") == project.library_reference(CLEANUP)
 
 
+def test_embed_the_corpus_encodes_each_entry_once_and_publishes_the_vectors(
+    library_world: ApiWorld, seeded_library: SeededLibrary
+) -> None:
+    """The corpus's one entry has no vectors: a Run expands its head and subentry, the encoder
+    makes the entry's record, and the vectors are published complete. A second Run on the same
+    corpus version finds every entry encoded and expands nothing (Johannes, 2 Nov 2026: "done
+    already and in bulk and marked as completed")."""
+    project = pinned_project(library_world, seeded_library.library_project_id)
+    demo = project.demo
+    with current_connector(library_world) as connector:
+        first, expanded = _embed(project, connector, "Embed the corpus", [demo.entry])
+        second, expanded_again = _embed(project, connector, "Embed the corpus again", [])
+
+    assert (expanded, expanded_again) == (2, 0), "the entry's head and subentry, then none"
+    for step_key in ("expand", "index", "publish"):
+        outputs = step_outputs(demo, first, step_key)
+        assert recorded_kinds(outputs) == declared_outputs(EMBED, step_key), step_key
+    for thread in (first, second):
+        publication = at(step_outputs(demo, thread, "publish")["publication"], "value")
+        assert str(publication).startswith("Complete: all 1 documents"), publication
+
+
+def _embed(
+    project: PinnedProject, connector: WebSocketTestSession, title: str, encoded: list[str]
+) -> tuple[str, int]:
+    """A Run of "Embed the corpus" in which the fake encoder makes one record for each document
+    of `encoded`; the Run and how many units its expand step was given."""
+    demo = project.demo
+    thread = project.start(EMBED, title)
+    expand = attach(demo, thread, connector)
+    assert at(expand, "step_key") == "expand"
+    units = at(expand, "tool", "inputs", "units", "value", "unit_count")
+    assert isinstance(units, int)
+    manifest: dict[str, JsonValue] = {"format": "expanded-units/1", "unit_count": units}
+    expanded: dict[str, JsonValue] = {
+        "kind": "expanded-units/1",
+        "digest": _digest(manifest),
+        "manifest": manifest,
+    }
+    finish_tool(
+        connector,
+        expand,
+        {"expanded": ("text_units", []), "expanded_file": ("derived", expanded)},
+    )
+    encode = demo.next_start(connector)
+    assert at(encode, "step_key") == "index"
+    assert at(encode, "tool", "inputs", "expanded", "value") == expanded, "the expanded units"
+    header = {"format": "dmw-derived-records/1", "kind": VECTORS, "identity": ENCODER}
+    lines = [header] + [
+        {"document": document, "data": base64.b64encode(f"vector of {document}".encode()).decode()}
+        for document in encoded
+    ]
+    content = "".join(compact_json_text(line) + "\n" for line in lines).encode()
+    vectors: JsonValue = {
+        "kind": VECTORS,
+        "identity": ENCODER,
+        "records": upload_output(demo.world, encode, "vectors", content),
+        "record_count": len(encoded),
+    }
+    finish_tool(connector, encode, {"vectors": ("derived_records", vectors)})
+    done = completed(demo, thread)
+    assert at(done, "workflow") == project.library_reference(EMBED)
+    return thread, units
+
+
+def _digest(manifest: JsonValue) -> str:
+    """Derived data's identity: the digest of its manifest's canonical JSON."""
+    return "sha256:" + hashlib.sha256(jcs_text(manifest).encode()).hexdigest()
+
+
 def _corpus_import(
     world: ApiWorld, start: dict[str, JsonValue], documents: list[tuple[str, str]]
 ) -> JsonValue:
@@ -318,5 +397,6 @@ RUNS: Final = {
     KEEP: test_keep_a_memory_keeps_the_persons_passages_at_once,
     REVIEW: test_review_memories_confirms_the_memory_an_agent_proposed,
     CLEANUP: test_clean_up_memories_runs_the_four_cleanup_tools_and_asks_the_owners,
+    EMBED: test_embed_the_corpus_encodes_each_entry_once_and_publishes_the_vectors,
 }
 """Each library Workflow the tests here run, with the test that runs it."""

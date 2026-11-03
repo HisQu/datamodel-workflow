@@ -121,26 +121,33 @@ def test_prepare_the_entry_writes_out_its_abbreviations(
 def test_select_similar_examples_ranks_the_accepted_examples(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
+    """0.4 after Johannes's 19:46 correction: per Run, eligible passes one pool's accepted
+    examples on (its default pool, modelling, holds the project's one example; no annotation set
+    is accepted yet), and rank ranks them by the corpus vectors "Embed the corpus" published;
+    nothing is expanded or encoded in the Run. Each scope reaches the host by reference."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     example = project.demo.reference(EXAMPLE.item_id)
     with current_connector(library_world) as connector:
         thread = project.start(SIMILAR, "Select similar examples")
         go_live(demo, thread)
-        embed = _tool_turn(demo, connector, "embed")
-        assert at(embed, "tool", "inputs", "units", "value", "unit_count") == 1, "the example"
-        index = _index(["ortwin"])
-        finish_tool(connector, embed, {"index": ("derived", index)})
-        dense = _tool_turn(demo, connector, "dense")
-        assert at(dense, "tool", "inputs", "index", "value") == index
+        eligible = _tool_turn(demo, connector, "eligible")
+        pools = as_object(at(eligible, "tool", "inputs"))
+        counts = {name: at(pools, name, "value", "unit_count") for name in pools}
+        assert counts == {"annotation_sets": 0, "modelling_examples": 1, "abox_examples": 0}
+        assert at(eligible, "tool", "parameters", "pool") == "modelling"
+        candidates: JsonValue = [{"ref": example, "score": 0, "refers_to": "item"}]
+        finish_tool(connector, eligible, {"candidates": ("item_refs", candidates)})
+        rank = _tool_turn(demo, connector, "rank")
+        assert at(rank, "tool", "inputs", "candidates", "value") == candidates
         ranking: JsonValue = [{"ref": example, "score": 0.91, "refers_to": "item"}]
-        finish_tool(connector, dense, {"ranking": ("item_refs", ranking)})
+        finish_tool(connector, rank, {"examples": ("item_refs", ranking), "note": ("text", "")})
         done = completed(demo, thread)
 
-    for step_key, made in (("embed", index), ("dense", ranking)):
+    for step_key, made in (("eligible", [candidates]), ("rank", [ranking, ""])):
         outputs = step_outputs(demo, thread, step_key)
         assert recorded_kinds(outputs) == declared_outputs(SIMILAR, step_key)
-        assert [at(output, "value") for output in outputs.values()] == [made]
+        assert [at(output, "value") for output in outputs.values()] == made
     assert at(done, "workflow") == project.library_reference(SIMILAR)
 
 
@@ -284,7 +291,7 @@ def test_annotation_mode_proposes_the_reviewed_annotations_to_project_content(
         thread = project.start(ANNOTATION, "Annotate Ortwin's entry")
         expand = attach(demo, thread, connector)
         assert at(expand, "step_key") == "prepare_subject.expand"
-        run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path)
+        run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path, held=True)
         mark(demo, connector, demo.next_start(connector), "annotate", MARKS)
         review = answer(
             demo, thread, "review_annotations", result=last_result(demo, thread), comment=COMMENT
@@ -313,7 +320,7 @@ def test_modelling_mode_runs_every_step_and_merges_the_proposed_model(
         thread = project.start(MODELLING, "Model Ortwin's entry")
         expand = attach(demo, thread, connector)
         assert at(expand, "step_key") == "annotation.prepare_subject.expand"
-        run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path)
+        run_shipped_tool(connector, expand, "expand-abbreviations.mjs", tmp_path, held=True)
         mark(demo, connector, demo.next_start(connector), "annotation.annotate", MARKS)
         review = answer(
             demo,
@@ -423,7 +430,7 @@ def _annotated_and_reviewed(
     agent reads; its marks; the reviewed set, proposed to project content as reviewed. Both
     steps are Annotation mode's own, placed there, not copies (`versions_used.placement`)."""
     written = step_outputs(demo, thread, f"{prefix}prepare_subject.expand")
-    assert recorded_kinds(written) == declared_outputs(PREPARE, "expand")
+    assert recorded_kinds(written) == declared_outputs(PREPARE, "expand", held=True)
     (unit,) = each(written["expanded"], "value")
     assert ABBREVIATION[1] in str(at(unit, "text")), "the abbreviation written out"
     annotate = requested(demo, thread, "turn_requested", f"{prefix}annotate")

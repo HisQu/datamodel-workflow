@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
@@ -285,7 +285,13 @@ async def fitted_inputs(  # noqa: PLR0913 - the step, then the run by keyword
         workflow_defaults=await _workflow_defaults(content, view, plan),
         wires=wires,
         types=types,
-        facts=wiring_facts(view),
+        # The roles the project assigns decide whether a Workflow's default applies (Q1 option A).
+        facts=replace(
+            wiring_facts(view),
+            bound_roles=await content.process_contracts.bound_roles(
+                CollectionVersionRef.parse(view.bindings.content_version)
+            ),
+        ),
         # A slot a switch carried an output into is filled as a picked entry's is (F126).
         entries=frozenset(plan.input_entries) | _carried_slots(view, plan),
     )

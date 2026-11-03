@@ -220,7 +220,7 @@ seed-rg-full email project="RG" *flags: (_seed-rg email project "--all" "all.jso
 
 [private]
 _seed-rg email project prepare documents flags:
-    uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --recorded-source ../../server/seed/rg/corpus/source.json --work-directory "{{rg_work}}" --include-keys-from ../../server/seed/rg/rg-derived/saved-runs --converter-item ../../server/seed/rg/items/tools/convert-rg-source.py {{prepare}}
+    uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --recorded-source ../../server/seed/rg/corpus/source.json --work-directory "{{rg_work}}" --converter-item ../../server/seed/rg/items/tools/convert-rg-source.py {{prepare}}
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/rg --corpus-documents "{{rg_work / documents}}" {{flags}}
 
 # Walk the app headless on disposable, seeded DMW stacks as fleet jobs: `just sandbox walk <walk.json>...` submits one job per walk file (`--commit REV`, default HEAD; `--dry-run` prints the jobs), waits, and copies each job's shots, logs and summary into .local/sandbox.results (scripts/sandbox_runner/README.md).
@@ -440,7 +440,7 @@ check-scripts-types:
     uv run --directory server mypy --platform win32 --exclude /demo/ ../scripts
     uv run --directory server mypy --platform linux --exclude /demo/ ../scripts
 
-# Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a Docker container, volume or network labelled outside docker_labels.py (batch 19), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, or a private split view, layout state or work-starting modal in the web app (WA-13; scripts/one_owner_baseline.toml lists today's).
+# Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a Docker container, volume or network labelled outside docker_labels.py (batch 19), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, a private split view, layout state or work-starting modal in the web app (WA-13), or, from the workflow design's reuse rules, abbreviation expansion outside the expand tool, slice selection outside content/ontology/slice/, example ranking outside the embedding package's adapter, or check ordering outside the check engine (scripts/one_owner_reuse.py; scripts/one_owner_baseline.toml lists today's).
 [group('quick')]
 check-one-owner:
     python scripts/check_one_owner.py

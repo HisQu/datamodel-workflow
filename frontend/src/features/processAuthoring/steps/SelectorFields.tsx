@@ -51,6 +51,7 @@ export default function SelectorFields({ selector, options, onChange, label }: {
     case "ontology_terms":
     case "few_shot_examples":
     case "source_scope":
+    case "derived_records":
       return <RawSelector selector={selector} onChange={onChange} label={label} />;
   }
 }

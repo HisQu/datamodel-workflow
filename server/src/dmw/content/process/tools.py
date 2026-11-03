@@ -42,7 +42,7 @@ from dmw.content.process.definition_values import DefinitionModel, KeyName
 from dmw.content.process.lifecycle import LIFECYCLE_FIELD, OptionalLifecycle
 from dmw.content.process.tool_environments import PythonEnvironment, python_environment_problems
 from dmw.content.process.translations import Translations
-from dmw.content.process.value_kinds import ValueKind, tool_value_kinds
+from dmw.content.process.value_kinds import ValueKind, tool_output_kinds
 from dmw.content.process.vocabulary_types import KIND_OF_FIELD, KindOf
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -215,7 +215,7 @@ class ToolContent(DefinitionModel):
                 "model_use 'none' has none"
             )
             raise ValueError(message)
-        producible = tool_value_kinds()
+        producible = tool_output_kinds()
         for name, output in self.outputs.items():
             if output.kind not in producible:
                 message = f"output '{name}': a tool cannot produce a '{output.kind}' value"

@@ -1,0 +1,83 @@
+{
+  "description": "Pass the accepted examples of one pool on as candidates for ranking: annotation sets, modelling examples or instance-data examples, as the server's example eligibility leaves them.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {
+    "abox_examples": {
+      "selector": {
+        "kind": "source_scope",
+        "scope": {
+          "items": {
+            "filter": {
+              "tags": ["abox"]
+            },
+            "kind": "few_shot_example"
+          }
+        },
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "annotation_sets": {
+      "selector": {
+        "kind": "source_scope",
+        "scope": {
+          "items": {
+            "filter": {
+              "accepted": true,
+              "tags": []
+            },
+            "kind": "artifact"
+          }
+        },
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "modelling_examples": {
+      "selector": {
+        "kind": "source_scope",
+        "scope": {
+          "items": {
+            "filter": {
+              "tags": ["modelling"]
+            },
+            "kind": "few_shot_example"
+          }
+        },
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a19dc6-5c02-7034-89b2-e51fab562e0d",
+  "kind": "tool",
+  "limits": null,
+  "name": "Select the eligible examples",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "01a19dc6-5c02-7034-89b2-e51e32ebc871@018fefe172a58d8e15f752a5e6b45620472e8d03",
+  "translations": {
+    "de": {
+      "description": "Gibt die angenommenen Beispiele eines Bestands als Kandidaten für die Rangfolge weiter: Annotationssätze, Modellierungs- oder Instanzdatenbeispiele, wie die Zulässigkeitsprüfung sie lässt.",
+      "input_labels": {
+        "abox_examples": "Beispiele für Instanzdaten",
+        "annotation_sets": "Angenommene Annotationssätze",
+        "modelling_examples": "Modellierungsbeispiele",
+        "pool": "Bestand"
+      },
+      "name": "Die zulässigen Beispiele auswählen"
+    },
+    "en": {
+      "description": "Pass the accepted examples of one pool on as candidates for ranking: annotation sets, modelling examples or instance-data examples, as the server's example eligibility leaves them.",
+      "input_labels": {
+        "abox_examples": "Instance-data examples",
+        "annotation_sets": "Accepted annotation sets",
+        "modelling_examples": "Modelling examples",
+        "pool": "Pool"
+      },
+      "name": "Select the eligible examples"
+    }
+  }
+}

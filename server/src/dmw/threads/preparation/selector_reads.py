@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
+from dmw.content.public.corpus import DerivedRecordsSelector
 from dmw.content.public.process import (
     AcceptedInstanceDataSelector,
     CompetencyQuestionsSelector,
@@ -144,6 +145,7 @@ class SelectorReader:
                 | SourceVersionSelector()
                 | AcceptedInstanceDataSelector()
                 | ReferenceVocabulariesSelector()
+                | DerivedRecordsSelector()
             ):
                 raise DmwError(
                     ErrorCode.DEFINITION_INVALID,
@@ -224,8 +226,15 @@ class SelectorReader:
     async def _questions(
         self, version: CollectionVersionRef, selector: CompetencyQuestionsSelector
     ) -> RenderedSelector:
+        questions = await self.questions(version, selector)
+        levels = competency_question_levels(questions, include_sparql=selector.include_sparql)
+        return RenderedSelector(levels, tuple(reference for reference, _ in questions), None)
+
+    async def questions(
+        self, version: CollectionVersionRef, selector: CompetencyQuestionsSelector
+    ) -> list[tuple[str, CompetencyQuestionContent]]:
+        """The questions the selector names, each with its version, in listing order."""
         questions: list[tuple[str, CompetencyQuestionContent]] = []
-        references: list[str] = []
         async for item in self._content.project_content.iter_items(version):
             if item.kind is not ProjectItemKind.COMPETENCY_QUESTION:
                 continue
@@ -235,6 +244,4 @@ class SelectorReader:
             if selector.tags and not set(selector.tags) & set(opened.content.tags):
                 continue
             questions.append((str(item.reference), opened.content))
-            references.append(str(item.reference))
-        levels = competency_question_levels(questions, include_sparql=selector.include_sparql)
-        return RenderedSelector(levels, tuple(references), None)
+        return questions

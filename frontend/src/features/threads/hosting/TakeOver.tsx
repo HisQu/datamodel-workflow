@@ -21,12 +21,12 @@ const ANSWER_POLL_MILLISECONDS = 10_000;
 
 /**
  * Someone else's Thread (F55; T-9): whose PC it runs on, and taking it over. With the host's
- * offer, Take over accepts it. Without one, Take over asks the host, after a short
- * confirmation that it then runs on your PC and subscription; the host approves with one
- * click. When the host doesn't hand it over, you fork it and run your copy (Q-19: picking up
- * "is a fork"); a saved Thread offers the fork at once, as its host may be away, and asking
- * still, as its host may only have stopped running it. An offer has one confirmation, here:
- * opened by Take over or by the offer's link, never twice (OW-09).
+ * offer, its card shows at once, and its Take over accepts it. Without one, Take over asks
+ * the host, after a short confirmation that it then runs on your PC and subscription; the
+ * host approves with one click. When the host doesn't hand it over, you fork it and run your
+ * copy (Q-19: picking up "is a fork"); a saved Thread offers the fork at once, as its host may
+ * be away, and asking still, as its host may only have stopped running it. An offer has one
+ * confirmation, its card, never twice (OW-09).
  */
 export default function TakeOver({ overview, lastEntryNumber }: { overview: ThreadOverview; lastEntryNumber: number }) {
   const { t } = useTranslation();
@@ -54,18 +54,16 @@ export default function TakeOver({ overview, lastEntryNumber }: { overview: Thre
     </AppButton>
   );
 
-  const shownOffer = shownHostOffer(addressedHostOffer, confirming, offer?.offerId ?? null);
-  if (offer !== null || shownOffer !== null) {
+  // An offer to you shows its card at once; the card's Take over accepts it, the only one shown (OW-09).
+  const shownOffer = shownHostOffer(addressedHostOffer, offer?.offerId ?? null);
+  if (shownOffer !== null) {
     return (
       <>
         <HostingRow>
           <span>{where}</span>
-          {shownOffer === null ? takeOver : null}
         </HostingRow>
-        {shownOffer === null ? null : (
-          // From the link, closing leaves its address; from Take over, it only closes.
-          <HostOfferPanel offerId={shownOffer} lastEntryNumber={lastEntryNumber} onClose={shownOffer === addressedHostOffer ? undefined : () => { setConfirming(false); }} />
-        )}
+        {/* From the link, deciding leaves its address; from the inbox, the decided offer leaves it. */}
+        <HostOfferPanel offerId={shownOffer} lastEntryNumber={lastEntryNumber} leavesAddress={shownOffer === addressedHostOffer} />
       </>
     );
   }

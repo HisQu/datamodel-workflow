@@ -329,3 +329,45 @@ async def test_a_review_start_cut_off_before_its_claim_is_resumed_after_the_mode
     loaded = await world.threads.runner.load(step.thread_id)
     assert loaded.view.bindings.content_version == str(version), "the earlier start, as meant"
     assert world.knowledge.subjects[str(source)].is_step(str(step.thread_id), step.step_key)
+
+
+async def test_accepting_needs_the_checks_to_pass_rejecting_does_not(world: World) -> None:
+    """Spec (E3 at the acceptance step): accept runs module D's checks after the curator
+    check and decides only if they pass; a blocked result can still be rejected, unchecked.
+    A non-curator's answer is refused before anything is checked."""
+    await _accept_workflow(world)
+    world.curation.curators.add(CURATOR)
+    source = await _result(world)
+    world.knowledge.failing_checks.add(str(source))
+    step = await world.threads.knowledge.acceptance_threads.ensure(source, CURATOR)
+    request = await _waiting_request(world, step)
+
+    with pytest.raises(DmwError) as by_host:
+        await _answer(world, step, request, choice="accept", actor=world.host, key="by-host")
+    assert by_host.value.code is ErrorCode.PERMISSION_DENIED
+    assert world.knowledge.checked == [], "permission first"
+
+    with pytest.raises(DmwError) as blocked:
+        await _answer(world, step, request, choice="accept", actor=CURATOR, key="accept")
+    assert blocked.value.code is ErrorCode.ACCEPTANCE_BLOCKED_BY_CHECKS
+    assert str(source) not in world.knowledge.decided
+    assert await _waiting_request(world, step) == request, "the step still waits"
+
+    await _answer(
+        world, step, request, choice="reject", actor=CURATOR, key="reject", comment="Wrong."
+    )
+    assert world.knowledge.decided[str(source)][0] is CurationDecisionKind.REJECT
+    assert world.knowledge.checked == [(str(source),)], "rejecting is not checked"
+
+
+async def test_a_passing_result_is_checked_once_and_accepted(world: World) -> None:
+    await _accept_workflow(world)
+    world.curation.curators.add(CURATOR)
+    source = await _result(world)
+    step = await world.threads.knowledge.acceptance_threads.ensure(source, CURATOR)
+    request = await _waiting_request(world, step)
+
+    await _answer(world, step, request, choice="accept", actor=CURATOR, key="accept")
+
+    assert world.knowledge.decided[str(source)][0] is CurationDecisionKind.ACCEPT
+    assert world.knowledge.checked == [(str(source),)]

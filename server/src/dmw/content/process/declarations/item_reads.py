@@ -1,5 +1,5 @@
 """The parts an agent step's prompt reads from one project item, as step inputs (Q1 option A,
-Johannes, 3 Nov; ADR-0032 D4, amendment proposed): a placeholder whose selector reads one item
+Johannes, 3 Nov; ADR-0032 amendment 2, accepted 3 Nov): a placeholder whose selector reads one item
 (an `item` selector, or a `label_list` one) takes that item as an optional input. Its default is
 what the selector names, by the project's role (PG-5), as an item or pinned, so the step reads
 its own item until a Run gives another version; preparation then reads that version through the

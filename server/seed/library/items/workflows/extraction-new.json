@@ -1,0 +1,96 @@
+{
+  "derived_from": [
+    "01a19d9d-f145-73fd-a634-17772b1ec490@51b509a932b29c37314c4a33e16288231674819e",
+    "01a15e6f-3a8e-702a-97f7-3ac811a95a50@0b966d5aa2d3c4f2a329ac75ea36d8028e6a1467"
+  ],
+  "description": "Extract instance data from selected vitae against the pinned data model: plan and review the units, run them, then assemble, check and accept each vita.",
+  "exports": {
+    "assembly": {"from_step": "assemble", "part": "assembly"},
+    "instance_data": {"from_step": "assemble", "part": "abox"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a19d9d-f145-73fd-a634-1778639ef92f",
+  "name": "Extraction: extract instance data (new)",
+  "outcome_conditions": [
+    {"kind": "check_passes", "part": "report", "step": "check_vita"},
+    {"choice": "accept", "kind": "choice_made", "step": "review_vita"}
+  ],
+  "proven": false,
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "intent",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dab-0fba-766e-8fb2-e0a46f2f37ea@cbc355ac561c5c83ae47eb30d5c8b35225d55be5"
+    },
+    {
+      "input_bindings": {},
+      "key": "plan",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dad-4b5a-74dc-b97f-ef128d7121f6@6e6bf142e0f485c3ecb718579701ad252f91b1f8"
+    },
+    {
+      "input_bindings": {
+        "plan": {"from_step": "plan", "part": "plan"}
+      },
+      "key": "review_plan",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dad-4b5a-74dc-b97f-ef13f7417663@a7b8b995f8584799e62948677f5f2be82e3b62e9"
+    },
+    {
+      "input_bindings": {
+        "intent": {"from_step": "intent", "part": "comment"},
+        "plan": {"from_step": "review_plan", "part": "result"}
+      },
+      "key": "run_units",
+      "role": "main",
+      "start": "on_request",
+      "step": "01a19dad-4b5a-74dc-b97f-ef140574ea32@ae7748d50339e2fe0809114a74d357987912207d"
+    },
+    {
+      "input_bindings": {
+        "outputs": {"from_step": "run_units", "part": "units"},
+        "plan": {"from_step": "review_plan", "part": "result"}
+      },
+      "key": "assemble",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dad-4b5a-74dc-b97f-ef15e15ee298@07e2612e359e7fea50e66c174ad288dde31374fd"
+    },
+    {
+      "input_bindings": {
+        "instance_data": {"from_step": "assemble", "part": "abox"}
+      },
+      "key": "check_vita",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dae-aa47-7165-93c9-60814dffdc31@f99a485f612e5004e23e0b268cd8c216b807c43e"
+    },
+    {
+      "input_bindings": {
+        "result": {"from_step": "assemble", "part": "assembly"}
+      },
+      "key": "review_vita",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@6b9c10e1c7daf94434b205eeec8f4df14152221e"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "knowledge_data",
+  "translations": {
+    "de": {
+      "description": "Gewinnen Sie Instanzdaten aus ausgewählten Viten nach dem festgelegten Datenmodell: Einheiten planen und prüfen, ausführen, dann jede Vita zusammensetzen, prüfen und übernehmen.",
+      "input_labels": {"subject": "Dokument oder Auswahl"},
+      "name": "Extraktion: Instanzdaten gewinnen (neu)"
+    },
+    "en": {
+      "description": "Extract instance data from selected vitae against the pinned data model: plan and review the units, run them, then assemble, check and accept each vita.",
+      "input_labels": {"subject": "Document or selection"},
+      "name": "Extraction: extract instance data (new)"
+    }
+  }
+}

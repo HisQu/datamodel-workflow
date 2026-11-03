@@ -17,6 +17,8 @@ function decisions() {
   ];
   return new Map([...refusedHere.filter(([action]) => !fixture.permitted.has(action)), ...allowing([...fixture.permitted] as PermittedAction[])]);
 }
+const titles = vi.hoisted(() => [] as unknown[]);
+vi.mock("../../shell/workspace", () => ({ useTabTitle: (shows: unknown) => { titles.push(shows); } }));
 vi.mock("../../session/sessionContext", () => ({
   useSession: () => ({ session: { status: "signedIn", session: { account: { displayName: "Ada Fictional" }, decisions: decisions() } } }),
 }));
@@ -61,6 +63,15 @@ it("lets someone who manages accounts use Accounts and Groups, and nothing that 
   expect(container.textContent).not.toContain(i18n.t("administration.onlyAdministrators"));
   expect(container.textContent).toContain("You need “Change installation settings”");
   expect(tabs()).toEqual(["Accounts", "Groups"]);
+});
+
+// Spec: IM-SHELL "Tab titles name what the tab shows" and finding C6 (permissions slice 4, 2 Nov): Administration's
+// tab kept its section's name, "Projects", beside the project list's tab; it is named after the area instead.
+it("names its tab Administration", async () => {
+  fixture.permitted = new Set(["manage_accounts"]);
+  titles.length = 0;
+  await open("/administration/accounts");
+  expect(titles).toContainEqual({ kind: "other", name: "Administration" });
 });
 
 it("keeps Administration closed without an installation permission", async () => {

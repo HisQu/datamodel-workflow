@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
     from dmw.content.candidates.model import CandidateId, TermCandidate
     from dmw.content.conflicts.model import ConflictCheckRun
+    from dmw.content.derived_records.model import DerivedRecord, RecordIdentity, RecordSet
     from dmw.content.discussions.model import (
         Comment,
         DiscussionSubject,
@@ -32,7 +33,7 @@ if TYPE_CHECKING:
     from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId
     from dmw.content.reviews.subjects import ReviewSubject
     from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
-    from dmw.kernel.refs import GitObjectId
+    from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
 
 class CollectionRecords(Protocol):
@@ -268,6 +269,45 @@ class IssueRecords(Protocol):
         ...
 
 
+class DerivedRecordRecords(Protocol):
+    """Derived records and their complete sets (`content/derived_records`)."""
+
+    async def put_many(
+        self,
+        corpus_id: CollectionId,
+        identity: RecordIdentity,
+        records: Sequence[DerivedRecord],
+        at: datetime,
+    ) -> None:
+        """Store records not stored yet; a record already stored under its key stays as it
+        was, so a repeat upload is harmless. Records the identity as the corpus's latest
+        identity of its kind, also when `records` is empty."""
+        ...
+
+    async def stored(
+        self, kind: str, identity_digest: str, documents: Sequence[VersionRef]
+    ) -> frozenset[VersionRef]:
+        """Which of `documents` have a record of this kind and identity."""
+        ...
+
+    async def read(
+        self, kind: str, identity_digest: str, document: VersionRef
+    ) -> DerivedRecord | None: ...
+
+    async def latest_identity(self, corpus_id: CollectionId, kind: str) -> RecordIdentity | None:
+        """The identity the corpus's records of this kind were last stored under."""
+        ...
+
+    async def add_set(self, record_set: RecordSet) -> RecordSet:
+        """Record a complete set; if one is recorded for the same corpus version, kind and
+        identity, that one stays and is returned."""
+        ...
+
+    async def latest_set(self, corpus_version: CollectionVersionRef, kind: str) -> RecordSet | None:
+        """The complete set of this kind published last for exactly this corpus version."""
+        ...
+
+
 class ContentRecords(Protocol):
     """All record stores of project content, and their one-time setup."""
 
@@ -309,6 +349,9 @@ class ContentRecords(Protocol):
 
     @property
     def issues(self) -> IssueRecords: ...
+
+    @property
+    def derived_records(self) -> DerivedRecordRecords: ...
 
     async def ensure_ready(self) -> None:
         """Prepare storage (indexes) once; cheap after the first call."""

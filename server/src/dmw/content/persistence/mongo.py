@@ -3,7 +3,8 @@
 Collections: `content_collections` (`collections_mongo.py`), `content_item_locations`,
 `content_change_sets` (`change_sets_mongo.py`),
 `content_check_runs` (`check_runs_mongo.py`), `content_conflict_checks`,
-`content_review_decisions`, `content_comments` and `content_issues` (their own modules).
+`content_review_decisions`, `content_comments` and `content_issues` (their own modules), and
+the derived derived records (`derived_records_mongo.py`).
 Indexes are created once by `ensure_ready`, which the content service calls before it reads
 or writes, so a database that was down at startup is prepared on first use.
 """
@@ -32,6 +33,12 @@ from dmw.content.persistence.collections_mongo import (
 from dmw.content.persistence.conflict_checks_mongo import (
     CONFLICT_CHECKS_COLLECTION_NAME,
     MongoConflictCheckRecords,
+)
+from dmw.content.persistence.derived_records_mongo import (
+    DERIVED_RECORDS_COLLECTION_NAME,
+    RECORD_IDENTITIES_COLLECTION_NAME,
+    RECORD_SETS_COLLECTION_NAME,
+    MongoDerivedRecordRecords,
 )
 from dmw.content.persistence.discussions_mongo import (
     COMMENTS_COLLECTION_NAME,
@@ -80,6 +87,7 @@ class MongoContentRecords:
         "collections",
         "comments",
         "conflict_checks",
+        "derived_records",
         "impact_decisions",
         "issues",
         "item_locations",
@@ -105,6 +113,9 @@ class MongoContentRecords:
         marks_collection = connection.document_collection(REVIEW_MARKS_COLLECTION_NAME)
         requests_collection = connection.document_collection(REVIEW_REQUESTS_COLLECTION_NAME)
         subjects_collection = connection.document_collection(REVIEW_SUBJECTS_COLLECTION_NAME)
+        records_collection = connection.document_collection(DERIVED_RECORDS_COLLECTION_NAME)
+        identities_collection = connection.document_collection(RECORD_IDENTITIES_COLLECTION_NAME)
+        record_sets_collection = connection.document_collection(RECORD_SETS_COLLECTION_NAME)
         self._collections: Final = (
             (collections_collection, MongoCollectionRecords.INDEXES),
             (change_sets_collection, MongoChangeSetRecords.INDEXES),
@@ -118,6 +129,9 @@ class MongoContentRecords:
             (marks_collection, MongoReviewMarkRecords.INDEXES),
             (requests_collection, MongoReviewRequestRecords.INDEXES),
             (subjects_collection, MongoReviewSubjectRecords.INDEXES),
+            (records_collection, MongoDerivedRecordRecords.RECORD_INDEXES),
+            (identities_collection, MongoDerivedRecordRecords.IDENTITY_INDEXES),
+            (record_sets_collection, MongoDerivedRecordRecords.SET_INDEXES),
         )
         self.collections: Final = MongoCollectionRecords(collections_collection)
         self.item_locations: Final = MongoItemLocations(
@@ -134,6 +148,9 @@ class MongoContentRecords:
         self.review_marks: Final = MongoReviewMarkRecords(marks_collection)
         self.review_requests: Final = MongoReviewRequestRecords(requests_collection)
         self.review_subjects: Final = MongoReviewSubjectRecords(subjects_collection)
+        self.derived_records: Final = MongoDerivedRecordRecords(
+            records_collection, identities_collection, record_sets_collection
+        )
         self._ready: Final = asyncio.Event()
         self._ready_lock: Final = asyncio.Lock()
 

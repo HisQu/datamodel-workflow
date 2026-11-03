@@ -395,9 +395,15 @@ class ProcessContractService:
         upcoming steps render."""
         planner = await self.workflow_planner(version, workflow)
         read = definition_reader(searched_modules(self._context, version), self._context.item_files)
+        bound = replace(facts, bound_roles=await self.bound_roles(version))
         return await in_worker_thread(
-            lambda: with_prompts(planner.plans(facts), planner.flat, read)
+            lambda: with_prompts(planner.plans(bound), planner.flat, read)
         )
+
+    async def bound_roles(self, version: CollectionVersionRef) -> frozenset[str]:
+        """The roles the project's bindings assign at a content version (PG-5)."""
+        found = await self._libraries.bindings(version)
+        return frozenset() if found is None else frozenset(found.bindings.roles)
 
     def _with_prompts(
         self, version: CollectionVersionRef, prepared: tuple[PreparedWorkflow, ...]

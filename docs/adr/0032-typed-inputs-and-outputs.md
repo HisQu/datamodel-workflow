@@ -229,24 +229,38 @@ Option A.
 
 ## Amendment 2 (3 Nov): a part a prompt reads from the project is a step input (D4)
 
-- Status: **proposed**, for Johannes to accept. Built provisionally, awaiting acceptance, in
-  package `q1-run-parts`.
+- Status: **accepted** by Johannes, 3 Nov, 09:37: "Please add thst adr to current deploy target"
+  (`sources/johannes-intent-2026-10-27-frontend.md`, recorded at `64d0f33df`). Built in package
+  `q1-run-parts`.
 - **Why:** Johannes chose Q1 option A on 3 Nov, 09:06: a step's project-filled parts (its
   guideline, label list, corpus description) become step inputs that default to the project's
   role, so each can be changed for one Run. IM-THREAD already read it so on 29 Oct: "changeable
   per Run like any input".
 - **What D4 gains:**
   - Each placeholder of an agent step whose selector reads one item (`item`, `label_list`)
-    takes that item as an optional input, derived on read. Its default is what the selector
-    names: the item the project binds to the role (PG-5), the item itself, or the pinned
-    version. Its source is named `project_item`, "the project's ‹role›" on screen.
-  - D4's order is unchanged. This is the step's own default: a Workflow's default comes before
-    it, and this run's value before both. The "project's saved preset (later)" stays a separate,
-    later idea.
+    takes that item as an optional input, derived on read. The step's own reading is one kind
+    of default, named `project_item` ("the project's ‹role›" on screen): the item the project's
+    bindings assign to the role (PG-5), the item the step names, or its pinned version.
+  - **The order for a part read through a role,** as Johannes set it on 3 Nov, 09:40: "Leave
+    open could also be human input at that step, it depends. Defaults don't overrule project
+    settings. Defaults can be that it is a project setting" (recorded with his 09:37 words):
+    1. the value picked for this Run;
+    2. the project's setting: the item its bindings assign to the role;
+    3. a fixed default, the Workflow's, used only where the project assigns nothing to the
+       role.
+  - A part the step names by item or version, and every other input, keep D4's order: this
+    run's value, the Workflow's default, the step's.
+  - The order is written once, in `declarations/value_sources.py` (`item_read_default`). The
+    "project's saved preset (later)" stays a separate, later idea.
 - **Changing it for a Run** is a run value, recorded like any other: the turn freezes
   `input_values`, and `versions_used.placeholders[*].references_read` names the version read.
   The step and its Workflow stay the same. A step edit, which derives a Workflow (WI-12.5),
   remains the way to change the step itself.
+- **A Workflow's default is optional,** as D4 already reads: a Workflow gives one only where it
+  chooses to. His words on saving a Run as a Workflow (3 Nov, 09:37): "for the inputs it needs to
+  be configurable if they are kept as defaults or stay open not just always become defaults". So
+  saving a Run lets each filled input be kept as the new Workflow's default (the usual choice) or
+  be left open. That is "Save Run as Workflow"'s to build (O4), not this amendment's.
 - **No stored definition changes.** The inputs are derived, as D2's are. Steps, Workflows and
   their versions keep their bytes, and nothing is repinned.
 

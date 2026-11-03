@@ -12,6 +12,8 @@ from dmw.content.process.batch_artifacts import (
     BatchBudget,
     BatchParameters,
     BatchPlanContent,
+    BatchRunContent,
+    BatchRunUnit,
     BatchSource,
     BatchUnit,
     BatchUnitVita,
@@ -62,9 +64,9 @@ from dmw.content.process.declarations.input_sources import (
     as_destinations,
     at_step,
 )
+from dmw.content.process.declarations.input_types import held_item_kinds
 from dmw.content.process.declarations.item_references import (
     listed_references,
-    named_version,
     picked_reference,
 )
 from dmw.content.process.declarations.model import (
@@ -80,7 +82,6 @@ from dmw.content.process.declarations.step_declarations import (
     LlmRequirements,
     StepDeclarations,
     input_target,
-    item_read_inputs,
     proposed_item_kinds,
     step_declarations,
 )
@@ -168,6 +169,7 @@ from dmw.content.process.step_responses import (
     ReviewOutputResponse,
     TextResponse,
     WorkspaceFileResponse,
+    offered_talk,
 )
 from dmw.content.process.steps import (
     AgentStepDefinition,
@@ -297,6 +299,8 @@ __all__ = [
     "BatchBudget",
     "BatchParameters",
     "BatchPlanContent",
+    "BatchRunContent",
+    "BatchRunUnit",
     "BatchSource",
     "BatchUnit",
     "BatchUnitVita",
@@ -467,11 +471,11 @@ __all__ = [
     "core_types",
     "dmw_vocabulary_summaries",
     "given_value_problems",
+    "held_item_kinds",
     "input_target",
-    "item_read_inputs",
     "listed_references",
-    "named_version",
     "offered_each",
+    "offered_talk",
     "packaged_term_words",
     "parameter_value_problem",
     "parse_tool_reference",

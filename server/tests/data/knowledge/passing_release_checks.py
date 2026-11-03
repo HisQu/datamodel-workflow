@@ -1,13 +1,20 @@
 """The checks half of module B's release port, for tests of other release behaviour: every
-member and the merged release pass at `fictional.CONTENT_VERSION`. The release checks
+member, the merged release and a result before its acceptance pass at
+`fictional.CONTENT_VERSION`. The release checks
 themselves are tested with module B's real checker (tests/content/releases)."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.data import ReleaseChecks
-from dmw.kernel.checks import CheckReport
+from dmw.data import InstanceDataCheck, ReleaseChecks
+from dmw.kernel.checks import (
+    CONSISTENCY_CHECK_ID,
+    CheckKind,
+    CheckReport,
+    CheckResult,
+    CheckStatus,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 from tests.data.knowledge import fictional_facts as fictional
@@ -17,12 +24,31 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.data import DatasetVersion, MemberProblem
+    from dmw.kernel.checks import ClaimKind, ReasoningProfile
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import GitObjectId
 
 PASSING_REPORT: Final = CheckReport(
     engine="fictional checks", asserted_triple_count=0, inferred_triple_count=None, results=()
 )
+_REASONED: Final = CheckReport(
+    engine="fictional checks",
+    asserted_triple_count=1,
+    inferred_triple_count=1,
+    results=(
+        CheckResult(
+            check_id=CONSISTENCY_CHECK_ID,
+            kind=CheckKind.CONSISTENCY,
+            status=CheckStatus.PASSED,
+            summary="No contradiction found.",
+            cannot_run_reason=None,
+            findings=(),
+            finding_count=0,
+            solution_count=None,
+        ),
+    ),
+)
+"""A result's checks that reasoned and found nothing (E3)."""
 
 
 class PassingReleaseChecks:
@@ -55,6 +81,17 @@ class PassingReleaseChecks:
     ) -> CheckReport:
         del content_version, graph
         return PASSING_REPORT
+
+    async def check_instance_data(
+        self,
+        content_version: CollectionVersionRef,
+        statements: Sequence[str],
+        *,
+        claims: Sequence[ClaimKind],
+        reasoning_profile: ReasoningProfile | None,
+    ) -> InstanceDataCheck:
+        del content_version, statements, claims, reasoning_profile
+        return InstanceDataCheck(status=CheckStatus.PASSED, problems=(), report=_REASONED)
 
 
 def with_passing_checks(version: DatasetVersion) -> DatasetVersion:

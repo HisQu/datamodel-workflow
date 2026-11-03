@@ -32,6 +32,7 @@ export function newSelector(choice: Pick<SelectorVersion, "kind" | "version">, f
       if (version !== 1 && version !== 2) throw new JsonContractError("Unknown accepted_instance_data version.");
       return { kind, version };
     case "reference_vocabularies": return { kind, version: 1 };
+    case "derived_records": return { kind, version: 1, record_kind: "corpus-vectors/1", documents_of: "candidates" };
     case "source_scope": return { kind, version: 1, scope: { corpus: "bound" } };
     case "item":
       return { kind, version, item: { item: firstItem ?? "" } };

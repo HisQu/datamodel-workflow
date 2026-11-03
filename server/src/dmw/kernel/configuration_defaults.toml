@@ -451,6 +451,10 @@ builtin_lease_seconds = 30
 upload_path = "/api/connector/tool-uploads"
 upload_directory = "data/tool-uploads"
 maximum_upload_bytes = 67108864
+# Derived records (an embedding of the corpus) are read line by line, never whole, so their
+# bound is the disk the upload directory has, not memory. 1073741824 = 1 GiB: about
+# 260,000 units of 768 float32 values, in base64.
+maximum_streamed_upload_bytes = 1073741824
 upload_token_lifetime_seconds = 86400
 
 # The browser socket GET /threads/live (threads.md T-15).

@@ -48,11 +48,11 @@ tests, the connector's packaging and the tools:
 - `docker-labels`: only `scripts/docker_labels.py` decides the labels of a container, volume or
   network DMW creates. What counts as a site is in `scripts/one_owner_docker.py`.
 
-Today's sites are listed in `scripts/one_owner_baseline.toml`, each with a reason; a listed
-file may not gain sites, and the list only shrinks. Test files are not checked, except by
-`docker-labels`, whose root names them: a test's containers share the gate's host. Run from the
-repository root (`just check-one-owner`); `--root` checks another folder, which the check's own
-test uses. Standard library only.
+Today's sites are listed in `scripts/one_owner_baseline.toml`, each with a reason; a listed file may
+not gain sites, and the list only shrinks. Test files are not checked, except by `docker-labels`,
+whose root names them: a test's containers share the gate's host. The workflow design's four reuse
+rules are in `one_owner_reuse.py`. Run from the repository root (`just check-one-owner`); `--root`
+checks another folder, which the check's own test uses. Standard library only.
 """
 
 from __future__ import annotations
@@ -70,7 +70,9 @@ from typing import TYPE_CHECKING, Final
 
 from one_owner_docker import docker_label_sites
 from one_owner_python import PYTHON_REGEX_CALLS, version_reference_sites
+from one_owner_reuse import REUSE_RULES
 from one_owner_server import SERVER_RULES
+from one_owner_sources import code_lines
 from ratchet_baseline import Baseline, Baselined, compare
 
 if TYPE_CHECKING:
@@ -171,23 +173,16 @@ class Rule:
     sites: Callable[[Path], Iterator[int]]
 
 
-def _code_lines(path: Path) -> Iterator[tuple[int, str]]:
-    """TypeScript lines that are not comment lines."""
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if not line.lstrip().startswith(("*", "/*", "//")):
-            yield number, line
-
-
 def whole_environment_sites(path: Path) -> Iterator[int]:
     if path.suffix == ".ts":
-        yield from (number for number, line in _code_lines(path) if _WHOLE_ENVIRONMENT.search(line))
+        yield from (number for number, line in code_lines(path) if _WHOLE_ENVIRONMENT.search(line))
 
 
 def service_pattern_sites(path: Path) -> Iterator[int]:
     if path.suffix == ".py":
         yield from _python_service_sites(path)
     elif path.suffix in {".ts", ".tsx", ".mjs"}:
-        for number, line in _code_lines(path):
+        for number, line in code_lines(path):
             bodies = [match[1] for match in _REGEX_LITERAL.finditer(line)]
             bodies += [match[2] for match in _REGEX_CONSTRUCTOR.finditer(line)]
             if any(_SERVICE_WORD.search(body) for body in bodies):
@@ -199,7 +194,7 @@ def _web_line_sites(*patterns: re.Pattern[str]) -> Callable[[Path], Iterator[int
 
     def sites(path: Path) -> Iterator[int]:
         if path.suffix in _WEB_SOURCES:
-            for number, line in _code_lines(path):
+            for number, line in code_lines(path):
                 if any(pattern.search(line) for pattern in patterns):
                     yield number
 
@@ -214,7 +209,11 @@ def beside_state_sites(path: Path) -> Iterator[int]:
 
 
 def _python_service_sites(path: Path) -> Iterator[int]:
-    for node in ast.walk(ast.parse(path.read_bytes(), filename=str(path))):
+    try:
+        tree = ast.parse(path.read_bytes(), filename=str(path))
+    except SyntaxError:
+        return  # No guard in a file Python can't read; the server's lint owns its syntax.
+    for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             if node.value == "SERVICE":  # a keyword list; lower case is ordinary text
                 yield node.lineno
@@ -428,7 +427,7 @@ RULES: Final = (
         ),
         sites=docker_label_sites,
     ),
-    *(Rule(*rule) for rule in SERVER_RULES),
+    *(Rule(*rule) for rule in (*SERVER_RULES, *REUSE_RULES)),
 )
 
 

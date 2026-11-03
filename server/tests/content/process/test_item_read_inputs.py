@@ -10,7 +10,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.datatypes.type_model import core_types, item_class
-from dmw.content.process.declarations.input_sources import NOTHING_RAN, WiringFacts, step_plans
+from dmw.content.process.declarations.input_sources import WiringFacts, step_plans
 from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
@@ -48,7 +48,9 @@ def _step() -> AgentStepDefinition:
 
 
 def _plan(
-    values: dict[str, JsonValue] | None = None, defaults: dict[str, JsonValue] | None = None
+    values: dict[str, JsonValue] | None = None,
+    defaults: dict[str, JsonValue] | None = None,
+    bound_roles: frozenset[str] | None = None,
 ) -> StepPlan:
     definition = _step()
     reference = VersionRef.parse(f"{ItemId.generate()}@{'c' * 40}")
@@ -69,10 +71,9 @@ def _plan(
         sub_workflows=MappingProxyType({}),
         outcome_conditions=None,
     )
-    facts = (
-        NOTHING_RAN
-        if values is None
-        else WiringFacts(values=MappingProxyType({f"annotate.{k}": v for k, v in values.items()}))
+    facts = WiringFacts(
+        values=MappingProxyType({f"annotate.{k}": v for k, v in (values or {}).items()}),
+        bound_roles=bound_roles,
     )
     declarations = {"annotate": step_declarations(definition, None)}
     defaults_by_destination = {f"annotate.{k}": v for k, v in (defaults or {}).items()}
@@ -112,12 +113,34 @@ def test_the_step_reads_its_own_item_until_a_run_gives_another() -> None:
     assert (picked.source, picked.value) == (ValueSource.RUN_VALUE, PICKED_GUIDELINE)
 
 
-def test_a_workflow_default_comes_before_the_projects_item_and_a_run_value_before_both() -> None:
-    saved = f"{ItemId.generate()}@{'e' * 40}"
-    defaulted = _input(_plan(defaults={"guideline": saved}), "guideline")
-    assert (defaulted.source, defaulted.value) == (ValueSource.WORKFLOW_DEFAULT, saved)
+# Spec: Johannes, 3 Nov, 09:40: "Defaults don't overrule project settings. Defaults can be that
+# it is a project setting". For a part read through a role: the Run's value, then the project's
+# setting, then a fixed default only where the project assigns nothing to the role. A part the
+# step names by item keeps D4's order.
+def test_the_projects_setting_comes_before_a_fixed_default_and_a_run_value_before_both() -> None:
+    fixed = f"{ItemId.generate()}@{'e' * 40}"
+    bound = _input(
+        _plan(defaults={"guideline": fixed}, bound_roles=frozenset({"annotation_guideline"})),
+        "guideline",
+    )
+    assert (bound.source, bound.value) == (
+        ValueSource.PROJECT_ITEM,
+        {"role": "annotation_guideline"},
+    )
+
+    unbound = _input(_plan(defaults={"guideline": fixed}, bound_roles=frozenset()), "guideline")
+    assert (unbound.source, unbound.value) == (ValueSource.WORKFLOW_DEFAULT, fixed)
 
     given = _input(
-        _plan(values={"guideline": PICKED_GUIDELINE}, defaults={"guideline": saved}), "guideline"
+        _plan(
+            values={"guideline": PICKED_GUIDELINE},
+            defaults={"guideline": fixed},
+            bound_roles=frozenset({"annotation_guideline"}),
+        ),
+        "guideline",
     )
     assert (given.source, given.value) == (ValueSource.RUN_VALUE, PICKED_GUIDELINE)
+
+    named = f"{ItemId.generate()}@{'f' * 40}"
+    by_item = _input(_plan(defaults={"labels": named}, bound_roles=frozenset()), "labels")
+    assert (by_item.source, by_item.value) == (ValueSource.WORKFLOW_DEFAULT, named)

@@ -1391,6 +1391,7 @@ export const connectorToServerSchema: object = {
             "tool_not_allowed",
             "tool_call_limit_exceeded",
             "rate_limited",
+            "acceptance_blocked_by_checks",
             "dataset_version_conflict",
             "dataset_member_invalid",
             "dataset_checks_failed",
@@ -2603,6 +2604,7 @@ export const connectorToServerSchema: object = {
         "release_request",
         "release",
         "html_page",
+        "derived_records",
         "memory",
         "result"
       ],

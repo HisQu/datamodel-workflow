@@ -35,7 +35,7 @@ describe("term edits added to an open change set (content.md D-17)", () => {
   });
 
   it("apply to the module as the change set's head holds it, so its earlier edits stay", async () => {
-    vi.mocked(getItemVersionById).mockResolvedValue({ reference: "own@at-head", itemId: "own", kind: "ontology_module", name: "Own", text: "", textIsTurtle: true, definition: null });
+    vi.mocked(getItemVersionById).mockResolvedValue({ reference: "own@at-head", itemId: "own", kind: "ontology_module", name: "Own", text: "", textIsTurtle: true, definition: null, markdown: null });
     expect(await basedOn("head-commit")).toBe("at-head");
     expect(getItemVersionById).toHaveBeenCalledWith("fictional", "own", "head-commit");
   });

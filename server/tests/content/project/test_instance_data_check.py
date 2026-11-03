@@ -1,6 +1,7 @@
 """The gate of instance data (knowledge-data.md K-9): the statements use only the bound
-model's terms and name their individuals `entity:<local>`, and the model's shapes pass
-before anything is recorded. Fictional model only."""
+model's terms and name their individuals `entity:<local>`. Then the reasoning finds no
+contradiction on the OWL 2 RL closure, and the model's shapes pass, in that order, before
+anything is recorded (E3, WI-8.2, WI-8.3). Fictional model only."""
 
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.project import CreateItem, OntologyModuleContent, ShapesContent
-from dmw.kernel.checks import InferenceMode
+from dmw.kernel.checks import CheckKind, InferenceMode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
@@ -17,13 +18,15 @@ from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+    from dmw.content.services.change_sets.instance_data import CheckedInstanceData
 
 EX: Final = FICTIONAL_NAMESPACE
 MODEL: Final = (
     PREFIXES
     + """
 ex:Person a owl:Class ; rdfs:label "Person"@en .
-ex:Monastery a owl:Class ; rdfs:label "Monastery"@en .
+ex:Monastery a owl:Class ; rdfs:label "Monastery"@en ; owl:disjointWith ex:Person .
+ex:Monk a owl:Class ; rdfs:label "Monk"@en ; rdfs:subClassOf ex:Person .
 ex:livesIn a owl:ObjectProperty ; rdfs:domain ex:Person ; rdfs:range ex:Monastery .
 ex:name a owl:DatatypeProperty ; rdfs:domain ex:Person .
 """
@@ -95,6 +98,73 @@ async def test_the_shapes_gate_a_person_without_a_name(content_module: ContentMo
     _, problems = await _check(content_module, "entity:nameless a ex:Person .")
 
     assert any("A person needs a name." in problem for problem in problems)
+
+
+async def test_the_shapes_check_the_closure_whatever_their_item_says(
+    content_module: ContentModule,
+) -> None:
+    """WI-8.2, R8: SHACL runs on the reasoning's closure. Ortwin lives somewhere, so the
+    domain of `livesIn` makes him a person, and he has no name. The shapes item reads the
+    data as written (`inference: none`), yet the check of instance data finds him."""
+    _, problems = await _check(
+        content_module,
+        "entity:ortwin ex:livesIn entity:sonstwo . entity:sonstwo a ex:Monastery .",
+    )
+
+    assert any("A person needs a name." in problem for problem in problems), problems
+
+
+async def test_the_reasoning_refuses_a_contradiction_no_shape_catches(
+    content_module: ContentModule,
+) -> None:
+    """A person who is also a monastery, with a name: the shapes hold, the closure does not
+    (WI-8.3: a logical inconsistency blocks)."""
+    _, problems = await _check(
+        content_module, 'entity:ada a ex:Person , ex:Monastery ; ex:name "Ada" .'
+    )
+
+    assert any("Contradiction" in problem and "disjoint" in problem for problem in problems), (
+        problems
+    )
+
+
+async def test_the_reasoning_runs_first_then_the_shapes(content_module: ContentModule) -> None:
+    """WI-8.2: reasoning first, then SHACL; the report says so in its order."""
+    version = await _model(content_module)
+
+    checked = await content_module.instance_data.check(
+        version, prefixes=PREFIX_LINES, statements=['entity:ada a ex:Person ; ex:name "Ada" .']
+    )
+
+    assert checked.problems == ()
+    assert checked.report is not None
+    kinds = [result.kind for result in checked.report.results]
+    assert kinds[0] is CheckKind.CONSISTENCY, kinds
+    assert kinds.index(CheckKind.CONSISTENCY) < kinds.index(CheckKind.SHAPES), kinds
+
+
+async def test_parts_consistent_alone_are_refused_together(content_module: ContentModule) -> None:
+    """Two parts of one vita: each holds on its own. Together the range of `livesIn` makes
+    the monk a monastery too. The check of their union refuses it, as an assembled vita's
+    check must (E3: a cross-part inconsistent assembly is blocked)."""
+    version = await _model(content_module)
+    first = 'entity:ada a ex:Monk ; ex:name "Ada" .'
+    second = 'entity:fabel ex:livesIn entity:ada ; ex:name "Fabel" .'
+
+    def reasons(checked: CheckedInstanceData) -> list[str]:
+        return [problem.reason for problem in checked.problems]
+
+    for part in (first, second):
+        alone = await content_module.instance_data.check(
+            version, prefixes=PREFIX_LINES, statements=[part]
+        )
+        assert reasons(alone) == [], part
+
+    together = await content_module.instance_data.check(
+        version, prefixes=PREFIX_LINES, statements=[first, second]
+    )
+
+    assert any("Contradiction" in reason for reason in reasons(together)), reasons(together)
 
 
 @pytest.mark.parametrize(

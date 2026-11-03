@@ -443,7 +443,9 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         ontology_releases=OntologyReleaseService(
             context, project_content, project_change_sets, process_items
         ),
-        examples=ExampleEligibility(context, ontology, version_labels),
+        examples=ExampleEligibility(
+            context, ontology, version_labels, project_content, process_items
+        ),
         instance_data=InstanceDataService(context, ontology),
         term_alignments=TermAlignmentService(context, project_change_sets),
         reference_vocabularies=ReferenceVocabularyService(context),

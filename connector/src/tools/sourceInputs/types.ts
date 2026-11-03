@@ -11,8 +11,9 @@ export type FrozenSourceScope = Readonly<Required<FrozenScope>> & { readonly sco
 
 export interface FrozenSourceUnit {
   readonly unit: string;
-  /** `statement`: one K-9 statement of DMW's accepted instance data (feature `statement_units/1`). */
-  readonly kind: "document" | "segment" | "item" | "term" | "statement";
+  /** `statement`: one K-9 statement of DMW's accepted instance data (feature `statement_units/1`).
+   * `record`: one derived record, its bytes in base64 (feature `record_units/1`). */
+  readonly kind: "document" | "segment" | "item" | "term" | "statement" | "record";
   readonly text_sha256: string;
   readonly size_bytes: number;
 }
@@ -118,6 +119,6 @@ export function frozenSourceScope(value: JsonValue): FrozenSourceScope | null {
 }
 
 export function checkedSourceUnit(value: FrozenSourceUnit): FrozenSourceUnit {
-  if (typeof value.unit !== "string" || value.unit.length === 0 || value.unit.length > 2000 || !["document", "segment", "item", "term", "statement"].includes(value.kind) || !sourceDigestPattern.test(value.text_sha256) || !Number.isSafeInteger(value.size_bytes) || value.size_bytes < 0 || value.size_bytes > sourceUnitBytes) throw new Error("Invalid frozen source unit.");
+  if (typeof value.unit !== "string" || value.unit.length === 0 || value.unit.length > 2000 || !["document", "segment", "item", "term", "statement", "record"].includes(value.kind) || !sourceDigestPattern.test(value.text_sha256) || !Number.isSafeInteger(value.size_bytes) || value.size_bytes < 0 || value.size_bytes > sourceUnitBytes) throw new Error("Invalid frozen source unit.");
   return value;
 }

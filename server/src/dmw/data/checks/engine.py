@@ -8,6 +8,9 @@ A run executes on one of the engine's own threads, from start to end, because py
 memory is bounded by that many runs; the others wait their turn. Before each check the time
 budget is checked; a check that has started cannot be stopped inside the process (Q-39).
 
+A run that asks for another profile than the engine's runs nothing: each check is
+`cannot_run` (R8). Today the engine reasons in OWL 2 RL only.
+
 A run is one pipeline (F72): the closure in the configured `ReasoningProfile` is built on
 first use (`CheckGraphs.closure`), then the consistency checks read it, then the shapes, then
 the test data, then the competency questions, each on the closure or the asserted graph as it
@@ -43,6 +46,7 @@ from dmw.kernel.checks import (
     CheckKind,
     CheckReport,
     MaterialisedGraph,
+    ReasoningProfile,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.structured_logging import log_fields
@@ -53,7 +57,7 @@ if TYPE_CHECKING:
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.data.checks.shacl.validators import ShaclValidator
     from dmw.data.native_workers import NativeThreadsState
-    from dmw.kernel.checks import CheckRequest, CheckResult, RdfGraphSource, ReasoningProfile
+    from dmw.kernel.checks import CheckRequest, CheckResult, RdfGraphSource
     from dmw.kernel.config import ShaclEngineName
 
 ENGINE_FORMAT: Final = "dmw-embedded-checks/2"
@@ -88,6 +92,12 @@ class EmbeddedCheckEngine:
         maximum_concurrent_runs: int,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        if reasoning_profile is not ReasoningProfile.OWL_2_RL:
+            raise DmwError(
+                ErrorCode.CONFIGURATION_INVALID,
+                f"The embedded check engine reasons in OWL 2 RL only, not {reasoning_profile.label}"
+                " (data.checks.reasoning_profile).",
+            )
         self._limits = limits
         self._validator = shacl_validator(shacl_engine)
         self._reasoning_profile = reasoning_profile
@@ -139,6 +149,29 @@ class EmbeddedCheckEngine:
             maximum_run_seconds=self._limits.maximum_run_seconds,
         )
         planned = _planned_checks(request, self._limits, self._validator)
+        wanted = request.reasoning_profile
+        if wanted is not None and wanted is not self._reasoning_profile:
+            message = (
+                f"The checks were asked to reason in {wanted.label}; this engine reasons in "
+                f"{self._reasoning_profile.label} only. None ran."
+            )
+            return CheckReport(
+                self.description,
+                0,
+                None,
+                tuple(
+                    _titled(
+                        cannot_run_result(
+                            check.check_id,
+                            check.kind,
+                            CannotRunReason.PROFILE_UNAVAILABLE,
+                            message,
+                        ),
+                        check,
+                    )
+                    for check in planned
+                ),
+            )
         try:
             graphs = CheckGraphs(
                 (*request.model, *request.data), self._limits, budget, request.context_graphs

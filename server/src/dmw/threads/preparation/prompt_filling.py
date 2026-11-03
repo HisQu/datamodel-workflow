@@ -9,13 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, final
 
-from dmw.content.public.process import (
-    InputSource,
-    SelectorSource,
-    item_read_inputs,
-    named_version,
-    step_declarations,
-)
+from dmw.content.public.item_reads import item_read_inputs, item_read_selector
+from dmw.content.public.process import InputSource, SelectorSource, step_declarations
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.turn_entries import PlaceholderUse
@@ -252,10 +247,10 @@ def _selector_read(
     values: Mapping[str, JsonValue],
 ) -> Selector:
     """The placeholder's selector, reading the item version a run's value or a Workflow
-    default gives its input instead of its own target (Q1 option A)."""
+    default gives its input instead of its own target (Q1 option A). A Workflow default comes
+    in only where the project assigns nothing to the role (module B's plan, 3 Nov, 09:40)."""
     for input_name, read in item_read_inputs(step).items():
         if read.placeholder != name or input_name not in values:
             continue
-        version = named_version(values[input_name], texts_are_references=True)
-        return source.selector if version is None else read.reading(version)
+        return item_read_selector(read, values[input_name])
     return source.selector

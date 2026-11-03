@@ -12,7 +12,7 @@
         },
         {"hover": "/^3 statements about/"},
         {"hover": "petri a Benefice"},
-        {"hover": "/Confirm the result of/"},
+        {"hover": "/^Confirm it as it is/"},
         {
           "click": "Confirm",
           "dump": true,

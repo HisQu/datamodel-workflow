@@ -33,19 +33,19 @@
   },
   "entityTypeChoice": "Kind of entity",
   "entityTypeHints": {
-    "annotationProperties": "Notes on terms, such as labels and definitions (OWL annotation properties)",
-    "classes": "Kinds of things, from general to specific (OWL classes)",
-    "dataProperties": "Values a thing has, such as a date or a name (OWL data properties)",
-    "individuals": "Single named things the data model itself declares, such as fixed values (OWL individuals)",
-    "objectProperties": "How one thing relates to another (OWL object properties)",
-    "relations": "Which classes the relations connect"
+    "annotationProperties": "Notes on terms, such as labels and definitions",
+    "classes": "Kinds of things, from general to specific",
+    "dataProperties": "Values a thing has, such as a date or a name",
+    "individuals": "Single named things the data model itself declares, such as fixed values",
+    "objectProperties": "How one thing relates to another",
+    "relations": "Which classes the object properties connect"
   },
   "entityTypes": {
-    "annotationProperties": "Annotations",
+    "annotationProperties": "Annotation properties",
     "classes": "Classes",
-    "dataProperties": "Attributes",
-    "individuals": "Individuals",
-    "objectProperties": "Relations",
+    "dataProperties": "Data properties",
+    "individuals": "Named individuals",
+    "objectProperties": "Object properties",
     "relations": "Relation map"
   },
   "exactReference": "Copy the exact reference of this version",
@@ -174,11 +174,11 @@
   },
   "structured": "Structured",
   "termKinds": {
-    "annotation_property": "Note (annotation property)",
+    "annotation_property": "Annotation property",
     "class": "Class",
-    "datatype_property": "Value (data property)",
-    "individual": "Individual",
-    "object_property": "Relation (object property)"
+    "datatype_property": "Data property",
+    "individual": "Named individual",
+    "object_property": "Object property"
   },
   "termTurtle": "Turtle of this term",
   "title": "Data model",

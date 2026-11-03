@@ -1,10 +1,11 @@
-"""A talk with the agent of a reviewed step (F105; workflows.md, As built: talk with the
+"""A talk with the agent of a reviewed step (F105, E2; workflows.md, As built: talk with the
 agent).
 
-While a review step that offers a talk waits, the person sends their edited result and a
-request. The talk is a run of the reviewed agent step: its tools, output contract, skills,
-limits and agent setup are those of the earlier turn whose output the review shows, and its
-prompt is the talk step's, filled with what the review changed and the request.
+While a review step that offers a talk waits, the person sends their edits and a request.
+The talk is a run of the agent step the reviewed input derives from, also through tool steps
+between them: its tools, output contract, skills, limits and agent setup are those of that
+earlier turn, and its prompt is the talk step's, filled with what the person changed in what
+the review showed and the request.
 
 Which session it runs in follows the earlier turn's:
 
@@ -15,7 +16,8 @@ Which session it runs in follows the earlier turn's:
 - otherwise, and on that rejection, the session is **rebuilt**: a new isolated session gets
   the earlier exchange (each earlier turn's own prompt, answer and result) as text.
 
-Pure but for reading the talk step, its prompt and the reviewed step's requirements.
+Pure but for reading the talk step, its prompt, the reviewed step's requirements and, for a
+change set, module B's item changes between the head the review showed and the saved one.
 """
 
 from __future__ import annotations
@@ -30,12 +32,14 @@ from dmw.content.public.process import (
     TalkStepDefinition,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey
-from dmw.kernel.refs import SegmentRef, VersionRef
+from dmw.kernel.ids import AgentSessionKey, ChangeSetId
+from dmw.kernel.refs import GitObjectId, SegmentRef, VersionRef
 from dmw.threads.domain.entries import AnsweredTalk, HumanStepRequestedPayload
 from dmw.threads.domain.quote_occurrences import occurrence_at
+from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
+    ChangeSetResult,
     StepOutputPayload,
     TalkContinuation,
     TalkUse,
@@ -44,7 +48,7 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.preparation.instruction_blocks import reviewed_instructions
 from dmw.threads.preparation.rendering import structured_output_text
-from dmw.threads.preparation.review_changes import review_changes, span_of
+from dmw.threads.preparation.review_changes import change_set_changes, review_changes, span_of
 from dmw.threads.preparation.turn_bodies import TurnBody
 from dmw.threads.protocol.turns import (
     AgentRoute,
@@ -138,23 +142,38 @@ def with_talk(
 def reviewed_agent_turn(
     path: Sequence[ThreadEntry], review: HumanStepRequestedPayload
 ) -> int | None:
-    """The request entry of the agent turn whose output a review shows; `None` when the
-    reviewed input is no agent step's output (a fork point's, a tool's, a person's)."""
+    """The request entry of the agent turn a review's input derives from (F105, E2): the
+    turn that made it, or, where tool steps (consolidate, check) stand between, the agent
+    turn whose output those tool turns read, by the inputs each recorded. A person's answer
+    or a fork point's output ends the trace. `None` when no agent turn made what the review
+    shows, or more than one did: a talk is never sent to an agent chosen by guess."""
     reviewed = review.reviewed_input()
     if reviewed is None or reviewed.from_entry is None:
         return None
-    output = _payload(path, reviewed.from_entry)
-    if not isinstance(output, StepOutputPayload):
-        return None
-    return next(
-        (
-            entry.number
-            for entry in path
-            if isinstance(entry.payload, TurnRequestedPayload)
-            and entry.payload.turn_id == output.turn_id
-        ),
-        None,
-    )
+    payloads = {entry.number: entry.payload for entry in path}
+    requests = {
+        payload.turn_id: (entry.number, payload)
+        for entry in path
+        if isinstance(payload := entry.payload, TurnRequestedPayload | ToolTurnRequestedPayload)
+    }
+    agent_turns: set[int] = set()
+    pending, seen = [reviewed.from_entry], set[int]()
+    while pending:
+        number = pending.pop()
+        output = payloads.get(number)
+        if number in seen or not isinstance(output, StepOutputPayload):
+            continue
+        seen.add(number)
+        request_entry, request = requests.get(output.turn_id, (None, None))
+        if isinstance(request, TurnRequestedPayload) and request_entry is not None:
+            agent_turns.add(request_entry)
+        elif isinstance(request, ToolTurnRequestedPayload):
+            pending.extend(
+                used.input_entry
+                for used in request.versions_used.inputs
+                if used.input_entry is not None
+            )
+    return next(iter(agent_turns)) if len(agent_turns) == 1 else None
 
 
 async def talk_body(
@@ -186,11 +205,7 @@ async def talk_body(
     template = (await content.process_items.open_prompt(prompt)).template()
     text = template.render(
         {
-            TALK_CHANGES_PLACEHOLDER: review_changes(
-                earlier.output,
-                talk.reviewed,
-                await _occurrences(content, earlier.output, talk.reviewed),
-            ),
+            TALK_CHANGES_PLACEHOLDER: await _changes(content, path, talk),
             TALK_REQUEST_PLACEHOLDER: talk.request,
         }
     )
@@ -300,6 +315,30 @@ def _exchange(turn: EarlierTurn) -> str:
         f"You were given:\n{given}\n\nYour answer:\n{answer}\n\n"
         f"The result you submitted:\n{submitted}"
     )
+
+
+async def _changes(content: ContentModule, path: Sequence[ThreadEntry], talk: TalkPlan) -> str:
+    """What the person changed in what the review showed (E2): a change set's commits saved
+    since the head it showed, item by item, or an edited result against the shown one."""
+    review = _payload(path, talk.review_entry)
+    reviewed_input = (
+        review.reviewed_input() if isinstance(review, HumanStepRequestedPayload) else None
+    )
+    shown = reviewed_input.value if reviewed_input is not None else None
+    saved = talk.reviewed
+    if (
+        isinstance(shown, ChangeSetResult)
+        and isinstance(saved, ChangeSetResult)
+        and saved.collection == "project_content"
+        and saved.head != shown.head
+    ):
+        items = await content.project_change_sets.changes_between(
+            ChangeSetId.parse(saved.change_set_id),
+            since=GitObjectId.parse(shown.head),
+            until=GitObjectId.parse(saved.head),
+        )
+        return change_set_changes(saved, items)
+    return review_changes(shown, saved, await _occurrences(content, shown, saved))
 
 
 async def _occurrences(

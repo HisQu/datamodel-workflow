@@ -64,6 +64,7 @@ class BaseType(StrEnum):
     RELEASE_REQUEST = DMWP.term("ReleaseRequest").value
     RELEASE = DMWP.term("Release").value
     HTML_PAGE = DMWP.term("HtmlPage").value
+    DERIVED_RECORDS = DMWP.term("DerivedRecords").value
     SOURCE_VERSION = DMWP.term("SourceVersion").value
     CHANGE_SET = DMWP.term("ChangeSet").value
     ITEM_VERSION = DMWP.term("ItemVersion").value
@@ -112,6 +113,7 @@ REPRESENTATIONS: Final[Mapping[BaseType, Representation]] = MappingProxyType(
         BaseType.RELEASE_REQUEST: Representation(value_kind=ValueKind.RELEASE_REQUEST),
         BaseType.RELEASE: Representation(value_kind=ValueKind.RELEASE),
         BaseType.HTML_PAGE: Representation(value_kind=ValueKind.HTML_PAGE),
+        BaseType.DERIVED_RECORDS: Representation(value_kind=ValueKind.DERIVED_RECORDS),
         BaseType.SOURCE_VERSION: Representation(binding=True),
         BaseType.CHANGE_SET: Representation(holds=True),
         BaseType.ITEM_VERSION: Representation(value_kind=ValueKind.ITEM),
@@ -153,6 +155,7 @@ _STORED_TYPES: Final[Mapping[ValueKind, StoredType]] = MappingProxyType(
         ValueKind.RELEASE_REQUEST: StoredType(BaseType.RELEASE_REQUEST),
         ValueKind.RELEASE: StoredType(BaseType.RELEASE),
         ValueKind.HTML_PAGE: StoredType(BaseType.HTML_PAGE),
+        ValueKind.DERIVED_RECORDS: StoredType(BaseType.DERIVED_RECORDS),
         ValueKind.SOURCE_VERSION: StoredType(BaseType.SOURCE_VERSION),
         ValueKind.MEMORY: StoredType(BaseType.MEMORY),
         ValueKind.RESULT: StoredType(BaseType.RECORDED_RESULT),

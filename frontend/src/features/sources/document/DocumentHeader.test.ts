@@ -74,3 +74,19 @@ it("says the open version is the latest, then older once the corpus has a newer 
     vi.unstubAllGlobals();
   }
 });
+
+// Spec: P-F (internal names and IDs never reach the screen) and the orchestrator's UI wording brief, item 6:
+// while the document loads, its header showed the document's ID as its title.
+it("shows no document ID as its title while the document loads", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  await i18n.changeLanguage("en");
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await shown((r) => { r.render(createElement(DocumentHeader, { reference: LETTER, documentKey: null, corpusVersion: null, segmentFocused: false, onStartThread: null, starting: ALLOWED })); }, root);
+    expect(readable(host)).not.toContain(LETTER.documentId);
+  } finally {
+    act(() => { root.unmount(); });
+    vi.unstubAllGlobals();
+  }
+});

@@ -46,3 +46,22 @@ def default_of(
     if step_default is not None:
         return ValueSource.STEP_DEFAULT, step_default
     return ValueSource.MISSING, None
+
+
+def item_read_default(
+    workflow_default: JsonValue, own_reading: JsonValue, *, bound_roles: frozenset[str] | None
+) -> tuple[ValueSource, JsonValue]:
+    """The default of a part a step's prompt reads from one project item (Q1 option A), as
+    Johannes ordered it (3 Nov, 09:40: "Defaults don't overrule project settings. Defaults can
+    be that it is a project setting"). Read through a role (`own_reading` is `{"role": …}`),
+    the project's setting comes first, and a fixed default (the Workflow's) applies only where
+    the project assigns nothing to the role: not in `bound_roles`, which is `None` while not
+    read and then counts every role as assigned.
+    Otherwise D4's order: the Workflow's default, else the step's own reading. Either way the
+    step's own reading is `project_item`, one kind of default, never a given value."""
+    role = own_reading.get("role") if isinstance(own_reading, dict) else None
+    if role is not None and (bound_roles is None or role in bound_roles):
+        return ValueSource.PROJECT_ITEM, own_reading
+    if workflow_default is not None:
+        return ValueSource.WORKFLOW_DEFAULT, workflow_default
+    return ValueSource.PROJECT_ITEM, own_reading

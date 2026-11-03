@@ -1,0 +1,56 @@
+{
+  "description": "Run each unit of the confirmed plan, in the plan's order, as a Run of the unit extraction Workflow with the research intent, and list each unit's final instance data.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "intent": {
+      "accepts": ["text"],
+      "required": false
+    },
+    "plan": {
+      "accepts": ["item"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "intent": {"input": "intent", "source": "input"},
+    "plan": {"input": "plan", "source": "input"},
+    "workflow": {
+      "selector": {
+        "item": {
+          "version": "01a19d9d-f145-73fd-a634-177940a5c90e@57d8c0ad15862e768ce7a67eedea6f1fbe45e4cc"
+        },
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a19dad-4b5a-74dc-b97f-ef140574ea32",
+  "kind": "tool",
+  "limits": null,
+  "name": "Run the units",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:run_plan_units@1",
+  "translations": {
+    "de": {
+      "description": "Führt jede Einheit des bestätigten Plans in dessen Reihenfolge als Lauf des Extraktions-Workflows für eine Einheit mit dem Forschungsanliegen aus und listet die endgültigen Instanzdaten jeder Einheit.",
+      "input_labels": {
+        "intent": "Forschungsanliegen",
+        "plan": "Bestätigter Plan",
+        "workflow": "Workflow je Einheit"
+      },
+      "name": "Die Einheiten ausführen"
+    },
+    "en": {
+      "description": "Run each unit of the confirmed plan, in the plan's order, as a Run of the unit extraction Workflow with the research intent, and list each unit's final instance data.",
+      "input_labels": {
+        "intent": "Research intent",
+        "plan": "Confirmed plan",
+        "workflow": "Workflow per unit"
+      },
+      "name": "Run the units"
+    }
+  }
+}

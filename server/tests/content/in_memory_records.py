@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from dmw.content.impact.model import ImpactAcknowledgementRecord, ImpactRecord
 from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
+from tests.content.in_memory_derived_records import InMemoryDerivedRecordRecords
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -424,6 +425,7 @@ class InMemoryReviewSubjectRecords:
 
 class InMemoryContentRecords:
     def __init__(self) -> None:
+        self._derived_records = InMemoryDerivedRecordRecords()
         self._collections = InMemoryCollectionRecords()
         self._item_locations = InMemoryItemLocations()
         self._change_sets = InMemoryChangeSetRecords()
@@ -485,6 +487,10 @@ class InMemoryContentRecords:
     @property
     def issues(self) -> InMemoryIssueRecords:
         return self._issues
+
+    @property
+    def derived_records(self) -> InMemoryDerivedRecordRecords:
+        return self._derived_records
 
     async def ensure_ready(self) -> None:
         return None
