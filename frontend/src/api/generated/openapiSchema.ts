@@ -11801,6 +11801,11 @@ export interface components {
             /** Item Id */
             item_id: string;
             /**
+             * Name
+             * @description The item's name; null where the item is missing.
+             */
+            name: string | null;
+            /**
              * Problem
              * @description Why the item cannot be built, if it cannot.
              */

@@ -65,6 +65,7 @@ class MaintainedBlockBody(_Body):
 
     role: str
     item_id: str
+    name: str | None = Field(description="The item's name; null where the item is missing.")
     step: str = Field(description="The declared step version that builds the item.")
     state: Literal["stale", "unbuildable"]
     problem: str | None = Field(description="Why the item cannot be built, if it cannot.")

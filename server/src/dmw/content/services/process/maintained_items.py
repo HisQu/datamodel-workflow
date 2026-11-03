@@ -295,6 +295,7 @@ class MaintainedItemService:
         bound: str,
     ) -> MaintainedVerdict:
         item_id = ItemId.parse(bound)
+        name: str | None = None
 
         def unbuildable(
             problem: str, current: VersionRef | None, reads: tuple[VersionRef, ...] = ()
@@ -308,16 +309,18 @@ class MaintainedItemService:
                 reads=reads,
                 expected=None,
                 problem=problem,
+                name=name,
             )
 
         try:
             current = await self._process_items.find_item(version, item_id)
+            artifact = await self._process_items.open_artifact(current)
         except DmwError as error:
             if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
                 raise
-            return unbuildable("its item is missing", None)
+            return unbuildable("its item is missing or is no artifact", None)
+        name = artifact.name
         try:
-            artifact = await self._process_items.open_artifact(current)
             step = await self._process_items.open_step(VersionRef.parse(declaration.step))
             definition = step.definition
             pinned = (
@@ -361,6 +364,7 @@ class MaintainedItemService:
             current=current,
             reads=reads,
             expected=expected,
+            name=name,
         )
 
     async def _producer_problem(

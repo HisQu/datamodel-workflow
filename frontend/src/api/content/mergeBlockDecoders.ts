@@ -24,10 +24,20 @@ export interface ShapeViolations {
   readonly uncomparedCheckIds: readonly string[];
 }
 /** The server's R-3 verdict; the web never infers it from the listed findings. */
+/** An item the change keeps up to date that the merge would land out of date (ADR-0044). */
+export interface MaintainedBlock {
+  readonly itemId: string;
+  readonly name: string | null;
+  readonly fix: "rebuild" | "update_from_main" | "change_declaration";
+  readonly problem: string | null;
+}
 export interface MergeBlocks {
   readonly blocked: boolean;
   readonly inconsistencyCheckIds: readonly string[];
   readonly shapeViolations: ShapeViolations;
+  readonly maintainedItems: readonly MaintainedBlock[];
+  /** Kept-up-to-date items built from each other. */
+  readonly maintainedCycle: readonly string[];
 }
 
 export const readFindingMessage = (value: unknown): string => readString(readObject(value, "finding"), "message");
@@ -51,10 +61,21 @@ export function readShapeViolations(value: unknown): ShapeViolations {
     uncomparedCheckIds: readStringList(shapes, "uncompared_check_ids"),
   };
 }
+const MAINTAINED_FIXES = ["rebuild", "update_from_main", "change_declaration"] as const;
+function readMaintainedBlock(value: unknown): MaintainedBlock {
+  const block = readObject(value, "maintained item block");
+  return {
+    itemId: readString(block, "item_id"), name: readNullableString(block, "name"),
+    fix: readOneOf(block, "fix", MAINTAINED_FIXES), problem: readNullableString(block, "problem"),
+  };
+}
+
 export function readMergeBlocks(value: unknown): MergeBlocks {
   const blocks = readObject(value, "merge blocks");
   return {
     blocked: readBoolean(blocks, "blocked"), inconsistencyCheckIds: readStringList(blocks, "inconsistency_check_ids"),
     shapeViolations: readShapeViolations(blocks["shape_violations"]),
+    maintainedItems: blocks["maintained_items"] === undefined ? [] : readArray(blocks["maintained_items"], "maintained items", readMaintainedBlock),
+    maintainedCycle: blocks["maintained_cycle"] === undefined ? [] : readStringList(blocks, "maintained_cycle"),
   };
 }

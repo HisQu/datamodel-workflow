@@ -388,6 +388,7 @@ async def test_a_change_that_moves_what_it_reads_waits_for_its_rebuild_in_the_ch
     assert item == {
         "role": "annotation_guideline",
         "item_id": str(world.items["guideline"]),
+        "name": "Fictional guideline",
         "step": world.step,
         "state": "stale",
         "problem": None,

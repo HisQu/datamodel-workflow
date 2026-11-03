@@ -485,6 +485,14 @@
     "explanation": "Überarbeiten Sie vor dem Übernehmen das Datenmodell, seine Shapes oder seine Testdaten. Senden Sie diese Version mit den folgenden Befunden zurück.",
     "inconsistent": "Widersprüchliche Prüfungen:",
     "introduced": "Neue Shapes-Verletzungen und Testdaten, die die Änderung bricht:",
+    "maintained": "Aktuell gehalten, mit dieser Änderung noch nicht neu erstellt:",
+    "maintainedCycle_one": "{{count}} aktuell gehaltenes Element wird aus sich selbst erstellt.",
+    "maintainedCycle_other": "{{count}} aktuell gehaltene Elemente werden auseinander erstellt.",
+    "maintainedFix": {
+      "change_declaration": "{{name}} lässt sich nicht erstellen: {{problem}}.",
+      "rebuild": "{{name}}: Die Neuerstellung ist noch nicht gelaufen.",
+      "update_from_main": "{{name}}: Die Hauptversion hat geändert, woraus es erstellt wird. Aktualisieren Sie diese Änderung daraus."
+    },
     "more_one": "und {{count}} weitere",
     "more_other": "und {{count}} weitere",
     "noFocus": "Kein Bezug angegeben",

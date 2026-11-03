@@ -11005,6 +11005,14 @@
             "type": "string"
           },
           "item_id": {"title": "Item Id", "type": "string"},
+          "name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The item's name; null where the item is missing.",
+            "title": "Name"
+          },
           "problem": {
             "anyOf": [
               {"type": "string"},
@@ -11025,7 +11033,7 @@
             "type": "string"
           }
         },
-        "required": ["role", "item_id", "step", "state", "problem", "fix"],
+        "required": ["role", "item_id", "name", "step", "state", "problem", "fix"],
         "title": "MaintainedBlockBody",
         "type": "object"
       },

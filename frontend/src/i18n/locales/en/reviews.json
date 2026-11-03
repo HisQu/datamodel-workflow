@@ -480,6 +480,14 @@
     "explanation": "Revise the data model, its shapes or its test data before merging. Send this version back with the findings below.",
     "inconsistent": "Inconsistent checks:",
     "introduced": "New shapes violations, and test data the change breaks:",
+    "maintained": "Kept up to date, not rebuilt with this change yet:",
+    "maintainedCycle_one": "{{count}} item kept up to date is built from itself.",
+    "maintainedCycle_other": "{{count}} items kept up to date are built from each other.",
+    "maintainedFix": {
+      "change_declaration": "{{name}} cannot be built: {{problem}}.",
+      "rebuild": "{{name}}: its rebuild has not run yet.",
+      "update_from_main": "{{name}}: the main version changed what it is built from. Update this change from it."
+    },
     "more_one": "and {{count}} more",
     "more_other": "and {{count}} more",
     "noFocus": "Focus not specified",

@@ -40,6 +40,8 @@ class MaintainedVerdict:
     expected: BuiltRecord | None
     """The record a fresh item holds here; `None` when `UNBUILDABLE`."""
     problem: str | None = None
+    name: str | None = None
+    """The item's name, as people see it; `None` where the item is missing."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,6 +88,7 @@ class MaintainedBlock:
 
     role: str
     item_id: ItemId
+    name: str | None
     step: str
     state: MaintainedState
     problem: str | None
@@ -95,6 +98,7 @@ class MaintainedBlock:
         return {
             "role": self.role,
             "item_id": str(self.item_id),
+            "name": self.name,
             "step": self.step,
             "state": self.state.value,
             "problem": self.problem,
@@ -154,6 +158,7 @@ def _block(after: MaintainedVerdict, at_head: MaintainedVerdict | None) -> Maint
     return MaintainedBlock(
         role=after.role,
         item_id=after.item_id,
+        name=after.name,
         step=after.declaration.step,
         state=after.state,
         problem=after.problem,
