@@ -31,6 +31,8 @@ export default function AcceptVitaStep({ threadId, entry, assembly }: AcceptVita
   const { state, reload } = useLoad(load);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   const { results, assembled } = state.value;
+  // A decision begun on some parts is finished with the same answer, never decided afresh.
+  const recorded = recordedVitaDecision(results);
   return (
     <div className="space-y-3">
       {!assembly.complete ? <p role="status" className="app-card p-3">{t("batches.partial")}: {t("batches.missingUnits")} {assembly.missingUnits.join(", ")}</p> : null}
@@ -40,11 +42,11 @@ export default function AcceptVitaStep({ threadId, entry, assembly }: AcceptVita
         <ResultDecision
           threadId={threadId}
           entry={entry}
-          canDecide={results.length > 0 && results.every((result) => result.canDecide)}
+          canDecide={recorded === undefined && results.length > 0 && results.every((result) => result.canDecide)}
           acceptable={assembly.complete}
           merge={{ newerCount: results.reduce((count, result) => count + result.lineage.pending.filter((pending) => pending.newer).length, 0) }}
-          notCurator={results.some((result) => result.state === "proposed") ? t("data.lineage.notCurator") : null}
-          recorded={recordedVitaDecision(results)}
+          notCurator={recorded === undefined && results.some((result) => result.state === "proposed") ? t("data.lineage.notCurator") : null}
+          recorded={recorded}
         />
       </section>
     </div>

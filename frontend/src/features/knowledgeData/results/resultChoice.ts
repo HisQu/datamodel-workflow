@@ -10,11 +10,12 @@ export function recordedDecision(extraction: Pick<Extraction, "decisions">): { k
 }
 
 /**
- * The decision every part of an assembled vita holds, if they hold the same one: one answer
- * decides them all, so one recorded decision is the vita's (E4).
+ * The decision an assembled vita's answer made, if it made one: one answer decides every part,
+ * one by one, so the parts decided so far hold it, the same on each, and the rest may still
+ * wait after a stop between them (E4). Recording it again finishes it.
  */
 export function recordedVitaDecision(parts: readonly Pick<Extraction, "decisions">[]): { kind: ResultChoice; comment: string } | undefined {
-  const decisions = parts.map(recordedDecision);
+  const decisions = parts.map(recordedDecision).filter((decision) => decision !== undefined);
   const first = decisions[0];
-  return first !== undefined && decisions.every((decision) => decision?.kind === first.kind && decision.comment === first.comment) ? first : undefined;
+  return first !== undefined && decisions.every((decision) => decision.kind === first.kind && decision.comment === first.comment) ? first : undefined;
 }
