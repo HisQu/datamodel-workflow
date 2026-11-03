@@ -1,8 +1,9 @@
 """Keep the RG seed's document records (`document-records.json`) on the corpus its
-`corpus/source.json` pins: each record's text digest and version blob are those of the entry as
-the RG converter makes it from that RG_data commit, so a load maps the mockup examples' sources
-to the loaded documents (F158; seeding/document_versions.py). Run after every repin of
-`corpus/source.json`; tests/seed/test_rg_seed.py fails while the records name another commit.
+`corpus/source.json` pins: each record's text digest is that of the entry as the RG converter
+makes it from that RG_data commit, so a load maps the mockup examples' sources to the loaded
+documents (F158; seeding/document_versions.py). Run after every repin of `corpus/source.json`;
+tests/seed/test_rg_seed.py fails while the records name another commit. Each record's version
+stays as minted: the examples name it as their `source`, and a load replaces it whole.
 
 Run from `server/`:
 
@@ -10,7 +11,7 @@ Run from `server/`:
 
 It reads the RG_data clone only as an object source, in a disposable checkout of the pinned
 commit (dmw_rg.recorded_source), converts only the volumes the records name, and rewrites the
-file; each record keeps its key and its minted document ID.
+digests and the commit; each record keeps its key and its minted version.
 """
 
 from __future__ import annotations
@@ -47,11 +48,6 @@ def converted_texts(rg_json: Path, keys: set[str]) -> dict[str, str]:
     return texts
 
 
-def git_blob(text: str) -> str:
-    data = text.encode()
-    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()  # noqa: S324 - Git's ID
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--rg-data", type=Path, required=True, help="a clone of HisQu/RG_data")
@@ -68,7 +64,6 @@ def main() -> int:
     for record in records["documents"]:
         text = texts[record["key"]]
         record["text_sha256"] = "sha256:" + hashlib.sha256(text.encode()).hexdigest()
-        record["version"] = f"{record['version'].split('@')[0]}@{git_blob(text)}"
     records["source_commit"] = commit
     RECORDS.write_bytes(readable_json_bytes(records))
     sys.stdout.write(f"{RECORDS.name}: {len(keys)} records on RG_data {commit}\n")
