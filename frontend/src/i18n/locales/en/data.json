@@ -11,6 +11,7 @@
   "curation": {
     "accept": "Accept into the knowledge data",
     "by": "by {{name}}, {{time}}",
+    "by_you": "by you, {{time}}",
     "comment": "Comment (needed to reject)",
     "kinds": {
       "accept": "Accepted",
@@ -95,16 +96,23 @@
     "confirm": "Merging this proposal will close {{count}} newer proposals. Continue?",
     "inbox": "Knowledge data",
     "inboxEntry": "{{statements}} statements · by {{name}}, {{time}} · {{newer}} newer proposals",
+    "inboxEntry_you": "{{statements}} statements · by you, {{time}} · {{newer}} newer proposals",
     "merge": "Merge into the project's knowledge data",
     "newer": "There is a newer proposal (by {{name}}, {{time}})",
+    "newer_you": "There is a newer proposal (by you, {{time}})",
     "notCurator": "A curator of the project's knowledge data decides on it.",
     "pending": "Pending proposal (by {{name}}, {{time}})",
+    "pending_you": "Pending proposal (by you, {{time}})",
     "skipped": "Already decided; skipped: {{sources}}",
-    "workingState": "Working state of {{name}}"
+    "workingState": "Working state of {{name}}",
+    "workingState_you": "Your working state"
   },
   "openResearchSpace": "Open in ResearchSpace",
   "provenance": {
+    "entry": "Entry {{entry}}",
     "recordedOnly": "Recorded by DMW.",
+    "review": "Review by {{name}}",
+    "review_you": "Your review",
     "rows": {
       "agent": "Agent",
       "corpusVersion": "Corpus version",
@@ -115,18 +123,18 @@
       "inputDigest": "Input digest",
       "mapping": "Provenance mapping",
       "model": "LLM",
-      "prompt": "Prompt version",
+      "prompt": "Prompt",
       "referencesRead": "Versions read",
       "requestedBy": "Requested by",
       "reviewedOutput": "Reviewed output",
-      "reviewer": "Reviewer",
       "route": "Route",
       "started": "Started",
-      "step": "Step version",
-      "stepKey": "Step",
-      "threadEntry": "Run entry",
-      "workflow": "Workflow version"
+      "step": "Step",
+      "stepKey": "Step key",
+      "threadEntry": "Run",
+      "workflow": "Workflow"
     },
+    "runEntry": "{{run}} · entry {{entry}}",
     "title": "Provenance"
   },
   "release": {

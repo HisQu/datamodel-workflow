@@ -31,7 +31,8 @@ export default function ABoxView({ extraction, statementParts }: { extraction: A
   const [tab, setTab] = useState<ABoxTab>("overview");
   const recorded = "decisions" in extraction ? extraction : null;
   const individuals = useMemo(() => groupIndividuals(extraction.instanceStatements, i18n.resolvedLanguage ?? "en").length, [extraction.instanceStatements, i18n.resolvedLanguage]);
-  const regest = <ABoxRegest subject={extraction} statementParts={statementParts} />;
+  // Each tab has its own Technical details: the Turtle here, the recorded IDs with the provenance.
+  const regest = <><ABoxRegest subject={extraction} statementParts={statementParts} /><ABoxTechnicalDetails extraction={recorded ?? extraction} /></>;
   return (
     <section className="app-card space-y-3 p-3" aria-label={t("data.abox.title")}>
       <h3 className="app-title font-semibold">{t("data.abox.counts", { statements: extraction.instanceStatements.length, individuals })}</h3>
@@ -40,7 +41,6 @@ export default function ABoxView({ extraction, statementParts }: { extraction: A
           {tab === "overview" ? regest : <ProvenancePanel extraction={recorded} />}
         </Tabs>
       )}
-      <ABoxTechnicalDetails extraction={recorded ?? extraction} />
     </section>
   );
 }
