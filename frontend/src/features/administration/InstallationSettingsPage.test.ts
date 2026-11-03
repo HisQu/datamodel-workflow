@@ -11,11 +11,12 @@ import InstallationSettingsPage from "./InstallationSettingsPage";
 vi.mock("../../api/settingsApi", async (original) => ({ ...await original(), readInstallationSettings: vi.fn(), changeInstallationSettings: vi.fn() }));
 vi.mock("../../api/access/accessApi", () => ({ readAccessList: vi.fn(), readStarterGroups: vi.fn() }));
 vi.mock("../../api/projectsApi", async (original) => ({ ...await original(), listProjects: vi.fn(() => Promise.resolve([])) }));
+vi.mock("../../api/connectorsApi", async (original) => ({ ...await original(), listConnectors: vi.fn(() => Promise.resolve([])) }));
 
 const RECORD: InstallationSettingsRecord = {
   at: "2026-11-01T08:00:00Z", actor: null, reason: "", changed: [],
   settings: {
-    memberProjectLimit: null, creatorCurates: true, deletedProjectRestoreDays: 30, newAccountGroups: [], accessRequests: true,
+    memberProjectLimit: null, creatorCurates: true, deletedProjectRestoreDays: 30, newAccountGroups: [], accessRequests: true, reasoningLevels: { codex: "xhigh" },
     newProjects: { mergeRules: {}, personalSkillsInSharedThreads: false, publishToResearchSpace: false, pinningProjects: null, installationMergesSystemChanges: true },
   },
 };
@@ -75,4 +76,28 @@ it("switches asking for access off as a change with its reason", async () => {
   await act(async () => { container.querySelector("form")?.requestSubmit(); await Promise.resolve(); await Promise.resolve(); });
 
   expect(changeInstallationSettings).toHaveBeenCalledWith(expect.objectContaining({ accessRequests: false }), "Fictional trial without requests");
+});
+
+// Spec: Johannes, 3 Nov 16:51 (installation defaults as settings an administrator changes): an
+// agent already set shows even when no PC of the administrator reports it, and "Default" takes
+// it off, so the agent's own level applies.
+it("sets an agent's reasoning level back to the agent's own", async () => {
+  const codex = container.querySelector<HTMLSelectElement>("fieldset select");
+  expect(codex?.value).toBe("xhigh");
+  await act(async () => {
+    if (codex === null) return;
+    codex.value = "";
+    codex.dispatchEvent(new Event("change", { bubbles: true }));
+    await Promise.resolve();
+  });
+  const reason = container.querySelector("textarea");
+  await act(async () => {
+    if (reason === null) return;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(reason, "Fictional: the agent decides");
+    reason.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+  await act(async () => { container.querySelector("form")?.requestSubmit(); await Promise.resolve(); await Promise.resolve(); });
+
+  expect(changeInstallationSettings).toHaveBeenCalledWith(expect.objectContaining({ reasoningLevels: {} }), "Fictional: the agent decides");
 });

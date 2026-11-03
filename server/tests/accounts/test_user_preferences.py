@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -10,7 +11,10 @@ import pytest
 from dmw.accounts import (
     AutoSettleAfter,
     FavouriteWorkflowChange,
+    InstallationSettingName,
     PersonalMemoryPolicy,
+    PreferredReasoningLevel,
+    ReasoningLevelChange,
     StarredLlm,
     StarredLlmChange,
     StarredRouteKind,
@@ -19,6 +23,7 @@ from dmw.accounts import (
     WorkflowGraphDensity,
     WorkflowGraphLayout,
 )
+from dmw.accounts.persistence.permission_events import PERMISSION_EVENTS_COLLECTION_NAME
 from dmw.accounts.persistence.storage import MongoAccountRecords
 from dmw.accounts.persistence.users import USERS_COLLECTION_NAME
 from dmw.kernel.ids import ItemId
@@ -104,6 +109,70 @@ async def test_each_llm_star_is_added_or_removed_on_its_own(accounts: AccountsMo
     unstarred = await accounts.preferences.change(principal, star(model_a, starred=False))
     assert unstarred.starred_llms == (model_b,)
     assert (await accounts.preferences.read(principal)).starred_llms == (model_b,)
+
+
+async def test_each_agents_reasoning_level_is_set_or_cleared_on_its_own(
+    accounts: AccountsModule,
+) -> None:
+    """A preferred level per agent (Johannes, 3 Nov 16:51): setting one agent's keeps the
+    others', setting it again replaces it, and clearing it goes back to the installation's.
+    An agent ID may hold a dot."""
+    principal = principal_of(await set_up_administrator(accounts))
+
+    def level(agent_id: str, effort_id: str | None) -> UserPreferencesChange:
+        return UserPreferencesChange(reasoning_level=ReasoningLevelChange(agent_id, effort_id))
+
+    await accounts.preferences.change(principal, level("codex", "high"))
+    await accounts.preferences.change(principal, level("claude.code", "medium"))
+    replaced = await accounts.preferences.change(principal, level("codex", "xhigh"))
+    assert replaced.reasoning_levels == (
+        PreferredReasoningLevel(agent_id="claude.code", effort_id="medium"),
+        PreferredReasoningLevel(agent_id="codex", effort_id="xhigh"),
+    )
+    cleared = await accounts.preferences.change(principal, level("claude.code", None))
+    assert cleared.reasoning_levels == (PreferredReasoningLevel(agent_id="codex", effort_id="xhigh"),)
+    assert (await accounts.preferences.read(principal)).reasoning_levels == cleared.reasoning_levels
+
+
+async def test_the_installations_levels_are_read_by_everyone_as_configured(
+    accounts: AccountsModule,
+) -> None:
+    """The installation's levels are settings, seeded from `[accounts.reasoning_levels]`: High
+    for the Claude agent and Extra high for Codex (Johannes, 3 Nov 16:51)."""
+    await set_up_administrator(accounts)
+    assert await accounts.preferences.installation_reasoning_levels() == (
+        PreferredReasoningLevel(agent_id="claude-code", effort_id="high"),
+        PreferredReasoningLevel(agent_id="codex", effort_id="xhigh"),
+    )
+
+
+async def test_an_installation_record_from_before_the_levels_reads_them_as_configured(
+    accounts: AccountsModule, mongo_accounts_settings: DmwSettings
+) -> None:
+    """The live database is never reset: an installation record made before the setting
+    existed reads as the configuration's levels, and an administrator changes them."""
+    admin = principal_of(await set_up_administrator(accounts))
+    async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
+        events = connection.document_collection(PERMISSION_EVENTS_COLLECTION_NAME)
+        assert await events.update_many(
+            {"change": "installation_settings_changed"},
+            {"$unset": {"settings.reasoning_levels": ""}},
+        )
+    configured = await accounts.preferences.installation_reasoning_levels()
+    assert configured == (
+        PreferredReasoningLevel(agent_id="claude-code", effort_id="high"),
+        PreferredReasoningLevel(agent_id="codex", effort_id="xhigh"),
+    )
+    [record] = await accounts.installation_settings.history(admin, limit=1)
+    assert record.settings.reasoning_levels == configured
+
+    medium = (PreferredReasoningLevel(agent_id="codex", effort_id="medium"),)
+    await accounts.installation_settings.change(
+        admin, replace(record.settings, reasoning_levels=medium), reason="Fictional reason."
+    )
+    [changed] = await accounts.installation_settings.history(admin, limit=1)
+    assert changed.changed == frozenset({InstallationSettingName.REASONING_LEVELS})
+    assert await accounts.preferences.installation_reasoning_levels() == medium
 
 
 async def test_changing_one_setting_keeps_the_others(accounts: AccountsModule) -> None:

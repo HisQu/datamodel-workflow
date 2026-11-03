@@ -35,6 +35,12 @@ DEFAULTS = {
     "auto_settle_after": "off",
     "favourite_workflows": [],
     "starred_llms": [],
+    "reasoning_levels": [],
+    # The configuration's (`[accounts.reasoning_levels]`), read by everyone.
+    "installation_reasoning_levels": [
+        {"agent_id": "claude-code", "effort_id": "high"},
+        {"agent_id": "codex", "effort_id": "xhigh"},
+    ],
 }
 
 
@@ -73,6 +79,16 @@ def test_each_user_reads_and_changes_only_their_own_settings(tmp_path: Path) -> 
         )
         assert help_in_place.json()["open_help_in_new_tab"] is False
         assert help_in_place.json()["workflow_graph_layout"] == "vertical"
+        # Their own reasoning level for one agent, over the installation's.
+        level = {"agent_id": "codex", "effort_id": "high"}
+        leveled = client.patch(PATH, headers=_bearer(member), json={"reasoning_level": level})
+        assert leveled.json()["reasoning_levels"] == [level]
+        cleared = client.patch(
+            PATH,
+            headers=_bearer(member),
+            json={"reasoning_level": {"agent_id": "codex", "effort_id": None}},
+        )
+        assert cleared.json()["reasoning_levels"] == []
 
 
 def test_starred_llms_are_kept_by_route_and_model_one_star_at_a_time(tmp_path: Path) -> None:
