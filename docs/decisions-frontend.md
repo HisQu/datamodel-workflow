@@ -3869,6 +3869,21 @@ extraction, how can i add the few shot exampels from my disk, on my PC?"
   3/1482 run". Removal, not withdrawal; it is new deletion code, proven on a disposable copy. The exact list goes to him
   once as a scope check before the live run; anything another Run or person built on is kept and named.
 
+### F159 · The connector can't update itself: no release was ever signed with the updater key
+
+His words (12:39): "ok how to udpate i checked for updates no can you do it once and make sure future connectors
+actually have that feature". The tray said "This build has no update key, so it doesn't look for updates."
+- The updater is built (`connector/packaging/tray/src-tauri/src/updates.rs`, since 27 Oct), but every release so far
+  was built without HisQu's updater key (`docs/connector-release.md` RE-6, `build-unsigned-release.mjs`). Such a tray
+  never checks, and the server has no `latest.json` to offer.
+- The fix is RE-1, once: an updater key pair, the private key and its password as secrets of the GitHub environment
+  `connector-release`, the public key as its variable, an offline backup. Key custody is his (credentials, an
+  outward action). Then the next release goes through the signed `connector-release` job; each PC installs that one
+  by hand once, and updates work from then on.
+- Now: 0.1.6 is installed by hand from the server's download (unsigned, so Windows warns).
+- *Proposed: he does RE-1 (about 10 minutes, steps in the doc); the orchestrator then makes the next connector release
+  a signed one and checks a real tray updates from it. Open: his word.*
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

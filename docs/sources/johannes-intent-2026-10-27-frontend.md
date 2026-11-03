@@ -2131,3 +2131,15 @@ On rgi_RG_IX_00185 (its own provisional `rgx:` vocabulary; A leave it out, recom
 > whats the point
 >
 > What is  the state for the few shot example workflow? When can i check it out?
+
+(12:37):
+
+> is there an update feature for the connector?
+
+On a screenshot of the tray's notice "DMW Connector updates — This build has no update key, so it doesn't look for updates." (12:39):
+
+> ok how to udpate i checked for updates no can you do it once and make sure future connectors actually have that feature
+
+With a screenshot of the tray tooltip "DMW Connector: Connected to datamodel.hisqu.de" (12:39):
+
+> the connector is running
