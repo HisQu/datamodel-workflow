@@ -102,6 +102,9 @@
       "scopeDescription": "By default, the regest text is searched. Enable “Search T-/A-boxes” to search the ontology instead. Selected annotation labels further restrict results to regests with those labels.",
       "filtersTitle": "Filters",
       "filtersDescription": "The regest type limits results to raw texts, annotations, or ontologies. With “All”, the most developed available version is used for each regest: ontology, then annotation, then raw text.",
+      "scoringTitle": "Result scoring",
+      "scoringConstant": "Constant: All results receive the same score, so they are not distinguished by relevance.",
+      "scoringBm25": "BM25: The standard algorithm. A result tends to score higher when the search term occurs more often and in a shorter text field.",
       "resultsTitle": "Results",
       "resultsDescription": "Results are ranked by relevance and loaded page by page. Select “Load more” to see additional results."
     },

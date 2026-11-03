@@ -291,6 +291,17 @@ export default function ExpertSearch({
                   </section>
                   <section>
                     <h3 className="mb-1 text-sm font-semibold">
+                      {t("drawer.searchHelp.scoringTitle")}
+                    </h3>
+                    <p className="app-text-muted">
+                      {t("drawer.searchHelp.scoringConstant")}
+                    </p>
+                    <p className="mt-2 app-text-muted">
+                      {t("drawer.searchHelp.scoringBm25")}
+                    </p>
+                  </section>
+                  <section>
+                    <h3 className="mb-1 text-sm font-semibold">
                       {t("drawer.searchHelp.resultsTitle")}
                     </h3>
                     <p className="app-text-muted">
@@ -356,7 +367,6 @@ export default function ExpertSearch({
                     >
                       <option value="constant">Constant</option>
                       <option value="Bm_25">Bm 25</option>
-                      <option value="StableTf">StableTf</option>
                     </select>
                   </div>
                   <label

@@ -98,6 +98,9 @@
       "scopeDescription": "Standardmäßig wird im Regesttext gesucht. Aktiviere „T-/A-Boxen durchsuchen“, um stattdessen die Ontologie zu durchsuchen. Ausgewählte Annotation-Labels schränken Treffer zusätzlich auf Regeste mit diesen Labels ein.",
       "filtersTitle": "Filter",
       "filtersDescription": "Der Regest-Typ begrenzt die angezeigten Treffer auf Rohtexte, Annotationen oder Ontologien. Bei „Alle“ wird pro Regest die umfangreichste verfügbare Fassung verwendet: Ontologie, sonst Annotation, sonst Rohtext.",
+      "scoringTitle": "Bewertung der Treffer",
+      "scoringConstant": "Constant: Alle Treffer erhalten dieselbe Bewertung und werden nicht nach Relevanz unterschieden.",
+      "scoringBm25": "BM25: Der Standardalgorithmus. Ein Treffer wird tendenziell höher bewertet, wenn der Suchbegriff häufiger vorkommt und in einem kürzeren Textfeld steht.",
       "resultsTitle": "Ergebnisse",
       "resultsDescription": "Treffer werden nach Relevanz bewertet und seitenweise geladen. Mit „Mehr laden“ kannst du weitere Ergebnisse anzeigen."
     },
