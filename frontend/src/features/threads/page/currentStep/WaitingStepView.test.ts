@@ -72,6 +72,15 @@ it("offers Talk with the agent below a change set's review whose request offers 
   expect(container.textContent).toMatch(/^review of cs-fictional in step thread-1 talk about change_set at 7, not now: .+/);
 });
 
+// Proposal 0.8, O1, "How E2 is built" (Johannes, 3 Nov): the talk is the common review part's, so a memory review offers it too.
+it("offers Talk with the agent below a memory review whose request offers it", async () => {
+  const memoryInput = { slot: "memory", from_entry: 5, text: "", value: null } as unknown as HumanStepRequestedPayload["inputs"][number];
+  await show(request({ kind: "review_memory", input: "memory", talk: "talk-step@1" }, [memoryInput]), null);
+  expect(container.textContent).toBe("memory review talk about ? at 7");
+  await show(request({ kind: "review_memory", input: "memory" }, [memoryInput]), null);
+  expect(container.textContent).toBe("memory review");
+});
+
 it("shows any other person step as its answer form, only to someone who may write; to others its inputs, to read (F104)", async () => {
   await show(request({ kind: "text" }), null);
   expect(container.textContent).toBe("answer form");
