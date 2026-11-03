@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from io import BytesIO
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.refs import CollectionVersionRef
 from dmw.seeding.failures import SeedingFailedError
 
 if TYPE_CHECKING:
@@ -79,7 +80,7 @@ def record_seed_source(
         json_body={
             "source": corpus.source.model_dump(mode="json"),
             "documents_json_lines": corpus.documents_json_lines.decode(),
-            "expected_version": report.corpus_version.split("@", 1)[1],
+            "expected_version": str(CollectionVersionRef.parse(report.corpus_version).commit),
         },
     )
     if not isinstance(recorded, dict) or not isinstance(recorded.get("version"), str):
