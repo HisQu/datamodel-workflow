@@ -1,8 +1,5 @@
 {
-  "actions": {
-    "handOff": "Hand off…",
-    "reopen": "Reopen"
-  },
+  "actions": {"handOff": "Hand off…", "reopen": "Reopen"},
   "composer": {
     "add": "Add…",
     "addSearch": "Find an artifact or tool to insert",
@@ -83,9 +80,7 @@
     "swap": "Swap for another step…",
     "tryAgain": "Try again"
   },
-  "editStep": {
-    "noItem": "This edit step names no item to edit."
-  },
+  "editStep": {"noItem": "This edit step names no item to edit."},
   "entry": {
     "agent": "Agent",
     "agentOf": "{{name}}'s agent",
@@ -103,12 +98,7 @@
     "free": "without a Workflow.",
     "fromOffer": "as offered in #{{entry}}",
     "hostChanged": "Host role passed from {{from}} to {{to}}.",
-    "hosting": {
-      "closed": "Closed",
-      "reopened": "Reopened",
-      "saved": "Saved",
-      "went_live": "Live"
-    },
+    "hosting": {"closed": "Closed", "reopened": "Reopened", "saved": "Saved", "went_live": "Live"},
     "hostingLine": "{{change}}: {{reason}}",
     "hostingReasons": {
       "attached": "the host attached a connector",
@@ -415,10 +405,7 @@
     "seen": "Seen {{time}}",
     "show": "Show",
     "star": "Star {{model}}",
-    "tabs": {
-      "all": "All",
-      "starred": "Starred"
-    },
+    "tabs": {"all": "All", "starred": "Starred"},
     "threadDefault": "Run default",
     "unstar": "Unstar {{model}}",
     "useThreadDefault": "Use the Run's default"
@@ -453,22 +440,15 @@
     "stepResult": "{{step}}: result",
     "title": "Step output"
   },
-  "page": {
-    "loading": "Loading Run…"
-  },
-  "people": {
-    "unknown": "Someone (…{{id}})",
-    "you": "You"
-  },
+  "page": {"loading": "Loading Run…"},
+  "people": {"unknown": "Someone (…{{id}})", "you": "You"},
   "plan": {
     "askedAt": "Needs {{inputs}} of “{{step}}”: filled at that step above.",
     "askedFor": "Asked here for “{{step}}”",
     "elseDefault": "If it gives nothing: {{value}}",
     "gaveNothing": "“{{step}}” gave nothing, so the default applies",
     "list": "{{first}} and {{last}}",
-    "parts": {
-      "notFilled": "Not filled yet"
-    },
+    "parts": {"notFilled": "Not filled yet"},
     "producer": {
       "failed": "“{{step}}” failed and needs another try",
       "input": "“{{step}}” waits for an answer",
@@ -481,10 +461,7 @@
       "waitingForApproval": "“{{step}}” waits for its tool’s approval",
       "waits": "“{{step}}” waits for {{steps}}"
     },
-    "prompt": {
-      "label": "Prompt",
-      "source": "Prewritten in the step."
-    },
+    "prompt": {"label": "Prompt", "source": "Prewritten in the step."},
     "reasons": {
       "does_not_resolve": "The Workflow’s steps do not resolve",
       "invalid_value": "“{{input}}” does not fit ({{kinds}})",
@@ -616,11 +593,7 @@
     }
   },
   "progress": {
-    "planStatus": {
-      "completed": "Done",
-      "in_progress": "Doing",
-      "pending": "To do"
-    },
+    "planStatus": {"completed": "Done", "in_progress": "Doing", "pending": "To do"},
     "toolCalls_one": "{{count}} tool call",
     "toolCalls_other": "{{count}} tool calls",
     "toolStatus": {
@@ -631,11 +604,7 @@
     },
     "working": "The agent is working…"
   },
-  "rename": {
-    "label": "Title",
-    "save": "Rename",
-    "title": "Rename"
-  },
+  "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
   "routeNotReady": {
     "not_installed": "{{agent}} isn't installed on {{pc}}. Set it up there and try again.",
     "not_logged_in": "{{agent}} isn't signed in on {{pc}}. Sign in there."
@@ -675,10 +644,7 @@
       "explanation": "A tool waits for the owner of the host's PC to approve it. Its step runs once it is approved.",
       "label": "Pending approval"
     },
-    "closed": {
-      "explanation": "Read-only. It can still be forked.",
-      "label": "Closed"
-    },
+    "closed": {"explanation": "Read-only. It can still be forked.", "label": "Closed"},
     "failed": {
       "explanation": "The last turn or a step failed. Open the Run to see why.",
       "label": "Failed"
@@ -699,10 +665,7 @@
       "explanation": "Its turn waits for a free slot on the host's PC and starts by itself once one is free.",
       "label": "Waiting"
     },
-    "working": {
-      "explanation": "The agent is working on a turn.",
-      "label": "Working"
-    }
+    "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
   },
   "stepStates": {
     "done": "Done",
@@ -913,10 +876,7 @@
       "hooks": "Hooks",
       "memory": "Agent memory",
       "memoryRead": "read: {{read}}, saving: off",
-      "memoryStates": {
-        "off": "off",
-        "on": "on"
-      },
+      "memoryStates": {"off": "off", "on": "on"},
       "personalSkills": "Personal skills",
       "plugins": "Plugins",
       "serverLoaded": "{{name}} (loaded)",
@@ -944,19 +904,11 @@
     },
     "localToolCall": "{{title}} ({{kind}}, {{status}})",
     "outcome": "Outcome",
-    "outcomes": {
-      "cancelled": "Cancelled",
-      "completed": "Completed",
-      "failed": "Failed"
-    },
+    "outcomes": {"cancelled": "Cancelled", "completed": "Completed", "failed": "Failed"},
     "output": "Output",
     "permissionProfile": "Permission profile",
     "providerContact": "Provider reached",
-    "providerContacts": {
-      "confirmed": "yes",
-      "none": "no",
-      "possible": "maybe"
-    },
+    "providerContacts": {"confirmed": "yes", "none": "no", "possible": "maybe"},
     "redacted": "Secrets were removed from the result: {{patterns}}.",
     "reply": "a reply",
     "route": "Runs with",
@@ -1027,11 +979,7 @@
   "workflow": {
     "completed": "Completed",
     "condition": "{{step}}: {{state}}",
-    "conditionState": {
-      "satisfied": "met",
-      "undetermined": "open",
-      "unsatisfied": "not met"
-    },
+    "conditionState": {"satisfied": "met", "undetermined": "open", "unsatisfied": "not met"},
     "leave": "Leave Workflow",
     "left": "Left",
     "outcome": {

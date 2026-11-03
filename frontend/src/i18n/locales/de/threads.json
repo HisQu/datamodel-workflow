@@ -1,8 +1,5 @@
 {
-  "actions": {
-    "handOff": "Übergeben …",
-    "reopen": "Wieder öffnen"
-  },
+  "actions": {"handOff": "Übergeben …", "reopen": "Wieder öffnen"},
   "composer": {
     "add": "Einfügen…",
     "addSearch": "Artefakt oder Werkzeug zum Einfügen finden",
@@ -83,9 +80,7 @@
     "swap": "Gegen einen anderen Schritt tauschen…",
     "tryAgain": "Erneut versuchen"
   },
-  "editStep": {
-    "noItem": "Dieser Bearbeitungsschritt nennt kein Element zum Bearbeiten."
-  },
+  "editStep": {"noItem": "Dieser Bearbeitungsschritt nennt kein Element zum Bearbeiten."},
   "entry": {
     "agent": "Agent",
     "agentOf": "Agent von {{name}}",
@@ -415,10 +410,7 @@
     "seen": "Gesehen {{time}}",
     "show": "Anzeigen",
     "star": "{{model}} mit Stern markieren",
-    "tabs": {
-      "all": "Alle",
-      "starred": "Mit Stern"
-    },
+    "tabs": {"all": "Alle", "starred": "Mit Stern"},
     "threadDefault": "Standard des Durchlaufs",
     "unstar": "Stern von {{model}} entfernen",
     "useThreadDefault": "Standard des Durchlaufs verwenden"
@@ -453,22 +445,15 @@
     "stepResult": "{{step}}: Ergebnis",
     "title": "Ergebnis des Schritts"
   },
-  "page": {
-    "loading": "Durchlauf wird geladen …"
-  },
-  "people": {
-    "unknown": "Jemand (…{{id}})",
-    "you": "Sie"
-  },
+  "page": {"loading": "Durchlauf wird geladen …"},
+  "people": {"unknown": "Jemand (…{{id}})", "you": "Sie"},
   "plan": {
     "askedAt": "Braucht {{inputs}} von „{{step}}“: oben bei diesem Schritt ausgefüllt.",
     "askedFor": "Hier abgefragt für „{{step}}“",
     "elseDefault": "Falls nichts kommt: {{value}}",
     "gaveNothing": "„{{step}}“ hat nichts geliefert, daher gilt der Standard",
     "list": "{{first}} und {{last}}",
-    "parts": {
-      "notFilled": "Noch nicht ausgefüllt"
-    },
+    "parts": {"notFilled": "Noch nicht ausgefüllt"},
     "producer": {
       "failed": "„{{step}}“ ist fehlgeschlagen und braucht einen neuen Versuch",
       "input": "„{{step}}“ wartet auf eine Antwort",
@@ -481,10 +466,7 @@
       "waitingForApproval": "„{{step}}“ wartet auf die Freigabe seines Werkzeugs",
       "waits": "„{{step}}“ wartet auf {{steps}}"
     },
-    "prompt": {
-      "label": "Prompt",
-      "source": "Im Schritt vorgeschrieben."
-    },
+    "prompt": {"label": "Prompt", "source": "Im Schritt vorgeschrieben."},
     "reasons": {
       "does_not_resolve": "Die Schritte des Workflows lassen sich nicht auflösen",
       "invalid_value": "„{{input}}“ passt nicht ({{kinds}})",
@@ -616,11 +598,7 @@
     }
   },
   "progress": {
-    "planStatus": {
-      "completed": "Erledigt",
-      "in_progress": "In Arbeit",
-      "pending": "Offen"
-    },
+    "planStatus": {"completed": "Erledigt", "in_progress": "In Arbeit", "pending": "Offen"},
     "toolCalls_one": "{{count}} Werkzeugaufruf",
     "toolCalls_other": "{{count}} Werkzeugaufrufe",
     "toolStatus": {
@@ -631,11 +609,7 @@
     },
     "working": "Der Agent arbeitet …"
   },
-  "rename": {
-    "label": "Titel",
-    "save": "Umbenennen",
-    "title": "Umbenennen"
-  },
+  "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
   "routeNotReady": {
     "not_installed": "{{agent}} ist auf {{pc}} nicht installiert. Richten Sie es dort ein und versuchen Sie es erneut.",
     "not_logged_in": "{{agent}} ist auf {{pc}} nicht angemeldet. Melden Sie sich dort an."
@@ -675,10 +649,7 @@
       "explanation": "Ein Werkzeug wartet auf die Freigabe durch die Person, der der PC des Hosts gehört. Sein Schritt läuft, sobald es freigegeben ist.",
       "label": "Freigabe ausstehend"
     },
-    "closed": {
-      "explanation": "Nur lesbar. Forken geht weiterhin.",
-      "label": "Geschlossen"
-    },
+    "closed": {"explanation": "Nur lesbar. Forken geht weiterhin.", "label": "Geschlossen"},
     "failed": {
       "explanation": "Der letzte Zug oder ein Schritt ist fehlgeschlagen. Öffnen Sie den Durchlauf, um zu sehen, warum.",
       "label": "Fehlgeschlagen"
@@ -699,10 +670,7 @@
       "explanation": "Sein Zug wartet auf einen freien Platz auf dem PC des Hosts und startet von selbst, sobald einer frei ist.",
       "label": "Wartet"
     },
-    "working": {
-      "explanation": "Der Agent arbeitet an einem Zug.",
-      "label": "Arbeitet"
-    }
+    "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
   },
   "stepStates": {
     "done": "Erledigt",
@@ -913,10 +881,7 @@
       "hooks": "Hooks",
       "memory": "Agent-Gedächtnis",
       "memoryRead": "lesen: {{read}}, speichern: aus",
-      "memoryStates": {
-        "off": "aus",
-        "on": "an"
-      },
+      "memoryStates": {"off": "aus", "on": "an"},
       "personalSkills": "Eigene Skills",
       "plugins": "Plugins",
       "serverLoaded": "{{name}} (geladen)",
@@ -952,11 +917,7 @@
     "output": "Ergebnis",
     "permissionProfile": "Berechtigungsprofil",
     "providerContact": "Anbieter erreicht",
-    "providerContacts": {
-      "confirmed": "ja",
-      "none": "nein",
-      "possible": "vielleicht"
-    },
+    "providerContacts": {"confirmed": "ja", "none": "nein", "possible": "vielleicht"},
     "redacted": "Aus dem Ergebnis wurden Geheimnisse entfernt: {{patterns}}.",
     "reply": "eine Antwort",
     "route": "Läuft mit",
@@ -1027,11 +988,7 @@
   "workflow": {
     "completed": "Abgeschlossen",
     "condition": "{{step}}: {{state}}",
-    "conditionState": {
-      "satisfied": "erreicht",
-      "undetermined": "offen",
-      "unsatisfied": "verfehlt"
-    },
+    "conditionState": {"satisfied": "erreicht", "undetermined": "offen", "unsatisfied": "verfehlt"},
     "leave": "Workflow verlassen",
     "left": "Verlassen",
     "outcome": {
