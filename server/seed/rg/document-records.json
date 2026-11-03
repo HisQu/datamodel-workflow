@@ -1,25 +1,25 @@
 {
-  "description": "The RG documents the mockup few-shot examples name as their source (rg-derived/items/few-shot-examples/). No DMW corpus recorded them: each version is minted for this seed (a new document ID and the Git blob ID of the text), only so that a load names the loaded version in its place. Key and digest are those of RG's full corpus (HisQu/RG_data 915131829fbf23e5085795c224c562459624a712, the conversion of 29 Oct 2026). A load maps a source only where the loaded text has this digest (document_versions.py, TR-B4-04).",
+  "description": "The RG documents the mockup few-shot examples name as their source (rg-derived/items/few-shot-examples/). No DMW corpus recorded them: each version is minted for this seed (a new document ID and the Git blob ID of the text), only so that a load names the loaded version in its place. Key and digest are those of RG's full corpus (HisQu/RG_data b5b325e810ce45c02a770bd26ef4c4d36f752cfa, the conversion of 29 Oct 2026). A load maps a source only where the loaded text has this digest (document_versions.py, TR-B4-04).",
   "documents": [
     {
       "key": "10301482",
-      "text_sha256": "sha256:f5fe1143fe1bb731cbff1d09815c6a47b450d16b25ade180012f89f1e39a12bb",
-      "version": "01a1a0f9-7687-73ef-8069-f352351400ba@76c4d6b0eb87e364596fe5ed1e1d1a23e2ca6ee9"
+      "text_sha256": "sha256:f35e1f9fcfd230c484b9ce9d69f73293983ab724de0b84f2760c8bc2c1275106",
+      "version": "01a1a0f9-7687-73ef-8069-f352351400ba@cfdcca97868b844529ae2ebb91d84d35ca8eda36"
     },
     {
       "key": "10602029",
-      "text_sha256": "sha256:a4675ed8b18e0137b983425d098026e4c9a9db4bd8f852e95115cf057cc8d3d8",
-      "version": "01a1a0f9-76b4-749b-8e73-c5bbdc889b59@f1f87b07477ed2499ec6f5bd14d2b72450debd72"
+      "text_sha256": "sha256:514f658aefca791767ab084b4358a1d91ad0dd4577b8a72af4e720363c740b0e",
+      "version": "01a1a0f9-76b4-749b-8e73-c5bbdc889b59@b14d1774b5768e570cbce0f279b6afc2cf8e3cae"
     },
     {
       "key": "10900109",
-      "text_sha256": "sha256:021d795cc7a5f59ab8b1d67105fc7c95b28c8f3830c2004245781511d761ec10",
-      "version": "01a1a0f9-76cb-76e1-bfe9-479f1fe3f499@5f690f6e56a31f8ee49d750a7da1442ffe4434b6"
+      "text_sha256": "sha256:4615435cbe72b5758b1fae7c0688a37eb30b0278dd04a7bf45abe8b4238597fa",
+      "version": "01a1a0f9-76cb-76e1-bfe9-479f1fe3f499@8cd21d6d9a4ca30d46e0f34c0b2dbd0b7436ecfb"
     },
     {
       "key": "10406680",
-      "text_sha256": "sha256:3f85ec87aedfd88e7dfcaf1b6ad5c1c9b7b82466ad2569404b6a1e2dd6bd302c",
-      "version": "01a1a0f9-76d6-75c9-9744-7ebe49b13bce@9b6736d962521c9263e822a8885547329c5ed671"
+      "text_sha256": "sha256:1bed0b8996e6f1d22e803a2683b37dc293546776f8d6b47217398d0d60136194",
+      "version": "01a1a0f9-76d6-75c9-9744-7ebe49b13bce@9cdfbbb0121440580b0bf40f02da1af7ae6a85d6"
     }
   ],
   "format": "dmw-seed-document-records/1"
