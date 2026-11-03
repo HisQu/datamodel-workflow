@@ -36,6 +36,14 @@ from dmw.content.services.corpus.impact import (
     ImpactReport,
     ImpactReportService,
 )
+from dmw.content.services.process.maintained_verdicts import (
+    NO_MAINTAINED_BLOCKS,
+    MaintainedBlock,
+    MaintainedBlocks,
+    MaintainedFix,
+    MaintainedState,
+    RebuildDue,
+)
 from dmw.content.services.process.model_closure import ClosureView
 from dmw.content.services.process.process_contracts import (
     CompatibleProcesses,
@@ -121,6 +129,7 @@ from dmw.content.services.reviews.system_changes import SystemMergeStanding
 
 __all__ = [
     "NO_LIBRARY_PINS",
+    "NO_MAINTAINED_BLOCKS",
     "AnnotationSetState",
     "BoundVocabularies",
     "BoundVocabularySummary",
@@ -167,6 +176,10 @@ __all__ = [
     "KindAdmission",
     "LatestDocumentVersion",
     "MadeOutput",
+    "MaintainedBlock",
+    "MaintainedBlocks",
+    "MaintainedFix",
+    "MaintainedState",
     "ModelCores",
     "ModuleOrigin",
     "ModuleSummary",
@@ -185,6 +198,7 @@ __all__ = [
     "ProjectChangeSetService",
     "ProjectContentService",
     "ProjectCurators",
+    "RebuildDue",
     "ReferenceConceptResult",
     "ReferenceSearchResult",
     "ReferenceVocabularyService",

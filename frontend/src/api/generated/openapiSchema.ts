@@ -11788,6 +11788,36 @@ export interface components {
              */
             workflow: string;
         };
+        /**
+         * MaintainedBlockBody
+         * @description An item the change keeps up to date that the merge would land out of date (ADR-0044).
+         */
+        MaintainedBlockBody: {
+            /**
+             * Fix
+             * @enum {string}
+             */
+            fix: "rebuild" | "update_from_main" | "change_declaration";
+            /** Item Id */
+            item_id: string;
+            /**
+             * Problem
+             * @description Why the item cannot be built, if it cannot.
+             */
+            problem: string | null;
+            /** Role */
+            role: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "stale" | "unbuildable";
+            /**
+             * Step
+             * @description The declared step version that builds the item.
+             */
+            step: string;
+        };
         /** MarkRequestBody */
         MarkRequestBody: {
             /**
@@ -11998,7 +12028,8 @@ export interface components {
         };
         /**
          * MergeBlocksBody
-         * @description What no acknowledgement merges (R-3): send the change set back to be revised.
+         * @description What no acknowledgement merges (R-3): send the change set back to be revised, or, for
+         *     items it keeps up to date, wait for their rebuild or update it from `main`.
          */
         MergeBlocksBody: {
             /** Blocked */
@@ -12008,6 +12039,16 @@ export interface components {
              * @description Failing consistency checks of the model at the head.
              */
             inconsistency_check_ids: string[];
+            /**
+             * Maintained Cycle
+             * @description Kept-up-to-date items that are built from each other.
+             */
+            maintained_cycle?: string[];
+            /**
+             * Maintained Items
+             * @description Items kept up to date that the merge would land out of date (ADR-0044).
+             */
+            maintained_items?: components["schemas"]["MaintainedBlockBody"][];
             shape_violations: components["schemas"]["ShapeViolationsBody"];
         };
         /** MergeFactsBody */

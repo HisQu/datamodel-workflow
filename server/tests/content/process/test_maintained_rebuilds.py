@@ -21,7 +21,7 @@ from dmw.content.public.project import (
     OntologyModuleContent,
     ReplaceItem,
 )
-from dmw.content.services.process.maintained_items import MaintainedState
+from dmw.content.services.process.maintained_verdicts import MaintainedState
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -424,6 +424,27 @@ async def test_the_runner_is_told_which_change_sets_wait_for_which_rebuilds(
 
     await world.rebuild(moved, "# Rebuilt")
     assert await content_module.maintained_items.rebuilds_due(limit=50) == []
+
+
+@pytest.mark.asyncio
+async def test_the_review_shows_what_blocks_the_merge_before_anyone_merges(
+    content_module: ContentModule,
+) -> None:
+    """The review reads the gate's own answer at the head over `main` as it is now."""
+    world = await _world(content_module)
+    moved = await world.propose(
+        [
+            ReplaceItem(
+                world.items["label list"], LABELS.model_copy(update={"description": "Changed."})
+            )
+        ]
+    )
+    blocks = await content_module.maintained_items.blocks_now(moved.record.change_set_id)
+    assert [(block.item_id, block.fix.value) for block in blocks.items] == [
+        (world.items["guideline"], "rebuild")
+    ]
+    rebuilt = await world.rebuild(moved, "# Rebuilt")
+    assert not (await content_module.maintained_items.blocks_now(rebuilt.record.change_set_id)).any
 
 
 @pytest.mark.asyncio

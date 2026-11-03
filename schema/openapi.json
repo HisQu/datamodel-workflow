@@ -10995,6 +10995,40 @@
         "title": "MadeOutputBody",
         "type": "object"
       },
+      "MaintainedBlockBody": {
+        "additionalProperties": false,
+        "description": "An item the change keeps up to date that the merge would land out of date (ADR-0044).",
+        "properties": {
+          "fix": {
+            "enum": ["rebuild", "update_from_main", "change_declaration"],
+            "title": "Fix",
+            "type": "string"
+          },
+          "item_id": {"title": "Item Id", "type": "string"},
+          "problem": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Why the item cannot be built, if it cannot.",
+            "title": "Problem"
+          },
+          "role": {"title": "Role", "type": "string"},
+          "state": {
+            "enum": ["stale", "unbuildable"],
+            "title": "State",
+            "type": "string"
+          },
+          "step": {
+            "description": "The declared step version that builds the item.",
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": ["role", "item_id", "step", "state", "problem", "fix"],
+        "title": "MaintainedBlockBody",
+        "type": "object"
+      },
       "MarkRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -11338,13 +11372,25 @@
       },
       "MergeBlocksBody": {
         "additionalProperties": false,
-        "description": "What no acknowledgement merges (R-3): send the change set back to be revised.",
+        "description": "What no acknowledgement merges (R-3): send the change set back to be revised, or, for\nitems it keeps up to date, wait for their rebuild or update it from `main`.",
         "properties": {
           "blocked": {"title": "Blocked", "type": "boolean"},
           "inconsistency_check_ids": {
             "description": "Failing consistency checks of the model at the head.",
             "items": {"type": "string"},
             "title": "Inconsistency Check Ids",
+            "type": "array"
+          },
+          "maintained_cycle": {
+            "description": "Kept-up-to-date items that are built from each other.",
+            "items": {"type": "string"},
+            "title": "Maintained Cycle",
+            "type": "array"
+          },
+          "maintained_items": {
+            "description": "Items kept up to date that the merge would land out of date (ADR-0044).",
+            "items": {"$ref": "#/components/schemas/MaintainedBlockBody"},
+            "title": "Maintained Items",
             "type": "array"
           },
           "shape_violations": {"$ref": "#/components/schemas/ShapeViolationsBody"}
