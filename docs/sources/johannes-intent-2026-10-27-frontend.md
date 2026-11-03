@@ -2125,3 +2125,9 @@ On F156 (one overview of a project's accepted data, recommended) and F158 (an im
 On the version mismatch (RG's model pinned at Daniel's commit of 14 Oct, FCO 0.7.0 and RGO 0.5.0; `core` newer; either repin to `core` or use the older files) (11:22):
 
 > Ok then please makesure we udpate to the newest version as well!
+
+On rgi_RG_IX_00185 (its own provisional `rgx:` vocabulary; A leave it out, recommended; B include it as provisional), and the state of the few-shot example Workflow (12:32):
+
+> whats the point
+>
+> What is  the state for the few shot example workflow? When can i check it out?
