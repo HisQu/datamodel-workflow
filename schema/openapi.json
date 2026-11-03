@@ -9021,6 +9021,43 @@
         "title": "ImportMode",
         "type": "string"
       },
+      "ImportRetirementBody": {
+        "additionalProperties": false,
+        "properties": {
+          "recordings": {
+            "description": "The recordings a seed retired, by the provenance their import recorded.",
+            "items": {"$ref": "#/components/schemas/RecordingProvenanceBody"},
+            "maxItems": 100,
+            "title": "Recordings",
+            "type": "array"
+          }
+        },
+        "required": ["recordings"],
+        "title": "ImportRetirementBody",
+        "type": "object"
+      },
+      "ImportRetirementResultBody": {
+        "additionalProperties": false,
+        "properties": {
+          "built_on": {
+            "$ref": "#/components/schemas/RetirementCountsBody",
+            "description": "What was added on top of the kept Runs."
+          },
+          "kept": {
+            "description": "Runs people or agents built on: kept, with all they hold.",
+            "title": "Kept",
+            "type": "integer"
+          },
+          "retired": {
+            "description": "Runs imported from these recordings that were removed.",
+            "title": "Retired",
+            "type": "integer"
+          }
+        },
+        "required": ["retired", "kept", "built_on"],
+        "title": "ImportRetirementResultBody",
+        "type": "object"
+      },
       "ImportedActorBody": {
         "additionalProperties": false,
         "properties": {
@@ -16291,6 +16328,29 @@
         },
         "required": ["step_key", "state"],
         "title": "RetainedStep",
+        "type": "object"
+      },
+      "RetirementCountsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "added_entries": {"title": "Added Entries", "type": "integer"},
+          "discussions": {"title": "Discussions", "type": "integer"},
+          "forks": {"title": "Forks", "type": "integer"},
+          "knowledge_data": {"title": "Knowledge Data", "type": "integer"},
+          "memories": {"title": "Memories", "type": "integer"},
+          "pins": {"title": "Pins", "type": "integer"},
+          "references": {"title": "References", "type": "integer"}
+        },
+        "required": [
+          "forks",
+          "added_entries",
+          "memories",
+          "pins",
+          "references",
+          "discussions",
+          "knowledge_data"
+        ],
+        "title": "RetirementCountsBody",
         "type": "object"
       },
       "ReviewAction": {
@@ -45716,6 +45776,102 @@
           }
         },
         "summary": "Import a recorded Thread as a saved example run (again: the same Thread)",
+        "tags": ["threads"]
+      }
+    },
+    "/api/projects/{project_id}/threads/imports/retirements": {
+      "post": {
+        "operationId": "retire_imports_api_projects__project_id__threads_imports_retirements_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ImportRetirementBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ImportRetirementResultBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Remove the Runs imported from recordings a seed retired, unless built on",
         "tags": ["threads"]
       }
     },

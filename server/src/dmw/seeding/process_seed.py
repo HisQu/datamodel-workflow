@@ -57,6 +57,7 @@ from dmw.seeding.document_versions import (
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.hosted_sources import HostedSourceSeed
 from dmw.seeding.manifest_upgrades import upgrade_manifest
+from dmw.seeding.retired_runs import RetiredRun
 from dmw.seeding.saved_runs import SavedRun, read_saved_run, recorded_heads
 from dmw.seeding.source_provenance import corpus_source
 
@@ -153,6 +154,9 @@ class SeedManifest(BaseModel):
     """The libraries the project pins, loaded before this seed."""
     retired: tuple[RetiredItem, ...] = ()
     """Items earlier versions of the seed held, removed after its layers."""
+    retired_runs: tuple[RetiredRun, ...] = ()
+    """Recordings earlier versions of the seed shipped as saved runs, retired after its
+    layers."""
     released_modules: tuple[ReleasedModuleSeed, ...] = ()
     """Released ontologies the `items/` layer holds as ontology modules."""
     hosted_sources: tuple[HostedSourceSeed, ...] = ()
@@ -244,6 +248,8 @@ class ProcessSeed:
     """The seed folder, which library seed folders are relative to."""
     retired: tuple[RetiredItem, ...] = ()
     """Items the seed's earlier versions held and this one no longer ships."""
+    retired_runs: tuple[RetiredRun, ...] = ()
+    """Recordings the seed's earlier versions shipped as saved runs and this one retired."""
     hosted_sources: tuple[HostedSourceSeed, ...] = ()
     """Hosted sources the seed carries, made after its items."""
     recorded_documents: tuple[RecordedDocument, ...] = ()
@@ -317,6 +323,7 @@ def read_process_seed(
         libraries=manifest.libraries,
         directory=directory,
         retired=manifest.retired,
+        retired_runs=manifest.retired_runs,
         hosted_sources=manifest.hosted_sources,
         recorded_documents=(
             *recorded_documents(run_files.values()),

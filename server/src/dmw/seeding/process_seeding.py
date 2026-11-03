@@ -33,6 +33,7 @@ from dmw.seeding.loader_change_sets import (
 )
 from dmw.seeding.process_seed import ExistingItemPolicy, SeedLayer, read_process_seed
 from dmw.seeding.project_curators import curate_seeded_kinds
+from dmw.seeding.retired_runs import RunsRetiredReport, retire_runs
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs
 
 if TYPE_CHECKING:
@@ -88,6 +89,9 @@ class SeedReport:
     """The content version the project started at; `None` for the installation's load."""
     hosted_sources: tuple[HostedSourceReport, ...] = ()
     """The hosted sources the seed carries, and what loading did with each."""
+    runs_retired: RunsRetiredReport | None = None
+    """What the project did with the Runs imported from recordings the seed retired; `None`
+    when it retired none."""
 
     @property
     def items_added(self) -> int:
@@ -163,6 +167,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
         *(_seed_layer(api, project_id, seed.name, layer) for layer in seed.layers),
     )
     curated_kinds_added += _retire(api, project_id, user, seed)
+    runs_retired = retire_runs(api, project_id, seed.retired_runs)
     hosted_sources = _hosted_sources(api, project_id, seed, origin)
     library_pins = pin_libraries(api, project_id, seed)
     if (
@@ -208,6 +213,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
         library_pins=library_pins,
         started_at=started_at,
         hosted_sources=hosted_sources,
+        runs_retired=runs_retired,
     )
 
 

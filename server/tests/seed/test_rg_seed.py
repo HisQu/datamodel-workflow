@@ -261,6 +261,17 @@ def test_the_seed_ships_no_saved_run_and_retires_the_annotation_sets_its_history
     assert {item.item_id: item.kind.value for item in seed.retired} == made_by_history
 
 
+def test_the_seed_retires_every_recording_it_shipped_as_a_saved_run(seed: ProcessSeed) -> None:
+    """Decision 4A, option 2 (2 Nov): the Runs servers imported from the seed's recordings
+    leave at its next load, unless people built on them. The seed names each recording it
+    ever shipped in `rg-derived/saved-runs/`, by its provenance: the six of 0.5 and three that
+    left it earlier (20 and 28 Oct). No two are the same recording."""
+    retired = [(run.recorded_at, run.model, run.connector_version) for run in seed.retired_runs]
+
+    assert len(retired) == len(set(retired)) == 9
+    assert all(recorded_at.tzinfo is not None for recorded_at, _model, _version in retired)
+
+
 def test_rg_writes_its_entry_keys_short_as_volume_and_entry() -> None:
     """Johannes, 29 Oct: "switch seemless between 10300058 and 3/58", as v1 did: RG's corpus
     configuration declares the short form, so no code knows RG's spelling (FR-CORPUS-1)."""
