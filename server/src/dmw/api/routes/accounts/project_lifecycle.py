@@ -10,8 +10,7 @@ from typing import Final
 from fastapi import APIRouter
 from pydantic import Field
 
-from dmw.accounts import Project, ProjectState
-from dmw.accounts.domain.values import ProjectName
+from dmw.accounts import Project, ProjectName, ProjectState
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.access.bodies import PersonBody
 from dmw.api.routes.accounts.dependencies import (
