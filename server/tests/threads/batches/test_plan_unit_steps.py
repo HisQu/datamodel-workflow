@@ -14,7 +14,12 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
-from dmw.content.public.process import AboxBatchContent, ArtifactContent, StepContent
+from dmw.content.public.process import (
+    AboxBatchContent,
+    ArtifactContent,
+    StepContent,
+    ValueKind,
+)
 from dmw.data import CurationDecisionKind, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, UserId
@@ -48,8 +53,10 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 CURATOR: Final = UserId.generate()
-LONG: Final = ("long", "Invented head.\n" + "\n".join(f"{n}. " + "x" * 240 for n in range(1, 5)))
-"""One vita the plan splits in two parts: u2 is made from u1."""
+LONG: Final = ("long", "Invented head.\n" + "\n".join(f"{n}. " + "x" * 1600 for n in range(1, 4)))
+"""One vita the plan splits in two parts: u2 is made from u1. Each regest is about 401 tokens
+(characters / 4): the whole vita (about 1207) is more than one call's 1100, the first two
+regests fit the first part, the third fits the second beside its 400 tokens of earlier part."""
 SHORT: Final = ("short-a", "Invented A.\n1. A short petition.")
 _ITEM_SLOT: Final[JsonValue] = {"accepts": ["item"], "required": True}
 
@@ -105,9 +112,9 @@ async def _extraction(world: World) -> tuple[str, CollectionVersionRef]:
                 }
             },
             parameters={
-                "context_tokens": 2180,
+                "context_tokens": 1120,
                 "output_tokens": 20,
-                "earlier_context_tokens": 2000,
+                "earlier_context_tokens": 400,
                 "batch_size": 2,
             },
         )
@@ -277,7 +284,12 @@ def _assembly(world_path: tuple[ThreadEntry, ...]) -> AboxBatchContent:
     }
     for payload in outputs.values():
         output = getattr(payload, "output", None)
-        if isinstance(output, ToolValueOutput) and isinstance(output.value, dict):
+        # The assembly is the item output; `abox` beside it is the assembled instance data.
+        if (
+            isinstance(output, ToolValueOutput)
+            and output.value_kind is ValueKind.ITEM
+            and isinstance(output.value, dict)
+        ):
             artifact = ArtifactContent.model_validate(output.value.get("content"))
             if artifact.schema_name == "dmw-abox-batch/1":
                 return AboxBatchContent.model_validate(artifact.content)

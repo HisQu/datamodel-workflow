@@ -193,6 +193,16 @@ async def upgrade_every_project(
     )
 
 
+async def basis_standing(
+    _project_id: ProjectId, touched: Sequence[ItemLocation]
+) -> SystemMergeStanding:
+    """The installation's standing to merge a library pin move that changes only the DMW basis,
+    the library's ontology, in any project, whatever its rules say of system changes: Johannes,
+    3 Nov, "ontology-only library pin moves are applied automatically, and announced in the
+    project". The review's merge rules apply to it as to anyone."""
+    return SystemMergeStanding(covered_items=frozenset(touched), second_reviewer_required=False)
+
+
 async def installation_standing(
     accounts: AccountsModule,
     library: ProjectId,
@@ -343,8 +353,9 @@ async def keep_every_project_pinning(
     the installation as a system change, its own items kept, and the offers earlier releases
     left withdrawn (`LibraryUpdates`; D2 and D3 as amended on 2 Nov). Where the project's
     rules keep system changes for its curators (MA-C1), the update waits for them as its one
-    offer. A project made for its creator's own content, such as a seed's, whose own
-    bindings pin the library, stays as they made it until they start it
+    offer, unless it moves only the DMW basis (`basis_standing`). A project made for its
+    creator's own content, such as a seed's, whose own bindings pin the library, stays as they
+    made it until they start it
     (`start_with_own_content`). A project that fails is logged and tried again at the next
     start."""
     installation = await accounts.installation.principal()
@@ -370,6 +381,7 @@ async def keep_every_project_pinning(
                     actor=installation.user_id,
                     admission=admission,
                     standing=standing,
+                    basis_standing=basis_standing,
                 )
                 _logger.info(
                     "The DMW library's pin in a project",

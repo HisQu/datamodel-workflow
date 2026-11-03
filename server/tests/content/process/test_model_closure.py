@@ -36,6 +36,7 @@ from tests.content.process.test_project_libraries import (
     merged,
     pinning_project,
 )
+from tests.seeding.test_library_basis import older_core_turtle
 from tests.support import FakePins
 
 if TYPE_CHECKING:
@@ -179,6 +180,40 @@ async def test_a_core_lacking_a_term_the_server_writes_is_refused(
 
     assert raised.value.code is ErrorCode.STORED_CONTENT_INVALID
     assert raised.value.details["missing_terms"] == "Prompt"
+
+
+@pytest.mark.asyncio
+async def test_a_pinned_library_with_an_older_core_names_the_update_that_waits(
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """M-4 and Johannes's O5, no dead end (the orchestrator, 3 Nov): where the older core is
+    a pinned library's, the project waits for its DMW library update, and the refusal says so
+    and what to do: a clear answer, never a server error."""
+    older = OntologyModuleContent(
+        kind="ontology_module",
+        name="Fictional older DMW process ontology",
+        turtle=older_core_turtle().decode(),
+        graph=CheckedGraph.PROCESS,
+    )
+    with monkeypatch.context() as older_server:  # what an older server wrote
+        older_server.setattr(
+            "dmw.content.services.process.model_closure.missing_writer_terms",
+            lambda _core: frozenset(),
+        )
+        library, _version, _step, _flow = await fictional_library(content_module)
+        await merged(content_module, library, [CreateItem(older)])
+        pinned = await content_module.project_content.latest_version(library)
+        project, _labels = await pinning_project(content_module, library, pinned)
+    version = await content_module.project_content.latest_version(project)
+
+    with pytest.raises(DmwError) as raised:
+        await _in_closure(content_module, version)
+
+    assert raised.value.code is ErrorCode.DEFINITION_INVALID
+    assert raised.value.details["rule"] == "dmw_library_update"
+    assert raised.value.message == (
+        "This project waits for its DMW library update; a curator merges it in Reviews."
+    )
 
 
 async def _in_closure(
