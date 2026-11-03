@@ -2111,6 +2111,12 @@ On the Workflow sweep moving to the next evening (21:16), then on his seven open
 
 > you have a full night to get all that done it should be viable
 
+> and embedding should be doable as well and most importantly the remvoal of having to sign off any tool use or runs on the PC on a secondary web page that needs to be fixed
+
+On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
+
+> Yes yes
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
