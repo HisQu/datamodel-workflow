@@ -288,20 +288,29 @@ def proposed_change_set(demo: Demo, thread_id: str) -> str:
 
 def step_outputs(demo: Demo, thread_id: str, step_key: str) -> dict[str, dict[str, JsonValue]]:
     """What the last turn of step `step_key` made, by output part (`result`, or a tool's
-    output names), once it has recorded any."""
+    output names), once it has recorded any; a tool turn's once it has finished, since it
+    records its outputs one entry at a time before its `tool_turn_finished`."""
 
     def made() -> list[dict[str, dict[str, JsonValue]]]:
         found = [as_object(entry["payload"]) for entry in entries(demo, thread_id)]
         turns = [
-            payload["turn_id"]
+            (payload["turn_id"], payload["kind"])
             for payload in found
             if payload["kind"] in {"turn_requested", "tool_turn_requested"}
             and payload.get("step_key") == step_key
         ]
+        if not turns:
+            return []
+        turn, requested_as = turns[-1]
+        finished = {
+            payload["turn_id"] for payload in found if payload["kind"] == "tool_turn_finished"
+        }
+        if requested_as == "tool_turn_requested" and turn not in finished:
+            return []
         parts = {
             str(payload["part"]): as_object(payload["output"])
             for payload in found
-            if payload["kind"] == "step_output" and turns and payload["turn_id"] == turns[-1]
+            if payload["kind"] == "step_output" and payload["turn_id"] == turn
         }
         return [parts] if parts else []
 
