@@ -3897,6 +3897,18 @@ actually have that feature". The tray said "This build has no update key, so it 
     the university certificate before real users (memory `connector-code-signing`); a self-made code-signing
     certificate would only silence the warning on PCs that are told to trust it.
 
+### F160 · Neither the tray nor the web app says which version runs
+
+His words (12:48): "how to know which version is deployed/running?" (screenshot of the tray menu).
+- The tray menu names no version of its own (`tray.rs` shows only agent versions and a "go back to version" offer).
+  The connector's version is only on "Diesen PC verbinden" → Details → "Connector-Version"
+  (`ConnectorDeviceDetails.tsx:36`).
+- The web app shows no version of the deployed server anywhere.
+- Checked at 12:48 on Kraris-GPTler: his tray runs 0.1.6 since 12:47.
+- *Proposed: the tray's first menu line names its version ("DMW Connector 0.1.6 · Connected to …"); the web app shows
+  the server's version and deploy date in one quiet place (the help or profile menu), and the Connectors page flags a
+  connector older than the server offers, with the update action of F159. Open: his word.*
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

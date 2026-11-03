@@ -2151,3 +2151,7 @@ On the companion's answer (install 0.1.6 by hand once; for self-updates he sets 
 (12:43):
 
 > if a signing process is necessary make one up ourselves we certainly can do that for the proper way
+
+On a screenshot of the tray menu (Connected to datamodel.hisqu.de, Server, Agents, Tool approvals…, Open DMW, Pause, Start at sign-in, Show logs, "Updates: not checked yet", Check for updates now) (12:48):
+
+> how to know which version is deployed/running?
