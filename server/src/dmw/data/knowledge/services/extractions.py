@@ -99,7 +99,7 @@ class Extractions:
         if not await context.records.extractions.insert(record):
             raced = await self.view(facts.key)
             return RecordedExtraction(_same_facts(raced, facts), created=False)
-        await context.store.replace_graphs(self._graph_quads(facts.key, graphs))
+        await self._write_while_held([(facts.key, self._graph_quads(facts.key, graphs))])
         return RecordedExtraction(record, created=True)
 
     async def impact_candidates(self, project_id: ProjectId) -> list[ExtractionRecord]:
@@ -422,21 +422,31 @@ class Extractions:
             if {iris.extraction(record.facts.key), iris.provenance_graph(record.facts.key)}
             & missing
         ]
-        if not lost:
+        await self._write_while_held(
+            [
+                (record.facts.key, self._graph_quads(record.facts.key, self._graphs(record.facts)))
+                for record in lost
+            ]
+        )
+
+    async def _write_while_held(
+        self, writes: Sequence[tuple[ResultReference, dict[Iri, Sequence[Quad]]]]
+    ) -> None:
+        """Write each result's graphs if its record still exists, read again under the store's
+        rebuild lock, which an erasure takes too: every writer of a result's graphs goes
+        through here, so none writes one back after its erasure (Sol delta S14, S15)."""
+        if not writes:
             return
         async with self._context.graph_rebuilds:
             held = {
                 str(record.facts.key)
                 for record in await self._context.records.extractions.find_many(
-                    [record.facts.key for record in lost]
+                    [source for source, _graphs in writes]
                 )
             }
-            for record in lost:
-                if str(record.facts.key) in held:
-                    source = record.facts.key
-                    await self._context.store.replace_graphs(
-                        self._graph_quads(source, self._graphs(record.facts))
-                    )
+            for source, graphs in writes:
+                if str(source) in held:
+                    await self._context.store.replace_graphs(graphs)
 
     def _graphs(self, facts: ExtractionFacts) -> ExtractionGraphs:
         return extraction_graphs(
