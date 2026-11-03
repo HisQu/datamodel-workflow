@@ -10,6 +10,7 @@
   rejected on 27 Oct, morning ([his words](../sources/johannes-intent-2026-10-26.md#accepting-the-adrs-the-safety-questions-memories-and-libgit2-27-oct-morning));
   the morning revision (D1, D6) and its build (P4, types-ontology) stand. W-7's option B is
   accepted on its own (see Consequences).
+- Amended by [ADR-0043](0043-abstract-steps-bound-by-the-nesting-workflow.md) (D7's wiring check: one typed fit rule).
 - Date: 2026-10-27
 - Decider: Johannes
 - Requirements: FR-WF-1, FR-WF-2, FR-WF-5, FR-WF-6, FR-THREAD-5 ([requirements](../requirements.md)).
