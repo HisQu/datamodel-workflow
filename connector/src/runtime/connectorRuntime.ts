@@ -17,7 +17,7 @@ import type { Logger } from "../logging/logger.js";
 import { connectDmwTools } from "../mcp/dmwToolClient.js";
 import { buildConnectorMessage } from "../protocol/envelope.js";
 import { newMessageId } from "../protocol/identifiers.js";
-import { agentSessionEvictionFeature, toolModelProvisioningFeature, type PageOpening, type PageSection, type ToolApprovalOutcome } from "../protocol/messages.js";
+import { agentSessionEvictionFeature, toolModelProvisioningFeature, toolRunsFeature, type PageOpening, type PageSection, type ToolApprovalOutcome } from "../protocol/messages.js";
 import { AcpSessionRegistry } from "../routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../routes/acp/acpTurnRoute.js";
 import { ApiSessionStore } from "../routes/apiKey/apiSessionStore.js";
@@ -25,7 +25,7 @@ import { ApiTurnRoute } from "../routes/apiKey/apiTurnRoute.js";
 import { CombinedSessionDirectory } from "../routes/sessionDirectory.js";
 import { LocalFirstApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import type { SecretStore } from "../secrets/secretStore.js";
-import { ToolConsentStore, type ToolConsentRequest } from "../tools/consent/consentStore.js";
+import { ToolConsentStore } from "../tools/consent/consentStore.js";
 import { toolConsentGate } from "../tools/consent/toolConsent.js";
 import { answerFromWebApp } from "../tools/consent/webAppAnswers.js";
 import { offeredToolRuntimes } from "../tools/offeredToolRuntimes.js";
@@ -56,8 +56,6 @@ export interface ConnectorRuntimeInput {
   readonly apiKeyStore: SecretStore;
   readonly deviceKeyStore: SecretStore;
   readonly logger: Logger;
-  /** Tells the person at the terminal that a tool version waits for their approval. */
-  readonly onToolConsentRequest?: (request: ToolConsentRequest) => void;
   /** Lines for the person at the terminal: the approval page's address and sign-in links. */
   readonly say?: (line: string) => void;
   /** The tray's channel (`run --tray`, plan CI-4.4): the status as it changes, and its requests. */
@@ -199,13 +197,13 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     runner = new TurnRunner({
       configuration,
       serverOrigin: input.origin,
+      // A waiting tool is answered in the web app's Run (Johannes, 3 Nov 18:47): nothing opens
+      // or prints on this PC, the log keeps the line.
       toolConsent: toolConsentGate(consentStore, {
         onRequest: (request) => {
-          logger.log("warn", "tool_consent_requested", { tool_ref: request.tool_ref, project_id: request.project_id });
-          input.onToolConsentRequest?.(request);
-          page.toolWaits();
+          logger.log("info", "tool_consent_requested", { tool_ref: request.tool_ref, project_id: request.project_id });
         },
-      }, configuration.tool_consent.web_app_answers),
+      }),
       journal,
       sessions,
       agentIsReady: (agentId) => reporter.agentIsReady(agentId),
@@ -215,7 +213,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       logger: logger.child({ component: "turns" }),
       tools: new ToolRunner({
         dataDirectory: input.dataDirectory,
-        ...(configuration.cache === undefined ? {} : { maximumSourceCacheBytes: configuration.cache.maximum_megabytes * 1024 * 1024 }),
+        ...(configuration.cache === undefined ? {} : { maximumFileCacheBytes: configuration.cache.maximum_megabytes * 1024 * 1024 }),
         runtimes: toolRuntimes.runtimes,
         stderrLogBytes: configuration.limits.maximum_tool_stderr_log_bytes,
         modelFetchTimeoutMilliseconds: configuration.tool_runtimes.python.install_timeout_seconds * 1000,
@@ -263,6 +261,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     hub.onStateChange((state) => {
       hubState = state;
       logger.log("info", "hub_state", { state });
+      if (state === "ready" && !hub.agrees(toolRunsFeature)) logger.log("warn", "tool_runs_off", { server: input.origin, reason: "server_older_than_connector" });
     });
     hub.start({
       hello: (reportMessageId) => ({
@@ -313,11 +312,11 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
             return;
           }
           case "tool_approval.answer": {
-            // The owner answered in the web app (TA-6); the same answer the page records, if it may.
+            // The owner answered in the web app (TA-6); the same answer the page records.
             const answer = message.payload;
             let outcome: ToolApprovalOutcome;
             try {
-              outcome = answerFromWebApp(consentStore, answer, { webAppAnswers: configuration.tool_consent.web_app_answers, pairedUserId: hub.pairedUserId, now: new Date() });
+              outcome = answerFromWebApp(consentStore, answer, { pairedUserId: hub.pairedUserId, now: new Date() });
             } catch {
               // The consent files stayed busy: no answer, so the server says none came and the person tries again.
               // No error text in the log: a broken file's would quote it (CN-13).
@@ -340,6 +339,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       hub: hubState,
       turnsRunning: turnRunner.runningTurns().length,
       approvalsWaiting: consentStore.openRequests().length,
+      toolRunsOff: hubState === "ready" && !hub.agrees(toolRunsFeature),
       agents: agentControl?.entries() ?? [],
       logFolder: path.join(input.dataDirectory, "logs"),
     }));

@@ -131,6 +131,8 @@ Owner: DMW server.
       - **`thread_reads/`** Reading Threads: one Thread, its path, a project's list and search, and the routes that can run its turns (threads.md, Q-61, Q-63).
       - **`tool_turns/`** Tool turns: built-in tools the server runs itself, and recording and proposing a tool turn's result (processes.md P-3, P-6, P-7).
       - **`turns/`** Running turns: the runner, agent sessions, Workflow outlines, connector presence and accepting a turn's result (threads.md T-4, T-5, T-7, T-11).
+    - **`tool_runs/`** What the server sends with a tool run besides the tool itself: the tool SDK, versioned with the server, and the `request.json` that SDK reads. One owner for both sides of that format, so a new SDK helper or request field needs no connector release (Johannes, 3 Nov 2026: "The connector needs to be agnostic for any tooling").
+      - **`sdk/`** The tool SDK's files, which the server sends with every tool run for the connector to put into the run folder, and `tool-sdk.lock.toml`, which records each version's bytes. The files run in a tool's own interpreter: nothing here imports the server, and the server never imports them.
     - **`workflow_saving/`** Save as Workflow: a Thread path proposed as a Workflow (reviews.md R-8, FR-WF-3).
 
 ### Web app: `frontend/src/`
@@ -177,7 +179,7 @@ Owner: Connector.
 - **`stateMachine/`** A small table-driven state machine that refuses illegal transitions.
 - **`storage/`** Atomic JSON file writes, safe folder removal, and the one lock between processes that the operating system releases when its holder ends (`exclusiveLock.ts`).
 - **`timing/`** Backoff delays and timeouts: small timing helpers that any layer may use.
-- **`tools/`** Runs reviewed item tools: run folders, the Node and Python runtimes, per-version consent, source inputs and output uploads.
+- **`tools/`** Runs reviewed item tools in a generic sandbox: run folders holding what the server sent (the tool, its SDK, `request.json`) and `run.json`, the Node and Python runtimes with their launchers and limits, staged file sets and workspace files, per-version consent, and output uploads.
 - **`turns/`** Admits each `turn.start`, runs it on its route or tool runtime, and builds and sends the result.
 - **`workspaces/`** Agent session folders, the workspace-boundary check, and `hosted/` Git workspaces kept in step with the server.
 
@@ -299,9 +301,8 @@ The connector's top-level folders under src/, highest layer first. A folder impo
 | 2 | `config/`, `protocol/`, `secrets/` |
 | 1 | `childProcess/`, `jsonSchema/`, `locales/`, `logging/`, `stateMachine/`, `storage/`, `timing/` |
 
-Baseline: 2 imports against the order, each with its reason. It only shrinks.
+Baseline: 1 imports against the order, each with its reason. It only shrinks.
 
 | File | Imports | Reason |
 |---|---|---|
 | `routes/acp/acpTurnRoute.ts` | `capabilities/` | an ACP turn records what it observes about the agent in AgentObservations, a capability fact store |
-| `tools/consent/toolDetails.ts` | `turns/` | the consent page reads a tool turn's workspace files; the tool-turn specification belongs beside the tool run types |

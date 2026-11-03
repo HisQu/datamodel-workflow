@@ -18,6 +18,7 @@ from dmw.accounts.domain.connectors import (
     DevicePublicKey,
     PairingTicket,
     PairingTicketState,
+    ToolApprovalMode,
 )
 from dmw.accounts.domain.identifiers import DeviceAuthorizationId, PairingTicketId, SessionId
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -309,6 +310,8 @@ class _ConnectorDeviceDocument(_DeviceFields):
     revoked_at: datetime | None
     revoked_by: uuid.UUID | None
     given_name: str | None = None
+    tool_approval: ToolApprovalMode = ToolApprovalMode.AUTOMATIC
+    """Absent in devices stored before the setting: the default, Automatic."""
 
 
 def _connector_from(document: Document) -> ConnectorDevice:
@@ -323,6 +326,7 @@ def _connector_from(document: Document) -> ConnectorDevice:
         revoked_at=stored.revoked_at,
         revoked_by=UserId(stored.revoked_by) if stored.revoked_by is not None else None,
         given_name=stored.given_name,
+        tool_approval=stored.tool_approval,
     )
 
 
@@ -343,6 +347,7 @@ class ConnectorDeviceRepository:
             revoked_at=connector.revoked_at,
             revoked_by=connector.revoked_by.value if connector.revoked_by is not None else None,
             given_name=connector.given_name,
+            tool_approval=connector.tool_approval,
             **_device_fields(connector.device),
         )
         return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
@@ -368,6 +373,13 @@ class ConnectorDeviceRepository:
         return await self._collection.update_one(
             {"_id": connector_id.value, "state": ConnectorDeviceState.ACTIVE.value},
             {"$set": {"given_name": given_name}},
+        )
+
+    async def set_tool_approval(self, connector_id: ConnectorId, mode: ToolApprovalMode) -> bool:
+        """Set an active device's tool approval setting; False if it is not active now."""
+        return await self._collection.update_one(
+            {"_id": connector_id.value, "state": ConnectorDeviceState.ACTIVE.value},
+            {"$set": {"tool_approval": mode.value}},
         )
 
     async def revoke(self, connector_id: ConnectorId, *, revoked_by: UserId, now: datetime) -> bool:

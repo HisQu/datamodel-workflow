@@ -8,7 +8,6 @@ import asyncio
 from contextlib import closing
 from typing import TYPE_CHECKING, Final, Protocol
 
-from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.domain.lifecycles import TurnState
@@ -16,15 +15,14 @@ from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.frozen_scopes.manifests import ManifestBuilder, open_manifest
 from dmw.threads.frozen_scopes.models import (
     PAGE_UNITS,
-    TEXT_PAGE_ROOM,
     AcceptedDataScope,
+    CorpusDocumentsScope,
     DerivedRecordsScope,
     FrozenScope,
     FrozenUnit,
     ReferenceVocabulariesScope,
-    TextPage,
     UnitPage,
-    UnitText,
+    holds_corpus_documents,
     holds_records,
     holds_reference_vocabularies,
 )
@@ -33,10 +31,7 @@ from dmw.threads.frozen_scopes.resolution import ScopeResolver, item_text, term_
 from dmw.threads.frozen_scopes.versions import (
     SOURCE_VERSION_FORMAT,
     FrozenSourceVersion,
-    SourceTreePage,
     freeze_source_version,
-    selected_blob,
-    tree_page,
 )
 from dmw.threads.frozen_scopes.vocabulary_parts import part_of, vocabulary_parts
 
@@ -47,6 +42,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
+    from dmw.content.public.corpus import CorpusDocumentsSelector
     from dmw.content.public.process import SourceScopeSelector
     from dmw.kernel.ids import ConnectorId, ProjectId, TurnId
     from dmw.threads.domain.settings import ThreadBindings
@@ -54,9 +50,18 @@ if TYPE_CHECKING:
     from dmw.threads.ports import AcceptedInstanceDataReads
 
 FROZEN_SCOPE_SELECTORS: Final = frozenset(
-    {"source_scope", "accepted_instance_data", "reference_vocabularies", "derived_records"}
+    {
+        "source_scope",
+        "accepted_instance_data",
+        "reference_vocabularies",
+        "derived_records",
+        "corpus_documents",
+    }
 )
 """The selectors whose value is a frozen scope (`source_read` pages its units)."""
+DOCUMENT_FILE_CHUNK: Final = 4000
+"""Document files read and named per opening of the corpus's repository while a whole corpus
+is frozen: few openings, and only that many files' bytes held at once."""
 
 
 class RunningTurnAccess(Protocol):
@@ -83,6 +88,11 @@ class SourceInputs:
         self._maximum_units = maximum_units
         self._knowledge = knowledge
 
+    @property
+    def manifest_directory(self) -> Path:
+        """Where frozen scopes' manifests are kept, one SQLite file per scope digest."""
+        return self._directory
+
     async def freeze(self, selector: SourceScopeSelector, bindings: ThreadBindings) -> FrozenScope:
         manifest = ManifestBuilder(self._directory, self._maximum_units)
         try:
@@ -91,6 +101,56 @@ class SourceInputs:
             return await _published(manifest, table, scope, bindings)
         finally:
             manifest.close()
+
+    async def freeze_documents(
+        self, selector: CorpusDocumentsSelector, bindings: ThreadBindings
+    ) -> FrozenScope:
+        """The bound corpus version as its document files (`corpus_documents@1`, F162): one
+        `corpus_document` unit each, listed from the version's tree, without those holding a
+        record of `without_records` (one records query), their stored files read in chunks
+        from one opened repository each and named by their SHA-256. No document is opened on
+        its own, however large the corpus."""
+        if bindings.corpus_version is None:
+            raise DmwError(
+                ErrorCode.DEFINITION_INVALID, "The corpus documents need a bound corpus version."
+            )
+        version = CollectionVersionRef.parse(bindings.corpus_version)
+        corpora = self._content.corpora
+        documents = sorted(await corpora.document_references(version), key=str)
+        if selector.without_records is not None:
+            missing = await corpora.derived_records.without_records(
+                version.collection_id, selector.without_records, documents
+            )
+            documents = [document for document in documents if document in missing]
+        manifest = ManifestBuilder(self._directory, self._maximum_units)
+        try:
+            table = manifest.table()
+            for start in range(0, len(documents), DOCUMENT_FILE_CHUNK):
+                chunk = documents[start : start + DOCUMENT_FILE_CHUNK]
+                files = await corpora.document_files(version, chunk)
+                for reference, data in zip(chunk, files, strict=True):
+                    manifest.add(table, str(reference), "corpus_document", data.decode("utf-8"))
+            scope = CorpusDocumentsScope(
+                without_records=selector.without_records, segments=selector.segments
+            )
+            return await _published(manifest, table, scope.model_dump(mode="json"), bindings)
+        finally:
+            manifest.close()
+
+    async def frozen_units(self, scope: FrozenScope) -> tuple[FrozenUnit, ...]:
+        """Every unit of a frozen scope, in its order."""
+        return await asyncio.to_thread(self._page, scope, 0, scope.unit_count)
+
+    async def unit_texts(self, scope: FrozenScope, units: Sequence[FrozenUnit]) -> list[str]:
+        """The texts of `units` of one frozen scope, in their order: a whole corpus's document
+        files read together from one opened repository, any other unit as `unit_text` gives
+        it. The caller checks each against its unit's `text_sha256`."""
+        if holds_corpus_documents(scope.scope) and scope.corpus_version is not None:
+            version = CollectionVersionRef.parse(scope.corpus_version)
+            references = [VersionRef.parse(unit.unit) for unit in units]
+            files = await self._content.corpora.document_files(version, references)
+            return [data.decode("utf-8") for data in files]
+        return [await self.unit_text(scope, unit) for unit in units]
 
     async def freeze_accepted(
         self, project_id: ProjectId, document: VersionRef | None, bindings: ThreadBindings
@@ -187,36 +247,15 @@ class SourceInputs:
     ) -> FrozenSourceVersion:
         return await freeze_source_version(self._content, version, paths)
 
-    async def allowed_version(
+    async def allowed_input(
         self, turn_id: TurnId, connector_id: ConnectorId, input_name: str
-    ) -> FrozenSourceVersion:
-        """The frozen source version this connector's running tool turn reads as
-        `input_name`; `RESOURCE_NOT_FOUND` for anything else."""
+    ) -> FrozenScope | FrozenSourceVersion:
+        """The frozen source scope or version this connector's running tool turn reads as
+        `input_name` (`tool_runs/2`'s file sets); `RESOURCE_NOT_FOUND` for anything else."""
         request, value = await self._running_input(turn_id, connector_id, input_name)
-        if not isinstance(value, dict) or value.get("format") != SOURCE_VERSION_FORMAT:
-            raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "This input is not a source version.")
-        frozen = FrozenSourceVersion.model_validate(value)
-        provenance = next(
-            (use for use in request.versions_used.inputs if use.input == input_name), None
-        )
-        if (
-            provenance is None
-            or provenance.selector_kind != "source_version"
-            or request.versions_used.source_version != frozen.source
-        ):
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "This turn did not freeze that source version at its bindings.",
-            )
-        return frozen
-
-    async def tree_page(
-        self, frozen: FrozenSourceVersion, *, offset: int, limit: int
-    ) -> SourceTreePage:
-        return await tree_page(self._content, frozen, offset=offset, limit=limit)
-
-    async def blob(self, frozen: FrozenSourceVersion, blob: str) -> bytes:
-        return await selected_blob(self._content, frozen, blob)
+        if isinstance(value, dict) and value.get("format") == SOURCE_VERSION_FORMAT:
+            return _checked_version(request, value, input_name)
+        return _checked_scope(request, value, input_name)
 
     async def _running_input(
         self, turn_id: TurnId, connector_id: ConnectorId, input_name: str
@@ -245,29 +284,6 @@ class SourceInputs:
             raise refusal
         return request, request.run.inputs[input_name].value
 
-    async def allowed(
-        self, turn_id: TurnId, connector_id: ConnectorId, input_name: str
-    ) -> FrozenScope:
-        request, value = await self._running_input(turn_id, connector_id, input_name)
-        if not isinstance(value, dict) or value.get("format") != "dmw-source-scope/1":
-            raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "This input is not a frozen source scope.")
-        scope = FrozenScope.model_validate(value)
-        provenance = next(
-            (use for use in request.versions_used.inputs if use.input == input_name), None
-        )
-        if (
-            provenance is None
-            or provenance.source != "selector"
-            or provenance.selector_kind not in FROZEN_SCOPE_SELECTORS
-            or scope.content_version != request.versions_used.content_version
-            or scope.corpus_version != request.versions_used.corpus_version
-        ):
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "This turn did not freeze that source scope at its bindings.",
-            )
-        return scope
-
     async def page(self, scope: FrozenScope, *, offset: int, limit: int) -> UnitPage:
         if offset < 0 or not 1 <= limit <= PAGE_UNITS or offset > scope.unit_count:
             raise DmwError(
@@ -293,49 +309,9 @@ class SourceInputs:
                 )
             )
 
-    async def texts(self, scope: FrozenScope, references: tuple[str, ...]) -> TextPage:
-        # Validate every requested reference before opening any body, including references
-        # beyond this response's byte budget. A digest alone never grants a content read.
-        units = await asyncio.to_thread(self._named, scope, references)
-        result: list[UnitText] = []
-        size = 0
-        for unit in units:
-            text = await self._text(scope, unit)
-            body = text.encode("utf-8")
-            if sha256_digest(body) != unit.text_sha256:
-                raise DmwError(
-                    ErrorCode.STORED_CONTENT_INVALID,
-                    "Source text no longer matches the frozen manifest.",
-                )
-            entry = UnitText(unit=unit.unit, text=text, text_sha256=unit.text_sha256)
-            estimate = entry.page_bytes()
-            if size + estimate > TEXT_PAGE_ROOM and result:
-                break
-            if not entry.fits_a_page():
-                raise DmwError(
-                    ErrorCode.CONTENT_LIMIT_EXCEEDED,
-                    "A source unit exceeds the text page byte bound.",
-                )
-            result.append(entry)
-            size += estimate + 1
-        return TextPage(units=tuple(result))
-
-    def _named(self, scope: FrozenScope, references: tuple[str, ...]) -> tuple[FrozenUnit, ...]:
-        if not 1 <= len(references) <= PAGE_UNITS or len(set(references)) != len(references):
-            raise DmwError(ErrorCode.INVALID_VALUE, "A text page names 1 to 128 distinct units.")
-        with closing(open_manifest(self._directory, scope.scope_digest)) as connection:
-            rows = [
-                connection.execute("SELECT * FROM units WHERE unit = ?", (reference,)).fetchone()
-                for reference in references
-            ]
-            if any(row is None for row in rows):
-                raise DmwError(
-                    ErrorCode.RESOURCE_NOT_FOUND,
-                    "A requested unit is outside this turn's frozen input.",
-                )
-            return tuple(FrozenUnit.model_validate(dict(row)) for row in rows)
-
-    async def _text(self, scope: FrozenScope, unit: FrozenUnit) -> str:  # noqa: PLR0911 - one case per unit kind
+    async def unit_text(self, scope: FrozenScope, unit: FrozenUnit) -> str:  # noqa: PLR0911 - one case per unit kind
+        """A frozen unit's text as its module gives it again now; the caller checks it against
+        the unit's `text_sha256`."""
         match unit.kind:
             case "document":
                 return (
@@ -363,6 +339,12 @@ class SourceInputs:
                 )
             case "statement":
                 return await self._statement_text(scope, unit)
+            case "corpus_document":
+                if not holds_corpus_documents(scope.scope):
+                    raise DmwError(
+                        ErrorCode.STORED_CONTENT_INVALID, "A document file outside a whole corpus."
+                    )
+                return (await self.unit_texts(scope, (unit,)))[0]
             case "record":
                 if not holds_records(scope.scope):
                     raise DmwError(
@@ -399,3 +381,49 @@ async def _published(
         content_version=bindings.content_version,
         corpus_version=bindings.corpus_version,
     )
+
+
+def _checked_version(
+    request: ToolTurnRequestedPayload, value: JsonValue, input_name: str
+) -> FrozenSourceVersion:
+    """`value` as the source version this turn froze for `input_name` at its bindings."""
+    if not isinstance(value, dict) or value.get("format") != SOURCE_VERSION_FORMAT:
+        raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "This input is not a source version.")
+    frozen = FrozenSourceVersion.model_validate(value)
+    provenance = next(
+        (use for use in request.versions_used.inputs if use.input == input_name), None
+    )
+    if (
+        provenance is None
+        or provenance.selector_kind != "source_version"
+        or request.versions_used.source_version != frozen.source
+    ):
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "This turn did not freeze that source version at its bindings.",
+        )
+    return frozen
+
+
+def _checked_scope(
+    request: ToolTurnRequestedPayload, value: JsonValue, input_name: str
+) -> FrozenScope:
+    """`value` as the source scope this turn froze for `input_name` at its bindings."""
+    if not isinstance(value, dict) or value.get("format") != "dmw-source-scope/1":
+        raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "This input is not a frozen source scope.")
+    scope = FrozenScope.model_validate(value)
+    provenance = next(
+        (use for use in request.versions_used.inputs if use.input == input_name), None
+    )
+    if (
+        provenance is None
+        or provenance.source != "selector"
+        or provenance.selector_kind not in FROZEN_SCOPE_SELECTORS
+        or scope.content_version != request.versions_used.content_version
+        or scope.corpus_version != request.versions_used.corpus_version
+    ):
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "This turn did not freeze that source scope at its bindings.",
+        )
+    return scope

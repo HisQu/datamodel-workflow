@@ -7,8 +7,8 @@
  * Each tool runs as a historian's PC runs it: its pinned environment installed fresh (a new
  * data folder, so nothing cached is installed; uv's download cache is shared), the turn's
  * run specification as the connector makes it (`toolRunSpecificationOf`), the tool's own
- * declared limits, the real launcher and its grants, inputs sent by reference staged through
- * the turn's source reads, and a workspace only where its fixture holds one. The fixture
+ * declared limits, the real launcher and its grants, the server's own SDK, inputs sent as file
+ * sets staged through the turn's file reads, and a workspace only where its fixture holds one. The fixture
  * (`server/seed/<library seed>/tool-fixtures/<tool file>.json`) is a request the server could
  * send, naming its tool; the server's tests/seed/test_tool_fixtures.py holds it to the tool's
  * interface and gives every tool of a library seed a fixture or a baseline entry with its reason.
@@ -21,7 +21,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Logger } from "../../src/logging/logger.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
-import type { ToolRunRequest, ToolTurnStart, ToolValueKind } from "../../src/protocol/messages.js";
+import type { ToolRun, ToolRunStart } from "../../src/protocol/messages.js";
 import { toolDetailsOfFile } from "../../src/tools/consent/toolDetails.js";
 import { gitBlobIdOf } from "../../src/tools/gitBlobId.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
@@ -32,7 +32,8 @@ import { ToolRunner } from "../../src/tools/toolRunner.js";
 import type { JsonValue } from "../../src/tools/toolRunTypes.js";
 import { toolRunSpecificationOf } from "../../src/turns/toolTurnSpecification.js";
 import { systemUv, temporaryDirectory, testConfiguration, uvIsInstalled } from "../support/fixtures.js";
-import { fixtureSourceReader, frozenScope, sourceVersionRepository, type ScopeUnit } from "../support/sourceFixtures.js";
+import { fixtureFileSetReader, gitCheckout, scopeFileSet, type ScopeUnit } from "../support/fileSetFixtures.js";
+import { serverSdk } from "../support/toolTurnFixtures.js";
 
 const seed = fileURLToPath(new URL("../../../server/seed", import.meta.url));
 
@@ -71,7 +72,7 @@ describe("the library tools in the connector's sandbox", () => {
     const freshRunner = async (): Promise<ToolRunner> => {
       const dataDirectory = temporaryDirectory("library-tool-sandbox");
       const uv = await systemUv();
-      const environments = new PythonEnvironments({ purpose: "tools", uv, pythonPreference: "managed", findLinks: [], installTimeoutMilliseconds: 600_000, uvCacheDirectory: null, directory: toolEnvironmentsDirectory(dataDirectory), logger });
+      const environments = new PythonEnvironments({ purpose: "tools", uv, pythonPreference: "managed", findLinks: [], torchBackend: "cpu", installTimeoutMilliseconds: 600_000, uvCacheDirectory: null, directory: toolEnvironmentsDirectory(dataDirectory), logger });
       const python = PythonToolRuntime.offer(uv, environments);
       if (python === null) throw new Error("uv was found but did not start.");
       return new ToolRunner({ modelFetchTimeoutMilliseconds: 60_000, dataDirectory, runtimes: [python, new NodeToolRuntime()], stderrLogBytes: 16_384, logger });
@@ -85,40 +86,55 @@ describe("the library tools in the connector's sandbox", () => {
       if (details === null || details.limits === null) throw new Error(`${tool}: its header names no runtime or no limits.`);
       expect(details.model_use, "a tool that runs a model is in the baseline").toBe("none");
 
-      const scopes = Object.fromEntries(Object.entries(fixture.scopes ?? {}).map(([name, given]) => [name, frozenScope(given.scope, given.units)]));
+      const scopes = Object.fromEntries(Object.entries(fixture.scopes ?? {}).map(([name, given]) => [name, scopeFileSet(given.scope, given.units)]));
       const workspace = fixture.workspace === undefined && fixture.checkouts === undefined ? null : temporaryDirectory("library-tool-workspace");
       for (const [relative, body] of Object.entries(fixture.workspace ?? {})) writeFile(workspace, relative, body);
       for (const [relative, files] of Object.entries(fixture.checkouts ?? {})) {
-        sourceVersionRepository(Object.entries(files).map(([name, body]) => [name, "100644", Buffer.from(body, "utf8")] as const), [], undefined, path.join(workspace ?? "", relative));
+        gitCheckout(Object.entries(files).map(([name, body]) => [name, Buffer.from(body, "utf8")] as const), path.join(workspace ?? "", relative));
       }
 
-      const values = {
-        ...fixture.inputs,
-        ...Object.fromEntries(Object.entries(scopes).map(([name, scope]) => [name, { kind: "text_units", value: scope.descriptor }])),
+      // The request as the server writes it (`dmw-tool-request/2`): inline values, file sets, workspace files.
+      const workspaceFiles = Object.fromEntries(Object.entries(fixture.inputs).flatMap(([name, given]) => {
+        const file = given.kind === "workspace_file" ? (given.value as { readonly path?: unknown } | null)?.path : undefined;
+        return typeof file === "string" ? [[name, file]] : [];
+      }));
+      const request = {
+        format: "dmw-tool-request/2",
+        tool: { name: details.tool_name, ref: reference },
+        parameters: { ...fixture.parameters },
+        inputs: {
+          ...Object.fromEntries(Object.entries(fixture.inputs).map(([name, given]) => [name, name in workspaceFiles ? { value: given.value, workspace_file: true } : { value: given.value }])),
+          ...Object.fromEntries(Object.entries(scopes).map(([name, scope]) => [name, { value: scope.descriptor, files: true }])),
+        },
+        model: null,
       };
-      const request: ToolRunRequest = {
+      const sdk = serverSdk(details.runtime === "python" ? ".py" : ".mjs");
+      const run: ToolRun = {
         tool: { ref: reference, blob_id: blobId, name: details.tool_name, file_name: `${details.tool_name}${path.extname(tool)}`, text },
         runtime: details.runtime,
         model_use: "none",
-        parameters: { ...fixture.parameters },
-        inputs: Object.fromEntries(Object.entries(values).map(([name, given]) => [name, { kind: given.kind as ToolValueKind, value: given.value, digest: turnInputDigest(given.value) }])),
-        // Only an uploaded output changes the run (an upload plan); the check asks whether it completes.
-        outputs: {},
         limits: details.limits,
         run_digest: `sha256-jcs:${"ab".repeat(32)}`,
+        // Only an uploaded output changes the run (an upload plan); the check asks whether it completes.
+        outputs: {},
+        sdk: { version: sdk.version, files: sdk.files.map((file) => ({ ...file })) as ToolRun["sdk"]["files"] },
+        request: { text: JSON.stringify(request) },
+        workspace_files: workspaceFiles,
+        file_sets: Object.fromEntries(Object.entries(scopes).map(([name, scope]) => [name, scope.set.reference])),
       };
-      const turn: ToolTurnStart = {
+      const turn: ToolRunStart = {
         turn_id: `0192f0d0-5555-7000-8000-${String(index).padStart(12, "0")}`, attempt: 1,
         thread_id: "0192f0d0-3333-7000-8000-000000000003", project_id: "0192f0d0-4444-7000-8000-000000000004",
         request_entry_number: 2, based_on_entry_number: 1, step_key: "ad_hoc",
-        route: { kind: "tool_runtime", runtime: request.runtime },
+        route: { kind: "tool_runtime", runtime: run.runtime },
         permission_profile: workspace === null ? "dmw_tools_only" : "fixture-tools",
-        tool: request, input_digest: turnInputDigest(request),
+        run, input_digest: turnInputDigest(run), approval: "automatic",
       };
       const configuration = testConfiguration(workspace === null ? "" : workspaceProfile(workspace));
       const specification = toolRunSpecificationOf(turn, configuration);
 
-      const result = await (await freshRunner()).run(specification, new AbortController().signal, null, fixtureSourceReader(scopes));
+      const sets = Object.fromEntries(Object.entries(scopes).map(([name, scope]) => [name, scope.set]));
+      const result = await (await freshRunner()).run(specification, new AbortController().signal, null, fixtureFileSetReader(sets));
 
       expect(result.outcome, stderr.get(turn.turn_id) ?? "").toMatchObject({ kind: "completed" });
       // Spec: release 18 fixes the installer path: dmw_tools_only has no workspace;

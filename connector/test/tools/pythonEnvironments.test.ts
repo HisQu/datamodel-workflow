@@ -5,9 +5,10 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { ConfigurationError, parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { childEnvironment } from "../../src/childProcess/environment.js";
-import { PythonEnvironments, wheelOnlyRefusal } from "../../src/tools/python/pythonEnvironments.js";
+import { lockCommands, PythonEnvironments, wheelOnlyRefusal } from "../../src/tools/python/pythonEnvironments.js";
 import { PythonToolRuntime } from "../../src/tools/python/pythonToolRuntime.js";
 import { systemUv, temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
 
@@ -32,6 +33,43 @@ describe("tool environments install without credentials and from wheels only (se
     expect(`${sourceOnly?.message ?? ""} ${unknown?.message ?? ""}`).not.toMatch(/[A-Z]:\\|\/tmp\//);
   });
 
+  // Spec: the orchestrator, 3 Nov 18:32, GPU-1: a tool environment takes PyTorch's build for
+  // this PC's graphics card (uv's --torch-backend, `[tool_runtimes.python] torch_backend`,
+  // default auto; cpu opts out), with wheels only and every hash checked as before. The
+  // connector's own GTA environment is not a tool environment and gets no backend.
+  it("resolves and installs a tool's PyTorch packages for the PC's card, keeping wheels only and hashes", () => {
+    const files = { requirements: "requirements.in", lock: "requirements.lock", interpreter: "python", constraints: ["local-wheels.txt"] };
+    const metadata = { requiresPython: ">=3.12", dependencies: ["embedding[encode]==0.5.1"], excludeNewer: "2026-10-20T00:00:00Z" };
+    const tools = lockCommands({ purpose: "tools", findLinks: [], torchBackend: "auto" }, metadata, files);
+    for (const command of [tools.compile, tools.sync]) {
+      expect(command.join(" ")).toContain("--torch-backend auto");
+      expect(command.join(" ")).toContain("--only-binary :all:");
+    }
+    expect(tools.compile).toContain("--generate-hashes");
+    expect(tools.sync).toContain("--require-hashes");
+    expect(lockCommands({ purpose: "tools", findLinks: [], torchBackend: "cpu" }, metadata, files).sync.join(" ")).toContain("--torch-backend cpu");
+    const connector = lockCommands({ purpose: "connector", findLinks: [], torchBackend: "auto" }, { ...metadata, hashCheck: "verify" }, files);
+    expect([...connector.compile, ...connector.sync]).not.toContain("--torch-backend");
+  });
+
+  // Spec: GPU-1's setting is auto (the default) or cpu (the opt-out); Sol G1, 3 Nov: a name uv
+  // does not know, such as cu127, must fail when the file is read, not at the first install.
+  it("takes auto or cpu as the PyTorch backend, auto by default, and refuses any other name when it reads the file", () => {
+    expect(parseConfiguration("", "connector.toml").tool_runtimes.python.torch_backend).toBe("auto");
+    expect(parseConfiguration('[tool_runtimes.python]\ntorch_backend = "cpu"\n', "connector.toml").tool_runtimes.python.torch_backend).toBe("cpu");
+    for (const name of ["cu127", "cu128", "rocm6.4", "AUTO", ""]) {
+      expect(() => parseConfiguration(`[tool_runtimes.python]\ntorch_backend = "${name}"\n`, "connector.toml")).toThrow(ConfigurationError);
+    }
+  });
+
+  it("keys a tool environment by its backend, so one made for the CPU is not reused for the card", () => {
+    const directory = temporaryDirectory("torch-backend-keys");
+    const environments = (torchBackend: "auto" | "cpu") => new PythonEnvironments({ purpose: "tools", uv: { ensure: () => Promise.reject(new Error("not installed here")) }, pythonPreference: "managed", findLinks: [], torchBackend, installTimeoutMilliseconds: 1000, uvCacheDirectory: null, directory, logger: silentLogger });
+    const metadata = { requiresPython: ">=3.12", dependencies: ["embedding[encode]==0.5.1"], excludeNewer: "2026-10-20T00:00:00Z" };
+    expect(environments("auto").folderOf(metadata)).not.toBe(environments("cpu").folderOf(metadata));
+    expect(environments("auto").folderOf(metadata)).toBe(environments("auto").folderOf(metadata));
+  });
+
   it.skipIf(!uvIsInstalled())(
     "refuses a tool that pins a package published only as source, with a problem for the server",
     async () => {
@@ -43,6 +81,7 @@ describe("tool environments install without credentials and from wheels only (se
         uv,
         pythonPreference: "managed",
         findLinks: [wheels],
+        torchBackend: "cpu",
         installTimeoutMilliseconds: 300_000,
         uvCacheDirectory: null,
         directory: temporaryDirectory("source-only-environments"),

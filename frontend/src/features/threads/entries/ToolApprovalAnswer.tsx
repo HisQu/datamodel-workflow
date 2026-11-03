@@ -40,6 +40,8 @@ function ToolDetailRows({ tool }: { tool: Tool }) {
     ],
     ...(tool.model_use === "none" ? [] : [[t("threads.toolApproval.detailModel"), t(tool.model_use === "local_embedding" ? "threads.toolApproval.localEmbedding" : "threads.toolApproval.apiEmbedding")] as [string, string]]),
     ...(reads.length === 0 ? [] : [[t("threads.toolApproval.detailReads"), reads.join(", ")] as [string, string]]),
+    // The tool SDK the server sends, when the PC asks about it too (connector consent, T-1 (a)).
+    ...(tool.sdk == null ? [] : [[t("threads.toolApproval.detailSdk"), t("threads.toolApproval.sdkNew", { version: tool.sdk.version })] as [string, string]]),
   ];
   return (
     <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">

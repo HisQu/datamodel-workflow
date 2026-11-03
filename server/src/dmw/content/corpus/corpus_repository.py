@@ -39,7 +39,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Sequence
 
     from dmw.content.corpus.import_planning import CorpusImportPlan
     from dmw.content.domain.documents import CorpusDocument
@@ -193,6 +193,22 @@ def document_references(store: VersionStore, version: CollectionVersionRef) -> I
     read, because a document's version is the blob of its file (D-3)."""
     for stored in store.iter_files(version.commit, DOCUMENTS_DIRECTORY):
         yield VersionRef(item_id=item_id_of_document_path(stored.path), version=stored.blob)
+
+
+def read_document_files(store: VersionStore, references: Sequence[VersionRef]) -> list[bytes]:
+    """Each document's stored file, its blob read as it is, in the order named;
+    `STORED_CONTENT_INVALID` if one is missing."""
+    files: list[bytes] = []
+    for reference in references:
+        content = store.read_blob(reference.version)
+        if content is None:
+            raise DmwError(
+                ErrorCode.STORED_CONTENT_INVALID,
+                "A document file of the corpus version is missing.",
+                details={"reference": str(reference)},
+            )
+        files.append(content)
+    return files
 
 
 def iter_document_versions(

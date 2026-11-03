@@ -16,17 +16,15 @@ import pytest
 from dmw.content.process.tools import parse_tool
 from dmw.data import AcceptedInstanceData, AcceptedStatement
 from dmw.kernel.ids import TurnId
-from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.refs import VersionRef
 from dmw.threads import HtmlPageFilter
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
-from dmw.threads.protocol.tool_turns import SOURCE_INPUTS_FEATURE, STATEMENT_UNITS_FEATURE
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, workflow
-from tests.threads.services.tool_turns.test_ingestion_turns import PYTHON_RUNTIME
-from tests.threads.services.tool_turns.test_tool_turns import NO_USAGE
+from tests.threads.services.tool_turns.test_ingestion_turns import python_runtime
+from tests.threads.tool_run_support import input_value, request_of, run_finished
 from tests.threads.waiting import wait_for_item
 
 if TYPE_CHECKING:
@@ -79,7 +77,8 @@ ACCEPTED: Final = AcceptedInstanceData(
         ),
     ),
 )
-READS_ACCEPTED_DATA: Final = [TOOL_RUNS, SOURCE_INPUTS_FEATURE, STATEMENT_UNITS_FEATURE]
+READS_ACCEPTED_DATA: Final = [TOOL_RUNS]
+"""A connector of `tool_runs/2` reads accepted data as any file set; no per-kind feature."""
 """What a connector names to be sent accepted instance data."""
 PAGE: Final = (
     "<!doctype html><title>Fictional regests</title><p>Odo Wendelstein, presb. Irgendwo</p>"
@@ -148,14 +147,15 @@ async def _run_as_the_connector(world: World, loaded: LoadedThread, page: bytes)
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
         start = at(socket.of_type("turn.start")[0], "payload")
-        frozen = at(start, "tool", "inputs", "instance_data", "value")
+        frozen = input_value(start, "instance_data")
         assert at(frozen, "format") == "dmw-source-scope/1", "by reference"
         assert at(frozen, "unit_count") == len(ACCEPTED.statements)
-        assert at(start, "tool", "outputs", "page", "upload", "field") == "page"
-        assert at(start, "tool", "outputs", "page", "upload", "media_type") == "text/html"
+        assert at(request_of(start), "inputs", "instance_data", "files") is True, "a file set"
+        assert at(start, "run", "outputs", "page", "upload", "field") == "page"
+        assert at(start, "run", "outputs", "page", "upload", "media_type") == "text/html"
         turn_id = TurnId.parse(str(at(start, "turn_id")))
         socket.push("turn.accepted", {"turn_id": str(turn_id), "attempt": 1})
-        # TurnSender._send_tool_turn awaits _output_upload before sending turn.start.
+        # ToolTurnSender._send_tool_run awaits _output_upload before sending turn.start.
         stored = await world.threads.tool_uploads.receive(
             turn_id=turn_id, connector_id=world.connector_id, output="page", chunks=_chunks(page)
         )
@@ -164,26 +164,7 @@ async def _run_as_the_connector(world: World, loaded: LoadedThread, page: bytes)
             "page": {"sha256": stored.sha256, "size_bytes": stored.size_bytes},
         }
         socket.push(
-            "turn.finished",
-            {
-                "turn_id": str(turn_id),
-                "attempt": 1,
-                "outcome": "completed",
-                "tool_run": {
-                    "runtime": PYTHON_RUNTIME,
-                    "run_digest": at(start, "tool", "run_digest"),
-                    "memoized": False,
-                    "outputs": {
-                        "page": {"kind": "html_page", "value": value, "digest": jcs_digest(value)}
-                    },
-                    "usage": NO_USAGE,
-                    "input_files": {},
-                },
-                "provider_contact": "none",
-                "problem": None,
-                "started_at": "2026-10-27T09:00:00.000Z",
-                "finished_at": "2026-10-27T09:00:02.000Z",
-            },
+            "turn.finished", run_finished(start, {"page": value}, runtime=python_runtime(start))
         )
         await socket.wait_for("turn.finished.ack")
         await wait_for_item(

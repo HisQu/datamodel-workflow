@@ -68,8 +68,9 @@ const isTable = (value: unknown): value is Record<string, unknown> => value !== 
  * (connector.md TA-3, 28 Oct) may hold, so it still loads: `[agents.<id>] restrictive_mode`
  * is read as `permission_mode`, and `[tool_consent]` `mode`, `trusted_projects` and
  * `auto_approve` are dropped, since the mode now decides whether a run asks (a run they let
- * through unasked is asked again). The one writer never writes them. Remove once no such
- * file is in use.
+ * through unasked is asked again). `[tool_consent] web_app_answers` is dropped too: the web app
+ * is where a waiting tool is answered (Johannes, 3 Nov 18:47). The one writer never writes
+ * them. Remove once no such file is in use.
  */
 function withRetiredKeysRead(table: Record<string, unknown>): Record<string, unknown> {
   const agents = isTable(table["agents"])
@@ -80,7 +81,7 @@ function withRetiredKeysRead(table: Record<string, unknown>): Record<string, unk
     }))
     : table["agents"];
   const consent = table["tool_consent"];
-  const toolConsent = isTable(consent) ? Object.fromEntries(Object.entries(consent).filter(([key]) => !["mode", "trusted_projects", "auto_approve"].includes(key))) : consent;
+  const toolConsent = isTable(consent) ? Object.fromEntries(Object.entries(consent).filter(([key]) => !["mode", "trusted_projects", "auto_approve", "web_app_answers"].includes(key))) : consent;
   const limits = isTable(table["limits"]) ? withRetiredLimitsRead(table["limits"]) : table["limits"];
   return {
     ...table,

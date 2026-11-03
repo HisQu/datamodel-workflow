@@ -774,6 +774,11 @@ export type RequestEntry1 = number;
  */
 export type EnvironmentDigest1 = string | null;
 export type Runtime = "node" | "python" | "built_in";
+/**
+ * The SDK the connector staged, by the identity the PC owner approved (`tool_runs/2`);
+ * absent before it and for built-in tools.
+ */
+export type SdkDigest = string | null;
 export type SdkVersion = string | null;
 /**
  * The runtime's version, or DMW's server version for a built-in tool.
@@ -1153,17 +1158,21 @@ export type ProvenanceKnown = boolean;
 export type ReadsSources = boolean;
 export type RequiresPython = string | null;
 export type Reviewers = string[];
+/**
+ * The SDK's identity, computed by the connector from its files.
+ */
+export type Digest2 = string;
+/**
+ * Its file names in the run folder.
+ */
+export type Files = string[];
+export type Version6 = string;
 export type ToolName2 = string;
 export type ToolRef = string;
 /**
  * Workspace files the step gives it, by the path the participant named.
  */
 export type WorkspaceFiles = string[];
-/**
- * Whether the PC's owner lets the web app answer for this PC (`[tool_consent]
- * web_app_answers`).
- */
-export type WebAppAnswers = "accepted" | "off";
 export type WaitKind = "approval" | "slot";
 export type RequestEntry7 = number;
 /**
@@ -2266,6 +2275,7 @@ export interface ToolRuntimeUsed {
    */
   model?: ToolModelIdentity | null;
   runtime: Runtime;
+  sdk_digest?: SdkDigest;
   sdk_version: SdkVersion;
   version: Version5;
 }
@@ -2704,7 +2714,6 @@ export interface PendingToolApproval {
   input_digest: InputDigest1;
   request_id: RequestId;
   tool: ToolApprovalDetails;
-  web_app_answers: WebAppAnswers;
 }
 /**
  * What the PC owner sees about a tool version before answering, the same on the PC's
@@ -2727,9 +2736,24 @@ export interface ToolApprovalDetails {
   requires_python: RequiresPython;
   reviewers: Reviewers;
   runtime: ToolRuntimeKind;
+  /**
+   * The tool SDK this request also asks about; absent when the PC owner approved it
+   * already, and from connectors before `tool_runs/2`.
+   */
+  sdk?: ToolApprovalSdk | null;
   tool_name: ToolName2;
   tool_ref: ToolRef;
   workspace_files: WorkspaceFiles;
+}
+/**
+ * The tool SDK a request also asks about (`tool_runs/2`): the server sends it with every
+ * run, and the PC owner approves each version once, as a tool version (the tool-agnostic
+ * connector's design, T-1 (a)).
+ */
+export interface ToolApprovalSdk {
+  digest: Digest2;
+  files: Files;
+  version: Version6;
 }
 export interface WaitingTool {
   name: Name7;

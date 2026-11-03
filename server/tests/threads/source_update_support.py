@@ -17,11 +17,12 @@ from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
 from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload
+from dmw.threads.frozen_scopes.versions import FrozenSourceVersion
 from tests.source_control.live_git import commit_file, git, new_local_repository
 from tests.support import at
-from tests.threads.process_support import Proposal, tool_step, use, workflow
-from tests.threads.services.tool_turns.test_ingestion_turns import PYTHON_RUNTIME, PYTHON_TOOL_FILE
-from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
+from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow
+from tests.threads.services.tool_turns.test_ingestion_turns import PYTHON_TOOL_FILE, python_runtime
+from tests.threads.tool_run_support import finish_run, input_value, request_of
 from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
@@ -36,7 +37,7 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import GitObjectId
     from tests.threads.support import FakeConnectorSocket, World
 
-FEATURES: Final = ["tool_runs/1", "source_inputs/1", "source_versions/1"]
+FEATURES: Final = [TOOL_RUNS]
 ENTRIES_A: Final = {"1": "Fabelbach, first entry.", "2": "Sonstwo, second entry."}
 ENTRIES_B: Final = {**ENTRIES_A, "2": "Sonstwo, revised entry.", "3": "Nirgends, new entry."}
 
@@ -162,32 +163,34 @@ async def convert(
     start: object,
     expected: CollectionVersionRef,
 ) -> CorpusChangeSetView:
-    """Read authorized source bytes, upload JSONL, finish and find the proposal."""
+    """Read the authorized source version's selected file as a file set (`tool_runs/2`), upload
+    JSONL, finish and find the proposal."""
     turn_id = TurnId.parse(str(at(start, "turn_id")))
-    access = at(start, "source_read")
+    access = at(start, "file_read")
     grant = await world.upload_tokens.authenticate(str(at(access, "token")))
     assert grant is not None
     assert (grant.turn_id, grant.connector_id) == (turn_id, world.connector_id)
     reads = world.threads.source_inputs
-    frozen = await reads.allowed_version(turn_id, world.connector_id, "source")
+    frozen = await reads.allowed_input(turn_id, world.connector_id, "source")
+    assert isinstance(frozen, FrozenSourceVersion)
     assert frozen.source == str(expected)
     assert frozen.commit == str(expected.commit)
     assert frozen.format == "dmw-source-version/1"
-    assert at(start, "tool", "inputs", "source", "kind") == "source_version"
-    assert at(start, "tool", "inputs", "source", "value") == frozen.model_dump(mode="json")
+    assert at(request_of(start), "inputs", "source", "files") is True, "staged as a file set"
+    assert input_value(start, "source") == frozen.model_dump(mode="json")
     for connector, name in ((world.connector_id, "other"), (ConnectorId.generate(), "source")):
         with pytest.raises(DmwError) as denied:
-            await reads.allowed_version(turn_id, connector, name)
+            await reads.allowed_input(turn_id, connector, name)
         assert denied.value.code is ErrorCode.RESOURCE_NOT_FOUND
-    page = await reads.tree_page(frozen, offset=0, limit=2000)
-    assert page.source == str(expected)
+    file_sets = world.threads.file_sets
+    page = await file_sets.page(turn_id, world.connector_id, "source", offset=0, limit=2000)
     assert page.next_offset is None
-    files = {entry.path: entry.blob for entry in page.entries}
-    assert set(files) == {"README.md", "rg_json/rg1.json"}
+    assert [entry.path for entry in page.entries] == ["files/rg_json/rg1.json"], "selected only"
     with pytest.raises(DmwError) as unselected:
-        await reads.blob(frozen, files["README.md"])
+        await file_sets.content(turn_id, world.connector_id, "source", "files/README.md")
     assert unselected.value.code is ErrorCode.RESOURCE_NOT_FOUND
-    entries = json.loads(await reads.blob(frozen, files["rg_json/rg1.json"]))
+    selected = "files/rg_json/rg1.json"
+    entries = json.loads(await file_sets.content(turn_id, world.connector_id, "source", selected))
     assert isinstance(entries, dict)
     documents = b"".join(
         compact_json_text({"key": key, "text": text}).encode() + b"\n"
@@ -208,14 +211,11 @@ async def convert(
         "document_count": len(entries),
         "segmentation": None,
     }
-    await _finish(
+    await finish_run(
         socket,
         start,
-        {
-            "corpus": _value("corpus_import", value),
-            "findings": _value("text", "Fictional conversion."),
-        },
-        runtime={**PYTHON_RUNTIME},
+        {"corpus": value, "findings": "Fictional conversion."},
+        runtime=python_runtime(start),
     )
     thread_id = ThreadId.parse(str(at(start, "thread_id")))
 

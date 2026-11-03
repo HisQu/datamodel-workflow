@@ -410,9 +410,9 @@ async def cancel_turn(thread_id: str, turn_id: str, caller: Caller) -> TurnBody:
     summary="Answer the tool version a turn waits for, on your PC (host only)",
     description=(
         "The server relays the answer to the PC's connector, which records it only for its "
-        "own paired account and that exact waiting request, once, before it expires, and "
-        "only while its owner allows answers from the web app (connector.md TA-6). The "
-        "connector's page and terminal still answer; the first answer wins."
+        "own paired account and that exact waiting request, once, before it expires "
+        "(connector.md TA-6). The connector's page and terminal still answer; the first "
+        "answer wins."
     ),
     responses=THREAD_WRITE_RESPONSES,
 )

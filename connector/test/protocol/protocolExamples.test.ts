@@ -7,10 +7,11 @@ import { connectorToServerSchema } from "../../src/protocol/generated/connectorT
 import { serverToConnectorSchema } from "../../src/protocol/generated/serverToConnectorSchema.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
 import { buildConnectorMessage } from "../../src/protocol/envelope.js";
-import { higherProviderContact, isToolTurnStart, type ServerMessageOfType } from "../../src/protocol/messages.js";
+import { higherProviderContact, isToolRunStart, type ServerMessageOfType } from "../../src/protocol/messages.js";
 import { createProblem } from "../../src/protocol/problems.js";
 import { checkInbound, checkOutbound, messageTypesOf, parseInboundFrame } from "../../src/protocol/validation.js";
 import { matchesGitBlobId } from "../../src/tools/gitBlobId.js";
+import { sdkDigestOf } from "../../src/tools/sdkIdentity.js";
 import { admitToolTurn } from "../../src/turns/toolTurnAdmission.js";
 import { protocolExamplesDirectory, testConfiguration, testServerOrigin, turnStartMessage } from "../support/fixtures.js";
 
@@ -58,16 +59,24 @@ describe("the shared protocol examples (schema/connector-protocol/examples)", ()
     expect(turnInputDigest(example.payload.input)).toBe(example.payload.input_digest);
   });
 
-  it("the tool turn examples (feature tool_runs/1) validate, and their digests and blob ID are the ones the connector computes", () => {
-    const start = readExample("turn.start.tool") as ServerMessageOfType<"turn.start">;
+  it("the tool run examples (feature tool_runs/2) validate, their digests, blob ID and SDK digest are the ones the connector computes, and the start is admitted", () => {
+    const start = readExample("turn.start.tool_run") as ServerMessageOfType<"turn.start">;
+    const finished = readExample("turn.finished.tool_run") as { payload: { run_report: { runtime: { sdk_digest?: string } } } };
     expect(checkInbound(start)).toEqual([]);
-    expect(checkOutbound(readExample("turn.finished.tool"))).toEqual([]);
-    if (!isToolTurnStart(start.payload)) throw new Error("The example is not a tool turn.");
-    const request = start.payload.tool;
-    expect(turnInputDigest(request)).toBe(start.payload.input_digest);
-    expect(matchesGitBlobId(request.tool.text, request.tool.blob_id)).toBe(true);
-    for (const input of Object.values(request.inputs)) expect(turnInputDigest(input?.value)).toBe(input?.digest);
-    const admission = admitToolTurn(start.payload, { configuration: testConfiguration(), serverOrigin: testServerOrigin, runtimeAvailable: () => true, consent: () => ({ decision: "run" }), runningToolRunCount: 0 });
+    expect(checkOutbound(finished)).toEqual([]);
+    const payload = start.payload;
+    if (!isToolRunStart(payload)) throw new Error("The example is not a tool run.");
+    expect(turnInputDigest(payload.run)).toBe(payload.input_digest);
+    expect(matchesGitBlobId(payload.run.tool.text, payload.run.tool.blob_id)).toBe(true);
+    expect(finished.payload.run_report.runtime.sdk_digest).toBe(sdkDigestOf(payload.run.sdk.files));
+    const admission = admitToolTurn(payload, {
+      configuration: testConfiguration(),
+      serverOrigin: testServerOrigin,
+      runtimeAvailable: () => true,
+      runtimeFiles: () => ({ suffix: ".mjs", launcherNames: ["dmw_node_launcher.mjs"] }),
+      consent: () => ({ decision: "run" }),
+      runningToolRunCount: 0,
+    });
     expect(admission).toEqual({ kind: "accept" });
   });
 });

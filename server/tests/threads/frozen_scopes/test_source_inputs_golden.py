@@ -1,8 +1,8 @@
-"""Spec: the server freezes a source scope and lists a source version; the connector verifies
-both before a tool reads them (connector.md, source inputs). schema/source-inputs/golden.json
-holds one of each, with the digests and the selection: the server's producers make exactly
-these, and the connector's tests (connector/test/tools/sourceInputsGolden.test.ts) verify
-exactly these, so neither side can change the rule alone."""
+"""Spec: the server freezes a source scope and lists a source version, and their digests are
+part of the tool input values the Thread records. schema/source-inputs/golden.json holds one of
+each, with the digests and the selection: the server's producers make exactly these, so a
+stored value's digest never changes under it. Since `tool_runs/2` the connector checks a file
+set's files instead, each by its own digest (`test_tool_runs.py`)."""
 
 from __future__ import annotations
 

@@ -44,6 +44,7 @@ from tests.e2e.library_project import (
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.support import at, each
+from tests.threads.tool_run_support import request_of
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -274,7 +275,7 @@ def _consolidate(
     start = demo.next_start(connector)
     assert at(start, "step_key") == f"{prefix}consolidate"
     drafted = step_outputs(demo, thread, f"{prefix}draft")["result"]
-    sent = at(start, "tool", "inputs")
+    sent = at(request_of(start), "inputs")
     candidates = as_object(at(sent, "candidates", "value"))
     assert (candidates["change_set_id"], candidates["head"]) == (
         at(drafted, "change_set_id"),
@@ -285,7 +286,7 @@ def _consolidate(
     texts = {str(at(item, "content", "question")): str(at(item, "item_id")) for item in items}
     existing = [str(at(unit, "unit")) for unit in each(as_object(sent), "existing", "value")]
     assert existing, "the data model's questions, each by its version"
-    written = run_shipped_tool(connector, start, CONSOLIDATE, folder)
+    written = run_shipped_tool(demo.world.client, connector, start, CONSOLIDATE, folder)
     staged = at(written, "consolidated", "edits")
     assert isinstance(staged, list)
     matches = written["matches"]
