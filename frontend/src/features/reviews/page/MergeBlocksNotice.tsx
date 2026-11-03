@@ -1,5 +1,12 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import type { MergeBlocks, Review, ShapeViolation } from "../../../api/content/reviewDecoders";
+import { rebuildOnMyPc, updateFromMain } from "../../../api/threads/maintainedRebuildsApi";
+import ErrorNotice from "../../../errors/ErrorNotice";
+import { appPaths } from "../../../shared/routing/appPaths";
+import { useSubmission } from "../../../shared/state/useSubmission";
+import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { useConflictTermNames } from "../conflicts/conflictTermNames";
 import { checkNames } from "../state/mergeBlockReport";
@@ -7,7 +14,7 @@ import CheckFindingView from "../checks/CheckFindingView";
 import { withItemNames } from "../checks/checkFindings";
 
 /** R-3: explain the server's block before a decision; keep baseline violations apart. */
-export default function MergeBlocksNotice({ review, technical }: { review: Review; technical: boolean }) {
+export default function MergeBlocksNotice({ review, technical, onChanged }: { review: Review; technical: boolean; onChanged: () => void }) {
   const { t } = useTranslation();
   const blocks = review.mergeBlocks;
   const shapes = blocks.shapeViolations;
@@ -31,7 +38,7 @@ export default function MergeBlocksNotice({ review, technical }: { review: Revie
       {blocks.blocked ? (
         <div className="space-y-2">
           {revise ? <p>{t("reviews.mergeBlocks.explanation")}</p> : null}
-          <MaintainedBlocks blocks={blocks} />
+          <MaintainedBlocks review={review} onChanged={onChanged} />
           {checks.length > 0 ? (
             <div>
               <h3 className="font-semibold">{t("reviews.mergeBlocks.inconsistent")}</h3>
@@ -58,12 +65,21 @@ export default function MergeBlocksNotice({ review, technical }: { review: Revie
   );
 }
 
-/** ADR-0044: items the change keeps up to date that would land out of date, each with its fix. */
-function MaintainedBlocks({ blocks }: { blocks: MergeBlocks }) {
+/**
+ * ADR-0044: items the change keeps up to date that would land out of date, each with its fix,
+ * and the actions those fixes name: the rebuild on the caller's PC, or the update from main.
+ */
+function MaintainedBlocks({ review, onChanged }: { review: Review; onChanged: () => void }) {
   const { t } = useTranslation();
+  const action = useSubmission();
+  const [rebuildThread, setRebuildThread] = useState<string | null>(null);
+  const blocks: MergeBlocks = review.mergeBlocks;
   if (blocks.maintainedItems.length === 0 && blocks.maintainedCycle.length === 0) return null;
+  const fixes = new Set(blocks.maintainedItems.map((block) => block.fix));
+  const changeSetId = review.changeSet.changeSetId;
+  const busy = action.state.status === "submitting";
   return (
-    <div>
+    <div className="space-y-2">
       <h3 className="font-semibold">{t("reviews.mergeBlocks.maintained")}</h3>
       <ul className="list-disc pl-5">
         {blocks.maintainedItems.map((block) => (
@@ -73,6 +89,30 @@ function MaintainedBlocks({ blocks }: { blocks: MergeBlocks }) {
         ))}
       </ul>
       {blocks.maintainedCycle.length > 0 ? <p>{t("reviews.mergeBlocks.maintainedCycle", { count: blocks.maintainedCycle.length })}</p> : null}
+      <div className="flex flex-wrap items-center gap-2">
+        {fixes.has("rebuild") ? (
+          <AppButton size="xs" disabled={busy} onClick={() => {
+            action.submit(async () => {
+              setRebuildThread((await rebuildOnMyPc(changeSetId)).threadId);
+              onChanged();
+            });
+          }}>
+            {t("reviews.mergeBlocks.rebuildHere")}
+          </AppButton>
+        ) : null}
+        {fixes.has("update_from_main") ? (
+          <AppButton size="xs" disabled={busy} onClick={() => {
+            action.submit(async () => {
+              await updateFromMain(changeSetId, review.head);
+              onChanged();
+            });
+          }}>
+            {t("reviews.mergeBlocks.updateFromMain")}
+          </AppButton>
+        ) : null}
+        {rebuildThread === null ? null : <Link to={appPaths.thread(rebuildThread)} className="app-link underline">{t("reviews.mergeBlocks.openRebuild")}</Link>}
+      </div>
+      {action.state.status === "failed" ? <ErrorNotice error={action.state.error} compact={true} /> : null}
     </div>
   );
 }

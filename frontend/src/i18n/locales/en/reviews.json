@@ -492,11 +492,14 @@
     "more_one": "and {{count}} more",
     "more_other": "and {{count}} more",
     "noFocus": "Focus not specified",
+    "openRebuild": "Open the rebuild",
     "preExisting": "Already in the base version; these do not block merging:",
     "preExistingCount_one": "{{count}} violation was already in the base version; it does not block merging.",
     "preExistingCount_other": "{{count}} violations were already in the base version; they do not block merging.",
+    "rebuildHere": "Rebuild on my PC",
     "title": "This version cannot be merged",
-    "uncompared": "Not compared with the base version, since these checks list only part of their violations or the base version lacks them; their findings need the acknowledgement instead: {{checks}}"
+    "uncompared": "Not compared with the base version, since these checks list only part of their violations or the base version lacks them; their findings need the acknowledgement instead: {{checks}}",
+    "updateFromMain": "Update from main"
   },
   "page": {
     "changes_one": "{{count}} changed item",
