@@ -245,7 +245,8 @@ class World:
     async def shut_down_threads(self) -> None:
         """Shut down the world's module and each restarted one, once each: shutting down
         waits for what their runners still advance in the background (F162)."""
-        for module in dict.fromkeys((self.threads, *self.restarts)):
+        modules = {id(module): module for module in (self.threads, *self.restarts)}
+        for module in modules.values():  # by identity: a module holds unhashable fakes
             await module.shut_down()
 
     def restarted(self) -> ThreadsModule:

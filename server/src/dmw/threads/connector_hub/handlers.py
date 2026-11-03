@@ -58,7 +58,6 @@ if TYPE_CHECKING:
     from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
     from dmw.threads.services.turns.runner import Runner
     from dmw.threads.services.turns.turn_results import TurnResults
-    from dmw.threads.services.turns.wakes import RunnerWakes
 
 _logger: Final = logging.getLogger(__name__)
 _OPEN_STATES: Final = (TurnState.DISPATCHED, TurnState.RUNNING, TurnState.CANCELLING)
@@ -72,7 +71,6 @@ class HandlerParts:
     results: TurnResults
     tool_results: ToolTurnResults
     runner: Runner
-    wakes: RunnerWakes
     hosting: Hosting
     identity: ConnectorIdentity
     tokens: SessionTokens
@@ -289,4 +287,4 @@ class MessageHandlers:
             await parts.results.fail(
                 turn, DmwError(ErrorCode.CONNECTOR_REVOKED, "The host's connector was revoked.")
             )
-            parts.wakes.wake(turn.thread_id)
+            await parts.runner.advance(turn.thread_id)

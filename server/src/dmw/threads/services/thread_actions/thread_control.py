@@ -8,6 +8,7 @@ Leaving `live` closes the Thread's agent sessions and revokes their tokens.
 
 from __future__ import annotations
 
+import contextlib
 from typing import TYPE_CHECKING, final
 
 from dmw.content.public.process import as_destinations
@@ -119,26 +120,10 @@ class Hosting:
             else None
         )
         written: ThreadEntry | None = None
-        if chosen is not None:
-            written = await self._append_settings(
-                loaded,
-                expected_last_entry=(
-                    loaded.view.last_number if expected_last_entry is None else expected_last_entry
-                ),
-                settings=chosen,
-                bindings=loaded.view.bindings,
-                actor=actor,
-            )
-            # Written settings retire the sessions opened under the old ones (T-5), whether or
-            # not the move that follows goes through (Sol R3 S4). Nothing runs yet: the runner
-            # advances once, after the go-live.
-            await self._context.require_hub().close_thread_sessions(
-                thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
-            )
+        expected = loaded.view.last_number if expected_last_entry is None else expected_last_entry
 
         def goes_live(view: PathView) -> HostingChangedPayload | None:
-            # One decision (Sol S3): anything another request appended after the settings,
-            # such as a close, voids the go-live decided before it.
+            # One decision (Sol S3): any entry after the settings, a close too, voids it.
             if written is not None and view.last_number != written.number:
                 raise log_conflict(view.last_number)
             require_host(view, actor)
@@ -147,7 +132,22 @@ class Hosting:
             _require_attachable(view, _live_on(view))
             return _hosting_change(HostingChange.WENT_LIVE, HostingReason.ATTACHED, connector_id)
 
-        decided_on = await self._hosting_entry(thread_id, actor, goes_live)
+        # With settings, held, so no woken advance decides before the go-live (Sol r2 R2-1).
+        locks = self._context.runner.locks
+        async with locks.held(thread_id) if chosen is not None else contextlib.nullcontext():
+            if chosen is not None:
+                written = await self._append_settings(
+                    loaded,
+                    expected_last_entry=expected,
+                    settings=chosen,
+                    bindings=loaded.view.bindings,
+                    actor=actor,
+                )
+                # Written settings retire their sessions (T-5), whatever the move does (R3 S4).
+                await self._context.require_hub().close_thread_sessions(
+                    thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
+                )
+            decided_on = await self._hosting_entry(thread_id, actor, goes_live)
         left = _live_on(decided_on) if decided_on is not None else None
         if left is not None:
             # For the PC it leaves, the Thread is saved; sessions on its new PC stay.
@@ -228,7 +228,7 @@ class Hosting:
         await self._context.require_hub().close_thread_sessions(
             thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
         )
-        self._context.wakes.wake(thread_id)
+        await self._context.runner.advance(thread_id)
         return entry
 
     async def _append_settings(
@@ -282,7 +282,7 @@ class Hosting:
             expected_last=expected_last_entry,
         )
         # Advancing writes the list's projection, so every list shows the new title.
-        self._context.wakes.wake(thread_id)
+        await self._context.runner.advance(thread_id)
         return appended.entry
 
     async def workflow_action(  # noqa: PLR0913 - keyword-only facts of one action
@@ -406,7 +406,7 @@ class Hosting:
         await self._system_hosting_entry(
             loaded, HostingChange.WENT_LIVE, HostingReason.CONNECTOR_RETURNED, connector_id
         )
-        self._context.wakes.wake(thread_id)
+        await self._context.runner.advance(thread_id)
 
     async def _hosting_entry(
         self,
@@ -451,7 +451,7 @@ class Hosting:
             # Someone wrote meanwhile; the next sweep or reconnect looks again.
 
     async def _after(self, thread_id: ThreadId) -> LoadedThread:
-        self._context.wakes.wake(thread_id)
+        await self._context.runner.advance(thread_id)
         return await self._context.runner.load(thread_id)
 
 

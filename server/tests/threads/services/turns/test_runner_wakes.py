@@ -35,6 +35,8 @@ pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 ANSWERED_WITHIN: Final = 10.0
 """Far above writing one entry; the preparation the tests hold never ends by itself."""
+FEATURES: Final = [TOOL_RUNS, "source_inputs/1"]
+"""A connector that runs tools reading frozen scopes."""
 
 CORPUS_UNITS: Final[JsonValue] = {
     "units": {
@@ -115,7 +117,7 @@ async def test_a_run_to_is_answered_before_its_step_is_prepared(
 ) -> None:
     thread_id = await _corpus_step_thread(world)
     held = _hold_freezing(monkeypatch)
-    async with connected(world, features=[TOOL_RUNS]) as socket:
+    async with connected(world, features=FEATURES) as socket:
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
         async with asyncio.timeout(ANSWERED_WITHIN):
             entry = await _run_to(world, thread_id)
@@ -134,7 +136,7 @@ async def test_startup_recovery_waits_for_no_threads_preparation(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     thread_id = await _corpus_step_thread(world)
-    async with connected(world, features=[TOOL_RUNS]):
+    async with connected(world, features=FEATURES):
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
 
         async def stopped(runner: Runner, _: ThreadId) -> None:
@@ -149,7 +151,7 @@ async def test_startup_recovery_waits_for_no_threads_preparation(
     restarted = world.restarted()
     world.threads = restarted
     held = _hold_freezing(monkeypatch)
-    async with connected(world, features=[TOOL_RUNS]) as socket:
+    async with connected(world, features=FEATURES) as socket:
         async with asyncio.timeout(ANSWERED_WITHIN):
             await restarted.recover()
             await held.started.wait()
