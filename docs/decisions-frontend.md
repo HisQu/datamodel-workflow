@@ -3811,6 +3811,30 @@ the step version (`01a15e6f-…@ad4b1e6c…`) and the reviewed result (`…#66`)
 wrong German ("von Ihnen", or the name). *Proposed: names and links in place of IDs (the Run's title and entry, the
 step's name and version label, "Ihre Prüfung"), raw IDs under "Technische Details" only; fix the pronoun.* **Decided (10:58): "yes pass all those on to the orchestrator".**
 
+### F156 · One overview of a project's accepted knowledge data
+
+His question (10:58): "Yes sure, but how to 1. find them 2. know in which ontology module they get merged". Today
+accepted data is found by regest (Documents), by term (Data model, `TermDataUses.tsx`) or in the release dialog; the
+Instances list went (H-21) and nothing replaced it. Instance data never goes into an ontology module: each accepted
+result is its own graph, written against an exact model version; a release bundles results into a dataset version.
+*Proposed (A): one view of the project's knowledge data beside the releases, filterable by regest, term and release.
+Open: his word.*
+
+### F157 · An accepted regest repeats its whole text under every structural part
+
+His words (11:08): "seems liek the regest viewer isn'T used and the results are stupid, what happened here?"
+(document 10301482 after accepting: "Kopf der Petentenvita", "Regest", "Regest", "Petentenvita · hat Regest", each
+followed by the entry's whole text). The DMW regest view (Daniel's layout, O-1) is the one shown. Two causes:
+- **The data:** the extraction wrote the entry's skeleton (vita, head, two regests, `hasVitaHead`, `hasRegesta`) as
+  one statement whose evidence is the whole entry (head, subentry 1 and subentry 2), and gave the four individuals no
+  label. That skeleton follows from the document's own segments; an LLM writing it adds nothing and anchors it badly.
+- **The view:** an individual without a label is named by all evidence quotes of the first statement that types it,
+  joined with " … " (`frontend/src/features/knowledgeData/abox/aboxViewModel.ts:69`). So each of the four shows the
+  whole entry, and "hat Regest" lists it twice more.
+- *Proposed: (1) the skeleton is written by a tool from the document's segments, each individual anchored to its own
+  segment, before the agent extracts, which then only adds what the text states; (2) the view names an unlabelled
+  individual by its own anchor ("Kopf", "Regest 1"), never by a whole statement's quotes. Open: his word.*
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

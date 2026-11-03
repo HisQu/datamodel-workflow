@@ -2083,3 +2083,7 @@ On the companion's open items F151 (the toggle beside the Run's other settings),
 On accepting the extraction result (11:02):
 
 > if i accept this in the database, do they get into the context of further prompted extractions? Or can i exclude them, so for example i want to run the same example for a demonstration, if its already an example in the data then its pointless
+
+On a screenshot of document 10301482 after accepting (the chips "Kopf der Petentenvita", "Regest", "Regest", "Petentenvita · hat Regest", each followed by the whole entry's text) (11:08):
+
+> seems liek the regest viewer isn'T used and the results are stupid, what happened here?
