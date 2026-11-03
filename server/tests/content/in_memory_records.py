@@ -179,10 +179,8 @@ class InMemoryChangeSetRecords:
         return sorted(matching, key=lambda record: record.opened_at)[:limit]
 
     async def list_open(self, limit: int) -> list[ChangeSetRecord]:
-        matching = [
-            record for record in self.records.values() if record.state in STATES_THAT_TAKE_COMMITS
-        ]
-        return sorted(matching, key=lambda record: record.opened_at)[:limit]
+        matching = [r for r in self.records.values() if r.state in STATES_THAT_TAKE_COMMITS]
+        return sorted(matching, key=lambda r: r.opened_at)[:limit]
 
     async def clear_pending_decisions(
         self, change_set_id: ChangeSetId, decision_ids: Sequence[ReviewDecisionId]
