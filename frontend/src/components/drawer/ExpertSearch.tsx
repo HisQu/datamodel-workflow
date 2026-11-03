@@ -330,7 +330,8 @@ export default function ExpertSearch({
                       <option value="ontology">{t("filter.type.ontology")}</option>
                     </select>
                   </div>
-                  <div>
+                  { // The Sort Option is disabled because it serves no porpuse with fulltext search
+                  /* <div>
                     <label className={FORM_LABEL_CLASS}>
                       {t("filter.sortBy")}
                     </label>
@@ -350,7 +351,7 @@ export default function ExpertSearch({
                       </option>
                       <option value="version">{t("filter.sort.version")}</option>
                     </select>
-                  </div>
+                  </div> */}
                   <div>
                     <label className={FORM_LABEL_CLASS}>
                       {t("drawer.scoringOption")}
