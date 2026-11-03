@@ -218,14 +218,16 @@ def held_pins() -> Mapping[str, ReplayedItem]:
     history recorded it: what only the held roots reach (`HELD_ROOTS`)."""
     seed = read_process_seed(LIBRARY)
     items = tuple(item for layer in seed.layers for item in layer.items if _may_start(item))
-    return MappingProxyType(_held_items(seed.history, items))
+    current = {f"{item.file.item_id}@{item.blob}" for item in items}
+    needed = _held_items(seed.history, items)
+    return MappingProxyType({pin: item for pin, item in needed.items() if pin not in current})
 
 
 def _held_versions(
     history: tuple[ChangeSetHistory, ...], items: tuple[SeedItem, ...]
 ) -> tuple[ChangeSetHistory, ...]:
-    """The versions `items` pin that none of them is, and those these pin in turn, each as
-    the history recorded it, in one change set; none if every pin is current."""
+    """The versions `items` pin that none of them is, what those pin in turn, current or not,
+    each as the history recorded it, in one change set; none if every pin is current."""
     needed = _held_items(history, items)
     if not needed:
         return ()
@@ -242,7 +244,10 @@ def _held_versions(
 def _held_items(
     history: tuple[ChangeSetHistory, ...], items: tuple[SeedItem, ...]
 ) -> dict[str, ReplayedItem]:
-    """The versions `items` pin that none of them is, and those these pin in turn, by pin."""
+    """The versions `items` pin that none of them is, and every version those pin in turn, by
+    pin. A current version an older one pins is in it too: the change set is replayed before
+    items/ makes the current ones, so what it pins must be in it (as a fresh install's history
+    built it before them)."""
     recorded = {
         f"{item.item_id}@{git_blob_id(item.file.encode())}": item
         for past in history
@@ -252,16 +257,17 @@ def _held_items(
         if item.file is not None
     }
     current = {f"{item.file.item_id}@{item.blob}" for item in items}
-    contents = [item.file.content for item in items if item.stored_as_written]
+    pending = [(item.file.content, False) for item in items if item.stored_as_written]
     needed: dict[str, ReplayedItem] = {}
-    while contents:
+    while pending:
+        content, older = pending.pop()
         for _path, pin in structured_references(
-            contents.pop(), {}, purpose=ReferencePurpose.EVERY, types=core_types()
+            content, {}, purpose=ReferencePurpose.EVERY, types=core_types()
         ):
-            if pin in current or pin in needed or pin not in recorded:
+            if pin in needed or pin not in recorded or (pin in current and not older):
                 continue
             needed[pin] = recorded[pin]
-            contents.append(read_item_file(str(recorded[pin].file).encode()).content)
+            pending.append((read_item_file(str(recorded[pin].file).encode()).content, True))
     return needed
 
 
