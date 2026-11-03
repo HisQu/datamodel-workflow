@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING, Final
 import pytest
 import pytest_asyncio
 
-from dmw.data import DatasetId, DatasetMetadata, open_data_module
+from dmw.data import DatasetId, DatasetMetadata, ExtractionRecord, open_data_module
+from dmw.data.knowledge.persistence.extractions_mongo import MongoExtractionRecords
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -103,6 +104,29 @@ async def test_a_reader_holding_an_erased_result_never_writes_its_graphs_back(
 
     iris = knowledge.iris
     gone = {iris.extraction(own), iris.provenance_graph(own)}
+    assert await knowledge.store.missing_graphs(sorted(gone)) == gone
+
+
+async def test_a_recording_that_resumes_after_its_result_was_erased_writes_no_graphs(
+    knowledge: KnowledgeData, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol delta 2 S15: a recording whose insert committed, then waited (a retried POST),
+    while the result's erasure ran, writes no graph for it when it resumes."""
+    facts = fictional.agent_facts(output_entry=9)
+    insert = MongoExtractionRecords.insert
+
+    async def erased_meanwhile(records: MongoExtractionRecords, record: ExtractionRecord) -> bool:
+        inserted = await insert(records, record)
+        await knowledge.result_erasure.erase(PROJECT, [str(record.facts.key)])
+        return inserted
+
+    monkeypatch.setattr(MongoExtractionRecords, "insert", erased_meanwhile)
+
+    await knowledge.extractions.record(facts)
+
+    iris = knowledge.iris
+    gone = {iris.extraction(facts.key), iris.provenance_graph(facts.key)}
+    assert await knowledge.records.extractions.find(facts.key) is None
     assert await knowledge.store.missing_graphs(sorted(gone)) == gone
 
 
