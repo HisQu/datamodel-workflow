@@ -15168,8 +15168,7 @@
         "properties": {
           "agent_id": {
             "description": "The agent's ID, as its PCs report it.",
-            "maxLength": 253,
-            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
             "title": "Agent Id",
             "type": "string"
           },
@@ -15190,8 +15189,7 @@
         "properties": {
           "agent_id": {
             "description": "The agent's ID, as its PCs report it.",
-            "maxLength": 253,
-            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
             "title": "Agent Id",
             "type": "string"
           },
