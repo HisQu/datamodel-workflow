@@ -15,6 +15,7 @@ import json
 import shutil
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -22,6 +23,7 @@ import pytest
 
 from dmw.content.process.value_kinds import ValueKind, value_problems
 from dmw.content.public.process import ArtifactContent
+from dmw.content.public.project import output_value_problems
 from dmw.kernel.json_forms import compact_json_text
 from tests.support import at, each
 
@@ -179,101 +181,149 @@ ASKED: Final = f"{QUESTION_ITEM}31@{'1' * 40}"
 """The version of PERSONS the data model has."""
 
 
-def _question(reference: str, title: str, status: str) -> dict[str, JsonValue]:
-    """One competency question's result in a check report: its item version and its text."""
-    return {"check_id": reference, "kind": "competency_question", "status": status, "title": title}
+CHANGE_SET: Final = "fictional-change"
+HEAD: Final = "4" * 40
+"""The change set's head the tool was given; its staged edits apply there (G-C1)."""
+COVERAGE_ITEM: Final = "0192f0e2-0000-7000-8000-000000000050"
+"""Propose's coverage artifact (D4)."""
+REMOVE_REPEAT: Final[JsonValue] = {
+    "operation": "remove",
+    "kind": "competency_question",
+    "item_id": f"{QUESTION_ITEM}41",
+}
+"""The candidate that asks PERSONS again goes, so the data model's question keeps its ID."""
+
+
+def _changed(suffix: str, change: str, version: str | None, question: str) -> dict[str, JsonValue]:
+    """One question the change set changes, as a tool's `change_set` input carries it (G-C1):
+    its item, how it changed, its version at the head (none once removed) and its content."""
+    return {
+        "item_id": f"{QUESTION_ITEM}{suffix}",
+        "kind": "competency_question",
+        "change": change,
+        "ref": None if version is None else f"{QUESTION_ITEM}{suffix}@{version * 40}",
+        "content": {
+            "kind": "competency_question",
+            "question": question,
+            "sparql": None,
+            "example_answer": None,
+            "expected_result": None,
+            "tags": [],
+        },
+    }
+
+
+def _coverage_artifact(record: JsonValue) -> dict[str, JsonValue]:
+    """Propose's coverage record as the artifact it adds to the change set (D4, §0)."""
+    return {
+        "item_id": COVERAGE_ITEM,
+        "kind": "artifact",
+        "change": "added",
+        "ref": f"{COVERAGE_ITEM}@{'8' * 40}",
+        "content": {
+            "kind": "artifact",
+            "name": "Question coverage",
+            "media_type": "application/json",
+            "schema": "dmw-question-coverage/1",
+            "derived_from": [],
+            "content": record,
+        },
+    }
+
+
+@dataclass(frozen=True, slots=True)
+class _Consolidated:
+    edits: list[JsonValue]
+    by_item: dict[str, dict[str, JsonValue]]
+    """The report's results by the last two digits of the item, or of a suggestion's number."""
+    matches: list[JsonValue]
 
 
 def _consolidated(
-    tmp_path: Path, coverage: str | None = None
-) -> tuple[dict[str, dict[str, JsonValue]], list[JsonValue]]:
+    tmp_path: Path, *, record: JsonValue = None, coverage: str = "none"
+) -> _Consolidated:
     """The model asks PERSONS (`…31`), of a monastery (`…32`) and of a date (`…33`). The change
     set changes `…32`, drops `…33`, asks PERSONS again as `…41`, asks it in other words as `…42`
-    and asks a new question `…43` that has no expected answer yet."""
-    existing = _question(ASKED, PERSONS, "pass")
-    monastery = _question(f"{QUESTION_ITEM}32@{'2' * 40}", "Where does a person live?", "pass")
-    dated = _question(f"{QUESTION_ITEM}33@{'7' * 40}", "When was the petition dated?", "pass")
-    current: dict[str, JsonValue] = {
-        "status": "pass",
-        "version": "fictional@1",
-        "results": [existing, monastery, dated],
-    }
-    proposed: dict[str, JsonValue] = {
-        "status": "pass",
-        "change_set_id": "fictional-change",
-        "version": "fictional@2",
-        "results": [
-            existing,
-            _question(
-                f"{QUESTION_ITEM}32@{'3' * 40}", "In which monastery does a person live?", "pass"
-            ),
-            _question(f"{QUESTION_ITEM}41@{'4' * 40}", PERSONS, "not_checked"),
-            _question(
-                f"{QUESTION_ITEM}42@{'5' * 40}",
-                "Which persons are named in the register?",
-                "not_checked",
-            ),
-            _question(
-                f"{QUESTION_ITEM}43@{'6' * 40}",
-                "Which benefice did a cleric ask for?",
-                "not_checked",
-            ),
-            {"check_id": "consistency", "kind": "consistency", "status": "pass", "title": None},
-        ],
-    }
-    inputs: dict[str, JsonValue] = {"proposed": proposed, "current": current}
-    if coverage is not None:
-        inputs["coverage"] = coverage
+    and asks a new question `…43` that has no expected answer yet; with `record`, it holds
+    propose's coverage artifact too."""
+    existing = [
+        _unit(ASKED, PERSONS),
+        _unit(f"{QUESTION_ITEM}32@{'2' * 40}", "Where does a person live?"),
+        _unit(f"{QUESTION_ITEM}33@{'7' * 40}", "When was the petition dated?"),
+    ]
+    items: list[JsonValue] = [
+        _changed("32", "modified", "3", "In which monastery does a person live?"),
+        _changed("33", "removed", None, "When was the petition dated?"),
+        _changed("41", "added", "4", PERSONS),
+        _changed("42", "added", "5", "Which persons are named in the register?"),
+        _changed("43", "added", "6", "Which benefice did a cleric ask for?"),
+    ]
+    if record is not None:
+        items.append(_coverage_artifact(record))
+    candidates: JsonValue = {"change_set_id": CHANGE_SET, "head": HEAD, "items": items}
     written = _run(
         "consolidate-competency-questions.py",
-        {"inputs": inputs, "parameters": {"similarity": 0.7}},
+        {
+            "inputs": {"candidates": candidates, "existing": existing},
+            "parameters": {"similarity": 0.7, "coverage": coverage},
+        },
         tmp_path,
     )
-    assert set(written) == {"report", "matches"}, "it writes a report and links, never an edit"
-    report, matches = written["report"], written["matches"]
+    assert set(written) == {"consolidated", "report", "matches"}
+    consolidated, report, matches = written["consolidated"], written["report"], written["matches"]
+    assert output_value_problems(ValueKind.CHANGE_SET, consolidated) == ()
     assert value_problems(ValueKind.CHECK_REPORT, report) == ()
     assert value_problems(ValueKind.ITEM_REFS, matches) == ()
-    assert isinstance(report, dict)
+    assert isinstance(consolidated, dict)
     assert isinstance(matches, list)
+    assert (consolidated["change_set_id"], consolidated["head"]) == (CHANGE_SET, HEAD)
+    edits = consolidated["edits"]
+    assert isinstance(edits, list)
     by_item: dict[str, dict[str, JsonValue]] = {}
     for result in each(report, "results"):
         assert isinstance(result, dict)
         by_item[str(result["check_id"]).split("@")[0][-2:]] = result
-    return by_item, matches
+    return _Consolidated(edits, by_item, matches)
 
 
 def _focus(result: dict[str, JsonValue]) -> list[object]:
     return [at(found, "focus") for found in each(result, "findings")]
 
 
-def test_consolidation_flags_a_repeated_question_and_merges_nothing(tmp_path: Path) -> None:
-    """Spec: workflow-design-proposal.md 0.4, `consolidate`: a candidate that matches a
-    question the data model has is given that question's ID (here: named, for the curator); a
-    possible duplicate is flagged and never merged; the rest are new questions, "not checked";
-    a changed question keeps its ID; a dropped one is shown with its reason to decide (0.8 R15:
-    added, revised and dropped). L-C: a duplicate candidate is flagged, not merged."""
-    by_item, matches = _consolidated(tmp_path)
+def test_consolidation_removes_a_repeat_flags_a_duplicate_and_keeps_the_rest_new(
+    tmp_path: Path,
+) -> None:
+    """Spec: workflow-design-proposal.md 0.4, `consolidate`: "Gives a candidate that matches an
+    existing question that question's ID; flags possible duplicates and never merges them;
+    makes the rest new questions, 'not checked'" (D5, Johannes 3 Nov 09:15). It stages the
+    repeat's removal on the change set it was given, so the data model's question stands with
+    its ID; a possible duplicate gets a finding and no edit; a changed question keeps its ID; a
+    dropped one is shown to decide (0.8 R15). Without a coverage record nothing else is read."""
+    made = _consolidated(tmp_path)
 
-    assert sorted(by_item) == ["32", "33", "41", "42", "43"], "only what the change set changes"
-    assert at(by_item["32"], "consolidation") == "update"
-    assert (at(by_item["33"], "consolidation"), at(by_item["33"], "status")) == ("dropped", "fail")
-    repeated = by_item["41"]
-    assert (at(repeated, "consolidation"), at(repeated, "status")) == ("same_question", "fail")
-    assert _focus(repeated)[0] == ASKED, "it names the question the data model asks already"
-    worded = by_item["42"]
-    assert at(worded, "consolidation") == "possible_duplicate"
+    assert made.edits == [REMOVE_REPEAT], "only the repeat goes; nothing is merged"
+    assert sorted(made.by_item) == ["32", "33", "41", "42", "43"], "only the changed questions"
+    assert at(made.by_item["32"], "consolidation") == "update"
+    dropped = made.by_item["33"]
+    assert (at(dropped, "consolidation"), at(dropped, "status")) == ("dropped", "fail")
+    repeated = made.by_item["41"]
+    assert at(repeated, "consolidation") == "same_question"
+    assert _focus(repeated)[0] == ASKED, "it names the question that keeps its ID"
+    worded = made.by_item["42"]
+    assert (at(worded, "consolidation"), at(worded, "status")) == ("possible_duplicate", "fail")
     assert ASKED in _focus(worded)
-    new = by_item["43"]
+    new = made.by_item["43"]
     assert (at(new, "consolidation"), at(new, "status"), at(new, "check_status")) == (
         "new",
         "pass",
         "not_checked",
     )
-    assert (at(matches[0], "ref"), at(matches[0], "score")) == (ASKED, 1.0), "repeated first"
+    assert (at(made.matches[0], "ref"), at(made.matches[0], "score")) == (ASKED, 1.0)
 
 
-def _row(question: str | None, text: str, check: str) -> dict[str, JsonValue]:
-    """One row of propose's question coverage record (the package lead's shape, 2 Nov)."""
+def _row(question: str | None, text: str) -> dict[str, JsonValue]:
+    """One row of propose's question coverage record (`dmw-question-coverage/1`). It claims no
+    check result: the check step after the coverage step gives that."""
     return {
         "question": question,
         "text": text,
@@ -282,31 +332,49 @@ def _row(question: str | None, text: str, check: str) -> dict[str, JsonValue]:
         "by": [],
         "argument": "The entries name no benefice yet.",
         "evidence": [],
-        "check": check,
     }
 
 
-def test_consolidation_reads_the_coverage_record_that_ends_the_answer(tmp_path: Path) -> None:
-    """Spec: workflow-design-proposal.md 0.4, Modelling steps 8 and 9, and L-A: the coverage
-    record, the fenced JSON block that ends propose's answer, names every reviewed question; a
-    proposed question it leaves out fails, and so does a row for a question the change set does
-    not have, or a row that claims a pass its check did not give. A question the agent suggests
-    is shown as a candidate, consolidated like the others, and staged by no one here."""
-    rows = [
-        _row(f"{QUESTION_ITEM}43", "Which benefice did a cleric ask for?", "not_checked"),
-        _row(f"{QUESTION_ITEM}42", "Which persons are named in the register?", "pass"),
-        _row(f"{QUESTION_ITEM}99", "Which abbey is meant?", "not_checked"),
-        _row(None, PERSONS, "not_checked"),
-        _row(None, "Which office did a cleric hold?", "not_checked"),
+OFFICE: Final = "Which office did a cleric hold?"
+"""A question the modelling agent finds missing and suggests in its coverage record."""
+
+
+def test_the_coverage_step_reads_the_coverage_artifact_and_stages_the_suggested_questions(
+    tmp_path: Path,
+) -> None:
+    """Spec: 0.4, Modelling steps 8 and 9, §0 (a "Coverage artifact"), D4 and L-A: propose adds
+    its coverage record to the change set as a `dmw-question-coverage/1` artifact, and step 9 is
+    the consolidate step again, now requiring the record. A changed question it does not name
+    fails, and so does a row for a question neither the change set nor the data model has. A
+    suggested question is consolidated like the others: one that repeats a question the data
+    model asks is not staged; the rest are staged as new questions, "not checked", tagged as
+    the agent's."""
+    rows: list[JsonValue] = [
+        _row(f"{QUESTION_ITEM}43", "Which benefice did a cleric ask for?"),
+        _row(f"{QUESTION_ITEM}42", "Which persons are named in the register?"),
+        _row(f"{QUESTION_ITEM}99", "Which abbey is meant?"),
+        _row(None, PERSONS),
+        _row(None, OFFICE),
     ]
-    record = compact_json_text({"entries": ["fictional-entry@1"], "questions": rows})
-    answer = f"Added a benefice class.\n\n```json\n{record}\n```\n"
+    record: JsonValue = {"entries": ["fictional-entry@1"], "questions": rows}
 
-    by_item, _ = _consolidated(tmp_path, coverage=answer)
+    made = _consolidated(tmp_path, record=record, coverage="required")
 
-    assert at(by_item["43"], "status") == "pass", "named, so covered"
-    assert "not_covered" in [at(found, "rule") for found in each(by_item["32"], "findings")]
-    repeated, office = by_item["-1"], by_item["-2"]
+    suggested: JsonValue = {
+        "operation": "create",
+        "content": {
+            "kind": "competency_question",
+            "question": OFFICE,
+            "sparql": None,
+            "example_answer": None,
+            "expected_result": None,
+            "tags": ["suggested-by-agent"],
+        },
+    }
+    assert made.edits == [REMOVE_REPEAT, suggested]
+    assert at(made.by_item["43"], "status") == "pass", "named, so covered"
+    assert "not_covered" in [at(found, "rule") for found in each(made.by_item["32"], "findings")]
+    repeated, office = made.by_item["-1"], made.by_item["-2"]
     assert (at(repeated, "origin"), at(repeated, "consolidation")) == (
         "suggested_by_agent",
         "same_question",
@@ -314,20 +382,19 @@ def test_consolidation_reads_the_coverage_record_that_ends_the_answer(tmp_path: 
     assert _focus(repeated)[0] == ASKED, "first the question the data model asks already"
     assert (at(office, "consolidation"), at(office, "check_status")) == ("new", "not_checked")
     rules = {
-        str(at(found, "rule")): at(found, "focus") for found in each(by_item["ge"], "findings")
+        str(at(found, "rule")): at(found, "focus") for found in each(made.by_item["ge"], "findings")
     }
-    assert rules == {
-        "unknown_question": f"{QUESTION_ITEM}99",
-        "check_claim": f"{QUESTION_ITEM}42@{'5' * 40}",
-    }
+    assert rules == {"unknown_question": f"{QUESTION_ITEM}99"}
 
 
-def test_consolidation_fails_closed_without_a_readable_coverage_record(tmp_path: Path) -> None:
-    """Spec: a coverage record that is missing or not JSON is a finding, never a pass."""
-    by_item, _ = _consolidated(tmp_path, coverage="Added a benefice class.")
+def test_the_coverage_step_fails_closed_without_the_coverage_artifact(tmp_path: Path) -> None:
+    """Spec: D4: where the record is required, a change set without its coverage artifact is a
+    finding, never a pass; consolidating the questions still stages the repeat's removal."""
+    made = _consolidated(tmp_path, coverage="required")
 
-    assert at(by_item["ge"], "status") == "fail"
-    assert [at(found, "rule") for found in each(by_item["ge"], "findings")] == ["no_record"]
+    assert made.edits == [REMOVE_REPEAT]
+    assert at(made.by_item["ge"], "status") == "fail"
+    assert [at(found, "rule") for found in each(made.by_item["ge"], "findings")] == ["no_record"]
 
 
 @pytest.mark.parametrize("name", ["Fictional labels", "Fictional labels " + "x" * 160])
