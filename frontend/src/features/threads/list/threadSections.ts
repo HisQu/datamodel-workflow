@@ -12,7 +12,8 @@ import { inboxPlace, type InboxPlace } from "./inboxPlacement";
  * F109, "Just because a thread was shared to us does not mean we can't do that through showing
  * it in a category on the left. Just like settled is one."), working, else active (Woke Threads
  * among them). Live, Saved and Closed are statuses, not sections: they show as the row's badge
- * in whichever section it is.
+ * in whichever section it is. A Run the inbox's Waiting for you leads into (`inInbox`) is reached there: it isn't
+ * listed again in Active or Shared (run-frame P3), while a pin, a snooze or a settle keeps its own place.
  */
 export type ThreadSection = "pinned" | "active" | "working" | "shared" | "snoozed" | "settled";
 
@@ -25,6 +26,8 @@ export interface PlacedThread {
 }
 
 export type ThreadSections = Readonly<Record<ThreadSection, readonly PlacedThread[]>>;
+
+const NONE: ReadonlySet<string> = new Set();
 
 function sectionOf(thread: PlacedThread, currentUserId: string | null): ThreadSection {
   if (thread.place === "snoozed" || thread.place === "settled") return thread.place;
@@ -84,12 +87,21 @@ const ORDER: Readonly<Record<ThreadSection, (now: number) => (left: PlacedThread
 };
 
 /** `currentUserId`: whose list it is, so a Thread someone else hosts is Shared; `null` before the session is known. */
-export function threadSections(threads: readonly ThreadSummary[], placements: ReadonlyMap<string, ThreadPlacement>, now: number, currentUserId: string | null): ThreadSections {
+export function threadSections(
+  threads: readonly ThreadSummary[],
+  placements: ReadonlyMap<string, ThreadPlacement>,
+  now: number,
+  currentUserId: string | null,
+  inInbox: ReadonlySet<string> = NONE,
+): ThreadSections {
   const sections: Record<ThreadSection, PlacedThread[]> = { pinned: [], active: [], working: [], shared: [], snoozed: [], settled: [] };
   for (const summary of threads) {
     const placement = placements.get(summary.threadId);
     const thread = { summary, placement, place: inboxPlace(placement, now) };
-    sections[sectionOf(thread, currentUserId)].push(thread);
+    const section = sectionOf(thread, currentUserId);
+    // One entrance per task (run-frame P3): the inbox's row leads into the review this Run waits on.
+    if ((section === "active" || section === "shared") && inInbox.has(summary.threadId)) continue;
+    sections[section].push(thread);
   }
   for (const section of THREAD_SECTIONS) sections[section].sort(ORDER[section](now));
   return sections;
