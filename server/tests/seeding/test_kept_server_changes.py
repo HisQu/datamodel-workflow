@@ -9,6 +9,7 @@ the title of the change set that made it (Sol r3 S4 to S6). All data is fictiona
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -17,14 +18,22 @@ import pytest
 
 from dmw.content.public.process import ArtifactContent, ProjectBindings
 from dmw.content.public.project import read_item_file, stored_item_bytes
+from dmw.kernel.digests import sha256_digest
+from dmw.kernel.ids import ItemId
 from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding import DmwApiClient, ExistingItemPolicy, read_process_seed, seed_processes
 from dmw.seeding.change_set_history import ChangeSetHistory, HistorySource
+from dmw.seeding.change_set_replay import replay_change_set
+from dmw.seeding.document_versions import RecordedDocument
+from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.library_pins import ProjectPins
 from dmw.seeding.loader_change_sets import change_set_title, merge_loader_change_set
 from dmw.seeding.process_seed import RetiredItem, SeedItem, SeedLayer
 from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem
+from dmw.seeding.shipped_versions import SeedVersions
 from tests.seed.seed_files import SEED_DIRECTORY
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
+from tests.seeding.test_seeded_annotation_documents import RECORDED, _annotation_set
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -276,3 +285,90 @@ def test_a_load_keeps_a_retired_item_a_person_changed(client: TestClient) -> Non
 
     assert BY_PERSON.encode() in loaded.stored(edited)
     assert [kept for kept in report.retired_kept_changed if str(edited.file.item_id) in kept]
+
+
+@pytest.mark.mongo_integration
+def test_a_version_a_person_makes_after_the_replay_checks_it_fails_the_replay(
+    client: TestClient,
+) -> None:
+    """Sol r4 S7: the replay bases its write on the version it found the seed's, so one a
+    person merges between that check and the write is refused, never overwritten."""
+    loaded = _first_load(client, "meanwhile")
+    edited = loaded.edited
+    [change_set] = _history(("Fictional change", (_changed(edited, "History 1."),))).change_sets
+
+    def keeps(_reference: str) -> bool:  # the check finds the seed's version; then a curator
+        loaded.edit(edited, _changed(edited, BY_PERSON), title="A curator's edit meanwhile")
+        return False
+
+    with pytest.raises(SeedingFailedError):
+        replay_change_set(loaded.api, loaded.project_id, change_set, historical=True, keeps=keeps)
+
+    assert BY_PERSON.encode() in loaded.stored(edited)
+
+
+@pytest.mark.mongo_integration
+def test_bindings_the_load_makes_count_as_the_seeds_and_a_later_edit_does_not(
+    client: TestClient,
+) -> None:
+    """Sol r4 S8: the pins make the bindings a project lacks with only the roles whose items
+    it holds, a form no seed file has; the load knows it as its own."""
+    loaded = _first_load(client, "made bindings")
+    absent = "01a1a0f9-7687-73ef-8069-f158f158a0b5"  # an item the project does not hold
+    seeded = _bindings({"annotation_guideline": str(loaded.edited.file.item_id), "x": absent})
+    assert isinstance(seeded.file.content, ArtifactContent)
+    own = SeedVersions((seeded.content,))
+    pins = ProjectPins(
+        seed_name=loaded.seed.name, item_id=BINDINGS_ID, bindings=seeded.file.content, made=own.made
+    )
+
+    pins.write(loaded.api, loaded.project_id, {}, title="Seed made bindings: pin nothing")
+
+    made = loaded.api.item_reference(loaded.project_id, BINDINGS_ID)
+    assert made is not None
+    assert own.wrote(loaded.api, made)
+    curators = _bindings({"annotation_guideline": str(loaded.untouched.file.item_id)})
+    loaded.edit(seeded, curators, title="A curator binds another guideline")
+    edited = loaded.api.item_reference(loaded.project_id, BINDINGS_ID)
+    assert edited is not None
+    assert edited != made
+    assert not own.wrote(loaded.api, edited)
+
+
+@pytest.mark.mongo_integration
+def test_a_retired_annotation_set_the_load_wrote_on_its_documents_is_removed(
+    client: TestClient,
+) -> None:
+    """Sol r4 S9: a load writes an annotation set on the loaded documents, not as its file
+    names them; once the seed retires it, that version is still the seed's and goes."""
+    api = DmwApiClient(TestClientTransport(client))
+    user = api.log_in(CURATOR_EMAIL, PASSWORD)
+    shipped = read_process_seed(SEED_DIRECTORY)
+    assert shipped.corpus is not None
+    assert shipped.corpus.documents_json_lines is not None
+    first = json.loads(shipped.corpus.documents_json_lines.splitlines()[0])
+    item_id = str(ItemId.generate())
+    annotations = _annotation_set(item_id)
+    seed = replace(
+        shipped,
+        name="retired annotations",
+        layers=(*shipped.layers, SeedLayer("annotations", (annotations,), REPLACE_CHANGED)),
+        recorded_documents=(
+            RecordedDocument(str(first["key"]), RECORDED, sha256_digest(first["text"].encode())),
+        ),
+    )
+    loaded = seed_processes(api, seed, project_name=_project(seed.name), user=user)
+    stored = api.item_reference(loaded.project_id, item_id)
+    assert stored is not None
+    assert RECORDED.encode() not in api.item_file(stored), "the load wrote it on the loaded text"
+    retiring = replace(
+        seed,
+        layers=shipped.layers,
+        retired=(RetiredItem(kind=annotations.kind, item_id=item_id),),
+        shipped=tuple(item.content for item in seed.items),
+    )
+
+    report = seed_processes(api, retiring, project_name=_project(seed.name), user=user)
+
+    assert api.item_reference(loaded.project_id, item_id) is None
+    assert report.retired_kept_changed == ()
