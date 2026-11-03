@@ -41,6 +41,7 @@
     "details": "Details",
     "enterCode": "Code eingeben",
     "getConnector": "DMW Connector herunterladen",
+    "getVersion": "{{version}} herunterladen",
     "hideDetails": "Details ausblenden",
     "intro": "Ihr PC führt die Agenten Ihrer Durchläufe aus, mit Ihren eigenen Konten.",
     "lastSeen": "Zuletzt gesehen {{when}}",
@@ -68,6 +69,8 @@
       "automaticHint": "Neue Werkzeugversionen laufen auf diesem PC, ohne zu fragen.",
       "label": "Werkzeugfreigabe"
     },
+    "update": "Auf {{version}} aktualisieren",
+    "updating": "Wird aktualisiert …",
     "useComputerName": "Den Computernamen verwenden ({{name}})",
     "yourPcs": "Ihre PCs"
   },

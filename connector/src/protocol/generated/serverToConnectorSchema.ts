@@ -1724,6 +1724,41 @@ export const serverToConnectorSchema: object = {
       "title": "TurnTools",
       "type": "object"
     },
+    "UpdateInstallMessage": {
+      "description": "Feature `updates/1`: the PC owner chose Update on the Connectors page (F159). Lossy,\nnever answered: the connector passes it to its tray, which installs only a newer release\nsigned with the key it was built with.",
+      "properties": {
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "payload": {"$ref": "#/$defs/EmptyPayload"},
+        "protocol": {"const": "dmw-connector/1", "title": "Protocol", "type": "string"},
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": ["2026-10-19T12:00:00.000Z"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "type": {"const": "update.install", "title": "Type", "type": "string"}
+      },
+      "required": ["protocol", "message_id", "sent_at", "in_reply_to", "type", "payload"],
+      "title": "UpdateInstallMessage",
+      "type": "object"
+    },
     "WorkspaceChanged": {
       "description": "The workspace as it is now. Sent after connecting and whenever it changes.",
       "properties": {
@@ -1948,6 +1983,7 @@ export const serverToConnectorSchema: object = {
     {"$ref": "#/$defs/PageOpenMessage"},
     {"$ref": "#/$defs/AgentSignInStartMessage"},
     {"$ref": "#/$defs/ToolApprovalAnswerMessage"},
+    {"$ref": "#/$defs/UpdateInstallMessage"},
     {"$ref": "#/$defs/HeartbeatAckMessage"},
     {"$ref": "#/$defs/ConnectorRevokedMessage"},
     {"$ref": "#/$defs/ErrorMessage"}

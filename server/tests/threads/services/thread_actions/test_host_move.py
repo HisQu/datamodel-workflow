@@ -21,10 +21,13 @@ from dmw.threads.services.thread_actions.thread_control import Hosting
 from dmw.threads.services.turns.runner import Runner
 from tests.threads.hub_support import connected
 from tests.threads.services.turns.test_run_to_runs import _started
+from tests.threads.waiting import wait_until
 
 ADVANCE_SECONDS: Final = 3.0
 """How long the move waits for an advance that may land in it; it can't, once it holds the
 Thread, and the move goes on."""
+OTHER_REQUEST_SECONDS: Final = 10.0
+"""How long a move waits for another request's entry to land in it."""
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -56,6 +59,17 @@ def _second_pc(world: World) -> ConnectorId:
     laptop = ConnectorId.generate()
     world.identity.connectors[laptop] = world.host
     return laptop
+
+
+async def _until_written_after(world: World, thread_id: ThreadId, number: int) -> None:
+    """Until another request's entry follows entry `number`. That request runs as its own
+    task, as it would: its entry lands unlocked, and its advance after it waits for the move,
+    which holds the Thread (Sol r2 R2-1)."""
+
+    async def written() -> bool | None:
+        return bool(await world.threads.reads.entries(thread_id, after=number, limit=1)) or None
+
+    await wait_until(written, "the other request's entry", within=OTHER_REQUEST_SECONDS)
 
 
 async def test_the_host_moves_a_live_thread_to_another_of_their_pcs(world: World) -> None:
@@ -158,6 +172,7 @@ async def test_a_close_between_the_choice_and_the_move_voids_the_move(
     laptop = _second_pc(world)
     hosting_class = type(world.threads.hosting)
     append_settings = hosting_class._append_settings  # noqa: SLF001 - the step the race follows
+    other_requests: list[asyncio.Task[LoadedThread]] = []
 
     async def append_and_meanwhile_close_the_thread(
         hosting: Hosting,
@@ -176,7 +191,9 @@ async def test_a_close_between_the_choice_and_the_move_voids_the_move(
             bindings=bindings,
             actor=actor,
         )
-        await hosting.close(thread_id, world.host, actor_administers_project=False)
+        closing = hosting.close(thread_id, world.host, actor_administers_project=False)
+        other_requests.append(asyncio.create_task(closing))
+        await _until_written_after(world, thread_id, written.number)
         return written
 
     async with connected(world), connected(world, connector_id=laptop):
@@ -192,8 +209,10 @@ async def test_a_close_between_the_choice_and_the_move_voids_the_move(
                 settings=world.settings().model_copy(update={"permission_profile": "chosen"}),
                 expected_last_entry=live.view.last_number,
             )
+        (closed,) = await asyncio.gather(*other_requests)
 
     assert moved.value.code is ErrorCode.THREAD_LOG_CONFLICT
+    assert closed.view.state is ThreadState.CLOSED
     assert (await world.threads.runner.load(thread_id)).view.state is ThreadState.CLOSED
 
 
@@ -258,6 +277,7 @@ async def test_a_move_that_conflicts_after_its_settings_still_retires_the_old_se
     laptop = _second_pc(world)
     hosting_class = type(world.threads.hosting)
     append_settings = hosting_class._append_settings  # noqa: SLF001 - the step the race follows
+    other_requests: list[asyncio.Task[ThreadEntry]] = []
 
     async def append_and_meanwhile_rename(
         hosting: Hosting,
@@ -276,9 +296,11 @@ async def test_a_move_that_conflicts_after_its_settings_still_retires_the_old_se
             bindings=bindings,
             actor=actor,
         )
-        await hosting.rename(
+        renaming = hosting.rename(
             thread_id, title="Renamed meanwhile", expected_last_entry=written.number, actor=actor
         )
+        other_requests.append(asyncio.create_task(renaming))
+        await _until_written_after(world, thread_id, written.number)
         return written
 
     async with connected(world), connected(world, connector_id=laptop):
@@ -294,6 +316,7 @@ async def test_a_move_that_conflicts_after_its_settings_still_retires_the_old_se
                 settings=world.settings().model_copy(update={"permission_profile": "chosen"}),
                 expected_last_entry=live.view.last_number,
             )
+        await asyncio.gather(*other_requests)
 
     assert moved.value.code is ErrorCode.THREAD_LOG_CONFLICT
     assert await world.threads.storage.sessions.active_of_thread(thread_id) == []

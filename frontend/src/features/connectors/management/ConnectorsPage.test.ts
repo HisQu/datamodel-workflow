@@ -24,7 +24,9 @@ vi.mock("../../../api/connectorsApi", () => ({
   readConnectorServerAddress: vi.fn(() => new Promise(() => undefined)),
   refreshConnectorCapabilities: vi.fn(),
 }));
-vi.mock("../../../session/sessionContext", () => ({ useSession: () => ({ session: { status: "signedIn", session: { account: { userId: "fictional-owner" } } } }) }));
+// The server's offered release (F159) is not what this test is about: it never answers.
+vi.mock("../../../api/connectorReleasesApi", () => ({ readConnectorDownloads: vi.fn(() => new Promise(() => undefined)) }));
+vi.mock("../../../session/sessionContext",() => ({ useSession: () => ({ session: { status: "signedIn", session: { account: { userId: "fictional-owner" } } } }) }));
 
 const AT = "2026-11-03T12:48:00.000Z";
 
@@ -38,7 +40,7 @@ function pcWith(agent: ReportedAgent): ListedConnector {
     name: "Fictional laptop", givenName: null, toolApproval: "automatic",
     device: { label: "fictional-device", platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.6", keyFingerprint: "00:11" },
     pairedAt: AT, revokedAt: null, hostedByServer: false,
-    status: { online: true, lastSeenAt: AT, reportReceivedAt: AT, agents: [agent], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: "http://127.0.0.1:40123/", agentsAtOnce: 5 },
+    status: { online: true, lastSeenAt: AT, reportReceivedAt: AT, runningVersion: "0.1.6", agents: [agent], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: "http://127.0.0.1:40123/", agentsAtOnce: 5 },
   };
 }
 

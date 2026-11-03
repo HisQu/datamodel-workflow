@@ -20,6 +20,7 @@ export type ServerToConnectorMessage =
   | PageOpenMessage
   | AgentSignInStartMessage
   | ToolApprovalAnswerMessage
+  | UpdateInstallMessage
   | HeartbeatAckMessage
   | ConnectorRevokedMessage
   | ErrorMessage;
@@ -648,13 +649,12 @@ export type InReplyTo16 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId16 = string;
-export type ServerTime2 = string;
 export type Protocol16 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt16 = string;
-export type Type17 = "heartbeat.ack";
+export type Type17 = "update.install";
 /**
  * The message this one answers.
  */
@@ -663,12 +663,13 @@ export type InReplyTo17 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId17 = string;
+export type ServerTime2 = string;
 export type Protocol17 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt17 = string;
-export type Type18 = "connector.revoked";
+export type Type18 = "heartbeat.ack";
 /**
  * The message this one answers.
  */
@@ -682,7 +683,21 @@ export type Protocol18 = "dmw-connector/1";
  * The sender's clock; informational.
  */
 export type SentAt18 = string;
-export type Type19 = "error";
+export type Type19 = "connector.revoked";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo19 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId19 = string;
+export type Protocol19 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt19 = string;
+export type Type20 = "error";
 
 export interface AuthChallengeMessage {
   in_reply_to: InReplyTo;
@@ -1188,13 +1203,26 @@ export interface ToolApprovalAnswer {
   tool_ref: ToolRef;
   turn_id: TurnId4;
 }
-export interface HeartbeatAckMessage {
+/**
+ * Feature `updates/1`: the PC owner chose Update on the Connectors page (F159). Lossy,
+ * never answered: the connector passes it to its tray, which installs only a newer release
+ * signed with the key it was built with.
+ */
+export interface UpdateInstallMessage {
   in_reply_to: InReplyTo16;
   message_id: MessageId16;
-  payload: HeartbeatAck;
+  payload: EmptyPayload;
   protocol: Protocol16;
   sent_at: SentAt16;
   type: Type17;
+}
+export interface HeartbeatAckMessage {
+  in_reply_to: InReplyTo17;
+  message_id: MessageId17;
+  payload: HeartbeatAck;
+  protocol: Protocol17;
+  sent_at: SentAt17;
+  type: Type18;
 }
 export interface HeartbeatAck {
   server_time: ServerTime2;
@@ -1203,24 +1231,24 @@ export interface HeartbeatAck {
  * Then close 4403; the connector stops.
  */
 export interface ConnectorRevokedMessage {
-  in_reply_to: InReplyTo17;
-  message_id: MessageId17;
+  in_reply_to: InReplyTo18;
+  message_id: MessageId18;
   payload: EmptyPayload;
-  protocol: Protocol17;
-  sent_at: SentAt17;
-  type: Type18;
+  protocol: Protocol18;
+  sent_at: SentAt18;
+  type: Type19;
 }
 /**
  * A non-fatal problem with the message `in_reply_to`; the connection stays open.
  * Sent in both directions.
  */
 export interface ErrorMessage {
-  in_reply_to: InReplyTo18;
-  message_id: MessageId18;
+  in_reply_to: InReplyTo19;
+  message_id: MessageId19;
   payload: ProblemPayload;
-  protocol: Protocol18;
-  sent_at: SentAt18;
-  type: Type19;
+  protocol: Protocol19;
+  sent_at: SentAt19;
+  type: Type20;
 }
 export interface ProblemPayload {
   problem: Problem;
