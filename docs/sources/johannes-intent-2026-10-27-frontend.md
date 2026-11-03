@@ -2087,3 +2087,7 @@ On accepting the extraction result (11:02):
 On a screenshot of document 10301482 after accepting (the chips "Kopf der Petentenvita", "Regest", "Regest", "Petentenvita · hat Regest", each followed by the whole entry's text) (11:08):
 
 > seems liek the regest viewer isn'T used and the results are stupid, what happened here?
+
+(11:10):
+
+> if i wanted to use few shot examples and have an extraction workflow that just does the ABox extraction, how can i add the few shot exampels from my disk, on my PC?

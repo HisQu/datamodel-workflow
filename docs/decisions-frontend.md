@@ -3835,6 +3835,21 @@ followed by the entry's whole text). The DMW regest view (Daniel's layout, O-1) 
   segment, before the agent extracts, which then only adds what the text states; (2) the view names an unlabelled
   individual by its own anchor ("Kopf", "Regest 1"), never by a whole statement's quotes. Open: his word.*
 
+### F158 · Few-shot examples can't be added from a file
+
+His words (11:10): "if i wanted to use few shot examples and have an extraction workflow that just does the ABox
+extraction, how can i add the few shot exampels from my disk, on my PC?"
+- A few-shot example is a project item, `dmw-few-shot-example/1`: the input text, the output Turtle, notes and tags
+  (`server/src/dmw/content/project/few_shot_example_files.py`). Extraction (neu) ranks the accepted ones with an ABox
+  (pool `abox`, `select-eligible-examples.mjs`).
+- Today only Modelling mode's proposal and the seed make them; the web app has no form for one, and no Workflow
+  imports them from a file.
+- The pattern exists: "Update the corpus from document records" (choose a file in the connector's workspace, a tool
+  reads it, a change set goes to review).
+- *Proposed: a library Workflow "Import few-shot examples" on that pattern: choose a file in the connector's
+  workspace → a tool reads it into `dmw-few-shot-example/1` items → checks (each output against the shapes) → review
+  → merge; then they are eligible at once. Open: his word, and the format of his files.*
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
