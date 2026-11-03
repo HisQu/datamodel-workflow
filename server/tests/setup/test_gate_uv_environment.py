@@ -1,9 +1,11 @@
 """The gate run's uv environment (scripts/gate_runner/local_run.py): the snapshot's own
-environments, and on a Windows fleet host DMW's own Pythons and cache. Moved out of
-test_gate.py with the Windows case, which would have taken that file over its size limit."""
+environments, and on a Windows fleet host DMW's own Pythons, cache and `just`
+(scripts/gate_runner/windows_toolchain.py). Moved out of test_gate.py with the Windows case,
+which would have taken that file over its size limit."""
 
 from __future__ import annotations
 
+import importlib
 import os
 import sys
 import tomllib
@@ -49,7 +51,7 @@ def test_the_gate_runs_without_the_hosts_uv_settings(
 # cache in the host's DMW folder, as the Linux lanes' toolchain does (install-toolchain.sh env),
 # never the host user's own uv Pythons, whose junctions Windows won't let the fleet traverse. A
 # Linux lane keeps its toolchain's, and a person's own gate keeps that person's uv.
-@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
+@pytest.mark.parametrize("gate", ["windows_toolchain"], indirect=True)
 def test_a_windows_fleet_gate_gives_uv_dmws_own_folders(gate: ModuleType, tmp_path: Path) -> None:
     cache = tmp_path / "dmw-gate"
     assert gate.uv_folders(fleet_job=True, platform="win32", cache=cache) == {
@@ -130,8 +132,10 @@ def test_a_windows_fleet_gate_brings_its_own_just_first_on_path(
         starts.append(os.environ["PATH"].split(os.pathsep)[0])
         return 0
 
-    monkeypatch.setattr(gate, "tool", lambda name: name)
-    monkeypatch.setattr(gate, "run", install)
+    toolchain = importlib.import_module("gate_runner.windows_toolchain")
+    monkeypatch.setattr(toolchain, "ROOT", tmp_path)
+    monkeypatch.setattr(toolchain, "tool", lambda name: name)
+    monkeypatch.setattr(toolchain, "run", install)
     monkeypatch.setattr(gate, "gate", gate_body)
     monkeypatch.setattr(gate, "windows_leftovers", lambda **_kwargs: None)
 
@@ -155,7 +159,7 @@ def test_a_windows_fleet_gate_brings_its_own_just_first_on_path(
 
 # Spec: Sol r3 S3 on decision (a): two gates on one host at once whose commits pin different
 # versions of `just` each run their own, so neither runs the one the other installed.
-@pytest.mark.parametrize("gate", ["local_run"], indirect=True)
+@pytest.mark.parametrize("gate", ["windows_toolchain"], indirect=True)
 def test_each_just_pin_has_its_own_folders(gate: ModuleType, tmp_path: Path) -> None:
     cache = tmp_path / "dmw-gate"
     older, newer = gate.just_folders(cache, "1.43.0"), gate.just_folders(cache, "1.44.0")
