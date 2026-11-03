@@ -1,0 +1,8 @@
+{
+  "format": "dmw-seed/2",
+  "items": ["../rg-demo-examples/items", "../../items"],
+  "replaces": {
+    "01a1a183-07d5-712c-83c5-d3fd193ef4f5": "b3bb1f22163aad38de0bc92dc1895cb7904881b0",
+    "01a1a349-8fbc-72d2-abd5-ec8efddce73d": null
+  }
+}
