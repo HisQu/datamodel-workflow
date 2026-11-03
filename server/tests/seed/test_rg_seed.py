@@ -229,29 +229,31 @@ def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core(
     assert naming_the_old_core <= NAMING_THE_OLD_CORE
 
 
-def test_the_core_repin_moves_every_pinned_module_the_pins_and_the_rendering_and_nothing_else(
-    seed: ProcessSeed,
+@pytest.mark.parametrize("targeted", ["rg-core-repin", "rg-render-update"])
+def test_the_targeted_seeds_move_the_model_and_the_rendering_each_alone(
+    seed: ProcessSeed, targeted: str
 ) -> None:
-    """`rg-derived/rg-core-repin` brings a server's RG project to this seed's model and its
-    regest rendering: every module item, the pins artifact, and the tool, step and Workflow
-    "Render the regests", read from this seed's own files, each over a named version or new,
-    so no module stays at an older pin (Johannes, 3 Nov 15:29) and the view gets the regest
-    review's fixes (the orchestrator, 3 Nov 16:43)."""
-    repin = read_process_seed(RG_DERIVED_ITEMS.parent / "rg-core-repin")
+    """Two targeted seeds bring a server's RG project to this seed, read from its own files,
+    each item over a named version or new. `rg-core-repin`: every module item and the pins
+    artifact, so no module stays at an older pin (Johannes, 3 Nov 15:29). `rg-render-update`:
+    the tool, step and Workflow "Render the regests", the regest review's fixes; the tool
+    change waits for a second curator (R-2), so it is a load of its own and the repin never
+    waits for it (Johannes, 3 Nov 17:47: split)."""
     (pins,) = (
         item
         for item in seed.items
         if isinstance(item.file.content, ArtifactContent)
         and item.file.content.schema_name == UPSTREAM_MODULES_SCHEMA
     )
-    moved = [item for item in seed.items if item.kind is ProjectItemKind.ONTOLOGY_MODULE]
+    modules = [item for item in seed.items if item.kind is ProjectItemKind.ONTOLOGY_MODULE]
     rendering = [i for i in seed.items if i.path.stem in {"render-regests", "render-the-regests"}]
+    moved = {"rg-core-repin": [*modules, pins], "rg-render-update": rendering}[targeted]
 
     assert sorted(item.kind.value for item in rendering) == ["step", "tool", "workflow"]
-    (layer,) = repin.layers
+    (layer,) = read_process_seed(RG_DERIVED_ITEMS.parent / targeted).layers
     assert layer.replaces is not None
     assert {item.path.resolve(): item.content for item in layer.items} == {
-        item.path.resolve(): item.content for item in [*moved, pins, *rendering]
+        item.path.resolve(): item.content for item in moved
     }
     assert set(layer.replaces) == {str(item.file.item_id) for item in layer.items}
 

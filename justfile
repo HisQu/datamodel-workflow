@@ -227,13 +227,17 @@ _seed-rg email project prepare documents flags:
 seed-rg-demo email project="RG" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-demo-examples {{flags}}
 
-# Move one RG project's ontology modules to the RG seed's (core@c73ab706 and W3C OWL-Time), with its "Render the regests" tool, step and Workflow, and nothing else, in one change set (seed/rg/rg-derived/rg-core-repin): `just seed-rg-core-repin <email> <RG project ID>`. It stops before writing anything if the project holds any of these items at another version than the one RG shipped before; asks for the password.
+# Move one RG project's ontology modules to the RG seed's (core@c73ab706 and W3C OWL-Time) and nothing else (seed/rg/rg-derived/rg-core-repin): `just seed-rg-core-repin <email> <RG project ID>`. It stops before writing anything if the project holds any of these items at another version than the one RG shipped before; asks for the password.
 seed-rg-core-repin email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-core-repin {{flags}}
 
 # Move one RG project's demo step and demo Workflow to the current ones (seed/rg/rg-derived/rg-demo-update: the demo extraction reads RG's modelling conventions), over exactly the versions F163 loaded, and nothing else: `just seed-rg-demo-update <email> <RG project ID>`; asks for the password.
 seed-rg-demo-update email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-demo-update {{flags}}
+
+# Move one RG project's "Render the regests" tool, step and Workflow to the RG seed's, over exactly the versions RG shipped at 73c110e82, and nothing else (seed/rg/rg-derived/rg-render-update): `just seed-rg-render-update <email> <RG project ID>`. The tool change waits in Reviews for a second curator (reviews.md R-2); run it again after that approval to merge; asks for the password.
+seed-rg-render-update email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-render-update {{flags}}
 
 # Walk the app headless on disposable, seeded DMW stacks as fleet jobs: `just sandbox walk <walk.json>...` submits one job per walk file (`--commit REV`, default HEAD; `--dry-run` prints the jobs), waits, and copies each job's shots, logs and summary into .local/sandbox.results (scripts/sandbox_runner/README.md).
 [windows]
