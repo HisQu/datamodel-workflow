@@ -38,6 +38,6 @@ class FakeCuration:
     ) -> CuratorStanding:
         del project_id, decision
         covered = frozenset(item for item in touched if item.item_id not in self.not_curated)
-        if actor not in self.curators or not covered:
+        if actor not in self.curators or (touched and not covered):
             raise DmwError(ErrorCode.PERMISSION_DENIED, "Not a fictional curator.")
         return CuratorStanding(covered_items=covered, grants=(), second_reviewer_required=False)
