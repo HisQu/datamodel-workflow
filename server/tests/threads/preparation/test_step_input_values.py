@@ -8,11 +8,9 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, cast
 
 from dmw.content.process.datatypes.type_model import core_types
-from dmw.content.process.declarations.fitting import (
-    readiness,
-    workflow_defaults_by_destination,
-)
+from dmw.content.process.declarations.fitting import workflow_defaults_by_destination
 from dmw.content.process.declarations.workflow_declarations import workflow_declarations
+from dmw.content.process.declarations.workflow_readiness import readiness
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.public.process import (
     AgentStepDefinition,
