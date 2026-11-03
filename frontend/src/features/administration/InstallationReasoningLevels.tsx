@@ -2,9 +2,9 @@ import { useTranslation } from "react-i18next";
 import { listConnectors } from "../../api/connectorsApi";
 import { useLoad } from "../../shared/loading/useLoad";
 import Field from "../../ui/forms/Field";
-import HoverHint from "../../ui/feedback/HoverHint";
+import FieldGroup from "../../ui/forms/FieldGroup";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../ui/styles/formStyles";
-import { agentLevelsOf, levelChoices, STANDARD_LEVEL, type AgentLevels } from "../profile/preferences/reasoningLevels";
+import { agentLevelsOf, levelChoices, STANDARD_LEVEL, type AgentLevels } from "../profile";
 
 interface InstallationReasoningLevelsProps {
   levels: Readonly<Record<string, string>>;
@@ -25,11 +25,7 @@ export default function InstallationReasoningLevels({ levels, onChange }: Instal
   ];
   if (agents.length === 0) return null;
   return (
-    <fieldset className="space-y-2">
-      <legend className="flex items-center gap-1 font-semibold">
-        {t("administration.installation.reasoningLevels")}
-        <HoverHint name={t("administration.installation.reasoningLevels")}>{t("administration.installation.reasoningLevelsHint")}</HoverHint>
-      </legend>
+    <FieldGroup legend={t("administration.installation.reasoningLevels")} explanation={t("administration.installation.reasoningLevelsHint")} className="space-y-2">
       {agents.map((agent) => (
         <Field key={agent.agentId} label={agent.title} layout="inline">
           {(control) => (
@@ -44,6 +40,6 @@ export default function InstallationReasoningLevels({ levels, onChange }: Instal
           )}
         </Field>
       ))}
-    </fieldset>
+    </FieldGroup>
   );
 }

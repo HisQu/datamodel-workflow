@@ -130,7 +130,9 @@ async def test_each_agents_reasoning_level_is_set_or_cleared_on_its_own(
         PreferredReasoningLevel(agent_id="codex", effort_id="xhigh"),
     )
     cleared = await accounts.preferences.change(principal, level("claude.code", None))
-    assert cleared.reasoning_levels == (PreferredReasoningLevel(agent_id="codex", effort_id="xhigh"),)
+    assert cleared.reasoning_levels == (
+        PreferredReasoningLevel(agent_id="codex", effort_id="xhigh"),
+    )
     assert (await accounts.preferences.read(principal)).reasoning_levels == cleared.reasoning_levels
 
 
