@@ -2076,6 +2076,10 @@ On the three held packages (the rebuild runner, F159's update key and installer,
 >
 > A sweep to clean up and sort and properly name the workflows is advised and name them Process Schemas on the way there for the frontend even if i still call them workflows
 
+On the rebuilt erasure for the 3/1482 Run (the removal list and the new operation record to go to him before any live run), at 18:05:
+
+> yes i mean i already agreed and i would look forward to a mostly clean and not convoluted with half broken runs/threads or overly deprecated workflows. I want a clean state that can be used by the actual users tmr
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
