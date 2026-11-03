@@ -263,10 +263,8 @@ def _importers(paths: list[str], imports: Imports) -> dict[str, frozenset[str]]:
     return found
 
 
-def _is_test_module(path: str) -> bool:
-    """A file pytest collects: a data file named `test_*` is none, and passing one empties a run."""
-    name = PurePosixPath(path).name
-    return name.startswith("test_") and name.endswith(".py")
+def _is_test_module(path: str) -> bool:  # a data file named test_* empties a pytest run
+    return PurePosixPath(path).match("test_*.py")
 
 
 def test_imports(sources: Mapping[str, str], server_tests: frozenset[str]) -> Imports:
