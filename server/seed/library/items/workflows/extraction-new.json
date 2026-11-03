@@ -1,6 +1,6 @@
 {
   "derived_from": [
-    "01a19d9d-f145-73fd-a634-17772b1ec490@1527f85d709311f077f51f1cdedd4d37f6f4225a",
+    "01a19d9d-f145-73fd-a634-17772b1ec490@bc07a0de36c29810c9eea217fe4c0933a14ed9e0",
     "01a15e6f-3a8e-702a-97f7-3ac811a95a50@0b966d5aa2d3c4f2a329ac75ea36d8028e6a1467"
   ],
   "description": "Extract instance data from selected vitae against the pinned data model: plan and review the units, run them, then assemble, check and accept each vita.",

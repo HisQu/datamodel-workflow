@@ -205,7 +205,7 @@ def test_encode_corpus_encodes_on_the_pcs_graphics_card_when_torch_sees_one(
     """Spec (Johannes, 3 Nov 2026: "Kraris GPTler on the Graphics card preferably as it should
     be faster there (the 4090 with cuda will just rip through the embedding tasks!)"): the tool
     asks the pinned package's encoder for `device="auto"`, which takes CUDA where torch sees it
-    and the CPU elsewhere (embedding 0.5.0, `local_encoder.py`), so one tool runs on either PC.
+    and the CPU elsewhere (embedding 0.5.1, `local_encoder.py`), so one tool runs on either PC.
     The tool's `main` runs here with stand-ins for the SDK and the encoder."""
     lines = canonical_lines([_unit(ENTRY, "head", "Anna Erfunden")])
     manifest = {
