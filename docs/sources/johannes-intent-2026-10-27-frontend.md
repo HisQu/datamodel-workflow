@@ -1950,6 +1950,29 @@ On the example sub-Workflow expanding and embedding inside every Run (19:46):
 
 > Can you check very thoroughly through the selected notes and the v1 where we have more discrpancies and raise them with me, i can review them before a final deployment
 
+## His answers to the open discrepancy items O1 to O5 (3 Nov, 00:27)
+
+On the companion's five open items (O1 Talk with the agent on change-set reviews; O2 overlapping annotations; O3 rule-based mapping; O4 "Stop before agent steps"; O5 no merge without a check run):
+
+> anythign left for me to decide or these are all clear?
+> 1. i don'T get what that means, i never asked that reviews can only be done with talking to the agent. The talking to the agent is just an option for that step, but it could also just be a review and done option with approval of the output. Whats the catch here? What is the requirement you got from my intent extraction earlier?
+> 2. allow them, but we should make sure that we don'T get the models performance trashed because of it, because usually you wouldn't have those. But we allow it
+> 3. what do you mean by that. Like rule based mapping of what. I need more context how that related to my intent and v1
+> 4. We as the user decide which step we want to run, so only steps that are already auto filled will run on their own that are already clear of how they can run, otherwise it stops for input. Does that make sense? And those steps only auto run as dependencies for the next human step that we want to run. And Agents steps usually require an input for prompt right? How are the actual agents prompt schablonen thingies inside a step being exposed to the user, and how can they change that, is that properly shown as an input, and how are the controls for a step that uses an agent for how the user can add tools to it, how does that work for the exposition, with good defaults already there, and changing something for the defaults might be a step edit, but we could also have inputs for steps that humans do for now, and we later put them as defaults for when the workflow derives to a more mature version of itself right? How is that planned? So i take A i guess but make sure its done proper and also reviewed with the review loops later
+> 5. for the cannot run thign and so on, i mean why? Why did it not run, that is the point, if we canÄT fix anything the human jsut gets stuck we need to avoid the human jsut being stuck and we need to encourage the platform itself to offer the correct ownership layer fix for what eent worng as a step for editing the workflow or reviewing stuff or wherever the error migth be
+
+On the companion's answer to 1 (Talk is an option; change-set reviews lack it yet) (00:49):
+
+> Well review steps share a common class right? A common step for reviews that is built out for the sepcific review step that we put then in the actual workflow. Like i jsut want to majke sure thigns are modular abuild and not throw away
+
+On the companion's answer to 3 (rule-based mapping not carried; "It comes back only if structured sources ever arrive") (00:50):
+
+> Well then the researcher can use the DMW to build exactly that themselves as a tool. I don't see the point?
+
+On the corpus-index store format (the server stores the vectors once as derived data; each PC downloads and caches them instead of computing again; the companion recommended yes) (00:51):
+
+> Yes
+
 ## Hand F122 and F123 on, as a priority (29 Oct, 09:26)
 
 > please hand your findings so far to the orchestrator and make clear that this should be a priority for what we need
@@ -1957,3 +1980,135 @@ On the example sub-Workflow expanding and embedding inside every Run (19:46):
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
+
+## His answers in the orchestrator's thread (3 Nov, 00:28 to 09:06)
+
+Recorded by the orchestrator, verbatim, in the order he wrote them.
+
+Before leaving for the night (00:28):
+
+> please don'T get blocked in the meantime i wont be here for approvals or inputs so take liberties here, but let me know in the morning if somethign was missed that needs my attention
+> i ll check in on the finished resulkts and the new deployed version somewhere around 5:00 in the morning ;)
+
+On which PC runs RG's first full corpus encode (08:48):
+
+> Kraris GPTler on the Graphics card preferably as it should be faster there (the 4090 with cuda will just rip through the embedding tasks!)
+
+On the finding that last night's library tools need a newer connector than the published 0.1.5, because the tool SDK ships inside the connector (09:02):
+
+> I don't get it, feels like wrong ownership. The connector needs to be agnostic for any tooling while mainly providing the llm support, the sandbox and so on should just work as if the model are running tools on your computer in the sandbox area
+
+On the two ways forward (A: deploy with connector 0.1.6 now and build the agnostic connector as the next package, recommended; B: build it first and deploy tomorrow) (09:03):
+
+> Yes publish newest connector if necessary and
+> Elaborate the other open points
+
+On the orchestrator's open points, each with its recommendation: removing the seeded RG Runs nobody built on, at a quiet load; accepting ADR-0043 with its four provisional decisions and six term names; Q1 option A, a project's filled parts as step inputs defaulting to the project's setting; keeping the Workflows' departures D1 to D7 and the change to the old "Build the annotation guideline"; one common review class in the next E2 package; ontology-only library pin moves applied automatically and announced; O4 and O5 restarted once the deploy path is clear (09:06):
+
+> I take all the recommendations here
+
+On whether he or the orchestrator places the CUDA build of torch on Kraris-GPTler, and on deleting two stopped review-loop sandbox folders (09:13):
+
+> You do it, make sure it is just like any other tooling built with DNW working in the sandbox
+> And yes you may delete those older folders
+
+On the reasons for the Workflows' departures D1 to D7 and the orchestrator's recommendations (keep D1, check that an approved annotation set is saved; D2 with O4's pull execution; D3 with E1; D4 and D5 together now that the change-set tool is in; D6 folded into one review with E2's common review class; D7 kept for this deploy, lifted after a pilot) (09:15):
+
+> For D1 to D7 i like your recommendations please make sure they are all respected and made right
+
+On ADR-0032 amendment 2 (a part a prompt reads from the project is a step input; a picked value is the Run's; a Workflow's default comes before the project's setting; recommendation: accept as written), after asking to see it now "especially if it changes current implementation" (09:35, 09:37):
+
+> Please add thst adr to current deploy target
+
+> But for the inputs it needs to be configurable if they are kept as defaults or stay open not just always become defaults that is just how it will go most likely
+
+On the orchestrator's explanation of the three value sources (picked for the Run, the Workflow's default, the project's assignment of an item to a role, in that order) and "keep as default" or "leave open" when a Run is saved as a Workflow (09:40):
+
+> Leave open could also be human input at that step, it depends. Defaults don't overrule project settings. Defaults can be that it is a project setting
+
+On whether choosing the project's annotation guideline uses a rebuilt guideline when what it is built from changes (09:39):
+
+> Ok but choosing the projects annotation guidline still builds it new on updated dependencies right?
+
+On the orchestrator's recommendation not to rebuild by itself but to flag an outdated guideline on its input card with "Rebuild the guideline" (09:42):
+
+> No, it should be possible to have that rebuild as the default subworkflow it should ofc run byitself its no agent eunning and just tooling, why was that not done like in v1
+> Either the guideline should be updated with the ontology update or it should be updated as dependency. The update all the parts that depend on ontology together would make most sense
+
+On deploying before the final gates, review rounds and loops are through (10:15):
+
+> just deploy what we have now and you can do the actual sol review rounds etc afterwards and deploy for real again in the afternoon, just wanna talk with my college about the current state of the workflow
+
+On F158's part 3, removing the failed RG 3/1482 extraction Run and what it produced (11:44):
+
+> Yes go ahead on removing the 3/1482 run
+
+## Grilling round on the deploy candidate (3 Nov, from 10:22)
+
+On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
+
+> Vor Agentenschritten anhalten, is a setting that i would expect global for the thread not for individual steps? Maybe there is a valid reason for the toggle to be there though?
+
+On a screenshot of the seeded example Run "Draft competency questions: petitions, mandates and dispensations" (recorded 20 Oct; the request, the agent's turn of 25 tool calls, two proposed change sets, the agent's closing message) (10:24):
+
+> What was going on here, explain the draft workflow for CQs?
+
+On a screenshot of "Diesen PC verbinden" (Kraris-GPTler, connector 0.1.2, last seen yesterday; Claude Agent and Codex "bereit" in the details, "PC offline" on the cards) (10:34):
+
+> does my connector run on Kraris GPTler?
+
+(10:46):
+
+> i tried to run the extration wrofklow with opus 5.5 but got an error, please note that down for investigation later
+
+On a screenshot of the Run "Extraktion: Instanzdaten gewinnen", step 3, its input "Instanzdaten" opened in a dialog as numbered plain text ("Instance data about document … Statement 1: <urn:dmw:entity:head> … evidence [subentry.1] …") (10:50):
+
+> I am not getting the review visualization of the Tbox and Abox extractionms from the extraction wrokflow, what went wrong here, why i only get this raw ttl document?
+
+On the companion's answer (no review view built; R13 follows) (10:52):
+
+> i expected the regest viewer we joinked from daniels core branch here, how is that incorporated?
+
+On the companion's proposal (the review step shows proposed statements in the same regest component; next frontend package), with a screenshot of the result's page ("Arbeitsstand von Sie", "75 Aussagen · 112 Individuen", Herkunft with Run entry and step version IDs, "Kuratierung", "In die Wissensdaten des Projekts übernehmen") (10:54):
+
+> yes i agree now here
+> What will happen when i press In die Wissensdaten des Projekts übernehmen?
+
+On the companion's answer (the statements become the project's knowledge data, shown on the regest's document page and read by later steps) (10:58):
+
+> Yes sure, but how to
+> 1. find them
+> 2. know in which ontology module they get merged
+
+On the companion's open items F151 (the toggle beside the Run's other settings), F153 (the Connectors page's tray advice) and F155 (raw IDs and "von Sie" on the result page) (10:58):
+
+> yes pass all those on to the orchestrator
+
+On accepting the extraction result (11:02):
+
+> if i accept this in the database, do they get into the context of further prompted extractions? Or can i exclude them, so for example i want to run the same example for a demonstration, if its already an example in the data then its pointless
+
+On a screenshot of document 10301482 after accepting (the chips "Kopf der Petentenvita", "Regest", "Regest", "Petentenvita · hat Regest", each followed by the whole entry's text) (11:08):
+
+> seems liek the regest viewer isn'T used and the results are stupid, what happened here?
+
+(11:10):
+
+> if i wanted to use few shot examples and have an extraction workflow that just does the ABox extraction, how can i add the few shot exampels from my disk, on my PC?
+
+On F156 (one overview of a project's accepted data, recommended) and F158 (an import Workflow for few-shot examples) (11:17):
+
+> where would that live? don't we have the bekannte individuum in the datamodel view? I am a bit concerned we are parallelly creating the same functionality multiple times. We have the document viewer for the self-contained corpus extractions and i would expect each of those also to be used for theAbox view already
+>
+> > https://github.com/HisQu/Ontology-Development/tree/core/src/ontology/mockup
+>
+> These are the examples i would like to add, just for the seed for the demo for the workshop with the RG corpus, can you add them and the workflow for just creating an ABox under consideration of the Few Shot examples that we already created, and have that repalce the current extraction workflow
+> -> alos remove the failed example of 3/1482 from existance and that that workflow run ever ran, can you let that be handled by my intent from an opus subagent you guide towards this goal, how long will this take?
+
+(11:18):
+
+> note: Only the 4 ttl files i meant by few shot examples
+
+On the version mismatch (RG's model pinned at Daniel's commit of 14 Oct, FCO 0.7.0 and RGO 0.5.0; `core` newer; either repin to `core` or use the older files) (11:22):
+
+> Ok then please makesure we udpate to the newest version as well!
