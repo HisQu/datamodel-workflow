@@ -2091,3 +2091,16 @@ On a screenshot of document 10301482 after accepting (the chips "Kopf der Petent
 (11:10):
 
 > if i wanted to use few shot examples and have an extraction workflow that just does the ABox extraction, how can i add the few shot exampels from my disk, on my PC?
+
+On F156 (one overview of a project's accepted data, recommended) and F158 (an import Workflow for few-shot examples) (11:17):
+
+> where would that live? don't we have the bekannte individuum in the datamodel view? I am a bit concerned we are parallelly creating the same functionality multiple times. We have the document viewer for the self-contained corpus extractions and i would expect each of those also to be used for theAbox view already
+>
+> > https://github.com/HisQu/Ontology-Development/tree/core/src/ontology/mockup
+>
+> These are the examples i would like to add, just for the seed for the demo for the workshop with the RG corpus, can you add them and the workflow for just creating an ABox under consideration of the Few Shot examples that we already created, and have that repalce the current extraction workflow
+> -> alos remove the failed example of 3/1482 from existance and that that workflow run ever ran, can you let that be handled by my intent from an opus subagent you guide towards this goal, how long will this take?
+
+(11:18):
+
+> note: Only the 4 ttl files i meant by few shot examples

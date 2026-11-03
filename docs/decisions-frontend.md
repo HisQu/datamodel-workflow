@@ -3817,8 +3817,12 @@ His question (10:58): "Yes sure, but how to 1. find them 2. know in which ontolo
 accepted data is found by regest (Documents), by term (Data model, `TermDataUses.tsx`) or in the release dialog; the
 Instances list went (H-21) and nothing replaced it. Instance data never goes into an ontology module: each accepted
 result is its own graph, written against an exact model version; a release bundles results into a dataset version.
-*Proposed (A): one view of the project's knowledge data beside the releases, filterable by regest, term and release.
-Open: his word.*
+*Proposed (A): one view of the project's knowledge data beside the releases, filterable by regest, term and release.*
+**Withdrawn (11:17)** on his words "I am a bit concerned we are parallelly creating the same functionality multiple
+times. We have the document viewer for the self-contained corpus extractions and i would expect each of those also to
+be used for theAbox view already". No new view: the document viewer (Daniel's layout) is the ABox view, also in
+reviews (F154); the Data model's "in the data" lens per term stays. His "bekannte individuum" in the Data model view is
+"Benannte Individuen": the model's own fixed individuals, not extracted data.
 
 ### F157 · An accepted regest repeats its whole text under every structural part
 
@@ -3848,7 +3852,12 @@ extraction, how can i add the few shot exampels from my disk, on my PC?"
   reads it, a change set goes to review).
 - *Proposed: a library Workflow "Import few-shot examples" on that pattern: choose a file in the connector's
   workspace → a tool reads it into `dmw-few-shot-example/1` items → checks (each output against the shapes) → review
-  → merge; then they are eligible at once. Open: his word, and the format of his files.*
+  → merge; then they are eligible at once.*
+- **His answer (11:17-11:18):** not an import Workflow now. For the workshop demo, the RG seed gains the four Turtle
+  files of `HisQu/Ontology-Development` `src/ontology/mockup` (branch `core`) as few-shot examples: `rgi_RG_III_01482.ttl`,
+  `rgi_RG_VI_02029.ttl`, `rgi_RG_IX_00185.ttl`, `rgi_instances.ttl`. The ABox-only extraction with few-shot examples
+  replaces the current extraction Workflow. The failed extraction of RG 3/1482 is removed, the Run included. Handled
+  by an Opus package the companion guides, landing through the orchestrator.
 
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
