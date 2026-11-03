@@ -56,6 +56,7 @@ def _a_message_lands_before_the_host_change(
                 thread_id, text="A fictional note.", mentions=(), client_key="meanwhile",
                 actor=world.host,
             )  # fmt: skip
+            await world.threads.wakes.settled()  # and what it asked for is requested (F162)
         return await append(log, thread, draft, expected_last=expected_last)
 
     monkeypatch.setattr(ThreadLog, "append", message_then_append)
