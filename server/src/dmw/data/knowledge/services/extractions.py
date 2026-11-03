@@ -402,7 +402,10 @@ class Extractions:
         return serialise_package([*graphs.assertion, *graphs.provenance], package_format)
 
     async def ensure_in_store(self, records: Sequence[ExtractionRecord]) -> None:
-        """Write again the graphs the store lost; it is rebuilt from the records (K-6)."""
+        """Write again the graphs the store lost; it is rebuilt from the records (K-6). Only
+        for results whose records still exist, read again under the store's rebuild lock,
+        which an erasure takes too: a caller that loaded a result before its erasure never
+        writes its graphs back (Sol delta S14)."""
         iris = self._context.iris
         names = [
             name
@@ -413,12 +416,27 @@ class Extractions:
             )
         ]
         missing = await self._context.store.missing_graphs(names)
-        for record in records:
-            source = record.facts.key
-            if {iris.extraction(source), iris.provenance_graph(source)} & missing:
-                await self._context.store.replace_graphs(
-                    self._graph_quads(source, self._graphs(record.facts))
+        lost = [
+            record
+            for record in records
+            if {iris.extraction(record.facts.key), iris.provenance_graph(record.facts.key)}
+            & missing
+        ]
+        if not lost:
+            return
+        async with self._context.graph_rebuilds:
+            held = {
+                str(record.facts.key)
+                for record in await self._context.records.extractions.find_many(
+                    [record.facts.key for record in lost]
                 )
+            }
+            for record in lost:
+                if str(record.facts.key) in held:
+                    source = record.facts.key
+                    await self._context.store.replace_graphs(
+                        self._graph_quads(source, self._graphs(record.facts))
+                    )
 
     def _graphs(self, facts: ExtractionFacts) -> ExtractionGraphs:
         return extraction_graphs(

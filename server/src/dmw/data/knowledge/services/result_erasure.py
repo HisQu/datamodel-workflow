@@ -57,13 +57,17 @@ class ResultErasure:
         return await self._kept(own)
 
     async def erase(self, project_id: ProjectId, results: Sequence[str]) -> int:
-        """Erase exactly these results of the project, graphs first, then their records; how
-        many records went. What keeps them is read again first: a release or a lineage result
-        made since its caller's check refuses it (`ILLEGAL_STATE_TRANSITION`, nothing erased).
-        Running it again erases what is left of them."""
+        """Erase exactly these results of the project, their records, then their two graphs;
+        how many records went. What keeps them is read again first: a release or a lineage
+        result made since its caller's check refuses it (`ILLEGAL_STATE_TRANSITION`, nothing
+        erased). Both go under the store's rebuild lock, which `ensure_in_store` takes to
+        write a lost graph back, so no reader brings one back (Sol delta S14). The graphs'
+        names come from the keys, so running it again erases what is left of them, also once
+        the records went."""
         records = self._context.records
         await records.ensure_ready()
-        found = await records.extractions.find_many([ResultKey.parse(key) for key in results])
+        keys = [ResultKey.parse(key) for key in results]
+        found = await records.extractions.find_many(keys)
         own = [record for record in found if record.facts.project_id == str(project_id)]
         kept = await self._kept(own)
         if kept.kept:
@@ -72,19 +76,19 @@ class ResultErasure:
                 "Something now keeps these results; none was erased.",
                 details={"releases": list(kept.released), "built_on": list(kept.built_on)},
             )
+        others = {str(record.facts.key) for record in found if record not in own}
         iris = self._context.iris
-        # Dropped, not emptied: an empty graph would still name the Run's result.
-        await self._context.store.drop_graphs(
-            [
-                graph
-                for record in own
-                for graph in (
-                    iris.extraction(record.facts.key),
-                    iris.provenance_graph(record.facts.key),
-                )
-            ]
-        )
-        await records.extractions.delete([record.facts.key for record in own])
+        async with self._context.graph_rebuilds:
+            await records.extractions.delete([record.facts.key for record in own])
+            # Dropped, not emptied: an empty graph would still name the Run's result.
+            await self._context.store.drop_graphs(
+                [
+                    graph
+                    for key in keys
+                    if str(key) not in others
+                    for graph in (iris.extraction(key), iris.provenance_graph(key))
+                ]
+            )
         return len(own)
 
     async def _kept(self, own: Sequence[ExtractionRecord]) -> RunResults:
