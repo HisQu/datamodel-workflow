@@ -1,11 +1,13 @@
 import type { TFunction } from "i18next";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { sentenceCase, spaced } from "../../../api/content/processTermWords";
 import type { HumanInputPayload, HumanStepRequestedPayload, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
 import { answerHumanStep, newClientKey, type HumanInputRequest } from "../../../api/threads/threadsApi";
 import { clearPreparedAnswer, readPreparedAnswer } from "../prepare/preparedAnswer";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
@@ -23,7 +25,7 @@ import { releaseDecision } from "../../knowledgeData/releases/releasePermission"
 import ReleasePartAnswer from "../../knowledgeData/releases/ReleasePartAnswer";
 import { readReleaseRequest, type ReleasePart } from "../../knowledgeData/releases/releaseRequest";
 import ReleaseRequestSummary from "../../knowledgeData/releases/ReleaseRequestSummary";
-import { CheckResultList, ReviewedChangeSet } from "../../reviews";
+import { CheckReportChip, CheckResultList, ReviewedChangeSet } from "../../reviews";
 import { readCheckReport, type CheckReport } from "../../../api/content/reviewDecoders";
 import { JsonContractError } from "../../../api/http/jsonDecoding";
 import CurrentStepLink from "../page/currentStep/CurrentStepLink";
@@ -99,31 +101,47 @@ function inputName(input: HumanStepInput, translation: RequestTranslation | null
  */
 export function HumanStepInputs({ payload, edited, opened }: { payload: HumanStepRequestedPayload; edited?: { slot: string; view: ReactNode }; opened?: (input: HumanStepInput) => boolean }) {
   const { t, i18n } = useTranslation();
+  const { threadId } = useThreadContext();
   const { inputs } = payload;
   const reviewed = reviewedInputOf(payload)?.slot;
   const translation = requestTranslation(payload, i18n.resolvedLanguage);
   return inputs.map((input) => {
     const name = inputName(input, translation, t);
+    const report = inputCheckReport(input);
+    // Its heading says what a folded check found and, in words, which entry of this Run it comes from (P2-3).
     return (
       <details key={input.slot} open={inputs.length === 1 || input.slot === reviewed || input.slot === edited?.slot || opened?.(input) === true}>
         <summary className="app-text-muted cursor-pointer text-xs">
           {name}
-          {input.from_entry === null ? null : ` · #${String(input.from_entry)}`}
+          {report === null ? null : <> <CheckReportChip report={report} /></>}
+          {input.from_entry === null ? null : (
+            <>
+              {" · "}
+              <Link to={appPaths.thread(threadId, input.from_entry)} className="app-link app-link-cue-up">
+                {t("threads.humanStep.inputFrom", { entry: input.from_entry })}
+              </Link>
+            </>
+          )}
         </summary>
-        {input.slot === edited?.slot ? edited.view : <HumanStepInputView input={input} name={name} />}
+        {input.slot === edited?.slot ? edited.view : <HumanStepInputView input={input} name={name} report={report} />}
       </details>
     );
   });
 }
 
+/** The check report an input holds, if it holds one. */
+function inputCheckReport(input: HumanStepInput): CheckReport | null {
+  const value = input.value;
+  return value?.output_kind === "value" && value.value_kind === "check_report" ? checkReportOf(value.value) : null;
+}
+
 /** A tool's text (such as a converter's findings) reads as Markdown; instance data in its one
  * view, the regest (F154); a change set as its review shows it, a corpus import's as a link to
  * its proposal; everything else as the text the server rendered, under the input's `name`. */
-function HumanStepInputView({ input, name }: { input: HumanStepInput; name: string }) {
+function HumanStepInputView({ input, name, report }: { input: HumanStepInput; name: string; report: CheckReport | null }) {
   const { t } = useTranslation();
   const { overview, threadId } = useThreadContext();
   const value = input.value;
-  const report = value?.output_kind === "value" && value.value_kind === "check_report" ? checkReportOf(value.value) : null;
   if (report !== null) {
     // A tool's report, such as a consolidation's repeat and duplicate flags, reads as the review's checks do.
     return (
