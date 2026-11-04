@@ -1,6 +1,6 @@
-# Willkommen beim DMW
+# Willkommen beim Datamodel Workflow (DMW)
 
-Der **DMW** unterstützt bei der systematischen Extraktion von Informationen
+Der **Datamodel Workflow** unterstützt bei der systematischen Extraktion von Informationen
 aus seriellen Quellen.
 Auf Basis des Korpus ermöglicht der DMW, eine Ontologie zu bauen und Aussagen über die vom
 Nutzenden definierte Domäne zu machen.
