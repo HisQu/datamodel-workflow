@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import type { ProjectedHumanStep, RequestAudience } from "../../../api/threads/liveMessages";
 import { refusalText } from "../../../ui/feedback/refusalWords";
 import type { ViewerRefusal } from "../page/viewerActions";
+import type { ThreadDisplayStatus } from "./threadStatus";
 
 /**
  * Whom the waiting person step waits for (W-22 slice 1): module C names the request's audience, the web only words it.
@@ -15,13 +16,15 @@ export function requestWaitText(step: ProjectedHumanStep, refusal: ViewerRefusal
 }
 
 /**
- * The Input badge's words where the turn is another person's: on a Run someone else hosts, a request its writers answer
- * (a saved Run's, its host alone; a live Run's) waits on the host who runs it, "Waiting for Hanna" (Johannes, 4 Nov
- * 07:42; live Runs built provisionally). `null` otherwise, and the badge keeps Input: the viewer's own Run, or a review
- * its curators or the memory's owner decide, the viewer perhaps among them.
+ * The badge's words where the turn is another person's, on a Run someone else hosts: "Waiting for Hanna". A request its
+ * writers answer (a saved Run's, its host alone; a live Run's) waits on the host who runs it (Johannes, 4 Nov 07:42), and
+ * so does a Workflow waiting for a person to go on (accepted 09:43). `null` otherwise, and the badge keeps its status:
+ * the viewer's own Run, or a review its curators or the memory's owner decide, the viewer perhaps among them.
  */
-export function requestTurnText(step: ProjectedHumanStep, hostName: string | null, t: TFunction): string | null {
-  return HOSTS_TURN[step.audience] && hostName !== null ? t("threads.waits.hostTurn", { name: hostName }) : null;
+export function hostTurnText(status: ThreadDisplayStatus, step: ProjectedHumanStep | null, hostName: string | null, t: TFunction): string | null {
+  if (hostName === null) return null;
+  const hostsTurn = status === "ready" || (status === "input" && step !== null && HOSTS_TURN[step.audience]);
+  return hostsTurn ? t("threads.waits.hostTurn", { name: hostName }) : null;
 }
 
 /**
