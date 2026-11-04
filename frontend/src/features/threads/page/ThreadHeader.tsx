@@ -26,9 +26,6 @@ interface ThreadHeaderProps {
   actions: ReactNode;
 }
 
-/** Statuses the hosting line says in its own words (F55): no chip for them. */
-const SAID_BY_HOSTING_LINE: ReadonlySet<ThreadDisplayStatus> = new Set<ThreadDisplayStatus>(["live", "saved"]);
-
 /**
  * Title and status; then one row (F67): where it runs, its reference, its Workflow and what
  * can be done with it; below, where the Thread came from and what forked from it.
@@ -46,7 +43,8 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
       <div className="flex flex-wrap items-start gap-2">
         <h2 className="app-title min-w-0 flex-1 text-xl font-bold">{overview.title}</h2>
         {allows(overview.viewer, "rename") ? <RenameButton lastEntryNumber={lastEntryNumber} /> : null}
-        {SAID_BY_HOSTING_LINE.has(status) ? null : <ThreadStatusBadge status={status} request={waiting == null ? null : { step: waiting, hostName: viewerIsHost ? null : nameOf(overview.host) }} />}
+        {/* Its connection the hosting line says in its own words (F55). */}
+        <ThreadStatusBadge status={status} request={waiting == null ? null : { step: waiting, hostName: viewerIsHost ? null : nameOf(overview.host) }} />
       </div>
       {overview.bindings.subject === null ? null : <ThreadSubjectLink subject={overview.bindings.subject} />}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

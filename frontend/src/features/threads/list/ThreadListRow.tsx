@@ -7,6 +7,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import Chip from "../../../ui/feedback/Chip";
 import { classNames } from "../../../ui/styles/classNames";
 import { useThreadRowFacts } from "../data/useThreadRowFacts";
+import ThreadConnectionSign from "../status/ThreadConnectionSign";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import type { InboxPlace } from "./inboxPlacement";
 import ThreadFiledUnder from "./ThreadFiledUnder";
@@ -112,6 +113,8 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
         {/* The subject gives way down to a few characters; where even that does not fit, the
             time and host move below, still at the right. */}
         <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 pl-3.5">
+          {/* First, so it stays while the actions take the host's and time's place. */}
+          <ThreadConnectionSign state={summary.state} />
           {woke ? (
             <Chip tone="warning" size="compact" title={t("threads.list.placement.wokeTitle")}>{t("threads.list.placement.woke")}</Chip>
           ) : null}
