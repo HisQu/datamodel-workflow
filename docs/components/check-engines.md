@@ -165,6 +165,8 @@ graph a blank focus node's description is copied into the results graph, which D
 read: a finding's focus (`n3()`), path, value, rule and messages stay the same. 0.40.2 also
 reads every Oxigraph `xsd:string` literal back as a plain one, also a value the data holds
 typed; `literal_forms.py` now turns such a value back into the form the data holds, so its
-finding names that term and stays asserted (Sol round 1, S1; the cross-engine string test
-in `test_check_engine.py` runs on both forms). Its lock on shared shapes graphs and its
-mixin fix leave DMW's path as it was.
+finding names that term and stays asserted where the graphs spell the string one way (Sol
+round 1, S1; the cross-engine string test in `test_check_engine.py` runs on both forms).
+Where they hold both spellings, a plain result stays plain and a typed triple's finding
+reads as inferred, as before. Its lock on shared shapes graphs and its mixin fix leave
+DMW's path as it was.
