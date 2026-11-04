@@ -17,7 +17,7 @@
           "dump": true,
           "full": true,
           "shot": "review-changed-workflow-en",
-          "until": "Annotate one entry",
+          "until": "/annotate one entry/i",
           "within": 20000
         }
       ],
