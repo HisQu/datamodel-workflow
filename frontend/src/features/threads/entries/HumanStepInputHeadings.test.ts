@@ -41,7 +41,8 @@ function request(report: { status: string; results: unknown[] }): HumanStepReque
 interface Rendered {
   readonly summaries: HTMLElement[];
   readonly links: HTMLAnchorElement[];
-  /** The controls Tab reaches, in order, by tag and text: a folded input's content takes no focus. */
+  /** The focusable controls in document order, which is Tab's order where none sets a tabindex, by tag and text; a
+   * folded input's content takes no focus. The browser's own Tab and Enter are walked headless (keyboard-walk). */
   readonly tabOrder: string[][];
 }
 
@@ -76,6 +77,8 @@ it.each([
   ["en", "Check of the annotations Pass", "from entry 10", "from entry 84"],
 ])("names an input's source entry in words, as a link beside its fold's toggle (%s)", async (language, checkName, fromCheck, fromNotes) => {
   const { summaries, links, tabOrder } = await rendered(language, request({ status: "pass", results: [checkResult("pass", 0)] }));
+  // Neither the toggle nor the link takes a name from an attribute, so each is named by its content (accname 1.2).
+  expect([...summaries, ...links].filter((control) => control.hasAttribute("aria-label") || control.hasAttribute("aria-labelledby"))).toEqual([]);
   expect(summaries.map((summary) => summary.textContent)).toEqual([checkName, "Notes"]);
   expect(summaries.map((summary) => summary.querySelector("a"))).toEqual([null, null]);
   expect(tabOrder).toEqual([["SUMMARY", checkName], ["A", fromCheck], ["SUMMARY", "Notes"], ["A", fromNotes]]);
