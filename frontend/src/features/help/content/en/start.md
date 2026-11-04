@@ -28,6 +28,8 @@ change before it counts.
 - **Agents** help you carry out Runs. Requests to the agents go out from your own PC, not
   from the DMW server. So you need your own subscription, for example to Claude Code or Codex,
   and must connect your PC through the DMW Connector before you can use the agent features.
+  Alternatively, an administrator can give you permission to use a
+  [server key](/help/server-keys).
 
 ## Your first steps {#first-steps}
 

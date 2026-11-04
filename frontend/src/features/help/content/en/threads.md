@@ -25,7 +25,7 @@ The newest is selected by default.
 
 - **Runs on: ‹PC›**: sets which PC runs the agent.
 - **Run graph**: opens the Run as a graph.
-- **Fork**: copies the Run from this step. The copy runs on your PC.
+- **Fork**: copies the Run up to this step. The copy runs on your PC.
 - **Create a process schema from this Run**: makes a new process schema from this Run.
 - **Hand off…**: offers other people to let the Run run on their PC, or to run a fork from
   this step on their PC.

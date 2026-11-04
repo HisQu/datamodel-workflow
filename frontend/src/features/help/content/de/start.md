@@ -52,7 +52,8 @@ Mengen an Dokumenten zeitgleich und effizient bearbeiten zu können.
    Ihrem eigenen PC ab. Deshalb benötigen Sie selbst ein Abonnement
    bei zum Beispiel Claude Code oder Codex und müssen Ihren PC mithilfe
    des DMW Connectors verbinden, bevor Sie die Agentenfunktionen nutzen
-   können.
+   können. Alternativ kann Ihnen ein Administrator oder eine Administratorin die
+   Berechtigung geben, einen [Serverschlüssel](/help/server-keys) zu nutzen.
 
 ## Ihre ersten Schritte {#first-steps}
 
