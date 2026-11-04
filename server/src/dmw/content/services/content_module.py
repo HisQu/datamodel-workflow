@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from dmw.content.services.change_sets.collection_versions import CollectionVersionService
     from dmw.content.services.change_sets.instance_data import InstanceDataService
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
+    from dmw.content.services.change_sets.run_proposal_erasure import RunProposalErasure
     from dmw.content.services.corpus.corpora import CorpusService
     from dmw.content.services.corpus.corpus_change_sets import CorpusChangeSetService
     from dmw.content.services.corpus.corpus_search import CorpusSearchService
@@ -122,6 +123,8 @@ class ContentModule:
     """Asking a named person to look at a change set (curation-ui.md CU-10)."""
     review_subjects: ReviewSubjectService
     """Which Thread step decides each change set (ADR-0026-D3)."""
+    run_proposal_erasure: RunProposalErasure
+    """The change sets of Runs being erased, and the erasure of their scrapped proposals."""
     review_inbox: ReviewInboxService
     """What waits for a person in review (curation-ui.md CU-10, Q-124)."""
     review_presence: ReviewPresenceService
