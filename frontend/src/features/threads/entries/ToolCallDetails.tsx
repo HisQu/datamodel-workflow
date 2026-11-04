@@ -29,7 +29,7 @@ export default function ToolCallDetails({ payload, threadId }: { payload: ToolCa
         {payload.references_read.map((reference) => (
           <Chip key={reference} className="break-all">{reference}<CopyReference value={reference} /></Chip>
         ))}
-        {toolCallLinks(payload, threadId, shownThreadId).map((link) => (
+        {toolCallLinks(payload, (entry) => t("threads.log.entry", { entry }), threadId, shownThreadId).map((link) => (
           <Link key={link.href + link.label} to={link.href} className={classNames(chipClassName(), "app-link", link.inThisRun ? "app-link-cue-up" : "app-link-cue-away")}>{link.label}</Link>
         ))}
       </div>

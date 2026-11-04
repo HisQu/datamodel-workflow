@@ -25,7 +25,7 @@ vi.mock("../../../api/content/workflowsApi", async (original) => ({ ...await ori
   { reference: "c0de0000-0000-4000-8000-000000000003@d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5", commit: "d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5", committedAt: "2026-10-19T12:00:00Z", message: "Fictional version" },
 ]) }));
 const threadContext = vi.hoisted(() => ({ overview: { projectId: "fictional-project", viewer: { actions: [] }, projection: {} }, nameOf: () => "Hanna", openHumanStepEntry: null as number | null, requestInStep: null as number | null, outputsInStep: new Set<number>(), currentStep: { current: null }, supersededRequests: new Set<number>() }));
-vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => threadContext }));
+vi.mock("../page/threadPageContext", async (importOriginal) => ({ ...(await importOriginal<object>()), useThreadContext: () => threadContext }));
 
 const documentRef = "0d0c0000-0000-4000-8000-000000000001@a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2";
 const labelListRef = "1abe1000-0000-4000-8000-000000000002@b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3";

@@ -105,10 +105,10 @@
   "events": {
     "acceptForkOffer": "Fork here",
     "continuesWith": "Continues with step {{step}}.",
-    "forkOffered": "Fork offered to {{user}} at #{{entry}}.",
+    "forkOffered": "Fork offered to {{user}} at entry {{entry}}.",
     "forkedBy": "Forked by {{user}} from",
     "free": "without a process schema.",
-    "fromOffer": "as offered in #{{entry}}",
+    "fromOffer": "as offered in entry {{entry}}",
     "hostChanged": "Now runs on the PC of {{to}}, before on the PC of {{from}}.",
     "hosting": {
       "closed": "Closed",
@@ -159,7 +159,7 @@
     "atThisEntry": "As at this entry",
     "corpusVersion": "Corpus version",
     "corpusVersionDetail": "On another version the fork works on the document as it is there, and its steps start again from the first one. The history up to here stays.",
-    "defaultTitle": "{{title}} (fork at #{{entry}})",
+    "defaultTitle": "{{title}} (fork at entry {{entry}})",
     "explanation": "Continue from here in a copy of the Run’s history, which runs on your PC.",
     "loadingPoint": "Reading the versions at this entry…",
     "onNewest": "Run the fork on the newest content version and the newest version of this process schema",
@@ -188,7 +188,7 @@
     "kinds": {
       "fork": {
         "description": "They get their own copy from here, running on their PC. This Run stays yours.",
-        "title": "Offer a fork at #{{entry}}"
+        "title": "Offer a fork at entry {{entry}}"
       },
       "hostRole": {
         "description": "If they accept, the agent runs on their PC with their account.",
@@ -219,7 +219,7 @@
     "decline": "Decline",
     "forkAndRun": "Fork and run it yourself",
     "forkOf": "Fork of",
-    "forkOfEntry": "the original Run, at #{{number}}",
+    "forkOfEntry": "the original Run, at entry {{number}}",
     "forks_one": "{{count}} fork:",
     "forks_other": "{{count}} forks:",
     "handOver": "Hand it over",
@@ -339,7 +339,7 @@
   },
   "humanStep": {
     "answerInCurrentStep": "Answer it in the current step, above the message box.",
-    "answered": "Answers #{{entry}}",
+    "answered": "Answers entry {{entry}}",
     "choose": "Your choice",
     "chose": "chose {{choice}}",
     "comment": "Comment (optional)",
@@ -430,6 +430,7 @@
   "log": {
     "earlier_one": "Show {{count}} earlier entry",
     "earlier_other": "Show earlier entries ({{count}} before these)",
+    "entry": "entry {{entry}}",
     "label": "Entries",
     "loading": "Loading entries…",
     "noConnection": "Entries can't load: no live connection to the server.",
@@ -780,7 +781,7 @@
     "earlier": "“{{workflow}}”, left after “{{step}}”",
     "earlierUnsettled": "“{{workflow}}”, left",
     "madeBy": "{{kind}} from “{{step}}”",
-    "madeChoice": "{{made}} · #{{entry}}: {{preview}}",
+    "madeChoice": "{{made}} · entry {{entry}}: {{preview}}",
     "made_one": "Output so far · {{count}}",
     "made_other": "Outputs so far · {{count}}",
     "missingNow": "Missing now: {{inputs}}",
@@ -980,7 +981,8 @@
     "askedAgent": "Asked the agent: {{what}}",
     "basedOn": "Input reflects up to",
     "capabilitiesUnknown": "DMW did not know the LLM's {{capabilities}} when this turn started; it ran anyway.",
-    "covers": "Hands over {{entries}}.",
+    "covers_one": "Hands over entry {{entries}}.",
+    "covers_other": "Hands over entries {{entries}}.",
     "defaultModel": "the agent's default LLM",
     "details": "Details",
     "inputPurposes": {

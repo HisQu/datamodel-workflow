@@ -17,18 +17,39 @@ export interface StartTextInput {
   readonly text: string;
 }
 
+/** A later step's own input as its step declares it: its label in the reader's language, and the types it accepts. */
+export interface DeclaredStepInput {
+  readonly label: string;
+  readonly accepts: readonly { readonly type: string }[];
+}
+
 /**
  * What the person who started a Run wrote into its start form (Johannes, 4 Nov 15:36): the start's values, stored by
- * destination, that fill an input the Workflow declares for text only, in the order it declares them, each with its
- * label. Item references, numbers and the subject are not words a person wrote, so they stay out, as do values no
- * declared input names and empty ones. `declared` is `null` while the Workflow's inputs aren't known.
+ * destination, that fill an input declared for text only, each with its label: first the Workflow's own inputs, in
+ * the order it declares them, then what the form asked for a later step's own input (`stepInput`, by that step's
+ * declaration; the 16:32 list, item 2). Item references, numbers and the subject are not words a person wrote, so
+ * they stay out, as do values nothing declares and empty ones. `declared` is `null` while the Workflow's inputs
+ * aren't known.
  */
-export function startTextInputs(values: Readonly<Record<string, unknown>> | undefined, declared: readonly WorkflowInputSummary[] | null): readonly StartTextInput[] {
+export function startTextInputs(
+  values: Readonly<Record<string, unknown>> | undefined,
+  declared: readonly WorkflowInputSummary[] | null,
+  stepInput: (destination: string) => DeclaredStepInput | null = () => null,
+): readonly StartTextInput[] {
   if (values === undefined || declared === null) return [];
   const text = literalType("string");
-  return declared.flatMap((input) => {
-    const value = values[input.destination];
-    const takesText = input.accepts.length > 0 && input.accepts.every((accepted) => accepted.type === text);
-    return takesText && typeof value === "string" && value.trim() !== "" ? [{ destination: input.destination, label: input.label, text: value }] : [];
-  });
+  const said = (destination: string, label: string, accepts: readonly { readonly type: string }[]): StartTextInput[] => {
+    const value = values[destination];
+    const takesText = accepts.length > 0 && accepts.every((accepted) => accepted.type === text);
+    return takesText && typeof value === "string" && value.trim() !== "" ? [{ destination, label, text: value }] : [];
+  };
+  const own = new Set(declared.map((input) => input.destination));
+  const asked = Object.keys(values).filter((destination) => !own.has(destination));
+  return [
+    ...declared.flatMap((input) => said(input.destination, input.label, input.accepts)),
+    ...asked.flatMap((destination) => {
+      const input = stepInput(destination);
+      return input === null ? [] : said(destination, input.label, input.accepts);
+    }),
+  ];
 }

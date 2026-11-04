@@ -16,7 +16,8 @@ const context = vi.hoisted(() => ({
   openRuns: new Map<string, StepDisplayState>([["t1", "running"]]),
   turnProgress: new Map<string, { modelBytes: number | null; work: { done: number; total: number } | null }>(),
 }));
-vi.mock("../page/threadPageContext", () => ({
+vi.mock("../page/threadPageContext", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useThreadContext: () => ({
     threadId: "fictional-thread",
     overview: { projectId: "fictional-project" },

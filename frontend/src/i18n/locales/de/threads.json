@@ -105,10 +105,10 @@
   "events": {
     "acceptForkOffer": "Hier forken",
     "continuesWith": "Weiter mit Schritt {{step}}.",
-    "forkOffered": "Fork bei #{{entry}} an {{user}} angeboten.",
+    "forkOffered": "Fork bei Eintrag {{entry}} an {{user}} angeboten.",
     "forkedBy": "Geforkt durch {{user}} aus",
     "free": "Ohne Prozessschema.",
-    "fromOffer": "wie in #{{entry}} angeboten",
+    "fromOffer": "wie in Eintrag {{entry}} angeboten",
     "hostChanged": "Läuft jetzt auf dem PC von {{to}}, vorher auf dem PC von {{from}}.",
     "hosting": {
       "closed": "Geschlossen",
@@ -159,7 +159,7 @@
     "atThisEntry": "Wie bei diesem Eintrag",
     "corpusVersion": "Korpusversion",
     "corpusVersionDetail": "Mit einer anderen Version arbeitet der Fork mit dem Dokument, wie es dort ist, und seine Schritte beginnen wieder beim ersten. Der Verlauf bis hier bleibt.",
-    "defaultTitle": "{{title}} (Fork bei #{{entry}})",
+    "defaultTitle": "{{title}} (Fork bei Eintrag {{entry}})",
     "explanation": "Arbeiten Sie ab hier in einer Kopie des bisherigen Verlaufs weiter, die auf Ihrem PC läuft.",
     "loadingPoint": "Die Versionen bei diesem Eintrag werden gelesen …",
     "onNewest": "Den Fork mit der neuesten Inhaltsversion und der neuesten Version dieses Prozessschemas ausführen",
@@ -188,7 +188,7 @@
     "kinds": {
       "fork": {
         "description": "Die Person bekommt ab hier eine eigene Kopie, die auf ihrem PC läuft. Dieser Durchlauf bleibt Ihrer.",
-        "title": "Fork bei #{{entry}} anbieten"
+        "title": "Fork bei Eintrag {{entry}} anbieten"
       },
       "hostRole": {
         "description": "Nach der Annahme läuft der Agent auf dem PC der Person mit deren Konto.",
@@ -219,7 +219,7 @@
     "decline": "Ablehnen",
     "forkAndRun": "Forken und selbst ausführen",
     "forkOf": "Fork von",
-    "forkOfEntry": "dem ursprünglichen Durchlauf, bei #{{number}}",
+    "forkOfEntry": "dem ursprünglichen Durchlauf, bei Eintrag {{number}}",
     "forks_one": "{{count}} Fork:",
     "forks_other": "{{count}} Forks:",
     "handOver": "Übergeben",
@@ -339,7 +339,7 @@
   },
   "humanStep": {
     "answerInCurrentStep": "Beantworte ihn im aktuellen Schritt, über dem Nachrichtenfeld.",
-    "answered": "Antwortet auf #{{entry}}",
+    "answered": "Antwortet auf Eintrag {{entry}}",
     "choose": "Ihre Wahl",
     "chose": "hat {{choice}} gewählt",
     "comment": "Kommentar (optional)",
@@ -430,6 +430,7 @@
   "log": {
     "earlier_one": "{{count}} früheren Eintrag zeigen",
     "earlier_other": "Frühere Einträge zeigen ({{count}} davor)",
+    "entry": "Eintrag {{entry}}",
     "label": "Einträge",
     "loading": "Einträge werden geladen …",
     "noConnection": "Einträge können nicht geladen werden: keine Live-Verbindung zum Server.",
@@ -783,7 +784,7 @@
     "earlier": "„{{workflow}}“, verlassen nach „{{step}}“",
     "earlierUnsettled": "„{{workflow}}“, verlassen",
     "madeBy": "{{kind}} aus „{{step}}“",
-    "madeChoice": "{{made}} · #{{entry}}: {{preview}}",
+    "madeChoice": "{{made}} · Eintrag {{entry}}: {{preview}}",
     "made_one": "Bisheriges Ergebnis · {{count}}",
     "made_other": "Bisherige Ergebnisse · {{count}}",
     "missingNow": "Jetzt fehlt: {{inputs}}",
@@ -983,7 +984,8 @@
     "askedAgent": "Den Agenten gefragt: {{what}}",
     "basedOn": "Eingabe berücksichtigt bis",
     "capabilitiesUnknown": "DMW kannte {{capabilities}} des LLM beim Start dieses Turns nicht; er lief trotzdem.",
-    "covers": "Übergibt {{entries}}.",
+    "covers_one": "Übergibt Eintrag {{entries}}.",
+    "covers_other": "Übergibt die Einträge {{entries}}.",
     "defaultModel": "Standard-LLM des Agenten",
     "details": "Details",
     "inputPurposes": {

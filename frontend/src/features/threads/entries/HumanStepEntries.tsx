@@ -1,13 +1,11 @@
 import type { TFunction } from "i18next";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { sentenceCase, spaced } from "../../../api/content/processTermWords";
 import type { HumanInputPayload, HumanStepRequestedPayload, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
 import { answerHumanStep, newClientKey, type HumanInputRequest } from "../../../api/threads/threadsApi";
 import { clearPreparedAnswer, readPreparedAnswer } from "../prepare/preparedAnswer";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import RunMarkdown from "./RunMarkdown";
@@ -35,6 +33,7 @@ import { requestWaitText, workflowLeftText } from "../status/requestWaitWords";
 import TalkAnswer from "../talk/TalkAnswer";
 import TalkWithAgent from "../talk/TalkWithAgent";
 import { requestTranslation, responseDefinition, reviewedInputOf, type HumanStepInput, type RequestTranslation } from "./humanStepResponse";
+import EntryLink from "./EntryLink";
 import { ProposedInstanceData } from "./InstanceDataOutput";
 
 /**
@@ -101,7 +100,6 @@ function inputName(input: HumanStepInput, translation: RequestTranslation | null
  */
 export function HumanStepInputs({ payload, edited, opened }: { payload: HumanStepRequestedPayload; edited?: { slot: string; view: ReactNode }; opened?: (input: HumanStepInput) => boolean }) {
   const { t, i18n } = useTranslation();
-  const { threadId } = useThreadContext();
   const { inputs } = payload;
   const reviewed = reviewedInputOf(payload)?.slot;
   const translation = requestTranslation(payload, i18n.resolvedLanguage);
@@ -117,9 +115,7 @@ export function HumanStepInputs({ payload, edited, opened }: { payload: HumanSte
           {input.from_entry === null ? null : (
             <>
               {" · "}
-              <Link to={appPaths.thread(threadId, input.from_entry)} className="app-link app-link-cue-up">
-                {t("threads.humanStep.inputFrom", { entry: input.from_entry })}
-              </Link>
+              <EntryLink entry={input.from_entry}>{t("threads.humanStep.inputFrom", { entry: input.from_entry })}</EntryLink>
             </>
           )}
         </summary>
@@ -352,7 +348,7 @@ export function HumanInputBody({ payload, reviewed, request }: { payload: HumanI
   return (
     <div className="space-y-1 text-sm">
       <p className="app-text-muted text-xs">
-        {t("threads.humanStep.answered", { entry: payload.answers_entry })}
+        <EntryLink entry={payload.answers_entry}>{t("threads.humanStep.answered", { entry: payload.answers_entry })}</EntryLink>
         {choice === null ? null : ` · ${t("threads.humanStep.chose", { choice })}`}
         {result === null ? null : ` · ${resultNote}`}
       </p>
