@@ -1,10 +1,11 @@
-import { useId, useCallback } from "react";
+import { Fragment, useId, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { TermCard } from "../../../api/content/ontologyApi";
 import { getTermAlignments, type TermAlignment, type TermMapping } from "../../../api/content/termAlignmentsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { compactIri } from "../../ontology/viewer/types";
+import { DocumentVersionName } from "../../sources";
 import Chip from "../../../ui/feedback/Chip";
 
 /**
@@ -79,7 +80,15 @@ function TermAlignmentView({ alignment }: { alignment: TermAlignment }) {
               {trigger.attestedIn.length === 0 ? (
                 <Chip tone="danger">{t("reviews.alignment.noEvidence")}</Chip>
               ) : (
-                <span className="app-text-muted">{t("reviews.alignment.attestedIn", { references: trigger.attestedIn.join(", ") })}</span>
+                <span className="app-text-muted">
+                  {t("reviews.alignment.attestedIn")}{" "}
+                  {trigger.attestedIn.map((reference, index) => (
+                    <Fragment key={reference}>
+                      {index === 0 ? null : ", "}
+                      <DocumentVersionName reference={reference} />
+                    </Fragment>
+                  ))}
+                </span>
               )}
             </li>
           ))}

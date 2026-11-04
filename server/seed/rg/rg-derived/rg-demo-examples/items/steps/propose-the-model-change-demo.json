@@ -101,7 +101,7 @@
       "required": false
     }
   ],
-  "derived_from": ["01a15806-d722-75c5-a78e-28b5c3d2a8e7@27b94e24c4e68ae829a5c5471845ccd2b9823e07"],
+  "derived_from": ["01a15806-d722-75c5-a78e-28b5c3d2a8e7@a61c52142bed9515190132e6914f34b8a1d1dd01"],
   "description": "Demo: model the entries as the library's step does, reading Daniel Motz's three worked vitae on demand through RG's skill as the modelling examples.",
   "format": "dmw-step/2",
   "inputs": {
@@ -201,7 +201,7 @@
   "session": {"mode": "thread"},
   "skills": [
     {
-      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@d2463495cb14a23937e2c19571843eeb2bd44b0c",
+      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@289daf65aa76ac9e90b370ecab277d7f51578ea8",
       "use": "requested"
     },
     {

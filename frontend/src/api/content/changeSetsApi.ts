@@ -1,6 +1,6 @@
 import type { ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readArray, readInteger, readObject, readString } from "../http/jsonDecoding";
+import { readArray, readInteger, readNullableString, readObject, readString } from "../http/jsonDecoding";
 import { readChangeSetSummary, type ChangeSetState, type ChangeSetSummary } from "./reviewDecoders";
 
 /**
@@ -49,12 +49,16 @@ const readProposalOutcome = (body: unknown): ProposalOutcome =>
     ? { kind: "nothingToChange" }
     : { kind: "proposed", changeSetId: readChangeSetId(body) };
 
-/** Open a change set with the edits as its first commit, unless they change nothing. */
+/**
+ * Open a change set with the edits as its first commit, unless they change nothing. A new
+ * Workflow under a name a current one holds saves as its next version (`exact_items` is a
+ * seed loader's, never the app's).
+ */
 export function proposeItemEdits(projectId: string, title: string, edits: readonly ItemEdit[]): Promise<ProposalOutcome> {
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/content/change-sets`,
-    body: jsonBody({ title, description: "", edits: [...edits] } satisfies ApiSchema<"ChangeSetProposalBody">),
+    body: jsonBody({ title, description: "", edits: [...edits], exact_items: false } satisfies ApiSchema<"ChangeSetProposalBody">),
     decodeResponse: readProposalOutcome,
   });
 }
@@ -64,7 +68,7 @@ export function commitItemEdits(changeSetId: string, expectedHead: string, edits
   return requestJson({
     method: "POST",
     path: `/content/change-sets/${encodeURIComponent(changeSetId)}/commits`,
-    body: jsonBody({ expected_head: expectedHead, edits: [...edits] } satisfies ApiSchema<"ChangeSetCommitBody">),
+    body: jsonBody({ expected_head: expectedHead, edits: [...edits], exact_items: false } satisfies ApiSchema<"ChangeSetCommitBody">),
     decodeResponse: () => undefined,
   });
 }
@@ -76,6 +80,27 @@ export function readChangeSetHead(changeSetId: string, signal?: AbortSignal): Pr
     path: `/content/change-sets/${encodeURIComponent(changeSetId)}`,
     signal,
     decodeResponse: (body) => readString(readObject(body, "change set view"), "head"),
+  });
+}
+
+/** A change set's head, and the item versions its own edits made there. */
+export interface ChangeSetEdits {
+  readonly head: string;
+  /** The `VersionRef` each item it adds or changes has at its head. */
+  readonly edited: ReadonlySet<string>;
+}
+
+/** What a change set edits (`readChangeSetHead` with its items): not what its base holds. */
+export function readChangeSetEdits(changeSetId: string, signal?: AbortSignal): Promise<ChangeSetEdits> {
+  return requestJson({
+    method: "GET",
+    path: `/content/change-sets/${encodeURIComponent(changeSetId)}`,
+    signal,
+    decodeResponse: (body) => {
+      const view = readObject(body, "change set view");
+      const versions = readArray(view["items"], "change set items", (item) => readNullableString(readObject(item, "change set item"), "new"));
+      return { head: readString(view, "head"), edited: new Set(versions.filter((version) => version !== null)) };
+    },
   });
 }
 

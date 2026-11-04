@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Final
 
 from code_map import INPUT_FILE
 
-from . import packaged_install
+from . import common, packaged_install
 from .common import CHECK_RECIPE, ROOT, VISIBLE_IDS_RECIPE, GateError, capture, tool
 
 if TYPE_CHECKING:
@@ -331,8 +331,8 @@ def read_test_imports(repository: Path, tip: str, server_tests: frozenset[str]) 
 def _focused_tests(
     paths: list[str], server_tests: frozenset[str], consumers: frozenset[str]
 ) -> tuple[str, ...]:
-    """Changed test modules, the test folders that mirror changed server modules, the tests of
-    changed seed data (SEED_TESTS), and the tests that import changed test plumbing."""
+    """Changed test modules, folders mirroring changed server modules, tests of changed seed data
+    (SEED_TESTS) and importers of changed plumbing; no opt-in exclusion: pytest runs it if named."""
     folders = {str(PurePosixPath(test).parent) for test in server_tests}
     mirrored = folders & {
         f"tests/{PurePosixPath(path).parent.relative_to(SERVER_SOURCE)}"
@@ -347,7 +347,7 @@ def _focused_tests(
     seeded = {test for path in paths for seed, test in SEED_TESTS if path.startswith(seed)}
     modules = {
         test
-        for test in changed | seeded | consumers
+        for test in (changed | seeded | consumers).difference(common.OPT_IN_EXCLUSIONS)
         if test in server_tests and not any(test.startswith(f"{folder}/") for folder in mirrored)
     }
     return tuple(sorted(mirrored | modules))

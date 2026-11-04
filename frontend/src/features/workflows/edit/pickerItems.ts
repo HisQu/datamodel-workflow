@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { listChangeSets, readChangeSetHead } from "../../../api/content/changeSetsApi";
+import { listChangeSets, readChangeSetEdits } from "../../../api/content/changeSetsApi";
 import type { ChangeSetSummary } from "../../../api/content/reviewDecoders";
 import { listSteps, listWorkflows, type ListedStep, type WorkflowSummary } from "../../../api/content/workflowsApi";
 import { useSession } from "../../../session/sessionContext";
@@ -9,8 +9,9 @@ import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
  * What the Workflow editor's step picker offers (AU-6, F36): every step the project can
  * use at its latest model version, its own and those of the libraries it pins, and the
  * Workflows it may place as sub-workflows; plus the versions the user's open change sets
- * add, marked "proposed" with the change set. A proposed version can be placed in a draft
- * before it is merged; its review shows it.
+ * add or change themselves, marked "proposed" with the change set. A proposed version can be
+ * placed in a draft before it is merged; its review shows it. What an older change set's base
+ * still pins, such as a library Workflow retired since, is no proposal (workflow-names WN-5, G2).
  */
 export type ProposedIn = Pick<ChangeSetSummary, "changeSetId" | "title">;
 
@@ -39,12 +40,13 @@ export async function loadPickerItems(projectId: string, userId: string | null, 
   const own = [...open, ...sentBack].filter((changeSet) => changeSet.openedBy === userId);
   const proposed = await Promise.all(
     own.map(async (changeSet) => {
-      const head = await readChangeSetHead(changeSet.changeSetId, signal);
+      const { head, edited } = await readChangeSetEdits(changeSet.changeSetId, signal);
       const [stepsThere, workflowsThere] = await Promise.all([listSteps(projectId, head, null, signal), listWorkflows(projectId, head, signal)]);
       const proposedIn = { changeSetId: changeSet.changeSetId, title: changeSet.title };
+      const its = (reference: string) => edited.has(reference) && !latest.has(reference);
       return {
-        steps: stepsThere.steps.filter((step) => !latest.has(step.reference)).map((step) => ({ ...step, proposedIn })),
-        workflows: workflowsThere.workflows.filter((workflow) => !latest.has(workflow.reference)).map((workflow) => ({ ...workflow, proposedIn })),
+        steps: stepsThere.steps.filter((step) => its(step.reference)).map((step) => ({ ...step, proposedIn })),
+        workflows: workflowsThere.workflows.filter((workflow) => its(workflow.reference)).map((workflow) => ({ ...workflow, proposedIn })),
       };
     }),
   );

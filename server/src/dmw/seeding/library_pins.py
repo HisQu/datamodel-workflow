@@ -111,7 +111,7 @@ class ProjectPins:
         }
         if reference is not None:
             edit["based_on"] = reference.split("@", 1)[1]
-        proposed = api.propose_change_set(project_id, title, [edit])
+        proposed = api.propose_change_set(project_id, title, [edit], exact_items=True)
         reason = f"{title}, by dmw-seed-processes."
         merge_loader_change_set(api, proposed.change_set.change_set_id, reason)
         return True

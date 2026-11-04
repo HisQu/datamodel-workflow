@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.process.discovery.library_search import list_items, search_items
 from dmw.content.process.discovery.ranking import rank_items
+from dmw.content.process.workflow_offers import ListedWorkflow, offered_workflows
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.search.query import parse_search_query
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import version_types
@@ -22,8 +24,8 @@ if TYPE_CHECKING:
     from dmw.content.process.discovery.index import ProcessIndex, ProcessUsage
     from dmw.content.process.discovery.library_search import FoundItem
     from dmw.content.process.discovery.ranking import DiscoverableItem, RankedItem
-    from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.services.context import ContentContext
+    from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import CollectionVersionRef
 
 
@@ -95,13 +97,30 @@ class ProcessDiscoveryService:
 
     async def _usable_items(self, version: CollectionVersionRef) -> list[DiscoverableItem]:
         """The items a project can use at a content version: its own, then those of the
-        library versions it pins, nearest first (PG-5), as a run there resolves them."""
+        library versions it pins, nearest first (PG-5), as a run there resolves them; of their
+        Workflows, those the project offers (`offered_workflows`: one per name, its own before
+        a library's)."""
         context = self._context
         libraries = await in_worker_thread(lambda: library_closure(context, version))
-        items = list((await self.index_at(version)).items)
-        for library in libraries:
-            items.extend((await self.index_at(library.version)).items)
-        return items
+        modules: list[tuple[ProjectId | None, tuple[DiscoverableItem, ...]]] = [
+            (None, (await self.index_at(version)).items),
+            *[
+                (library.project_id, (await self.index_at(library.version)).items)
+                for library in libraries
+            ],
+        ]
+        offered = offered_workflows(
+            ListedWorkflow(item.reference, item.name, library)
+            for library, items in modules
+            for item in items
+            if item.kind is ProjectItemKind.WORKFLOW
+        )
+        return [
+            item
+            for _library, items in modules
+            for item in items
+            if item.kind is not ProjectItemKind.WORKFLOW or item.reference in offered
+        ]
 
     async def index_at(self, version: CollectionVersionRef) -> ProcessIndex:
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)

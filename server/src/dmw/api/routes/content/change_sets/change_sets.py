@@ -1,7 +1,8 @@
 """Change sets of a project's content (content spec D-5, D-12, D-13).
 
 Proposing, committing, resubmitting, reopening and running checks need `propose_change`
-in the project; reading needs `read_project`, as does reading the checks of a model version
+in the project, and keeping every item as declared (`exact_items`) `manage_project_settings`
+too; reading needs `read_project`, as does reading the checks of a model version
 outside any change set (FR-MODEL-4), which sits here beside the check bodies. Review
 outcomes (approve, request changes, scrap, merge) are the review routes' (`reviews.py`,
 docs/components/reviews.md).
@@ -72,6 +73,7 @@ async def propose_change_set(
 ) -> ChangeSetViewBody | NothingToChangeBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.PROPOSE_CHANGE, project)
+    await _admit_exact_items(caller, project, exact=body.exact_items)
     proposed = await caller.content.project_change_sets.propose(
         project_id=project,
         title=body.title,
@@ -80,6 +82,7 @@ async def propose_change_set(
         edits=[edit.to_edit() for edit in body.edits],
         actor=caller.principal.user_id,
         admit_pins=caller.pin_admission(project),
+        exact_items=body.exact_items,
     )
     if isinstance(proposed, NothingToChange):
         response.status_code = HTTPStatus.OK
@@ -140,6 +143,7 @@ async def commit_item_edits(
     change_set_id: str, body: ChangeSetCommitBody, caller: Caller
 ) -> ChangeSetViewBody:
     change_set, project = await _permitted_change_set(change_set_id, caller, Action.PROPOSE_CHANGE)
+    await _admit_exact_items(caller, project, exact=body.exact_items)
     view = await caller.content.project_change_sets.commit_item_edits(
         change_set,
         expected_head=GitObjectId.parse(body.expected_head),
@@ -147,6 +151,7 @@ async def commit_item_edits(
         actor=caller.principal.user_id,
         client_key=body.client_key,
         admit_pins=caller.pin_admission(project),
+        exact_items=body.exact_items,
     )
     return ChangeSetViewBody.of(view)
 
@@ -210,6 +215,14 @@ async def reopen_change_set(
         change_set, actor=caller.principal.user_id, reason=body.reason
     )
     return await _view(change_set, caller)
+
+
+async def _admit_exact_items(caller: ContentCaller, project: ProjectId, *, exact: bool) -> None:
+    """Keeping every item as declared (`exact_items`, workflow-names WN-3f) skips the name rule
+    that keeps the project's lists tidy, so a seed's load reproduces its recorded history: those
+    who administer the project vouch for that (the design lead's change B, 4 Nov)."""
+    if exact:
+        await caller.require(Action.MANAGE_PROJECT_SETTINGS, project)
 
 
 async def _permitted_change_set(

@@ -25,7 +25,7 @@
       "required": true
     }
   ],
-  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@9932a5e74b3d660826ae05224038023d3d04c64e"],
+  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@1bdb7f67486dcd9e6d73d3c54aa56142463d21f6"],
   "description": "Demo: from one RG entry the data model cannot express yet, an agent proposes questions and new terms in one checked change set, which waits only for the curator's final review.",
   "exports": {},
   "format": "dmw-workflow/2",
@@ -59,7 +59,7 @@
       "key": "draft",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@44fa1f7dedfb69c0f0fd592c8b730ac60c634e68"
+      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@68bf28be66bc7f0d7f69a13cb066af7e42f33ac5"
     },
     {
       "input_bindings": {
@@ -77,7 +77,7 @@
       "key": "term_candidates",
       "role": "main",
       "start": "automatic",
-      "step": "01a158e5-0777-7672-b51f-9bf8131510f3@d0530cfc785348fe3b2c08ecd79344d77991e6c9"
+      "step": "01a158e5-0777-7672-b51f-9bf8131510f3@5b34c4c05255098aea8c11729e123740375dba93"
     },
     {
       "input_bindings": {
@@ -98,7 +98,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a1a5c4-51fd-7235-90de-df0dd6bf33a2@4e1ccadea4be4699bfe3e3224a2015f6da5cbd02"
+      "step": "01a1a5c4-51fd-7235-90de-df0dd6bf33a2@c11b451cfcb8a08499f85ba6db5b294a6317924b"
     },
     {
       "input_bindings": {
