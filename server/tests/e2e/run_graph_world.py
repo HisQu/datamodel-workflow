@@ -319,8 +319,8 @@ def _check_staged(
         return found
 
     assert at(facts(run1), "projection", "open_human_step", "step_key") == "confirm"
-    # A saved Run's request: its host's alone, so another member's list names her (4 Nov).
-    assert at(facts(run1), "projection", "open_human_step", "audience") == "host"
+    # A live Run's request: its writers', so another member's list names its host (4 Nov).
+    assert at(facts(run1), "projection", "open_human_step", "audience") == "participants"
     assert at(facts(run2), "projection", "workflow", "completed") is True
     # Run 3 stopped part way: nothing asked, open or running; its agent step waits to be started.
     stopped = facts(run3)
