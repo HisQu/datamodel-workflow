@@ -2386,6 +2386,14 @@ At 10:26:
 
 > how is it going i lift the final deploy to 12:00 so that we get it all done
 
+At 10:31, relaying Daniel Motz on his last ontology version:
+
+> also for the thigns we discussed yesterday daniel noted for his last ontology version
+>
+> Daniel Motz
+> OWL-Time ist available
+> Der Agent liegt falsch
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
