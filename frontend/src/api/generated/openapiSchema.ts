@@ -36791,6 +36791,8 @@ export interface operations {
                 version?: string | null;
                 /** @description Text in the name or description. */
                 query?: string | null;
+                /** @description Only the steps of this kind; without it, the kinds a Workflow places. Talk steps, which a review offers (F105), are listed only so. */
+                kind?: components["schemas"]["StepKind"] | null;
             };
             header?: {
                 "accept-language"?: string | null;
