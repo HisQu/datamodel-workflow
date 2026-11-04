@@ -1,5 +1,5 @@
 import { EyeIcon } from "@heroicons/react/24/outline";
-import type { MouseEvent, ReactNode } from "react";
+import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../annotation/textEvidence";
 import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
@@ -38,6 +38,12 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
   // Lines that are only evidence, such as the entry's structure, follow under one fold, after what is said (usability
   // round 3, 4 Nov: no line of its own named by class names).
   const evidenceOnly = items.filter((item) => item.layout.said.length === 0);
+  // A line chosen from its words in the text opens the fold that holds it, so the other side is in view (O-1; Sol R7).
+  const evidenceFold = useRef<HTMLDetailsElement>(null);
+  const chosenInFold = evidenceOnly.some((item) => itemKeys(item).some((key) => focus.selected.has(key)));
+  useEffect(() => {
+    if (chosenInFold && evidenceFold.current !== null) evidenceFold.current.open = true;
+  }, [chosenInFold]);
   const lines = (shown: typeof items) => shown.map((item) => {
         const keys = itemKeys(item);
         const highlighted = keys.some((key) => focus.highlighted.has(key));
@@ -83,7 +89,7 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
       {lines(items.filter((item) => item.layout.said.length > 0))}
       {evidenceOnly.length === 0 ? null : (
         <li>
-          <details className="space-y-1">
+          <details ref={evidenceFold} className="space-y-1">
             <summary className="app-text-muted w-fit cursor-pointer px-2 text-xs">{t("data.abox.evidence")}</summary>
             <ul className="space-y-1">{lines(evidenceOnly)}</ul>
           </details>
