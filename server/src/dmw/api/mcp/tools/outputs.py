@@ -24,7 +24,6 @@ from dmw.threads import (
     AnnotationDraft,
     AnnotationSet,
     EvidenceDraft,
-    InstanceDataSet,
     StatementDraft,
 )
 
@@ -211,9 +210,13 @@ class SubmitInstanceDataInput(McpToolSchema):
 
 
 class SubmitInstanceDataOutput(McpToolSchema):
+    """What was recorded, by count, and its `step_output` entry: never the data itself, so a
+    large extraction's answer stays under the endpoint's result limit and never reaches the
+    agent as an error after it was recorded."""
+
     accepted: int
     triples: int
-    instance_data: InstanceDataSet
+    output_entry: int
 
 
 class SubmitInstanceData(TypedTool[SubmitInstanceDataInput]):
@@ -275,7 +278,7 @@ class SubmitInstanceData(TypedTool[SubmitInstanceDataInput]):
         triples = sum(len(statement.triples) for statement in output.statements)
         return ToolResult(
             output=SubmitInstanceDataOutput(
-                accepted=len(output.statements), triples=triples, instance_data=output
+                accepted=len(output.statements), triples=triples, output_entry=entry
             ),
             recorded_arguments={
                 "count": len(arguments.statements),

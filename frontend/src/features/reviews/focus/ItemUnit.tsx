@@ -13,14 +13,26 @@ import Chip from "../../../ui/feedback/Chip";
 import { itemKindText } from "../../workflows/inputCards/typeWords";
 import { useConflictTermNames } from "../conflicts/conflictTermNames";
 
+/** What the review page lets a unit change: the change set's content where `canEdit`, and the reload after a write. */
+export interface ItemEdits {
+  readonly canEdit: boolean;
+  readonly onChanged: () => void;
+}
+
+/** A shown-only unit writes nothing, so nothing reloads. */
+const NO_CHANGE = () => undefined;
+
 /**
  * A changed item that is not split into terms (CU-3): its triples in plain language for
  * shapes, a module's statements about no named term, and examples; the kind's own diff of
  * fields for questions, prompts, steps, Workflows, tools and skills; a label list as its
- * labels and the decisions it needs (CU-4); a question with its fold (D6).
+ * labels and the decisions it needs (CU-4); a question with its fold (D6). Without `edits` it
+ * only shows, as where a step of the Run shows the change set: no fold, no label decision.
  */
-export default function ItemUnit({ item, review, canEdit, onChanged }: { item: ItemChange; review: Review; canEdit: boolean; onChanged: () => void }) {
+export default function ItemUnit({ item, review, edits }: { item: ItemChange; review: Review; edits: ItemEdits | null }) {
   const { t } = useTranslation();
+  const canEdit = edits?.canEdit ?? false;
+  const onChanged = edits?.onChanged ?? NO_CHANGE;
   const labels = useConflictTermNames(review.conflictCheck);
   const textFields = changedTextFields(item);
   return (
@@ -42,7 +54,7 @@ export default function ItemUnit({ item, review, canEdit, onChanged }: { item: I
           {FIELD_DIFF_KINDS.has(item.kind) && item.kind !== "label_list" ? <DefinitionDiff item={item} /> : null}
         </>
       )}
-      {item.kind === "competency_question" ? <QuestionFold item={item} review={review} onChanged={onChanged} /> : null}
+      {item.kind === "competency_question" && edits !== null ? <QuestionFold item={item} review={review} onChanged={onChanged} /> : null}
       <p className="flex flex-wrap items-center gap-3 text-xs">
         {item.newReference !== null ? (
           <Link to={appPaths.item(item.newReference)} className="app-link underline">

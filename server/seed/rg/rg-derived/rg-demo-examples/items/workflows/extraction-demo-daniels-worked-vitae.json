@@ -26,8 +26,8 @@
     }
   ],
   "derived_from": [
-    "01a19d9d-f145-73fd-a634-177940a5c90e@7bc5aaeaa6f0b8eb0f0520d49320cfd835ecce21",
-    "01a19d9d-f145-73fd-a634-1778639ef92f@40b9333692818bac7620ce6b1dd7dccd0ce4fa9b"
+    "01a19d9d-f145-73fd-a634-177940a5c90e@c9ae966343de9dcc4fb6ad483f484a03e7c62d6c",
+    "01a19d9d-f145-73fd-a634-1778639ef92f@9545ba2abf72e80cda9dceab058487c96cc02955"
   ],
   "description": "Demo: extract a regest's individuals and evidenced statements reading Daniel Motz's three worked vitae on demand, check them, and accept them into RG's knowledge data.",
   "exports": {

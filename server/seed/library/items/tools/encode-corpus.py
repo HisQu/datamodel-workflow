@@ -42,7 +42,7 @@
 # [limits]
 # timeout_seconds = 14400
 # memory_megabytes = 8192
-# output_megabytes = 2
+# output_megabytes = 1100
 # ///
 # /// script
 # requires-python = "==3.12.*"

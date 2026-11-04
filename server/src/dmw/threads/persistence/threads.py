@@ -237,17 +237,30 @@ class ThreadRepository:
         entry is older than `before`, oldest first, after `after`: auto-settle's candidates
         (F69), read a page at a time. One with an open turn stays a candidate: a turn waiting
         for its tool's approval is not work (TR-B1-01), and only its record says so; the
-        settle checks that and the folded log."""
+        settle checks that and the folded log. A closed Run asks no one, whatever request it
+        left open (`thread_activity`)."""
+        asks_no_one: list[Document] = [
+            {"open_human_step_entry": None},
+            {"state": ThreadState.CLOSED.value},
+        ]
+        conditions: list[Document] = [{"$or": asks_no_one}]
+        if after is not None:
+            conditions.append(
+                {
+                    "$or": [
+                        {"last_entry_at": {"$gt": after.last_entry_at}},
+                        {
+                            "last_entry_at": after.last_entry_at,
+                            "_id": {"$gt": after.thread_id.value},
+                        },
+                    ]
+                }
+            )
         query: Document = {
             "project_id": project_id.value,
             "last_entry_at": {"$lt": before},
-            "open_human_step_entry": None,
+            "$and": conditions,
         }
-        if after is not None:
-            query["$or"] = [
-                {"last_entry_at": {"$gt": after.last_entry_at}},
-                {"last_entry_at": after.last_entry_at, "_id": {"$gt": after.thread_id.value}},
-            ]
         found = await self._collection.find_many(
             query,
             sort=[("last_entry_at", SortDirection.ASCENDING), ("_id", SortDirection.ASCENDING)],

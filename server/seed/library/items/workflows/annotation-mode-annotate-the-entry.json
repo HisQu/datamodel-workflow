@@ -80,7 +80,7 @@
     {
       "key": "annotation",
       "role": "main",
-      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@7bfee27dfe9513bf14830a1ac951b0ef3eed3348"
+      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@8bf0bebbe9c666e5507a0e1565293727fd28acad"
     },
     {
       "input_bindings": {
@@ -115,7 +115,12 @@
   "translations": {
     "de": {
       "description": "Annotieren Sie die Einträge im Originaltext mit ähnlichen Beispielen und dem Forschungsanliegen, lassen Sie sie prüfen und speichern Sie den Satz nach der Kuration.",
-      "input_labels": {"subject": "Dokument oder Auswahl"},
+      "input_labels": {
+        "example_count": "Anzahl der Beispiele",
+        "example_pool": "Beispielbestand",
+        "ranking_policy": "Rangfolge",
+        "subject": "Dokument oder Auswahl"
+      },
       "name": "Annotationsmodus: den Eintrag annotieren"
     },
     "en": {

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dmw.kernel.background_tasks import BackgroundTasks
 from dmw.threads.batches import HumanStepHandling
 from tests.threads.batch_support import (
     annotate_and_finish,
@@ -63,7 +64,7 @@ class _HeldSkips:
 
 
 async def test_shutting_down_waits_for_the_step_skip_a_batch_round_deferred(
-    world: World,
+    world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A round skips a waiting human step only once the child's append has returned, so
     the skip runs in the background. Cut off by shutdown, it would meet a closed
@@ -87,7 +88,19 @@ async def test_shutting_down_waits_for_the_step_skip_a_batch_round_deferred(
         await annotate_and_finish(world, socket, start)
         await asyncio.wait_for(held.reached.wait(), 5)
 
-        stopping = asyncio.create_task(world.threads.shut_down())
-        held.release.set()
-        await stopping
+        waits = BackgroundTasks.wait
+        batch_work = world.threads.batches.background
+
+        async def releasing_the_skip(
+            tasks: BackgroundTasks, timeout_seconds: float | None = None
+        ) -> None:
+            if tasks is batch_work:
+                held.release.set()  # the skip goes on once shutdown waits for the batch's work
+            await waits(tasks, timeout_seconds)
+
+        monkeypatch.setattr(BackgroundTasks, "wait", releasing_the_skip)
+        await world.threads.shut_down()
+        monkeypatch.undo()
         assert held.skipped == ["review"], "shutdown returned before the deferred skip ended"
+        # The skip wakes the runner (F162): shutdown returns only once nothing woken is left.
+        assert world.threads.wakes.idle, "shutdown returned with a woken advance left running"

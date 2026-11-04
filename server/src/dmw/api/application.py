@@ -62,6 +62,7 @@ from dmw.api.threads_ports import (
     AccountsMemoryPermissions,
     AccountsParticipantDirectory,
     AccountsProjectReaders,
+    AccountsReasoningLevels,
     AccountsReleasePermission,
     AccountsRemovedProjects,
     AccountsResultCuration,
@@ -130,6 +131,7 @@ async def run_threads_in_background(
             await threads.review_outcomes.sweep()
             await threads.batches.scheduler.sweep()
             await threads.source_updates.sweep()
+            await threads.maintained_rebuilds.sweep()
             await threads.placements.settle_inactive()
         except DmwError as error:
             _logger.warning(
@@ -223,6 +225,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 settings.threads,
                 content=content,
                 events=events,
+                run_results=data.knowledge.result_erasure,
                 identity=AccountsConnectorIdentity(accounts),
                 tokens=session_tokens,
                 upload_tokens=AccountsToolUploadTokens(
@@ -233,6 +236,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 ),
                 participants=AccountsParticipantDirectory(accounts),
                 memory_permissions=AccountsMemoryPermissions(accounts),
+                reasoning_levels=AccountsReasoningLevels(accounts),
                 library_pin_permission=AccountsLibraryPinPermission(accounts),
                 change_set_curation=AccountsChangeSetCuration(accounts, content),
                 result_curation=AccountsResultCuration(accounts),

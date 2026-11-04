@@ -33,7 +33,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
-from dmw.content.public.corpus import DerivedRecordsSelector
+from dmw.content.public.corpus import CorpusDocumentsSelector, DerivedRecordsSelector
 from dmw.content.public.process import (
     TERM_PROPERTIES_SCHEMA,
     AcceptedInstanceDataSelector,
@@ -54,6 +54,7 @@ from dmw.content.public.process import (
     artifact_content_as,
 )
 from dmw.content.public.project import ProjectItemKind
+from dmw.content.public.services import term_card_reads
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef
 from dmw.threads.preparation.few_shot_examples import FewShotExampleReader, example_units
@@ -68,7 +69,7 @@ if TYPE_CHECKING:
     from dmw.content.public.corpus import Segment
     from dmw.content.public.process import Selector
     from dmw.kernel.ids import ProjectId
-    from dmw.kernel.refs import SegmentStep
+    from dmw.kernel.refs import SegmentStep, VersionRef
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.preparation.selector_reads import Subject
@@ -110,6 +111,8 @@ class SelectorValueReader:
         match selector:
             case SourceScopeSelector() | SourceVersionSelector():
                 return await self._frozen(kind, selector, bindings)
+            case CorpusDocumentsSelector():
+                return await self._corpus_documents(kind, selector, bindings)
             case SubjectTextSelector():
                 if selector.scope == "selection" and subject is not None:
                     entries = await SelectorReader(self._content).selection(bindings)
@@ -206,6 +209,19 @@ class SelectorValueReader:
         frozen, results = await self._source_inputs.freeze_accepted(project_id, document, bindings)
         return RenderedValue(kind, frozen.model_dump(mode="json"), (str(document), *results))
 
+    async def _corpus_documents(
+        self, kind: ValueKind, selector: CorpusDocumentsSelector, bindings: ThreadBindings
+    ) -> RenderedValue:
+        """The bound corpus version as its document files, frozen by reference (F162)."""
+        if self._source_inputs is None:
+            raise DmwError(ErrorCode.DEFINITION_INVALID, "Source input delivery is unavailable.")
+        frozen = await self._source_inputs.freeze_documents(selector, bindings)
+        read = (
+            bindings.content_version,
+            *((bindings.corpus_version,) if bindings.corpus_version else ()),
+        )
+        return RenderedValue(kind, frozen.model_dump(mode="json"), read)
+
     async def _reference_vocabularies(
         self, kind: ValueKind, bindings: ThreadBindings
     ) -> RenderedValue:
@@ -247,45 +263,31 @@ class SelectorValueReader:
         selector: OntologyTermsSelector,
         subject: Subject | None,
     ) -> RenderedValue:
-        process_items = self._content.process_items
-        modules = [
-            (
-                await process_items.resolve_item(version, module, ProjectItemKind.ONTOLOGY_MODULE)
-            ).item_id
-            for module in selector.modules
-        ]
-        listing = await self._content.ontology.terms(
-            version, term_kinds=frozenset(selector.term_kinds), modules=modules or None
+        reads = await term_card_reads(
+            self._content.process_items, self._content.ontology, version, selector
         )
         terms = filtered_terms(
-            listing.terms, selector.filter, subject.text if subject is not None else None
+            reads.listing.terms, selector.filter, subject.text if subject is not None else None
         )
-        properties, properties_read = await self._annotation_properties(version, selector)
+        properties = await self._annotation_properties(selector, reads.properties)
         cards = await self._content.ontology.term_cards_of_terms(
-            version, terms, annotation_properties=properties, modules=modules or None
+            version, terms, annotation_properties=properties, modules=reads.modules or None
         )
-        references = (
-            str(version),
-            *(str(module.reference) for module in listing.modules),
-            *properties_read,
-        )
+        references = (str(version), *(str(reference) for reference in reads.references))
         return RenderedValue(ValueKind.TERM_CARDS, list(cards), references)
 
     async def _annotation_properties(
-        self, version: CollectionVersionRef, selector: OntologyTermsSelector
-    ) -> tuple[tuple[str, ...], tuple[str, ...]]:
-        """The selector's own annotation properties, then those of the artifact it names;
-        and the artifact version read, if any."""
-        if selector.annotation_properties_from is None:
-            return selector.annotation_properties, ()
-        process_items = self._content.process_items
-        reference = await process_items.resolve_item(
-            version, selector.annotation_properties_from, ProjectItemKind.ARTIFACT
-        )
+        self, selector: OntologyTermsSelector, named: VersionRef | None
+    ) -> tuple[str, ...]:
+        """The selector's own annotation properties, then those of the artifact it names."""
+        if named is None:
+            return selector.annotation_properties
         bound = artifact_content_as(
-            await process_items.open_artifact(reference), TERM_PROPERTIES_SCHEMA, TermProperties
+            await self._content.process_items.open_artifact(named),
+            TERM_PROPERTIES_SCHEMA,
+            TermProperties,
         )
-        return (*selector.annotation_properties, *bound.properties), (str(reference),)
+        return (*selector.annotation_properties, *bound.properties)
 
 
 def _text_units(selector: SubjectTextSelector, subject: Subject | None) -> RenderedValue:

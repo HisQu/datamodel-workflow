@@ -3,8 +3,12 @@
 # version and the digest that ran. `just check-tool-sdk` fails when a file's bytes differ from
 # its version's entry here, or when a version recorded on the integration branch is changed or
 # removed: a changed SDK is a new version (`python scripts/check_tool_sdk.py --record`).
-current = "dmw-tool-sdk/2"
+current = "dmw-tool-sdk/3"
 
 [versions."dmw-tool-sdk/2"]
 "dmw-tool-sdk.mjs" = "sha256:0fa5f2eb9575b4013e703d2a32801a17fbae3398af377876b4549a33e8440aaf"
 "dmw_tool_sdk.py" = "sha256:f2f5612663961f83354413d0ca6d1632449804d825b6679a902c907b7779c26f"
+
+[versions."dmw-tool-sdk/3"]
+"dmw-tool-sdk.mjs" = "sha256:26086f34cb76d9ef0c3efa82fc1f4fcf22565562af230e5366bdd4106340b22f"
+"dmw_tool_sdk.py" = "sha256:0c034e314eb4d99b15cc92e0497b0b9887bcf34a115a9c70a16d1b98a0a38289"

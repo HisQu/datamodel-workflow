@@ -11,6 +11,7 @@
 // run folder's parts are on this PC, the workspace the PC owner opened, the files it staged and
 // checked). Neither holds a credential. Ending the tool when the connector goes away is the
 // connector's own job, before this module loads.
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { StringDecoder } from "node:string_decoder";
@@ -20,13 +21,14 @@ import { StringDecoder } from "node:string_decoder";
 // finds it again; derivedWorkFolder(name) keeps a tool's state between runs. Models
 // fetched before the run are read from modelFolder().
 
-export const sdkVersion = "dmw-tool-sdk/2";
+export const sdkVersion = "dmw-tool-sdk/3";
 
 const requestFormat = "dmw-tool-request/2";
 const runFormat = "dmw-run/1";
 const resultFormat = "dmw-tool-io/1";
 const sourceScopeFormat = "dmw-source-scope/1";
 const sourceVersionFormat = "dmw-source-version/1";
+const corpusDocuments = "corpus_documents";
 const listingLineBytes = 16 * 1024;
 const runFolder = process.env.DMW_RUN_FOLDER;
 if (!runFolder) throw new Error("DMW_RUN_FOLDER is not set: a DMW tool runs only inside the DMW connector.");
@@ -75,6 +77,9 @@ function localInput(name, entry) {
   const value = entry.value;
   if (entry.files !== true) return value;
   const staged = runDocument().file_sets[name];
+  if (value?.format === sourceScopeFormat && value.scope?.kind === corpusDocuments) {
+    return corpusDocumentUnits(value, staged.listing);
+  }
   if (value?.format === sourceScopeFormat) {
     return {
       length: value.unit_count,
@@ -98,6 +103,55 @@ function localInput(name, entry) {
     };
   }
   return { format: "dmw-local-files/1", folder: staged.folder, listing: staged.listing, value };
+}
+
+/**
+ * A whole corpus as its document files (`corpus_documents`), read as the text units a scope of
+ * segments gave: each segment of the scope's `segments` types as `<document>#<segment path>`,
+ * depth first in text order, or each whole document when `segments` is null. Offsets count
+ * code points, as the server's do. Repeatable; `length` counts the units, reading every file.
+ */
+function corpusDocumentUnits(value, listing) {
+  const types = value.scope.segments == null ? null : new Set(value.scope.segments);
+  let count = null;
+  const units = {
+    scope_digest: value.scope_digest,
+    get length() {
+      if (count === null) count = [...units].length;
+      return count;
+    },
+    *[Symbol.iterator]() {
+      for (const line of listingLines(listing)) {
+        const entry = JSON.parse(line);
+        const document = JSON.parse(fs.readFileSync(entry.file, "utf8"));
+        if (types === null) {
+          yield textUnit(entry.label.unit, document.text);
+          continue;
+        }
+        const points = Array.from(document.text);
+        for (const [segmentPath, segment] of segmentsOf(document.segments, [])) {
+          if (types.has(segment.type)) {
+            yield textUnit(`${entry.label.unit}#${segmentPath}`, points.slice(segment.start, segment.end).join(""));
+          }
+        }
+      }
+    },
+  };
+  return units;
+}
+
+/** Each segment below `segment` with its path as the server names it: `type`, or `type.ordinal`. */
+function* segmentsOf(segment, prefix) {
+  for (const child of segment.children) {
+    const steps = [...prefix, child.ordinal === null ? child.type : `${child.type}.${child.ordinal}`];
+    yield [steps.join("/"), child];
+    yield* segmentsOf(child, steps);
+  }
+}
+
+function textUnit(unit, text) {
+  const digest = createHash("sha256").update(text, "utf8").digest("hex");
+  return { unit, text, text_sha256: `sha256:${digest}`, source_map: null };
 }
 
 /** The checked listing the connector wrote for a staged input, one JSON object a line. */

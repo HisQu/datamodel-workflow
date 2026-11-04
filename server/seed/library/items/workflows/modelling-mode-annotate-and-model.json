@@ -81,12 +81,12 @@
     {
       "key": "annotation",
       "role": "main",
-      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@7bfee27dfe9513bf14830a1ac951b0ef3eed3348"
+      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@8bf0bebbe9c666e5507a0e1565293727fd28acad"
     },
     {
       "key": "questions",
       "role": "main",
-      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@f7dee4ccd9cc6b094fb918ec038d11f783bcfdda"
+      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@90e9ef2ea7a06f9287d77aa0cfa23a9c4bd7a34a"
     },
     {
       "input_bindings": {
@@ -184,7 +184,12 @@
   "translations": {
     "de": {
       "description": "Entwickeln Sie das Datenmodell aus ausgewählten Einträgen und dem Forschungsanliegen: annotieren, Fragen entwerfen, eine geprüfte Änderung vorschlagen und nach der Kuration zusammenführen.",
-      "input_labels": {"subject": "Dokument oder Auswahl"},
+      "input_labels": {
+        "example_count": "Anzahl der Beispiele",
+        "example_pool": "Beispielbestand",
+        "ranking_policy": "Rangfolge",
+        "subject": "Dokument oder Auswahl"
+      },
       "name": "Modellierungsmodus: annotieren und modellieren"
     },
     "en": {

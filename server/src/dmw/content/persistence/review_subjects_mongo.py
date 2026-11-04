@@ -15,10 +15,12 @@ from pydantic import Field
 from dmw.content.reviews.subjects import ReviewSubject
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ThreadId
-from dmw.kernel.persistence.documents import InsertOutcome
+from dmw.kernel.persistence.documents import InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 REVIEW_SUBJECTS_COLLECTION_NAME: Final = "content_review_subjects"
@@ -59,6 +61,14 @@ class MongoReviewSubjectRecords:
     async def find(self, change_set_id: ChangeSetId) -> ReviewSubject | None:
         document = await self._collection.find_one({"_id": change_set_id.value})
         return None if document is None else _subject(document)
+
+    async def list_of_threads(self, thread_ids: Sequence[ThreadId]) -> list[ReviewSubject]:
+        documents = await self._collection.find_many(
+            {"thread_id": {"$in": [thread_id.value for thread_id in thread_ids]}},
+            sort=[("_id", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [_subject(document) for document in documents]
 
 
 def _subject(document: Document) -> ReviewSubject:

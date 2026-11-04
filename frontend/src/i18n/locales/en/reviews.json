@@ -136,9 +136,12 @@
     }
   },
   "conflicts": {
+    "derivedSourceChanged": "is built from what this change changes. Run what builds it again after the merge.",
     "none": "This change touches nothing that other items rely on.",
     "notRun": "Not checked for conflicts yet.",
-    "regressed": "The check {{check}} passed before and fails now.",
+    "regressed": "The check “{{check}}” passed before and fails now.",
+    "regressedItem": "Its check passed before and fails now.",
+    "regressedUnnamed": "A check passed before and fails now.",
     "reliesOn": "relies on",
     "renamed": "{{term}} is now probably {{renamedTo}}",
     "rerun": "Check again",
@@ -490,14 +493,30 @@
     "explanation": "Revise the data model, its shapes or its test data before merging. Send this version back with the findings below.",
     "inconsistent": "Inconsistent checks:",
     "introduced": "New shapes violations, and test data the change breaks:",
+    "maintained": "Kept up to date, not rebuilt with this change yet:",
+    "maintainedCycle_one": "{{count}} item kept up to date is built from itself.",
+    "maintainedCycle_other": "{{count}} items kept up to date are built from each other.",
+    "maintainedFix": {
+      "change_declaration": "{{name}} cannot be built: {{problem}}.",
+      "rebuild": "{{name}}: waits for its rebuild.",
+      "update_from_main": "{{name}}: the main version changed what it is built from. Update this change from it."
+    },
     "more_one": "and {{count}} more",
     "more_other": "and {{count}} more",
     "noFocus": "Focus not specified",
+    "openRebuild": "Open the rebuild",
     "preExisting": "Already in the base version; these do not block merging:",
     "preExistingCount_one": "{{count}} violation was already in the base version; it does not block merging.",
     "preExistingCount_other": "{{count}} violations were already in the base version; they do not block merging.",
+    "rebuildHere": "Rebuild on my PC",
+    "rebuildState": {
+      "failed": "The rebuild failed: {{problem}}",
+      "running": "The rebuild is running.",
+      "waiting_for_host": "The rebuild waits for its host's PC to come online."
+    },
     "title": "This version cannot be merged",
-    "uncompared": "Not compared with the base version, since these checks list only part of their violations or the base version lacks them; their findings need the acknowledgement instead: {{checks}}"
+    "uncompared": "Not compared with the base version, since these checks list only part of their violations or the base version lacks them; their findings need the acknowledgement instead: {{checks}}",
+    "updateFromMain": "Update from main"
   },
   "page": {
     "changes_one": "{{count}} changed item",

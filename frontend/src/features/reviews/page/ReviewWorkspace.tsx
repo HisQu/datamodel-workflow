@@ -332,7 +332,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
           </dl>
         </section>
       ) : null}
-      <MergeBlocksNotice review={value} technical={page.technical} />
+      <MergeBlocksNotice review={value} technical={page.technical} onChanged={reloadAll} />
       <DecisionBar
         review={value}
         state={page}

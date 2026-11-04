@@ -94,6 +94,11 @@ def test_draft_the_questions_takes_out_a_repeated_question_and_merges_nothing(
         )
         done = completed(demo, thread)
 
+    shown = each(requested(demo, thread, "human_step_requested", "review"), "inputs")
+    assert {(at(input_, "slot"), at(input_, "part")) for input_ in shown} == {
+        ("change_set", "result"),
+        ("report", "report"),
+    }, "the person reviews the questions beside the consolidation's flags"
     given = input_text(requested(demo, thread, "turn_requested", "draft"))
     assert ENTRY.splitlines()[0] in given, "the agent reads the entry as written"
     assert ABBREVIATION[1] not in given, "never the text with its abbreviations written out"

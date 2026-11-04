@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.path_types import WorkflowOutline
 
 
-_WRITES = ViewerPermissions(may_comment=True, may_propose=True)
+_WRITES = ViewerPermissions(may_comment=True, may_propose=True, may_remove=False)
 
 _RUN_LEVEL = frozenset(
     {
@@ -47,7 +47,7 @@ def _viewer(
         view,
         str(actor),
         OUTLINE,
-        permissions=ViewerPermissions(may_comment=may_comment, may_propose=True),
+        permissions=ViewerPermissions(may_comment=may_comment, may_propose=True, may_remove=False),
         serves_participants=serves_participants,
     )
     return {
@@ -86,7 +86,9 @@ def test_a_missing_permission_carries_what_module_a_says_would_open_it() -> None
         needs="view", holders=["Contributors"], deciders=["Ada Fictional"], can_request=True
     )
     view = fold_path(_live_with_open_turn().entries, OUTLINE, first_own_number=1)
-    permissions = ViewerPermissions(may_comment=False, may_propose=True, comment_remedy=remedy)
+    permissions = ViewerPermissions(
+        may_comment=False, may_propose=True, may_remove=False, comment_remedy=remedy
+    )
     viewer = thread_viewer(
         view, str(OTHER), OUTLINE, permissions=permissions, serves_participants=False
     )
@@ -212,7 +214,7 @@ def test_fork_and_save_as_workflow_need_propose_change_in_the_runs_own_project()
     log.closed()
     view = fold_path(log.entries, OUTLINE, first_own_number=1)
     for may_propose, refusal in ((True, None), (False, PermissionRefusal.MISSING_PERMISSION)):
-        permissions = ViewerPermissions(may_comment=True, may_propose=may_propose)
+        permissions = ViewerPermissions(may_comment=True, may_propose=may_propose, may_remove=False)
         viewer = thread_viewer(
             view, str(OTHER), OUTLINE, permissions=permissions, serves_participants=False
         )
@@ -244,7 +246,7 @@ def _hosting(
     log: LogBuilder, actor: UserId, *, may_propose: bool = True
 ) -> dict[ViewerActionName, ActionRefusal | PermissionRefusal | None]:
     view = fold_path(log.entries, OUTLINE, first_own_number=1)
-    permissions = ViewerPermissions(may_comment=True, may_propose=may_propose)
+    permissions = ViewerPermissions(may_comment=True, may_propose=may_propose, may_remove=False)
     viewer = thread_viewer(
         view, str(actor), OUTLINE, permissions=permissions, serves_participants=False
     )

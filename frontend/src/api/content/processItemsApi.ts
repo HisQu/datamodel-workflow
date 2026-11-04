@@ -254,6 +254,7 @@ export function selectorTargets(selector: Selector): readonly ItemTarget[] {
     case "accepted_instance_data":
     case "reference_vocabularies":
     case "derived_records":
+    case "corpus_documents":
     case "subject_text":
     case "competency_questions":
     case "source_scope":

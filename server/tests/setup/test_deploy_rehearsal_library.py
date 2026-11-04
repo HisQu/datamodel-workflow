@@ -163,3 +163,58 @@ def test_an_old_stack_that_applied_the_first_pin_before_the_rehearsal_looked_pas
     assert f'"shipped":"{OLD_VERSION}"' in (seed / library.LIBRARY_FILE).read_text(
         encoding="utf-8"
     ).replace(" ", "").replace("\n", "")
+
+
+def test_the_older_pin_is_staged_as_a_replay_of_its_recorded_merge(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The version before the latest was never checked on the old stack's process graph, so the
+    merge that stages its pin replays that recorded state (ADR-0027) with the review's check run;
+    the project that pins nothing merges plainly. Batch 75's library, whose sweep tightened the
+    process shapes, refused the plain merge with 31 introduced violations (4 Nov)."""
+    people: JsonValue = {
+        "administrator": {"email": "ada@example.invalid", "name": "Ada", "password": "x"}
+    }
+    (tmp_path / "accounts.json").write_text(compact_json_text(people), encoding="utf-8")
+    older_merge = {"merge": {"merge_commit": "9" * 40}}
+    latest_merge = {"merge": {"merge_commit": "b" * 40}}
+    projects = {
+        library._NAMES[library.FIRST_PIN]: FIRST,  # noqa: SLF001 - the staged project names
+        library._NAMES[library.OLDER_PIN]: OLDER,  # noqa: SLF001
+    }
+    merges: dict[str, object] = {}
+    fixed: dict[tuple[str, str], object] = {
+        ("GET", "/dmw-library"): {"project_id": LIBRARY},
+        ("GET", f"/projects/{LIBRARY}/content"): {"latest_version": NEW_VERSION},
+        ("GET", f"/projects/{LIBRARY}/content/change-sets?state=merged"): [
+            latest_merge,
+            older_merge,
+        ],
+    }
+
+    def answer(_origin: str, method: str, path: str, body: object = None, *_rest: object) -> object:
+        if (method, path) in fixed:
+            return fixed[(method, path)]
+        if (method, path) == ("POST", "/projects") and isinstance(body, dict):
+            return {"id": projects[str(body["name"])]}
+        if method == "POST" and path.endswith("/content/change-sets"):
+            return {"change_set": {"change_set_id": f"cs-{path.split('/')[2]}"}, "head": "c" * 40}
+        if method == "GET" and path.endswith("/review"):
+            return {"review": {"checks": {"check_run_id": "run-1"}}, "conflict_check": None}
+        if not (method == "POST" and path.endswith(("/merge", "/start"))):
+            raise AssertionError((method, path))
+        if path.endswith("/merge"):
+            merges[path.split("/")[3]] = body
+        return {}
+
+    monkeypatch.setattr(accounts, "api", answer)
+    monkeypatch.setattr(accounts, "session_token", lambda _origin, _account: "fictional-session")
+
+    library.stage(ORIGIN, tmp_path)
+
+    assert merges[f"cs-{FIRST}"] == {"reviewed_head": "c" * 40, "reason": "Fictional."}
+    older = merges[f"cs-{OLDER}"]
+    assert isinstance(older, dict)
+    assert older["acknowledgement"]["replays_recorded_history"] is True
+    assert older["acknowledgement"]["check_run_id"] == "run-1"
+    assert older["acknowledgement"]["conflict_check_id"] is None

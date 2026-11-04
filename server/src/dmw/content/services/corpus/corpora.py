@@ -19,6 +19,7 @@ from dmw.content.corpus.corpus_repository import (
     iter_document_versions,
     list_documents,
     read_corpus_manifest,
+    read_document_files,
     read_document_in_version,
     read_document_version,
     read_indexed_document,
@@ -371,6 +372,16 @@ class CorpusService:
                 document_references(self._context.open_store(version.collection_id), version)
             )
         )
+
+    async def document_files(
+        self, version: CollectionVersionRef, references: Sequence[VersionRef]
+    ) -> AsyncIterator[list[tuple[VersionRef, bytes]]]:
+        """Documents' stored files in one corpus version, in order, a few MiB per batch (F162)."""
+        await self._context.collection(version.collection_id, CollectionKind.CORPUS)
+        store = await in_worker_thread(lambda: self._context.open_store(version.collection_id))
+        remaining = iter(references)
+        while batch := await in_worker_thread(lambda: read_document_files(store, remaining)):
+            yield batch
 
     async def open_document(self, reference: VersionRef) -> DocumentVersion:
         """The exact document version a reference names (FR-CORPUS-4, NFR-16)."""

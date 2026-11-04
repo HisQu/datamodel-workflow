@@ -111,6 +111,7 @@ from dmw.data.knowledge.services.extractions import (
 )
 from dmw.data.knowledge.services.release_sources import InstanceDataCheck
 from dmw.data.knowledge.services.releases import ReleaseView
+from dmw.data.knowledge.services.result_erasure import RunResults
 from dmw.data.knowledge.store.ports import SolutionTable
 from dmw.data.module import DataModule, build_check_engine, open_data_module
 from dmw.data.native_workers import NativeComponentUnavailableError, NativeThreadsState
@@ -196,6 +197,7 @@ __all__ = [
     "ResultKey",
     "ResultKeyText",
     "ResultReference",
+    "RunResults",
     "RuntimeStatus",
     "ShapesOutcome",
     "SolutionTable",

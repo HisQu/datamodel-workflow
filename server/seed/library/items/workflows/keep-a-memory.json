@@ -46,6 +46,7 @@
   "translations": {
     "de": {
       "description": "Halten Sie genaue Textstellen eines Threads als persönliche Erinnerung fest, die sofort gilt.",
+      "input_labels": {"origin": "Festgehalten aus", "passages": "Textstellen"},
       "name": "Eine Erinnerung festhalten"
     }
   }

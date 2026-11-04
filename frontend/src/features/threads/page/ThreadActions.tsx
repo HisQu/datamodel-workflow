@@ -11,6 +11,7 @@ import SaveAsWorkflowDialog from "../../workflowSaving/SaveAsWorkflowDialog";
 import type { MemberCandidate } from "../hosting/HandOffDialog";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import HandOffDialog from "../hosting/HandOffDialog";
+import RemoveRunDialog from "../removal/RemoveRunDialog";
 import { threadActionLayout, type ThreadAction } from "./threadActionLayout";
 import { useThreadContext } from "./threadPageContext";
 import { allows } from "./viewerActions";
@@ -23,13 +24,14 @@ interface ThreadActionsProps {
   runner: StepRunner;
 }
 
-type OpenDialog = "handOff" | "batch" | "saveAsWorkflow" | null;
+type OpenDialog = "handOff" | "batch" | "saveAsWorkflow" | "remove" | null;
 
 /**
  * What can be done with the Thread, each one button on the header's row (F67): Fork, Save as
- * Workflow, Run on many documents, Hand off, and leaving or resuming the Workflow (T-7, T-9).
- * Where it runs, and on which agent, is the hosting line's (F55); what shows beside the
- * Thread is the split view's, through the top bar (F34, WA-10).
+ * Workflow, Run on many documents, Hand off, leaving or resuming the Workflow (T-7, T-9), and
+ * removing it with everything it wrote (Johannes, 3 Nov). Where it runs, and on which agent, is
+ * the hosting line's (F55); what shows beside the Thread is the split view's, through the top
+ * bar (F34, WA-10).
  */
 export default function ThreadActions({ lastEntryNumber, members, runner }: ThreadActionsProps) {
   const { t } = useTranslation();
@@ -60,6 +62,7 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
     handOff: may("offer_hosting"),
     leaveWorkflow: may("leave_workflow"),
     resumeWorkflow: may("resume_workflow"),
+    remove: may("remove"),
     mayWrite: may("post_message"),
   });
   const runnerBusy = runner.state.status === "submitting";
@@ -78,6 +81,7 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
       case "saveAsWorkflow":
       case "runOnManyDocuments":
       case "handOff":
+      case "remove":
         setDialog(action === "runOnManyDocuments" ? "batch" : action);
         return;
       case "leaveWorkflow":
@@ -94,7 +98,7 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
       {layout.actions.map((action) => (
         <AppButton
           key={action}
-          variant={layout.leading === action ? "primary" : "secondary"}
+          variant={action === "remove" ? "danger" : layout.leading === action ? "primary" : "secondary"}
           size="xs"
           disabled={disabled(action)}
           title={action === "fork" ? t("threads.fork.explanation") : undefined}
@@ -108,6 +112,7 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
       {dialog === "batch" && batchSource !== null ? <StartBatchDialog source={batchSource} onClose={() => { setDialog(null); }} /> : null}
       {dialog === "handOff" ? <HandOffDialog members={members} lastEntryNumber={lastEntryNumber} onClose={() => { setDialog(null); }} /> : null}
       {dialog === "saveAsWorkflow" ? <SaveAsWorkflowDialog threadId={threadId} onClose={() => { setDialog(null); }} /> : null}
+      {dialog === "remove" ? <RemoveRunDialog projectId={overview.projectId} threadId={threadId} title={overview.title} onClose={() => { setDialog(null); }} /> : null}
     </>
   );
 }
@@ -120,4 +125,5 @@ const ACTION_LABEL_KEYS: Record<ThreadAction, string> = {
   handOff: "threads.actions.handOff",
   leaveWorkflow: "threads.workflow.leave",
   resumeWorkflow: "threads.workflow.resume",
+  remove: "threads.actions.remove",
 };

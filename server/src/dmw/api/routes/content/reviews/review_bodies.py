@@ -26,12 +26,14 @@ from dmw.content.public.reviews import (
     VersionBump,
     merge_approvers,
 )
+from dmw.content.public.services import NO_MAINTAINED_BLOCKS
 from dmw.kernel.checks import CheckStatus
 from dmw.kernel.ids import ItemId
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.api.maintained_rebuild_bodies import MaintainedRebuildBody
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import (
         ConflictCheckRun,
@@ -40,6 +42,7 @@ if TYPE_CHECKING:
         ReviewListEntry,
         ReviewView,
     )
+    from dmw.content.public.services import MaintainedBlocks
     from dmw.kernel.ids import ProjectId
 
 MAXIMUM_NOTE_CHARACTERS = 2000
@@ -374,14 +377,18 @@ class ReviewViewBody(_Body):
     actions: list[ReviewAction] = Field(description="What the caller may do now, and why not.")
 
     @classmethod
-    def of(
+    def of(  # noqa: PLR0913 - the review's parts, each keyword-only and owned elsewhere
         cls,
         view: ReviewView,
         *,
         actions: list[ReviewAction],
         historical_review: ImportedReviewBody | None = None,
         proposer_name: str | None = None,
+        maintained: MaintainedBlocks = NO_MAINTAINED_BLOCKS,
+        rebuild: MaintainedRebuildBody | None = None,
     ) -> Self:
+        """`maintained`: what blocks the merge for items the change keeps up to date (ADR-0044),
+        shown with the other merge blocks, and `rebuild`, module C's rebuild of them."""
         head = str(view.change_set.diff.head)
         summary = view.summary
         return cls(
@@ -414,7 +421,9 @@ class ReviewViewBody(_Body):
             review_subject=ReviewSubjectBody.of(view.subject),
             maximum_comment_characters=view.maximum_comment_characters,
             merge_blocks=(
-                MergeBlocksBody.of(view.merge_blocks) if view.merge_blocks is not None else None
+                MergeBlocksBody.of(view.merge_blocks, maintained, rebuild)
+                if view.merge_blocks is not None
+                else None
             ),
         )
 

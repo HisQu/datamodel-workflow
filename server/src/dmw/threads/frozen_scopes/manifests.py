@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms.rfc8785 import jcs_text
-from dmw.threads.frozen_scopes.models import UNIT_BYTES, FrozenUnit
+from dmw.threads.frozen_scopes.models import FrozenUnit, UnitKind, exceeds_its_unit
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Sequence
@@ -47,9 +47,9 @@ class ManifestBuilder:
         self._counts[name] = 0
         return name
 
-    def add(self, table: str, reference: str, kind: str, text: str) -> None:
+    def add(self, table: str, reference: str, kind: UnitKind, text: str) -> None:
         body = text.encode("utf-8")
-        if len(body) > UNIT_BYTES:
+        if exceeds_its_unit(kind, len(body)):
             raise DmwError(ErrorCode.CONTENT_LIMIT_EXCEEDED, "A source unit exceeds 1 MiB.")
         inserted = self.connection.execute(
             f"INSERT OR IGNORE INTO {table} VALUES (?, ?, ?, ?)",  # noqa: S608 - private generated table names

@@ -99,17 +99,24 @@ class ItemResolution:
             )
         return reference
 
+    async def item_reference(
+        self, version: CollectionVersionRef, selector: ItemSelector
+    ) -> VersionRef:
+        """The exact version of the item, of whatever kind, a selector names at a model
+        version: what `item_value` reads, and what a maintained item's build reads (ADR-0044)."""
+        match selector:
+            case PinnedItemSelector():
+                return selector.reference
+            case FloatingItemSelector():
+                return await self.find_item(version, selector.item_id)
+            case RoleItemSelector():
+                bound = await self._libraries.resolve_role(version, selector.role)
+                return await self.find_item(version, bound)
+
     async def item_value(self, version: CollectionVersionRef, selector: ItemSelector) -> ItemValue:
         """The item a selector names at a model version, of whatever kind, as an `item`
         value: `{ref, kind, content}` with the content as the API shows it (P-6)."""
-        match selector:
-            case PinnedItemSelector():
-                reference = selector.reference
-            case FloatingItemSelector():
-                reference = await self.find_item(version, selector.item_id)
-            case RoleItemSelector():
-                bound = await self._libraries.resolve_role(version, selector.role)
-                reference = await self.find_item(version, bound)
+        reference = await self.item_reference(version, selector)
         item_version = await self._project_content.open_item(reference)
         return ItemValue(
             ref=str(reference), kind=item_version.kind, content=item_content_json(item_version)

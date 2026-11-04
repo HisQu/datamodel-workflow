@@ -50,10 +50,11 @@ from dmw.kernel.events import ChangeSetOutcomeRecorded
 from dmw.kernel.ids import ChangeSetId
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Sequence
+    from collections.abc import Sequence
 
     from dmw.content.domain.corpus_imports import CorpusImportProvenance
     from dmw.content.reviews.model import ReviewDecision
+    from dmw.content.services.change_sets.merge_admissions import MergeAdmission
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import TreeChange
     from dmw.kernel.fencing import FencingToken
@@ -72,12 +73,13 @@ class ChangeSetService:
 
     def __init__(self, context: ContentContext) -> None:
         self._context = context
-        self._admit_merge: Callable[[ChangeSetRecord], Awaitable[None]] | None = None
+        self._admit_merge: MergeAdmission | None = None
 
-    def admit_merges_with(self, admit: Callable[[ChangeSetRecord], Awaitable[None]]) -> None:
-        """Ask `admit` before each merge; it raises to refuse one (the process ontology
-        upgrade's hold, `content/upgrades/process_ontology_1/upgrade.py`)."""
-        self._admit_merge = admit
+    def admit_merges_with(self, admit: MergeAdmission | None) -> MergeAdmission | None:
+        """Ask `admit` before each merge with the head merged and the target head it then moves
+        from; it raises to refuse one (`module.py` composes it). Returns the one it replaces."""
+        replaced, self._admit_merge = self._admit_merge, admit
+        return replaced
 
     async def open_change_set(  # noqa: PLR0913 - one change set, by keyword
         self,
@@ -315,9 +317,9 @@ class ChangeSetService:
         CHANGE_SET_STATE_MACHINE.apply(record.state, ChangeSetEvent.MERGE)
         if fence is not None:
             _require_fence(record, fence)
-        if self._admit_merge is not None:
-            await self._admit_merge(record)
         admitted_at = await require_admitted_merge(self._context, record, reviewed_head)
+        if self._admit_merge is not None:
+            await self._admit_merge(record, reviewed_head, admitted_at)
         target_branch = branch_reference(record.target_branch_name)
 
         def merge_in_git() -> ChangeSetMergeFacts:

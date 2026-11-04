@@ -186,7 +186,11 @@ class WorkflowListingEntryBody(Body):
                 DeclaredWorkflowInputBody.of_workflow(item).model_copy(
                     update={
                         "label": translated_label(
-                            item.name, item.label, dict(entry.translations), language
+                            item.name,
+                            item.label,
+                            dict(entry.translations),
+                            language,
+                            entry.filled_input(item),
                         )
                     }
                 )

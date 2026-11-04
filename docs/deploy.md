@@ -78,6 +78,22 @@ location / {
     proxy_read_timeout 300s;                          # web allows 120 s on /api/, 300 s on /git/ and a checkpoint
     proxy_send_timeout 300s;
 }
+
+# A connector's tool output upload streams up to 1 GiB (threads.tools.maximum_streamed_upload_bytes;
+# "Embed the corpus" at RG's size, about 964 MB): the same forward, with web's own cap and no buffering.
+location /api/connector/tool-uploads/ {
+    proxy_pass http://127.0.0.1:3012;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    client_max_body_size 1025m;
+    proxy_request_buffering off;
+    proxy_buffering off;
+    client_body_timeout 300s;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+}
 ```
 
 `web` trusts `X-Forwarded-For` only from the compose network's gateway, where connections to

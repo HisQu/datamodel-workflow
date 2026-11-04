@@ -2,7 +2,8 @@ import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 
 /**
  * A project's Thread list as the browser follows it on the live socket (Q-62): the server
- * answers a project subscription with the list, then sends each changed line in order. A
+ * answers a project subscription with the list, then sends each changed line, and each removed
+ * Thread, in order. A
  * reconnect subscribes again and gets the whole list, so nothing missed stays missing.
  * Pure, so the rules are tested in one place.
  */
@@ -49,6 +50,14 @@ export function receivedThreadLine(list: ProjectThreadList, changed: ThreadSumma
   }
   const others = list.threads.filter((thread) => thread.threadId !== changed.threadId);
   return { ...list, threads: [...others, changed].sort(byRecentActivity) };
+}
+
+/** A Run of the list was removed (F158 part 3's erasure): its line goes; a list without it stays as it is. */
+export function receivedThreadUnlisted(list: ProjectThreadList, threadId: string): ProjectThreadList {
+  if (list.threads === null || !list.threads.some((thread) => thread.threadId === threadId)) {
+    return list;
+  }
+  return { ...list, threads: list.threads.filter((thread) => thread.threadId !== threadId) };
 }
 
 /**

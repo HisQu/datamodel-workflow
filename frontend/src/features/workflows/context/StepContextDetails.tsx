@@ -1,7 +1,7 @@
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
-import { limitsText, readName, sizeText } from "./contextText";
+import { agentLimitsText, limitsText, readName, sizeText } from "./contextText";
 import type { ResourceAccess } from "./resourceAccess";
 import { tokens, type AgentContext, type StepContext, type ToolContext } from "./stepContext";
 import EmptyState from "../../../ui/feedback/EmptyState";
@@ -94,7 +94,7 @@ function AgentDetails({ agent }: { agent: AgentContext }) {
         <p className="app-text-muted">
           {t("workflows.context.promptTokens", { count: agent.promptTokens })} {compaction} {t(`workflows.context.session.${agent.session}`)}
           {agent.contextTokens === null ? null : ` ${t("workflows.context.contextWindow", { count: agent.contextTokens })}`}
-          {agent.limits === null ? null : ` ${t("workflows.context.agentLimits", { rounds: agent.limits.maximum_tool_rounds, runs: agent.limits.maximum_tool_runs, seconds: agent.limits.timeout_seconds })}`}
+          {agent.limits === null ? null : ` ${agentLimitsText(agent.limits, t)}`}
         </p>
       </section>
       {agent.sections.length === 0 ? null : (

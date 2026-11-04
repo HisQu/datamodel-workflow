@@ -380,7 +380,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             ),
             companion_revoker=companion_login.user_disabled if companion_login else None,
         ),
-        preferences=UserPreferencesService(users=storage.users),
+        preferences=UserPreferencesService(users=storage.users, installed=installed),
         connector_setup_guide=ConnectorSetupGuideService(users=storage.users, clock=clock),
         avatars=AvatarService(avatars=storage.avatars, clock=clock),
         projects=projects,

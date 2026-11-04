@@ -87,15 +87,17 @@ export async function changePreferences(change: UserPreferencesChange): Promise<
   }
 }
 
-/** The settings as they read once `change` is kept: a star is added to or taken from the others. */
+/** The settings as they read once `change` is kept: a star is added to or taken from the others, one agent's level set or cleared. */
 function changed(preferences: UserPreferences, change: UserPreferencesChange): UserPreferences {
-  const { favouriteWorkflow, starredLlm, ...settings } = change;
+  const { favouriteWorkflow, starredLlm, reasoningLevel, ...settings } = change;
   const favouriteWorkflows = new Set(preferences.favouriteWorkflows);
   if (favouriteWorkflow?.favourite === true) favouriteWorkflows.add(favouriteWorkflow.workflow);
   if (favouriteWorkflow?.favourite === false) favouriteWorkflows.delete(favouriteWorkflow.workflow);
   const others = starredLlm === undefined ? preferences.starredLlms : preferences.starredLlms.filter((star) => !sameStarredLlm(star, starredLlm.llm));
   const starredLlms = starredLlm?.starred === true ? [...others, starredLlm.llm] : others;
-  return { ...preferences, ...settings, favouriteWorkflows, starredLlms };
+  const otherLevels = Object.entries(preferences.reasoningLevels).filter(([agentId]) => agentId !== reasoningLevel?.agentId);
+  const reasoningLevels = reasoningLevel?.effortId == null ? Object.fromEntries(otherLevels) : { ...Object.fromEntries(otherLevels), [reasoningLevel.agentId]: reasoningLevel.effortId };
+  return { ...preferences, ...settings, favouriteWorkflows, starredLlms, reasoningLevels };
 }
 
 /** The signed-in user's settings, read when first needed. */

@@ -199,6 +199,9 @@ SELECTORS: Final[Mapping[tuple[SelectorKind, int], CatalogueSelectorVersion]] = 
             CatalogueSelectorVersion(
                 SelectorKind.DERIVED_RECORDS, 1, ValueKind.TEXT_UNITS, renders_text=False
             ),
+            CatalogueSelectorVersion(
+                SelectorKind.CORPUS_DOCUMENTS, 1, ValueKind.TEXT_UNITS, renders_text=False
+            ),
         )
     }
 )

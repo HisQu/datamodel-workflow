@@ -93,7 +93,12 @@ def stage(origin: str, seed_files: Path) -> None:
         body = {"title": f"{name}: its own items", "edits": edits}
         view = session.call("POST", f"/projects/{project}/content/change-sets", body)
         change_set = accounts.text_at(view, "change_set", "change_set_id")
-        merge = {"reviewed_head": accounts.text_at(view, "head"), "reason": "Fictional."}
+        merge: dict[str, object] = {
+            "reviewed_head": accounts.text_at(view, "head"),
+            "reason": "Fictional.",
+        }
+        if case == OLDER_PIN:
+            merge["acknowledgement"] = _replayed(session, change_set)
         session.call("POST", f"/content/change-sets/{change_set}/merge", merge)
         session.call("POST", f"/projects/{project}/start")
         projects[case] = project
@@ -305,6 +310,27 @@ def _until[T](found: Callable[[], T | None], failure: str) -> T:
             raise SandboxError(message)
         time.sleep(POLL_SECONDS)
     return result
+
+
+def _replayed(session: _Session, change_set: str) -> dict[str, object]:
+    """The older pin stands for a project that pinned that library version while it was the
+    latest. Its items are now checked on the old stack's own process graph, which that version
+    was never checked on, so its process shapes may fail there. The merge replays that recorded
+    state, as the seed loader replays a recorded merge (seeding/change_set_replay.py, ADR-0027);
+    Ada is the installation's administrator, who may."""
+    review = session.call("GET", f"/content/change-sets/{change_set}/review")
+    return {
+        "check_run_id": _text_or_none(review, "review", "checks", "check_run_id"),
+        "conflict_check_id": _text_or_none(review, "conflict_check", "conflict_check_id"),
+        "note": "Fictional: the older pin as it was merged while its version was the latest.",
+        "replays_recorded_history": True,
+    }
+
+
+def _text_or_none(value: object, *keys: str) -> str | None:
+    for key in keys:
+        value = value.get(key) if isinstance(value, dict) else None
+    return value if isinstance(value, str) else None
 
 
 def _prompt(name: str) -> dict[str, object]:

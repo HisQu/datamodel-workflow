@@ -25,6 +25,9 @@ import { releaseDecision } from "../../knowledgeData/releases/releasePermission"
 import ReleasePartAnswer from "../../knowledgeData/releases/ReleasePartAnswer";
 import { readReleaseRequest, type ReleasePart } from "../../knowledgeData/releases/releaseRequest";
 import ReleaseRequestSummary from "../../knowledgeData/releases/ReleaseRequestSummary";
+import { CheckResultList, ReviewedChangeSet } from "../../reviews";
+import { readCheckReport, type CheckReport } from "../../../api/content/reviewDecoders";
+import { JsonContractError } from "../../../api/http/jsonDecoding";
 import { showCurrentStep } from "../page/currentStep/currentStepElement";
 import { useThreadContext } from "../page/threadPageContext";
 import { actionDecision } from "../page/viewerActions";
@@ -106,12 +109,23 @@ export function HumanStepInputs({ inputs, edited }: { inputs: readonly HumanStep
 }
 
 /** A tool's text (such as a converter's findings) reads as Markdown; instance data in its one
- * view, the regest (F154); a change set links to its review; everything else as the text the
- * server rendered. */
+ * view, the regest (F154); a change set as its review shows it, a corpus import's as a link to
+ * its proposal; everything else as the text the server rendered. */
 function HumanStepInputView({ input }: { input: HumanStepInput }) {
   const { t } = useTranslation();
   const { overview, threadId } = useThreadContext();
   const value = input.value;
+  const report = value?.output_kind === "value" && value.value_kind === "check_report" ? checkReportOf(value.value) : null;
+  if (report !== null) {
+    // A tool's report, such as a consolidation's repeat and duplicate flags, reads as the review's checks do.
+    return (
+      <div className="mt-1 space-y-1">
+        {report.summary === null ? null : <p className="text-sm">{report.summary}</p>}
+        <CheckResultList results={report.results} />
+        {report.processResults === null ? null : <CheckResultList results={report.processResults} />}
+      </div>
+    );
+  }
   if (value?.output_kind === "value" && value.value_kind === "text" && typeof value.value === "string") {
     return <MarkdownRenderer content={value.value} className="app-markdown app-surface-muted mt-1 max-h-96 overflow-auto rounded p-2 text-sm" />;
   }
@@ -134,15 +148,26 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
       </div>
     );
   }
+  // A change set shows in place, as its review does (ADR-0031 D4); a corpus import's proposal keeps its own page.
+  if (value?.output_kind === "change_set" && value.collection !== "corpus") return <ReviewedChangeSet changeSetId={value.change_set_id} />;
   if (value?.output_kind === "change_set") {
-    const path = value.collection === "corpus" ? appPaths.importProposal(value.change_set_id) : appPaths.review(value.change_set_id);
     return (
       <p className="mt-1 text-sm">
-        <Link to={path} className="app-link underline">{t("threads.output.openReview")}</Link>
+        <Link to={appPaths.importProposal(value.change_set_id)} className="app-link underline">{t("threads.output.openReview")}</Link>
       </p>
     );
   }
   return <SourceView label={inputName(input, t)} language="plaintext" value={input.text} className="mt-1" />;
+}
+
+/** A check report as the review's checks read it; `null` where the value is none, so its text shows instead. */
+function checkReportOf(value: unknown): CheckReport | null {
+  try {
+    return readCheckReport(value);
+  } catch (error) {
+    if (error instanceof JsonContractError) return null;
+    throw error;
+  }
 }
 
 /** The answer to the person step that waits: the current step shows it (F33). A release

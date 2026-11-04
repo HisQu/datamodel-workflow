@@ -59,7 +59,7 @@ const TERM_CHANGE_KINDS = enumMembers<TermChangeKind>({
   definition_changed: true,
   other_changed: true,
 });
-const FINDING_KINDS = enumMembers<FindingKind>({ term_used: true, unused_term_changed: true, check_regressed: true, possible_duplicate: true });
+const FINDING_KINDS = enumMembers<FindingKind>({ term_used: true, unused_term_changed: true, check_regressed: true, possible_duplicate: true, derived_source_changed: true });
 const DECISION_KINDS = enumMembers<DecisionKind>({ approve: true, request_changes: true, scrap: true, merge: true });
 const FILE_CHANGE_KINDS = enumMembers<FileChangeKind>({ added: true, modified: true, removed: true });
 
@@ -79,6 +79,8 @@ export interface ChangeSetSummary {
   readonly changeSetId: string;
   readonly projectId: string;
   readonly title: string;
+  /** What it is for, in Markdown, as its author wrote it: a drafted question's evidence, for one. */
+  readonly description: string;
   readonly state: ChangeSetState;
   readonly openedBy: string;
   readonly openedAt: string;
@@ -251,6 +253,7 @@ export function readChangeSetSummary(value: unknown): ChangeSetSummary {
     changeSetId: readString(body, "change_set_id"),
     projectId: readString(body, "project_id"),
     title: readString(body, "title"),
+    description: readString(body, "description"),
     state: readOneOf(body, "state", CHANGE_SET_STATES),
     openedBy: readString(body, "opened_by"),
     openedAt: readString(body, "opened_at"),
@@ -294,11 +297,26 @@ function readItemChange(value: unknown): ItemChange {
 /** A check run, as the review serves it and as a check step's `check_report` value holds it. */
 export function readCheckRun(value: unknown): CheckRun {
   const run = readObject(value, "check run");
+  const { status, results, processResults } = readCheckReport(run);
+  return { checkRunId: readString(run, "check_run_id"), status, results, processResults };
+}
+
+/** A `check_report` value as a step reads it: a check run's, or a tool's that names no run, such as a consolidation's. */
+export interface CheckReport {
+  readonly status: CheckStatus;
+  /** The report's own summary, where it gives one. */
+  readonly summary: string | null;
+  readonly results: readonly CheckResult[];
+  readonly processResults: readonly CheckResult[] | null;
+}
+
+export function readCheckReport(value: unknown): CheckReport {
+  const report = readObject(value, "check report");
   return {
-    checkRunId: readString(run, "check_run_id"),
-    status: readOneOf(run, "status", CHECK_STATUSES),
-    results: readCheckResults(run["results"]),
-    processResults: readProcessResults(run),
+    status: readOneOf(report, "status", CHECK_STATUSES),
+    summary: report["summary"] === undefined ? null : readNullableString(report, "summary"),
+    results: readCheckResults(report["results"]),
+    processResults: readProcessResults(report),
   };
 }
 

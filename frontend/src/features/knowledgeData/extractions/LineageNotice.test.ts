@@ -56,6 +56,16 @@ it("requires confirmation with the newer count before merging", async () => {
   expect(merge).toHaveBeenCalledOnce();
 });
 
+// Spec: the orchestrator's brief of 4 Nov on Demo 2's accept step: with no newer proposal to close there is nothing
+// to warn about, so Merge merges at once, without a second click.
+it("merges at once when it would close no newer proposal", async () => {
+  const merge = vi.fn();
+  await act(async () => { await Promise.resolve(); root.render(createElement(MergeActions, { newerCount: 0, disabled: false, onMerge: merge })); });
+  await act(async () => { await Promise.resolve(); container.querySelector("button")?.click(); });
+  expect(merge).toHaveBeenCalledOnce();
+  expect(container.textContent).not.toContain("will close");
+});
+
 it("shows closed results after merging and omits the working state", async () => {
   await act(async () => { await Promise.resolve(); root.render(createElement(MemoryRouter, {}, createElement(LineageNotice, { extraction: { ...extraction, state: "accepted", superseded: ["thread#9"] } }))); });
   expect(container.textContent).not.toContain("Working state");

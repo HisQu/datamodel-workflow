@@ -9,7 +9,7 @@ beforeEach(async () => { await i18n.changeLanguage("en"); });
 it("pre-fills send-back with checks, shapes, readable focus, messages, and the omitted count", () => {
   const review = fictionalBlockedReview();
   const comment = decisionComment("request_changes", review, "- Rename this item", i18n.t, "en");
-  expect(comment).toContain("Inconsistent checks:\n- consistency");
+  expect(comment).toContain("Inconsistent checks:\n- Consistency");
   expect(comment).toContain("Fictional shapes — Benefice: Name a diocese.");
   expect(comment).toContain("1 violation was already in the base version; it does not block merging.");
   expect(comment).not.toContain("Name a founder.");
@@ -31,6 +31,20 @@ it("builds a German report with names of the inconsistent checks from either gra
   const comment = decisionComment("request_changes", { ...review, checks: { checkRunId: "run", status: "fail", results: [], processResults: [check] } }, "", i18n.t, "de");
   expect(comment).toContain("Widersprüchliche Prüfungen:\n- Modellkonsistenz");
   expect(comment).toContain("1 Verletzung war schon in der Ausgangsversion");
+});
+
+// Spec: the orchestrator's note of 4 Nov on the blocked banner ("• consistency"): a check without a title reads by
+// its kind, as the conflicts panel and the checks list say it, never by its ID.
+it.each([
+  ["de", "Widersprüchliche Prüfungen:\n- Konsistenz"],
+  ["en", "Inconsistent checks:\n- Consistency"],
+])("names an inconsistent check without a title by its kind (%s)", async (language, expected) => {
+  await i18n.changeLanguage(language);
+  const review = fictionalBlockedReview();
+  const check = { checkId: "consistency", title: null, kind: "consistency", status: "fail" as const, summary: "", findingMessages: [], findingCount: 0, ruleSet: null };
+  expect(decisionComment("request_changes", review, "", i18n.t, language)).toContain(expected);
+  expect(decisionComment("request_changes", { ...review, checks: { checkRunId: "run", status: "fail", results: [check], processResults: [] } }, "", i18n.t, language)).toContain(expected);
+  await i18n.changeLanguage("en");
 });
 
 // Spec: R-3, Sol R1 S3. The report lists 20 new violations and counts the rest, so a send-back

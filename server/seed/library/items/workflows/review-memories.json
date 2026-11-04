@@ -35,6 +35,7 @@
   "translations": {
     "de": {
       "description": "Behalten oder verwerfen Sie eine persönliche Erinnerung, die Ihr Agent vorgeschlagen hat.",
+      "input_labels": {"memory": "Erinnerung"},
       "name": "Erinnerungen prüfen"
     }
   }
