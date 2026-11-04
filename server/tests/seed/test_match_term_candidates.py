@@ -141,8 +141,73 @@ def test_only_a_quote_that_holds_the_whole_trigger_scores_a_full_match(
     assert module.rank("Valdorie dux", [ending])[0][0] == 100
 
 
+INDIVIDUAL: Final = """@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+<https://fictional.example/tax#vacant> a owl:NamedIndividual ; rdfs:label "vacant"@en ;
+    <https://fictional.example/tax#form> "vacat."@la .
+"""
+
+
+def test_a_named_individual_is_a_candidate_and_says_it_is_one(
+    tool: tuple[types.ModuleType, dict[str, object]],
+) -> None:
+    """Spec: RT-2 (the orchestrator, 4 Nov 09:51, from the RG III 57 Run): "vacat." never found
+    the taxonomy's value `zukuenftig_vakant`, an owl:NamedIndividual whose trigger it is, as
+    the matcher listed classes, properties and concepts only. An individual is a candidate
+    like them, and its row says it is an individual."""
+    module, seen = tool
+    unit = {"unit": f"{UNIT}#part-0001", "text": INDIVIDUAL, "text_sha256": "sha256:" + "b" * 64}
+    seen["request"] = _request({"name": "Taxonomy", "artifact": TAXONOMY_ID}, [unit])
+    seen["request"]["inputs"]["annotations"] = {  # type: ignore[index]
+        "annotations": [{"quote": "vacat.", "label": "State", "note": ""}]
+    }
+
+    module.main()
+
+    candidates: str = seen["result"]["candidates"]  # type: ignore[index]
+    (row,) = (line for line in candidates.splitlines() if "tax#vacant>" in line)
+    assert "individual" in row.split(" | ")[0], row
+
+
+def _fuzzy(form: str) -> dict[str, object]:
+    """A reference term that no trigger names, so only a fuzzy match can list it."""
+    iri = "https://fictional.example/tax#" + form.replace(" ", "_")
+    return {
+        "iri": iri,
+        "label": form,
+        "forms": [form],
+        "triggers": [],
+        "parents": [],
+        "definition": "",
+        "reference": "Taxonomy",
+    }
+
+
+def test_a_fuzzy_match_only_a_short_shared_word_supports_is_no_candidate(
+    tool: tuple[types.ModuleType, dict[str, object]],
+) -> None:
+    """Spec: RT-1 (4 Nov 09:51): for "Henricus de Bocholdia" the matcher listed OWL-Time's
+    "día de la semana" at 85.5, as the shared "de" scores 100 on partial token sets, and it
+    always took three. A fuzzy match counts only when a word of four or more letters of the
+    quote and one of the form are alike; otherwise the quote has no fuzzy candidate. The
+    stand-in scores every pair as RapidFuzz scored that one."""
+    module, _ = tool
+    module.WRatio = lambda *_: 85.5
+    weekday, scriptor = _fuzzy("día de la semana"), _fuzzy("scriptor")
+
+    assert module.rank("Ortwin de Sonstwo", [weekday]) == [], "only 'de' is shared"
+    assert [row[1] for row in module.rank("scriptoris Ortwini", [scriptor])] == [scriptor["iri"]], (
+        "an inflected form of a long word"
+    )
+
+
 def _core_card(iri: str, label: str, **rest: object) -> dict[str, object]:
-    return {"iri": iri, "labels": [{"text": label}], "annotations": {TRIGGER: [{"text": "scriptor"}]}, **rest}
+    return {
+        "iri": iri,
+        "labels": [{"text": label}],
+        "annotations": {TRIGGER: [{"text": "scriptor"}]},
+        **rest,
+    }
 
 
 # A URL followed by an escape: the web's GFM renderer turns a bare URL into a link and shows
@@ -185,7 +250,8 @@ def test_in_full_a_parent_reads_as_its_label_and_no_url_shows_escapes(
     seen["request"]["parameters"] = {"shortlist": False}  # type: ignore[index]
     seen["request"]["inputs"]["terms"] = [  # type: ignore[index]
         _core_card(
-            "https://fictional.example/core#Scribe_Office", "Scribe office",
+            "https://fictional.example/core#Scribe_Office",
+            "Scribe office",
             parents=["https://fictional.example/core#Office_Holder"],
             definition=[{"text": "As in https://fictional.example/rules_1#a_b."}],
         ),
