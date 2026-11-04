@@ -198,6 +198,46 @@ async def test_unknown_term_is_not_found(content_module: ContentModule) -> None:
     assert missing.value.details["resource_kind"] == "ontology_term"
 
 
+EXTENSION_NAMESPACE: Final = "http://example.invalid/fictional-extension#"
+
+
+async def test_term_listing_names_the_namespaces_the_modules_declare(
+    content_module: ContentModule,
+) -> None:
+    """Johannes, 4 Nov 15:59 ("we should not assume things that aren't there yet") and the
+    orchestrator's b89 brief: the listing names the namespaces the model's modules declare,
+    a namespace with no term yet too, so a Run can tell an unknown term's address from a web
+    page's without a list in code."""
+    view = await content_module.project_change_sets.propose_change_set(
+        project_id=ProjectId.generate(),
+        title="Add the fictional model and an extension with no term yet",
+        edits=[
+            CreateItem(
+                OntologyModuleContent(kind="ontology_module", name="Core", turtle=CORE_TURTLE)
+            ),
+            CreateItem(
+                OntologyModuleContent(
+                    kind="ontology_module",
+                    name="Extension",
+                    turtle=PREFIXES
+                    + f"@prefix ext: <{EXTENSION_NAMESPACE}> .\n"
+                    + "<http://example.invalid/fictional-extension> a owl:Ontology .\n",
+                )
+            ),
+        ],
+        actor=ACTOR,
+        admit_pins=admit_any_pins,
+    )
+    version = CollectionVersionRef(collection_id=view.record.collection_id, commit=view.diff.head)
+
+    listing = await content_module.ontology.terms(
+        version, term_kinds=frozenset(OntologyTermKind), modules=None
+    )
+
+    assert listing.namespaces["ext"] == EXTENSION_NAMESPACE
+    assert listing.namespaces["ex"] == EX
+
+
 async def _modules(
     content_module: ContentModule, version: CollectionVersionRef
 ) -> tuple[OntologyModuleSummary, ...]:
