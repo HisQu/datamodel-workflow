@@ -330,3 +330,30 @@ it("reads a statement that is itself a date as one date, under its number and ki
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
+
+it("names a role the data describes by its class, not with 'as', so a person isn't read as a church", async () => {
+  // Spec: Daniel's viewer (participant): "A benefice is a role, but 'X as <benefice>' misreads as X being the church:
+  // name the class." A role from the data model (petitioner) still reads "as petitioner".
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const shape = { content: new Set([`${FACTOIDS}asserts`]), participation: { property: `${REGISTER}hasParticipation`, actor: `${REGISTER}participant`, role: `${REGISTER}hasRole` } };
+  const provided: InstanceStatement = {
+    ...factoid,
+    triples: [
+      ...factoid.triples.filter((triple) => !triple.includes(`${REGISTER}hasRole`)),
+      line("p1", `${REGISTER}participant`, `<${ENTITY}ortwin>`), line("p1", `${REGISTER}hasRole`, `<${ENTITY}chapel>`),
+      line("chapel", TYPE, `<${REGISTER}Benefice>`), line("chapel", LABEL, '"chapel of St Mary"'),
+    ],
+  };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(provided, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 1, shape })); await Promise.resolve(); });
+    const participants = [...container.querySelectorAll("dt")].find((term) => term.textContent === "has participation")?.nextElementSibling;
+    expect(participants?.textContent).toContain("Ortwin Fabelmann");
+    expect(participants?.textContent).toContain("· Benefice: chapel of St Mary");
+    expect(participants?.textContent).not.toContain(" as ");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});

@@ -124,7 +124,7 @@ function Card({ card, number, participation, cards, commit }: Named & { card: St
               {card.participants.map((participant, index) => (
                 <div key={index}>
                   {participant.actor === null ? "?" : <Value value={participant.actor} cards={cards} commit={commit} />}
-                  {participant.role === null ? null : <><span className="app-text-muted"> {t("data.abox.asRole")} </span><Value value={participant.role} cards={cards} commit={commit} /></>}
+                  {participant.role === null ? null : <Role role={participant.role} cards={cards} commit={commit} asRole={t("data.abox.asRole")} />}
                 </div>
               ))}
             </dd>
@@ -132,6 +132,24 @@ function Card({ card, number, participation, cards, commit }: Named & { card: St
         )}
         <Rows rows={card.rows} cards={cards} commit={commit} />
       </dl>
+    </>
+  );
+}
+
+/**
+ * A participant's role. A role from the data model, such as petitioner, reads "as petitioner"; one the data itself
+ * describes, such as a benefice, is named by its class instead, "· benefice: …": "X as <benefice>" misreads as X
+ * being the church (Daniel's viewer, `participant`).
+ */
+function Role({ role, cards, commit, asRole }: Named & { role: NonNullable<StatementCard["participants"][number]["role"]>; asRole: string }) {
+  const { i18n } = useTranslation();
+  const individual = role.kind === "individual" ? role.individual : role.kind === "nested" ? role.description.individual : null;
+  if (individual === null) return <><span className="app-text-muted"> {asRole} </span><Value value={role} cards={cards} commit={commit} /></>;
+  const kind = kindsOf(individual, cards).map((iri) => termName(iri, cards, i18n.resolvedLanguage ?? "en")).join(", ");
+  return (
+    <>
+      <span className="app-text-muted"> · {kind === "" ? asRole : `${kind}:`} </span>
+      <NameOf individual={individual} />
     </>
   );
 }
