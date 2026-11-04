@@ -158,6 +158,12 @@ skipped per-layer validation, a result cache and an engine switch were rejected)
 `tests/data/checks/test_oxigraph_data_graph.py` guards it: a check with 50 findings counts
 the checked graph as often as one with a single finding (100 against 2 on 0.40.1).
 
+**Measured** on one fleet host (Phuoc-Yu, 4 cores), serial, one pytest worker, in one job
+(`dmw-library-measure-fae790cb-c59b33f4`): the shipped library's two starts with one test
+took 352.4 s on 0.40.1 (`fae790cb2`) and 133.7 s on 0.40.2 (`c59b33f49`); both tests, 356.2 s
+and 136.7 s. A profile of the same test on 0.40.1 put 250 of its 437 s in the count
+(`dmw-library-profile-fae790cb-30d80ca4`).
+
 0.40.2 differs from 0.40.1 in one other way that reaches validation results: when every
 graph of the store is empty, a result's focus node is now taken from the data graph, not
 the shapes graph. That changes pySHACL's text report, which DMW discards, and from which
