@@ -98,11 +98,8 @@ export class ThreadLiveClient {
 
   constructor(private readonly options: ThreadLiveClientOptions) {}
 
-  /**
-   * Follow a Thread. A new one starts after `startAfter`; a watcher that wants earlier entries
-   * than the log held, such as the Run view opened beside its graph (WD-4), has them read in.
-   * Returns the matching unwatch.
-   */
+  /** Follow a Thread. A new one starts after `startAfter`; a watcher that wants earlier entries than the log held, such
+   * as the Run view opened beside its graph (WD-4), has them read in. Returns the matching unwatch. */
   watch(threadId: string, startAfter: number): () => void {
     const existing = this.threads.get(threadId);
     if (existing !== undefined) {
@@ -154,8 +151,7 @@ export class ThreadLiveClient {
     return this.projects.get(projectId)?.list;
   }
 
-  /** A Run this tab removed (F158 part 3): its line leaves the followed list at once, as the server's
-   * `thread_unlisted` takes it; that message, when it comes, changes nothing more. */
+  /** A Run this tab removed (F158) leaves the followed list now, as the feed's `thread_unlisted` takes it, which then changes nothing. */
   threadRemoved(projectId: string, threadId: string): void {
     const watched = this.projects.get(projectId);
     if (watched !== undefined) this.updateProject(projectId, receivedThreadUnlisted(watched.list, threadId));
@@ -346,10 +342,8 @@ export class ThreadLiveClient {
     }
   }
 
-  /**
-   * Read what the browser lacks over HTTP, then follow again after it: after a gap, or
-   * when the backlog was too long for the socket (`resync_required`).
-   */
+  /** Read what the browser lacks over HTTP, then follow again after it: after a gap, or when the backlog was too long
+   * for the socket (`resync_required`). */
   private async refill(threadId: string, stillSubscribed: boolean): Promise<void> {
     if (stillSubscribed) {
       this.send({ type: "unsubscribe", thread_id: threadId });
