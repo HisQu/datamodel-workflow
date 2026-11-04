@@ -21,7 +21,13 @@ from dmw.content.public.project import read_item_file, stored_item_bytes
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.ids import ItemId
 from dmw.kernel.json_forms import readable_json_bytes
-from dmw.seeding import DmwApiClient, ExistingItemPolicy, read_process_seed, seed_processes
+from dmw.seeding import (
+    DmwApiClient,
+    ExistingItemPolicy,
+    change_set_replay,
+    read_process_seed,
+    seed_processes,
+)
 from dmw.seeding.change_set_history import ChangeSetHistory, HistorySource
 from dmw.seeding.change_set_replay import replay_change_set
 from dmw.seeding.document_versions import RecordedDocument
@@ -29,7 +35,7 @@ from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.library_pins import ProjectPins
 from dmw.seeding.loader_change_sets import change_set_title, merge_loader_change_set
 from dmw.seeding.process_seed import RetiredItem, SeedItem, SeedLayer
-from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem
+from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem, ReplayedRevision
 from dmw.seeding.shipped_versions import SeedVersions
 from tests.seed.seed_files import SEED_DIRECTORY
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
@@ -372,3 +378,79 @@ def test_a_retired_annotation_set_the_load_wrote_on_its_documents_is_removed(
 
     assert api.item_reference(loaded.project_id, item_id) is None
     assert report.retired_kept_changed == ()
+
+
+@pytest.mark.mongo_integration
+def test_a_load_into_a_project_chosen_by_id_keeps_a_persons_edit(client: TestClient) -> None:
+    """Sol r5 S1: `--project-id` names an ordinary project; only the installation's own
+    library load writes over what it finds. A load chosen by ID keeps a person's edit."""
+    loaded = _first_load(client, "by id")
+    edited = loaded.edited
+    loaded.edit(edited, _changed(edited, BY_PERSON), title="A curator's own edit")
+    later = loaded.next_load(loaded.seed, _changed(edited, NEXT))
+
+    report = seed_processes(
+        loaded.api,
+        later,
+        project_name=_project(later.name),
+        user=loaded.user,
+        project_id=loaded.project_id,
+    )
+
+    assert BY_PERSON.encode() in loaded.stored(edited)
+    assert len(_kept_in(report, edited)) == 1
+
+
+def _replayed(item: SeedItem) -> ReplayedItem:
+    return ReplayedItem(
+        kind=item.kind.value,
+        item_id=str(item.file.item_id),
+        operation="replace",
+        file=item.content.decode(),
+    )
+
+
+@pytest.mark.mongo_integration
+def test_a_history_replay_resumed_after_a_stop_still_keeps_a_persons_edit(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol r5 S2: a replay that left a person's version out of its first revision stops
+    before its second; the repeated load resumes it and leaves that version out again."""
+    loaded = _first_load(client, "resumed")
+    edited, untouched = loaded.edited, loaded.untouched
+    loaded.edit(edited, _changed(edited, BY_PERSON), title="A curator's own edit")
+    edited_twice, untouched_once = _changed(edited, "History 2."), _changed(untouched, "History 1.")
+    change_set = ReplayedChangeSet(
+        recorded_change_set_id="fictional-two-heads",
+        title="Fictional change in two heads",
+        merged=True,
+        merge_reason="Recorded in the fictional origin.",
+        items=(_replayed(edited_twice), _replayed(untouched_once)),
+        revisions=(
+            ReplayedRevision(
+                items=(_replayed(_changed(edited, "History 1.")), _replayed(untouched_once))
+            ),
+            ReplayedRevision(items=(_replayed(edited_twice),)),
+        ),
+    )
+    own = SeedVersions(item.content for item in loaded.seed.items)
+
+    def keeps(reference: str) -> bool:
+        return not own.wrote(loaded.api, reference)
+
+    def stops(*_arguments: object, **_keywords: object) -> str | None:
+        message = "The loader stopped after the first revision."
+        raise RuntimeError(message)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(change_set_replay, "_write_revisions", stops)
+        with pytest.raises(RuntimeError):
+            replay_change_set(
+                loaded.api, loaded.project_id, change_set, historical=True, keeps=keeps
+            )
+
+    replay_change_set(loaded.api, loaded.project_id, change_set, historical=True, keeps=keeps)
+
+    assert BY_PERSON.encode() in loaded.stored(edited)
+    assert b"History" not in loaded.stored(edited)
+    assert b"History 1." in loaded.stored(untouched)
