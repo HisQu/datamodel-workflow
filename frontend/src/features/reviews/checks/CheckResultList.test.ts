@@ -19,6 +19,7 @@ const question = (status: CheckResult["status"], title: string, summary: string)
   findingMessages: [],
   findingCount: 0,
   ruleSet: null,
+  consolidation: null,
 });
 
 beforeEach(async () => {

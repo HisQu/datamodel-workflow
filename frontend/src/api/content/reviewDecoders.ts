@@ -126,6 +126,8 @@ export interface CheckResult {
   readonly findingCount: number;
   /** `null` for shapes and questions, and in runs stored before the engine named its rules. */
   readonly ruleSet: RuleSet | null;
+  /** A consolidation's relation of a question to the data model's (such as `possible_duplicate`): no query check; `null` for a check that ran. */
+  readonly consolidation: string | null;
 }
 
 export interface CheckRun {
@@ -342,6 +344,7 @@ export function readCheckResults(value: unknown): readonly CheckResult[] {
       findingMessages: readArray(result["findings"], "findings", readFindingMessage),
       findingCount: readInteger(result, "finding_count"),
       ruleSet: readRuleSet(result["rule_set"]),
+      consolidation: result["consolidation"] === undefined ? null : readNullableString(result, "consolidation"),
     };
   });
 }

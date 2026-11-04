@@ -31,7 +31,7 @@ const review = {
   items: [{ kind: "competency_question", itemId: "q1", change: "added", name: QUESTION, oldReference: null, newReference: "q1@b", triples: null, changedFields: null }],
   checks: {
     checkRunId: "run", status: "fail", processResults: null,
-    results: [{ checkId: "q1@b", kind: "competency_question", status: "fail", title: QUESTION, summary: "Not answered.", findingMessages: [FINDING], findingCount: 1, ruleSet: null }],
+    results: [{ checkId: "q1@b", kind: "competency_question", status: "fail", title: QUESTION, summary: "Not answered.", findingMessages: [FINDING], findingCount: 1, ruleSet: null, consolidation: null }],
   },
   conflictCheck: null,
   summary: { coverage: [], uncovered: [], callerCurates: [{ kind: "competency_question", itemId: "q1" }], callerCovered: [] },
