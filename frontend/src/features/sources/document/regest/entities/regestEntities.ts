@@ -105,10 +105,12 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
       }
       const spans = statement.placed.statement.evidence.filter((span) => span.segment.split("#")[0] === source.document);
       if (spans.length === 0) continue;
+      // `regestParts` places everything in a text without parts under the path "": no part to name.
+      const part = source.partOf.get(statement.placed.key);
       const mention = {
         key: statement.placed.key,
         words: spans.map((span) => span.quote).join(" … "),
-        segmentPath: source.partOf.get(statement.placed.key) ?? null,
+        segmentPath: part === undefined || part === "" ? null : part,
         start: Math.min(...spans.map((span) => span.start)),
       };
       const known = mentions.get(entity) ?? [];
