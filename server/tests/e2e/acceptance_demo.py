@@ -344,8 +344,14 @@ def person_stops(demo: Demo, thread_id: str) -> set[str]:
 
 def shown_inputs(demo: Demo, thread_id: str, step_key: str) -> set[str]:
     """The inputs the last request of person step `step_key` showed with an output: a request
-    lists every slot the step declares, an unbound one without the entry it read."""
-    request = requested(demo, thread_id, "human_step_requested", step_key)
+    lists every slot the step declares, an unbound one without the entry it read. It waits for
+    the request, which the server writes after the steps before it have run."""
+
+    def asked() -> list[dict[str, JsonValue]]:
+        found = payloads(demo, thread_id, "human_step_requested")
+        return [request for request in found if request.get("step_key") == step_key]
+
+    request = eventually(asked, demo, thread_id)[-1]
     return {
         str(at(shown, "slot"))
         for shown in each(request, "inputs")
