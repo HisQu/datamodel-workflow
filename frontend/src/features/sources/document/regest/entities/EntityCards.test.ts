@@ -1,0 +1,65 @@
+// @vitest-environment happy-dom
+import { act, createElement, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { expect, it, vi } from "vitest";
+import EntityCards from "./EntityCards";
+
+vi.mock("../../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
+
+// A fictional person with two mentions and two statements about them; no real person or term.
+const MODEL = "http://fictional.example.invalid/factoids#";
+const ortwin = { iri: "<urn:fictional:ortwin>", name: null, words: null, classes: [`${MODEL}Person`], lines: [] };
+const card = {
+  individual: ortwin,
+  name: "Ortwin Fabelmann",
+  mentions: [
+    { key: "r#2", words: "Ortwin Fabelmann", segmentPath: "head", start: 0 },
+    { key: "r#3", words: "d.", segmentPath: "subentry.1", start: 40 },
+  ],
+  statements: ["r#7", "r#9"],
+};
+const labels = new Map([["r#7", "#2 Provision"], ["r#9", "#1 incardinated in"]]);
+
+async function rendered(groups: Parameters<typeof EntityCards>[0]["groups"], focus: Parameters<typeof EntityCards>[0]["focus"]) {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(createElement(EntityCards, { groups, labelOf: (key: string) => labels.get(key) ?? key, focus, terms: { commit: null, cards: null } }));
+    await Promise.resolve();
+  });
+  return { container, unmount: () => act(async () => { root.unmount(); await Promise.resolve(); }) };
+}
+
+it("follows a card's words and statements into the text: pointing previews, a click keeps", async () => {
+  // Spec: Daniel's render_entity (each mention and statement links to its place, hovering highlights it); C-B7 AB-6
+  // "follow a statement to its text"; the regest's focus contract (O-1): point previews, click keeps.
+  const onPoint = vi.fn();
+  const onSelect = vi.fn();
+  const { container, unmount } = await rendered([{ shape: { classes: [`${MODEL}Person`], title: [{ text: "Persons", language: "en" }] }, cards: [card] }],
+    { highlighted: new Set<string>(), selected: new Set<string>(["r#9"]), onPoint, onSelect });
+  try {
+    const buttons = [...container.querySelectorAll("button")];
+    expect(buttons.map((button) => button.textContent)).toEqual(["Ortwin Fabelmann Head", "d. Subentry 1", "#2 Provision", "#1 incardinated in"]);
+    await act(async () => { buttons[2]?.click(); await Promise.resolve(); });
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(["r#7"]);
+    await act(async () => { buttons[1]?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
+    expect(onPoint).toHaveBeenLastCalledWith(["r#3"]);
+    expect(buttons[3]?.getAttribute("aria-pressed")).toBe("true");
+    // The group's title names the class; the card doesn't name it again.
+    expect(container.querySelector("h4")?.textContent).toBe("Persons");
+    expect(container.querySelector("li > p .app-chip")).toBeNull();
+  } finally {
+    await unmount();
+  }
+});
+
+it("draws nothing for a document without entities", async () => {
+  // Spec: Daniel's render_entities returns "" without entities; IM-RULES: no empty frames.
+  const { container, unmount } = await rendered([], { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() });
+  try {
+    expect(container.innerHTML).toBe("");
+  } finally {
+    await unmount();
+  }
+});
