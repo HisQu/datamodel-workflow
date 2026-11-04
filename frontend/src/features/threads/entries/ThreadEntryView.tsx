@@ -156,7 +156,7 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
           {said.map((input) => (
             <div key={input.destination} className="space-y-1">
               <p className="app-text-muted text-xs font-semibold">{input.label}</p>
-              <LongTextFold text={input.text} show={(text) => <MarkdownRenderer content={text} className="app-markdown text-sm" />} />
+              <LongTextFold text={input.text} show={(text) => <RunMarkdown content={text} className="app-markdown text-sm" />} />
             </div>
           ))}
         </EntryFrame>
