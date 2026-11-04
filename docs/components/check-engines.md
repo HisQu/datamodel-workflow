@@ -38,7 +38,9 @@ constraint resolves the prefixes rdflib would: its `sh:prefixes`, else those of 
 the rdflib path queries (a shape that leans on the data's prefixes runs, or fails, alike).
 String literals in native results take rdflib's form (`shacl/literal_forms.py`): Oxigraph
 and rudof write `"a"^^xsd:string` where rdflib keeps `"a"`, which would name another term
-and mark an asserted triple as inferred.
+and mark an asserted triple as inferred. Writing a result reads none of the checked graph:
+pySHACL asks the data graph's truth value for every result, and the store answers whether
+it holds a triple, where pySHACL's `len()` would count them all (as built, 2026-11-04).
 
 ## SE-2 · What DMW's shapes use
 
@@ -138,3 +140,18 @@ change-context graphs), each engine in its own process, three to five runs, Wind
 The data model run is 12 to 17 times faster and its peak 27 MiB lower. PERF-2's 43–45 s
 API run spent 33.5–34.3 s in the data model engine and 9.2–10.3 s in the process engine, both
 mostly SHACL-SPARQL; the end-to-end API figure after the change was not measured.
+
+## As built (2026-11-04): a result reads none of the graph
+
+Merge gates failed three times on the DMW library's install (batches 74, 77b and 80: "not
+installed in time" past its 600 s window under four workers). A profile of one cold install
+put 232 of its 410 s in pySHACL's `datagraph or sg`, written three times per result in
+`constraint_component.py`: Python answers that truth test with `len()`, which pySHACL's
+Oxigraph data graph computes as `COUNT(DISTINCT TRIPLE(…))` over the whole store. The cost
+grew with findings times graph size, so with every history layer. `CheckedDefaultGraph`
+answers the truth value from the store's own emptiness test instead: the same answer, the
+same shapes on the same graphs, every layer still validated. Accepted by DMW's orchestrator
+on 4 Nov (shape (d) of the package sketch; a skipped per-layer validation, a result cache
+and an engine switch were rejected). The same `__bool__` is drafted for pySHACL upstream;
+the override goes once DMW pins a release with it.
+`tests/data/checks/test_oxigraph_data_graph.py` guards it.
