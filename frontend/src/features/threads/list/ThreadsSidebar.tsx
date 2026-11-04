@@ -12,9 +12,9 @@ import { useThreadPlacements } from "../data/useThreadPlacements";
 import HostOfferInbox from "../hosting/HostOfferInbox";
 import { useNewThread } from "../prepare";
 import NewThreadBlocked, { CoreReadOnlyReason } from "./NewThreadBlocked";
-import { useReviewInbox } from "../../reviews";
-import { inboxSubjects } from "./inboxRuns";
-import ProjectInbox from "./ProjectInbox";
+import { revalidateReviewInbox, useReviewInbox } from "../../reviews";
+import { runlessWaiting } from "./runlessWaiting";
+import WaitingItemRow from "./WaitingItemRow";
 import SidebarShelf from "./SidebarShelf";
 import ThreadListRow from "./ThreadListRow";
 import ThreadSearchResults from "./ThreadSearchResults";
@@ -89,7 +89,6 @@ export default function ThreadsSidebar() {
         )}
       </Field>
       <HostOfferInbox />
-      <ProjectInbox projectId={projectId} />
       {searching ? (
         <ThreadSearchResults query={query} nameOf={people.nameOf} />
       ) : (
@@ -112,16 +111,18 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
   const selectedThreadId = threadMatch?.params.threadId ?? offerMatch?.params.threadId ?? null;
   const { state, reload } = useProjectThreads(projectId);
   const placements = useThreadPlacements(projectId);
-  // The Runs the inbox above leads into, listed there once (run-frame P3).
+  // One Run is one row (Johannes, 4 Nov 23:04); what waits for the person and belongs to no listed Run is a row too.
   const inbox = useReviewInbox(projectId);
-  const inInbox = inbox?.status === "loaded" ? inboxSubjects(inbox.value) : undefined;
+  useEffect(() => { revalidateReviewInbox(projectId); }, [projectId]);
   const [dragged, setDragged] = useState<string | null>(null);
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
+  const runless = inbox?.status === "loaded" ? runlessWaiting(inbox.value, new Set(state.value.map((run) => run.threadId))) : [];
+  const waiting = runless.length === 0 ? null : <ul className="space-y-0.5">{runless.map((item) => <WaitingItemRow key={item.key} item={item} />)}</ul>;
   if (state.value.length === 0) {
-    return <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p>;
+    return waiting ?? <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p>;
   }
-  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, inInbox);
+  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId);
   const pins = sections.pinned.map((pin) => pin.summary.threadId);
   const dropOn = (target: DropTarget) => {
     if (dragged !== null) placements.drop(planThreadDrop(sections, dragged, target));
@@ -164,6 +165,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
   return (
     <nav aria-label={t("threads.list.title")} className="space-y-2">
       {placements.error === null ? null : <ErrorNotice error={placements.error} compact={true} />}
+      {waiting}
       {sections.pinned.length === 0 ? (
         dragged === null ? null : (
           <p {...dropZone("pinned")} className="app-text-muted rounded border border-dashed px-2 py-2 text-xs">

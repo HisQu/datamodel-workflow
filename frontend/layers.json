@@ -857,31 +857,6 @@
         "reason": "import { itemKindText } from \"../../workflows/inputCards/typeWords\"; export these bindings from features/workflows/index.ts."
       },
       {
-        "file": "features/reviews/inbox/InboxView.test.ts",
-        "imports": "features/threads",
-        "reason": "vi.mock(\"../../threads/data/useMemberNames\") mocks useMemberNames; export useMemberNames from features/threads/index.ts and mock that public entry."
-      },
-      {
-        "file": "features/reviews/inbox/InboxView.tsx",
-        "imports": "features/changeSets",
-        "reason": "import { readableChangeSetTitle } from \"../../changeSets/changeSetTitle\"; export these bindings from features/changeSets/index.ts."
-      },
-      {
-        "file": "features/reviews/inbox/InboxView.tsx",
-        "imports": "features/threads",
-        "reason": "import { useMemberNames, type MemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
-      },
-      {
-        "file": "features/reviews/inbox/KnowledgeDataSection.tsx",
-        "imports": "features/knowledgeData",
-        "reason": "import { proposalPath } from \"../../knowledgeData/extractions/proposalPath\"; import OpenReview from \"../../knowledgeData/results/OpenReview\"; export these bindings from features/knowledgeData/index.ts."
-      },
-      {
-        "file": "features/reviews/inbox/KnowledgeDataSection.tsx",
-        "imports": "features/threads",
-        "reason": "import { useMemberNames } from \"../../threads/data/useMemberNames\"; export these bindings from features/threads/index.ts."
-      },
-      {
         "file": "features/reviews/inbox/useReviewInbox.test.ts",
         "imports": "features/changeSets",
         "reason": "import { notifyChangeSetsChanged } from \"../../changeSets/changeSetEvents\"; export these bindings from features/changeSets/index.ts."
@@ -1385,16 +1360,6 @@
         "file": "features/threads/hosting/capabilityFacts.ts",
         "imports": "features/processAuthoring",
         "reason": "import type { OverridePrefill } from \"../../processAuthoring/capabilities/overrideDrafts\"; export these bindings from features/processAuthoring/index.ts."
-      },
-      {
-        "file": "features/threads/list/ProjectInbox.test.ts",
-        "imports": "features/reviews",
-        "reason": "import { fictionalReview } from \"../../reviews/state/reviewFixtures\"; export these bindings from features/reviews/index.ts."
-      },
-      {
-        "file": "features/threads/list/ProjectInbox.tsx",
-        "imports": "features/reviews",
-        "reason": "import KnowledgeDataSection from \"../../reviews/inbox/KnowledgeDataSection\"; import { InboxRows } from \"../../reviews/inbox/InboxView\"; import { myOpenCount, waitingCount } from \"../../reviews/inbox/inboxCounts\"; import { refreshReviewInbox, revalidateReviewInbox, useReviewInbox } from \"../../reviews/inbox/useReviewInbox\"; export these bindings from features/reviews/index.ts."
       },
       {
         "file": "features/threads/list/ThreadFiledUnder.tsx",

@@ -1,7 +1,6 @@
 import { expect, it } from "vitest";
 import type { ThreadPlacement } from "../../../api/threads/placementsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
-import type { InboxSubjects } from "./inboxRuns";
 import { THREAD_SECTIONS, threadSections } from "./threadSections";
 
 const NOW = Date.parse("2026-10-27T12:00:00Z");
@@ -25,8 +24,8 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
 const placement = (threadId: string, facts: Partial<ThreadPlacement>): ThreadPlacement => ({
   threadId, state: "active", pinnedAt: null, pinRank: null, settledAt: null, snoozedAt: null, snoozedUntil: null, wokeAt: null, returnedAt: null, ...facts,
 });
-const sectionsOf = (threads: readonly ThreadSummary[], placements: readonly ThreadPlacement[], inInbox: InboxSubjects = new Map()) => {
-  const sections = threadSections(threads, new Map(placements.map((one) => [one.threadId, one])), NOW, "ada", inInbox);
+const sectionsOf = (threads: readonly ThreadSummary[], placements: readonly ThreadPlacement[]) => {
+  const sections = threadSections(threads, new Map(placements.map((one) => [one.threadId, one])), NOW, "ada");
   return Object.fromEntries(THREAD_SECTIONS.map((section) => [section, sections[section].map((placed) => placed.summary.threadId)]));
 };
 
@@ -129,40 +128,17 @@ it("shelves the Threads someone else hosts under Shared, unless pinned, snoozed 
   ).toMatchObject({ pinned: ["theirs-pinned"], active: ["mine"], shared: ["theirs", "theirs-working"], settled: ["theirs-settled"] });
 });
 
-// Spec: P3 of the F143 lead's run-frame proposal, for Johannes's "my focus is scattered" (F143; IM-THREADS, F108 "The
-// sidebar IS the Inbox"): one entrance per task. A Run whose open step decides a change set the inbox lists under
-// Waiting for you is reached through that inbox row, not a second row in Active or Shared; a pin, a snooze or a settle
-// keeps its own place.
-it("leaves a Run out of Active and Shared while the inbox leads into its open review", () => {
-  expect(
-    sectionsOf(
-      [waitingAt("review", "cs-1"), waitingAt("their-review", "cs-2", { host: "bo" }), waitingAt("pinned-review", "cs-3"), thread("other")],
-      [placement("pinned-review", { pinnedAt: "2026-10-26T09:00:00Z" })],
-      reviewsOf(["review", "cs-1"], ["their-review", "cs-2"], ["pinned-review", "cs-3"]),
-    ),
-  ).toMatchObject({ pinned: ["pinned-review"], active: ["other"], shared: [] });
-});
-
-// Spec: Sol r1 R1, r2 and r3 on P3: the inbox's row is the Run's one entrance only while that Run waits to decide that
-// change set. A Run that left the review (a Workflow switch withdraws its request but the change set stays open), even
-// for another Workflow's step under the same key, one at another review, an inbox read before the step was decided, or a
-// fork made at the open review (the inbox leads into the Run it forked from) keeps its row, so other work never vanishes
-// from Active.
-it("keeps a Run in Active when it isn't the Run the inbox leads into for that change set", () => {
-  const { active } = sectionsOf(
-    [waitingAt("switched", null), waitingAt("same-key", null), waitingAt("other-review", "cs-new"), thread("decided"), waitingAt("reviewing", "cs-4"), waitingAt("fork", "cs-4")],
-    [],
-    reviewsOf(["switched", "cs-left"], ["same-key", "cs-left"], ["other-review", "cs-old"], ["decided", "cs-done"], ["reviewing", "cs-4"]),
+// Spec: Johannes, 4 Nov 23:04, replacing run-frame P3's one inbox entrance: "one run is one thread like in t3 code, we
+// don't dublicate jobs". A Run waiting at its review is its own row in its own section, once; a pin keeps its place.
+it("lists a Run waiting at its review in its own section, once", () => {
+  const sections = sectionsOf(
+    [waitingAt("review", "cs-1"), waitingAt("their-review", "cs-2", { host: "bo" }), waitingAt("pinned-review", "cs-3"), thread("other")],
+    [placement("pinned-review", { pinnedAt: "2026-10-26T09:00:00Z" })],
   );
-  expect([...(active ?? [])].sort()).toEqual(["decided", "fork", "other-review", "same-key", "switched"]);
+  expect(sections["pinned"]).toEqual(["pinned-review"]);
+  expect([...(sections["active"] ?? [])].sort()).toEqual(["other", "review"]);
+  expect(sections["shared"]).toEqual(["their-review"]);
 });
-
-/** The change sets the inbox leads into, as [Run, change set] pairs. */
-function reviewsOf(...pairs: readonly (readonly [string, string])[]): InboxSubjects {
-  const byRun = new Map<string, Set<string>>();
-  for (const [threadId, changeSetId] of pairs) byRun.set(threadId, (byRun.get(threadId) ?? new Set<string>()).add(changeSetId));
-  return byRun;
-}
 
 /** A Run whose open person step, keyed `review` in every Workflow here, decides `changeSetId` (`null`: a text step). */
 function waitingAt(threadId: string, changeSetId: string | null, facts: Partial<ThreadSummary> = {}): ThreadSummary {
