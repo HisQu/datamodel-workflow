@@ -46,3 +46,11 @@ it("keeps the person's own proposal no listed Run made, and leaves one a listed 
   const items = runlessProposals(inbox([], [], [review("cs-mine-by-hand", null), review("cs-mine-from-run", "run-1")]), new Set(["run-1"]));
   expect(items.map((item) => [item.key, item.href])).toEqual([["cs-mine-by-hand", appPaths.review("cs-mine-by-hand")]]);
 });
+
+// Spec: Sol's S1 on the sidebar and the orchestrator, 23:27: waiting work is always in view. A review or result of a Run
+// folded under Settled or Snoozed keeps a row of its own, the one entrance to the decision; the sidebar passes only the
+// Runs whose rows are in view (pinned or active).
+it("keeps a row for what waits on a Run whose row is folded away", () => {
+  const items = runlessWaiting(inbox([review("cs-settled", "run-settled")], [result("run-snoozed#2")]), new Set(["run-active"]));
+  expect(items.map((item) => item.key)).toEqual(["cs-settled", "run-snoozed#2"]);
+});

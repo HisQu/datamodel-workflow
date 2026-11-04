@@ -13,7 +13,7 @@ import HostOfferInbox from "../hosting/HostOfferInbox";
 import { useNewThread } from "../prepare";
 import NewThreadBlocked, { CoreReadOnlyReason } from "./NewThreadBlocked";
 import { revalidateReviewInbox, useReviewInbox } from "../../reviews";
-import { runlessWaiting, runsWaitingForMe } from "./runlessWaiting";
+import { runlessProposals, runlessWaiting, runsWaitingForMe } from "./runlessWaiting";
 import WaitingItemRow from "./WaitingItemRow";
 import SidebarShelf from "./SidebarShelf";
 import ThreadListRow from "./ThreadListRow";
@@ -117,12 +117,21 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
   const [dragged, setDragged] = useState<string | null>(null);
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
-  const runless = inbox?.status === "loaded" ? runlessWaiting(inbox.value, new Set(state.value.map((run) => run.threadId))) : [];
+  const read = inbox?.status === "loaded" ? inbox.value : null;
+  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, read === null ? undefined : runsWaitingForMe(read));
+  // What waits for the person is always in view: a row of its own unless its Run's row is (pinned or active).
+  const inView = new Set([...sections.pinned, ...sections.active].map((placed) => placed.summary.threadId));
+  const runless = read === null ? [] : runlessWaiting(read, inView);
   const waiting = runless.length === 0 ? null : <ul className="space-y-0.5">{runless.map((item) => <WaitingItemRow key={item.key} item={item} />)}</ul>;
+  const proposals = read === null ? [] : runlessProposals(read, new Set(state.value.map((run) => run.threadId)));
+  const mine = proposals.length === 0 ? null : (
+    <SidebarShelf storageKey="dmw.threads.shelf.myOpenProposals" title={t("reviews.collaboration.inbox.sections.myOpenProposals.shelf", { count: proposals.length })}>
+      {(open) => (open ? <ul className="space-y-0.5">{proposals.map((item) => <WaitingItemRow key={item.key} item={item} waitsForMe={false} />)}</ul> : null)}
+    </SidebarShelf>
+  );
   if (state.value.length === 0) {
-    return waiting ?? <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p>;
+    return waiting === null && mine === null ? <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p> : <>{waiting}{mine}</>;
   }
-  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, inbox?.status === "loaded" ? runsWaitingForMe(inbox.value) : undefined);
   const pins = sections.pinned.map((pin) => pin.summary.threadId);
   const dropOn = (target: DropTarget) => {
     if (dragged !== null) placements.drop(planThreadDrop(sections, dragged, target));
@@ -180,6 +189,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
         {waiting}
         {rows(sections.active, "active")}
       </div>
+      {mine}
       {SHELVES.map((shelf) => (
         <Shelf
           key={shelf}
