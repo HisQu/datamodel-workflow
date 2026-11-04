@@ -92,3 +92,32 @@ it("numbers only the statements a card reads, not a line that only names someone
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
+
+it("reveals the evidence-only line when its words are selected", async () => {
+  // Spec: O-1 / EvidenceFocus: either side leads to the other; the part's evidence fold must not conceal the selected
+  // line (Sol re-check R7, 4 Nov; the reviewer's witness, kept as written).
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  Element.prototype.scrollIntoView = vi.fn();
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] } } } }));
+  const evidence = statement(1, [triple("att", TYPE, `<${MODEL}Attestation>`)]);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: source, project: "probe-fold", results: [{ source: "fold-result", model: `model@${"d".repeat(40)}`, accepted: true, statements: [evidence] }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    const words = container.querySelector<HTMLElement>("[data-evidence-at]");
+    expect(words).not.toBeNull();
+    await act(async () => { words?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await Promise.resolve(); });
+    const selectedLine = container.querySelector("li[data-statements].app-evidence-focused");
+    expect(selectedLine).not.toBeNull();
+    expect(selectedLine?.closest("details")?.hasAttribute("open") ?? true).toBe(true);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
