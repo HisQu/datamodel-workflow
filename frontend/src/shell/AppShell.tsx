@@ -5,6 +5,7 @@ import SourceDocumentProvider from "../features/sources/document/SourceDocumentP
 import CorpusSelectionProvider from "../features/sources/corpus/CorpusSelectionProvider";
 import ThreadLiveProvider from "../features/threads/live/ThreadLiveProvider";
 import ProjectProvider from "../projects/ProjectProvider";
+import NewerBuildNotice from "../serverStatus/NewerBuildNotice";
 import TopBar from "./TopBar";
 import ChromeRouter from "./workspace/ChromeRouter";
 import TabLayoutView from "./workspace/tabs/TabLayoutView";
@@ -57,6 +58,7 @@ function Workspace({ browser, tabRoutes, accountId }: AppShellProps) {
           <ChromeRouter owner={owner}>
             <TopBar owner={owner} />
           </ChromeRouter>
+          <NewerBuildNotice />
           <div className="app-tabs relative min-h-0 min-w-0 flex-1">
             <TabLayoutView controller={owner.controller} tabRoutes={tabRoutes} />
           </div>
