@@ -19,9 +19,12 @@ vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ se
 vi.mock("../../../annotation/useLabelListNames", () => ({ useLabelListNames: () => null }));
 vi.mock("../../../ontology/terms/termNames", () => ({
   useTermCards: () => null,
+  useTermCardsByCommit: (_project: string | null, commits: readonly string[]) => new Map(commits.map((commit) => [commit, null])),
   useTermName: (iri: string) => iri.split("#").at(-1),
   termName: (iri: string) => iri.split("#").at(-1),
 }));
+// The project binds no view profile (AB-5): every row shows.
+vi.mock("../../../../api/content/itemsApi", async (original) => ({ ...await original(), getRoleItem: vi.fn().mockRejectedValue(new Error("no role bound")) }));
 vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
 vi.mock("./AnnotationSetEdit", () => ({ default: ({ reference, onClose }: { reference: string; onClose: () => void }) => createElement("button", { type: "button", onClick: onClose }, `span editor on ${reference}`) }));
 // What the project's live Threads say about the document: a change makes the page read again.
@@ -79,7 +82,12 @@ async function render() {
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
 }
 const button = (text: string) => [...host.querySelectorAll("button")].find((each) => each.textContent === text);
-const occurrences = (text: string) => host.textContent.split(text).length - 1;
+// Counted without the label tags of the bars drawn under the text (Johannes, 4 Nov 10:46: statements' spans as bars).
+const occurrences = (text: string) => {
+  const copy = host.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll("[data-annotation-source] ~ span.select-none").forEach((tag) => { tag.remove(); });
+  return copy.textContent.split(text).length - 1;
+};
 
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

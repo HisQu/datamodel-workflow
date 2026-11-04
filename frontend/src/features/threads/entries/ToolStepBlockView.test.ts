@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { StepDisplayState, ThreadEntry, TurnFinishedPayload } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
+import type * as Reviews from "../../reviews";
 import { changeSetOutput, checkOutput, entry, NO_USAGE, toolFinished, toolRequested } from "./logFixtures";
 import { logView, type ToolStepBlock } from "./logBlocks";
 import ToolStepBlockView from "./ToolStepBlockView";
@@ -24,10 +25,16 @@ vi.mock("../page/threadPageContext", () => ({
     turnProgress: context.turnProgress,
     viewerIsHost: true,
     onForkAt: null,
+    outputsInStep: new Set<number>(),
     stepName: (stepKey: string | null) => (stepKey === null ? "" : (STEP_NAMES[stepKey] ?? stepKey)),
   }),
 }));
 
+// The review's own view of a change set's items (ADR-0031 D4); here it only says which change set it shows.
+vi.mock("../../reviews", async (importOriginal) => ({
+  ...(await importOriginal<typeof Reviews>()),
+  ReviewedChangeSet: ({ changeSetId }: { changeSetId: string }) => `What ${changeSetId} models`,
+}));
 vi.mock("./useApprovalPage", () => ({ useApprovalTarget: () => ({ connectorId: "host-pc", pc: "Desk PC", pageServed: true, elsewhere: false }) }));
 
 // A step's output asks the agent about it from a selection (F96), which needs the workspace.
@@ -57,11 +64,11 @@ describe("a tool step's block", () => {
     expect(text(render(entries))).toContain(summary.de);
   });
 
-  it("reads as the step's name, its checks' counts and the review link", () => {
+  it("reads as the step's name and its checks' counts, with no link to a separate review (F163)", () => {
     const markup = render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass", "pass", "pass"]), toolFinished(46, "t1", "completed", [45])]);
     expect(text(markup)).toContain("Run the checks");
-    expect(text(markup)).toContain("3 passed Open review");
-    expect(markup).toContain('href="/reviews/change-set-1"');
+    expect(text(markup)).toContain("3 passed");
+    expect(markup).not.toContain('href="/reviews/');
     // The bookkeeping stays one click away, not in view.
     expect(markup).not.toContain("Completed");
     expect(markup).not.toContain("Fictional check 0");
@@ -84,10 +91,12 @@ describe("a tool step's block", () => {
     expect(markup).not.toContain("Fictional check 0 pass");
   });
 
-  it("shows a proposal's review link", () => {
+  it("says a change set was proposed and shows what it models; the Run's review step is the way in, not a link (F163, ADR-0031 D4)", () => {
     const markup = render([toolRequested(10, "t1", "render"), changeSetOutput(11, "t1"), toolFinished(12, "t1")]);
     expect(text(markup)).toContain("render");
-    expect(text(markup)).toContain("Proposed a change set. Open review");
+    expect(text(markup)).toContain("Proposed a change set.");
+    expect(text(markup)).toContain("What change-set-2 models");
+    expect(markup).not.toContain('href="/reviews/');
   });
 
   it("says the step is running until its result arrives", () => {

@@ -24,6 +24,7 @@ own items. No server, connector or web app code knows the RG.
 | `abbreviation_table` | **v1's 561 RG abbreviations** from the Embedding package (`rg-derived/items/artifacts/rg-abbreviations.json`) |
 | `reference_vocabularies` | **the historians' taxonomy** as a reference vocabulary for the term matcher (`rg-derived/items/artifacts/reference-vocabularies.json`) |
 | `ontology_conventions` | **RG modelling conventions** for FCO, FCX and RGO after Daniel Motz's worked regests and extraction guide (`items/artifacts/modelling-conventions.md`) |
+| `abox_view` | **RG view profile**: the evidence layer the conventions ask for (FCO's mentions, entity attestations and evidence sets, RGO's structural elements, FCX's extraction run and `fcx:hasStatus`), which the regest view folds under each statement (`items/artifacts/abox-view.json`, abox-view.md AB-5; on a loaded RG, `just seed-rg-view-profile`) |
 | `upstream_modules` | **Upstream ontology modules**: Daniel's six files, all pinned by one commit `c73ab706`, and W3C OWL-Time, each by repository, path, the source file's SHA-256, the stored item's SHA-256 and licence, with the transformation between them named (`items/artifacts/upstream-ontology-modules.json`) |
 
 Besides: the ontology, which builds on Daniel Motz's stack (FCO 0.8.0, FCX 0.3.0, RGO 0.6.0, branch

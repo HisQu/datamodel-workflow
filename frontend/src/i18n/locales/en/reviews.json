@@ -1,6 +1,6 @@
 {
   "alignment": {
-    "attestedIn": "attested in {{references}}",
+    "attestedIn": "attested in",
     "noDecision": "No mapping and no \"no reference match\" reason recorded.",
     "noDefinition": "No definition.",
     "noEvidence": "no original-text evidence",

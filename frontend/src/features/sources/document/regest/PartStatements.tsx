@@ -1,23 +1,29 @@
 import { EyeIcon } from "@heroicons/react/24/outline";
-import type { MouseEvent, ReactNode } from "react";
+import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../annotation/textEvidence";
 import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
-import type { Individual, ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
+import type { ShownStatement, StatementCardShape } from "../../../knowledgeData/abox/aboxViewModel";
+import type { TermCards } from "../../../ontology";
 import StatementSummary from "../../../knowledgeData/abox/StatementSummary";
 import IconButton from "../../../../ui/buttons/IconButton";
 import { classNames } from "../../../../ui/styles/classNames";
 import { itemKeys, type PlacedStatement } from "./regestParts";
 
 interface PartStatementsProps {
-  /** The part's statements, each with those it shows by a value (`absorbNamedIndividuals`). */
+  /** The part's statements, each laid out, with those it shows by a value (`absorbNamedIndividuals`). */
   readonly items: readonly ShownStatement<PlacedStatement>[];
-  readonly individuals: readonly Individual[];
+  /** The terms of the statements' project, by model version: `null` for one that could not be read. */
+  readonly cards: ReadonlyMap<string, TermCards | null>;
   readonly focus: EvidenceFocus;
   /** Where selecting a statement's words asks the agent about its result (F96); `undefined` without a project. */
   readonly askInProject: string | undefined;
   /** What a statement's line also shows. */
   readonly extra: ((statement: PlacedStatement) => ReactNode) | undefined;
+  /** Each line's number in reading order, by its statement's key, which its words in the text also carry. */
+  readonly numbers: ReadonlyMap<string, number>;
+  /** How the project's profile reads one statement (Daniel's card); `null` shows it as written. */
+  readonly shape: StatementCardShape | null;
 }
 
 /**
@@ -27,19 +33,26 @@ interface PartStatementsProps {
  * keeps them highlighted, and a kept statement offers to ask about its result (F96).
  * `data-statements` lets a click on the words find it again.
  */
-export default function PartStatements({ items, individuals, focus, askInProject, extra }: PartStatementsProps) {
+export default function PartStatements({ items, cards, focus, askInProject, extra, numbers, shape }: PartStatementsProps) {
   const { t } = useTranslation();
-  return (
-    <ul className="space-y-1 text-sm">
-      {items.map((item) => {
+  // Lines that are only evidence, such as the entry's structure, follow under one fold, after what is said (usability
+  // round 3, 4 Nov: no line of its own named by class names).
+  const evidenceOnly = items.filter((item) => item.layout.said.length === 0);
+  // A line chosen from its words in the text opens the fold that holds it, so the other side is in view (O-1; Sol R7).
+  const evidenceFold = useRef<HTMLDetailsElement>(null);
+  const chosenInFold = evidenceOnly.some((item) => itemKeys(item).some((key) => focus.selected.has(key)));
+  useEffect(() => {
+    if (chosenInFold && evidenceFold.current !== null) evidenceFold.current.open = true;
+  }, [chosenInFold]);
+  const lines = (shown: typeof items) => shown.map((item) => {
         const keys = itemKeys(item);
         const highlighted = keys.some((key) => focus.highlighted.has(key));
         const kept = keys.some((key) => focus.selected.has(key));
-        const summary = <StatementSummary statement={item.shown.statement} individuals={individuals} modelCommit={item.shown.modelCommit} />;
+        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={numbers.get(item.shown.key) ?? null} shape={shape} />;
         const subject = { reference: item.shown.source, name: t("chatReferences.statements") };
-        // A click on the line keeps it; one on a term or an action inside it does only that.
+        // A click on the line keeps it; one on a term, an action or the evidence's fold inside it does only that.
         const keepOnClick = (event: MouseEvent) => {
-          if (event.target instanceof Element && event.target.closest("a, button") !== null) return;
+          if (event.target instanceof Element && event.target.closest("a, button, summary") !== null) return;
           focus.onSelect(keys);
         };
         return (
@@ -70,7 +83,18 @@ export default function PartStatements({ items, individuals, focus, askInProject
             </IconButton>
           </li>
         );
-      })}
+      });
+  return (
+    <ul className="space-y-1 text-sm">
+      {lines(items.filter((item) => item.layout.said.length > 0))}
+      {evidenceOnly.length === 0 ? null : (
+        <li>
+          <details ref={evidenceFold} className="space-y-1">
+            <summary className="app-text-muted w-fit cursor-pointer px-2 text-xs">{t("data.abox.evidence")}</summary>
+            <ul className="space-y-1">{lines(evidenceOnly)}</ul>
+          </details>
+        </li>
+      )}
     </ul>
   );
 }

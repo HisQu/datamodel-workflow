@@ -242,6 +242,31 @@ export function listSteps(projectId: string, commit: string | null, query: strin
   });
 }
 
+/** A talk step a review may offer (F105), at its exact version. */
+export interface ListedTalkStep {
+  /** `VersionRef` `<item id>@<version>`: the pin a review's `talk` names. */
+  readonly reference: string;
+  readonly name: string;
+}
+
+/** The talk steps of one model version, or of the latest with `null`: the project's own and its libraries'. A Workflow never places one. */
+export function listTalkSteps(projectId: string, commit: string | null, signal?: AbortSignal): Promise<readonly ListedTalkStep[]> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/steps`, { version: commit, kind: "talk" }),
+    signal,
+    decodeResponse: decodeTalkStepListing,
+  });
+}
+
+function decodeTalkStepListing(body: unknown): readonly ListedTalkStep[] {
+  return readArray(readObject(body, "step listing")["steps"], "steps", (item) => {
+    const step = readObject(item, "step");
+    readOneOf(step, "step_kind", ["talk"] as const);
+    return { reference: readString(step, "reference"), name: readString(step, "name") };
+  });
+}
+
 export function decodeStepListing(body: unknown): StepListing {
   const listing = readObject(body, "step listing");
   return {

@@ -7,6 +7,8 @@ export interface EvidenceMark {
   readonly key: string;
   readonly start: number;
   readonly end: number;
+  /** What its words are labelled with, drawn as the annotations' bar under them, such as "#3 Litigation". */
+  readonly label?: string;
 }
 
 /**

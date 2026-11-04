@@ -47,6 +47,8 @@ export interface ThreadContextValue {
    * entry in the log doesn't show them a second time. `null` while the step card shows none.
    */
   readonly requestInStep: number | null;
+  /** The entries whose outputs that request reads, which the current step shows: the log points there instead (F104). */
+  readonly outputsInStep: ReadonlySet<number>;
   /** Human step requests a newer output superseded: asked again, answers settle nothing. */
   readonly supersededRequests: ReadonlySet<number>;
   readonly openTurn: OpenTurnView | null;

@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ProjectedHumanStep } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
+import { chipToneClass } from "../../../ui/styles/chipStyles";
 import ThreadStatusBadge from "./ThreadStatusBadge";
+import type { ThreadDisplayStatus } from "./threadStatus";
 
 const waiting = (audience: ProjectedHumanStep["audience"]): ProjectedHumanStep => ({ request_entry: 7, step_key: "review", response_kind: "text", audience });
 
@@ -37,5 +39,23 @@ describe("the Input badge of a Run someone else hosts", () => {
     for (const audience of ["change_set_curators", "result_curators", "memory_owner"] as const) {
       expect(await label("de", waiting(audience), "Hanna")).toBe("Eingabe");
     }
+  });
+});
+
+describe("the badge says a Run's progress, not its connection", () => {
+  const badge = (status: ThreadDisplayStatus) => renderToStaticMarkup(createElement(ThreadStatusBadge, { status, compact: true }));
+
+  // Spec: Johannes, 4 Nov 09:28: "what means verbunden … i feel like some spillover has happened"; the orchestrator,
+  // 09:43: the connection becomes a small secondary sign, and a Run with nothing open or failed shows no badge for now.
+  it("shows nothing for a Run whose only status is its connection", async () => {
+    await i18n.changeLanguage("de");
+    expect(badge("live")).toBe("");
+    expect(badge("saved")).toBe("");
+  });
+
+  // Spec: Johannes, 4 Nov 09:28: "needs input (blue)".
+  it("is blue while a person step waits for its input", async () => {
+    await i18n.changeLanguage("de");
+    expect(badge("input")).toContain(chipToneClass("info"));
   });
 });

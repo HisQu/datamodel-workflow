@@ -72,10 +72,11 @@ class EmailTokenIssuer:
         return self._links
 
     async def issue_link(self, user: User, purpose: EmailTokenPurpose) -> str:
-        """A new token of `purpose`, superseding the user's older ones, as a page link. It
-        carries the user's credential generation as read: a later credential voids it."""
+        """A new token of `purpose` as a page link. The user's older pending ones keep
+        working until they expire or one of them is used (`finish`), so a person who asked
+        twice can use either mail (Johannes, 4 Nov). It carries the user's credential
+        generation as read: a later credential voids it."""
         now = self._clock.now()
-        await self._tokens.supersede_pending(user.id, purpose, now=now)
         token = SecretToken.issue(purpose.token_purpose)
         await self._tokens.insert(
             EmailToken(
@@ -108,7 +109,10 @@ class EmailTokenIssuer:
         return found
 
     async def finish(self, token: EmailToken) -> None:
-        """Mark a checked token used once its proof is written. The proof's credential
-        generation already keeps it from proving twice; a concurrent use, a newer link or
-        its expiry meanwhile leaves it finished or unusable all the same."""
-        await self._tokens.finish_pending(token.id, now=self._clock.now())
+        """Mark a checked token used once its proof is written, and supersede the user's
+        other pending tokens of its purpose: one use ends them all. The proof's credential
+        generation already keeps any of them from proving twice; a concurrent use or its
+        expiry meanwhile leaves it finished or unusable all the same."""
+        now = self._clock.now()
+        await self._tokens.finish_pending(token.id, now=now)
+        await self._tokens.supersede_pending(token.user_id, token.purpose, now=now)

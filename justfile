@@ -239,6 +239,10 @@ seed-rg-core-repin email project_id *flags:
 seed-rg-demo-update email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-demo-update {{flags}}
 
+# Add RG's view profile and bind it in one RG project's bindings, over exactly the bindings version RG shipped before, and nothing else (seed/rg/view-profile, abox-view.md AB-5): `just seed-rg-view-profile <email> <RG project ID>`; asks for the password.
+seed-rg-view-profile email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/view-profile {{flags}}
+
 # Load the two RG demo Workflows (seed/rg/rg-derived/rg-demo-workflows): add "Model a new regest entry (demo)" and move the demo Extraction from the version live RG holds to the one that ends in acceptance, and nothing else: `just seed-rg-demo-workflows <email> <RG project ID>`; asks for the password.
 seed-rg-demo-workflows email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-demo-workflows {{flags}}

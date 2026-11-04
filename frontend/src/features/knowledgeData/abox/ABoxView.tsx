@@ -57,5 +57,7 @@ function ABoxRegest({ subject, statementParts }: { subject: ABoxSubject; stateme
   const extra = useMemo(() => (statementParts === undefined ? undefined : (placed: PlacedStatement) => statementParts(placed.statement.number)), [statementParts]);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   if (state.value === null) return <p>{t("data.abox.sourceUnavailable")}</p>;
-  return <TextWithStatements document={state.value} results={results} annotations={null} askInProject={subject.projectId} askWith={null} statementExtra={extra} />;
+  // A recorded result belongs to its project; other statements say which they belong to.
+  const project = "decisions" in subject ? subject.projectId : subject.project;
+  return <TextWithStatements document={state.value} project={project} results={results} annotations={null} askInProject={subject.projectId} askWith={null} statementExtra={extra} />;
 }

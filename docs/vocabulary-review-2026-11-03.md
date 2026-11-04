@@ -84,6 +84,22 @@ failing check does not block. `dmwp:ReviewChangeSetResponse`'s scope note and th
 inconsistent heads and new shape violations are refused. The help must separate advisory findings, checks that
 could not run, and hard blockers. This is a documented-contract contradiction; the merge path was not executed.
 
+## His decisions (3 Nov, 16:43)
+
+Verbatim in the sources file.
+- **Decided, as recommended:**
+  1. Prozessschema / Process schema, with Durchlauf / Run, and its knock-ons.
+  2. Review (people) vs Prüfung (automated checks).
+  3. Als gesichtet markieren / Änderungssatz freigeben / Änderungssatz übernehmen.
+  4. Stapelverarbeitung, whose members are Durchläufe.
+  5. Datenveröffentlichung, In ResearchSpace veröffentlichen, Herunterladen, Veröffentlichungsanfrage.
+  8. Rows 4–6 and 8–30 and the minor findings, as recommended.
+- **Decided at 16:51:**
+  - 6: "Workflow-Exporte" → **Ergebnisse des Prozessschemas / Ergebnis hinzufügen** (results a nested schema hands
+    back to the one using it). "A is fine then".
+  - 7: no change; the current Zug/Turn wording stays. "I think the current wording suffices no?"
+- **Plain-English pass:** the help, glossary and onboarding texts go to Lotta's review and PR.
+
 **Owner and level.** Johannes chooses the user vocabulary; the process ontology owns concept labels (prefLabel);
 generic controls belong in i18n; help follows both, through the existing term-word service. No second terminology
 dictionary.

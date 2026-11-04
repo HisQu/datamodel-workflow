@@ -354,3 +354,29 @@ the existing extraction IRI resolver. No view-profile artifact is used yet.
 Per-vita review comes with W-15 E-6.
 
 **As built:** Each batch vita links to a combined ABox view with manifest membership, part-result links, document evidence and a missing-units banner for partial assemblies.
+
+**As built (2026-11-04), AB-5's first part, the evidence layer:** a profile is an artifact of schema
+`dmw-abox-view/1`, `{"evidence": {"classes": [IRI…], "properties": [IRI…]}}`, checked on commit
+(`content/process/abox_view.py`), which the project binds to the role `abox_view`. The web app reads
+it at the project's latest content version (`GET /projects/{project}/content/roles/{role}`, the item
+a role binds, PG-5) and lays each statement out by one rule, `layOutStatement` (`aboxViewModel`): an
+individual of an evidence class, or of a class under one by the data model's parents, is evidence
+with all its rows; so is a row of an evidence property, or one whose every value is evidence. What
+the statement says shows; its evidence follows under a closed "Evidence", with the note of a
+statement that only names things. A name-only statement is absorbed only by a value shown open, so
+the two never disagree. A project without the role sees every row, as before; the web app names no
+project's classes. RG's profile (`seed/rg/items/artifacts/abox-view.json`): FCO's `Mention`,
+`EntityAttestation` and `EntityEvidenceSet`, RGO's `RGStructuralElement` (the entry, its head and
+regests), FCX's `ExtractionRun` and `fcx:hasStatus`. The sections of the table above are not built.
+
+**As built (2026-11-04), the statement card:** Johannes, 4 Nov 09:44: the regest viewer "exactly like
+daniel intended it"; the bar is Daniel's newest viewer, the `regest_viewer.py` that "Render the
+regests" pins (render_statement), not the issue's older tabs. A profile may add `"statements":
+{"content": [IRI…], "participation": {"property", "actor", "role"}}`: a statement that names an
+event or state by a `content` property reads as his card, "#n", a kind badge from that event's or
+state's most specific class, its participants one per line as "actor as role", then its other rows
+(`statementCard.ts`). The first words of each numbered statement in the text carry "#n" (only the number: several statements often start at the same words, and the kind is on the card beside them). RG's
+profile names `fco:assertsEvent`, `fco:assertsState` and `fco:hasParticipation` with
+`fco:participatingActor` and `fco:inRole`. Not yet built from his viewer: the header (texts,
+statements, years dated, review status), each text's date and archive, conclusions with their
+premises, the cards of persons, places and benefices, and the three detail levels.

@@ -113,10 +113,12 @@ export function placeEvidence(
     const inside = marks.filter((mark) => mark.start < unit.end && mark.end > unit.start);
     if (inside.length === 0) continue;
     const offsets = utf16Offsets(unit.text);
+    // Its label goes with each piece, so words that run over two parts carry their bar's label in both.
     placed.set(unit.segmentPath, inside.map((mark) => ({
       key: mark.key,
       start: offsets[Math.max(mark.start, unit.start) - unit.start] ?? 0,
       end: offsets[Math.min(mark.end, unit.end) - unit.start] ?? unit.text.length,
+      ...(mark.label === undefined ? {} : { label: mark.label }),
     })));
   }
   return placed;
