@@ -215,7 +215,7 @@ rg_sample := "--per-volume " + rg_per_volume + " --include-example-sources ../..
 # Load the RG project: RG's data, processes and bindings pinning the DMW library the server installs, 40 entries from each of RG 1 to 9 and those its few-shot examples come from, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
 seed-rg email project="RG" *flags: (_seed-rg email project rg_sample "sample.jsonl" flags)
 
-# The same with every RG entry (72,070 at the commit the seed pins): about 37 minutes on a Windows PC.
+# The same with every RG entry (72,696 in the current RG_data): about 37 minutes on a Windows PC.
 seed-rg-full email project="RG" *flags: (_seed-rg email project "--all" "all.jsonl" flags)
 
 # Print the RG_data commit each corpus of the RG project records, and write nothing: the check before an RG load, which refuses documents of another commit unless given --move-corpus-source (F158). A deployed server: `just deploy-load https://<domain> seed-rg-source <email>`.

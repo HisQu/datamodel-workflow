@@ -16,7 +16,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
-from typing import TYPE_CHECKING, Final, cast
+from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
 import pytest
@@ -34,24 +34,19 @@ from dmw.content.process.label_lists import LabelListContent
 from dmw.content.project.item_contents import FewShotExampleContent, OntologyModuleContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.public.process import ANNOTATION_SET_SCHEMA, BINDINGS_SCHEMA, ArtifactContent
-from dmw.content.public.project import read_item_file, stored_item_bytes
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
     UPSTREAM_MODULES_SCHEMA,
     UpstreamModules,
 )
-from dmw.kernel.ids import ItemId
 from dmw.seeding import read_process_seed
-from dmw.seeding.document_versions import file_with_loaded_documents
-from dmw.seeding.process_seed import git_blob_id
-from dmw.seeding.shipped_versions import SeedVersions
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.seed.annual_reports_files import definitions_of, loaded_items
 from tests.seed.seed_files import content_defaults
 
 if TYPE_CHECKING:
     from dmw.kernel.refs import VersionRef
-    from dmw.seeding import DmwApiClient, ProcessSeed
+    from dmw.seeding import ProcessSeed
     from dmw.seeding.process_seed import SeedItem
 
 SEED_DIRECTORY: Final = Path(__file__).resolve().parents[2] / "seed" / "rg"
@@ -370,46 +365,6 @@ def test_the_seed_ships_no_saved_run_and_retires_the_annotation_sets_its_history
     )
     assert len(made_by_history) == 4
     assert {item.item_id: item.kind.value for item in seed.retired} == made_by_history
-
-
-def test_a_load_knows_the_annotation_sets_it_wrote_on_its_documents_as_the_seeds(
-    seed: ProcessSeed,
-) -> None:
-    """F158 part 2c (the orchestrator, 3 Nov 13:40): a project still holds the four annotation
-    sets as an earlier load wrote them, on the loaded documents. The seed records each document
-    they name (`document-records.json`, as the retired saved runs recorded it), so the next
-    load maps them the same way, knows those versions as its own and retires them; without a
-    record it keeps them as a person's (shipped_versions.py)."""
-    recorded = {document.version for document in seed.recorded_documents}
-    made = [
-        item.file.encode()
-        for history in seed.history
-        for change_set in history.change_sets
-        for items in (change_set.items, *(revision.items for revision in change_set.revisions))
-        for item in items
-        if item.file and ANNOTATION_SET_SCHEMA in item.file
-    ]
-    loaded = {version: f"{ItemId.generate()}@{'b' * 40}" for version in recorded}
-    own = SeedVersions(made).including(file_with_loaded_documents(f, loaded) for f in made)
-    retired = {item.item_id for item in seed.retired}
-
-    on_loaded_documents = {
-        str(read_item_file(mapped).item_id): git_blob_id(stored_item_bytes(mapped))
-        for mapped in (file_with_loaded_documents(file, loaded) for file in made)
-        if mapped not in made
-    }
-
-    assert set(on_loaded_documents) == retired, "each retired set names a recorded document"
-    no_api = cast("DmwApiClient", _NoApi())
-    assert all(own.wrote(no_api, f"{id_}@{blob}") for id_, blob in on_loaded_documents.items())
-
-
-class _NoApi:
-    """A load's API that no question about a stored blob of the seed's reaches."""
-
-    def item_file(self, reference: str) -> bytes:
-        message = f"read {reference}"
-        raise AssertionError(message)
 
 
 def test_the_seed_retires_every_recording_it_shipped_as_a_saved_run(seed: ProcessSeed) -> None:

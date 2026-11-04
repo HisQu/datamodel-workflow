@@ -38,7 +38,8 @@ export interface HelpPlace {
 export const HELP_ARTICLES: Readonly<Record<HelpArticleId, HelpPlace>> = {
   threads: { page: "threads", section: null },
   workflows: { page: "workflows", section: null },
-  batches: { page: "batches", section: null },
+  // The batch page is archived for now (archive/README.md); Lotta's section explains batches.
+  batches: { page: "workflows", section: "batches" },
   documents: { page: "documents", section: null },
   localImport: { page: "import", section: "folder" },
   importCorpus: { page: "import", section: null },

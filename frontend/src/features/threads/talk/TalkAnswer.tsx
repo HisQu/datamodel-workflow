@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { HumanStepRequestedPayload } from "../../../api/threads/liveMessages";
-import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
+import RunMarkdown from "../entries/RunMarkdown";
 
 type AnsweredTalk = NonNullable<HumanStepRequestedPayload["answered_talk"]>;
 
@@ -20,7 +20,7 @@ export default function TalkAnswer({ talk }: { talk: AnsweredTalk }) {
       {talk.answer === null ? (
         <p className="app-text-muted text-xs">{t("threads.talk.noAnswer")}</p>
       ) : (
-        <MarkdownRenderer content={talk.answer} className="app-markdown text-sm" />
+        <RunMarkdown content={talk.answer} className="app-markdown text-sm" />
       )}
     </div>
   );
