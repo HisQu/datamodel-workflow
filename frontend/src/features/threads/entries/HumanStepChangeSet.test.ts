@@ -70,3 +70,40 @@ it.each(["en", "de"])("shows the drafted questions, their evidence and checks in
     await i18n.changeLanguage("en");
   }
 });
+
+// Spec: Sol R1/R2 on this package: the repeat and possible-duplicate flags come in the consolidation tool's report
+// (`consolidate-competency-questions.py`, a `check_report` that names no check run), and read as the review's checks
+// do, never as raw JSON.
+it("reads a consolidation report the step is given as checks with their flags", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const duplicate = `May be duplicated by: ${QUESTION}`;
+  const report = {
+    status: "pass", summary: "possible_duplicate: 1. 1 edits staged; nothing merged.", change_set_id: "cs-questions", head: "h1",
+    results: [{
+      check_id: "q2@c", kind: "competency_question", status: "pass", title: "Which benefices did a cleric hold?", consolidation: "possible_duplicate",
+      summary: "A possible duplicate.", cannot_run_reason: null, finding_count: 1, rule_set: null,
+      findings: [{ message: duplicate, severity: "warning", focus: "q1@b", rule: "possible_duplicate" }],
+    }],
+  };
+  const payload = {
+    kind: "human_step_requested", step: "fictional-review-questions@1", step_key: "review", instructions: "",
+    inputs: [{ slot: "report", from_entry: 5, part: "report", text: JSON.stringify(report), value: { output_kind: "value", value_kind: "check_report", digest: `sha256-jcs:${"a".repeat(64)}`, value: report } }],
+    response: { kind: "text" },
+  } as unknown as HumanStepRequestedPayload;
+  const context = { threadId: "fictional-thread", overview: { projectId: "fictional-project", viewer: { actions: [] }, projection: {} }, nameOf: () => "Hanna" } as unknown as ThreadContextValue;
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await i18n.changeLanguage("en");
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 6 } as ThreadEntry, payload }))));
+      await Promise.resolve();
+    });
+    const flag = [...container.querySelectorAll("li")].find((item) => item.textContent === duplicate);
+    expect(flag).toBeDefined();
+    expect(container.textContent).toContain(report.summary);
+    expect(container.querySelector("pre")).toBeNull();
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
