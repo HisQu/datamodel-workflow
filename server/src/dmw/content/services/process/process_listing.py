@@ -237,14 +237,24 @@ def module_workflows(
 
 
 def workflow_entries(
-    context: ContentContext, searched: SearchedModules, scope: ListingScope, *, needle: str
+    context: ContentContext,
+    searched: SearchedModules,
+    scope: ListingScope,
+    *,
+    needle: str,
+    offered_only: bool = True,
 ) -> list[WorkflowListingEntry]:
     """The Workflows the project offers (`offered_workflows`: one per name, its own before a
-    library's) that `needle` finds (`search_texts`), each with the offered Workflows that run
-    it, whether or not those match."""
+    library's) that `needle` finds (`search_texts`), each with the listed Workflows that run
+    it, whether or not those match. Without `offered_only`, every Workflow it can use: what a
+    reference to an exact version, such as a Run's, is looked up in (WN-4, Sol r1 S3)."""
     every = module_workflows(context, scope.modules)
-    offered = offered_workflows(named for named, _ in every)
-    listed = [(named, workflow) for named, workflow in every if named.reference in offered]
+    offered = offered_workflows(named for named, _ in every) if offered_only else None
+    listed = [
+        (named, workflow)
+        for named, workflow in every
+        if offered is None or named.reference in offered
+    ]
     parents = _parents([(named.reference, workflow) for named, workflow in listed])
     entries: list[WorkflowListingEntry] = []
     for named, workflow in listed:
