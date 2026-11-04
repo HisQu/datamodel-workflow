@@ -115,7 +115,7 @@ export function HumanStepInputs({ payload, edited, opened }: { payload: HumanSte
     return (
       <div key={input.slot} className="relative">
         <details open={inputs.length === 1 || input.slot === reviewed || input.slot === edited?.slot || opened?.(input) === true}>
-          <summary className={classNames("app-text-muted cursor-pointer text-xs", from === null ? null : "pr-32")}>
+          <summary className={classNames("app-text-muted cursor-pointer text-xs", from === null ? null : "mr-32")}>
             {name}
             {report === null ? null : <> <CheckReportChip report={report} /></>}
           </summary>
