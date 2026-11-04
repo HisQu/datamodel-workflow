@@ -311,3 +311,22 @@ it("shows a date's raw rows under its reading at the technical level", async () 
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
+
+it("reads a statement that is itself a date as one date, under its number and kind", async () => {
+  // Spec: round 4's render (4 Nov): a date record stated on its own line still showed its seven raw rows ("day ---29",
+  // "month --04", …); it reads as one date, as the dates inside statements do (usability round 3, P2).
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const readings = { dates: { classes: [`${FACTOIDS}DateRecord`], year: `${REGISTER}year`, month: `${REGISTER}month`, day: `${REGISTER}day`, calendar: null, expression: null }, amounts: null };
+  const dateOnly: InstanceStatement = { ...factoid, triples: [line("d9", TYPE, `<${FACTOIDS}DateRecord>`), line("d9", `${REGISTER}year`, '"1458"'), line("d9", `${REGISTER}month`, '"--04"'), line("d9", `${REGISTER}day`, '"---29"')] };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(dateOnly, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 7, shape: null, readings })); await Promise.resolve(); });
+    expect(container.querySelector("p")?.textContent).toContain("#7");
+    expect(container.textContent).toContain("Apr 29, 1458");
+    expect(container.textContent).not.toContain("---29");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});

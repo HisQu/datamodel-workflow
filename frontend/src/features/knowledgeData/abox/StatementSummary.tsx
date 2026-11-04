@@ -67,7 +67,7 @@ function Summary({ layout, note, modelCommit, cards, number, shape }: Omit<State
   return (
     <div className="space-y-1">
       {card !== null ? <Card card={card} number={numbered} cards={cards} commit={modelCommit} participation={shape?.participation?.property ?? null} />
-        : main === undefined ? null : <Described description={main} cards={cards} commit={modelCommit} number={numbered} />}
+        : main === undefined ? null : <NestedValue description={main} cards={cards} commit={modelCommit} number={numbered} top />}
       {others.map(separated)}
       {noteWithEvidence ? null : noteText}
       {layout.evidence.length === 0 || (level === "essentials" && main !== undefined) ? null : main === undefined ? (
@@ -174,7 +174,7 @@ function Rows({ rows, cards, commit }: Named & { rows: NestedDescription["rows"]
  * profile ("Aug 26, 1455 (Julian calendar)", "8 mark of silver"), with the source's words on hover and any row the
  * reading doesn't use beneath it; anything else as written.
  */
-function NestedValue({ description, cards, commit }: Named & { description: NestedDescription }) {
+function NestedValue({ description, cards, commit, number = null, top = false }: Named & { description: NestedDescription; number?: ReactNode; top?: boolean }) {
   const { i18n } = useTranslation();
   const readings = useContext(ReadingsContext);
   const classes = [...description.individual.classes, ...classesAbove(description.individual.classes, (iri) => cards?.get(iri)?.parents ?? [])];
@@ -186,14 +186,15 @@ function NestedValue({ description, cards, commit }: Named & { description: Nest
   const read = date ?? amount;
   const rest = read === null ? null : level === "technical" ? description.rows : read.rest;
   if (rest === null) {
-    return (
+    // What a statement itself is about stands at its top; a part it describes sits under the value that names it.
+    return top ? <Described description={description} cards={cards} commit={commit} number={number} /> : (
       <div className="border-l-2 border-[var(--app-border)] pl-2">
         <Described description={description} cards={cards} commit={commit} />
       </div>
     );
   }
-  return (
-    <div>
+  const reading = (
+    <>
       {date === null ? null : (
         <span title={date.original ?? undefined}>
           {date.text}
@@ -201,6 +202,18 @@ function NestedValue({ description, cards, commit }: Named & { description: Nest
         </span>
       )}
       {amount === null ? null : <span>{amount.value} <Value value={amount.unit} cards={cards} commit={commit} /></span>}
+    </>
+  );
+  return (
+    <div>
+      {/* A statement that is itself a date or an amount reads as one too, under its number and kind. */}
+      {top ? (
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+          {number}
+          {kindsOf(description.individual, cards).map((iri) => <Chip key={iri}><TermLink iri={iri} commit={commit} cards={cards} /></Chip>)}
+          {reading}
+        </p>
+      ) : reading}
       {rest.length === 0 ? null : (
         <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs">
           <Rows rows={rest} cards={cards} commit={commit} />

@@ -29,24 +29,22 @@ export function partFacts(parts: ReadonlyMap<string, readonly ShownStatement<Pla
   if (texts === null) return facts;
   const isOf = (classes: readonly string[]) => (shape: readonly string[]) => [...classes, ...classesAbove(classes, parentsOf)].some((iri) => shape.includes(iri));
   for (const [segmentPath, items] of parts) {
-    for (const item of items) {
-      const descriptions: StatementDescription[] = [...item.layout.said, ...item.layout.evidence];
-      const byIri = new Map(descriptions.map((description) => [description.individual.iri, description]));
-      const text = descriptions.find((description) => isOf(description.individual.classes)(texts.classes));
-      if (text === undefined) continue;
-      const valueOf = (properties: ReadonlySet<string>) => {
-        const row = text.rows.find((each) => properties.has(each.property));
-        const value = row?.values[0];
-        return row === undefined || value?.kind !== "individual" ? null : { row, individual: value.individual };
-      };
-      const dated = valueOf(texts.date);
-      const described = dated === null ? undefined : byIri.get(dated.individual.iri);
-      const date = described === undefined ? null : readDate(described, profile.dates, isOf(described.individual.classes), language);
-      const archived = valueOf(texts.archive);
-      const archiveText = archived === null ? null : archived.individual.name ?? archived.individual.words;
-      facts.set(segmentPath, { date, archive: archived === null || archiveText === null ? null : { text: archiveText, property: archived.row.property } });
-      break;
-    }
+    // The text's date and its archive reference may come from different statements: each is taken where it is found.
+    const descriptions: StatementDescription[] = items.flatMap((item) => [...item.layout.said, ...item.layout.evidence]);
+    const byIri = new Map(descriptions.map((description) => [description.individual.iri, description]));
+    const rowsOfTexts = descriptions.filter((description) => isOf(description.individual.classes)(texts.classes)).flatMap((description) => description.rows);
+    const valueOf = (properties: ReadonlySet<string>) => {
+      const row = rowsOfTexts.find((each) => properties.has(each.property) && each.values[0]?.kind === "individual");
+      const value = row?.values[0];
+      return row === undefined || value?.kind !== "individual" ? null : { row, individual: value.individual };
+    };
+    const dated = valueOf(texts.date);
+    const described = dated === null ? undefined : byIri.get(dated.individual.iri);
+    const date = described === undefined ? null : readDate(described, profile.dates, isOf(described.individual.classes), language);
+    const archived = valueOf(texts.archive);
+    const archiveText = archived === null ? null : archived.individual.name ?? archived.individual.words;
+    const archive = archived === null || archiveText === null ? null : { text: archiveText, property: archived.row.property };
+    if (date !== null || archive !== null) facts.set(segmentPath, { date, archive });
   }
   return facts;
 }
