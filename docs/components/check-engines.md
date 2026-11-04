@@ -18,7 +18,7 @@ SPARQL parsing and rdflib's evaluation of about 950 SHACL-SPARQL queries per RG 
 `ShaclValidator.validate(shapes, graphs, inference)`. Every engine returns pySHACL-shaped
 results graphs, so `shapes.py` builds findings one way. The report's `engine` names the
 choice and the library versions (`dmw-embedded-checks/2 (SHACL engine pyshacl_oxigraph;
-pyshacl 0.40.1, reasonable …)`); `EmbeddedCheckEngine.cache_identity` adds the limits, for
+pyshacl 0.40.2, reasonable …)`); `EmbeddedCheckEngine.cache_identity` adds the limits, for
 callers that store reports.
 
 | Engine | What runs | When to choose it |
@@ -36,9 +36,13 @@ triples name the run's own blank nodes. N-Triples are read leniently: the histor
 taxonomy holds an IRI rdflib accepts and Oxigraph's strict parser refuses. A SPARQL
 constraint resolves the prefixes rdflib would: its `sh:prefixes`, else those of the graph
 the rdflib path queries (a shape that leans on the data's prefixes runs, or fails, alike).
-String literals in native results take rdflib's form (`shacl/literal_forms.py`): Oxigraph
-and rudof write `"a"^^xsd:string` where rdflib keeps `"a"`, which would name another term
-and mark an asserted triple as inferred.
+String literals in native results take the form the run's graphs hold
+(`shacl/literal_forms.py`): rudof writes `"a"^^xsd:string` and pySHACL on Oxigraph (from
+0.40.2) writes `"a"`, where rdflib keeps the form it parsed; either would otherwise name
+another term and mark an asserted triple as inferred. Writing a result counts none of the
+checked graph: pySHACL 0.40.1 asked the data graph's truth value for every result, which its
+Oxigraph graph answered by counting the whole store; DMW requires 0.40.2, which does not
+(as built, 2026-11-04).
 
 ## SE-2 · What DMW's shapes use
 
@@ -138,3 +142,37 @@ change-context graphs), each engine in its own process, three to five runs, Wind
 The data model run is 12 to 17 times faster and its peak 27 MiB lower. PERF-2's 43–45 s
 API run spent 33.5–34.3 s in the data model engine and 9.2–10.3 s in the process engine, both
 mostly SHACL-SPARQL; the end-to-end API figure after the change was not measured.
+
+## As built (2026-11-04): no whole-store count per result
+
+Merge gates failed three times on the DMW library's install (batches 74, 77b and 80: "not
+installed in time" past its 600 s window under four workers). A profile of one cold install
+put 232 of its 410 s in pySHACL's `datagraph or sg`, written three times per result in
+`constraint_component.py`: Python answers that truth test with `len()`, which pySHACL's
+Oxigraph data graph computes as `COUNT(DISTINCT TRIPLE(…))` over the whole store. The cost
+grew with findings times graph size, so with every history layer. pySHACL fixed it
+upstream (#335, released in 0.40.2 on 28 October): it checks for a missing data graph
+instead. DMW now requires `pyshacl>=0.40.2`, with no override of its own: the same shapes on
+the same graphs, every layer still validated. Accepted by DMW's orchestrator on 4 Nov (a
+skipped per-layer validation, a result cache and an engine switch were rejected).
+`tests/data/checks/test_oxigraph_data_graph.py` guards it: a check with 50 findings counts
+the checked graph as often as one with a single finding (100 against 2 on 0.40.1).
+
+**Measured** on one fleet host (Phuoc-Yu, 4 cores), serial, one pytest worker, in one job
+(`dmw-library-measure-fae790cb-c59b33f4`): the shipped library's two starts with one test
+took 352.4 s on 0.40.1 (`fae790cb2`) and 133.7 s on 0.40.2 (`c59b33f49`); both tests, 356.2 s
+and 136.7 s. A profile of the same test on 0.40.1 put 250 of its 437 s in the count
+(`dmw-library-profile-fae790cb-30d80ca4`).
+
+0.40.2 differs from 0.40.1 in one other way that reaches validation results: when every
+graph of the store is empty, a result's focus node is now taken from the data graph, not
+the shapes graph. That changes pySHACL's text report, which DMW discards, and from which
+graph a blank focus node's description is copied into the results graph, which DMW does not
+read: a finding's focus (`n3()`), path, value, rule and messages stay the same. 0.40.2 also
+reads every Oxigraph `xsd:string` literal back as a plain one, also a value the data holds
+typed; `literal_forms.py` now turns such a value back into the form the data holds, so its
+finding names that term and stays asserted where the graphs spell the string one way (Sol
+round 1, S1; the cross-engine string test in `test_check_engine.py` runs on both forms).
+Where they hold both spellings, a plain result stays plain and a typed triple's finding
+reads as inferred, as before. Its lock on shared shapes graphs and its mixin fix leave
+DMW's path as it was.
