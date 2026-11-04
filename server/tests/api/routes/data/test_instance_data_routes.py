@@ -178,6 +178,14 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
         "proposed",
     )
     thread_id, entry = str(at(summary, "source")).split("#")
+    # The answer counts what was recorded and names its entry, never the data itself: in a
+    # demo Run (4 Nov) a 139-statement answer went over the result limit, and the agent
+    # replaced the recorded extraction with a cut-down one. Two statements, four triples.
+    assert at(submitted, "structuredContent") == {
+        "accepted": 2,
+        "triples": 4,
+        "output_entry": int(entry),
+    }
     path = f"/api/knowledge-data/extractions/{thread_id}/{entry}"
     extraction = _ok(client.get(path, headers=world.headers))
     first, second = each(extraction, "instance_statements")
