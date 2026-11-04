@@ -33,7 +33,7 @@ from worktree_guards import SHARED_BRANCH, worktree_root, worktrees
 
 from . import ENDING, SandboxError, connectors, job, seeds
 from .connectors import ROLES
-from .stack import Service, free_port, ready
+from .stack import HELD_READY_SECONDS, Service, free_port, ready
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -44,7 +44,6 @@ if TYPE_CHECKING:
 RUNS_FOLDER: Final = "sandbox.runs"
 RELEASES_FOLDER: Final = "connector-releases"
 STEP_POLL_SECONDS: Final = 15
-READY_SECONDS: Final = 300
 # An asked hold's own end: its stack's teardown, the fleet's next look, and its outputs' fetch.
 END_SECONDS: Final = 180
 # A cancelled job's end.
@@ -304,14 +303,14 @@ def holding(cli: str, job_id: str, deadline: float, run: Run) -> None:
 
 def answered(origin: str, forward: Service, run: Run) -> None:
     """Until the held app answers through the forward."""
-    deadline = time.monotonic() + READY_SECONDS
+    deadline = time.monotonic() + HELD_READY_SECONDS
     while not ready(origin):
         stop_if_asked(run)
         if not forward.running():
             message = "the forward ended; see logs/forward.log"
             raise SandboxError(message)
         if time.monotonic() > deadline:
-            message = f"the held app did not answer at {origin} within {READY_SECONDS} s"
+            message = f"the held app did not answer at {origin} within {HELD_READY_SECONDS} s"
             raise SandboxError(message)
         time.sleep(2)
 

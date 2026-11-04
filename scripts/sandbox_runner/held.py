@@ -33,7 +33,7 @@ from gate_runner.common import ROOT
 
 from . import ENDING, SandboxError, seeds
 from .job_body import JobStopped, ignore_stops, new_summary, prepared_app, run_step, seed_stack
-from .stack import Stack
+from .stack import HELD_READY_SECONDS, Stack
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -123,7 +123,7 @@ def run_hold(job: HeldJob, deadline_minutes: int) -> int:
                     started_url=str(state["mongo_url"]),
                 ) as stack,
             ):
-                stack.start_app()
+                stack.start_app(ready_seconds=HELD_READY_SECONDS)
                 held_since = time.monotonic()
                 with end_requests(job.control_port, os.environ["FLEET_JOB"]) as ended:
                     print(f"HELD at {stack.origin} on this host", flush=True)
