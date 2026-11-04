@@ -140,6 +140,14 @@ it("lists a Run waiting at its review in its own section, once", () => {
   expect(sections["shared"]).toEqual(["their-review"]);
 });
 
+// Spec: the orchestrator's decision, 4 Nov 23:23, on Johannes's 23:04 words: whatever waits for this person's input is
+// never folded away, never inside the collapsed Shared, even when someone else hosts the Run; it is where Input Runs are.
+it("puts a shared Run waiting for this person's input in Active, not under Shared", () => {
+  const sections = threadSections([waitingAt("their-review", "cs-2", { host: "bo" }), thread("their-other", { host: "bo" })], new Map(), NOW, "ada", new Set(["their-review"]));
+  expect(sections.active.map((placed) => placed.summary.threadId)).toEqual(["their-review"]);
+  expect(sections.shared.map((placed) => placed.summary.threadId)).toEqual(["their-other"]);
+});
+
 /** A Run whose open person step, keyed `review` in every Workflow here, decides `changeSetId` (`null`: a text step). */
 function waitingAt(threadId: string, changeSetId: string | null, facts: Partial<ThreadSummary> = {}): ThreadSummary {
   const step = { request_entry: 7, step_key: "review", response_kind: changeSetId === null ? "text" : "review_change_set", audience: "change_set_curators" as const, change_set_id: changeSetId };
