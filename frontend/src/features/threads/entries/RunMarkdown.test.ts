@@ -43,8 +43,18 @@ it("shows a term DMW doesn't know as plain text, not a link", () => {
   expect(markup).not.toMatch(/<a[^>]*ProposedTerm/u);
 });
 
-it("keeps an ordinary web page a link", () => {
-  expect(render("Read https://example.invalid/docs/modelling-guide first.")).toContain('href="https://example.invalid/docs/modelling-guide"');
+// The orchestrator's decision of 4 Nov 16:21 (option 2, built provisionally): Johannes's case is an extension
+// namespace no model data declares; an address the agent wrote bare that isn't a known term is plain text.
+it("shows a bare address that isn't a known term as plain text, in an undeclared namespace too", () => {
+  const markup = render("Proposed: https://example.invalid/unregistered-extension#ProposedTerm");
+  expect(markup).toContain("https://example.invalid/unregistered-extension#ProposedTerm");
+  expect(markup).not.toMatch(/<a[^>]*unregistered-extension/u);
+});
+
+// The named cost of option 2: a bare docs address loses its click; written with its own words, a page stays a link.
+it("keeps a web page written with its own words a link, and a bare one as text", () => {
+  expect(render("Read [the modelling guide](https://example.invalid/docs/modelling-guide) first.")).toContain('href="https://example.invalid/docs/modelling-guide"');
+  expect(render("Read https://example.invalid/docs/modelling-guide first.")).not.toMatch(/<a[^>]*modelling-guide/u);
 });
 
 // Sol round 1 (S3): the words a link was written with stay, around DMW's own term card.
