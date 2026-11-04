@@ -369,6 +369,36 @@ it("names a role the data describes by its class, not with 'as', so a person isn
   }
 });
 
+it("words a role the data gives as an individual by the profile's role words, in the reader's language", async () => {
+  // Spec: Johannes, 4 Nov 16:37-16:39 (orchestrator 17:00): "as previous holder of …"; the words come from the project's
+  // profile (interim, until its data model labels role terms), by the event's class and the role's class, never the web.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const roleWords = [{ event: `${REGISTER}Petition`, roleClass: `${REGISTER}Benefice`, words: [{ language: "en", text: "petitioner for" }, { language: "de", text: "Bittsteller um" }] }];
+  const shape = { content: new Set([`${FACTOIDS}asserts`]), participation: { property: `${REGISTER}hasParticipation`, actor: `${REGISTER}participant`, role: `${REGISTER}hasRole`, roleWords } };
+  const provided: InstanceStatement = {
+    ...factoid,
+    triples: [
+      ...factoid.triples.filter((triple) => !triple.includes(`${REGISTER}hasRole`)),
+      line("p1", `${REGISTER}participant`, `<${ENTITY}ortwin>`), line("p1", `${REGISTER}hasRole`, `<${ENTITY}chapel>`),
+      line("chapel", TYPE, `<${REGISTER}Benefice>`), line("chapel", LABEL, '"chapel of St Mary"'),
+    ],
+  };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const participantLine = () => [...container.querySelectorAll("dd")].find((detail) => detail.textContent.includes("Ortwin Fabelmann"))?.textContent;
+  try {
+    await i18n.changeLanguage("en");
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(provided, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 1, shape })); await Promise.resolve(); });
+    expect(participantLine()).toBe("Ortwin Fabelmann UnlistedClass as petitioner for chapel of St Mary");
+    await i18n.changeLanguage("de");
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(provided, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 1, shape })); await Promise.resolve(); });
+    expect(participantLine()).toBe("Ortwin Fabelmann UnlistedClass als Bittsteller um chapel of St Mary");
+  } finally {
+    await i18n.changeLanguage("en");
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
 it("names a value that another shown statement is about as that statement, '#4 Vacancy', and chooses it", async () => {
   // Spec: usability round 5 (4 Nov), P2: "acknowledges" rows showed clipped source fragments plus "Vacancy" and didn't
   // name the statement they point to: "Name the target as '#4 Vacancy' and link it to that card".

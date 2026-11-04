@@ -2,8 +2,9 @@ import { createContext, useContext, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import Chip from "../../../ui/feedback/Chip";
 import { classNames } from "../../../ui/styles/classNames";
+import { orderedLabels } from "../../ontology";
 import { termName, type TermCards } from "../../ontology/terms/termNames";
-import { classesAbove, mostSpecificClasses, nestSaid, type Individual, type NestedDescription, type StatementCardShape, type StatementLayout, type StatementValue } from "./aboxViewModel";
+import { classesAbove, mostSpecificClasses, nestSaid, type Individual, type NestedDescription, type ParticipationShape, type RoleWordShape, type StatementCardShape, type StatementLayout, type StatementValue } from "./aboxViewModel";
 import { DetailLevelContext } from "./detailLevel";
 import { statementCard, type StatementCard } from "./statementCard";
 import { readAmount, readDate, type AmountReadingShape, type DateReadingShape } from "./valueReadings";
@@ -85,7 +86,7 @@ function Summary({ layout, note, modelCommit, cards, number, shape }: Omit<State
   const evidence = <>{layout.evidence.map(separated)}{noteText}</>;
   return (
     <div className="space-y-1">
-      {card !== null ? <Card card={card} number={numbered} cards={cards} commit={modelCommit} participation={shape?.participation?.property ?? null} />
+      {card !== null ? <Card card={card} number={numbered} cards={cards} commit={modelCommit} participation={shape?.participation ?? null} />
         : main === undefined ? null : <NestedValue description={main} cards={cards} commit={modelCommit} number={numbered} top />}
       {others.map(separated)}
       {layout.evidence.length === 0 ? (level === "technical" ? noteText : null) : (level === "essentials" && main !== undefined) ? null : main === undefined ? (
@@ -125,7 +126,7 @@ function kindsOf(individual: Individual, cards: TermCards | null): string[] {
  * Daniel's statement card: its number and kind, the class of what it is about; who takes part in
  * which role, one line each; then the rest it says under the data model's labels.
  */
-function Card({ card, number, participation, cards, commit }: Named & { card: StatementCard; number: ReactNode; participation: string | null }) {
+function Card({ card, number, participation, cards, commit }: Named & { card: StatementCard; number: ReactNode; participation: ParticipationShape | null }) {
   const { t } = useTranslation();
   // Who takes part reads as "X as petitioner", under no property label: "has participation" opened nearly every card
   // (usability round 5). The technical level names the property, as it shows the structure.
@@ -140,12 +141,12 @@ function Card({ card, number, participation, cards, commit }: Named & { card: St
       <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5">
         {participation === null || card.participants.length === 0 ? null : (
           <div className="contents">
-            {technical ? <dt className="app-text-muted"><TermLink iri={participation} commit={commit} cards={cards} /></dt> : null}
+            {technical ? <dt className="app-text-muted"><TermLink iri={participation.property} commit={commit} cards={cards} /></dt> : null}
             <dd className={technical ? "min-w-0" : "col-span-2 min-w-0"}>
               {card.participants.map((participant, index) => (
                 <div key={index}>
                   {participant.actor === null ? "?" : <Value value={participant.actor} cards={cards} commit={commit} />}
-                  {participant.role === null ? null : <Role role={participant.role} cards={cards} commit={commit} asRole={t("data.abox.asRole")} />}
+                  {participant.role === null ? null : <Role role={participant.role} cards={cards} commit={commit} asRole={t("data.abox.asRole")} event={card.about.individual.classes} roleWords={participation.roleWords ?? []} />}
                 </div>
               ))}
             </dd>
@@ -160,13 +161,21 @@ function Card({ card, number, participation, cards, commit }: Named & { card: St
 /**
  * A participant's role. A role from the data model, such as petitioner, reads "as petitioner"; one the data itself
  * describes, such as a benefice, is named by its class instead, "· benefice: …": "X as <benefice>" misreads as X
- * being the church (Daniel's viewer, `participant`).
+ * being the church (Daniel's viewer, `participant`). Where the profile words such a role for the statement's event,
+ * it reads "as previous holder of …" (interim `roleWords`, until the data model labels its role terms).
  */
-function Role({ role, cards, commit, asRole }: Named & { role: NonNullable<StatementCard["participants"][number]["role"]>; asRole: string }) {
+function Role({ role, cards, commit, asRole, event, roleWords }: Named & { role: NonNullable<StatementCard["participants"][number]["role"]>; asRole: string; event: readonly string[]; roleWords: readonly RoleWordShape[] }) {
   const { i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? "en";
   const individual = role.kind === "individual" ? role.individual : role.kind === "nested" ? role.description.individual : null;
   if (individual === null) return <><span className="app-text-muted"> {asRole} </span><Value value={role} cards={cards} commit={commit} /></>;
-  const kind = kindsOf(individual, cards).map((iri) => termName(iri, cards, i18n.resolvedLanguage ?? "en")).join(", ");
+  const withParents = (classes: readonly string[]) => new Set([...classes, ...classesAbove(classes, (iri) => cards?.get(iri)?.parents ?? [])]);
+  const events = withParents(event);
+  const roles = withParents(individual.classes);
+  const worded = roleWords.find((each) => events.has(each.event) && roles.has(each.roleClass));
+  const words = worded === undefined ? undefined : orderedLabels(worded.words, language)[0]?.value;
+  if (words !== undefined) return <><span className="app-text-muted"> {asRole} {words} </span><NameOf individual={individual} /></>;
+  const kind = kindsOf(individual, cards).map((iri) => termName(iri, cards, language)).join(", ");
   return (
     <>
       <span className="app-text-muted"> · {kind === "" ? asRole : `${kind}:`} </span>
