@@ -14,10 +14,12 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.public.project import stored_item_bytes
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import SeedingFailedError, process_seeding, read_process_seed, seed_processes
 from dmw.seeding.item_replacement import written_reference
-from dmw.seeding.process_seed import ExistingItemPolicy
+from dmw.seeding.process_seed import ExistingItemPolicy, git_blob_id
+from dmw.seeding.shipped_versions import seed_versions
 from dmw.seeding.targeted_seed import require_replaced_versions
 
 if TYPE_CHECKING:
@@ -157,3 +159,48 @@ def test_the_edits_replace_only_the_checked_versions(tmp_path: Path) -> None:
         ("create", None),
         ("replace", EARLIER),
     ]
+
+
+CURATED: Final = "e" * 40
+"""A version a curator made on the server, which a targeted seed names in `replaces`."""
+
+
+class _CuratedApi(_Api):
+    """The heads as planning reads them; the curator's version is a module of its own."""
+
+    def item_file(self, reference: str) -> bytes:
+        assert reference == f"{REPINNED}@{CURATED}"
+        return _module(REPINNED, "curated").encode()
+
+
+def test_a_curators_version_the_seed_replaces_is_replaced_not_kept(tmp_path: Path) -> None:
+    """One rule (F158 part 2c with the core-pin coder, 3 Nov): a load writes over a version the
+    seed wrote, or one it names in `replaces`. A project load keeps a person's version; the one
+    a targeted seed names is the one it was made to replace, so it goes."""
+    seed = _targeted_seed(tmp_path, {REPINNED: CURATED, ADDED: None})
+    (layer,) = seed.layers
+    curated = _CuratedApi({REPINNED: f"{REPINNED}@{CURATED}"})
+
+    planned = process_seeding._layer_edits(curated, PROJECT, layer, seed_versions(seed))  # type: ignore[arg-type]  # noqa: SLF001
+
+    assert [(edit["operation"], edit.get("based_on")) for edit in planned.edits] == [  # type: ignore[union-attr, call-overload, index]
+        ("create", None),
+        ("replace", CURATED),
+    ]
+    assert not planned.kept_changed
+
+
+def test_a_targeted_load_run_again_finds_its_stored_versions_its_own(tmp_path: Path) -> None:
+    """The core-pin finding of 3 Nov: the server stores an RDF item canonically, so after the
+    first load the project holds the stored form's blob, not the file's. A second run finds the
+    seed's own versions and goes on, rather than refusing."""
+    seed = _targeted_seed(tmp_path, {REPINNED: EARLIER, ADDED: None})
+    stored = {
+        str(
+            item.file.item_id
+        ): f"{item.file.item_id}@{git_blob_id(stored_item_bytes(item.content))}"
+        for item in seed.items
+    }
+    assert set(stored.values()) != {_reference(seed, REPINNED), _reference(seed, ADDED)}
+
+    require_replaced_versions(_Api(stored), PROJECT, seed)  # type: ignore[arg-type]
