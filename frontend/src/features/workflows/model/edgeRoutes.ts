@@ -14,8 +14,9 @@ import type { GraphEdge, GraphNode, WorkflowGraph } from "./workflowGraph";
  * an edge that skips steps runs in the lane and the channels `skipChannels` gives it,
  * which the layout made room for; an input's edge curves down into its tab; `then` is a
  * straight line between the cards' sides at header height. In the vertical layout (F59) an
- * edge between pipeline steps leaves its source to the right, runs down a channel beside the
- * column, crosses the gap above its target and enters it from the left; an input's line runs
+ * edge between pipeline steps leaves its source's bottom, where the vertical layout puts the
+ * outputs (`drawnSide`), runs under their words to a channel left of the column, and down it
+ * into its target from the left; an input's line runs
  * down a channel between the column and the inputs and drops into its tab from the gap above
  * the step it feeds, so it passes no card on the way (`columnRoute`).
  */
@@ -62,7 +63,9 @@ export function edgeRoutes(graph: WorkflowGraph, boxes: ReadonlyMap<string, Node
     }
     const sourceAnchors = anchors.get(source.id);
     const targetAnchors = anchors.get(target.id);
-    const start = edge.kind === "then" ? { x: sourceBox.width, y: sourceAnchors?.thenY ?? 0 } : edge.sourcePort === null ? undefined : sourceAnchors?.anchors.get(edge.sourcePort);
+    // `then` leaves a card's side at header height; in the vertical layout, its bottom left corner, left of every output's dot and words (Sol r1 S1).
+    const thenOut = orientation === "vertical" ? { x: 0, y: sourceBox.height } : { x: sourceBox.width, y: sourceAnchors?.thenY ?? 0 };
+    const start = edge.kind === "then" ? thenOut : edge.sourcePort === null ? undefined : sourceAnchors?.anchors.get(edge.sourcePort);
     const end = edge.kind === "then" ? { x: 0, y: targetAnchors?.thenY ?? 0 } : edge.targetPort === null ? undefined : targetAnchors?.anchors.get(edge.targetPort);
     if (start === undefined || end === undefined) {
       continue;
@@ -187,8 +190,9 @@ function skipLanes(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox>, or
 type ColumnChannel =
   | {
       readonly kind: "pipeline";
-      /** The channel right of the column, and the one left of it. */
-      readonly right: number;
+      /** Where it runs out of its source's bottom to the channel left of the column: in the gap below the source. */
+      readonly out: number;
+      /** The channel left of the column, down which it reaches its target's port. */
       readonly left: number;
       /** Leaving a step inside an open sub-workflow (F61): the feed channel of that step's own column, down which it leaves the group; else `null`. */
       readonly beside: number | null;
@@ -209,10 +213,12 @@ type ColumnChannel =
 
 /** How far an input's line drops below the input before it turns. */
 const FEED_DROP = 12;
+/** In the vertical layout, how far below a pipeline card its outputs' words reach (`NodePorts`): lines run under them. */
+const OUTPUT_WORDS = 24;
 
 /**
- * Between pipeline steps: out of the source's side to its channel right of the column, down
- * to the gap above the target, across to the channel left of the column, down to the port.
+ * Between pipeline steps: out of the source's bottom into the gap below it, under the outputs'
+ * words across to the channel left of the column, down it to the port.
  * From an input: down below it (from a step inside an open input, out into the feed channel
  * of that step's own column and down it, past the whole input), across to the feed channel,
  * down to the gap above the target, across over its tab, and down into it.
@@ -222,9 +228,12 @@ function columnRoute(from: Point, to: Point, channel: ColumnChannel): Point[] {
     const leaving = channel.beside === null ? [{ x: from.x, y: channel.below }] : [{ x: channel.beside, y: from.y }, { x: channel.beside, y: channel.below }];
     return [from, ...leaving, { x: channel.channel, y: channel.below }, { x: channel.channel, y: channel.crossing }, { x: to.x, y: channel.crossing }, to];
   }
-  // From inside an open sub-workflow, past its own inputs: down its column's feed channel, out under the group.
-  const right = channel.beside ?? channel.right;
-  return [from, { x: right, y: from.y }, { x: right, y: channel.crossing }, { x: channel.left, y: channel.crossing }, { x: channel.left, y: to.y }, to];
+  if (channel.beside !== null) {
+    // From inside an open sub-workflow, past its own inputs: down its column's feed channel, out under the group.
+    const below = from.y + 2 * FEED_DROP;
+    return [from, { x: from.x, y: below }, { x: channel.beside, y: below }, { x: channel.beside, y: channel.crossing }, { x: channel.left, y: channel.crossing }, { x: channel.left, y: to.y }, to];
+  }
+  return [from, { x: from.x, y: channel.out }, { x: channel.left, y: channel.out }, { x: channel.left, y: to.y }, to];
 }
 
 /**
@@ -277,18 +286,19 @@ function columnChannels(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox
         below: inputAt.y + inputBox.height + FEED_DROP,
         beside: input === edge.source ? null : feedChannelOf(parentOf.get(edge.source) ?? null),
         channel: ownChannel,
-        // High in the gap, above where pipeline edges cross it; over the first step, just above its tab.
-        crossing: gapTop === undefined ? targetTop - 2 * COLUMN_LAYOUT.feedRise / 3 : gapTop + FEED_DROP,
+        // High in the gap, under the words of the outputs above and over where pipeline edges run; over the first step, just above its tab.
+        crossing: gapTop === undefined ? targetTop - 2 * COLUMN_LAYOUT.feedRise / 3 : gapTop + OUTPUT_WORDS,
       });
       continue;
     }
     if (side === undefined || gapTop === undefined || targetTop === undefined) continue;
-    const lane = edge.route === "skip" ? 1 + (plan.lane.get(edge.id) ?? 0) : 0;
     const entering = edge.route === "skip" ? 1 + (plan.entering.get(edge.id) ?? 0) : 0;
-    const leavesGroup = nodeAtLevel(parentOf, edge.source, level) !== edge.source;
+    const leaving = edge.route === "skip" ? 1 + (plan.leaving.get(edge.id) ?? 0) : 0;
+    const sourceCard = nodeAtLevel(parentOf, edge.source, level);
+    const leavesGroup = sourceCard !== edge.source;
     channels.set(edge.id, {
       kind: "pipeline",
-      right: side.right + runMargin + lane * runSpacing,
+      out: (origin.get(sourceCard)?.y ?? 0) + (boxes.get(sourceCard)?.height ?? 0) + OUTPUT_WORDS + (1 + leaving) * runSpacing,
       left: side.left - runMargin - entering * runSpacing,
       beside: leavesGroup ? feedChannelOf(parentOf.get(edge.source) ?? null) : null,
       crossing: (gapTop + targetTop) / 2 + entering * runSpacing,

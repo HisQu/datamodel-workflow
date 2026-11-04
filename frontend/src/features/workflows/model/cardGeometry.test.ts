@@ -17,6 +17,25 @@ function words(card: GraphNode, header: number, chips: number[], names: Record<s
   return { header, chips, chevron: true, ports: new Map(card.ports.map((port) => [port.id, names[port.id] ?? port.name.length])) };
 }
 
+describe("cardGeometry's outputs in the vertical layout", () => {
+  // Johannes, 4 Nov 23:36: "can we jsut only put labels there for the ones that actually have no routing to a next input where it
+  // gets repeated being redundant?"
+  it("puts a step's outputs on its bottom edge, words only on those no wire leaves, and leaves horizontal as it was", () => {
+    const steps = graph.nodes.filter((candidate) => candidate.band === "main" && candidate.kind === "step");
+    const outputs = steps.flatMap((step) => step.ports.filter((port) => port.direction === "output" && port.side === "right"));
+    expect(outputs.some((port) => port.connected)).toBe(true);
+    expect(outputs.some((port) => !port.connected)).toBe(true);
+    for (const step of steps) {
+      const vertical = cardGeometry(step, { density: "standard", open: false, orientation: "vertical" });
+      const horizontal = cardGeometry(step, { density: "standard", open: false });
+      const own = step.ports.filter((port) => port.direction === "output" && port.side === "right");
+      expect(vertical.right).toEqual([]);
+      expect(vertical.bottom.map((dot) => [dot.port.id, dot.labelled])).toEqual(own.map((port) => [port.id, !port.connected]));
+      expect(horizontal.right.map((row) => row.port.id)).toEqual(own.map((port) => port.id));
+    }
+  });
+});
+
 describe("cardGeometry's words", () => {
   it("keeps the base width when the words fit", () => {
     const review = node("review_annotations");

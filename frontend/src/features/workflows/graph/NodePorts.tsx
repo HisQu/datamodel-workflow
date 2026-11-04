@@ -32,7 +32,7 @@ export function NodePorts({ node, geometry, connectable = false }: { node: Graph
         <TopTab key={tab.port.id} node={node} port={tab.port} x={tab.x} width={tab.width} connectable={connectable} />
       ))}
       {geometry.bottom.map((dot) => (
-        <BottomDot key={dot.port.id} node={node} port={dot.port} at={{ x: dot.x, y: geometry.height }} connectable={connectable} />
+        <BottomDot key={dot.port.id} node={node} port={dot.port} at={{ x: dot.x, y: geometry.height }} width={dot.width} labelled={dot.labelled} connectable={connectable} />
       ))}
     </>
   );
@@ -170,10 +170,26 @@ function TopTab({ node, port, x, width, connectable }: { node: GraphNode; port: 
   );
 }
 
-function BottomDot({ node, port, at: point, connectable = false }: { node: GraphNode; port: GraphPort; at: Point; connectable?: boolean }) {
+/** Its words beside the dot; `width`: an output the vertical layout moved to the bottom, its words kept within its slot. */
+function BottomDot({
+  node,
+  port,
+  at: point,
+  width = null,
+  labelled = true,
+  connectable = false,
+}: {
+  node: GraphNode;
+  port: GraphPort;
+  at: Point;
+  width?: number | null;
+  /** `false`: a wired output the vertical layout moved here, which its fed input names; its tooltip still does. */
+  labelled?: boolean;
+  connectable?: boolean;
+}) {
   const { t } = useTranslation();
   // A source's one output needs no words: its card says its type (F61); a sub-workflow's exports need their names and types.
-  const named = isPlacementNode(node);
+  const named = isPlacementNode(node) && labelled;
   const words = named ? <PortWords node={node} port={port} /> : null;
   return (
     <>
@@ -187,10 +203,11 @@ function BottomDot({ node, port, at: point, connectable = false }: { node: Graph
         title={portTooltip(node, port, t)}
         data-port={port.id}
       >
-        <PortMark mark={portMarkOf(port, true)} />
+        {/* Read from the band above where its own side is the bottom; a step's output moved there keeps the plain mark. */}
+        <PortMark mark={portMarkOf(port, port.side === "bottom")} />
       </Handle>
       {words === null ? null : (
-        <span className="app-flow-port-below" style={{ left: point.x + 8, top: point.y + 2 }}>
+        <span className={classNames("app-flow-port-below", width === null ? "" : "overflow-hidden")} style={{ left: point.x + 8, top: point.y + 2, ...(width === null ? {} : { width: width - 8 }) }}>
           {words}
         </span>
       )}

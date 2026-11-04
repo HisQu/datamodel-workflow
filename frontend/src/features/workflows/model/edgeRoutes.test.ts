@@ -13,7 +13,7 @@ const annotateAndModel = fixtureWorkflow(ANNOTATE_AND_MODEL);
 function drawn(expanded: ReadonlySet<string>, density: GraphDensity = "standard", open: ReadonlySet<string> = new Set(), orientation: GraphOrientation = "horizontal", catalogue = fixtureCatalogue()) {
   const graph = workflowGraph(annotateAndModel, catalogue, expanded);
   const isFrame = (node: GraphNode) => isExpandable(node) && node.expanded;
-  const geometry = new Map(graph.nodes.filter((node) => !isFrame(node)).map((node) => [node.id, cardGeometry(node, { density, open: open.has(node.id) })]));
+  const geometry = new Map(graph.nodes.filter((node) => !isFrame(node)).map((node) => [node.id, cardGeometry(node, { density, open: open.has(node.id), orientation })]));
   const boxes = layoutWorkflowGraph(graph, (node) => geometry.get(node.id) ?? { width: 0, height: 0 }, orientation);
   const anchorsOf = (node: GraphNode) => {
     const card = geometry.get(node.id);
@@ -48,6 +48,41 @@ function withSecondPreparationStep() {
 }
 
 describe("edgeRoutes", () => {
+  // Johannes, 4 Nov 23:23: "maybe leave the input points on the left and the tools on the top but make the outputs go to the bottom
+  // of the card that shrinks the footprint".
+  it.each([
+    ["collapsed", new Set<string>()],
+    ["with every input open", new Set(["prepare_subject", `artifact:${GUIDELINE_ITEM}`])],
+  ])("in the vertical layout, a step's outputs leave its bottom; its inputs stay on the left and its feeds on top (%s)", (_name, expanded) => {
+    const { graph, routes, boxes, origins } = drawn(expanded, "standard", new Set(), "vertical");
+    const steps = new Set(graph.nodes.filter((node) => node.band === "main" && node.kind === "step").map((node) => node.id));
+    const between = graph.edges.filter((edge) => steps.has(edge.source) && steps.has(edge.target) && edge.kind !== "then");
+    const feeds = graph.edges.filter((edge) => steps.has(edge.target) && edge.route === "feed");
+    expect(between.length).toBeGreaterThan(0);
+    expect(feeds.length).toBeGreaterThan(0);
+    const placed = (id: string) => {
+      const at = origins.get(id);
+      const box = boxes.get(id);
+      if (at === undefined || box === undefined) throw new Error(`no box for ${id}`);
+      return { ...at, width: box.width, height: box.height };
+    };
+    for (const edge of [...between, ...feeds]) {
+      const route = routes.get(edge.id);
+      if (route === undefined) throw new Error(`no route for ${edge.id}`);
+      const target = placed(edge.target);
+      const last = route.points.at(-2) ?? route.target;
+      if (edge.route === "feed") {
+        expect(route.target.y, `${edge.id} ends on the top edge`).toBeLessThanOrEqual(target.y);
+        expect(last.y, `${edge.id} comes in from above`).toBeLessThan(route.target.y);
+        continue;
+      }
+      const source = placed(edge.source);
+      expect(route.source.y, `${edge.id} leaves its step at the bottom`).toBeCloseTo(source.y + source.height, 0);
+      expect(route.target.x, `${edge.id} ends on the left edge`).toBeLessThanOrEqual(target.x);
+      expect(last.x, `${edge.id} comes in from the left`).toBeLessThan(route.target.x);
+    }
+  });
+
   // F59: in the column, no line between steps or from an input passes through a card on its way.
   it.each([
     ["collapsed", new Set<string>(), fixtureCatalogue()],
@@ -101,7 +136,10 @@ describe("edgeRoutes", () => {
       const sourceOrigin = origins.get(source.id) ?? { x: NaN, y: NaN };
       const targetOrigin = origins.get(target.id) ?? { x: NaN, y: NaN };
       const at = (anchor: Point | undefined, origin: Point) => (anchor === undefined ? undefined : { x: origin.x + anchor.x, y: origin.y + anchor.y });
-      const expectedStart = edge.sourcePort === null ? { x: sourceOrigin.x + (boxes.get(source.id)?.width ?? NaN), y: sourceOrigin.y + THEN_Y } : at(anchorsOf(source).anchors.get(edge.sourcePort), sourceOrigin);
+      // `then` leaves a card's side at header height; in the vertical layout, its bottom left corner, clear of the outputs' words.
+      const sourceBox = boxes.get(source.id);
+      const thenOut = orientation === "vertical" ? { x: 0, y: sourceBox?.height ?? NaN } : { x: sourceBox?.width ?? NaN, y: THEN_Y };
+      const expectedStart = edge.sourcePort === null ? at(thenOut, sourceOrigin) : at(anchorsOf(source).anchors.get(edge.sourcePort), sourceOrigin);
       const expectedEnd = edge.targetPort === null ? { x: targetOrigin.x, y: targetOrigin.y + THEN_Y } : at(anchorsOf(target).anchors.get(edge.targetPort), targetOrigin);
       expect(start.x).toBeCloseTo(expectedStart?.x ?? NaN, 0);
       expect(start.y).toBeCloseTo(expectedStart?.y ?? NaN, 0);
