@@ -186,7 +186,8 @@ function BottomDot({ node, port, at: point, width = null, connectable = false }:
         title={portTooltip(node, port, t)}
         data-port={port.id}
       >
-        <PortMark mark={portMarkOf(port, true)} />
+        {/* Read from the band above where its side is the bottom; a turned step's output keeps the plain mark (Sol r1 S1). */}
+        <PortMark mark={portMarkOf(port, port.side === "bottom")} />
       </Handle>
       {words === null ? null : (
         <span
