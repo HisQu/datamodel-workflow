@@ -2771,3 +2771,7 @@ On the agent sign-out button being left for after the workshop (21:11):
 On the regest view's profile and its relation to the ontology (the profile points at ontology terms by IRI, holds no words, is versioned through change sets, and is optional) (21:16):
 
 > Does that mean the viewer though is a tool that could be a result of a workflow or refinement within the DMW based on the ontology? If so we might be able to add that as a todo for after the workshop, it soudns a lot like there is a directional relationship between semantics, the ontology at its core and the outcome of that the view profile
+
+On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
+
+> Yes that sounds very reasonable
