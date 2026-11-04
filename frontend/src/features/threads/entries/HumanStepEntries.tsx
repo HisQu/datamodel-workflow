@@ -78,7 +78,7 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
           {t(mayAnswer ? "threads.humanStep.answerInCurrentStep" : "threads.humanStep.inCurrentStep")}
         </button>
       ) : (
-        <HumanStepInputs inputs={payload.inputs} />
+        <HumanStepInputs payload={payload} />
       )}
       {waitLine === null ? null : <p className="app-text-muted text-xs">{waitLine}</p>}
     </div>
@@ -94,11 +94,16 @@ function inputName(input: HumanStepInput, t: TFunction): string {
   return kind === undefined || kind === "value" ? sentenceCase(spaced(input.slot)) : t(`threads.toolTurn.valueKinds.${kind}`);
 }
 
-/** Each input, folded unless it is the only one; `edited` draws one slot's input in its place. */
-export function HumanStepInputs({ inputs, edited }: { inputs: readonly HumanStepInput[]; edited?: { slot: string; view: ReactNode } }) {
+/**
+ * A request's inputs, each folded but the only one and the one its step reviews (`reviewedInputOf`), which the person
+ * reads first; `edited` draws one slot's input in its place.
+ */
+export function HumanStepInputs({ payload, edited }: { payload: HumanStepRequestedPayload; edited?: { slot: string; view: ReactNode } }) {
   const { t } = useTranslation();
+  const { inputs } = payload;
+  const reviewed = reviewedInputOf(payload)?.slot;
   return inputs.map((input) => (
-    <details key={input.slot} open={inputs.length === 1 || input.slot === edited?.slot}>
+    <details key={input.slot} open={inputs.length === 1 || input.slot === reviewed || input.slot === edited?.slot}>
       <summary className="app-text-muted cursor-pointer text-xs">
         {inputName(input, t)}
         {input.from_entry === null ? null : ` · #${String(input.from_entry)}`}
@@ -235,7 +240,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
   return (
     <>
       {payload.answered_talk === null || payload.answered_talk === undefined ? null : <TalkAnswer talk={payload.answered_talk} />}
-      <HumanStepInputs inputs={payload.inputs} edited={editedView} />
+      <HumanStepInputs payload={payload} edited={editedView} />
       <div className="app-surface-muted space-y-2 rounded p-3">
         {definition.kind === "choice" ? (
           <FieldGroup legend={t("threads.humanStep.choose")}>

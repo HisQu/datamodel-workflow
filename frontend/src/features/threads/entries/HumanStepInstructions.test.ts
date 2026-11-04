@@ -51,7 +51,7 @@ it("shows the pinned step's instructions in the viewer's language and keeps the 
   const source = "Check the text.";
   const payload = {
     kind: "human_step_requested", step: "0192f0e2-aaaa-7000-8000-00000000000a@b10b0001", instructions: source, inputs: [],
-    translations: { de: { instructions: "Prüfen Sie den Text." } },
+    response: { kind: "text" }, translations: { de: { instructions: "Prüfen Sie den Text." } },
   } as unknown as HumanStepRequestedPayload;
   const context = { overview: { viewer: { actions: [] }, projection: {} }, nameOf: () => "Hanna", supersededRequests: new Set() } as unknown as ThreadContextValue;
   const fetcher = vi.fn();
@@ -80,7 +80,7 @@ it("shows the pinned step's instructions in the viewer's language and keeps the 
 it("leaves a request's instructions to the current step while that step shows the request", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const instructions = "Review the fictional change set.";
-  const payload = { kind: "human_step_requested", step: "fictional-step@1234", instructions, inputs: [], translations: null } as unknown as HumanStepRequestedPayload;
+  const payload = { kind: "human_step_requested", step: "fictional-step@1234", instructions, inputs: [], response: { kind: "text" }, translations: null } as unknown as HumanStepRequestedPayload;
   const shown = { overview: { viewer: { actions: [] }, projection: {} }, nameOf: () => "Hanna", supersededRequests: new Set(), requestInStep: 1, currentStep: { current: null } } as unknown as ThreadContextValue;
   const container = document.createElement("div");
   const root = createRoot(container);

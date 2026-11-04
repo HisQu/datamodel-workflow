@@ -19,7 +19,8 @@ const QUESTION_KIND = "competency_question";
  */
 export default function CheckResultList({ results }: { results: readonly CheckResult[] }) {
   const { t } = useTranslation();
-  const questions = results.filter((result) => result.kind === QUESTION_KIND);
+  // The questions a query checked: a consolidation's row relates a question to the model's, and checks nothing.
+  const questions = results.filter((result) => result.kind === QUESTION_KIND && result.consolidation === null);
   const notChecked = questions.filter((result) => result.status === "not_checked").length;
   return (
     <div className="space-y-1 text-sm">

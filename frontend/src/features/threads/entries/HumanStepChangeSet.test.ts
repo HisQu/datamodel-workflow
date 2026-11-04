@@ -31,7 +31,7 @@ const review = {
   items: [{ kind: "competency_question", itemId: "q1", change: "added", name: QUESTION, oldReference: null, newReference: "q1@b", triples: null, changedFields: null }],
   checks: {
     checkRunId: "run", status: "fail", processResults: null,
-    results: [{ checkId: "q1@b", kind: "competency_question", status: "fail", title: QUESTION, summary: "Not answered.", findingMessages: [FINDING], findingCount: 1, ruleSet: null }],
+    results: [{ checkId: "q1@b", kind: "competency_question", status: "fail", title: QUESTION, summary: "Not answered.", findingMessages: [FINDING], findingCount: 1, ruleSet: null, consolidation: null }],
   },
   conflictCheck: null,
   summary: { coverage: [], uncovered: [], callerCurates: [{ kind: "competency_question", itemId: "q1" }], callerCovered: [] },
@@ -68,6 +68,38 @@ it.each(["en", "de"])("shows the drafted questions, their evidence and checks in
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     await i18n.changeLanguage("en");
+  }
+});
+
+// Spec: Sol round 2 on Demo 1 (P3): with the consolidation report as a second input, both inputs opened folded and
+// the questions took a click. The reviewed input opens; the others may stay folded.
+it("opens the reviewed change set among the step's inputs, and keeps the report folded", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  vi.mocked(getReview).mockResolvedValue(review);
+  const report = { status: "pass", summary: "No question changed.", results: [] };
+  const payload = {
+    kind: "human_step_requested", step: "fictional-review-questions@2", step_key: "review", instructions: "",
+    inputs: [
+      { slot: "change_set", from_entry: 3, part: null, text: "Change set cs-questions", value: { output_kind: "change_set", change_set_id: "cs-questions", collection: "project_content", head: "h1" } },
+      { slot: "report", from_entry: 5, part: "report", text: JSON.stringify(report), value: { output_kind: "value", value_kind: "check_report", digest: `sha256-jcs:${"b".repeat(64)}`, value: report } },
+    ],
+    response: { kind: "review_output", input: "change_set", comment: "optional" },
+  } as unknown as HumanStepRequestedPayload;
+  const context = { threadId: "fictional-thread", overview: { projectId: "fictional-project", viewer: { actions: [] }, projection: {} }, nameOf: () => "Hanna" } as unknown as ThreadContextValue;
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await i18n.changeLanguage("en");
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 6 } as ThreadEntry, payload }))));
+      await Promise.resolve();
+    });
+    const folds = [...container.querySelectorAll("details")].filter((fold) => fold.parentElement?.closest("details") === null);
+    const reviewed = folds.find((fold) => fold.textContent.includes(QUESTION));
+    expect(reviewed?.open).toBe(true);
+    expect(folds.find((fold) => fold.textContent.includes(report.summary))?.open).toBe(false);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
 
