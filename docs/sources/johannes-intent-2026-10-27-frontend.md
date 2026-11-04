@@ -2840,6 +2840,11 @@ On round 2's Sol scores (5/10) and what the reviews should judge (22:51):
 
 > the 3:00 was just arbitrary, i just meant: All other packages finished first, then do the review sol round hill climbing and you can ofc give me screenshotslike asked back in the chat
 
+A bug report from live, with a screenshot of the error (23:01):
+
+> after removing a durchlauf i foudn an error, it still shows it in the left sidebar and when i click it i get this
+> If i then press ctrl + shift + r it is removed.
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
