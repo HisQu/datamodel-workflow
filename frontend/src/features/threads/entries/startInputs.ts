@@ -1,11 +1,13 @@
-import { itemIdOf } from "../../../api/content/processDefinitions";
 import { literalType } from "../../../api/content/processTerms";
 import type { WorkflowInputSummary, WorkflowSummary } from "../../../api/content/workflowsApi";
 
-/** The declared inputs of the Workflow version a start names, among a content version's listed Workflows (today: by item). */
+/**
+ * The declared inputs of exactly the Workflow version a start names, among a content version's listed Workflows;
+ * `null` where that version isn't listed. A fork onto a newer content version keeps its parent's start, and the
+ * Workflow's newer version may label, key or type its inputs otherwise (Sol r1 S1): that start then stays a line.
+ */
 export function startInputsDeclared(workflows: readonly WorkflowSummary[] | null, workflow: string): readonly WorkflowInputSummary[] | null {
-  const item = itemIdOf(workflow);
-  return workflows?.find((listed) => itemIdOf(listed.reference) === item)?.inputs ?? null;
+  return workflows?.find((listed) => listed.reference === workflow)?.inputs ?? null;
 }
 
 /** One text a person wrote into a Run's start form, under the input's label. */
