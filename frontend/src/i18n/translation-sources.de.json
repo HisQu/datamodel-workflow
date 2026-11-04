@@ -859,7 +859,7 @@
   "connection.explanation.databaseUnavailable": "8e859c4608491c4f",
   "connection.explanation.faulty": "7751ac8f10f3cd07",
   "connection.explanation.unreachable": "1c9612b47a9eb418",
-  "connection.reloadToUpdate": "e53356925a10032e",
+  "connection.reload": "bdc090ec61e3fcfc",
   "connection.status.checking": "693b65749cb7dc18",
   "connection.status.connected": "f591b64ee9f048b5",
   "connection.status.databaseUnavailable": "f0a80f04e9130bc1",

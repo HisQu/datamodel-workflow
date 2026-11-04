@@ -41,7 +41,7 @@ afterEach(async () => {
 it("shows one quiet line, the update and a reload button, once a newer build is found", async () => {
   expect(host.textContent).toBe("");
   const reload = vi.fn();
-  vi.stubGlobal("location", { ...window.location, reload });
+  vi.stubGlobal("location", { reload });
   await act(async () => { for (const listener of appBuild.listeners) listener(); await Promise.resolve(); });
   const line = host.querySelector("[role=status]");
   expect(line?.textContent).toBe(`${i18n.t("errors.appOutdated.title")}${i18n.t("connection.reload")}`);
