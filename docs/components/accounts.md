@@ -258,7 +258,7 @@ stateDiagram-v2
   state "Email token" as E {
     [*] --> pending
     pending --> used: use
-    pending --> superseded: a newer one is issued
+    pending --> superseded: another of its purpose is used
     pending --> expired: expire (observed)
   }
 ```
@@ -447,8 +447,9 @@ J-2 (`use_personal_skills_in_shared_threads`) is not built; it is defined when S
 
 As v1 (`legacy/dmw/datamodel-workflow/src/datamodel_workflow/auth.py`; evidence in
 [v1-decisions-for-open-questions.md](../carry-over/v1-decisions-for-open-questions.md#q-36)),
-with v2's rules: tokens stored as SHA-256 (`dmwv_`, `dmwr_`), 30 minutes, single use, only
-the newest per user and purpose; mail sent off the request; no `dev_token`; request
+with v2's rules: tokens stored as SHA-256 (`dmwv_`, `dmwr_`), 30 minutes, single use; a
+user's pending tokens of one purpose all work until one is used, which supersedes the rest
+(Johannes, 4 Nov: asking twice must not void the first mail); mail sent off the request; no `dev_token`; request
 routes answer alike for every email (a taken email gets an "account exists" mail instead);
 throttled per email and client address; a reset ends every session, revokes every
 connector of the account (`ConnectorRevoked`, security review L-2), and verifies the
