@@ -57,20 +57,19 @@ function Summary({ layout, note, modelCommit, cards, number, shape }: Omit<State
       <Described description={description} cards={cards} commit={modelCommit} />
     </div>
   );
-  // Daniel's levels: the essentials show what it says only; details add the agent's note and the evidence, folded;
-  // technical opens the evidence.
+  // Daniel's levels: the essentials show what it says only; details add the evidence, folded, with the agent's note in
+  // it; technical opens the fold. The note is the agent's reasoning, not what the data says, so it never stands open
+  // beside the claim (usability round 4: "Move it under Evidence (Details) or Technical"); a statement without evidence
+  // shows its note at the technical level only.
   const level = useContext(DetailLevelContext);
   const noteText = note === "" || level === "essentials" ? null : <p className="app-text-muted text-xs">{note}</p>;
-  // A note on what a statement says shows with it; on one that only names things, it is about the evidence.
-  const noteWithEvidence = layout.evidence.length > 0 && layout.said.every((description) => description.rows.length === 0);
-  const evidence = <>{layout.evidence.map(separated)}{noteWithEvidence ? noteText : null}</>;
+  const evidence = <>{layout.evidence.map(separated)}{noteText}</>;
   return (
     <div className="space-y-1">
       {card !== null ? <Card card={card} number={numbered} cards={cards} commit={modelCommit} participation={shape?.participation?.property ?? null} />
         : main === undefined ? null : <NestedValue description={main} cards={cards} commit={modelCommit} number={numbered} top />}
       {others.map(separated)}
-      {noteWithEvidence ? null : noteText}
-      {layout.evidence.length === 0 || (level === "essentials" && main !== undefined) ? null : main === undefined ? (
+      {layout.evidence.length === 0 ? (level === "technical" ? noteText : null) : (level === "essentials" && main !== undefined) ? null : main === undefined ? (
         // A line that is only evidence sits in its part's one evidence fold (PartStatements): shown as it is, no label.
         <div className="space-y-1 text-xs">{evidence}</div>
       ) : (

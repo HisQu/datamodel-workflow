@@ -143,10 +143,11 @@ it("shows a line that is only evidence as it is, without a fold or a label of cl
   }
 });
 
-it("shows what a statement says open and its evidence closed, with the note where it belongs", async () => {
+it("shows what a statement says open and its evidence closed, with the agent's note in the fold", async () => {
   // Spec: Johannes, 4 Nov 06:51, "clarity and focus"; the brief: the claims first, the evidence on demand
-  // (AB-5). A note on a statement that only names someone is about its evidence and folds with it; a note on
-  // what a statement says stays beside it. Every note can still be read (F154).
+  // (AB-5). The agent's note is its reasoning, not what the data says: it folds with the evidence, on a statement
+  // that only names someone and on one that says something alike (usability round 4, P2, replacing round 1's "a note
+  // on what a statement says stays beside it"). Every note can still be read (F154).
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null, entities: [], entityLinks: new Set(), conclusions: null, texts: null, dates: null, amounts: null };
   const named: InstanceStatement = {
@@ -171,7 +172,8 @@ it("shows what a statement says open and its evidence closed, with the note wher
     expect(container.querySelector("details")?.textContent).toContain("Attested once in the head.");
 
     await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(claimed, profile), note: claimed.note, modelCommit: COMMIT, cards: TERMS, number: null, shape: null })); await Promise.resolve(); });
-    expect(outsideFold()).toContain("The petition is granted.");
+    expect(outsideFold()).not.toContain("The petition is granted.");
+    expect(container.querySelector("details")?.textContent).toContain("The petition is granted.");
     expect(outsideFold()).not.toContain("usesAttestation");
     expect(container.querySelector("details")?.textContent).toContain("usesAttestation");
   } finally {
