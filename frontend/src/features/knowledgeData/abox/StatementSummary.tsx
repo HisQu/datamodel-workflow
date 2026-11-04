@@ -108,6 +108,9 @@ function kindsOf(individual: Individual, cards: TermCards | null): string[] {
  */
 function Card({ card, number, participation, cards, commit }: Named & { card: StatementCard; number: ReactNode; participation: string | null }) {
   const { t } = useTranslation();
+  // Who takes part reads as "X as petitioner", under no property label: "has participation" opened nearly every card
+  // (usability round 5). The technical level names the property, as it shows the structure.
+  const technical = useContext(DetailLevelContext) === "technical";
   return (
     <>
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -118,8 +121,8 @@ function Card({ card, number, participation, cards, commit }: Named & { card: St
       <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5">
         {participation === null || card.participants.length === 0 ? null : (
           <div className="contents">
-            <dt className="app-text-muted"><TermLink iri={participation} commit={commit} cards={cards} /></dt>
-            <dd className="min-w-0">
+            {technical ? <dt className="app-text-muted"><TermLink iri={participation} commit={commit} cards={cards} /></dt> : null}
+            <dd className={technical ? "min-w-0" : "col-span-2 min-w-0"}>
               {card.participants.map((participant, index) => (
                 <div key={index}>
                   {participant.actor === null ? "?" : <Value value={participant.actor} cards={cards} commit={commit} />}

@@ -198,10 +198,18 @@ it("reads a statement as Daniel's card when the profile shapes one: number, kind
     expect(head?.textContent).toContain("#4");
     expect(head?.textContent).toContain("Petition");
     expect(head?.textContent).not.toContain("Factoid");
-    const participants = [...container.querySelectorAll("dt")].find((term) => term.textContent === "has participation")?.nextElementSibling;
+    // Usability round 5 (4 Nov), P2: "Nearly every card still opens with the row label 'has participation'"; who
+    // takes part reads "X as role" under no property label, which the technical level names, as it shows structure.
+    const labels = () => [...container.querySelectorAll("dt")].map((term) => term.textContent);
+    expect(labels()).not.toContain("has participation");
+    const participants = [...container.querySelectorAll("dd")].find((detail) => detail.textContent.includes(" as "));
     expect(participants?.textContent).toBe("Ortwin Fabelmann UnlistedClass as Petitioner");
     expect(container.textContent).not.toContain("Participation");
-    expect([...container.querySelectorAll("dt")].map((term) => term.textContent)).toContain("has date");
+    expect(labels()).toContain("has date");
+
+    await act(async () => { root.render(createElement(DetailLevelContext.Provider, { value: "technical" }, createElement(StatementSummary, { layout: laidOut(withActor, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 4, shape }))); await Promise.resolve(); });
+    const named = [...container.querySelectorAll("dt")].find((term) => term.textContent === "has participation")?.nextElementSibling;
+    expect(named?.textContent).toBe("Ortwin Fabelmann UnlistedClass as Petitioner");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
@@ -351,7 +359,8 @@ it("names a role the data describes by its class, not with 'as', so a person isn
   const root = createRoot(container);
   try {
     await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(provided, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 1, shape })); await Promise.resolve(); });
-    const participants = [...container.querySelectorAll("dt")].find((term) => term.textContent === "has participation")?.nextElementSibling;
+    // Who takes part stands under no property label (usability round 5), so the line is found by its participant.
+    const participants = [...container.querySelectorAll("dd")].find((detail) => detail.textContent.includes("Ortwin Fabelmann"));
     expect(participants?.textContent).toContain("Ortwin Fabelmann");
     expect(participants?.textContent).toContain("· Benefice: chapel of St Mary");
     expect(participants?.textContent).not.toContain(" as ");
