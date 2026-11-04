@@ -81,7 +81,7 @@ export default function RegestSections({ document, lines, conclusions, labels, n
           references={references}
         />
       )}
-      <EntityCards groups={groups} labelOf={labelOf} focus={focus} terms={{ commit, cards: commit === null ? null : cards.get(commit) ?? null }} />
+      <EntityCards groups={groups} labelOf={labelOf} numbered={(key) => numbers.has(key)} focus={focus}terms={{ commit, cards: commit === null ? null : cards.get(commit) ?? null }} />
     </>
   );
 }

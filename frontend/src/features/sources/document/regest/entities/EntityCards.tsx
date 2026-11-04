@@ -12,6 +12,8 @@ interface EntityCardsProps {
   readonly groups: readonly EntityGroup<EntityGroupShape>[];
   /** "#n kinds" by statement key, as the statements' words carry it in the text. */
   readonly labelOf: (statementKey: string) => string;
+  /** Whether a line is a numbered statement; one that isn't, such as a relation, reads as plain words, not a chip. */
+  readonly numbered: (statementKey: string) => boolean;
   readonly focus: EvidenceFocus;
   /** The terms of the data model version the statements were written against, which name the classes. */
   readonly terms: { readonly commit: string | null; readonly cards: TermCards | null };
@@ -22,7 +24,7 @@ interface EntityCardsProps {
  * profile, a card for each entity with its words in the text and the statements about it. Each
  * follows into the text as the statement's own line does. No entities, no section.
  */
-export default function EntityCards({ groups, labelOf, focus, terms }: EntityCardsProps) {
+export default function EntityCards({ groups, labelOf, numbered, focus, terms }: EntityCardsProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   if (groups.length === 0) return null;
@@ -38,7 +40,7 @@ export default function EntityCards({ groups, labelOf, focus, terms }: EntityCar
         <div key={group.shape?.classes.join(" ") ?? "other"} className="space-y-1">
           <h4 className="app-label text-xs">{titles[index]}</h4>
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-2">
-            {group.cards.map((card) => <EntityCardView key={card.individual.iri} card={card} shape={group.shape} labelOf={labelOf} focus={focus} terms={terms} />)}
+            {group.cards.map((card) => <EntityCardView key={card.individual.iri} card={card} shape={group.shape} labelOf={labelOf} numbered={numbered} focus={focus} terms={terms} />)}
           </ul>
         </div>
       ))}
@@ -46,7 +48,7 @@ export default function EntityCards({ groups, labelOf, focus, terms }: EntityCar
   );
 }
 
-function EntityCardView({ card, shape, labelOf, focus, terms }: { card: EntityCard; shape: EntityGroupShape | null } & Omit<EntityCardsProps, "groups">) {
+function EntityCardView({ card, shape, labelOf, numbered, focus, terms }: { card: EntityCard; shape: EntityGroupShape | null } & Omit<EntityCardsProps, "groups">) {
   const { t } = useTranslation();
   const kinds = mostSpecificClasses(card.individual.classes, (iri) => terms.cards?.get(iri)?.parents ?? []);
   // Its class is named where the group's title doesn't already say it.
@@ -62,12 +64,17 @@ function EntityCardView({ card, shape, labelOf, focus, terms }: { card: EntityCa
           <div className="contents">
             <dt className="app-text-muted">{t("sources.document.entities.mentions")}</dt>
             <dd className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5">
-              {card.mentions.map((mention) => (
-                <TextFocusButton key={mention.key} statementKey={mention.key} focus={focus} className="rounded px-0.5">
-                  <q>{mention.words}</q>
-                  {mention.segmentPath === null ? null : <span className="app-text-muted text-xs"> {segmentDisplayName(mention.segmentPath)}</span>}
-                </TextFocusButton>
-              ))}
+              {/* A mention spelled as the card's name says only where it stands (usability round 5: no repeated name). */}
+              {card.mentions.map((mention) => {
+                const spelled = mention.words !== card.name;
+                const where = mention.segmentPath === null ? null : segmentDisplayName(mention.segmentPath);
+                return (
+                  <TextFocusButton key={mention.key} statementKey={mention.key} focus={focus} className="rounded px-0.5">
+                    {spelled || where === null ? <q>{mention.words}</q> : null}
+                    {where === null ? null : <span className="app-text-muted text-xs">{spelled ? ` ${where}` : where}</span>}
+                  </TextFocusButton>
+                );
+              })}
             </dd>
           </div>
         )}
@@ -75,8 +82,9 @@ function EntityCardView({ card, shape, labelOf, focus, terms }: { card: EntityCa
           <div className="contents">
             <dt className="app-text-muted">{t("sources.document.added.statements")}</dt>
             <dd className="flex min-w-0 flex-wrap gap-1">
+              {/* Only numbered statements are chips, as on the text; a relation reads as its words (usability round 5). */}
               {card.statements.map((key) => (
-                <TextFocusButton key={key} statementKey={key} focus={focus} className={chipClassName()}>{labelOf(key)}</TextFocusButton>
+                <TextFocusButton key={key} statementKey={key} focus={focus} className={numbered(key) ? chipClassName() : "app-text-muted rounded px-0.5 text-xs"}>{labelOf(key)}</TextFocusButton>
               ))}
             </dd>
           </div>
