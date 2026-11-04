@@ -4,8 +4,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import i18n from "../../../i18n";
-import { READ_THROUGH } from "../../sources/document/sourceDocumentCache";
-import { SourceDocumentContext } from "../../sources/document/useSourceDocument";
 import ThreadListRow from "./ThreadListRow";
 
 vi.mock("../data/useThreadRowFacts", () => ({ useThreadRowFacts: () => ({ status: "saved", unread: false, lastActivityAt: "2026-10-20T12:00:00Z" }) }));
@@ -18,14 +16,15 @@ const HIDDEN_FOR_ACTIONS = ["group-hover:invisible", "group-focus-within:invisib
 // with them.
 it("keeps the connection's words while the row's actions replace its host and time", async () => {
   await i18n.changeLanguage("de");
-  document.body.innerHTML = renderToStaticMarkup(createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(MemoryRouter, null, createElement(ThreadListRow, {
+  // No subject, so the row files the Run under nothing and needs no document.
+  document.body.innerHTML = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ThreadListRow, {
     summary: {
       threadId: "thread", projectId: "project", title: "Review", attachedConnector: null, parent: null, state: "saved", host: "host",
       lastEntryNumber: 1, lastEntryAt: "2026-10-20T12:00:00Z", projection: { revision: 1, through_entry: 1, display_status: "saved" },
       canSettleOrSnooze: true, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null, subject: null,
     },
     hostName: "Ada", selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined,
-  }))));
+  })));
   const words = [...document.querySelectorAll(".sr-only")].find((node) => node.textContent === "Nicht verbunden");
   expect(words).toBeDefined();
   const hiddenAncestors: string[] = [];
