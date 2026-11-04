@@ -1,0 +1,25 @@
+{
+  "seed": "staged:tests.e2e.run_actions_world",
+  "segments": [
+    {
+      "actions": [
+        {"goto": "@annotated", "wait": 3000},
+        {"click": "Create a process schema from this Run", "role": "button", "wait": 2000},
+        {"fill": "annotate one entry", "label": "Name of the process schema", "wait": 1500, "shot": "save-under-held-name-en", "dump": true},
+        {"click": "Propose the process schema", "role": "button", "wait": 5000},
+        {"until": "Annotate one entry", "within": 20000, "full": true, "shot": "review-changed-workflow-en", "dump": true}
+      ],
+      "as": "administrator",
+      "locale": "en-GB"
+    },
+    {
+      "actions": [
+        {"goto": "@annotated", "wait": 3000},
+        {"click": "Prozessschema aus diesem Durchlauf erstellen", "role": "button", "wait": 2000},
+        {"fill": "Annotate one entry", "label": "Name des Prozessschemas", "wait": 1500, "shot": "save-under-held-name-de"}
+      ],
+      "as": "administrator",
+      "locale": "de-DE"
+    }
+  ]
+}
