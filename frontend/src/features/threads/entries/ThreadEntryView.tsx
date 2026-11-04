@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { Author, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
-import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
+import RunMarkdown from "./RunMarkdown";
 import { agentMemorySave } from "../../memories/agentSave";
 import MemorySavedBody from "../../memories/MemorySavedBody";
 import { stepKindText } from "../../workflows/inputCards/typeWords";
@@ -27,7 +27,7 @@ import { StepOutputBody, ToolCallBody, TurnFinishedBody, TurnRequestedBody } fro
 /**
  * One entry, drawn by its kind (threads.md T-2). Messages and agent answers are cards, each
  * with who wrote or answered it (F70); records of what happened to the Thread are single
- * lines; agent text is Markdown without raw HTML (`MarkdownRenderer`). A message that waits
+ * lines; agent text is Markdown without raw HTML (`RunMarkdown`). A message that waits
  * for its sender's own agent says so (R2).
  */
 interface ThreadEntryViewProps {
@@ -51,7 +51,7 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
     case "message":
       return (
         <EntryFrame entry={entry} authorLabel={author} layout="card" tone="person">
-          <MarkdownRenderer content={payload.text} className="app-markdown text-sm" />
+          <RunMarkdown content={payload.text} className="app-markdown text-sm" />
           {overview.waitingForSender.includes(entry.number) ? (
             <p className="app-text-muted text-xs">
               {entry.author.kind === "user" && entry.author.user_id === currentUserId ? t("threads.entry.waitsForYou") : t("threads.entry.waitsForSender", { name: author })}
