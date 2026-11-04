@@ -1,18 +1,26 @@
 # Durchläufe
 
-Ein **Durchlauf** ist ein Stück Arbeit, gezeigt als Chat, der laufend gespeichert wird: ein Durchlauf
-eines Prozessschemas oder Arbeit mit dem Agenten ohne Prozessschema. Auch jede Bearbeitung, jedes Review
-und jede Erinnerung läuft in einem Durchlauf; die Durchlauf-Liste ist daher Ihr Eingang für alles,
-was auf Sie wartet.
+Ein **Durchlauf** ist ein Arbeitsablauf, der Schritt für Schritt abgearbeitet wird.
+Hierfür wird zunächst ein [Prozessschema](/help/glossary#workflow) ausgewählt, das die einzelnen Arbeitsschritte festlegt.
+Nach dem Start des Durchlaufes können die Arbeitsschritte bei Bedarf jederzeit
+(abweichend vom verwendeten Prozessschema) verändert werden.
 
-## Einen Durchlauf starten {#start}
+Einzelne Durchläufe werden im Menü **Durchläufe** als Chats gezeigt, die jeweils ihren
+Status anzeigen.
 
-Starten Sie ihn von einem Dokument, von einem Prozessschema (**Durchlauf starten…**) oder
-unter **Durchläufe**. Die Durchlauf-Ansicht öffnet sich in Vorbereitung:
+## Einen neuen Durchlauf starten {#start}
 
-1. Wählen Sie ein Prozessschema, oder arbeiten Sie ohne Prozessschema.
-2. Prüfen Sie die Eingaben, etwa das Dokument oder die Labelliste.
-3. Wählen Sie **Starten**.
+Möglichkeiten, einen Durchlauf zu starten:
+- In einem Dokument: **Durchlauf mit diesem Dokument starten**
+- Im Menü **Prozessschemata**: einen Durchlauf starten, der das ausgewählte Prozessschema nutzt (**Durchlauf starten…**)
+- Im Menü **Durchläufe**: **Neuer Durchlauf**
+
+Wählen Sie dann ein Prozessschema aus, das zu Ihrer Aufgabe passt.
+
+Sie haben auch die Option, mit **Kein Prozessschema** ohne Prozessschema mit einem
+Agenten zu arbeiten. Sie können diesem Durchlauf später noch ausführbare Schritte hinzufügen.
+
+Wählen Sie **Starten**, um den Durchlauf zu beginnen.
 
 DMWs eigenes Projekt kann vorerst nur gelesen werden, dort startet also nichts: Beginnen Sie
 Ihre Arbeit in einem Ihrer Projekte.
@@ -21,6 +29,16 @@ Ihre Arbeit in einem Ihrer Projekte.
 
 Die Inhaltsversion bestimmt die Prozessschemata, Prompts und das Datenmodell des Durchlaufs.
 Standardmäßig ist die neueste gewählt.
+
+## Durchlaufoptionen {#options}
+
+- **Läuft auf: ‹PC›**: Legt fest, auf welchem PC der Agent ausgeführt wird.
+- **Graph des Durchlaufs**: Öffnet den Durchlauf in der Graphansicht.
+- **Forken**: Erstellt eine Kopie des Durchlaufes bis zu diesem Schritt. Die Kopie des Durchlaufes
+  läuft auf Ihrem PC.
+- **Prozessschema aus diesem Durchlauf erstellen**: Erstellt ein neues Prozessschema basierend auf diesem Durchlauf.
+- **Übergeben …**: Bietet anderen Nutzenden an, den Durchlauf auf ihrem PC laufen zu lassen
+  oder einen Fork ab diesem Schritt auf ihrem PC auszuführen.
 
 ## Verbinden {#go-live}
 
@@ -42,24 +60,23 @@ forken.
 > Kuratierende sehen sie wie jede Änderung im Review durch. Ein Durchlauf behält die Versionen, mit denen er
 > begann; ein neuer Durchlauf nutzt die Angabe.
 
-## Schritte und Ihr Review {#steps}
+## Schritte in einem Durchlauf {#steps}
 
-Die [Schritte](/help/glossary#step) eines Prozessschemas laufen der Reihe nach. Jedes Werkzeug,
-das der Agent nutzt, erscheint als Zeile, und sein Ergebnis listet, was es erzeugt hat.
+Mit der Auswahl des Prozessschemas vor dem Start eines Durchlaufes wird eine erste Aufstellung
+der Arbeitsschritte erhoben, die abgearbeitet werden müssen, um das Ziel des Durchlaufes zu erreichen.
 
-Lesen Sie bei jedem Personenschritt die Arbeit des Agenten, kommentieren Sie, wenn das Team
-etwas wissen sollte, und bestätigen Sie. Sie müssen dem Prozessschema nie folgen: Schreiben Sie
-frei, wählen Sie **Überspringen** für einen Schritt oder **Erneut ausführen ab …**.
+Wenn während des Durchlaufes der Bedarf auftritt, können die Schritte jederzeit flexibel angepasst
+werden.
 
-Was Sie bestätigen, wird ein Änderungssatz, ein Vorschlag, der [im Review durchgesehen](/help/reviews) wird,
-bevor er zählt.
+Die Änderungen am Datenmodell, am Datenkorpus oder an Prozessschemata, die Sie während eines Durchlaufes
+erarbeiten, werden vom DMW gespeichert und in einem Reviewschritt von den Kuratorinnen und
+Kuratoren [durchgesehen](/help/reviews), bevor sie übernommen werden.
 
 ## Mit dem Agenten arbeiten {#messages}
 
-Das Nachrichtenfeld unten ist für den Agenten: Jede Nachricht ist eine Bitte an ihn. Tippen
-Sie **@**, um ein Dokument, ein Artefakt, ein Werkzeug oder eine Ihrer Erinnerungen
-einzufügen, und **/** für einen Skill oder Prompt. Personen wirken über die Personenschritte
-des Prozessschemas mit, nicht im Chat.
+Sie können mithilfe des Nachrichtenfeldes unten in der Durchlaufansicht jederzeit mit dem Agenten
+kommunizieren. Tippen Sie **@**, um ein Dokument, ein Artefakt, ein Werkzeug oder eine Ihrer Erinnerungen
+einzufügen, und **/** für einen Skill oder Prompt, oder nutzen Sie **Einfügen…**.
 
 In einem Durchlauf, der auf dem PC einer anderen Person läuft, wartet Ihre Nachricht, bis Sie
 **Auf Ihrem PC ausführen** wählen; dann läuft sie auf Ihrem eigenen Agenten.
@@ -67,23 +84,22 @@ In einem Durchlauf, der auf dem PC einer anderen Person läuft, wartet Ihre Nach
 Unter jeder Antwort zeigt **Details** das LLM, seinen Verbrauch und die Kosten, soweit der
 Anbieter sie meldet.
 
+## Konflikte {#conflicts}
+
+Änderungen im Änderungssatz eines Durchlaufes können zu Konflikten im bestehenden Datenmodell führen.
+Mögliche Konflikte sind zum Beispiel Dopplungen von Klassenbezeichnungen
+oder das Löschen von [Elementen](/help/glossary#item), auf die sich andere Elemente beziehen.
+
+Der DMW prüft automatisch nach jedem Arbeitsschritt, ob Konflikte auftreten, und gibt sie
+als Antwort zurück. Wie mit den Konflikten umgegangen wird, wird dann innerhalb des Durchlaufes
+entschieden.
+
 ## Forken und übergeben {#fork}
 
 - **Fork** kopiert einen Durchlauf bis zu einem gewählten Durchlauf-Eintrag, damit Sie allein
   weitermachen: mit anderen Schritten oder auf den neuesten Inhalts- und Prozessschema-Versionen.
   Nichts läuft von selbst erneut; Sie wählen, welche Schritte noch einmal laufen. Das
   Original bleibt, wie es ist.
-- **Mehr → Übergeben …** gibt den Durchlauf an eine Kollegin oder einen Kollegen: Wählen Sie
+- **Übergeben …** gibt den Durchlauf an eine Kollegin oder einen Kollegen: Wählen Sie
   **Auf ihrem PC laufen lassen**, dann läuft der Agent dort, oder bieten Sie einen eigenen Fork
   an.
-
-## Durchläufe wiederfinden {#find}
-
-**Durchläufe** listet die Durchläufe des Projekts mit ihrem Zustand: *Verbunden*, *Nicht verbunden*,
-*Wartet auf Sie*. **Wartet auf Sie** enthält die Schritte, die Sie beantworten können,
-Reviews eingeschlossen. Durchläufe auf dem PC einer anderen Person stehen unter **Geteilt**, Ihre
-Vorschläge, die noch auf andere warten, unter **Meine offenen Vorschläge**. Die Suche findet
-Titel und Durchlauf-Einträge.
-
-Jeder Durchlauf-Eintrag hat eine Nummer wie `#8`. **Referenz kopieren** gibt einen Link darauf, den Sie
-in einen anderen Durchlauf einfügen können.

@@ -42,7 +42,6 @@ Each change needs a reason, and the list of changes shows who made each, when an
 The connection to ResearchSpace, where exported data can be searched and published. Once it
 is set up, projects whose rules allow it publish there.
 
-## Tools on members' PCs {#tool-consent}
+## Deleted projects {#deleted-projects}
 
-Which tools may run on a PC, and the DMW Connector's permission profile, are set on that PC by its
-owner, not in Administration.
+The projects deleted in this installation.

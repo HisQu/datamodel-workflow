@@ -21,9 +21,3 @@ Documents, so you can [import documents](/help/import) next.
 
 Whether you curate everything in it at first, and how many projects you may create, is set
 by your installation. The [project settings](/help/project-settings) show both.
-
-## A second page beside the first {#split-view}
-
-The button with two columns in the top bar opens a second page next to the one you are on,
-such as a document beside its review. Each side keeps its own place. Below 1024 px one side
-shows at a time; **L** and **R** switch between them.

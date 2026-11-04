@@ -1,15 +1,28 @@
 # Den eigenen PC verbinden
 
-Der Agent läuft auf Ihrem eigenen PC, über den **DMW Connector**, mit Ihrem eigenen
-Abonnement von Claude Code oder Codex. Seine Anfragen gehen von Ihrem PC aus, nicht vom
-DMW-Server.
+Der [Agent](/help/glossary#agent) läuft auf Ihrem eigenen PC, über den
+[DMW Connector](/help/glossary#connector), mit Ihrem eigenen
+Abonnement von Claude Code oder Codex. Seine Anfragen gehen von Ihrem PC aus,
+nicht vom DMW-Server.
 
 ## Installieren und koppeln {#pair}
 
-Auf der Seite **Diesen PC verbinden** führen Sie drei Schritte hindurch. Laden Sie dort die
-App **DMW Connector** für Ihr System herunter und installieren Sie sie; sie wird nur für Sie
-installiert, ohne Administratorrechte. Die App ist noch nicht signiert, daher warnt Windows
-oder macOS beim ersten Öffnen; die Seite sagt, was Sie wählen.
+Um den DMW zu befähigen, über Ihren PC Anfragen an die Agenten zu schicken, müssen Sie zunächst
+den DMW mit Ihrem PC verbinden.
+
+Öffnen Sie hierfür die Seite **Diesen PC verbinden**, indem Sie rechts oben in der Menüleiste
+auf Ihr Profilbild und dann auf **Diesen PC verbinden** klicken.
+
+Laden Sie dann die App **DMW Connector** für Ihr System herunter und installieren Sie sie:
+
+**Windows:**
+Laden Sie die DMW Connector App herunter, indem Sie auf **Andere Systeme: Windows** klicken,
+und installieren Sie sie dann, indem Sie die heruntergeladene Datei mit Doppelklick öffnen.
+Die App ist noch nicht signiert, daher bekommen Sie eine Warnung, wenn Sie die App das
+erste Mal öffnen.
+
+**macOS und Linux:**
+Kopieren Sie den Befehl mit **Befehl kopieren**. Fügen Sie ihn in ein Terminal auf diesem PC ein (auf dem Mac: die App Terminal). Er installiert den DMW Connector nur für Sie, ohne Administratorrechte, und startet ihn bei jeder Anmeldung.
 
 Wählen Sie dann **DMW Connector öffnen**. Die App fragt, ob Sie diesen Server bestätigen. Dann
 bietet sie an, Claude Code und Codex mit dem DMW Connector herunterzuladen, je eine Frage;
@@ -25,8 +38,7 @@ Das ist einmal je PC nötig. Danach hat jeder Agent auf der Seite **Diesen PC ve
 die sagt, ob er bereit ist, und ihn verbindet. Welche Agenten Sie nutzen können und
 wie Sie einen installieren, steht unter [Einen Agenten auf dem PC installieren](/help/agents).
 
-Einen API-Schlüssel hinterlegen Sie ebenso: Die Karte einer API-Route bietet **Schlüssel auf ‹PC›
-hinterlegen**, das öffnet die eigene Seite dieses PCs. Dort geben Sie den Schlüssel ein; DMW prüft
+Einen API-Schlüssel hinterlegen Sie ebenso: Die Karte einer API-Route bietet **Schlüssel auf ‹PC› hinterlegen**. Das öffnet die eigene Seite dieses PCs. Dort geben Sie den Schlüssel ein; DMW prüft
 ihn beim Anbieter, und er bleibt im Schlüsselbund dieses PCs, nie auf dem DMW-Server.
 
 Was ein DMW Connector tut:
