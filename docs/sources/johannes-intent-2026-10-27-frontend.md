@@ -2735,3 +2735,7 @@ On the review's possible duplicates, with a screenshot of a change set's review 
 > Can you explain the dubletten thing how to use it?
 
 > Ok daniel found it said the field above was big and he didn't get guided clearly
+
+On the plan's last step before the workshop ("a short check that live answers and the demos are in place") (20:40):
+
+> The runs we have in the current live version are the demo runs we ll present so keep them please don't remove them
