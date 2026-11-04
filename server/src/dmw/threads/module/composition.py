@@ -30,15 +30,16 @@ from dmw.threads.events import (
     ThreadStateChanged,
     TurnProgressed,
 )
+from dmw.threads.frozen_scopes.file_sets import FileSets
 from dmw.threads.frozen_scopes.service import SourceInputs
 from dmw.threads.import_retirements.persistence.records import ImportedRunRecords
-from dmw.threads.import_retirements.service import ImportRetirements
 from dmw.threads.knowledge_recording.wiring import build_knowledge_recording
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.memories import MEMORY_REPLY_TOOLS, build_thread_memories
 from dmw.threads.memories.services.memory_threads import MemoryThreads
 from dmw.threads.memories.services.step_answers import MemoryStepAnswers
 from dmw.threads.module.facade import ThreadsModule
+from dmw.threads.module.run_removals import build_run_removals
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.selector_reads import SelectorReader
@@ -46,6 +47,8 @@ from dmw.threads.preparation.selector_values import SelectorValueReader
 from dmw.threads.preparation.tool_turns import ToolPreparationPolicy, ToolTurnBuilder
 from dmw.threads.preparation.turn_builder import TurnBuilder
 from dmw.threads.preparation.turn_policy import PreparationPolicy
+from dmw.threads.run_erasure.persistence.records import ErasureRecords
+from dmw.threads.run_removal.persistence.records import RunRecords
 from dmw.threads.screening import SecretScreening
 from dmw.threads.services.dependencies import ServiceContext, ThreadsPolicy
 from dmw.threads.services.mcp_calls.annotation_proposals import ContentAnnotationProposals
@@ -55,6 +58,7 @@ from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetRevi
 from dmw.threads.services.thread_actions.conversation import Conversation
 from dmw.threads.services.thread_actions.imports import ThreadImports
 from dmw.threads.services.thread_actions.last_hosts import LastHostRecorder
+from dmw.threads.services.thread_actions.maintained_rebuilds import MaintainedRebuilds
 from dmw.threads.services.thread_actions.offers import Offers
 from dmw.threads.services.thread_actions.placements import ThreadPlacements
 from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
@@ -80,6 +84,7 @@ from dmw.threads.services.turns.runner_parts import RunnerParts
 from dmw.threads.services.turns.sessions import SessionPolicy
 from dmw.threads.services.turns.turn_access import TurnAccess
 from dmw.threads.services.turns.turn_results import TurnResults
+from dmw.threads.services.turns.wakes import RunnerWakes
 from dmw.threads.workflow_saving.service import WorkflowSaving
 
 if TYPE_CHECKING:
@@ -101,10 +106,12 @@ if TYPE_CHECKING:
         ParticipantDirectory,
         PeoplePermissions,
         ProjectReaders,
+        ReasoningLevelPreferences,
         ReleasePermission,
         ReleasePublisher,
         RemovedProjects,
         ResultCuration,
+        RunResultErasure,
         SessionTokens,
         ToolUploadTokens,
     )
@@ -130,6 +137,8 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     server_version: str,
     memory_permissions: MemoryPermissions,
     project_readers: ProjectReaders,
+    run_results: RunResultErasure | None = None,
+    reasoning_levels: ReasoningLevelPreferences | None = None,
     library_pin_permission: LibraryPinPermission | None = None,
     change_set_curation: ChangeSetCuration | None = None,
     result_curation: ResultCuration | None = None,
@@ -164,6 +173,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         maximum_units=settings.tools.maximum_scope_units,
         knowledge=accepted_instance_data,
     )
+    file_sets = FileSets(source_inputs, content, directory=source_inputs.manifest_directory)
     saving_permissions = memory_permissions if settings.memories.enabled else None
     builder = TurnBuilder(
         content,
@@ -176,6 +186,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             server_version=server_version,
         ),
         saving_permissions,
+        reasoning_levels,
     )
     runner = Runner(
         RunnerParts(
@@ -245,11 +256,13 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         now=now,
     )
     runner.connect_server_tools(builtin_tools)
+    wakes = RunnerWakes(runner)
     presence = ConnectorPresence(started_at=now())
     context = ServiceContext(
         storage=storage,
         log=log,
         runner=runner,
+        wakes=wakes,
         results=results,
         outlines=outlines,
         content=content,
@@ -264,7 +277,8 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     )
     starts = ThreadStarts(context)
     automatic_hosting = AutomaticHosting(
-        context, options := RouteOptions(context, capabilities, saving_permissions)
+        context,
+        options := RouteOptions(context, capabilities, saving_permissions, reasoning_levels),
     )
     hosting = Hosting(context, starts, automatic_hosting.settings_on)
     hub = ConnectorHub(
@@ -294,6 +308,8 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         events,
         tool_files=content.process_items,
         participants=participants,
+        connectors=identity,
+        file_sets=file_sets,
         upload_tokens=upload_tokens,
         upload_url=f"{hub_settings.public_origin}{settings.tools.upload_path}",
         upload_limits=upload_limits,
@@ -396,6 +412,16 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     builtin_tools.connect_batches(batch_steps)
     recording.acceptances.connect_batches(batch_steps)
     batches.scheduler.connect_parent(builtin_tools)
+    removals = build_run_removals(
+        context,
+        run_records=RunRecords(connection),
+        erasure_records=ErasureRecords(connection),
+        imported_records=ImportedRunRecords(connection),
+        hosting=hosting,
+        knowledge=knowledge,
+        run_results=run_results,
+        uploads=tool_uploads,
+    )
     return ThreadsModule(
         settings=settings,
         storage=storage,
@@ -434,18 +460,16 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             )
         ),
         runner=runner,
+        wakes=wakes,
         results=results,
         tool_uploads=tool_uploads,
         source_inputs=source_inputs,
+        file_sets=file_sets,
         tool_upload_tokens=upload_tokens,
         workflow_saving=WorkflowSaving(context),
         imports=ThreadImports(context),
-        import_retirements=ImportRetirements(
-            context,
-            records=ImportedRunRecords(connection),
-            hosting=hosting,
-            knowledge=knowledge,
-        ),
+        import_retirements=removals.import_retirements,
+        run_erasure=removals.run_erasure,
         knowledge=recording,
         batches=batches,
         memories=memories,
@@ -466,5 +490,8 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             runner=runner,
             presence=presence,
             removed_projects=removed_projects,
+        ),
+        maintained_rebuilds=MaintainedRebuilds(
+            context, starts=starts, hosting=hosting, conversation=conversation
         ),
     )

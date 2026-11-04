@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Annotated, Final, Self
 
 from fastapi import APIRouter, Query
-from pydantic import Field, PositiveInt, model_validator
+from pydantic import Field, PositiveInt, field_validator, model_validator
 
 from dmw.accounts import (
     DELETED_PROJECT_RESTORE_DAYS_RANGE,
@@ -33,6 +33,7 @@ from dmw.api.routes.accounts.dependencies import (
     CurrentPrincipal,
 )
 from dmw.api.routes.accounts.permission_history import display_names, person_body
+from dmw.api.routes.accounts.preferences import ReasoningLevelBody
 from dmw.api.routes.accounts.requests import RequestBody
 from dmw.api.routes.accounts.responses import ResponseBody
 from dmw.kernel.config import ChangeKind, SelfMerge
@@ -137,6 +138,18 @@ class InstallationSettingsValuesBody(RequestBody):
     access_requests: bool = Field(
         description="People may ask for a permission they lack where they meet the refusal (GS-8)."
     )
+    reasoning_levels: list[ReasoningLevelBody] = Field(
+        description="The reasoning level per agent for Runs and people that leave it at "
+        "Standard; one per agent. Applied only where the agent offers it."
+    )
+
+    @field_validator("reasoning_levels", mode="after")
+    @classmethod
+    def _one_level_per_agent(cls, levels: list[ReasoningLevelBody]) -> list[ReasoningLevelBody]:
+        if len({level.agent_id for level in levels}) != len(levels):
+            message = "names an agent twice"
+            raise ValueError(message)
+        return levels
 
     @classmethod
     def of(cls, settings: InstallationSettings) -> Self:
@@ -147,6 +160,9 @@ class InstallationSettingsValuesBody(RequestBody):
             deleted_project_restore_days=settings.deleted_project_restore_days,
             new_account_groups=sorted(str(group) for group in settings.new_account_groups),
             access_requests=settings.access_requests,
+            reasoning_levels=[
+                ReasoningLevelBody.of(level) for level in settings.reasoning_levels or ()
+            ],
         )
 
     def domain(self) -> InstallationSettings:
@@ -160,6 +176,7 @@ class InstallationSettingsValuesBody(RequestBody):
             deleted_project_restore_days=self.deleted_project_restore_days,
             new_account_groups=frozenset(GroupId.parse(group) for group in self.new_account_groups),
             access_requests=self.access_requests,
+            reasoning_levels=tuple(level.domain() for level in self.reasoning_levels),
         )
 
 

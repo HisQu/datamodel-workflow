@@ -38,6 +38,7 @@ from tests.e2e.library_project import (
     recorded_kinds,
 )
 from tests.support import at, each, workflow_of
+from tests.threads.tool_run_support import input_value
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -85,14 +86,10 @@ def test_ingest_text_documents_proposes_the_uploaded_documents_as_an_import(
         convert = demo.next_start(connector)
         assert at(convert, "step_key") == "convert_documents"
         thread = str(at(convert, "thread_id"))
-        sent = at(convert, "tool", "inputs", "rules", "value")
+        sent = input_value(convert, "rules")
         assert at(sent, "ref") == project.own("segmentation_rules"), "the bound rules"
         imported = _corpus_import(library_world, convert, [("letters/ortwin-2.txt", LETTER)])
-        finish_tool(
-            connector,
-            convert,
-            {"corpus": ("corpus_import", imported), "findings": ("text", findings)},
-        )
+        finish_tool(connector, convert, {"corpus": imported, "findings": findings})
         asked = person_request(demo, thread, "check_findings")
         answer(demo, thread, "check_findings", choice="ready", comment="One letter, as uploaded.")
         done = completed(demo, thread)
@@ -132,11 +129,9 @@ def test_update_the_corpus_from_document_records_proposes_a_replacement(
         answer(demo, thread, "choose_file", comment="records/register.jsonl")
         start = demo.next_start(connector)
         assert at(start, "step_key") == "import_records"
-        assert at(start, "tool", "inputs", "path", "value") == "records/register.jsonl"
+        assert input_value(start, "path") == "records/register.jsonl"
         imported = _corpus_import(library_world, start, records)
-        finish_tool(
-            connector, start, {"corpus": ("corpus_import", imported), "report": ("text", report)}
-        )
+        finish_tool(connector, start, {"corpus": imported, "report": report})
         done = completed(demo, thread)
 
     outputs = step_outputs(demo, thread, "import_records")
@@ -253,17 +248,18 @@ def test_clean_up_memories_runs_the_four_cleanup_tools_and_asks_the_owners(
 def test_embed_the_corpus_encodes_each_entry_once_and_publishes_the_vectors(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
-    """The corpus's one entry has no vectors: a Run expands its head and subentry, the encoder
+    """The corpus's one entry has no vectors: a Run gives the expand step that entry's document
+    (`corpus_documents@1`, F162; the tool reads its head and subentry from it), the encoder
     makes the entry's record, and the vectors are published complete. A second Run on the same
-    corpus version finds every entry encoded and expands nothing (Johannes, 2 Nov 2026: "done
-    already and in bulk and marked as completed")."""
+    corpus version finds every entry encoded and gives nothing to expand (Johannes, 2 Nov 2026:
+    "done already and in bulk and marked as completed")."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     with current_connector(library_world) as connector:
         first, expanded = _embed(project, connector, "Embed the corpus", [demo.entry])
         second, expanded_again = _embed(project, connector, "Embed the corpus again", [])
 
-    assert (expanded, expanded_again) == (2, 0), "the entry's head and subentry, then none"
+    assert (expanded, expanded_again) == (1, 0), "the entry's one document, then none"
     for step_key in ("expand", "index", "publish"):
         outputs = step_outputs(demo, first, step_key)
         assert recorded_kinds(outputs) == declared_outputs(EMBED, step_key), step_key
@@ -276,12 +272,18 @@ def _embed(
     project: PinnedProject, connector: WebSocketTestSession, title: str, encoded: list[str]
 ) -> tuple[str, int]:
     """A Run of "Embed the corpus" in which the fake encoder makes one record for each document
-    of `encoded`; the Run and how many units its expand step was given."""
+    of `encoded`; the Run and how many documents its expand step was given."""
     demo = project.demo
     thread = project.start(EMBED, title)
     expand = attach(demo, thread, connector)
     assert at(expand, "step_key") == "expand"
-    units = at(expand, "tool", "inputs", "units", "value", "unit_count")
+    scope = input_value(expand, "units")
+    assert at(scope, "scope") == {
+        "kind": "corpus_documents",
+        "segments": ["head", "subentry"],
+        "without_records": VECTORS,
+    }, "the library step asks for the documents without vectors, as heads and subentries"
+    units = at(scope, "unit_count")
     assert isinstance(units, int)
     manifest: dict[str, JsonValue] = {"format": "expanded-units/1", "unit_count": units}
     expanded: dict[str, JsonValue] = {
@@ -289,14 +291,10 @@ def _embed(
         "digest": _digest(manifest),
         "manifest": manifest,
     }
-    finish_tool(
-        connector,
-        expand,
-        {"expanded": ("text_units", []), "expanded_file": ("derived", expanded)},
-    )
+    finish_tool(connector, expand, {"expanded": [], "expanded_file": expanded})
     encode = demo.next_start(connector)
     assert at(encode, "step_key") == "index"
-    assert at(encode, "tool", "inputs", "expanded", "value") == expanded, "the expanded units"
+    assert input_value(encode, "expanded") == expanded, "the expanded units"
     header = {"format": "dmw-derived-records/1", "kind": VECTORS, "identity": ENCODER}
     lines = [header] + [
         {"document": document, "data": base64.b64encode(f"vector of {document}".encode()).decode()}
@@ -309,7 +307,7 @@ def _embed(
         "records": upload_output(demo.world, encode, "vectors", content),
         "record_count": len(encoded),
     }
-    finish_tool(connector, encode, {"vectors": ("derived_records", vectors)})
+    finish_tool(connector, encode, {"vectors": vectors})
     done = completed(demo, thread)
     assert at(done, "workflow") == project.library_reference(EMBED)
     return thread, units

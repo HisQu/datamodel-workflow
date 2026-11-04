@@ -1,12 +1,12 @@
-# Workflows
+# Process schemas
 
-A **Workflow** is a saved, versioned sequence of steps for a task, such as "annotate a
-document, then let a person check the marks". **Workflows** lists the project's Workflows
+A **process schema** is a saved, versioned sequence of steps for a task, such as "annotate a
+document, then let a person check the marks". **Process schemas** lists the project's process schemas
 and the items they are made of: steps, prompts, tools, skills, artifacts and label lists.
 
-## Read a Workflow {#read}
+## Read a process schema {#read}
 
-Open a Workflow to see it as a graph. Steps run left to right; dashed lines bring in inputs,
+Open a process schema to see it as a graph. Steps run left to right; dashed lines bring in inputs,
 such as an annotation guideline or a label list.
 
 Each card is a step, its kind written above its name. The [Step glossary entry](/help/glossary#step)
@@ -15,24 +15,24 @@ explains each kind.
 **Expand all inputs** opens the inputs; **List** shows the same as text. How much each card
 shows is your choice in the graph's toolbar or in [Personal preferences](/help/profile#preferences).
 
-## Run a Workflow {#run}
+## Start a Run {#run}
 
-**Run this Workflow…** opens the Run view in preparation with this Workflow chosen. See
+**Start a Run…** opens the Run view in preparation with this process schema chosen. See
 [Start a Run](/help/threads#start).
 
 ## Change or add an item {#edit}
 
-**Edit** on a step, prompt, artifact, skill, label list or Workflow opens a small Run
+**Edit** on a step, prompt, artifact, skill, label list or process schema opens a small Run
 whose first step is the editor. Saving answers that step; the change is then reviewed in the
 same Run.
 
-**New …** opens the Run view in preparation with the Workflows that make that kind of
+**New …** opens the Run view in preparation with the process schemas that make that kind of
 item, by agent or by hand.
 
 Runs that already run keep the versions they started with. New Runs and forks use the
 new version.
 
-To use a new step, add it in the Workflow graph’s **Edit** mode. Both changes can go in
+To use a new step, add it in the process schema graph’s **Edit** mode. Both changes can go in
 the same change set. An artifact’s curators review it like any other item.
 
 ### Choose item versions {#item-versions}
@@ -57,15 +57,15 @@ to know. The agent writes each question with its query and proposes them as one 
 DMW then runs the checks: a question that finds no answer shows a gap in the data model or
 the data.
 
-## Save a Run as a Workflow {#save-as-workflow}
+## Create a process schema from a Run {#save-as-workflow}
 
-When a Run found a good way of working, keep it: **More → Save as Workflow** lists the
-Run's steps and replies. Name the Workflow, untick what should not be part of it, choose
-when each step starts, and press **Propose Workflow**. It goes to review.
+When a Run found a good way of working, keep it: **More → Create a process schema from this Run** lists the
+Run's steps and replies. Name the process schema, untick what should not be part of it, choose
+when each step starts, and press **Propose the process schema**. It goes to review.
 
 ## Improve the process {#improve}
 
 To change how your team works, start a Run with **Improve this process** and describe the
-change: a step to add, a prompt to sharpen, a new Workflow from existing steps. The process
+change: a step to add, a prompt to sharpen, a new process schema from existing steps. The process
 assistant proposes the edits as a change set; in the same Run the checks run, and curators
 review and merge it.

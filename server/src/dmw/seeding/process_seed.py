@@ -1,31 +1,25 @@
-"""A seed on disk (a project package outside platform source): item files in
-`items/`, one folder per item kind, an optional second layer in `prepared/` in the same
-layout, and an optional corpus with its segmentation (seed/processes/README.md, "Folder
-layout"; build plan M2-B4).
+"""A seed on disk (a project package outside platform source): item files in `items/`, one
+folder per item kind, an optional second layer in `prepared/` in the same layout, and an
+optional corpus with its segmentation (seed/processes/README.md, "Folder layout"; build plan
+M2-B4). Each layer is loaded as its own change set, `items/` first.
 
-Each layer is loaded as its own change set, `items/` first. `corpus/` holds the corpus's
-`segmentation.json`, optionally `corpus.json` with its name, and optionally
-`documents.jsonl`. A corpus without documents starts empty, to be filled by reviewed
-imports, for example from a Workflow that converts source files. Documents prepared outside
-the seed, such as a corpus whose text may not be committed, are named at load time instead.
+`corpus/` holds `segmentation.json`, optionally `corpus.json` (its name) and `documents.jsonl`;
+without documents it starts empty. Documents prepared outside the seed are named at load time.
 
 An optional `seed.json` (`SeedManifest`) names the folders whose item files make up the
-`items/` layer, so a seed can keep files under separate terms in a folder of their own, and
-a folder of saved runs: finished example Threads, imported after the items (saved_runs.py):
-`{"items": ["items", "project-data/items"], "saved_runs": "project-data/saved-runs"}`. A saved
-runs folder may also hold change set histories (curator change sets made outside a
-Thread), replayed in file-name order with the runs.
+`items/` layer, so files under separate terms keep a folder of their own, and a folder of saved
+runs (finished example Threads, imported after the items; saved_runs.py) and change set histories,
+replayed in file-name order with the runs:
+`{"items": ["items", "project-data/items"], "saved_runs": "project-data/saved-runs"}`.
 
 A library seed names its `history` folder: the change sets that made its items' earlier
-versions (change_set_history.py), replayed before `items/`, whose definitions then replace
-the versions the history left. A project seed names the `libraries` it pins, each by
-project name and the seed folder that loads it: the library is loaded first, and after the
-project's items its bindings artifact pins the library's latest version
-(process-governance.md PG-5).
-
-A seed may load a released ontology DMW ships (`released_modules`): the file itself, checked
-against its release's digest, as one of the `items/` layer's ontology modules, with the item
-ID and graph the seed gives it, so the repository holds no copy (J-15 a)."""
+versions (change_set_history.py), replayed before `items/`, whose definitions then replace the
+versions the history left. A project seed names the `libraries` it pins, each by project name
+and the seed folder that loads it: the library is loaded first, and after the project's items
+its bindings artifact pins the library's latest version (process-governance.md PG-5). A seed
+may load a released ontology DMW ships (`released_modules`): the file itself, checked against
+its release's digest, as an `items/` ontology module with the item ID and graph the seed gives
+it, so the repository holds no copy (J-15 a)."""
 
 from __future__ import annotations
 
@@ -60,8 +54,11 @@ from dmw.seeding.manifest_upgrades import upgrade_manifest
 from dmw.seeding.retired_runs import RetiredRun
 from dmw.seeding.saved_runs import SavedRun, read_saved_run, recorded_heads
 from dmw.seeding.source_provenance import corpus_source
+from dmw.seeding.targeted_seed import ReplacedVersions, only_replaced
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from dmw.content.public.project import ItemFile
 
 ITEM_DIRECTORY_KINDS: Final = {
@@ -146,8 +143,7 @@ class SeedManifest(BaseModel):
     corpus_source: str | None = None
     items: tuple[str, ...] = Field(default=(ITEMS_DIRECTORY,), min_length=1)
     saved_runs: str | None = None
-    """A folder of `dmw-saved-run/1` files, and `dmw-change-set-history/1` files, imported
-    in file-name order."""
+    """A folder of `dmw-saved-run/1` and `dmw-change-set-history/1` files, in name order."""
     history: str | None = None
     """A folder of `dmw-change-set-history/1` files, replayed before `items/`."""
     libraries: tuple[LibrarySeed, ...] = ()
@@ -155,16 +151,16 @@ class SeedManifest(BaseModel):
     retired: tuple[RetiredItem, ...] = ()
     """Items earlier versions of the seed held, removed after its layers."""
     retired_runs: tuple[RetiredRun, ...] = ()
-    """Recordings earlier versions of the seed shipped as saved runs, retired after its
-    layers."""
+    """Saved runs earlier versions of the seed shipped, retired after its layers."""
     released_modules: tuple[ReleasedModuleSeed, ...] = ()
     """Released ontologies the `items/` layer holds as ontology modules."""
     hosted_sources: tuple[HostedSourceSeed, ...] = ()
-    """Upstream files the seed carries, pinned, as hosted sources of the project
-    (hosted_sources.py)."""
+    """Upstream files the seed carries, pinned, as the project's hosted sources."""
     document_records: str | None = None
     """A `dmw-seed-document-records/1` file: documents its items name that no saved run
     records, so a load maps them to the loaded corpus too (document_versions.py)."""
+    replaces: ReplacedVersions | None = None
+    """A targeted seed's items and the versions they replace (targeted_seed.py)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,6 +218,8 @@ class SeedLayer:
     name: str
     items: tuple[SeedItem, ...]
     existing_items: ExistingItemPolicy
+    replaces: Mapping[str, str | None] | None = None
+    """A targeted seed's items and the versions they replace (targeted_seed.py)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -260,8 +258,7 @@ class ProcessSeed:
     `process`, also in `items/`. A load brings the one a project holds to the release before
     anything else, since every change set's checks read it (M-4)."""
     shipped: tuple[bytes, ...] | None = None
-    """Earlier versions of its item files (`shipped_versions.py`); `None` until a load reads
-    them from the Git history of the seed's checkout."""
+    """Earlier versions of its item files, from the seed's Git history (shipped_versions.py)."""
 
     @property
     def items(self) -> tuple[SeedItem, ...]:
@@ -288,17 +285,22 @@ def read_process_seed(
     history = (
         read_history_folder(directory / manifest.history) if manifest.history is not None else ()
     )
-    items_policy = ExistingItemPolicy.REPLACE_CHANGED if history else ExistingItemPolicy.KEEP
+    targeted = manifest.replaces
+    replacing = bool(history) or targeted is not None
+    items_policy = ExistingItemPolicy.REPLACE_CHANGED if replacing else ExistingItemPolicy.KEEP
     released = [(module, _released_item(module)) for module in manifest.released_modules]
     layers = [
         _seed_layer(
             ITEMS_DIRECTORY, items_directories, items_policy, tuple(item for _m, item in released)
         )
     ]
+    if targeted is not None:
+        layers = [only_replaced(layers[0], targeted, directory)]
     prepared = directory / PREPARED_DIRECTORY
     if with_prepared:
-        if not prepared.is_dir():
-            message = f"The seed {directory} has no {PREPARED_DIRECTORY}/ folder to load."
+        if targeted is not None or not prepared.is_dir():
+            what = "folder" if targeted is None else "layer: a targeted seed checks one"
+            message = f"The seed {directory} has no {PREPARED_DIRECTORY}/ {what} to load."
             raise SeedingFailedError(message)
         layers.append(
             _seed_layer(PREPARED_DIRECTORY, (prepared,), ExistingItemPolicy.REPLACE_DEFINITION)
@@ -318,7 +320,9 @@ def read_process_seed(
         )
         if corpus_directory.is_dir()
         else None,
-        curated_kinds=_kinds_in((*items_directories, prepared))
+        curated_kinds=frozenset(item.kind for item in layers[0].items)
+        if targeted is not None
+        else _kinds_in((*items_directories, prepared))
         | {ProjectItemKind.CAPABILITY_OVERRIDES}
         | ({ProjectItemKind.ONTOLOGY_MODULE} if manifest.released_modules else set()),
         saved_runs=() if without_saved_runs else _saved_runs(run_files),

@@ -75,6 +75,7 @@ const VIEWER_ACTIONS = enumMembers<ViewerActionName>({
   run_on_many: true,
   fork: true,
   save_as_workflow: true,
+  remove: true,
 });
 /** Module C's refusals of a Run action, and module A's for a permission the viewer lacks. */
 type ViewerRefusal = NonNullable<ViewerAction["refusal"]>;

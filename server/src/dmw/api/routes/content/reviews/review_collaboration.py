@@ -13,9 +13,10 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 
 from typing import TYPE_CHECKING, Annotated
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Query, Request, Response
 
 from dmw.accounts import Action, ProjectResource
+from dmw.api.resources import application_resources
 from dmw.api.routes.content.curation_bodies import CandidateListingBody, UnitsBody
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
@@ -76,12 +77,16 @@ async def read_inbox(
     summary="Say the review is open at a unit; answers who else is here and the head",
     responses=CONTENT_READ_RESPONSES,
 )
-async def beat(change_set_id: str, body: HeartbeatBody, caller: Caller) -> PresenceBody:
+async def beat(
+    change_set_id: str, body: HeartbeatBody, caller: Caller, request: Request
+) -> PresenceBody:
     change_set, _ = await caller.readable_change_set(change_set_id)
     view = await caller.content.review_presence.beat(
         change_set, user=caller.principal.user_id, unit_key=body.unit_key
     )
-    return PresenceBody.of(view)
+    rebuilds = application_resources(request).threads.maintained_rebuilds
+    rebuild = await rebuilds.at_head(change_set, view.head)
+    return PresenceBody.of(view, rebuild_revision=rebuild.revision if rebuild else None)
 
 
 @review_collaboration_router.delete(

@@ -23,6 +23,7 @@ from dmw.content.public.project import (
     ReplaceItem,
     ShapesContent,
 )
+from dmw.content.public.reviews import CandidateState
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
     UPSTREAM_MODULES_SCHEMA,
@@ -469,3 +470,29 @@ async def test_an_upstream_module_without_its_pin_or_edited_locally_gets_the_rul
     (finding,) = _alignment_result(rehashed).findings
     assert finding.focus == "<https://fictional.example/upstream#Fair>"
     assert _alignment_result(repinned).status is CheckStatus.PASSED
+
+
+# OMQ-8: a pinned upstream module's terms are its owner's in the change that adds its pin, so the
+# duplicate matcher proposes none (W3C OWL-Time drew 40 and stopped every RG load at a curator's
+# look, 3 Nov); the same module added without its pin is still matched.
+async def test_a_pinned_upstream_module_draws_no_duplicate_proposals(
+    content_module: ContentModule,
+) -> None:
+    pins, upstream, up = ItemId.generate(), ItemId.generate(), "https://fictional.example/up#"
+    project, _module_id = await _project(content_module, upstream_pins=pins)
+    harvests = _module(f'{PREFIXES}<{up}Harvests> a owl:Class ; rdfs:label "Harvests"@en .')
+    proposed = []
+    pinned: list[ItemEdit] = [
+        CreateItem(harvests, item_id=upstream),
+        ReplaceItem(pins, _pins(upstream)),
+    ]
+    for edits in ([CreateItem(harvests, item_id=ItemId.generate())], pinned):
+        view = await content_module.project_change_sets.propose_change_set(
+            project_id=project, title="Add", edits=edits, actor=AUTHOR, admit_pins=admit_any_pins
+        )
+        listing = await content_module.candidates.list_candidates(view.record.change_set_id)
+        candidates = [entry.candidate for entry in listing.candidates]
+        proposed.append({(c.term, c.target) for c in candidates if c.state is CandidateState.OPEN})
+
+    assert (f"{up}Harvests", f"{MODEL}Harvest") in proposed[0]
+    assert proposed[1] == set()

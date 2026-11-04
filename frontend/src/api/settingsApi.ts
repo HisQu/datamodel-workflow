@@ -15,7 +15,7 @@ export const SELF_MERGE_VALUES = enumMembers<SelfMerge>({ allowed: true, only_wi
 export type ProjectRuleName = ApiSchema<"ProjectRuleName">;
 export const PROJECT_RULE_NAMES = enumMembers<ProjectRuleName>({ new_member_role: true, merge_rules: true, personal_skills_in_shared_threads: true, publish_to_researchspace: true, pinning_projects: true, release_roles: true, server_key_groups: true, installation_merges_system_changes: true });
 export type InstallationSettingName = ApiSchema<"InstallationSettingName">;
-const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true, server_key_groups: true, deleted_project_restore_days: true, new_account_groups: true, access_requests: true });
+const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true, server_key_groups: true, deleted_project_restore_days: true, new_account_groups: true, access_requests: true, reasoning_levels: true });
 
 /** The kind of change a merge rule is for; the server names the kinds (ADR-0028-D2). */
 export type ChangeKind = string;
@@ -49,6 +49,8 @@ export interface InstallationSettings {
   readonly newAccountGroups: readonly string[];
   /** GS-8: people may ask for a permission they lack where they meet the refusal. */
   readonly accessRequests: boolean;
+  /** The reasoning level per agent ID for Runs and people left at "Standard"; applied only where the agent offers it (module C). */
+  readonly reasoningLevels: Readonly<Record<string, string>>;
 }
 
 export interface SettingsChange {
@@ -140,6 +142,12 @@ function decodeInstallation(settings: JsonObject): InstallationSettings {
     deletedProjectRestoreDays: readInteger(settings, "deleted_project_restore_days"),
     newAccountGroups: readArray(settings["new_account_groups"], "groups new accounts join", (group) => readString({ group }, "group")),
     accessRequests: readBoolean(settings, "access_requests"),
+    reasoningLevels: Object.fromEntries(
+      readArray(settings["reasoning_levels"], "reasoning levels", (item) => {
+        const level = readObject(item, "reasoning level");
+        return [readString(level, "agent_id"), readString(level, "effort_id")] as const;
+      }),
+    ),
   };
 }
 
@@ -179,5 +187,6 @@ function encodeInstallation(settings: InstallationSettings): ApiSchema<"Installa
     deleted_project_restore_days: settings.deletedProjectRestoreDays,
     new_account_groups: [...settings.newAccountGroups],
     access_requests: settings.accessRequests,
+    reasoning_levels: Object.entries(settings.reasoningLevels).map(([agentId, effortId]) => ({ agent_id: agentId, effort_id: effortId })),
   };
 }

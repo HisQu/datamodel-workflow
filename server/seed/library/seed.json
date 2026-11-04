@@ -25,6 +25,14 @@
     {"item_id": "01a15806-d722-75c5-a78e-28b8376ba706", "kind": "step"},
     {"item_id": "01a15806-d722-75c5-a78e-28ac0ec3267b", "kind": "prompt"},
     {"item_id": "01a19db1-d76a-730c-8b34-2080403e3c08", "kind": "step"},
-    {"item_id": "01a15e6f-3a8e-702a-97f7-3ac811a95a50", "kind": "workflow"}
+    {"item_id": "01a15e6f-3a8e-702a-97f7-3ac811a95a50", "kind": "workflow"},
+    {"item_id": "01a19d9d-f145-73fd-a634-17761e41772b", "kind": "workflow"},
+    {"item_id": "01a19d9d-f145-73fd-a634-17772b1ec490", "kind": "workflow"},
+    {"item_id": "01a19d9d-f145-73fd-a634-177b08d00324", "kind": "workflow"},
+    {"item_id": "01a19d9d-f145-73fd-a634-177aabb090ce", "kind": "workflow"},
+    {"item_id": "01a15806-d722-75c5-a78e-28afd277b3d7", "kind": "step"},
+    {"item_id": "01a15806-d722-75c5-a78e-28aa704d2c39", "kind": "prompt"},
+    {"item_id": "01a159eb-8993-7613-8dc1-43f47b24ee72", "kind": "step"},
+    {"item_id": "01a159eb-8994-7769-a179-33f5440e22ef", "kind": "step"}
   ]
 }

@@ -3,6 +3,7 @@ import type { CheckResult } from "../../../api/content/reviewDecoders";
 import Chip from "../../../ui/feedback/Chip";
 import { CHECK_STATUS_TONE } from "./checkStatusTone";
 import CheckFindingView from "./CheckFindingView";
+import { checkKindText } from "./checkKinds";
 
 /** At most this many findings are listed per check; the review's diff shows where they are. */
 const SHOWN_FINDINGS = 5;
@@ -18,7 +19,8 @@ const QUESTION_KIND = "competency_question";
  */
 export default function CheckResultList({ results }: { results: readonly CheckResult[] }) {
   const { t } = useTranslation();
-  const questions = results.filter((result) => result.kind === QUESTION_KIND);
+  // The questions a query checked: a consolidation's row relates a question to the model's, and checks nothing.
+  const questions = results.filter((result) => result.kind === QUESTION_KIND && result.consolidation === null);
   const notChecked = questions.filter((result) => result.status === "not_checked").length;
   return (
     <div className="space-y-1 text-sm">
@@ -36,7 +38,7 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
           <li key={result.checkId} className="flex flex-wrap items-start gap-2">
             <Chip tone={CHECK_STATUS_TONE[result.status]}>{t(`reviews.checks.status.${result.status}`)}</Chip>
             <span className="min-w-0 flex-1">
-              <span className="app-text-muted text-xs">{t(`reviews.checks.kinds.${result.kind}`, { defaultValue: result.kind })}</span>{" "}
+              <span className="app-text-muted text-xs">{checkKindText(result.kind, t)}</span>{" "}
               {result.title !== null ? <span className="font-medium">{result.title}</span> : null}
               {result.title !== null ? <span className="app-text-muted block text-xs">{result.summary}</span> : result.summary}
               {result.ruleSet !== null ? (

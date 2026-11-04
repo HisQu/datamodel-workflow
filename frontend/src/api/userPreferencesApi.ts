@@ -1,7 +1,7 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson } from "./http/httpClient";
 import { readStringList } from "./content/contentDecoders";
-import { readArray, readBoolean, readObject, readOneOf, readString } from "./http/jsonDecoding";
+import { readArray, readBoolean, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 
 /**
  * The signed-in user's own settings, kept with their account (accounts.md, As built: each
@@ -49,6 +49,16 @@ export interface UserPreferences {
   readonly favouriteWorkflows: ReadonlySet<string>;
   /** In the order starred. */
   readonly starredLlms: readonly StarredLlm[];
+  /** The person's reasoning level per agent ID, for Runs left at "Standard": one of the levels the agent's PCs report. */
+  readonly reasoningLevels: Readonly<Record<string, string>>;
+  /** The installation's level per agent ID, read-only here: "Standard" for an agent the person set none for. */
+  readonly installationReasoningLevels: Readonly<Record<string, string>>;
+}
+
+/** Set one agent's reasoning level, or with `effortId` `null` go back to the installation's; the other agents' stay. */
+export interface ReasoningLevelChange {
+  readonly agentId: string;
+  readonly effortId: string | null;
 }
 
 /** Star or unstar one Workflow, by item ID; the other stars stay. */
@@ -69,10 +79,18 @@ export function sameStarredLlm(left: StarredLlm, right: StarredLlm): boolean {
 }
 
 /** The settings to change; stars change one Workflow or LLM at a time, so two devices never undo each other's. */
-export type UserPreferencesChange = Partial<Omit<UserPreferences, "favouriteWorkflows" | "starredLlms">> & { readonly favouriteWorkflow?: FavouriteWorkflowChange; readonly starredLlm?: StarredLlmChange };
+export type UserPreferencesChange = Partial<Omit<UserPreferences, "favouriteWorkflows" | "starredLlms" | "reasoningLevels" | "installationReasoningLevels">> & { readonly favouriteWorkflow?: FavouriteWorkflowChange; readonly starredLlm?: StarredLlmChange; readonly reasoningLevel?: ReasoningLevelChange };
 
-/** What an account without stored settings reads as; the server's defaults. */
-export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "off", openHelpInNewTab: true, autoSettleAfter: "off", favouriteWorkflows: new Set(), starredLlms: [] };
+/** What an account without stored settings reads as; the server's defaults. The installation's levels are the server's to say. */
+export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "off", openHelpInNewTab: true, autoSettleAfter: "off", favouriteWorkflows: new Set(), starredLlms: [], reasoningLevels: {}, installationReasoningLevels: {} };
+
+function decodeLevels(preferences: JsonObject, member: string): Readonly<Record<string, string>> {
+  const levels = readArray(preferences[member] ?? [], "reasoning levels", (item) => {
+    const level = readObject(item, "reasoning level");
+    return [readString(level, "agent_id"), readString(level, "effort_id")] as const;
+  });
+  return Object.fromEntries(levels);
+}
 
 const PATH = "/accounts/users/me/preferences";
 
@@ -89,6 +107,8 @@ function decodePreferences(body: unknown): UserPreferences {
       const star = readObject(item, "starred LLM");
       return { routeKind: readOneOf(star, "route_kind", ["agent", "api_key"] as const), route: readString(star, "route"), modelId: readString(star, "model_id") };
     }),
+    reasoningLevels: decodeLevels(preferences, "reasoning_levels"),
+    installationReasoningLevels: decodeLevels(preferences, "installation_reasoning_levels"),
   };
 }
 
@@ -105,6 +125,7 @@ export function changeUserPreferences(change: UserPreferencesChange): Promise<Us
     ...(change.autoSettleAfter === undefined ? {} : { auto_settle_after: change.autoSettleAfter }),
     ...(change.favouriteWorkflow === undefined ? {} : { favourite_workflow: change.favouriteWorkflow }),
     ...(change.starredLlm === undefined ? {} : { starred_llm: { llm: { route_kind: change.starredLlm.llm.routeKind, route: change.starredLlm.llm.route, model_id: change.starredLlm.llm.modelId }, starred: change.starredLlm.starred } }),
+    ...(change.reasoningLevel === undefined ? {} : { reasoning_level: { agent_id: change.reasoningLevel.agentId, effort_id: change.reasoningLevel.effortId } }),
   };
   return requestJson({ method: "PATCH", path: PATH, body: jsonBody(body), decodeResponse: decodePreferences });
 }

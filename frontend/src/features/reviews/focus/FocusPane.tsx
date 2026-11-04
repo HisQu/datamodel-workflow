@@ -113,7 +113,7 @@ export default function FocusPane({
       {unit.kind === "item"
         ? (() => {
             const item = review.items.find((entry) => entry.itemId === id);
-            return item === undefined ? null : <ItemUnit item={item} review={review} canEdit={canEdit} onChanged={onChanged} />;
+            return item === undefined ? null : <ItemUnit item={item} review={review} edits={{ canEdit, onChanged }} />;
           })()
         : null}
       {unit.kind === "affected" ? (

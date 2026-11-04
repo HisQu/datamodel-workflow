@@ -130,7 +130,7 @@ export default function LlmPicker({ choices, onRefresh, value, onChoose, footer 
             const id = offered?.effortId ?? null;
             return (
               <AppButton key={id ?? ""} variant={effort === id ? "primary" : "secondary"} size="xs" aria-pressed={effort === id} onClick={() => { onChoose({ ...value, route: withEffort(value.route, id) }); }}>
-                {offered?.displayName ?? t("threads.llm.default")}
+                {offered?.displayName ?? (chosen.standardEffort === null ? t("threads.llm.default") : t("threads.llm.defaultLevel", { level: chosen.standardEffort.displayName }))}
               </AppButton>
             );
           })}

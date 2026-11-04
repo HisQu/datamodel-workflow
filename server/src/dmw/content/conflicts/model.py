@@ -57,6 +57,9 @@ class FindingKind(StrEnum):
     """A changed term no connected item uses."""
     CHECK_REGRESSED = "check_regressed"
     """A check passed at the base and fails at the head."""
+    DERIVED_SOURCE_CHANGED = "derived_source_changed"
+    """An artifact nobody keeps up to date is built from an item the change changes
+    (ADR-0044): run what built it again after the merge."""
 
 
 @dataclass(frozen=True, slots=True)

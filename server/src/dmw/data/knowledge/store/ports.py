@@ -51,6 +51,11 @@ class KnowledgeGraphStore(Protocol):
         """Make each named graph hold exactly these quads, atomically per call."""
         ...
 
+    async def drop_graphs(self, graphs: Sequence[Iri]) -> None:
+        """Remove these named graphs, so the store no longer holds them; one it does not hold
+        is no error. An emptied graph (`replace_graphs` with no quads) is still held."""
+        ...
+
     async def missing_graphs(self, graphs: Sequence[Iri]) -> frozenset[Iri]:
         """The graphs among `graphs` the store does not hold."""
         ...

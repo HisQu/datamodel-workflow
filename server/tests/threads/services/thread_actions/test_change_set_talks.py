@@ -43,7 +43,7 @@ from tests.threads.services.thread_actions.review_talk_support import (
     talk_step,
     waiting_request,
 )
-from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
+from tests.threads.tool_run_support import finish_run
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -153,10 +153,10 @@ async def _consolidated_review(world: World, socket: FakeConnectorSocket) -> Thr
     await annotate_and_finish(world, socket, started_turns(socket)[0], place="Nirgendwo")
     await settle(world, socket)
     await socket.wait_for("turn.start", count=2)
-    await _finish(
+    await finish_run(
         socket,
         started_turns(socket)[1],
-        {"guideline": _value("item", _guideline("# Guideline\n\nMark every place.\n"))},
+        {"guideline": _guideline("# Guideline\n\nMark every place.\n")},
     )
     await settle(world, socket)
     return thread_id
@@ -220,14 +220,14 @@ async def test_a_change_set_review_after_a_tool_step_talks_with_the_agent_behind
         await settle(world, socket)
         await socket.wait_for("turn.start", count=4)
         rerun = started_turns(socket)[3]
-        assert at(rerun, "tool") is not None, "the tool step runs again on the agent's revision"
+        assert at(rerun, "run") is not None, "the tool step runs again on the agent's revision"
         assert (await world.threads.runner.load(thread_id)).view.open_human_step is None, (
             "the review does not ask before the tool step after the agent ran again"
         )
-        await _finish(
+        await finish_run(
             socket,
             rerun,
-            {"guideline": _value("item", _guideline("# Guideline\n\nMark every person.\n"))},
+            {"guideline": _guideline("# Guideline\n\nMark every person.\n")},
         )
         await settle(world, socket)
 
@@ -300,10 +300,10 @@ async def test_a_change_set_no_agent_made_offers_no_talk(processes_world: World)
             ],
         )
         await socket.wait_for("turn.start")
-        await _finish(
+        await finish_run(
             socket,
             started_turns(socket)[0],
-            {"guideline": _value("item", _guideline("# Guideline\n\nMark every place.\n"))},
+            {"guideline": _guideline("# Guideline\n\nMark every place.\n")},
         )
         await settle(world, socket)
         review_entry, request = await waiting_request(world, thread_id)

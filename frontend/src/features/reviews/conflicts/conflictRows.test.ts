@@ -56,7 +56,9 @@ describe("conflictRows", () => {
     const duplicate: ConflictFinding = { ...uses("a", "Monk", []), kind: "possible_duplicate", message: "Looks like b" };
     const unused: ConflictFinding = { ...uses("a", "Monk", ["removed"]), kind: "unused_term_changed", item: null, level: "info" };
     const regressed: ConflictFinding = { ...uses("a", "Monk", []), kind: "check_regressed", term: null, checkId: "cq-1" };
-    expect(conflictRows([duplicate, unused, regressed]).map((row) => row.kind)).toEqual(["single", "single", "single"]);
+    // ADR-0044: an artifact nobody keeps up to date, built from what the change changes.
+    const derived: ConflictFinding = { ...uses("a", "Monk", []), kind: "derived_source_changed", term: null, level: "check" };
+    expect(conflictRows([duplicate, unused, regressed, derived]).map((row) => row.kind)).toEqual(["single", "single", "single", "single"]);
   });
 });
 

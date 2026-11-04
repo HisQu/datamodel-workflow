@@ -52,10 +52,12 @@ from tests.e2e.library_project import (
     declared_outputs,
     pinned_project,
     recorded_kinds,
+    run_output_kinds,
     run_shipped_tool,
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import at, each, facts_of, step_progress, workflow_of
+from tests.threads.tool_run_support import request_of
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -74,8 +76,8 @@ EXTRACTION: Final = "01a19d9d-f145-73fd-a634-1778639ef92f"
 run the units on request, assemble, check and review the vita."""
 UNIT: Final = "01a19d9d-f145-73fd-a634-177940a5c90e"
 """Extraction: extract a unit's instance data, the Workflow each unit runs."""
-GUIDELINE: Final = "01a19d9d-f145-73fd-a634-177aabb090ce"
-"""Build the annotation guideline (new)."""
+GUIDELINE: Final = "01a15806-d722-75c5-a78e-28bb2699dcbe"
+"""Build the annotation guideline."""
 ORTWIN: Final = 'entity:ortwin a ex:Person ; ex:name "Ortwin Fabelmann" .'
 INTENT: Final = "Who asks for which benefice, and where."
 SECOND_VITA: Final = "Balduin Nirgendmann, scribe.\n1. Copies a letter in Sonstwo."
@@ -114,14 +116,12 @@ def test_guideline_new_checks_raw_coverage_and_merges_without_an_agent(
         thread = project.start(GUIDELINE, "Build the annotation guideline, new")
         render = attach(demo, thread, connector)
         assert at(render, "step_key") == "render"
-        run_shipped_tool(connector, render, "render-annotation-guideline.mjs", tmp_path)
-        coverage = _tool_turn(demo, connector, "coverage")
-        sent = as_object(at(coverage, "tool", "inputs"))
-        finish_tool(
-            connector,
-            coverage,
-            {"misses": ("item_refs", MISSES), "report": ("check_report", COVERAGE_REPORT)},
+        run_shipped_tool(
+            demo.world.client, connector, render, "render-annotation-guideline.mjs", tmp_path
         )
+        coverage = _tool_turn(demo, connector, "coverage")
+        sent = as_object(at(request_of(coverage), "inputs"))
+        finish_tool(connector, coverage, {"misses": MISSES, "report": COVERAGE_REPORT})
         report = as_object(at(step_outputs(demo, thread, "check")["report"], "value"))
         proposed = str(at(step_outputs(demo, thread, "render")["result"], "change_set_id"))
         reviewing = person_request(demo, thread, "review")
@@ -273,7 +273,7 @@ def test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision
 def test_extraction_new_refuses_several_vitae_before_any_unit_runs(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
-    """Extraction (new) extracts one vita per Run (WI-9.2: vetted on a few Runs first; the
+    """Extraction extracts one document per Run (WI-9.2: vetted on a few Runs first; the
     lead's decision on Sol's S2, 2 Nov): a start on two vitae fails at its plan, clearly,
     before any unit Run spends an LLM call. Its fixed composition has one assemble, check and
     accept for one vita; a batch of several vitae per Run is E4's follow-up (CS-9)."""
@@ -441,9 +441,8 @@ def _examples_ranked(
     ranked examples; the first turn after them."""
     made: dict[str, JsonValue] = {"derived": _index(["ortwin"]), "item_refs": ranking, "text": ""}
     while str(at(start, "step_key")).startswith("examples."):
-        declared = as_object(at(start, "tool", "outputs"))
-        kinds = {name: str(at(output, "kind")) for name, output in declared.items()}
-        finish_tool(connector, start, {name: (kind, made[kind]) for name, kind in kinds.items()})
+        kinds = run_output_kinds(demo, start)
+        finish_tool(connector, start, {name: made[kind] for name, kind in kinds.items()})
         start = demo.next_start(connector)
     return start
 

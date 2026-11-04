@@ -7,7 +7,7 @@ versions: a document by its blob (`VersionRef`), or by its item at a commit.
 from __future__ import annotations
 
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.corpus.import_planning import (
     CorpusState,
@@ -193,6 +193,36 @@ def document_references(store: VersionStore, version: CollectionVersionRef) -> I
     read, because a document's version is the blob of its file (D-3)."""
     for stored in store.iter_files(version.commit, DOCUMENTS_DIRECTORY):
         yield VersionRef(item_id=item_id_of_document_path(stored.path), version=stored.blob)
+
+
+DOCUMENT_FILE_BATCH_BYTES: Final = 4 * 1024 * 1024
+"""About how much of a corpus's files one read holds (F162; Sol r1 P1): a whole corpus is read
+in batches of this size, never all at once."""
+
+
+def read_document_files(
+    store: VersionStore,
+    references: Iterator[VersionRef],
+    batch_bytes: int = DOCUMENT_FILE_BATCH_BYTES,
+) -> list[tuple[VersionRef, bytes]]:
+    """The next documents' stored files, each blob read as it is, in the order named, until
+    they hold `batch_bytes` (so a larger file comes alone); `STORED_CONTENT_INVALID` if one is
+    missing. Empty once `references` is."""
+    files: list[tuple[VersionRef, bytes]] = []
+    held = 0
+    for reference in references:
+        content = store.read_blob(reference.version)
+        if content is None:
+            raise DmwError(
+                ErrorCode.STORED_CONTENT_INVALID,
+                "A document file of the corpus version is missing.",
+                details={"reference": str(reference)},
+            )
+        files.append((reference, content))
+        held += len(content)
+        if held >= batch_bytes:
+            break
+    return files
 
 
 def iter_document_versions(

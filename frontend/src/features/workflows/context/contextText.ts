@@ -7,6 +7,18 @@ import type { StepContext } from "./stepContext";
  * same. Numbers are formatted for the interface language.
  */
 
+/** An agent step's limits, each count in its number: "At most 1 tool round and 20 tool runs, 60 s." */
+export function agentLimitsText(
+  limits: { readonly maximum_tool_rounds: number; readonly maximum_tool_runs: number; readonly timeout_seconds: number },
+  t: TFunction,
+): string {
+  return t("workflows.context.agentLimits", {
+    rounds: t("workflows.context.toolRounds", { count: limits.maximum_tool_rounds }),
+    runs: t("workflows.context.toolRuns", { count: limits.maximum_tool_runs }),
+    seconds: limits.timeout_seconds,
+  });
+}
+
 export function sizeText(size: ResourceSize | null, t: TFunction, language: string | undefined): string {
   if (size === null) {
     return t("workflows.context.size.unknown");
@@ -37,7 +49,7 @@ export function limitsText(read: ResourceAccess, t: TFunction): string {
 export function cardLine(context: StepContext, t: TFunction, language: string | undefined): string | null {
   const numbers = new Intl.NumberFormat(language);
   if (context.agent !== null) {
-    return t("workflows.context.card.agent", { tokens: numbers.format(context.agent.knownTokens), tools: context.agent.tools.length });
+    return t("workflows.context.card.agent", { tokens: numbers.format(context.agent.knownTokens), tools: t("workflows.context.card.toolCount", { count: context.agent.tools.length }) });
   }
   if (context.tool !== null) {
     const model = t(`workflows.context.card.model.${context.tool.modelUse ?? "unknown"}`);

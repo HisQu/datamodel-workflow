@@ -65,7 +65,8 @@
     "memories": "Meine Erinnerungen",
     "preferences": "Persönliche Einstellungen"
   },
-  "personalPermissions": "Welche Werkzeuge auf Ihrem PC laufen dürfen und was Agenten dort dürfen, legen Sie auf diesem PC fest: im Berechtigungsprofil Ihres Connectors und wenn ein Durchlauf Sie fragt. Siehe",
+  "personalPermissions": "Welche Werkzeuge auf Ihrem PC laufen dürfen und was Agenten dort dürfen, legen Sie auf diesem PC fest: im Berechtigungsprofil Ihres DMW Connectors und wenn ein Durchlauf Sie fragt. Siehe",
+  "reasoningLevel": "Denkaufwand: {{agent}}",
   "signUpEmails": {
     "hint": "Eine E-Mail für jede neue Registrierung, wenn diese Installation E-Mails versendet.",
     "label": "E-Mails zu Registrierungen",
@@ -88,8 +89,8 @@
   },
   "title": "Profil",
   "workflowView": {
-    "density": "Workflow-Karten",
-    "densityHint": "Die Vorgabe für eine Workflow-Seite; ihre Werkzeugleiste ändert nur diese Seite.",
-    "layout": "Richtung des Workflow-Graphen"
+    "density": "Prozessschema-Karten",
+    "densityHint": "Die Vorgabe für eine Prozessschema-Seite; ihre Werkzeugleiste ändert nur diese Seite.",
+    "layout": "Richtung des Prozessschema-Graphen"
   }
 }

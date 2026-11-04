@@ -19,6 +19,7 @@ const question = (status: CheckResult["status"], title: string, summary: string)
   findingMessages: [],
   findingCount: 0,
   ruleSet: null,
+  consolidation: null,
 });
 
 beforeEach(async () => {
@@ -32,6 +33,15 @@ describe("the one list of check results", () => {
     const markup = text([{ ...question("fail", "Quality", "Label checks"), kind: "shapes", findingMessages: [warning, warning], findingCount: 2 }]);
     expect(markup.split(warning)).toHaveLength(2);
     expect(markup).toContain("1 shown · 2 listed · 2 in total");
+  });
+  // Spec: Sol round 2 on Demo 1 (P3): a consolidation row relates a question to the data model's questions; its
+  // pass is no query check, so the questions' count leaves it out ("1 checked" for a question nobody checked).
+  it.each(["en", "de"])("counts only the questions a query checked, never a consolidation's rows (%s)", async (language) => {
+    await i18n.changeLanguage(language);
+    const consolidation = { ...question("pass", "Which benefices did a fictional cleric hold?", "A possible duplicate."), consolidation: "possible_duplicate" };
+    expect(text([consolidation])).not.toContain(i18n.t("reviews.checks.questionCoverage", { count: 1, checked: 1, notChecked: 0 }));
+    const markup = text([consolidation, question("not_checked", "Which fictional benefices fell vacant?", "No query yet.")]);
+    expect(markup).toContain(i18n.t("reviews.checks.questionCoverage", { count: 1, checked: 0, notChecked: 1 }));
   });
   it("names the question each result answers, and how many questions were checked (H-01)", () => {
     const markup = text([

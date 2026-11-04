@@ -1,5 +1,5 @@
 {
-  "about": "One frozen source scope and one source version listing, with the digests and the selection the server produces (threads/frozen_scopes/manifests.py publish, versions.py listing_line, content/git_host/source_versions.py is_selected). The server's and the connector's tests both reproduce them.",
+  "about": "One frozen source scope and one source version listing, with the digests and the selection the server produces (threads/frozen_scopes/manifests.py publish, versions.py listing_line, content/git_host/source_versions.py is_selected). The server's tests reproduce them; they are part of the stored tool input values. Since tool_runs/2 the connector checks file sets instead, by each file's digest.",
   "scope": {
     "scope_digest": "sha256:f420c285d542ef84348007ed792e80808ad7e1ad96a92c13f8b1e328ed466236",
     "texts": [

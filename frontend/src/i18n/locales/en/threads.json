@@ -1,5 +1,5 @@
 {
-  "actions": {"handOff": "Hand off…", "reopen": "Reopen"},
+  "actions": {"handOff": "Hand off…", "remove": "Remove", "reopen": "Reopen"},
   "composer": {
     "add": "Add…",
     "addSearch": "Find an artifact or tool to insert",
@@ -7,17 +7,17 @@
     "cancelling": "Cancelling…",
     "cannotWrite": {
       "closed": "This Run is closed. Fork it to continue.",
-      "savedNotHost": "This Run is saved: the host is offline, so only they can write. Fork it to continue on your own."
+      "savedNotHost": "This Run is not connected: the PC it runs on is offline, so only its owner can write. Fork it to continue on your own."
     },
     "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
     "label": "Message",
     "outlook": {
-      "cannotRun": "The agent can't answer on the host's PC: {{reason}}.",
-      "joinsAfterApproval": "A tool waits for its approval on the host's PC. Your message waits and is handed over once that step has run.",
-      "joinsAfterSlot": "The turn waits for a free slot on the host's PC and starts by itself. Your message waits and is handed over with the turn after it.",
+      "cannotRun": "The agent can't answer on the PC this Run runs on: {{reason}}.",
+      "joinsAfterApproval": "A tool waits for its approval on the PC this Run runs on. Your message waits and is handed over once that step has run.",
+      "joinsAfterSlot": "The turn waits for free capacity on the PC this Run runs on and starts by itself. Your message waits and is handed over with the turn after it.",
       "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
-      "runsWhenYouHost": "Runs on your own agent once you take over this Run.",
-      "waitsForHost": "The agent answers once the host's connector is online."
+      "runsWhenYouHost": "Runs on your own agent once this Run runs on your PC.",
+      "waitsForHost": "The agent answers once the DMW Connector of the PC this Run runs on is online."
     },
     "placeholder": "Message the agent. @ inserts documents, artifacts, tools and your memories; / inserts skills and prompts.",
     "queue": "Queue for the agent",
@@ -46,11 +46,11 @@
     "change": "Change step",
     "edit": "Edit this step…",
     "editAndTryAgain": "Edit and try again…",
-    "editQuestion": "Saving a changed step makes a new Workflow version. Update this Workflow, or save a new one derived from it?",
+    "editQuestion": "Saving a changed step makes a new version of the process schema. Update this process schema, or save a derived process schema?",
     "entry": {
-      "hostChooses": "The host chooses the entry.",
-      "noCorpus": "This Run has no corpus to choose an entry from.",
-      "question": "Which entry?"
+      "hostChooses": "The person on whose PC this Run runs chooses the document or segment.",
+      "noCorpus": "This Run has no corpus to choose a document or segment from.",
+      "question": "Which document or segment?"
     },
     "failed": "This attempt failed; its problem is in the log above. Nothing is tried again on its own.",
     "failedAgent": "This attempt failed; its problem is in the log above. A call that may have reached the provider is never repeated on its own, so check the log before you try again.",
@@ -75,7 +75,7 @@
     "run": "Run",
     "runAgain": "Run again from…",
     "runAgainFrom": "Run again from “{{step}}”",
-    "runSavedNotHost": "While this Run is saved, only its host can run this step. Take over the Run to run the step yourself.",
+    "runSavedNotHost": "While this Run is not connected, only the person on whose PC it runs can run this step. Run it on your PC to run the step yourself.",
     "skip": "Skip",
     "swap": "Swap for another step…",
     "tryAgain": "Try again"
@@ -88,27 +88,32 @@
     "forkHere": "Fork at entry #{{number}}",
     "system": "DMW",
     "waitsForSender": "Waits until {{name}} takes over and runs it on their own agent.",
-    "waitsForYou": "Waits until you take over and run it on your own agent."
+    "waitsForYou": "Waits until this Run runs on your PC and your own agent runs it."
   },
   "events": {
     "acceptForkOffer": "Fork here",
     "continuesWith": "Continues with step {{step}}.",
     "forkOffered": "Fork offered to {{user}} at #{{entry}}.",
     "forkedBy": "Forked by {{user}} from",
-    "free": "without a Workflow.",
+    "free": "without a process schema.",
     "fromOffer": "as offered in #{{entry}}",
-    "hostChanged": "Host role passed from {{from}} to {{to}}.",
-    "hosting": {"closed": "Closed", "reopened": "Reopened", "saved": "Saved", "went_live": "Live"},
+    "hostChanged": "Now runs on the PC of {{to}}, before on the PC of {{from}}.",
+    "hosting": {
+      "closed": "Closed",
+      "reopened": "Reopened",
+      "saved": "Not connected",
+      "went_live": "Connected"
+    },
     "hostingLine": "{{change}}: {{reason}}",
     "hostingReasons": {
-      "attached": "the host attached a connector",
+      "attached": "a DMW Connector was connected",
       "closed_by_participant": "closed",
-      "connector_offline": "the host's connector went offline",
-      "connector_returned": "the host's connector is back",
-      "connector_revoked": "the connector was revoked",
-      "detached": "the host went offline",
+      "connector_offline": "the DMW Connector went offline",
+      "connector_returned": "the DMW Connector is back",
+      "connector_revoked": "the DMW Connector was revoked",
+      "detached": "the DMW Connector was disconnected",
       "hand_off": "hand-off",
-      "reopened_by_host": "reopened by the host"
+      "reopened_by_host": "reopened by the person on whose PC it runs"
     },
     "noRoute": "no agent",
     "outcome": {
@@ -122,17 +127,17 @@
     "settingsChanged": "settings changed: runs with {{route}}, profile {{profile}}.",
     "started": "Started “{{title}}”",
     "titleChanged": "{{user}} renamed the Run to “{{title}}”.",
-    "withSomeWorkflow": "with a Workflow.",
-    "withWorkflow": "with Workflow “{{workflow}}”.",
+    "withSomeWorkflow": "with a process schema.",
+    "withWorkflow": "with process schema “{{workflow}}”.",
     "workflow": {
-      "completed": "Workflow completed.",
-      "left": "Left the Workflow; the conversation goes on freely.",
-      "resumed": "Back on the Workflow.",
+      "completed": "Process schema completed.",
+      "left": "Left the process schema; the conversation goes on freely.",
+      "resumed": "Back on the process schema.",
       "runToStopped": "Stopped the run to a step.",
-      "run_to": "Running the Workflow to “{{step}}”.",
+      "run_to": "Running to “{{step}}”.",
       "skipped": "Step {{step}} skipped.",
       "skippedOnTheWay": "“{{step}}” skipped on the way: the run doesn’t need it.",
-      "started": "Workflow {{workflow}} started.",
+      "started": "Process schema {{workflow}} started.",
       "switched": "Switched from “{{from}}” to “{{to}}” after “{{step}}”.",
       "switchedUnsettled": "Switched from “{{from}}” to “{{to}}”."
     }
@@ -143,9 +148,9 @@
     "corpusVersion": "Corpus version",
     "corpusVersionDetail": "On another version the fork works on the document as it is there, and its steps start again from the first one. The history up to here stays.",
     "defaultTitle": "{{title}} (fork at #{{entry}})",
-    "explanation": "Continue from here in a copy of the Run’s history, which you host.",
+    "explanation": "Continue from here in a copy of the Run’s history, which runs on your PC.",
     "loadingPoint": "Reading the versions at this entry…",
-    "onNewest": "Run the fork on the newest content version and the newest version of this Workflow",
+    "onNewest": "Run the fork on the newest content version and the newest version of this process schema",
     "onNewestDetail": "Merged changes to steps, prompts and labels apply in the fork. Steps before the first changed one keep their results, and the fork goes on from there.",
     "preview": {
       "continues": "runs from here",
@@ -170,12 +175,12 @@
     "forkOfferedTitle": "Fork offered",
     "kinds": {
       "fork": {
-        "description": "They get their own copy from here, hosted by them. This Run stays yours.",
+        "description": "They get their own copy from here, running on their PC. This Run stays yours.",
         "title": "Offer a fork at #{{entry}}"
       },
       "hostRole": {
         "description": "If they accept, the agent runs on their PC with their account.",
-        "title": "Pass the host role"
+        "title": "Let it run on their PC"
       }
     },
     "noMembers": "This project has no other members to hand off to.",
@@ -206,34 +211,34 @@
     "forks_one": "{{count}} fork:",
     "forks_other": "{{count}} forks:",
     "handOver": "Hand it over",
-    "importedExample": "Example run, recorded {{date}} with {{model}}. Nothing here runs again.",
-    "noConnector": "None of your connectors is online.",
+    "importedExample": "Example Run, recorded {{date}} with {{model}}. Nothing here runs again.",
+    "noConnector": "None of your DMW Connectors is online.",
     "notHandedOver": "{{host}} didn't hand it over.",
     "notRunning": "Not running.",
     "notRunningTheirs": "Not running: {{host}}'s PC is offline.",
     "referenceHint": "Copy the reference to this Run as it is now",
-    "requestFrom": "{{name}} asks to take over this Run.",
+    "requestFrom": "{{name}} asks to run this Run on their PC.",
     "runOn": "Run on {{place}}",
     "runsOn": "Runs on: {{place}}",
     "runsOnAnotherPc": "Runs on: {{place}}, not this PC",
     "stepsDiffer_one": "{{count}} step differs",
     "stepsDiffer_other": "{{count}} steps differ",
-    "takeOver": "Take over",
+    "takeOver": "Run on your PC",
     "theirPc": "{{host}}'s PC",
     "withdraw": "Withdraw",
-    "workflow": "Workflow: {{name}}",
+    "workflow": "Process schema: {{name}}",
     "yourPc": "your PC"
   },
   "hostOffer": {
-    "accept": "Take over",
+    "accept": "Run on your PC",
     "decline": "Decline",
     "explanation": "Its agent then runs on your PC and your subscription, for everyone in this Run.",
-    "title": "{{host}} offers you the host role"
+    "title": "{{host}} offers to let it run on your PC"
   },
   "hosting": {
     "approvalBlocksMove": "{{tools}} is waiting for approval. Answer or cancel it in the Run, then try again.",
-    "attach": "Put live",
-    "attachSubtitle": "Your PC runs the agent through your connector, for everyone in this Run.",
+    "attach": "Connect",
+    "attachSubtitle": "Your PC runs the agent through your DMW Connector, for everyone in this Run.",
     "attachTitle": "Where it runs",
     "capabilities": {
       "context_tokens": "context size",
@@ -245,17 +250,17 @@
     },
     "capabilityHint": "DMW checks per step whether the LLM can do what the step needs, and says so in the Run if not.",
     "checkAgain": "Check again",
-    "connector": "Connector",
-    "connectorsLink": "Your connectors",
+    "connector": "DMW Connector",
+    "connectorsLink": "Your DMW Connectors",
     "facts": {
       "assert": "Assert {{capability}} for this project…",
-      "assertHint": "Add your team’s assessment in a capability override for review.",
+      "assertHint": "Add your team’s assessment in a capability correction for review.",
       "capability": "Capability",
-      "conflict": "unknown: overrides disagree",
+      "conflict": "unknown: corrections disagree",
       "disagrees": "also {{value}} from",
       "no": "no",
       "none": "Nothing yet: neither the agent nor the provider has said what this LLM can do.",
-      "openOverride": "override",
+      "openOverride": "correction",
       "outsideVocabulary": "Reported by the provider; not in DMW's capability vocabulary, so no step can require it yet.",
       "probeHint": "Or test it on your PC (one small request the provider may bill):",
       "refresh": "Look again on this PC",
@@ -264,9 +269,9 @@
       "source": "Where it comes from",
       "sources": {
         "observed": "Seen in turns",
-        "override_host": "Host's connector.toml",
-        "override_installation": "Installation override",
-        "override_project": "Project override",
+        "override_host": "connector.toml on the PC it runs on",
+        "override_installation": "Installation correction",
+        "override_project": "Project correction",
         "probed": "Probed",
         "reported": "Reported"
       },
@@ -279,16 +284,16 @@
       "add": "Add",
       "chooseRoute": "Add a fallback route…",
       "down": "Move fallback {{position}} down",
-      "help": "When a turn's own route has a refused key or no credit left, it runs on the first of these that works. Another route may bill another account.",
-      "isOwn": "That is the Run's own route.",
-      "none": "None: a turn runs on its own route or not at all.",
+      "help": "When a turn's own LLM route has a refused key or no credit left, it runs on the first of these that works. Another LLM route may bill another account.",
+      "isOwn": "That is the Run's own LLM route.",
+      "none": "None: a turn runs on its own LLM route or not at all.",
       "remove": "Remove fallback {{position}}",
       "removeShort": "Remove",
       "title": "Fallback routes, in order",
       "up": "Move fallback {{position}} up"
     },
     "fit": {
-      "defaultToolsDropped": "This route has no tools, so replies in this Run start without the memory tools.",
+      "defaultToolsDropped": "This LLM route has no tools, so replies in this Run start without the memory tools.",
       "fits": "This LLM has what every turn of this Run requires.",
       "hint": "this agent reported about {{value}}; DMW can't confirm it",
       "lacksTitle": "This LLM cannot run every turn of this Run",
@@ -298,16 +303,16 @@
       "step": "Step {{step}}",
       "uncertainTitle": "This LLM can run this Run; DMW does not know everything it needs yet",
       "unknown": "{{capability}} unknown",
-      "unknownExplained": "The turns can run with unknown capabilities. Add your team’s assessment in a capability override."
+      "unknownExplained": "The turns can run with unknown capabilities. Add your team’s assessment in a capability correction."
     },
-    "loadingConnectors": "Loading your connectors…",
-    "noAgents": "This connector reports no agents.",
-    "noneOnlineBody": "Your paired connectors are not running. Start one on your PC, then check again:",
-    "noneOnlineTitle": "No connector online",
-    "nonePairedBody": "A Run runs its agent on your PC through the DMW connector. Install it, then pair it with this account:",
-    "nonePairedTitle": "No connector paired",
+    "loadingConnectors": "Loading your DMW Connectors…",
+    "noAgents": "This DMW Connector reports no agents.",
+    "noneOnlineBody": "Your paired DMW Connectors are not running. Start one on your PC, then check again:",
+    "noneOnlineTitle": "No DMW Connector online",
+    "nonePairedBody": "A Run runs its agent on your PC through the DMW Connector. Install it, then pair it with this account:",
+    "nonePairedTitle": "No DMW Connector paired",
     "online": "online",
-    "pairLink": "Pair a connector",
+    "pairLink": "Pair a DMW Connector",
     "profile": "Permission profile",
     "unavailable": {
       "blocked": "key refused or no credit",
@@ -341,14 +346,14 @@
     "superseded": "Superseded by a newer output. The step is asked again once the earlier step has run; an answer here changes nothing.",
     "title": "{{kind}} {{step}}",
     "workspaceFile": "Path of the file in your workspace ({{suffixes}})",
-    "workspaceFileHint": "Relative to the workspace folder your connector opens to tools. The file stays on your PC; the next step reads it there and records its SHA-256."
+    "workspaceFileHint": "Relative to the workspace folder your DMW Connector opens to tools. The file stays on your PC; the next step reads it there and records its SHA-256."
   },
   "inbox": {
-    "badge_one": "{{count}} host offer waiting",
-    "badge_other": "{{count}} host offers waiting",
+    "badge_one": "{{count}} Run offered to your PC",
+    "badge_other": "{{count}} Runs offered to your PC",
     "expires": "Expires {{expires}}",
-    "hostOffer": "{{from}} offers you the host role of “{{title}}”",
-    "hostRequest": "{{from}} asks to take over “{{title}}”",
+    "hostOffer": "{{from}} offers to run “{{title}}” on your PC",
+    "hostRequest": "{{from}} asks to run “{{title}}” on their PC",
     "title": "Offers for you",
     "toolEffect": "Tool approval · Run {{tool}} on {{pc}}"
   },
@@ -391,6 +396,7 @@
     "chooseUnderRunsWith": "Choose under Runs with",
     "chosen": "Chosen",
     "default": "Default",
+    "defaultLevel": "Default ({{level}})",
     "defaultNamed": "Default ({{model}})",
     "effort": "Reasoning effort",
     "list": "LLMs",
@@ -439,7 +445,7 @@
     "title": "Step output"
   },
   "page": {"loading": "Loading Run…"},
-  "people": {"unknown": "Someone (…{{id}})", "you": "You"},
+  "people": {"unknown": "Unknown person", "you": "You"},
   "plan": {
     "askedAt": "Needs {{inputs}} of “{{step}}”: filled at that step above.",
     "askedFor": "Asked here for “{{step}}”",
@@ -451,23 +457,23 @@
       "failed": "“{{step}}” failed and needs another try",
       "input": "“{{step}}” waits for an answer",
       "needs": "“{{step}}” needs input first",
-      "offline": "“{{step}}” waits for the host’s PC to reconnect",
+      "offline": "“{{step}}” waits for the PC this Run runs on to reconnect",
       "queued": "“{{step}}” waits to start",
       "ready": "“{{step}}” can run now",
       "running": "“{{step}}” is running",
-      "waiting": "“{{step}}” waits for a free slot",
+      "waiting": "“{{step}}” waits for free capacity",
       "waitingForApproval": "“{{step}}” waits for its tool’s approval",
       "waits": "“{{step}}” waits for {{steps}}"
     },
     "prompt": {"label": "Prompt", "source": "Prewritten in the step."},
     "reasons": {
-      "abstract_workflow": "This Workflow runs only inside a Workflow that fills its abstract steps",
-      "does_not_resolve": "The Workflow’s steps do not resolve",
+      "abstract_workflow": "This process schema is used only inside a process schema that fills its abstract steps",
+      "does_not_resolve": "The process schema’s steps do not resolve",
       "invalid_value": "“{{input}}” does not fit ({{kinds}})",
       "missing_context": "This Run still needs {{kinds}}",
       "missing_input": "“{{input}}” still needs a value",
       "not_a_value_input": "“{{input}}” takes no value",
-      "unknown_input": "“{{input}}” is no input of the Workflow"
+      "unknown_input": "“{{input}}” is no input of the process schema"
     },
     "roles": {
       "abbreviation_table": "abbreviation table",
@@ -476,12 +482,12 @@
       "label_list": "label list",
       "publication_target": "publication target",
       "reference_vocabularies": "reference vocabularies",
-      "released_module": "released module",
+      "released_module": "released ontology module",
       "segmentation_rules": "segmentation rules",
       "term_properties": "term properties"
     },
     "sources": {
-      "carried_output": "Carried over from an earlier Workflow",
+      "carried_output": "Carried over from an earlier process schema",
       "context": "From this Run",
       "missing": "Enter a value",
       "missingFromThread": "Not set for this Run",
@@ -490,7 +496,7 @@
       "step_default": "The step’s default",
       "wired_output": "Result of “{{step}}”",
       "wired_pending": "Filled by “{{step}}” when it runs",
-      "workflow_default": "The Workflow’s default"
+      "workflow_default": "The process schema’s default"
     },
     "stepCount_one": "{{count}} step",
     "stepCount_other": "{{count}} steps",
@@ -502,7 +508,7 @@
       "about": "About the {{kind}}",
       "agent": "With the agent",
       "agentHint": "The agent proposes changes to this version for review.",
-      "answerHint": "Fills the first answer this Workflow asks you for; you send it there.",
+      "answerHint": "Fills the first answer this process schema asks you for; you send it there.",
       "byHand": "By hand",
       "byHandHint": "Open the item's form here. Saving proposes a change set for review.",
       "byHandNote": "The form opens in this pane.",
@@ -517,7 +523,8 @@
     "documents": {
       "chosen_one": "{{count}} document",
       "chosen_other": "{{count}} documents",
-      "limit": "Work can cover at most {{count}} documents.",
+      "limit_one": "Work can cover at most {{count}} document.",
+      "limit_other": "Work can cover at most {{count}} documents.",
       "overlap": "This document is already chosen, or it contains or lies inside a chosen segment.",
       "remove": "Remove {{document}}",
       "subject": "subject"
@@ -528,7 +535,7 @@
       "hint": "Start fresh below, or continue one of these, or fork from one of its steps. A fork is a new Run; the earlier run stays as it is.",
       "open": "Open",
       "title": "Earlier runs on this document",
-      "workflow": "Workflow"
+      "workflow": "Process schema"
     },
     "fork": {
       "atEntry": "Entry #{{entry}}, as it is",
@@ -536,48 +543,48 @@
       "point": "Fork from",
       "pointHint": "Keep the history before the step’s latest attempt and run the step again in the fork."
     },
-    "invalidBody": "This address doesn't say what to start. Start again from the document, the Workflow or the Runs list.",
+    "invalidBody": "This address doesn't say what to start. Start again from the document, the process schema or the Runs list.",
     "invalidTitle": "Nothing to prepare",
     "memory": {
       "how": "Give the memory a title in the next step.",
-      "noWorkflowBody": "It runs no \"Keep a memory\" Workflow. Pin the DMW library in the project's settings, which ships it.",
+      "noWorkflowBody": "It runs no \"Keep a memory\" process schema. Pin the DMW library in the project's settings, which ships it.",
       "noWorkflowTitle": "This project can't keep memories yet",
       "threadTitle": "Keep a memory: {{title}}"
     },
     "notYetBody": "This kind of work still starts from its own page. It moves into the Run view soon.",
     "notYetTitle": "Not prepared here yet",
     "release": {
-      "intro": "Choose the results, destination and licence, then review the release.",
-      "noWorkflowBody": "None of this project's Workflows makes a release. Its library version may predate the release Workflow; a library update brings it.",
-      "noWorkflowTitle": "No release Workflow",
+      "intro": "Choose the results, destination and licence, then review the data release.",
+      "noWorkflowBody": "None of this project's process schemas makes a data release. Its library version may predate the data release process schema; a library update brings it.",
+      "noWorkflowTitle": "No data release process schema",
       "threadTitle": "Release the knowledge data"
     },
     "run": {
-      "chooseAnother": "Choose another Workflow…",
-      "chooseEntry": "Choose the entry to work on.",
-      "chosenMissingBody": "Choose a Workflow below, or another content version under Versions.",
-      "chosenMissingTitle": "This content version lacks the chosen Workflow",
+      "chooseAnother": "Choose another process schema…",
+      "chooseEntry": "Choose the document or segment to work on.",
+      "chosenMissingBody": "Choose a process schema below, or another content version under Versions.",
+      "chosenMissingTitle": "This content version lacks the chosen process schema",
       "contentVersionHint": "Uses the newest content version by default.",
       "corpus": "Corpus: {{corpus}} at its latest version.",
-      "free": "No Workflow",
-      "freeHint": "A free conversation. You can still run steps later.",
+      "free": "Without process schema",
+      "freeHint": "A Run without process schema. You can still run steps later.",
       "freeTitle": "New run",
       "input": "{{label}}",
       "loadingVersions": "Loading content versions…",
-      "loadingWorkflows": "Loading Workflows…",
+      "loadingWorkflows": "Loading process schemas…",
       "missing": "Start needs {{items}}.",
-      "missingEntry": "the entry to work on",
+      "missingEntry": "the document or segment to work on",
       "missingLlm": "Start needs an LLM for its agent steps.",
       "newThread": "New run",
       "newest": "Newest",
-      "noContentBody": "This project is new: it has no content version and no Workflows yet. Start a free conversation now; that makes the project's first, empty content version.",
-      "noContentTitle": "No Workflows yet",
+      "noContentBody": "This project is new: it has no content version and no process schemas yet. Start a Run without process schema now; that makes the project's first, empty content version.",
+      "noContentTitle": "No process schemas yet",
       "noCorpus": "No corpus is chosen in Documents.",
-      "noFittingWorkflows": "No Workflow of this content version takes these documents.",
-      "noWorkflows": "This content version has no Workflows.",
+      "noFittingWorkflows": "No process schema of this content version takes these documents.",
+      "noWorkflows": "This content version has no process schemas.",
       "openWorkflow": "Open",
       "optionalInput": "{{label}} (optional)",
-      "preparing": "Checking what the Workflow’s steps need…",
+      "preparing": "Checking what the process schema’s steps need…",
       "quoted": "“{{input}}”",
       "start": "Start",
       "steps_one": "{{count}} step",
@@ -585,9 +592,10 @@
       "takes": "Takes {{inputs}}.",
       "title": "Title: {{title}}.",
       "titleOnDocument": "{{name}} · {{document}}",
-      "titleOnEntries": "{{name}} on {{count}} documents",
+      "titleOnEntries_one": "{{name}} on {{count}} document",
+      "titleOnEntries_other": "{{name}} on {{count}} documents",
       "versions": "Versions",
-      "workflow": "Workflow",
+      "workflow": "Process schema",
       "worksOn": "Works on"
     },
     "starting": "Starting…",
@@ -614,6 +622,46 @@
     },
     "working": "The agent is working…"
   },
+  "remove": {
+    "goes": {
+      "results_one": "{{count}} result",
+      "results_other": "{{count}} results",
+      "runs_one": "{{count}} Run",
+      "runs_other": "{{count}} Runs"
+    },
+    "kept": {
+      "already_erased_one": "{{count}} result already removed",
+      "already_erased_other": "{{count}} results already removed",
+      "change_sets_one": "{{count}} change set",
+      "change_sets_other": "{{count}} change sets",
+      "comments_one": "{{count}} comment or issue",
+      "comments_other": "{{count}} comments or issues",
+      "forks_one": "{{count}} fork",
+      "forks_other": "{{count}} forks",
+      "lineage_one": "{{count}} result of another Run",
+      "lineage_other": "{{count}} results of other Runs",
+      "memories_one": "{{count}} memory",
+      "memories_other": "{{count}} memories",
+      "moved_one": "{{count}} Run changed since it was closed",
+      "moved_other": "{{count}} Runs changed since they were closed",
+      "named_elsewhere_one": "{{count}} reference elsewhere",
+      "named_elsewhere_other": "{{count}} references elsewhere",
+      "recorded_since_one": "{{count}} result recorded since the list",
+      "recorded_since_other": "{{count}} results recorded since the list",
+      "releases_one": "{{count}} data release",
+      "releases_other": "{{count}} data releases",
+      "running_one": "{{count}} Run still working",
+      "running_other": "{{count}} Runs still working",
+      "started_since_one": "{{count}} Run started since the list",
+      "started_since_other": "{{count}} Runs started since the list",
+      "written_since_one": "{{count}} Run written to since the list",
+      "written_since_other": "{{count}} Runs written to since the list"
+    },
+    "keptBy": "Kept by",
+    "keptReason": "Kept by what the list names",
+    "title": "Remove “{{title}}”?",
+    "unlisted": "What goes could not be listed"
+  },
   "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
   "routeNotReady": {
     "not_installed": "{{agent}} isn't installed on {{pc}}. Set it up there and try again.",
@@ -632,13 +680,13 @@
     },
     "groupSettled": "{{settled}} of {{steps}} steps done",
     "label": "Run graph",
-    "noWorkflow": "No Workflow",
+    "noWorkflow": "No process schema",
     "openRun": "Open the Run beside",
     "tabTitle": "Run graph: {{title}}",
-    "workflow": "Workflow: {{name}}"
+    "workflow": "Process schema: {{name}}"
   },
   "search": {
-    "entry": "Entry #{{number}}",
+    "entry": "Run entry #{{number}}",
     "label": "Search Runs",
     "none": "Nothing matches “{{query}}”.",
     "placeholder": "Search Runs…",
@@ -651,7 +699,7 @@
   },
   "status": {
     "approval": {
-      "explanation": "A tool waits for the owner of the host's PC to approve it. Its step runs once it is approved.",
+      "explanation": "A tool waits for the owner of the PC this Run runs on to approve it. Its step runs once it is approved.",
       "label": "Pending approval"
     },
     "closed": {"explanation": "Read-only. It can still be forked.", "label": "Closed"},
@@ -664,15 +712,15 @@
       "label": "Input"
     },
     "live": {
-      "explanation": "The host's connector is online; the agent can answer.",
-      "label": "Live"
+      "explanation": "The DMW Connector of the PC it runs on is online; the agent can answer.",
+      "label": "Connected"
     },
     "saved": {
-      "explanation": "No connector runs this Run now. Only the host can write; others can fork it.",
-      "label": "Saved"
+      "explanation": "No DMW Connector runs this Run now. Only the person on whose PC it runs can write; others can fork it.",
+      "label": "Not connected"
     },
     "waiting": {
-      "explanation": "Its turn waits for a free slot on the host's PC and starts by itself once one is free.",
+      "explanation": "Its turn waits for free capacity on the PC it runs on and starts by itself once there is some.",
       "label": "Waiting"
     },
     "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
@@ -681,7 +729,7 @@
     "done": "Done",
     "failed": "Failed",
     "input": "Input",
-    "offline": "Host offline",
+    "offline": "PC offline",
     "queued": "Waiting to start",
     "ready": "Ready",
     "running": "Running",
@@ -697,7 +745,7 @@
     "boundBy": "{{slot}}: the project's {{role}}",
     "changeBound": "Change",
     "changeBoundHint": "Choose other items for {{items}} in the project's bindings",
-    "label": "Workflow steps",
+    "label": "Process schema steps",
     "openRun": "Open the run graph beside",
     "reads": "Reads",
     "runAll": "Run all",
@@ -710,8 +758,8 @@
     "technical": "Prompt and wiring"
   },
   "switch": {
-    "attach": "Choose a Workflow…",
-    "batchItem": "This Run is one document of a run on many documents, so it keeps that run’s Workflow.",
+    "attach": "Choose a process schema…",
+    "batchItem": "This Run belongs to a batch, so it keeps the batch's process schema.",
     "busy": "Finish or cancel the running step first.",
     "confirm": "Switch to “{{workflow}}”",
     "earlier": "“{{workflow}}”, left after “{{step}}”",
@@ -722,10 +770,10 @@
     "made_other": "Outputs so far · {{count}}",
     "missingNow": "Missing now: {{inputs}}",
     "neededLater": "Needed later: {{inputs}}",
-    "none": "No Workflow takes these outputs.",
-    "open": "Switch Workflow…",
+    "none": "No process schema takes these outputs.",
+    "open": "Switch process schema…",
     "outputFor": "Output for “{{input}}”",
-    "someWorkflow": "another Workflow",
+    "someWorkflow": "another process schema",
     "switching": "Switching…",
     "uses": "Uses {{outputs}}",
     "withdraws": "Switching withdraws the request waiting for an answer."
@@ -733,7 +781,7 @@
   "takeOver": {
     "ask": "Ask {{host}}",
     "explanation": "{{host}} approves with one click. Its agent then runs on your PC and your subscription, for everyone in this Run.",
-    "title": "Take over from {{host}}?"
+    "title": "Run it on your PC instead of {{host}}'s?"
   },
   "talk": {
     "answered": "The agent answered:",
@@ -743,7 +791,7 @@
     "open": "Talk with the agent",
     "renews": {
       "annotations": "The agent answers and may revise the annotations; the review then starts again with its result.",
-      "instance_data": "The agent answers and may revise the instance data; the review then starts again with its result.",
+      "instance_data": "The agent answers and may revise the statements; the review then starts again with its result.",
       "result": "The agent answers and may revise the result; the review then starts again with its result."
     },
     "request": "Your question or request to the agent",
@@ -766,13 +814,14 @@
     "detailModel": "Embedding model",
     "detailReads": "Reads",
     "detailRuntime": "Runtime",
+    "detailSdk": "Tool helpers",
     "detailVersion": "Version",
     "details": "Details",
-    "hostPc": "the host's PC",
+    "hostPc": "the PC this Run runs on",
     "inTerminal": "In a terminal on that PC:",
     "limits": "{{seconds}} s, {{memory}} MB memory, {{output}} MB output",
     "localEmbedding": "Local",
-    "message": "Only the owner of the PC that hosts this Run can allow this new tool version, once, on that PC's approval page.",
+    "message": "Only the owner of the PC this Run runs on can allow this new tool version.",
     "nodeOnly": "Node's built-in modules only",
     "notThisPc": "Runs on {{pc}}, not on this PC.",
     "openApprovalsOn": "Open the approvals on {{pc}}",
@@ -783,13 +832,13 @@
       "noAnswer": "{{pc}} did not answer. Try again, or answer on {{pc}}.",
       "notOwner": "Only the account {{pc}} is paired with can answer.",
       "notPending": "Already answered, on {{pc}} or here; nothing changed.",
-      "off": "{{pc}} takes answers only on its own page.",
       "updateNeeded": "Update the DMW Connector on {{pc}} to answer here; until then, answer on {{pc}}."
     },
     "readsSources": "the project's source documents",
     "reviewedBy": "Reviewed by {{reviewers}}.",
+    "sdkNew": "{{version}} from the DMW server, new on this PC",
     "serverDefaults": "The server's defaults",
-    "title": "Approve {{tool}} on the host's PC",
+    "title": "Approve {{tool}} on the PC this Run runs on",
     "unknownVouch": "Who wrote and reviewed it is not known.",
     "useCommand": "Use a command instead",
     "version": "Tool {{tool}}, version {{version}}",
@@ -816,38 +865,46 @@
   "toolStep": {
     "awaitingApproval": "waiting for approval",
     "checks": {
-      "cannotRun": "{{count}} could not run",
-      "failed": "{{count}} failed",
-      "notChecked": "{{count}} not checked",
-      "passed": "{{count}} passed"
+      "cannotRun_one": "{{count}} could not run",
+      "cannotRun_other": "{{count}} could not run",
+      "failed_one": "{{count}} failed",
+      "failed_other": "{{count}} failed",
+      "notChecked_one": "{{count}} not checked",
+      "notChecked_other": "{{count}} not checked",
+      "passed_one": "{{count}} passed",
+      "passed_other": "{{count}} passed"
     },
     "code": "Code",
     "codeOf": "Code of {{tool}}",
-    "offline": "waiting for the host’s PC",
+    "offline": "waiting for the PC this Run runs on",
     "queued": "waiting to start",
     "running": "running…",
-    "waitingForSlot": "waiting for a free slot"
+    "waitingForSlot": "waiting for free capacity"
   },
   "toolTurn": {
     "browseTerms": "Browse in the Data model",
+    "byteCount_one": "{{count}} byte",
+    "byteCount_other": "{{count}} bytes",
     "documents_one": "{{count}} document for the Run's corpus, uploaded",
     "documents_other": "{{count}} documents for the Run's corpus, uploaded",
     "duration": "Duration",
+    "fileCount_one": "{{count}} file",
+    "fileCount_other": "{{count}} files",
     "inputFileLabel": "Workspace file for {{input}}",
     "memoized": "Recorded outputs reused",
     "more_one": "and {{count}} more",
     "more_other": "and {{count}} more",
     "newItem": "A new {{kind}}, to be proposed for review",
-    "onRuntime": "on the connector ({{runtime}})",
+    "onRuntime": "on the DMW Connector ({{runtime}})",
     "onServer": "on the server",
     "openItem": "Open the item",
     "output": "Output {{part}}",
     "outputs": "Outputs:",
-    "parameters": "Parameters",
+    "parameters": "Tool parameters",
     "requested": "{{step}} requested, {{route}}:",
     "requestedWithoutStep": "Tool run requested, {{route}}:",
     "score": "score {{score}}",
-    "sourceVersionSummary": "{{source}} · {{commit}} · {{files}} files, {{bytes}} bytes",
+    "sourceVersionSummary": "{{source}} · {{commit}} · {{files}}, {{bytes}}",
     "terms_one": "{{count}} ontology term.",
     "terms_other": "{{count}} ontology terms.",
     "title": "Tool run",
@@ -861,11 +918,11 @@
       "derived": "Derived data",
       "derived_records": "Derived records",
       "html_page": "HTML page",
-      "instance_data": "Instance data",
+      "instance_data": "Statements",
       "item": "Item",
       "item_refs": "Item references",
       "memory": "Memory",
-      "release": "Release",
+      "release": "Data release",
       "release_request": "Release request",
       "result": "Result",
       "source_version": "Source version",
@@ -880,10 +937,12 @@
     "agentOnly": "agent {{agent}}",
     "agentRoute": "agent {{agent}}, {{model}}",
     "agentSetup": {
-      "counts": "{{skills}} personal skills, {{servers}} MCP servers, {{files}} instruction files",
+      "counts": "{{skills}}, {{servers}}, {{files}}",
       "digest": "Setup digest",
       "dmw_only": "Ran with DMW only",
       "extend": "Ran with your setup + DMW",
+      "files_one": "{{count}} instruction file",
+      "files_other": "{{count}} instruction files",
       "hooks": "Hooks",
       "memory": "Agent memory",
       "memoryRead": "read: {{read}}, saving: off",
@@ -893,6 +952,10 @@
       "serverLoaded": "{{name}} (loaded)",
       "serverOff": "{{name}} (not ticked, off)",
       "servers": "MCP servers",
+      "servers_one": "{{count}} MCP server",
+      "servers_other": "{{count}} MCP servers",
+      "skills_one": "{{count}} personal skill",
+      "skills_other": "{{count}} personal skills",
       "title": "Agent setup",
       "tryDmwOnly": "Try with DMW only",
       "tryDmwOnlyHelp": "Runs this again without your own instructions, skills, MCP servers and plugins, to see whether they caused the failure."
@@ -944,17 +1007,17 @@
     "awaitingApproval": "Waiting for its tool's approval",
     "changeAgentsAtOnce": "Change it on {{pc}}",
     "fetchingModel": "Downloading the embedding model",
-    "hostOffline": "Waiting for the host’s PC to reconnect",
+    "hostOffline": "Waiting for the PC this Run runs on to reconnect",
     "modelReceived": "{{megabytes}} MB",
     "toolRunning": "Tool running",
-    "waitingForSlot": "Waiting for a free slot on {{pc}}",
+    "waitingForSlot": "Waiting for free capacity on {{pc}}",
     "workDone": "{{done}} of {{total}}"
   },
   "turnStates": {
     "cancelled": "Cancelled",
     "cancelling": "Cancelling",
     "completed": "Completed",
-    "dispatched": "Sent to the connector",
+    "dispatched": "Sent to the DMW Connector",
     "failed": "Failed",
     "queued": "Waiting to start",
     "running": "Agent working"
@@ -975,7 +1038,7 @@
     "reduced": "shortened, level {{level}}",
     "step": "Step",
     "subject": "Document",
-    "workflow": "Workflow"
+    "workflow": "Process schema"
   },
   "waits": {
     "changeSetCurators": "Waits for a curator of the change.",
@@ -983,22 +1046,22 @@
     "memoryOwner": "Waits for the memory's owner.",
     "participants": "Waits for an answer from someone who may write in this Run.",
     "resultCurators": "Waits for a curator of the result.",
-    "workflowLeft": "Waits for {{name}} to resume the Workflow.",
-    "workflowLeftHost": "Left the Workflow; this step still waits. Resume the Workflow to answer it.",
+    "workflowLeft": "Waits for {{name}} to resume the process schema.",
+    "workflowLeftHost": "Left the process schema; this step still waits. Resume the process schema to answer it.",
     "yours": "Waits for your answer."
   },
   "workflow": {
     "completed": "Completed",
     "condition": "{{step}}: {{state}}",
     "conditionState": {"satisfied": "met", "undetermined": "open", "unsatisfied": "not met"},
-    "leave": "Leave Workflow",
+    "leave": "Leave process schema",
     "left": "Left",
     "outcome": {
       "satisfied": "Outcome met",
       "undetermined": "Outcome open",
       "unsatisfied": "Outcome not met"
     },
-    "resume": "Resume Workflow",
-    "unnamed": "Workflow"
+    "resume": "Resume process schema",
+    "unnamed": "Process schema"
   }
 }

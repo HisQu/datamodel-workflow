@@ -46,10 +46,16 @@ fn item(app: &AppHandle, id: &str, text: &str, enabled: bool) -> tauri::Result<M
     MenuItem::with_id(app, id, text, enabled, None::<&str>)
 }
 
+/// The menu's first line names the tray's own version (F160): "DMW Connector 0.1.7 · Connected".
+fn first_line(version: &str, label: &str) -> String {
+    format!("DMW Connector {version} · {label}")
+}
+
 fn menu(app: &AppHandle, state: &TrayState) -> tauri::Result<Menu<Wry>> {
     let (label, detail) = state.words();
     let status = state.status();
-    let mut items: Vec<Box<dyn IsMenuItem<Wry>>> = vec![Box::new(item(app, "status", &label, false)?)];
+    let first = first_line(&app.package_info().version.to_string(), &label);
+    let mut items: Vec<Box<dyn IsMenuItem<Wry>>> = vec![Box::new(item(app, "status", &first, false)?)];
     if let Some(detail) = detail {
         items.push(Box::new(item(app, "detail", &detail, false)?));
     }
@@ -58,13 +64,9 @@ fn menu(app: &AppHandle, state: &TrayState) -> tauri::Result<Menu<Wry>> {
         items.push(Box::new(item(app, "server", &format!("Server: {server}"), false)?));
     }
     items.push(Box::new(agents_menu(app, state)?));
-    let waiting = status.map_or(0, |status| status.approvals_waiting);
-    let approvals = match waiting {
-        0 => "Tool approvals…".to_string(),
-        1 => "1 tool waits for your approval…".to_string(),
-        count => format!("{count} tools wait for your approval…"),
-    };
-    items.push(Box::new(item(app, "approvals", &approvals, matches!(state, TrayState::Running(_)))?));
+    // A waiting tool is answered in its Run in the web app (Johannes, 3 Nov 18:47: tool approval
+    // "to just be an in app setting"); the page stays for changing or forgetting answers.
+    items.push(Box::new(item(app, "approvals", "Tool approvals…", matches!(state, TrayState::Running(_)))?));
     items.push(Box::new(PredefinedMenuItem::separator(app)?));
     let pair_again = status.is_some_and(|status| status.summary.action == Some(Action::PairAgain));
     if pair_again {
@@ -207,4 +209,15 @@ fn icon(app: &AppHandle, state: TrayIcon) -> Option<Image<'static>> {
     };
     let scale = app.primary_monitor().ok().flatten().map_or(1.0, |monitor| monitor.scale_factor());
     Image::from_bytes(if scale >= 1.5 { large } else { small }).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// F160: "how to know which version is deployed/running?" The tray's first line says it.
+    #[test]
+    fn the_first_line_names_the_running_version() {
+        assert_eq!(first_line("0.1.7", "Connected to https://dmw.example.invalid"), "DMW Connector 0.1.7 · Connected to https://dmw.example.invalid");
+    }
 }

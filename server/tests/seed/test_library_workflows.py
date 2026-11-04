@@ -53,24 +53,24 @@ WITHOUT_TAIL: Final = {
         "a person's edit: the editor checks the draft before it saves, and every head is "
         "checked (content.md D-13); a step running the whole check again only adds a wait",
     ),
-    "Draft the questions": (
+    "Draft and consolidate the questions": (
         ("review_change_set", "merge_change_set"),
         "a sub-Workflow (workflow redesign D6): its parents review and merge its change set, "
-        "Competency questions (new) with the curators' review and merge, Modelling mode (new) "
+        "Draft competency questions with the curators' review and merge, Modelling mode "
         "together with the model",
     ),
 }
 """Workflows whose change sets lack part of the tail, with the parts they lack and why."""
 UNPLACED: Final = {
-    "Embed the candidate examples": (
-        "superseded by Select similar examples' eligible and rank steps; only the held roots "
-        "reach it, through the history (library/README.md); retires with them at CS-10"
+    "Plan the model change": (
+        "Modelling mode places it again on request when D2 lands (O4's pull execution); the "
+        "sweep of 3 Nov moved Modelling mode to its redesigned version, which has no plan yet"
     ),
-    "Rank the examples by vector similarity": "as Embed the candidate examples, until CS-10",
+    "Assess the result": "as Plan the model change, until D2",
 }
 """Steps no current library Workflow places, and why."""
 UNREVIEWABLE: Final = {
-    "Annotation mode: annotate the entry (new): review": (
+    "Annotation mode: annotate the entry: review": (
         "the curator's review reads the change set save made of the reviewed set, so a "
         "send-back reruns save on that same set; real changes happen in review_annotations "
         "(edit, Talk with the agent) before it (D1 corrected, 3 Nov; accepted as temporary "

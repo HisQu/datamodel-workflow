@@ -1,12 +1,12 @@
 import type { ProcessLaunch } from "../childProcess/processTree.js";
 import type { RunFolder } from "./runFolder.js";
-import type { ToolModelIdentity, ToolRunLimits, ToolRuntimeIdentity, ToolRuntimeKind } from "./toolRunTypes.js";
+import type { RuntimeIdentity, ToolModelIdentity, ToolRunLimits, ToolRuntimeKind } from "./toolRunTypes.js";
 
-/** A file the runtime puts into every run folder beside the tool: its SDK. */
+/** A file the runtime puts into every run folder beside the tool: its launcher, the connector's own. */
 export interface RunFolderSupportFile {
   /** The file as shipped with the connector. */
   readonly sourcePath: string;
-  /** Its name in the run folder, as tools import it. */
+  /** Its name in the run folder. */
   readonly name: string;
 }
 
@@ -31,7 +31,7 @@ export interface FailureMarkers {
 /** A runtime made ready for one tool version: its identity and how to start the process. */
 export interface PreparedRuntime {
   /** Recorded with the run (invariant 2); a Python tool's names its environment. */
-  readonly identity: ToolRuntimeIdentity;
+  readonly identity: RuntimeIdentity;
   /**
    * The process for one run: the program, its confinement to `access` and the memory
    * limit. Its environment must come from `toolEnvironment` (empty, invariant 3).
@@ -52,20 +52,20 @@ export type RuntimePreparation =
 
 /**
  * One way of running a tool process (processes.md P-2 `runtime`). Everything around the
- * process is the `ToolRunner`'s and the same for every runtime: the run folder, the
- * `dmw-tool-io/1` request and result files, the empty environment, the wall-time and
- * output limits, the process-tree kill, the journal. A runtime contributes only what
- * differs: what a tool version needs before it runs (Python: its locked environment), how
- * the process is started and confined, its SDK, its identity and how it reports running
- * out of memory or being denied a file.
+ * process is the `ToolRunner`'s and the same for every runtime: the run folder, the files
+ * the server sent, `run.json`, the empty environment, the wall-time and output limits, the
+ * process-tree kill, the journal. A runtime contributes only what differs: what a tool
+ * version needs before it runs (Python: its locked environment), how the process is started
+ * and confined (its launcher), its identity and how it reports running out of memory or
+ * being denied a file. The SDK a tool imports is the server's, sent with each run.
  */
 export interface ToolRuntime {
   readonly kind: ToolRuntimeKind;
   /** The runtime without a tool: what the journal records when a turn is accepted. */
-  readonly identity: ToolRuntimeIdentity;
-  /** The tool file's suffix for this runtime (P-2: the runtime must match it). */
+  readonly identity: RuntimeIdentity;
+  /** The tool file's suffix for this runtime (P-2: the runtime must match it); SDK files end in it too. */
   readonly toolFileSuffix: string;
-  readonly supportFiles: readonly RunFolderSupportFile[];
+  readonly launcherFiles: readonly RunFolderSupportFile[];
   readonly failureMarkers: FailureMarkers;
   /** Readies the runtime for this tool file, before the tool's own time starts. */
   prepare(toolSource: string, stopSignal: AbortSignal): Promise<RuntimePreparation>;

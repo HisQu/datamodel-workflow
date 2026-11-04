@@ -25,6 +25,7 @@ from dmw.data.knowledge.services.extractions import Extractions
 from dmw.data.knowledge.services.queries import KnowledgeQueries
 from dmw.data.knowledge.services.release_sources import LateReleaseSources
 from dmw.data.knowledge.services.releases import Releases
+from dmw.data.knowledge.services.result_erasure import ResultErasure
 from dmw.data.knowledge.store.oxigraph_store import OxigraphKnowledgeStore
 from dmw.kernel.config import GraphStoreTargetSettings
 
@@ -57,6 +58,8 @@ class KnowledgeData:
     researchspace: ResearchSpacePublishing
     connected_apps: ConnectedApps
     queries: KnowledgeQueries
+    result_erasure: ResultErasure
+    """The results a set of Runs recorded, for their erasure (module C's `run_erasure`)."""
     iris: KnowledgeIris
     mapping: ProvenanceMapping
     store: OxigraphKnowledgeStore
@@ -149,6 +152,7 @@ def build_knowledge_data(
         researchspace=researchspace_publishing,
         connected_apps=ConnectedApps(context, datasets),
         queries=KnowledgeQueries(context, extractions),
+        result_erasure=ResultErasure(context),
         iris=iris,
         mapping=mapping,
         store=store,

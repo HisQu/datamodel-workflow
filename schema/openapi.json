@@ -1457,10 +1457,16 @@
       "ArtifactContent": {
         "additionalProperties": false,
         "properties": {
+          "built": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/BuiltRecord"},
+              {"type": "null"}
+            ]
+          },
           "content": {"$ref": "#/components/schemas/JsonValue"},
           "derived_from": {
             "items": {"maxLength": 4096, "minLength": 1, "type": "string"},
-            "maxItems": 50,
+            "maxItems": 1000,
             "title": "Derived From",
             "type": "array"
           },
@@ -2333,6 +2339,17 @@
         },
         "required": ["name", "version", "terms", "triples", "problem"],
         "title": "BoundVocabularyBody",
+        "type": "object"
+      },
+      "BuiltRecord": {
+        "additionalProperties": false,
+        "description": "What built a maintained item (ADR-0044): the declared step version, and the digest of\nthe declaration and every item version it read (`maintained_items.build_digest`).",
+        "properties": {
+          "digest": {"pattern": "^sha256-jcs:[0-9a-f]{64}$", "title": "Digest", "type": "string"},
+          "step": {"title": "Step", "type": "string"}
+        },
+        "required": ["step", "digest"],
+        "title": "BuiltRecord",
         "type": "object"
       },
       "BuiltinToolBody": {
@@ -4022,6 +4039,14 @@
             ],
             "description": "What the query must give for the check to pass; null: the query runs, but the question is not checked and never passes (H-01)."
           },
+          "folded": {
+            "default": [],
+            "description": "The questions folded into this one, in the order folded; left out when none, so questions stored before folds keep their bytes.",
+            "items": {"$ref": "#/components/schemas/FoldedQuestion"},
+            "maxItems": 500,
+            "title": "Folded",
+            "type": "array"
+          },
           "graph": {
             "$ref": "#/components/schemas/CheckedGraph",
             "default": "model",
@@ -4483,6 +4508,10 @@
             "title": "Revoked At"
           },
           "state": {"$ref": "#/components/schemas/ConnectorDeviceState"},
+          "tool_approval": {
+            "$ref": "#/components/schemas/ToolApprovalMode",
+            "description": "Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`)."
+          },
           "user_id": {"title": "User Id", "type": "string"}
         },
         "required": [
@@ -4491,6 +4520,7 @@
           "state",
           "name",
           "given_name",
+          "tool_approval",
           "device",
           "paired_at",
           "revoked_at"
@@ -4536,6 +4566,10 @@
           },
           "state": {"$ref": "#/components/schemas/ConnectorDeviceState"},
           "status": {"$ref": "#/components/schemas/ConnectorStatusBody"},
+          "tool_approval": {
+            "$ref": "#/components/schemas/ToolApprovalMode",
+            "description": "Whether new tool and SDK versions run on it without asking (`automatic`) or are asked in the web app's Run (`ask_in_app`)."
+          },
           "user_id": {"title": "User Id", "type": "string"}
         },
         "required": [
@@ -4544,6 +4578,7 @@
           "state",
           "name",
           "given_name",
+          "tool_approval",
           "device",
           "paired_at",
           "revoked_at",
@@ -4580,22 +4615,6 @@
         },
         "required": ["section"],
         "title": "ConnectorPageOpenRequestBody",
-        "type": "object"
-      },
-      "ConnectorRenameRequestBody": {
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "anyOf": [
-              {"maxLength": 80, "type": "string"},
-              {"type": "null"}
-            ],
-            "description": "The PC's new name, 1 to 80 characters; `null` or empty for the computer's own.",
-            "title": "Name"
-          }
-        },
-        "required": ["name"],
-        "title": "ConnectorRenameRequestBody",
         "type": "object"
       },
       "ConnectorServerAddressBody": {
@@ -4677,6 +4696,46 @@
           "route_availability"
         ],
         "title": "ConnectorStatusBody",
+        "type": "object"
+      },
+      "ConnectorUpdateBody": {
+        "additionalProperties": false,
+        "description": "What came of asking a connector's tray to install the newer release (F159).",
+        "properties": {
+          "outcome": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/UpdateRequested"},
+              {"$ref": "#/components/schemas/PcRequestUnanswered"}
+            ],
+            "description": "`sent`: the connector passes it to its tray, which installs the newer signed release once the turns end; `no_answer` when its connection closed meanwhile; `update_needed` when it runs without a tray or predates `updates/1`, so its installer is the way to the new version.",
+            "title": "Outcome"
+          }
+        },
+        "required": ["outcome"],
+        "title": "ConnectorUpdateBody",
+        "type": "object"
+      },
+      "ConnectorUpdateRequestBody": {
+        "additionalProperties": false,
+        "description": "What changes on one of your PCs: only the fields the body names.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {"maxLength": 80, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The PC's new name, 1 to 80 characters; `null` or empty for the computer's own. Left out: unchanged.",
+            "title": "Name"
+          },
+          "tool_approval": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ToolApprovalMode"},
+              {"type": "null"}
+            ],
+            "description": "Its tool approval setting (built provisionally, awaiting acceptance). Left out: unchanged."
+          }
+        },
+        "title": "ConnectorUpdateRequestBody",
         "type": "object"
       },
       "CoreOntology": {
@@ -4882,6 +4941,35 @@
           "new_reference"
         ],
         "title": "CorpusDocumentChangeBody",
+        "type": "object"
+      },
+      "CorpusDocumentsSelector": {
+        "additionalProperties": false,
+        "description": "The Thread's bound corpus version as one input for a tool that takes the whole corpus:\nits document files, one `corpus_document` unit each, sent by reference as their stored\nfiles, without the documents that already hold a record of `without_records` (F162;\nJohannes, 3 Nov: \"a step that takes the whole corpus so i would expect a corpus fetch\nthats fast and simple\"). The tool's SDK reads each file's `segments` types as text units\n(`<document>#<segment path>`), or each whole document when `segments` is `None`.",
+        "properties": {
+          "kind": {"const": "corpus_documents", "title": "Kind", "type": "string"},
+          "segments": {
+            "anyOf": [
+              {
+                "items": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+                "minItems": 1,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "title": "Segments"
+          },
+          "version": {"const": 1, "title": "Version", "type": "integer"},
+          "without_records": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_-]{0,62}/[1-9][0-9]{0,5}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Without Records"
+          }
+        },
+        "required": ["kind", "version"],
+        "title": "CorpusDocumentsSelector",
         "type": "object"
       },
       "CorpusImportBody": {
@@ -6766,6 +6854,26 @@
         "title": "EqualsRequirement",
         "type": "object"
       },
+      "ErasureKeptKind": {
+        "description": "What keeps Runs from their erasure: the dry run's, a refusal's and the record's one\nvocabulary, which the screen names (Johannes, 3 Nov 23:45: a Run is removed in the app).",
+        "enum": [
+          "running",
+          "forks",
+          "memories",
+          "named_elsewhere",
+          "comments",
+          "change_sets",
+          "releases",
+          "lineage",
+          "written_since",
+          "moved",
+          "started_since",
+          "recorded_since",
+          "already_erased"
+        ],
+        "title": "ErasureKeptKind",
+        "type": "string"
+      },
       "EvidenceKind": {
         "enum": ["lexical", "semantic", "structural", "usage", "rationale"],
         "title": "EvidenceKind",
@@ -7410,6 +7518,87 @@
         "title": "FileChangeKind",
         "type": "string"
       },
+      "FileContent": {
+        "properties": {
+          "base64": {"title": "Base64", "type": "string"},
+          "path": {"title": "Path", "type": "string"}
+        },
+        "required": ["path", "base64"],
+        "title": "FileContent",
+        "type": "object"
+      },
+      "FileContentsPage": {
+        "description": "As many of the asked-for files as fit a page, in the order asked; at least one.",
+        "properties": {
+          "files": {
+            "items": {"$ref": "#/components/schemas/FileContent"},
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": ["files"],
+        "title": "FileContentsPage",
+        "type": "object"
+      },
+      "FileContentsRead": {
+        "properties": {
+          "paths": {
+            "items": {"type": "string"},
+            "maxItems": 128,
+            "minItems": 1,
+            "title": "Paths",
+            "type": "array"
+          }
+        },
+        "required": ["paths"],
+        "title": "FileContentsRead",
+        "type": "object"
+      },
+      "FileSetEntry": {
+        "properties": {
+          "digest": {
+            "pattern": "^(sha256:[0-9a-f]{64}|git-blob-sha1:[0-9a-f]{40}|git-blob-sha256:[0-9a-f]{64})$",
+            "title": "Digest",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/JsonValue"},
+              {"type": "null"}
+            ],
+            "description": "What the server says about the file, passed through to the SDK unread."
+          },
+          "path": {"title": "Path", "type": "string"},
+          "size_bytes": {"minimum": 0, "title": "Size Bytes", "type": "integer"}
+        },
+        "required": ["path", "digest", "size_bytes"],
+        "title": "FileSetEntry",
+        "type": "object"
+      },
+      "FileSetPage": {
+        "description": "One page of a file set's listing, in path order.",
+        "properties": {
+          "digest": {"pattern": "^sha256:[0-9a-f]{64}$", "title": "Digest", "type": "string"},
+          "entries": {
+            "items": {"$ref": "#/components/schemas/FileSetEntry"},
+            "maxItems": 2000,
+            "title": "Entries",
+            "type": "array"
+          },
+          "file_count": {"minimum": 0, "title": "File Count", "type": "integer"},
+          "next_offset": {
+            "anyOf": [
+              {"minimum": 1, "type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Next Offset"
+          },
+          "offset": {"minimum": 0, "title": "Offset", "type": "integer"}
+        },
+        "required": ["digest", "file_count", "offset", "next_offset", "entries"],
+        "title": "FileSetPage",
+        "type": "object"
+      },
       "FindProcessItemsOutput": {
         "additionalProperties": false,
         "properties": {
@@ -7437,7 +7626,13 @@
         "type": "object"
       },
       "FindingKind": {
-        "enum": ["possible_duplicate", "term_used", "unused_term_changed", "check_regressed"],
+        "enum": [
+          "possible_duplicate",
+          "term_used",
+          "unused_term_changed",
+          "check_regressed",
+          "derived_source_changed"
+        ],
         "title": "FindingKind",
         "type": "string"
       },
@@ -7485,6 +7680,37 @@
         },
         "required": ["item"],
         "title": "FloatingItemSelector",
+        "type": "object"
+      },
+      "FoldedBody": {
+        "additionalProperties": false,
+        "properties": {
+          "change_set_id": {"title": "Change Set Id", "type": "string"},
+          "head": {
+            "description": "The change set's new head, which its review now shows.",
+            "title": "Head",
+            "type": "string"
+          }
+        },
+        "required": ["change_set_id", "head"],
+        "title": "FoldedBody",
+        "type": "object"
+      },
+      "FoldedQuestion": {
+        "additionalProperties": false,
+        "description": "A question a curator folded into the one that records it (D6 fold, built\nprovisionally, awaiting acceptance): its words and where it was imported from, so a CQ\nManager re-import doesn't bring it back. Its versions stay in the content history.",
+        "properties": {
+          "item_id": {"title": "Item Id", "type": "string"},
+          "provenance": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/QuestionProvenance"},
+              {"type": "null"}
+            ]
+          },
+          "question": {"$ref": "#/components/schemas/QuestionText"}
+        },
+        "required": ["item_id", "question"],
+        "title": "FoldedQuestion",
         "type": "object"
       },
       "ForkBody": {
@@ -7732,31 +7958,6 @@
         },
         "required": ["at_entry"],
         "title": "ForkRequestBody",
-        "type": "object"
-      },
-      "FrozenUnit": {
-        "additionalProperties": false,
-        "properties": {
-          "kind": {
-            "enum": ["document", "segment", "item", "term", "statement", "record"],
-            "title": "Kind",
-            "type": "string"
-          },
-          "size_bytes": {
-            "maximum": 1048576,
-            "minimum": 0,
-            "title": "Size Bytes",
-            "type": "integer"
-          },
-          "text_sha256": {
-            "pattern": "^sha256:[0-9a-f]{64}$",
-            "title": "Text Sha256",
-            "type": "string"
-          },
-          "unit": {"title": "Unit", "type": "string"}
-        },
-        "required": ["unit", "kind", "text_sha256", "size_bytes"],
-        "title": "FrozenUnit",
         "type": "object"
       },
       "GeneralItemBody": {
@@ -9434,7 +9635,8 @@
           "server_key_groups",
           "deleted_project_restore_days",
           "new_account_groups",
-          "access_requests"
+          "access_requests",
+          "reasoning_levels"
         ],
         "title": "InstallationSettingName",
         "type": "string"
@@ -9502,7 +9704,13 @@
             "title": "New Account Groups",
             "type": "array"
           },
-          "new_projects": {"$ref": "#/components/schemas/ProjectRulesBody"}
+          "new_projects": {"$ref": "#/components/schemas/ProjectRulesBody"},
+          "reasoning_levels": {
+            "description": "The reasoning level per agent for Runs and people that leave it at Standard; one per agent. Applied only where the agent offers it.",
+            "items": {"$ref": "#/components/schemas/ReasoningLevelBody"},
+            "title": "Reasoning Levels",
+            "type": "array"
+          }
         },
         "required": [
           "member_project_limit",
@@ -9510,7 +9718,8 @@
           "new_projects",
           "deleted_project_restore_days",
           "new_account_groups",
-          "access_requests"
+          "access_requests",
+          "reasoning_levels"
         ],
         "title": "InstallationSettingsValuesBody",
         "type": "object"
@@ -11104,6 +11313,92 @@
         "title": "MadeOutputBody",
         "type": "object"
       },
+      "MaintainedBlockBody": {
+        "additionalProperties": false,
+        "description": "An item the change keeps up to date that the merge would land out of date (ADR-0044).",
+        "properties": {
+          "fix": {
+            "enum": ["rebuild", "update_from_main", "change_declaration"],
+            "title": "Fix",
+            "type": "string"
+          },
+          "item_id": {"title": "Item Id", "type": "string"},
+          "name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The item's name; null where the item is missing.",
+            "title": "Name"
+          },
+          "problem": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Why the item cannot be built, if it cannot.",
+            "title": "Problem"
+          },
+          "role": {"title": "Role", "type": "string"},
+          "state": {
+            "enum": ["stale", "unbuildable"],
+            "title": "State",
+            "type": "string"
+          },
+          "step": {
+            "description": "The declared step version that builds the item.",
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": ["role", "item_id", "name", "step", "state", "problem", "fix"],
+        "title": "MaintainedBlockBody",
+        "type": "object"
+      },
+      "MaintainedRebuildBody": {
+        "additionalProperties": false,
+        "properties": {
+          "change_set_id": {"title": "Change Set Id", "type": "string"},
+          "head": {
+            "description": "The change set's head the rebuild builds at.",
+            "title": "Head",
+            "type": "string"
+          },
+          "host": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Whose PC runs it.",
+            "title": "Host"
+          },
+          "problem": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RebuildProblemBody"},
+              {"type": "null"}
+            ],
+            "description": "Why it failed: the host PC's own reason, or the output's."
+          },
+          "state": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RebuildState"},
+              {"type": "null"}
+            ],
+            "description": "null: nothing at this head waits for a rebuild."
+          },
+          "thread_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The Run it runs in; null until it starts on its host's PC.",
+            "title": "Thread Id"
+          }
+        },
+        "required": ["change_set_id", "head", "state", "host", "thread_id"],
+        "title": "MaintainedRebuildBody",
+        "type": "object"
+      },
       "MarkRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -11447,7 +11742,7 @@
       },
       "MergeBlocksBody": {
         "additionalProperties": false,
-        "description": "What no acknowledgement merges (R-3): send the change set back to be revised.",
+        "description": "What no acknowledgement merges (R-3): send the change set back to be revised, or, for\nitems it keeps up to date, wait for their rebuild or update it from `main`.",
         "properties": {
           "blocked": {"title": "Blocked", "type": "boolean"},
           "inconsistency_check_ids": {
@@ -11455,6 +11750,25 @@
             "items": {"type": "string"},
             "title": "Inconsistency Check Ids",
             "type": "array"
+          },
+          "maintained_cycle": {
+            "description": "Kept-up-to-date items that are built from each other.",
+            "items": {"type": "string"},
+            "title": "Maintained Cycle",
+            "type": "array"
+          },
+          "maintained_items": {
+            "description": "Items kept up to date that the merge would land out of date (ADR-0044).",
+            "items": {"$ref": "#/components/schemas/MaintainedBlockBody"},
+            "title": "Maintained Items",
+            "type": "array"
+          },
+          "maintained_rebuild": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/MaintainedRebuildBody"},
+              {"type": "null"}
+            ],
+            "description": "Module C's rebuild of those items at the reviewed head: its state, its Run and why it failed. null where no item waits for one."
           },
           "shape_violations": {"$ref": "#/components/schemas/ShapeViolationsBody"}
         },
@@ -12555,10 +12869,9 @@
             "title": "Request Id",
             "type": "string"
           },
-          "tool": {"$ref": "#/components/schemas/ToolApprovalDetails"},
-          "web_app_answers": {"$ref": "#/components/schemas/WebAppAnswers"}
+          "tool": {"$ref": "#/components/schemas/ToolApprovalDetails"}
         },
-        "required": ["request_id", "input_digest", "expires_at", "web_app_answers", "tool"],
+        "required": ["request_id", "input_digest", "expires_at", "tool"],
         "title": "PendingToolApproval",
         "type": "object"
       },
@@ -13441,7 +13754,7 @@
         "additionalProperties": false,
         "properties": {
           "activity": {
-            "description": "Changes with every decision, mark, candidate proposal or review request.",
+            "description": "Changes with every decision, mark, candidate proposal or review request, and with the rebuild of the items it keeps up to date at this head.",
             "title": "Activity",
             "type": "string"
           },
@@ -13616,6 +13929,8 @@
               "review_acknowledgement_required",
               "merge_blocked_by_inconsistency",
               "merge_blocked_by_shape_violations",
+              "merge_blocked_by_maintained_items",
+              "maintained_item_edited",
               "definition_invalid",
               "connector_limit_reached",
               "thread_log_conflict",
@@ -14195,6 +14510,15 @@
         },
         "required": ["at", "held", "everyone", "curations", "item_curators"],
         "title": "ProjectPermissionsBody",
+        "type": "object"
+      },
+      "ProjectRenameBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {"maxLength": 200, "title": "Name", "type": "string"}
+        },
+        "required": ["name"],
+        "title": "ProjectRenameBody",
         "type": "object"
       },
       "ProjectRole": {
@@ -14979,6 +15303,54 @@
         "title": "PublicationState",
         "type": "string"
       },
+      "QuestionFoldBody": {
+        "additionalProperties": false,
+        "properties": {
+          "client_key": {
+            "description": "Key of this write, kept with the head it left (`last_keyed_commit`).",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Client Key",
+            "type": "string"
+          },
+          "comment": {
+            "anyOf": [
+              {"maxLength": 2000, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Why; the fold's commit message says it.",
+            "title": "Comment"
+          },
+          "fold": {
+            "description": "The questions folded into it and removed, by item ID; at least one.",
+            "items": {"type": "string"},
+            "maxItems": 100,
+            "title": "Fold",
+            "type": "array"
+          },
+          "keep": {
+            "description": "The question kept: its item ID.",
+            "title": "Keep",
+            "type": "string"
+          },
+          "question": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "New words for the kept question; null keeps its own.",
+            "title": "Question"
+          },
+          "reviewed_head": {
+            "description": "The head the curator saw; anything newer is stale.",
+            "title": "Reviewed Head",
+            "type": "string"
+          }
+        },
+        "required": ["reviewed_head", "keep", "fold", "client_key"],
+        "title": "QuestionFoldBody",
+        "type": "object"
+      },
       "QuestionImportBody": {
         "additionalProperties": false,
         "properties": {
@@ -15056,6 +15428,64 @@
         "required": ["status"],
         "title": "ReadinessReport",
         "type": "object"
+      },
+      "ReasoningLevelBody": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "description": "The agent's ID, as its PCs report it.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "effort_id": {
+            "description": "One of the levels the agent reports.",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Effort Id",
+            "type": "string"
+          }
+        },
+        "required": ["agent_id", "effort_id"],
+        "title": "ReasoningLevelBody",
+        "type": "object"
+      },
+      "ReasoningLevelChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "description": "The agent's ID, as its PCs report it.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "effort_id": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 1, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "One of the levels the agent reports; `null` goes back to the installation's.",
+            "title": "Effort Id"
+          }
+        },
+        "required": ["agent_id", "effort_id"],
+        "title": "ReasoningLevelChangeBody",
+        "type": "object"
+      },
+      "RebuildProblemBody": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {"title": "Code", "type": "string"},
+          "message": {"title": "Message", "type": "string"}
+        },
+        "required": ["code", "message"],
+        "title": "RebuildProblemBody",
+        "type": "object"
+      },
+      "RebuildState": {
+        "enum": ["running", "waiting_for_host", "committed", "failed", "superseded"],
+        "title": "RebuildState",
+        "type": "string"
       },
       "RecentWorkflowsBody": {
         "additionalProperties": false,
@@ -16969,6 +17399,13 @@
             "title": "Route Identity"
           },
           "runs_every_turn": {"title": "Runs Every Turn", "type": "boolean"},
+          "standard_reasoning_effort": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Standard Reasoning Effort"
+          },
           "unavailable_reason": {
             "anyOf": [
               {"$ref": "#/components/schemas/RouteUnavailability"},
@@ -16984,7 +17421,8 @@
           "capabilities",
           "fits",
           "runs_every_turn",
-          "drops_default_reply_tools"
+          "drops_default_reply_tools",
+          "standard_reasoning_effort"
         ],
         "title": "RouteOptionBody",
         "type": "object"
@@ -17098,6 +17536,102 @@
         },
         "required": ["name", "rules"],
         "title": "RuleSetBody",
+        "type": "object"
+      },
+      "RunErasureBody": {
+        "additionalProperties": false,
+        "properties": {
+          "backup": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 1, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The database backup taken right before, kept in the erasure's record; a removal in the app names none, and the record says so.",
+            "title": "Backup"
+          },
+          "confirmed": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 1, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The digest of the dry run a person confirmed; required to erase.",
+            "title": "Confirmed"
+          },
+          "dry_run": {
+            "description": "Only list what would go and what keeps them.",
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "thread_ids": {
+            "description": "The Runs to erase; the Runs their batches started go with them.",
+            "items": {"maxLength": 200, "minLength": 1, "type": "string"},
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Thread Ids",
+            "type": "array"
+          }
+        },
+        "required": ["thread_ids", "dry_run"],
+        "title": "RunErasureBody",
+        "type": "object"
+      },
+      "RunErasureResultBody": {
+        "additionalProperties": false,
+        "properties": {
+          "digest": {
+            "description": "Of the inventory: what a person confirms.",
+            "title": "Digest",
+            "type": "string"
+          },
+          "erasable": {
+            "description": "Nothing keeps the Runs and the project holds them all.",
+            "title": "Erasable",
+            "type": "boolean"
+          },
+          "erased": {
+            "anyOf": [
+              {
+                "additionalProperties": {"type": "integer"},
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "description": "What went, by kind; `null` for a dry run.",
+            "title": "Erased"
+          },
+          "inventory": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "What the Runs hold and what keeps them: kinds, counts and IDs, no content.",
+            "title": "Inventory",
+            "type": "object"
+          },
+          "summary": {"$ref": "#/components/schemas/RunErasureSummary"}
+        },
+        "required": ["inventory", "summary", "digest", "erasable", "erased"],
+        "title": "RunErasureResultBody",
+        "type": "object"
+      },
+      "RunErasureSummary": {
+        "additionalProperties": false,
+        "description": "What would go and what keeps it, counted by kind: what the screen shows before a\nperson confirms; not part of the digest.",
+        "properties": {
+          "batches": {"title": "Batches", "type": "integer"},
+          "kept": {
+            "additionalProperties": {"type": "integer"},
+            "description": "What keeps the Runs, by kind.",
+            "propertyNames": {"$ref": "#/components/schemas/ErasureKeptKind"},
+            "title": "Kept",
+            "type": "object"
+          },
+          "results": {"title": "Results", "type": "integer"},
+          "runs": {
+            "description": "The named Runs and the Runs their batches started.",
+            "title": "Runs",
+            "type": "integer"
+          }
+        },
+        "required": ["runs", "batches", "results", "kept"],
+        "title": "RunErasureSummary",
         "type": "object"
       },
       "RunValues": {
@@ -17607,6 +18141,7 @@
           "mapping": {
             "accepted_instance_data": "#/components/schemas/AcceptedInstanceDataSelector",
             "competency_questions": "#/components/schemas/CompetencyQuestionsSelector",
+            "corpus_documents": "#/components/schemas/CorpusDocumentsSelector",
             "derived_records": "#/components/schemas/DerivedRecordsSelector",
             "earlier_results": "#/components/schemas/EarlierResultsSelector",
             "few_shot_examples": "#/components/schemas/FewShotExamplesSelector",
@@ -17632,7 +18167,8 @@
           {"$ref": "#/components/schemas/EarlierResultsSelector"},
           {"$ref": "#/components/schemas/AcceptedInstanceDataSelector"},
           {"$ref": "#/components/schemas/ReferenceVocabulariesSelector"},
-          {"$ref": "#/components/schemas/DerivedRecordsSelector"}
+          {"$ref": "#/components/schemas/DerivedRecordsSelector"},
+          {"$ref": "#/components/schemas/CorpusDocumentsSelector"}
         ]
       },
       "SelectorKind": {
@@ -17648,7 +18184,8 @@
           "earlier_results",
           "accepted_instance_data",
           "reference_vocabularies",
-          "derived_records"
+          "derived_records",
+          "corpus_documents"
         ],
         "title": "SelectorKind",
         "type": "string"
@@ -17730,6 +18267,28 @@
         },
         "required": ["kind"],
         "title": "SequenceStructure",
+        "type": "object"
+      },
+      "ServerBuildBody": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The deployed commit; `null` for a server run from a checkout.",
+            "title": "Commit"
+          },
+          "started_at": {
+            "description": "When this server started: the deploy, or its last restart.",
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": ["commit", "started_at"],
+        "title": "ServerBuildBody",
         "type": "object"
       },
       "ServerHostBody": {
@@ -18267,45 +18826,6 @@
         },
         "required": ["kind", "version", "scope"],
         "title": "SourceScopeSelector",
-        "type": "object"
-      },
-      "SourceTreeEntry": {
-        "additionalProperties": false,
-        "properties": {
-          "blob": {"title": "Blob", "type": "string"},
-          "mode": {
-            "enum": ["100644", "100755", "120000", "160000"],
-            "title": "Mode",
-            "type": "string"
-          },
-          "path": {"title": "Path", "type": "string"},
-          "size": {"minimum": 0, "title": "Size", "type": "integer"}
-        },
-        "required": ["path", "mode", "blob", "size"],
-        "title": "SourceTreeEntry",
-        "type": "object"
-      },
-      "SourceTreePage": {
-        "additionalProperties": false,
-        "properties": {
-          "entries": {
-            "items": {"$ref": "#/components/schemas/SourceTreeEntry"},
-            "title": "Entries",
-            "type": "array"
-          },
-          "entry_count": {"title": "Entry Count", "type": "integer"},
-          "next_offset": {
-            "anyOf": [
-              {"type": "integer"},
-              {"type": "null"}
-            ],
-            "title": "Next Offset"
-          },
-          "offset": {"title": "Offset", "type": "integer"},
-          "source": {"title": "Source", "type": "string"}
-        },
-        "required": ["source", "entry_count", "offset", "next_offset", "entries"],
-        "title": "SourceTreePage",
         "type": "object"
       },
       "SourceUploadBody": {
@@ -20229,34 +20749,6 @@
         "title": "TextOutput",
         "type": "object"
       },
-      "TextPage": {
-        "additionalProperties": false,
-        "properties": {
-          "units": {
-            "items": {"$ref": "#/components/schemas/UnitText"},
-            "title": "Units",
-            "type": "array"
-          }
-        },
-        "required": ["units"],
-        "title": "TextPage",
-        "type": "object"
-      },
-      "TextRead": {
-        "additionalProperties": false,
-        "properties": {
-          "units": {
-            "items": {"maxLength": 2000, "minLength": 1, "type": "string"},
-            "maxItems": 128,
-            "minItems": 1,
-            "title": "Units",
-            "type": "array"
-          }
-        },
-        "required": ["units"],
-        "title": "TextRead",
-        "type": "object"
-      },
       "TextReplacementBody": {
         "additionalProperties": false,
         "properties": {
@@ -21156,6 +21648,13 @@
             "type": "array"
           },
           "runtime": {"$ref": "#/components/schemas/ToolRuntimeKind"},
+          "sdk": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ToolApprovalSdk"},
+              {"type": "null"}
+            ],
+            "description": "The tool SDK this request also asks about; absent when the PC owner approved it\nalready, and from connectors before `tool_runs/2`."
+          },
           "tool_name": {
             "pattern": "^[a-z][a-z0-9_]{0,62}$",
             "title": "Tool Name",
@@ -21193,11 +21692,38 @@
         "title": "ToolApprovalDetails",
         "type": "object"
       },
+      "ToolApprovalMode": {
+        "description": "Whether a new tool or SDK version runs on the PC without asking: its owner's setting in\nthe web app (Johannes, 3 Nov 18:47). Built provisionally, awaiting acceptance.",
+        "enum": ["automatic", "ask_in_app"],
+        "title": "ToolApprovalMode",
+        "type": "string"
+      },
       "ToolApprovalOutcome": {
         "description": "What came of a `tool_approval.answer`, as the connector reports it.",
-        "enum": ["recorded", "not_pending", "expired", "off", "not_owner"],
+        "enum": ["recorded", "not_pending", "expired", "not_owner"],
         "title": "ToolApprovalOutcome",
         "type": "string"
+      },
+      "ToolApprovalSdk": {
+        "description": "The tool SDK a request also asks about (`tool_runs/2`): the server sends it with every\nrun, and the PC owner approves each version once, as a tool version (the tool-agnostic\nconnector's design, T-1 (a)).",
+        "properties": {
+          "digest": {
+            "description": "The SDK's identity, computed by the connector from its files.",
+            "pattern": "^sha256-jcs:[0-9a-f]{64}$",
+            "title": "Digest",
+            "type": "string"
+          },
+          "files": {
+            "description": "Its file names in the run folder.",
+            "items": {"type": "string"},
+            "title": "Files",
+            "type": "array"
+          },
+          "version": {"maxLength": 100, "minLength": 1, "title": "Version", "type": "string"}
+        },
+        "required": ["version", "digest", "files"],
+        "title": "ToolApprovalSdk",
+        "type": "object"
       },
       "ToolCallLine": {
         "additionalProperties": false,
@@ -21779,6 +22305,14 @@
             "enum": ["node", "python", "built_in"],
             "title": "Runtime",
             "type": "string"
+          },
+          "sdk_digest": {
+            "anyOf": [
+              {"pattern": "^sha256-jcs:[0-9a-f]{64}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The SDK the connector staged, by the identity the PC owner approved (`tool_runs/2`);\nabsent before it and for built-in tools.",
+            "title": "Sdk Digest"
           },
           "sdk_version": {
             "anyOf": [
@@ -22938,49 +23472,6 @@
         "title": "UnitKind",
         "type": "string"
       },
-      "UnitPage": {
-        "additionalProperties": false,
-        "properties": {
-          "next_offset": {
-            "anyOf": [
-              {"type": "integer"},
-              {"type": "null"}
-            ],
-            "title": "Next Offset"
-          },
-          "offset": {"title": "Offset", "type": "integer"},
-          "scope_digest": {
-            "pattern": "^sha256:[0-9a-f]{64}$",
-            "title": "Scope Digest",
-            "type": "string"
-          },
-          "unit_count": {"title": "Unit Count", "type": "integer"},
-          "units": {
-            "items": {"$ref": "#/components/schemas/FrozenUnit"},
-            "title": "Units",
-            "type": "array"
-          }
-        },
-        "required": ["scope_digest", "unit_count", "offset", "next_offset", "units"],
-        "title": "UnitPage",
-        "type": "object"
-      },
-      "UnitText": {
-        "additionalProperties": false,
-        "properties": {
-          "source_map": {"title": "Source Map", "type": "null"},
-          "text": {"title": "Text", "type": "string"},
-          "text_sha256": {
-            "pattern": "^sha256:[0-9a-f]{64}$",
-            "title": "Text Sha256",
-            "type": "string"
-          },
-          "unit": {"title": "Unit", "type": "string"}
-        },
-        "required": ["unit", "text", "text_sha256"],
-        "title": "UnitText",
-        "type": "object"
-      },
       "UnitsBody": {
         "additionalProperties": false,
         "properties": {
@@ -22998,6 +23489,19 @@
         },
         "required": ["head", "units", "marks"],
         "title": "UnitsBody",
+        "type": "object"
+      },
+      "UpdateFromMainBody": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_head": {
+            "description": "The change set's head the caller saw.",
+            "title": "Expected Head",
+            "type": "string"
+          }
+        },
+        "required": ["expected_head"],
+        "title": "UpdateFromMainBody",
         "type": "object"
       },
       "UpdatePolicy": {
@@ -23032,6 +23536,12 @@
       "UpdateRequestState": {
         "enum": ["pending", "started", "proposed", "failed"],
         "title": "UpdateRequestState",
+        "type": "string"
+      },
+      "UpdateRequested": {
+        "description": "What the server did with a person's Update.",
+        "enum": ["sent"],
+        "title": "UpdateRequested",
         "type": "string"
       },
       "UpdateUnavailable": {
@@ -23316,10 +23826,22 @@
             "title": "Favourite Workflows",
             "type": "array"
           },
+          "installation_reasoning_levels": {
+            "description": "The installation's level per agent, read-only here: Standard's level for an agent you set none for.",
+            "items": {"$ref": "#/components/schemas/ReasoningLevelBody"},
+            "title": "Installation Reasoning Levels",
+            "type": "array"
+          },
           "open_help_in_new_tab": {"title": "Open Help In New Tab", "type": "boolean"},
           "personal_memory_policy": {
             "$ref": "#/components/schemas/PersonalMemoryPolicy",
             "description": "What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved."
+          },
+          "reasoning_levels": {
+            "description": "Your reasoning level per agent, for Runs left at Standard; one per agent.",
+            "items": {"$ref": "#/components/schemas/ReasoningLevelBody"},
+            "title": "Reasoning Levels",
+            "type": "array"
           },
           "starred_llms": {
             "description": "The LLMs you starred in the LLM picker, in the order starred (F106).",
@@ -23337,7 +23859,9 @@
           "open_help_in_new_tab",
           "auto_settle_after",
           "favourite_workflows",
-          "starred_llms"
+          "starred_llms",
+          "reasoning_levels",
+          "installation_reasoning_levels"
         ],
         "title": "UserPreferencesBody",
         "type": "object"
@@ -23371,6 +23895,13 @@
               {"$ref": "#/components/schemas/PersonalMemoryPolicy"},
               {"type": "null"}
             ]
+          },
+          "reasoning_level": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReasoningLevelChangeBody"},
+              {"type": "null"}
+            ],
+            "description": "Set one agent's level; the others stay as they are."
           },
           "starred_llm": {
             "anyOf": [
@@ -23767,7 +24298,8 @@
           "switch_workflow",
           "run_on_many",
           "fork",
-          "save_as_workflow"
+          "save_as_workflow",
+          "remove"
         ],
         "title": "ViewerActionName",
         "type": "string"
@@ -23790,12 +24322,6 @@
         "required": ["reference", "name"],
         "title": "WaitingTool",
         "type": "object"
-      },
-      "WebAppAnswers": {
-        "description": "Whether the PC's owner lets the web app answer for this PC (`[tool_consent]\nweb_app_answers`).",
-        "enum": ["accepted", "off"],
-        "title": "WebAppAnswers",
-        "type": "string"
       },
       "WireBody": {
         "additionalProperties": false,
@@ -29184,6 +29710,191 @@
         "tags": ["batches"]
       }
     },
+    "/api/change-sets/{change_set_id}/maintained-rebuild/host": {
+      "post": {
+        "description": "A rebuild step its host's PC was not sent yet is cancelled there; one it was sent may have run and is not moved (`thread_busy`). Of two callers at once the first wins; the other's answer names the winner as host.",
+        "operationId": "rebuild_here_api_change_sets__change_set_id__maintained_rebuild_host_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "required": true,
+            "schema": {"title": "Change Set Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/MaintainedRebuildBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`; `thread_busy` while its host's PC runs a rebuild step; `content_version_conflict` (the change set moved) or `change_set_merge_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Rebuild on my PC: the caller's PC rebuilds the change set's kept-up-to-date items",
+        "tags": ["threads"]
+      }
+    },
+    "/api/change-sets/{change_set_id}/maintained-rebuild/update-from-main": {
+      "post": {
+        "operationId": "update_from_main_api_change_sets__change_set_id__maintained_rebuild_update_from_main_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "required": true,
+            "schema": {"title": "Change Set Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/UpdateFromMainBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/MaintainedRebuildBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`; `thread_busy` while its host's PC runs a rebuild step; `content_version_conflict` (the change set moved) or `change_set_merge_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Update from main: take what landed on main into the change set, item by item; its kept-up-to-date items are rebuilt at the new head",
+        "tags": ["threads"]
+      }
+    },
     "/api/companion-apps/{app_id}/captures": {
       "post": {
         "operationId": "record_capture_api_companion_apps__app_id__captures_post",
@@ -29274,177 +29985,9 @@
         "tags": ["companion apps"]
       }
     },
-    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}": {
+    "/api/connector/tool-uploads/{turn_id}/files/{input_name}": {
       "get": {
-        "operationId": "source_page_api_connector_tool_uploads__turn_id__inputs__input_name__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "turn_id",
-            "required": true,
-            "schema": {"title": "Turn Id", "type": "string"}
-          },
-          {
-            "in": "path",
-            "name": "input_name",
-            "required": true,
-            "schema": {"title": "Input Name", "type": "string"}
-          },
-          {
-            "in": "query",
-            "name": "offset",
-            "required": false,
-            "schema": {"default": 0, "title": "Offset", "type": "integer"}
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {"default": 128, "title": "Limit", "type": "integer"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/UnitPage"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Source Page",
-        "tags": ["connectors"]
-      },
-      "post": {
-        "operationId": "source_texts_api_connector_tool_uploads__turn_id__inputs__input_name__post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "turn_id",
-            "required": true,
-            "schema": {"title": "Turn Id", "type": "string"}
-          },
-          {
-            "in": "path",
-            "name": "input_name",
-            "required": true,
-            "schema": {"title": "Input Name", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/TextRead"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/TextPage"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Source Texts",
-        "tags": ["connectors"]
-      }
-    },
-    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}/blobs/{blob}": {
-      "get": {
-        "operationId": "source_blob_api_connector_tool_uploads__turn_id__inputs__input_name__blobs__blob__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "turn_id",
-            "required": true,
-            "schema": {"title": "Turn Id", "type": "string"}
-          },
-          {
-            "in": "path",
-            "name": "input_name",
-            "required": true,
-            "schema": {"title": "Input Name", "type": "string"}
-          },
-          {
-            "in": "path",
-            "name": "blob",
-            "required": true,
-            "schema": {"title": "Blob", "type": "string"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Source Blob",
-        "tags": ["connectors"]
-      }
-    },
-    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}/tree": {
-      "get": {
-        "operationId": "source_tree_api_connector_tool_uploads__turn_id__inputs__input_name__tree_get",
+        "operationId": "file_set_page_api_connector_tool_uploads__turn_id__files__input_name__get",
         "parameters": [
           {
             "in": "path",
@@ -29475,7 +30018,7 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/SourceTreePage"}
+                "schema": {"$ref": "#/components/schemas/FileSetPage"}
               }
             },
             "description": "Successful Response"
@@ -29498,7 +30041,117 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Source Tree",
+        "summary": "File Set Page",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connector/tool-uploads/{turn_id}/files/{input_name}/contents": {
+      "post": {
+        "operationId": "file_contents_api_connector_tool_uploads__turn_id__files__input_name__contents_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {"title": "Turn Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "input_name",
+            "required": true,
+            "schema": {"title": "Input Name", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/FileContentsRead"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/FileContentsPage"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "File Contents",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connector/tool-uploads/{turn_id}/files/{input_name}/contents/{file_path}": {
+      "get": {
+        "operationId": "file_content_api_connector_tool_uploads__turn_id__files__input_name__contents__file_path__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {"title": "Turn Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "input_name",
+            "required": true,
+            "schema": {"title": "Input Name", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "file_path",
+            "required": true,
+            "schema": {"title": "File Path", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "File Content",
         "tags": ["connectors"]
       }
     },
@@ -30368,7 +31021,7 @@
         "tags": ["connectors"]
       },
       "patch": {
-        "operationId": "rename_connector_api_connectors__connector_id__patch",
+        "operationId": "update_connector_api_connectors__connector_id__patch",
         "parameters": [
           {
             "in": "path",
@@ -30380,7 +31033,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {"$ref": "#/components/schemas/ConnectorRenameRequestBody"}
+              "schema": {"$ref": "#/components/schemas/ConnectorUpdateRequestBody"}
             }
           },
           "required": true
@@ -30449,7 +31102,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Rename one of your PCs (F78); a null name goes back to the computer's own",
+        "summary": "Rename one of your PCs (F78; a null name goes back to the computer's own) or set its tool approval",
         "tags": ["connectors"]
       }
     },
@@ -30716,6 +31369,85 @@
           }
         },
         "summary": "Ask your connected connector to open its own page on its PC",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/{connector_id}/update": {
+      "post": {
+        "description": "The connector passes it to its tray (F159), which asks this server's release channel, checks the newer release's signature against the key it was built with, and installs it once the connector's turns ended. The server chooses neither the release nor the moment. A connector without a tray answers `update_needed`: its installer is the way.",
+        "operationId": "install_connector_update_api_connectors__connector_id__update_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_id",
+            "required": true,
+            "schema": {"title": "Connector Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorUpdateBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no connector of yours."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`connector_offline`: it is not connected now."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Ask your connected connector's tray to install the newer connector release",
         "tags": ["connectors"]
       }
     },
@@ -31785,6 +32517,94 @@
         },
         "summary": "A review's discussion: on the change set, its items, terms and origin",
         "tags": ["discussions"]
+      }
+    },
+    "/api/content/change-sets/{change_set_id}/folds": {
+      "post": {
+        "description": "While the change set's review step waits, by a curator of every question named. The kept question takes the new words, if any, and records the folded ones with their import provenance, so a CQ Manager re-import doesn't bring them back; they are removed in one commit at a new head, which is checked again. Built provisionally, awaiting acceptance.",
+        "operationId": "fold_questions_api_content_change_sets__change_set_id__folds_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "required": true,
+            "schema": {"title": "Change Set Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/QuestionFoldBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/FoldedBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: the change set."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_version_conflict` (the head moved; read it again) or `illegal_state_transition` (no review step waits on the change set)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `secret_detected`, or `invalid_value` on `keep`, `fold` or `question`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Fold competency questions at the reviewed head into one kept question",
+        "tags": ["reviews"]
       }
     },
     "/api/content/change-sets/{change_set_id}/marks": {
@@ -37580,7 +38400,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`project_limit_reached`: the member has created as many projects as the installation allows."
+            "description": "`project_limit_reached`: the member has created as many projects as the installation allows; `resource_already_exists`: an active project has this name."
           },
           "422": {
             "content": {
@@ -43925,6 +44745,92 @@
         "tags": ["memories"]
       }
     },
+    "/api/projects/{project_id}/name": {
+      "put": {
+        "operationId": "rename_project_api_projects__project_id__name_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ProjectRenameBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProjectBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no such project, or it is deleted already."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: the name is taken."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Rename a project (project administrators and administrators)",
+        "tags": ["projects"]
+      }
+    },
     "/api/projects/{project_id}/permission-history": {
       "get": {
         "operationId": "list_permission_history_api_projects__project_id__permission_history_get",
@@ -45691,6 +46597,102 @@
         "tags": ["threads"]
       }
     },
+    "/api/projects/{project_id}/threads/erasures": {
+      "post": {
+        "operationId": "erase_runs_api_projects__project_id__threads_erasures_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/RunErasureBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RunErasureResultBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "List, then erase, Runs with everything they produced (a confirmed list)",
+        "tags": ["threads"]
+      }
+    },
     "/api/projects/{project_id}/threads/imports": {
       "post": {
         "operationId": "import_thread_api_projects__project_id__threads_imports_post",
@@ -47177,6 +48179,50 @@
         },
         "summary": "The providers' own spend this month, read with the configured admin keys",
         "tags": ["server keys"]
+      }
+    },
+    "/api/server/build": {
+      "get": {
+        "operationId": "server_build_api_server_build_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ServerBuildBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The deployed commit this server runs, and when it started",
+        "tags": ["server"]
       }
     },
     "/api/sources/{source_id}/connections": {
@@ -50332,7 +51378,7 @@
     },
     "/api/threads/{thread_id}/turns/{turn_id}/tool-approval": {
       "post": {
-        "description": "The server relays the answer to the PC's connector, which records it only for its own paired account and that exact waiting request, once, before it expires, and only while its owner allows answers from the web app (connector.md TA-6). The connector's page and terminal still answer; the first answer wins.",
+        "description": "The server relays the answer to the PC's connector, which records it only for its own paired account and that exact waiting request, once, before it expires (connector.md TA-6). The connector's page and terminal still answer; the first answer wins.",
         "operationId": "answer_tool_approval_api_threads__thread_id__turns__turn_id__tool_approval_post",
         "parameters": [
           {

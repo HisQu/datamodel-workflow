@@ -39,7 +39,7 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
     // closed Run takes no answer. Its log entry leaves the inputs to this view (F104), so they show here, to read.
     return (
       <>
-        <HumanStepInputs inputs={payload.inputs} />
+        <HumanStepInputs payload={payload} />
         {waiting == null ? null : <p className={FORM_HELP_TEXT_CLASS}>{requestWaitText(waiting, answering.refusal, viewerIsHost ? null : nameOf(overview.host), t)}</p>}
       </>
     );

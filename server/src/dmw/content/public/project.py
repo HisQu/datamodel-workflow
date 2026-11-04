@@ -88,6 +88,7 @@ from dmw.content.project.item_kinds import (
     ItemLocation,
     ProjectItemKind,
 )
+from dmw.content.project.question_folds import QuestionFold
 from dmw.content.project.stored_items import stored_item_bytes
 from dmw.content.rdf.terms import BlankNode, RdfTriple
 from dmw.content.rdf.terms import Literal as RdfLiteral
@@ -146,6 +147,7 @@ __all__ = [
     "ProjectItemListing",
     "ProjectItemVersion",
     "PublicationTarget",
+    "QuestionFold",
     "RdfItemVersion",
     "RdfLiteral",
     "RdfTriple",

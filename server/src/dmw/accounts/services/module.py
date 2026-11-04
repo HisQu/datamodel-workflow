@@ -29,7 +29,7 @@ from dmw.accounts.services.configured import (
     suggestion_throttle,
 )
 from dmw.accounts.services.connector_authentication import ConnectorAuthenticationService
-from dmw.accounts.services.connector_pairing import ConnectorPairingService, ConnectorPolicy
+from dmw.accounts.services.connector_pairing import ConnectorPairingService
 from dmw.accounts.services.connector_setup_guide import ConnectorSetupGuideService
 from dmw.accounts.services.curators import CuratorService
 from dmw.accounts.services.email_links import EmailTokenIssuer, WebAppLinks
@@ -70,6 +70,7 @@ if TYPE_CHECKING:
 
     from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.ports import Clock, EmailSender, OidcEngine
+    from dmw.accounts.services.connector_policy import ConnectorPolicy
     from dmw.accounts.services.login_throttle import LoginThrottle
     from dmw.kernel.config import (
         AccountsSettings,
@@ -379,7 +380,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             ),
             companion_revoker=companion_login.user_disabled if companion_login else None,
         ),
-        preferences=UserPreferencesService(users=storage.users),
+        preferences=UserPreferencesService(users=storage.users, installed=installed),
         connector_setup_guide=ConnectorSetupGuideService(users=storage.users, clock=clock),
         avatars=AvatarService(avatars=storage.avatars, clock=clock),
         projects=projects,

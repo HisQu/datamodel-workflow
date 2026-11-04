@@ -6,7 +6,6 @@ import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/thread
 import { readEntries } from "../../../api/threads/threadsApi";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
-import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { decidedResultOf, responseDefinition, reviewPartOf } from "../../threads/entries/humanStepResponse";
@@ -57,7 +56,6 @@ function AcceptResultForm({ threadId, entry, extraction, commentRequired }: { th
       <ResultView extraction={extraction} />
       <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
         <h3 id={headingId} className="app-title text-base font-semibold">{t("data.curation.title")}</h3>
-        {extraction.decisions.length === 0 ? <EmptyState>{t("data.curation.none")}</EmptyState> : null}
         <ul className="space-y-1 text-sm">
           {extraction.decisions.map((decision) => (
             <li key={decision.decisionId}>

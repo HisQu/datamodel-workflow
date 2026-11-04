@@ -38,7 +38,7 @@ connector_config := local / "connector.toml"
 # check-tray's Rust builds share one target folder in this user's cache, not 1.5-4 GB in each worktree; cargo locks it while it compiles, so two checks wait for each other (BV-12). A CARGO_TARGET_DIR of your own wins. A release build compiles in a temporary folder of its own (build-unsigned-release.mjs), since Tauri bundles after cargo's lock ends.
 cargo_target := env("CARGO_TARGET_DIR", cache_directory() / "dmw" / "cargo-target")
 # The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels` (commit in scripts/tool_wheels.toml).
-embedding_package_version := "0.5.0"
+embedding_package_version := "0.5.1"
 huggingface_hub_version := "0.36.0"
 # The OWL-RS commit NRESE is built from (Q-79). The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
 nrese_commit := "fcd512258ecbc43f50c0fed91e95220a3c83d6e1"
@@ -210,9 +210,9 @@ _checkout_folder := if justfile_directory() =~ '[\\/]\.local[\\/]wt[\\/][^\\/]+$
 rg_data := env("RG_DATA_DIRECTORY", _checkout_folder / "components" / "RG_data")
 rg_per_volume := env("RG_SAMPLE_PER_VOLUME", "40")
 rg_work := local / "rg-import"
-rg_sample := "--per-volume " + rg_per_volume
+rg_sample := "--per-volume " + rg_per_volume + " --include-example-sources ../../server/seed/rg"
 
-# Load the RG project: RG's data, processes and bindings pinning the DMW library the server installs, 40 entries from each of RG 1 to 9, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
+# Load the RG project: RG's data, processes and bindings pinning the DMW library the server installs, 40 entries from each of RG 1 to 9 and those its few-shot examples come from, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
 seed-rg email project="RG" *flags: (_seed-rg email project rg_sample "sample.jsonl" flags)
 
 # The same with every RG entry (72,696 in the current RG_data): about 37 minutes on a Windows PC.
@@ -226,6 +226,22 @@ seed-rg-source email project="RG":
 _seed-rg email project prepare documents flags:
     uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --recorded-source ../../server/seed/rg/corpus/source.json --work-directory "{{rg_work}}" --converter-item ../../server/seed/rg/items/tools/convert-rg-source.py {{prepare}}
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/rg --corpus-documents "{{rg_work / documents}}" {{flags}}
+
+# Add RG's demo examples to the loaded RG project (a demo shortcut, F163): Daniel Motz's three worked vitae as few-shot examples and a Workflow derived from Extraction (new) that always shows them, without the corpus index. It only adds items, no corpus and no history; asks for the password.
+seed-rg-demo email project="RG" *flags:
+    uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-demo-examples {{flags}}
+
+# Move one RG project's ontology modules to the RG seed's (core@c73ab706 and W3C OWL-Time) and nothing else (seed/rg/rg-derived/rg-core-repin): `just seed-rg-core-repin <email> <RG project ID>`. It stops before writing anything if the project holds any of these items at another version than the one RG shipped before; asks for the password.
+seed-rg-core-repin email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-core-repin {{flags}}
+
+# Move one RG project's demo step and demo Workflow to the current ones (seed/rg/rg-derived/rg-demo-update: the demo extraction reads RG's modelling conventions), over exactly the versions F163 loaded, and nothing else: `just seed-rg-demo-update <email> <RG project ID>`; asks for the password.
+seed-rg-demo-update email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-demo-update {{flags}}
+
+# Move one RG project's "Render the regests" tool, step and Workflow to the RG seed's, over exactly the versions F63 first shipped (e3c404cbd, as the live server holds them), and nothing else (seed/rg/rg-derived/rg-render-update): `just seed-rg-render-update <email> <RG project ID>`. The tool change waits in Reviews for a second curator (reviews.md R-2); run it again after that approval to merge; asks for the password.
+seed-rg-render-update email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-render-update {{flags}}
 
 # Walk the app headless on disposable, seeded DMW stacks as fleet jobs: `just sandbox walk <walk.json>...` submits one job per walk file (`--commit REV`, default HEAD; `--dry-run` prints the jobs), waits, and copies each job's shots, logs and summary into .local/sandbox.results (scripts/sandbox_runner/README.md).
 [windows]
@@ -321,7 +337,7 @@ check: check-leaves
 
 # The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. A builder's `just gate` runs them all in its static lane; a full gate leaves the server-test leaf to its server shards; everything else runs them through `just check-leaves`. `check-generated` runs first: the web's and the connector's typechecks read what it generates, so a stale generated file is named first, with its patch, not hidden behind their errors. The leaves in `[group('quick')]` take seconds and need no installed packages: a builder's `just gate` runs them on this PC before it submits anything (scripts/gate_runner/cli.py).
 [private]
-_static-checks: check-generated check-core-boundary check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-production-host check-scripts-types check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
+_static-checks: check-generated check-core-boundary check-tool-sdk check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-production-host check-scripts-types check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -408,6 +424,11 @@ code-map:
 check-code-map:
     python scripts/code_map.py --check
 
+# Fail if a tool SDK file changes without a new SDK version, or a version recorded on origin/v2 is changed or removed (server/src/dmw/threads/tool_runs/sdk/tool-sdk.lock.toml; `python scripts/check_tool_sdk.py --record` records a new version).
+[group('quick')]
+check-tool-sdk:
+    python scripts/check_tool_sdk.py
+
 # Fail if the server, connector or web app name a feature-specific library or model (scripts/core_boundary.toml).
 check-core-boundary:
     python scripts/check_core_boundary.py
@@ -466,9 +487,17 @@ check-distribution:
 package-platform output=".local/dmw/platform.zip":
     python scripts/package_platform.py --output "{{output}}"
 
-# Build an unsigned release of the connector for this PC's system into a folder a server offers (docs/connector-release.md RE-6): on Windows the tray and installer, which Windows warns about at install; on Linux or macOS that system's package and the install script (RE-7). Copy its version folder and `current` into the server's connector-releases/.
-connector-release-unsigned folder=(local / "connector-releases"):
-    node connector/packaging/tray/scripts/build-unsigned-release.mjs {{quote(folder)}}
+# Build a release of the connector for this PC's system into a folder a server offers (docs/connector-release.md RE-2), with no secret: on Windows the tray, which trusts DMW's updater key from tauri.conf.json, and its installer, which Windows warns about at install; on Linux or macOS that system's package and the install script (RE-7). Offered for download only until `just connector-release-sign` signs it; then copy its version folder and `current` into the server's connector-releases/.
+connector-release folder=(local / "connector-releases") *flags:
+    node connector/packaging/tray/scripts/build-release.mjs {{quote(folder)}} {{flags}}
+
+# Sign a built release's update files with DMW's updater key on the PC that holds it, and write its latest.json once every signature checks against the key the trays trust (docs/connector-release.md RE-2): `just connector-release-sign <folder>/<version>`.
+connector-release-sign version_folder *flags:
+    node connector/packaging/tray/scripts/sign-release.mjs {{quote(version_folder)}} {{flags}}
+
+# DMW's connector updater key on this PC (docs/connector-release.md RE-1): `generate` once, `public-key`, `backup --to <ssh host>`.
+connector-updater-key *arguments:
+    node connector/packaging/tray/scripts/updater-key.mjs {{arguments}}
 
 # Lint, format check, types, import rules and tests of the server.
 check-server: check-server-static check-server-tests
@@ -505,9 +534,11 @@ check-visible-ids *flags: check-browser
 check-connector:
     npm --prefix connector run check
 
-# Tests and lints of the connector's tray (Rust, ADR-0036); a stand-in connector executable takes the real one's place.
+# Tests and lints of the connector's tray (Rust, ADR-0036); a stand-in connector executable takes the real one's place. The release signatures' checks run with Tauri's own signer (docs/connector-release.md RE-5).
 check-tray $CARGO_TARGET_DIR=cargo_target:
     node connector/packaging/tray/scripts/stand-in-connector.mjs
+    npm --prefix connector/packaging/tray ci --no-audit --no-fund
+    node --test connector/packaging/tray/scripts/release-signatures.test.mjs
     cargo test --manifest-path connector/packaging/tray/src-tauri/Cargo.toml
     cargo clippy --manifest-path connector/packaging/tray/src-tauri/Cargo.toml --all-targets -- -D warnings
 

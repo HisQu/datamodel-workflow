@@ -1,6 +1,7 @@
 """The redesigned competency-question Workflows run end to end in a project that pins the library
 (`library_project.py`; docs/workflow-design-proposal.md section 0.4, agreed by Johannes on 2 Nov
-2026): "Draft the questions" alone, and "Competency questions (new)", which nests it and merges.
+2026): "Draft and consolidate the questions" alone, and "Draft competency questions", which
+nests it and merges (the next version of that item since the sweep, Johannes 3 Nov 17:05).
 The project's data model asks one question already. The root asks the person for the research
 intent; the fake agent reads it from the Run (a nested step can't bind its parent's outputs
 until E1) and proposes plain-language candidates. The library's consolidation tool runs as
@@ -43,6 +44,7 @@ from tests.e2e.library_project import (
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.support import at, each
+from tests.threads.tool_run_support import request_of
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -57,7 +59,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 DRAFT_THE_QUESTIONS: Final = "01a19d9d-f145-73fd-a634-177c6cf5f293"
-COMPETENCY_QUESTIONS: Final = "01a19d9d-f145-73fd-a634-177b08d00324"
+COMPETENCY_QUESTIONS: Final = "01a15806-d722-75c5-a78e-28bcd4532639"
 CONSOLIDATE: Final = "consolidate-competency-questions.py"
 ASKED: Final = "019a0000-0000-7000-8000-000000000301"
 """The question the project's data model asks already."""
@@ -92,6 +94,11 @@ def test_draft_the_questions_takes_out_a_repeated_question_and_merges_nothing(
         )
         done = completed(demo, thread)
 
+    shown = each(requested(demo, thread, "human_step_requested", "review"), "inputs")
+    assert {(at(input_, "slot"), at(input_, "part")) for input_ in shown} == {
+        ("change_set", "result"),
+        ("report", "report"),
+    }, "the person reviews the questions beside the consolidation's flags"
     given = input_text(requested(demo, thread, "turn_requested", "draft"))
     assert ENTRY.splitlines()[0] in given, "the agent reads the entry as written"
     assert ABBREVIATION[1] not in given, "never the text with its abbreviations written out"
@@ -273,7 +280,7 @@ def _consolidate(
     start = demo.next_start(connector)
     assert at(start, "step_key") == f"{prefix}consolidate"
     drafted = step_outputs(demo, thread, f"{prefix}draft")["result"]
-    sent = at(start, "tool", "inputs")
+    sent = at(request_of(start), "inputs")
     candidates = as_object(at(sent, "candidates", "value"))
     assert (candidates["change_set_id"], candidates["head"]) == (
         at(drafted, "change_set_id"),
@@ -284,7 +291,7 @@ def _consolidate(
     texts = {str(at(item, "content", "question")): str(at(item, "item_id")) for item in items}
     existing = [str(at(unit, "unit")) for unit in each(as_object(sent), "existing", "value")]
     assert existing, "the data model's questions, each by its version"
-    written = run_shipped_tool(connector, start, CONSOLIDATE, folder)
+    written = run_shipped_tool(demo.world.client, connector, start, CONSOLIDATE, folder)
     staged = at(written, "consolidated", "edits")
     assert isinstance(staged, list)
     matches = written["matches"]

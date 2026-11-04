@@ -1,5 +1,5 @@
 {
-  "actions": {"handOff": "Übergeben …", "reopen": "Wieder öffnen"},
+  "actions": {"handOff": "Übergeben …", "remove": "Entfernen", "reopen": "Wieder öffnen"},
   "composer": {
     "add": "Einfügen…",
     "addSearch": "Artefakt oder Werkzeug zum Einfügen finden",
@@ -7,17 +7,17 @@
     "cancelling": "Wird abgebrochen …",
     "cannotWrite": {
       "closed": "Dieser Durchlauf ist geschlossen. Forken Sie ihn, um weiterzumachen.",
-      "savedNotHost": "Dieser Durchlauf ist gespeichert: Der Host ist offline, also kann nur er schreiben. Forken Sie ihn, um selbst weiterzumachen."
+      "savedNotHost": "Dieser Durchlauf ist nicht verbunden: Der PC, auf dem er läuft, ist offline, also kann nur die Person schreiben, der er gehört. Forken Sie ihn, um selbst weiterzumachen."
     },
     "hostChoosesAgent": "{{name}} hat noch keinen Agenten gewählt.",
     "label": "Nachricht",
     "outlook": {
-      "cannotRun": "Der Agent kann auf dem PC des Hosts nicht antworten: {{reason}}.",
-      "joinsAfterApproval": "Ein Werkzeug wartet auf seine Freigabe auf dem PC des Hosts. Ihre Nachricht wartet und geht mit, sobald dieser Schritt gelaufen ist.",
-      "joinsAfterSlot": "Der Zug wartet auf einen freien Platz auf dem PC des Hosts und startet von selbst. Ihre Nachricht wartet und geht mit dem Zug danach mit.",
+      "cannotRun": "Der Agent kann auf dem PC, auf dem der Durchlauf läuft, nicht antworten: {{reason}}.",
+      "joinsAfterApproval": "Ein Werkzeug wartet auf seine Freigabe auf dem PC, auf dem der Durchlauf läuft. Ihre Nachricht wartet und geht mit, sobald dieser Schritt gelaufen ist.",
+      "joinsAfterSlot": "Der Zug wartet auf freie Kapazität auf dem PC, auf dem der Durchlauf läuft, und startet von selbst. Ihre Nachricht wartet und geht mit dem Zug danach mit.",
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
-      "runsWhenYouHost": "Läuft auf Ihrem eigenen Agenten, sobald Sie diesen Durchlauf übernehmen.",
-      "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist."
+      "runsWhenYouHost": "Läuft auf Ihrem eigenen Agenten, sobald dieser Durchlauf auf Ihrem PC läuft.",
+      "waitsForHost": "Der Agent antwortet, sobald der DMW Connector des PCs, auf dem der Durchlauf läuft, online ist."
     },
     "placeholder": "Nachricht an den Agenten. @ fügt Dokumente, Artefakte, Werkzeuge und Ihre Erinnerungen ein; / fügt Skills und Prompts ein.",
     "queue": "Für den Agenten einreihen",
@@ -46,11 +46,11 @@
     "change": "Schritt ändern",
     "edit": "Diesen Schritt bearbeiten…",
     "editAndTryAgain": "Bearbeiten und erneut versuchen…",
-    "editQuestion": "Ein geänderter Schritt ergibt eine neue Workflow-Version. Diesen Workflow aktualisieren oder einen neuen davon ableiten?",
+    "editQuestion": "Ein geänderter Schritt ergibt eine neue Version des Prozessschemas. Dieses Prozessschema aktualisieren oder ein abgeleitetes Prozessschema speichern?",
     "entry": {
-      "hostChooses": "Der Host wählt den Eintrag.",
-      "noCorpus": "Dieser Durchlauf hat kein Korpus, aus dem Sie einen Eintrag wählen könnten.",
-      "question": "Welcher Eintrag?"
+      "hostChooses": "Die Person, auf deren PC der Durchlauf läuft, wählt das Dokument oder Segment.",
+      "noCorpus": "Dieser Durchlauf hat kein Korpus, aus dem Sie ein Dokument oder Segment wählen könnten.",
+      "question": "Welches Dokument oder Segment?"
     },
     "failed": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Nichts wird von selbst wiederholt.",
     "failedAgent": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Ein Aufruf, der den Anbieter erreicht haben kann, wird nie von selbst wiederholt. Prüfen Sie also den Verlauf, bevor Sie es erneut versuchen.",
@@ -75,7 +75,7 @@
     "run": "Ausführen",
     "runAgain": "Erneut ausführen ab …",
     "runAgainFrom": "Erneut ab „{{step}}“ ausführen",
-    "runSavedNotHost": "Solange dieser Durchlauf gespeichert ist, kann nur sein Host diesen Schritt ausführen. Übernehmen Sie den Durchlauf, um den Schritt selbst auszuführen.",
+    "runSavedNotHost": "Solange dieser Durchlauf nicht verbunden ist, kann nur die Person, auf deren PC er läuft, diesen Schritt ausführen. Führen Sie ihn auf Ihrem PC aus, um den Schritt selbst auszuführen.",
     "skip": "Überspringen",
     "swap": "Gegen einen anderen Schritt tauschen…",
     "tryAgain": "Erneut versuchen"
@@ -88,32 +88,32 @@
     "forkHere": "Bei Eintrag #{{number}} forken",
     "system": "DMW",
     "waitsForSender": "Wartet, bis {{name}} übernimmt und sie auf dem eigenen Agenten ausführt.",
-    "waitsForYou": "Wartet, bis Sie übernehmen und sie auf Ihrem eigenen Agenten ausführen."
+    "waitsForYou": "Wartet, bis dieser Durchlauf auf Ihrem PC läuft und Ihr eigener Agent sie ausführt."
   },
   "events": {
     "acceptForkOffer": "Hier forken",
     "continuesWith": "Weiter mit Schritt {{step}}.",
     "forkOffered": "Fork bei #{{entry}} an {{user}} angeboten.",
     "forkedBy": "Geforkt durch {{user}} aus",
-    "free": "Kein Workflow.",
+    "free": "Ohne Prozessschema.",
     "fromOffer": "wie in #{{entry}} angeboten",
-    "hostChanged": "Host-Rolle von {{from}} an {{to}} übergeben.",
+    "hostChanged": "Läuft jetzt auf dem PC von {{to}}, vorher auf dem PC von {{from}}.",
     "hosting": {
       "closed": "Geschlossen",
       "reopened": "Wieder geöffnet",
-      "saved": "Gespeichert",
-      "went_live": "Live"
+      "saved": "Nicht verbunden",
+      "went_live": "Verbunden"
     },
     "hostingLine": "{{change}}: {{reason}}",
     "hostingReasons": {
-      "attached": "der Host hat einen Connector verbunden",
+      "attached": "ein DMW Connector wurde verbunden",
       "closed_by_participant": "geschlossen",
-      "connector_offline": "der Connector des Hosts ging offline",
-      "connector_returned": "der Connector des Hosts ist zurück",
-      "connector_revoked": "der Connector wurde widerrufen",
-      "detached": "der Host hat den Connector getrennt",
+      "connector_offline": "der DMW Connector ging offline",
+      "connector_returned": "der DMW Connector ist zurück",
+      "connector_revoked": "der DMW Connector wurde widerrufen",
+      "detached": "der DMW Connector wurde getrennt",
       "hand_off": "Übergabe",
-      "reopened_by_host": "vom Host wieder geöffnet"
+      "reopened_by_host": "von der Person wieder geöffnet, auf deren PC er läuft"
     },
     "noRoute": "keinen Agenten",
     "outcome": {
@@ -127,17 +127,17 @@
     "settingsChanged": "Einstellungen geändert: läuft mit {{route}}, Profil {{profile}}.",
     "started": "„{{title}}“ gestartet.",
     "titleChanged": "{{user}} hat den Durchlauf in „{{title}}“ umbenannt.",
-    "withSomeWorkflow": "Mit einem Workflow.",
-    "withWorkflow": "Workflow {{workflow}}.",
+    "withSomeWorkflow": "Mit einem Prozessschema.",
+    "withWorkflow": "Mit Prozessschema „{{workflow}}“.",
     "workflow": {
-      "completed": "Workflow abgeschlossen.",
-      "left": "Workflow verlassen; das Gespräch geht frei weiter.",
-      "resumed": "Zurück im Workflow.",
+      "completed": "Prozessschema abgeschlossen.",
+      "left": "Prozessschema verlassen; das Gespräch geht frei weiter.",
+      "resumed": "Zurück im Prozessschema.",
       "runToStopped": "Durchlauf bis zu einem Schritt angehalten.",
-      "run_to": "Der Workflow läuft bis „{{step}}“.",
+      "run_to": "Der Durchlauf läuft bis „{{step}}“.",
       "skipped": "Schritt {{step}} übersprungen.",
       "skippedOnTheWay": "„{{step}}“ unterwegs übersprungen: der Durchlauf braucht ihn nicht.",
-      "started": "Workflow {{workflow}} gestartet.",
+      "started": "Prozessschema {{workflow}} gestartet.",
       "switched": "Von „{{from}}“ zu „{{to}}“ gewechselt, nach „{{step}}“.",
       "switchedUnsettled": "Von „{{from}}“ zu „{{to}}“ gewechselt."
     }
@@ -148,9 +148,9 @@
     "corpusVersion": "Korpusversion",
     "corpusVersionDetail": "Mit einer anderen Version arbeitet der Fork mit dem Dokument, wie es dort ist, und seine Schritte beginnen wieder beim ersten. Der Verlauf bis hier bleibt.",
     "defaultTitle": "{{title}} (Fork bei #{{entry}})",
-    "explanation": "Arbeiten Sie ab hier in einer Kopie des bisherigen Threadverlaufs weiter, die Sie hosten.",
+    "explanation": "Arbeiten Sie ab hier in einer Kopie des bisherigen Verlaufs weiter, die auf Ihrem PC läuft.",
     "loadingPoint": "Die Versionen bei diesem Eintrag werden gelesen …",
-    "onNewest": "Den Fork mit der neuesten Inhaltsversion und der neuesten Version dieses Workflows ausführen",
+    "onNewest": "Den Fork mit der neuesten Inhaltsversion und der neuesten Version dieses Prozessschemas ausführen",
     "onNewestDetail": "Übernommene Änderungen an Schritten, Prompts und Labels gelten im Fork. Schritte vor dem ersten geänderten behalten ihre Ergebnisse, und der Fork macht dort weiter.",
     "preview": {
       "continues": "läuft ab hier",
@@ -167,7 +167,7 @@
     "submit": "Forken",
     "title": "Bei Eintrag #{{entry}} forken",
     "toQuestions": "Kompetenzfragen aus diesen Einträgen entwerfen",
-    "toQuestionsDetail": "Aus den hier geprüften Annotationen, auf der neuesten Inhaltsversion."
+    "toQuestionsDetail": "Aus den hier gesichteten Annotationen, auf der neuesten Inhaltsversion."
   },
   "handOff": {
     "copyLink": "Link kopieren",
@@ -175,12 +175,12 @@
     "forkOfferedTitle": "Fork angeboten",
     "kinds": {
       "fork": {
-        "description": "Die Person bekommt ab hier eine eigene Kopie, die sie hostet. Dieser Durchlauf bleibt Ihrer.",
+        "description": "Die Person bekommt ab hier eine eigene Kopie, die auf ihrem PC läuft. Dieser Durchlauf bleibt Ihrer.",
         "title": "Fork bei #{{entry}} anbieten"
       },
       "hostRole": {
         "description": "Nach der Annahme läuft der Agent auf dem PC der Person mit deren Konto.",
-        "title": "Host-Rolle übergeben"
+        "title": "Auf ihrem PC laufen lassen"
       }
     },
     "noMembers": "Dieses Projekt hat keine weiteren Mitglieder, an die Sie übergeben können.",
@@ -211,34 +211,34 @@
     "forks_one": "{{count}} Fork:",
     "forks_other": "{{count}} Forks:",
     "handOver": "Übergeben",
-    "importedExample": "Gespeicherter Beispiellauf, aufgezeichnet am {{date}} mit {{model}}. Seine Züge liefen bei der Aufzeichnung; hier wurde nichts erneut ausgeführt.",
-    "noConnector": "Keiner Ihrer Connectors ist online.",
+    "importedExample": "Beispieldurchlauf, aufgezeichnet am {{date}} mit {{model}}. Hier läuft nichts erneut.",
+    "noConnector": "Keiner Ihrer DMW Connectors ist online.",
     "notHandedOver": "{{host}} hat ihn nicht übergeben.",
     "notRunning": "Läuft nicht.",
     "notRunningTheirs": "Läuft nicht: Der PC von {{host}} ist offline.",
     "referenceHint": "Diese Referenz kopieren, um den Durchlauf in seinem jetzigen Stand zu zitieren.",
-    "requestFrom": "{{name}} möchte diesen Durchlauf übernehmen.",
+    "requestFrom": "{{name}} möchte diesen Durchlauf auf dem eigenen PC ausführen.",
     "runOn": "Auf {{place}} ausführen",
     "runsOn": "Läuft auf: {{place}}",
     "runsOnAnotherPc": "Läuft auf: {{place}}, nicht auf diesem PC",
     "stepsDiffer_one": "{{count}} Schritt weicht ab",
     "stepsDiffer_other": "{{count}} Schritte weichen ab",
-    "takeOver": "Übernehmen",
+    "takeOver": "Auf Ihrem PC ausführen",
     "theirPc": "PC von {{host}}",
     "withdraw": "Zurückziehen",
-    "workflow": "Workflow: {{name}}",
+    "workflow": "Prozessschema: {{name}}",
     "yourPc": "Ihrem PC"
   },
   "hostOffer": {
-    "accept": "Übernehmen",
+    "accept": "Auf Ihrem PC ausführen",
     "decline": "Ablehnen",
     "explanation": "Sein Agent läuft dann auf Ihrem PC und mit Ihrem Abonnement, für alle in diesem Durchlauf.",
-    "title": "{{host}} bietet Ihnen die Host-Rolle an"
+    "title": "{{host}} bietet an, ihn auf Ihrem PC laufen zu lassen"
   },
   "hosting": {
     "approvalBlocksMove": "{{tools}} wartet auf Freigabe. Im Durchlauf beantworten oder abbrechen, dann erneut versuchen.",
-    "attach": "Live schalten",
-    "attachSubtitle": "Der Agent läuft auf Ihrem PC, über Ihren Connector, für alle in diesem Durchlauf.",
+    "attach": "Verbinden",
+    "attachSubtitle": "Der Agent läuft auf Ihrem PC, über Ihren DMW Connector, für alle in diesem Durchlauf.",
     "attachTitle": "Wo er läuft",
     "capabilities": {
       "context_tokens": "Kontextgröße",
@@ -250,17 +250,17 @@
     },
     "capabilityHint": "DMW prüft je Schritt, ob das LLM kann, was der Schritt braucht, und sagt es im Durchlauf, wenn nicht.",
     "checkAgain": "Erneut prüfen",
-    "connector": "Connector",
-    "connectorsLink": "Ihre Connectors",
+    "connector": "DMW Connector",
+    "connectorsLink": "Ihre DMW Connectors",
     "facts": {
       "assert": "{{capability}} für dieses Projekt festhalten…",
-      "assertHint": "Halten Sie die Einschätzung Ihres Teams in einem Capability-Override zur Prüfung fest.",
+      "assertHint": "Halten Sie die Einschätzung Ihres Teams in einer Fähigkeitskorrektur zum Review fest.",
       "capability": "Fähigkeit",
-      "conflict": "unbekannt: Overrides widersprechen sich",
+      "conflict": "unbekannt: Korrekturen widersprechen sich",
       "disagrees": "auch {{value}} laut",
       "no": "nein",
       "none": "Noch nichts: Weder der Agent noch der Anbieter hat gesagt, was dieses LLM kann.",
-      "openOverride": "Override",
+      "openOverride": "Korrektur",
       "outsideVocabulary": "Vom Anbieter gemeldet; nicht im Fähigkeitsvokabular von DMW, daher kann noch kein Schritt es verlangen.",
       "probeHint": "Oder testen Sie es auf Ihrem PC (eine kleine Anfrage, die der Anbieter berechnen kann):",
       "refresh": "Auf diesem PC neu prüfen",
@@ -269,9 +269,9 @@
       "source": "Herkunft",
       "sources": {
         "observed": "In Turns gesehen",
-        "override_host": "connector.toml des Hosts",
-        "override_installation": "Installations-Override",
-        "override_project": "Projekt-Override",
+        "override_host": "connector.toml auf dem PC, auf dem er läuft",
+        "override_installation": "Korrektur der Installation",
+        "override_project": "Korrektur des Projekts",
         "probed": "Getestet",
         "reported": "Gemeldet"
       },
@@ -284,16 +284,16 @@
       "add": "Hinzufügen",
       "chooseRoute": "Ausweichroute hinzufügen…",
       "down": "Ausweichroute {{position}} nach unten",
-      "help": "Wird der Schlüssel der eigenen Route eines Zuges abgelehnt oder ist ihr Guthaben aufgebraucht, läuft er auf der ersten dieser Routen, die funktioniert. Eine andere Route kann ein anderes Konto belasten.",
-      "isOwn": "Das ist die eigene Route des Durchlaufs.",
-      "none": "Keine: Ein Zug läuft auf seiner eigenen Route oder gar nicht.",
+      "help": "Wird der Schlüssel der eigenen LLM-Route eines Zuges abgelehnt oder ist ihr Guthaben aufgebraucht, läuft er auf der ersten dieser LLM-Routen, die funktioniert. Eine andere LLM-Route kann ein anderes Konto belasten.",
+      "isOwn": "Das ist die eigene LLM-Route des Durchlaufs.",
+      "none": "Keine: Ein Zug läuft auf seiner eigenen LLM-Route oder gar nicht.",
       "remove": "Ausweichroute {{position}} entfernen",
       "removeShort": "Entfernen",
       "title": "Ausweichrouten, in Reihenfolge",
       "up": "Ausweichroute {{position}} nach oben"
     },
     "fit": {
-      "defaultToolsDropped": "Diese Route hat keine Tools, daher beginnen Antworten in diesem Durchlauf ohne die Erinnerungs-Tools.",
+      "defaultToolsDropped": "Diese LLM-Route hat keine Werkzeuge, daher beginnen Antworten in diesem Durchlauf ohne die Erinnerungswerkzeuge.",
       "fits": "Dieses LLM kann, was jeder Turn dieses Durchlaufs verlangt.",
       "hint": "dieser Agent hat etwa {{value}} gemeldet; DMW kann es nicht bestätigen",
       "lacksTitle": "Dieses LLM kann nicht jeden Turn dieses Durchlaufs ausführen",
@@ -303,16 +303,16 @@
       "step": "Schritt {{step}}",
       "uncertainTitle": "Dieses LLM kann diesen Durchlauf ausführen; DMW weiß noch nicht alles, was er braucht",
       "unknown": "{{capability}} unbekannt",
-      "unknownExplained": "Die Züge können mit unbekannten Fähigkeiten laufen. Halten Sie die Einschätzung Ihres Teams in einem Capability-Override fest."
+      "unknownExplained": "Die Züge können mit unbekannten Fähigkeiten laufen. Halten Sie die Einschätzung Ihres Teams in einer Fähigkeitskorrektur fest."
     },
-    "loadingConnectors": "Ihre Connectors werden geladen …",
-    "noAgents": "Dieser Connector meldet keine Agenten.",
-    "noneOnlineBody": "Ihre gekoppelten Connectors laufen nicht. Starten Sie einen auf Ihrem PC und prüfen Sie dann erneut:",
-    "noneOnlineTitle": "Kein Connector online",
-    "nonePairedBody": "Ein Durchlauf führt seinen Agenten über den DMW-Connector auf Ihrem PC aus. Installieren Sie ihn und koppeln Sie ihn mit diesem Konto:",
-    "nonePairedTitle": "Kein Connector gekoppelt",
+    "loadingConnectors": "Ihre DMW Connectors werden geladen …",
+    "noAgents": "Dieser DMW Connector meldet keine Agenten.",
+    "noneOnlineBody": "Ihre gekoppelten DMW Connectors laufen nicht. Starten Sie einen auf Ihrem PC und prüfen Sie dann erneut:",
+    "noneOnlineTitle": "Kein DMW Connector online",
+    "nonePairedBody": "Ein Durchlauf führt seinen Agenten über den DMW Connector auf Ihrem PC aus. Installieren Sie ihn und koppeln Sie ihn mit diesem Konto:",
+    "nonePairedTitle": "Kein DMW Connector gekoppelt",
     "online": "online",
-    "pairLink": "Connector koppeln",
+    "pairLink": "DMW Connector koppeln",
     "profile": "Berechtigungsprofil",
     "unavailable": {
       "blocked": "Schlüssel abgelehnt oder kein Guthaben",
@@ -322,7 +322,7 @@
       "not_installed": "nicht installiert",
       "not_logged_in": "nicht angemeldet"
     },
-    "workspaceProfileChosen": "Schritt {{steps}} liest eine Datei aus Ihrem Arbeitsordner: Dieses Profil öffnet ihn für geprüfte Werkzeuge.",
+    "workspaceProfileChosen": "Schritt {{steps}} liest eine Datei aus Ihrem Arbeitsordner: Dieses Profil öffnet ihn für freigegebene Werkzeuge.",
     "workspaceProfileMissing": "Schritt {{steps}} liest eine Datei aus Ihrem Arbeitsordner, aber dieses Profil öffnet ihn nicht für Werkzeuge. Wählen Sie ein Profil mit item_tools_workspace; `just connector-status` listet sie auf."
   },
   "humanStep": {
@@ -333,27 +333,27 @@
     "comment": "Kommentar (optional)",
     "commentRequired": "Kommentar (erforderlich)",
     "confirm": "Bestätigen",
-    "confirmedResult": "hat das geprüfte Ergebnis bestätigt",
-    "editedResult": "hat das geprüfte Ergebnis bearbeitet",
+    "confirmedResult": "hat das gesichtete Ergebnis bestätigt",
+    "editedResult": "hat das gesichtete Ergebnis bearbeitet",
     "inCurrentStep": "Die Eingaben stehen im aktuellen Schritt.",
     "requested": "Fragt eine beteiligte Person:",
     "reviewAnnotationsHint": "Markieren Sie Text, um eine Annotation hinzuzufügen, oder wählen Sie eine Annotation im Text, um ihr Label zu ändern oder sie zu entfernen. Um eine Spanne zu ändern, entfernen Sie sie und markieren Sie den richtigen Text. Bestätigen Sie die Annotationen unverändert oder senden Sie Ihre Änderungen.",
     "reviewHint": "Bestätigen Sie es so, wie es ist, bei Bedarf mit Kommentar.",
     "send": "Antworten",
-    "sentResult": "hat das geprüfte Ergebnis gesendet",
+    "sentResult": "hat das gesichtete Ergebnis gesendet",
     "sentSet": "Annotationen, wie gesendet",
     "submitEdited": "Änderungen senden",
     "superseded": "Durch ein neueres Ergebnis ersetzt. Der Schritt wird erneut gefragt, sobald der frühere Schritt gelaufen ist; eine Antwort hier ändert nichts.",
     "title": "{{kind}} {{step}}",
     "workspaceFile": "Pfad der Datei in Ihrem Arbeitsordner ({{suffixes}})",
-    "workspaceFileHint": "Relativ zu dem Arbeitsordner, den Ihr Connector für Werkzeuge öffnet. Die Datei bleibt auf Ihrem PC; der nächste Schritt liest sie dort und hält ihre SHA-256 fest."
+    "workspaceFileHint": "Relativ zu dem Arbeitsordner, den Ihr DMW Connector für Werkzeuge öffnet. Die Datei bleibt auf Ihrem PC; der nächste Schritt liest sie dort und hält ihre SHA-256 fest."
   },
   "inbox": {
-    "badge_one": "{{count}} Host-Angebot wartet",
-    "badge_other": "{{count}} Host-Angebote warten",
+    "badge_one": "{{count}} Durchlauf für Ihren PC angeboten",
+    "badge_other": "{{count}} Durchläufe für Ihren PC angeboten",
     "expires": "Läuft ab {{expires}}",
-    "hostOffer": "{{from}} bietet Ihnen die Host-Rolle in „{{title}}“ an",
-    "hostRequest": "{{from}} möchte „{{title}}“ übernehmen",
+    "hostOffer": "{{from}} bietet an, „{{title}}“ auf Ihrem PC auszuführen",
+    "hostRequest": "{{from}} möchte „{{title}}“ auf dem eigenen PC ausführen",
     "title": "Angebote für Sie",
     "toolEffect": "Werkzeugfreigabe · {{tool}} auf {{pc}} ausführen"
   },
@@ -396,6 +396,7 @@
     "chooseUnderRunsWith": "Unter „Läuft mit“ wählen",
     "chosen": "Gewählt",
     "default": "Standard",
+    "defaultLevel": "Standard ({{level}})",
     "defaultNamed": "Standard ({{model}})",
     "effort": "Denkaufwand",
     "list": "LLMs",
@@ -439,12 +440,12 @@
     "annotations_other": "{{count}} Annotationen von <document/> mit Labels aus <labels/>",
     "changeSetProposed": "Hat einen Änderungssatz vorgeschlagen.",
     "instanceDataAbout": "Zu <document/> nach dem Datenmodell <model/>",
-    "openReview": "Prüfung öffnen",
+    "openReview": "Review öffnen",
     "stepResult": "{{step}}: Ergebnis",
     "title": "Ergebnis des Schritts"
   },
   "page": {"loading": "Durchlauf wird geladen …"},
-  "people": {"unknown": "Jemand (…{{id}})", "you": "Sie"},
+  "people": {"unknown": "Unbekannte Person", "you": "Sie"},
   "plan": {
     "askedAt": "Braucht {{inputs}} von „{{step}}“: oben bei diesem Schritt ausgefüllt.",
     "askedFor": "Hier abgefragt für „{{step}}“",
@@ -456,23 +457,23 @@
       "failed": "„{{step}}“ ist fehlgeschlagen und braucht einen neuen Versuch",
       "input": "„{{step}}“ wartet auf eine Antwort",
       "needs": "„{{step}}“ braucht zuerst Eingaben",
-      "offline": "„{{step}}“ wartet, bis der PC des Hosts wieder verbunden ist",
+      "offline": "„{{step}}“ wartet, bis der PC, auf dem der Durchlauf läuft, wieder verbunden ist",
       "queued": "„{{step}}“ wartet auf den Start",
       "ready": "„{{step}}“ kann jetzt laufen",
       "running": "„{{step}}“ läuft",
-      "waiting": "„{{step}}“ wartet auf einen freien Platz",
+      "waiting": "„{{step}}“ wartet auf freie Kapazität",
       "waitingForApproval": "„{{step}}“ wartet auf die Freigabe seines Werkzeugs",
       "waits": "„{{step}}“ wartet auf {{steps}}"
     },
     "prompt": {"label": "Prompt", "source": "Im Schritt vorgeschrieben."},
     "reasons": {
-      "abstract_workflow": "Dieser Workflow läuft nur in einem Workflow, der seine abstrakten Schritte füllt",
-      "does_not_resolve": "Die Schritte des Workflows lassen sich nicht auflösen",
+      "abstract_workflow": "Dieses Prozessschema wird nur in einem Prozessschema verwendet, das seine abstrakten Schritte füllt",
+      "does_not_resolve": "Die Schritte des Prozessschemas lassen sich nicht auflösen",
       "invalid_value": "„{{input}}“ passt nicht ({{kinds}})",
       "missing_context": "Dieser Durchlauf braucht noch {{kinds}}",
       "missing_input": "„{{input}}“ braucht noch einen Wert",
       "not_a_value_input": "„{{input}}“ nimmt keinen Wert",
-      "unknown_input": "„{{input}}“ ist keine Eingabe des Workflows"
+      "unknown_input": "„{{input}}“ ist keine Eingabe des Prozessschemas"
     },
     "roles": {
       "abbreviation_table": "Abkürzungstabelle",
@@ -481,12 +482,12 @@
       "label_list": "Labelliste",
       "publication_target": "Veröffentlichungsziel",
       "reference_vocabularies": "Referenzvokabulare",
-      "released_module": "Veröffentlichtes Modul",
+      "released_module": "Veröffentlichtes Ontologiemodul",
       "segmentation_rules": "Segmentierungsregeln",
       "term_properties": "Begriffseigenschaften"
     },
     "sources": {
-      "carried_output": "Aus einem früheren Workflow übernommen",
+      "carried_output": "Aus einem früheren Prozessschema übernommen",
       "context": "Aus diesem Durchlauf",
       "missing": "Bitte einen Wert eingeben",
       "missingFromThread": "Für diesen Durchlauf nicht gesetzt",
@@ -495,7 +496,7 @@
       "step_default": "Standardwert des Schritts",
       "wired_output": "Ergebnis von „{{step}}“",
       "wired_pending": "Wird von „{{step}}“ gefüllt, wenn er läuft",
-      "workflow_default": "Standardwert des Workflows"
+      "workflow_default": "Standardwert des Prozessschemas"
     },
     "stepCount_one": "{{count}} Schritt",
     "stepCount_other": "{{count}} Schritte",
@@ -506,12 +507,12 @@
     "author": {
       "about": "Zum Element ({{kind}})",
       "agent": "Mit dem Agenten",
-      "agentHint": "Der Agent schlägt Änderungen an dieser Version zur Prüfung vor.",
-      "answerHint": "Füllt die erste Antwort, nach der dieser Workflow fragt; Sie senden sie dort.",
+      "agentHint": "Der Agent schlägt Änderungen an dieser Version zum Review vor.",
+      "answerHint": "Füllt die erste Antwort, nach der dieses Prozessschema fragt; Sie senden sie dort.",
       "byHand": "Von Hand",
-      "byHandHint": "Öffnet das Formular des Elements hier. Speichern schlägt einen Änderungssatz zur Prüfung vor.",
+      "byHandHint": "Öffnet das Formular des Elements hier. Speichern schlägt einen Änderungssatz zum Review vor.",
       "byHandNote": "Das Formular öffnet sich in diesem Bereich.",
-      "byHandThread": "Füllen Sie das Formular aus und reichen Sie es zur Prüfung ein.",
+      "byHandThread": "Füllen Sie das Formular aus und reichen Sie es zum Review ein.",
       "editTitle": "Verbessern: {{name}}",
       "how": "Wie",
       "message": "Erste Nachricht",
@@ -522,7 +523,8 @@
     "documents": {
       "chosen_one": "{{count}} Dokument",
       "chosen_other": "{{count}} Dokumente",
-      "limit": "Eine Arbeit umfasst höchstens {{count}} Dokumente.",
+      "limit_one": "Eine Arbeit umfasst höchstens {{count}} Dokument.",
+      "limit_other": "Eine Arbeit umfasst höchstens {{count}} Dokumente.",
       "overlap": "Dieses Dokument ist schon gewählt, oder es enthält ein gewähltes Segment oder liegt darin.",
       "remove": "{{document}} entfernen",
       "subject": "Gegenstand"
@@ -533,7 +535,7 @@
       "hint": "Starten Sie unten neu, setzen Sie einen davon fort, oder forken Sie ab einem seiner Schritte. Ein Fork ist ein neuer Durchlauf; der frühere Durchlauf bleibt, wie er ist.",
       "open": "Öffnen",
       "title": "Frühere Läufe auf diesem Dokument",
-      "workflow": "Workflow"
+      "workflow": "Prozessschema"
     },
     "fork": {
       "atEntry": "Eintrag #{{entry}}, wie er ist",
@@ -541,48 +543,48 @@
       "point": "Forken ab",
       "pointHint": "Übernehmen Sie den Verlauf vor dem letzten Versuch des Schritts und führen Sie den Schritt im Fork erneut aus."
     },
-    "invalidBody": "Diese Adresse sagt nicht, was gestartet werden soll. Starten Sie erneut vom Dokument, vom Workflow oder von der Durchlauf-Liste aus.",
+    "invalidBody": "Diese Adresse sagt nicht, was gestartet werden soll. Starten Sie erneut vom Dokument, vom Prozessschema oder von der Durchlauf-Liste aus.",
     "invalidTitle": "Nichts vorzubereiten",
     "memory": {
       "how": "Geben Sie der Erinnerung im nächsten Schritt einen Titel.",
-      "noWorkflowBody": "Es führt keinen Workflow „Erinnerung behalten“ aus. Binden Sie in den Projekteinstellungen die DMW-Bibliothek ein, die ihn mitbringt.",
+      "noWorkflowBody": "Es hat kein Prozessschema „Eine Erinnerung festhalten“. Binden Sie in den Projekteinstellungen die DMW-Bibliothek ein, die es mitbringt.",
       "noWorkflowTitle": "Dieses Projekt kann noch keine Erinnerungen behalten",
       "threadTitle": "Erinnerung behalten: {{title}}"
     },
     "notYetBody": "Diese Art Arbeit startet noch auf ihrer eigenen Seite. Sie zieht bald in die Durchlauf-Ansicht um.",
     "notYetTitle": "Hier noch nicht vorbereitet",
     "release": {
-      "intro": "Wählen Sie Ergebnisse, Ziel und Lizenz und prüfen Sie dann die Veröffentlichung.",
-      "noWorkflowBody": "Keiner der Workflows dieses Projekts erstellt eine Veröffentlichung. Seine Bibliotheksversion ist vielleicht älter als der Veröffentlichungs-Workflow; ein Bibliotheks-Update bringt ihn.",
-      "noWorkflowTitle": "Kein Veröffentlichungs-Workflow",
+      "intro": "Wählen Sie Ergebnisse, Ziel und Lizenz und sehen Sie dann die Datenveröffentlichung durch.",
+      "noWorkflowBody": "Keines der Prozessschemata dieses Projekts erstellt eine Datenveröffentlichung. Seine Bibliotheksversion ist vielleicht älter als das Prozessschema zur Datenveröffentlichung; ein Bibliotheks-Update bringt es.",
+      "noWorkflowTitle": "Kein Prozessschema zur Datenveröffentlichung",
       "threadTitle": "Wissensdaten veröffentlichen"
     },
     "run": {
-      "chooseAnother": "Anderen Workflow wählen …",
-      "chooseEntry": "Wählen Sie den Eintrag, an dem gearbeitet wird.",
-      "chosenMissingBody": "Wählen Sie unten einen Workflow oder unter „Versionen“ eine andere Inhaltsversion.",
-      "chosenMissingTitle": "Dieser Inhaltsversion fehlt der gewählte Workflow",
+      "chooseAnother": "Anderes Prozessschema wählen …",
+      "chooseEntry": "Wählen Sie das Dokument oder Segment, an dem gearbeitet wird.",
+      "chosenMissingBody": "Wählen Sie unten ein Prozessschema oder unter „Versionen“ eine andere Inhaltsversion.",
+      "chosenMissingTitle": "Dieser Inhaltsversion fehlt das gewählte Prozessschema",
       "contentVersionHint": "Verwendet standardmäßig die neueste Inhaltsversion.",
       "corpus": "Korpus: {{corpus}} in der neuesten Version.",
-      "free": "Kein Workflow",
-      "freeHint": "Ein freies Gespräch. Schritte können Sie später trotzdem ausführen.",
+      "free": "Ohne Prozessschema",
+      "freeHint": "Ein Durchlauf ohne Prozessschema. Schritte können Sie später trotzdem ausführen.",
       "freeTitle": "Neuer Durchlauf",
       "input": "{{label}}",
       "loadingVersions": "Inhaltsversionen werden geladen…",
-      "loadingWorkflows": "Workflows werden geladen…",
+      "loadingWorkflows": "Prozessschemata werden geladen…",
       "missing": "Zum Starten fehlt {{items}}.",
-      "missingEntry": "der Eintrag, an dem gearbeitet wird",
+      "missingEntry": "das Dokument oder Segment, an dem gearbeitet wird",
       "missingLlm": "Zum Starten fehlt ein LLM für seine Agentenschritte.",
       "newThread": "Neuer Durchlauf",
       "newest": "Neueste",
-      "noContentBody": "Dieses Projekt ist neu: Es hat noch keine Inhaltsversion und keine Workflows. Starten Sie jetzt ein freies Gespräch; das legt die erste, leere Inhaltsversion des Projekts an.",
-      "noContentTitle": "Noch keine Workflows",
+      "noContentBody": "Dieses Projekt ist neu: Es hat noch keine Inhaltsversion und keine Prozessschemata. Starten Sie jetzt einen Durchlauf ohne Prozessschema; das legt die erste, leere Inhaltsversion des Projekts an.",
+      "noContentTitle": "Noch keine Prozessschemata",
       "noCorpus": "In Dokumente ist kein Korpus gewählt.",
-      "noFittingWorkflows": "Kein Workflow dieser Inhaltsversion nimmt diese Dokumente.",
-      "noWorkflows": "Diese Inhaltsversion hat keine Workflows.",
+      "noFittingWorkflows": "Kein Prozessschema dieser Inhaltsversion nimmt diese Dokumente.",
+      "noWorkflows": "Diese Inhaltsversion hat keine Prozessschemata.",
       "openWorkflow": "Öffnen",
       "optionalInput": "{{label}} (optional)",
-      "preparing": "Was die Schritte des Workflows brauchen, wird geprüft…",
+      "preparing": "Was die Schritte des Prozessschemas brauchen, wird geprüft…",
       "quoted": "„{{input}}“",
       "start": "Starten",
       "steps_one": "{{count}} Schritt",
@@ -590,9 +592,10 @@
       "takes": "Nimmt {{inputs}}.",
       "title": "Titel: {{title}}.",
       "titleOnDocument": "{{name}} · {{document}}",
-      "titleOnEntries": "{{name}} auf {{count}} Dokumenten",
+      "titleOnEntries_one": "{{name}} auf {{count}} Dokument",
+      "titleOnEntries_other": "{{name}} auf {{count}} Dokumenten",
       "versions": "Versionen",
-      "workflow": "Workflow",
+      "workflow": "Prozessschema",
       "worksOn": "Arbeitet mit"
     },
     "starting": "Wird gestartet…",
@@ -619,6 +622,46 @@
     },
     "working": "Der Agent arbeitet …"
   },
+  "remove": {
+    "goes": {
+      "results_one": "{{count}} Ergebnis",
+      "results_other": "{{count}} Ergebnisse",
+      "runs_one": "{{count}} Durchlauf",
+      "runs_other": "{{count}} Durchläufe"
+    },
+    "kept": {
+      "already_erased_one": "{{count}} Ergebnis bereits entfernt",
+      "already_erased_other": "{{count}} Ergebnisse bereits entfernt",
+      "change_sets_one": "{{count}} Änderungssatz",
+      "change_sets_other": "{{count}} Änderungssätze",
+      "comments_one": "{{count}} Kommentar oder Issue",
+      "comments_other": "{{count}} Kommentare oder Issues",
+      "forks_one": "{{count}} Fork",
+      "forks_other": "{{count}} Forks",
+      "lineage_one": "{{count}} Ergebnis eines anderen Durchlaufs",
+      "lineage_other": "{{count}} Ergebnisse anderer Durchläufe",
+      "memories_one": "{{count}} Erinnerung",
+      "memories_other": "{{count}} Erinnerungen",
+      "moved_one": "{{count}} Durchlauf seit dem Schließen geändert",
+      "moved_other": "{{count}} Durchläufe seit dem Schließen geändert",
+      "named_elsewhere_one": "{{count}} Verweis an anderer Stelle",
+      "named_elsewhere_other": "{{count}} Verweise an anderer Stelle",
+      "recorded_since_one": "{{count}} Ergebnis seit der Liste aufgezeichnet",
+      "recorded_since_other": "{{count}} Ergebnisse seit der Liste aufgezeichnet",
+      "releases_one": "{{count}} Datenveröffentlichung",
+      "releases_other": "{{count}} Datenveröffentlichungen",
+      "running_one": "{{count}} Durchlauf arbeitet noch",
+      "running_other": "{{count}} Durchläufe arbeiten noch",
+      "started_since_one": "{{count}} Durchlauf seit der Liste gestartet",
+      "started_since_other": "{{count}} Durchläufe seit der Liste gestartet",
+      "written_since_one": "{{count}} Durchlauf seit der Liste geändert",
+      "written_since_other": "{{count}} Durchläufe seit der Liste geändert"
+    },
+    "keptBy": "Gehalten durch",
+    "keptReason": "Gehalten durch, was die Liste nennt",
+    "title": "„{{title}}“ entfernen?",
+    "unlisted": "Was entfernt würde, ließ sich nicht auflisten"
+  },
   "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
   "routeNotReady": {
     "not_installed": "{{agent}} ist auf {{pc}} nicht installiert. Richten Sie es dort ein und versuchen Sie es erneut.",
@@ -630,20 +673,20 @@
       "annotations_other": "{{count}} Annotationen",
       "instance_data_one": "{{count}} Aussage",
       "instance_data_other": "{{count}} Aussagen",
-      "other_one": "{{count}} Eintrag",
-      "other_other": "{{count}} Einträge",
+      "other_one": "{{count}} Element",
+      "other_other": "{{count}} Elemente",
       "text_units_one": "{{count}} Texteinheit",
       "text_units_other": "{{count}} Texteinheiten"
     },
     "groupSettled": "{{settled}} von {{steps}} Schritten erledigt",
     "label": "Graph des Durchlaufs",
-    "noWorkflow": "Kein Workflow",
+    "noWorkflow": "Kein Prozessschema",
     "openRun": "Den Durchlauf daneben öffnen",
     "tabTitle": "Graph des Durchlaufs: {{title}}",
-    "workflow": "Workflow: {{name}}"
+    "workflow": "Prozessschema: {{name}}"
   },
   "search": {
-    "entry": "Eintrag #{{number}}",
+    "entry": "Durchlauf-Eintrag #{{number}}",
     "label": "Durchläufe durchsuchen",
     "none": "Nichts passt zu „{{query}}“.",
     "placeholder": "Durchläufe durchsuchen …",
@@ -656,7 +699,7 @@
   },
   "status": {
     "approval": {
-      "explanation": "Ein Werkzeug wartet auf die Freigabe durch die Person, der der PC des Hosts gehört. Sein Schritt läuft, sobald es freigegeben ist.",
+      "explanation": "Ein Werkzeug wartet auf die Freigabe durch die Person, der der PC gehört, auf dem der Durchlauf läuft. Sein Schritt läuft, sobald es freigegeben ist.",
       "label": "Freigabe ausstehend"
     },
     "closed": {"explanation": "Nur lesbar. Forken geht weiterhin.", "label": "Geschlossen"},
@@ -669,15 +712,15 @@
       "label": "Eingabe"
     },
     "live": {
-      "explanation": "Der Connector des Hosts ist online; der Agent kann antworten.",
-      "label": "Live"
+      "explanation": "Der DMW Connector des PCs, auf dem er läuft, ist online; der Agent kann antworten.",
+      "label": "Verbunden"
     },
     "saved": {
-      "explanation": "Gerade führt kein Connector diesen Durchlauf aus. Nur der Host kann schreiben; andere können ihn forken.",
-      "label": "Gespeichert"
+      "explanation": "Gerade führt kein DMW Connector diesen Durchlauf aus. Nur die Person, auf deren PC er läuft, kann schreiben; andere können ihn forken.",
+      "label": "Nicht verbunden"
     },
     "waiting": {
-      "explanation": "Sein Zug wartet auf einen freien Platz auf dem PC des Hosts und startet von selbst, sobald einer frei ist.",
+      "explanation": "Sein Zug wartet auf freie Kapazität auf dem PC, auf dem er läuft, und startet von selbst, sobald sie da ist.",
       "label": "Wartet"
     },
     "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
@@ -686,7 +729,7 @@
     "done": "Erledigt",
     "failed": "Fehlgeschlagen",
     "input": "Eingabe",
-    "offline": "Host offline",
+    "offline": "PC offline",
     "queued": "Wartet auf den Start",
     "ready": "Bereit",
     "running": "Läuft",
@@ -702,7 +745,7 @@
     "boundBy": "{{slot}}: {{role}} des Projekts",
     "changeBound": "Ändern",
     "changeBoundHint": "Andere Elemente für {{items}} in den Bindungen des Projekts wählen",
-    "label": "Workflow-Schritte",
+    "label": "Schritte des Prozessschemas",
     "openRun": "Den Graph des Durchlaufs daneben öffnen",
     "reads": "Liest",
     "runAll": "Alle ausführen",
@@ -715,8 +758,8 @@
     "technical": "Prompt und Verknüpfung"
   },
   "switch": {
-    "attach": "Workflow wählen…",
-    "batchItem": "Dieser Durchlauf ist ein Dokument eines Laufs auf vielen Dokumenten und behält dessen Workflow.",
+    "attach": "Prozessschema wählen…",
+    "batchItem": "Dieser Durchlauf gehört zu einer Stapelverarbeitung und behält deren Prozessschema.",
     "busy": "Laufenden Schritt zuerst abschließen oder abbrechen.",
     "confirm": "Zu „{{workflow}}“ wechseln",
     "earlier": "„{{workflow}}“, verlassen nach „{{step}}“",
@@ -727,10 +770,10 @@
     "made_other": "Bisherige Ergebnisse · {{count}}",
     "missingNow": "Jetzt fehlt: {{inputs}}",
     "neededLater": "Später benötigt: {{inputs}}",
-    "none": "Kein Workflow verwendet diese Ergebnisse.",
-    "open": "Workflow wechseln…",
+    "none": "Kein Prozessschema verwendet diese Ergebnisse.",
+    "open": "Prozessschema wechseln…",
     "outputFor": "Ergebnis für „{{input}}“",
-    "someWorkflow": "ein anderer Workflow",
+    "someWorkflow": "ein anderes Prozessschema",
     "switching": "Wechselt…",
     "uses": "Verwendet {{outputs}}",
     "withdraws": "Der Wechsel zieht die Anfrage zurück, die auf eine Antwort wartet."
@@ -738,7 +781,7 @@
   "takeOver": {
     "ask": "{{host}} fragen",
     "explanation": "{{host}} bestätigt mit einem Klick. Sein Agent läuft dann auf Ihrem PC und mit Ihrem Abonnement, für alle in diesem Durchlauf.",
-    "title": "Von {{host}} übernehmen?"
+    "title": "Auf Ihrem PC statt auf dem PC von {{host}} ausführen?"
   },
   "talk": {
     "answered": "Der Agent antwortete:",
@@ -747,9 +790,9 @@
     "noAnswer": "Der Agent gab keine Antwort.",
     "open": "Mit dem Agenten sprechen",
     "renews": {
-      "annotations": "Der Agent antwortet und kann die Annotationen überarbeiten; die Prüfung beginnt dann mit seinem Ergebnis neu.",
-      "instance_data": "Der Agent antwortet und kann die Instanzdaten überarbeiten; die Prüfung beginnt dann mit seinem Ergebnis neu.",
-      "result": "Der Agent antwortet und kann das Ergebnis überarbeiten; die Prüfung beginnt dann mit seinem Ergebnis neu."
+      "annotations": "Der Agent antwortet und kann die Annotationen überarbeiten; das Review beginnt dann mit seinem Ergebnis neu.",
+      "instance_data": "Der Agent antwortet und kann die Aussagen überarbeiten; das Review beginnt dann mit seinem Ergebnis neu.",
+      "result": "Der Agent antwortet und kann das Ergebnis überarbeiten; das Review beginnt dann mit seinem Ergebnis neu."
     },
     "request": "Ihre Frage oder Bitte an den Agenten",
     "send": "An den Agenten senden"
@@ -760,8 +803,8 @@
     "answerHere": "Antworten Sie hier oder auf {{pc}}; die erste Antwort zählt. Der Schritt läuft von selbst, sobald es freigegeben ist.",
     "apiEmbedding": "Über eine API",
     "approve": "Freigeben",
-    "authorOnly": "Von {{author}}; niemand sonst hat es geprüft.",
-    "byReviewed": "Von {{author}}, geprüft von {{reviewers}}.",
+    "authorOnly": "Von {{author}}; ohne Review durch andere.",
+    "byReviewed": "Von {{author}}, Review von {{reviewers}}.",
     "copyCommand": "Befehl kopieren",
     "copyVersion": "Werkzeugversion kopieren",
     "decline": "Ablehnen",
@@ -771,13 +814,14 @@
     "detailModel": "Embedding-Modell",
     "detailReads": "Liest",
     "detailRuntime": "Laufzeit",
+    "detailSdk": "Werkzeughilfen",
     "detailVersion": "Version",
     "details": "Details",
-    "hostPc": "dem PC des Hosts",
+    "hostPc": "dem PC, auf dem der Durchlauf läuft",
     "inTerminal": "In einem Terminal auf diesem PC:",
     "limits": "{{seconds}} s, {{memory}} MB Speicher, {{output}} MB Ausgabe",
     "localEmbedding": "Lokal",
-    "message": "Diese neue Werkzeugversion erlaubt nur die Person, der der hostende PC gehört: einmal, auf der Freigabeseite dieses PCs.",
+    "message": "Diese neue Werkzeugversion erlaubt nur die Person, der der PC gehört, auf dem der Durchlauf läuft.",
     "nodeOnly": "Nur die eingebauten Module von Node",
     "notThisPc": "Läuft auf {{pc}}, nicht auf diesem PC.",
     "openApprovalsOn": "Freigaben auf {{pc}} öffnen",
@@ -788,14 +832,14 @@
       "noAnswer": "{{pc}} hat nicht geantwortet. Versuchen Sie es erneut oder antworten Sie auf {{pc}}.",
       "notOwner": "Nur das Konto, mit dem {{pc}} gekoppelt ist, kann antworten.",
       "notPending": "Schon beantwortet, auf {{pc}} oder hier; nichts geändert.",
-      "off": "{{pc}} nimmt Antworten nur auf seiner eigenen Seite an.",
       "updateNeeded": "Aktualisieren Sie den DMW Connector auf {{pc}}, um hier zu antworten; bis dahin antworten Sie auf {{pc}}."
     },
     "readsSources": "die Quelldokumente des Projekts",
-    "reviewedBy": "Geprüft von {{reviewers}}.",
+    "reviewedBy": "Review von {{reviewers}}.",
+    "sdkNew": "{{version}} vom DMW-Server, neu auf diesem PC",
     "serverDefaults": "Die Vorgaben des Servers",
-    "title": "{{tool}} auf dem PC des Hosts freigeben",
-    "unknownVouch": "Wer es geschrieben und geprüft hat, ist nicht bekannt.",
+    "title": "{{tool}} auf dem PC freigeben, auf dem der Durchlauf läuft",
+    "unknownVouch": "Wer es geschrieben und wer das Review gemacht hat, ist nicht bekannt.",
     "useCommand": "Stattdessen einen Befehl verwenden",
     "version": "Werkzeug {{tool}}, Version {{version}}",
     "waiting": "Wartet auf Freigabe auf {{pc}}. Danach läuft der Schritt automatisch.",
@@ -821,38 +865,46 @@
   "toolStep": {
     "awaitingApproval": "wartet auf Freigabe",
     "checks": {
-      "cannotRun": "{{count}} konnten nicht laufen",
-      "failed": "{{count}} fehlgeschlagen",
-      "notChecked": "{{count}} nicht geprüft",
-      "passed": "{{count}} bestanden"
+      "cannotRun_one": "{{count}} konnte nicht laufen",
+      "cannotRun_other": "{{count}} konnten nicht laufen",
+      "failed_one": "{{count}} fehlgeschlagen",
+      "failed_other": "{{count}} fehlgeschlagen",
+      "notChecked_one": "{{count}} nicht geprüft",
+      "notChecked_other": "{{count}} nicht geprüft",
+      "passed_one": "{{count}} bestanden",
+      "passed_other": "{{count}} bestanden"
     },
     "code": "Code",
     "codeOf": "Code von {{tool}}",
-    "offline": "wartet auf den PC des Hosts",
+    "offline": "wartet auf den PC, auf dem der Durchlauf läuft",
     "queued": "wartet auf den Start",
-    "running": "running…",
-    "waitingForSlot": "wartet auf einen freien Platz"
+    "running": "läuft…",
+    "waitingForSlot": "wartet auf freie Kapazität"
   },
   "toolTurn": {
     "browseTerms": "Im Datenmodell ansehen",
+    "byteCount_one": "{{count}} Byte",
+    "byteCount_other": "{{count}} Bytes",
     "documents_one": "{{count}} Dokument für das Korpus des Durchlaufs, hochgeladen",
     "documents_other": "{{count}} Dokumente für das Korpus des Durchlaufs, hochgeladen",
     "duration": "Dauer",
+    "fileCount_one": "{{count}} Datei",
+    "fileCount_other": "{{count}} Dateien",
     "inputFileLabel": "Datei im Arbeitsordner für {{input}}",
     "memoized": "Gespeicherte Ergebnisse wiederverwendet",
     "more_one": "und {{count}} weiteres",
     "more_other": "und {{count}} weitere",
-    "newItem": "Neues Element ({{kind}}), zur Prüfung vorzuschlagen",
-    "onRuntime": "auf dem Connector ({{runtime}})",
+    "newItem": "Neues Element ({{kind}}), zum Review vorzuschlagen",
+    "onRuntime": "auf dem DMW Connector ({{runtime}})",
     "onServer": "auf dem Server",
     "openItem": "Das Element öffnen",
     "output": "Ergebnis {{part}}",
     "outputs": "Ergebnisse:",
-    "parameters": "Parameter",
+    "parameters": "Werkzeugparameter",
     "requested": "Werkzeugschritt {{step}} angefordert, {{route}}:",
     "requestedWithoutStep": "Werkzeuglauf angefordert, {{route}}:",
     "score": "Wert {{score}}",
-    "sourceVersionSummary": "{{source}} · {{commit}} · {{files}} Dateien, {{bytes}} Bytes",
+    "sourceVersionSummary": "{{source}} · {{commit}} · {{files}}, {{bytes}}",
     "terms_one": "{{count}} Ontologiebegriff.",
     "terms_other": "{{count}} Ontologiebegriffe.",
     "title": "Werkzeuglauf",
@@ -866,12 +918,12 @@
       "derived": "Abgeleitete Daten",
       "derived_records": "Abgeleitete Datensätze",
       "html_page": "HTML-Seite",
-      "instance_data": "Instanzdaten",
+      "instance_data": "Aussagen",
       "item": "Element",
       "item_refs": "Elementreferenzen",
       "memory": "Erinnerung",
-      "release": "Veröffentlichung",
-      "release_request": "Veröffentlichungsauftrag",
+      "release": "Datenveröffentlichung",
+      "release_request": "Veröffentlichungsanfrage",
       "result": "Ergebnis",
       "source_version": "Quellversion",
       "term_cards": "Begriffskarten",
@@ -885,10 +937,12 @@
     "agentOnly": "Agent {{agent}}",
     "agentRoute": "Agent {{agent}}, {{model}}",
     "agentSetup": {
-      "counts": "{{skills}} eigene Skills, {{servers}} MCP-Server, {{files}} Anweisungsdateien",
+      "counts": "{{skills}}, {{servers}}, {{files}}",
       "digest": "Prüfsumme der Einrichtung",
       "dmw_only": "Lief nur mit DMW",
       "extend": "Lief mit Ihrer Einrichtung + DMW",
+      "files_one": "{{count}} Anweisungsdatei",
+      "files_other": "{{count}} Anweisungsdateien",
       "hooks": "Hooks",
       "memory": "Agent-Gedächtnis",
       "memoryRead": "lesen: {{read}}, speichern: aus",
@@ -898,6 +952,10 @@
       "serverLoaded": "{{name}} (geladen)",
       "serverOff": "{{name}} (nicht angehakt, aus)",
       "servers": "MCP-Server",
+      "servers_one": "{{count}} MCP-Server",
+      "servers_other": "{{count}} MCP-Server",
+      "skills_one": "{{count}} eigener Skill",
+      "skills_other": "{{count}} eigene Skills",
       "title": "Agent-Einrichtung",
       "tryDmwOnly": "Nur mit DMW versuchen",
       "tryDmwOnlyHelp": "Führt dies erneut aus, ohne Ihre eigenen Anweisungen, Skills, MCP-Server und Plugins, um zu sehen, ob sie den Fehler verursacht haben."
@@ -953,17 +1011,17 @@
     "awaitingApproval": "Wartet auf die Freigabe seines Werkzeugs",
     "changeAgentsAtOnce": "Auf {{pc}} ändern",
     "fetchingModel": "Lädt das Embedding-Modell",
-    "hostOffline": "Wartet, bis der PC des Hosts wieder verbunden ist",
+    "hostOffline": "Wartet, bis der PC, auf dem der Durchlauf läuft, wieder verbunden ist",
     "modelReceived": "{{megabytes}} MB",
     "toolRunning": "Werkzeug läuft",
-    "waitingForSlot": "Wartet auf einen freien Platz auf {{pc}}",
+    "waitingForSlot": "Wartet auf freie Kapazität auf {{pc}}",
     "workDone": "{{done}} von {{total}}"
   },
   "turnStates": {
     "cancelled": "Abgebrochen",
     "cancelling": "Wird abgebrochen",
     "completed": "Abgeschlossen",
-    "dispatched": "An den Connector geschickt",
+    "dispatched": "An den DMW Connector geschickt",
     "failed": "Fehlgeschlagen",
     "queued": "Wartet auf den Start",
     "running": "Agent arbeitet"
@@ -984,7 +1042,7 @@
     "reduced": "gekürzt, Stufe {{level}}",
     "step": "Schritt",
     "subject": "Dokument",
-    "workflow": "Workflow"
+    "workflow": "Prozessschema"
   },
   "waits": {
     "changeSetCurators": "Wartet auf die Kuration der Änderung.",
@@ -992,22 +1050,22 @@
     "memoryOwner": "Wartet auf die Person, der die Erinnerung gehört.",
     "participants": "Wartet auf eine Antwort von jemandem, der in diesem Durchlauf schreiben darf.",
     "resultCurators": "Wartet auf die Kuration des Ergebnisses.",
-    "workflowLeft": "Wartet, bis {{name}} den Workflow fortsetzt.",
-    "workflowLeftHost": "Workflow verlassen; dieser Schritt wartet weiter. Setzen Sie den Workflow fort, um ihn zu beantworten.",
+    "workflowLeft": "Wartet, bis {{name}} das Prozessschema fortsetzt.",
+    "workflowLeftHost": "Prozessschema verlassen; dieser Schritt wartet weiter. Setzen Sie das Prozessschema fort, um ihn zu beantworten.",
     "yours": "Wartet auf Ihre Antwort."
   },
   "workflow": {
     "completed": "Abgeschlossen",
     "condition": "{{step}}: {{state}}",
     "conditionState": {"satisfied": "erreicht", "undetermined": "offen", "unsatisfied": "verfehlt"},
-    "leave": "Workflow verlassen",
+    "leave": "Prozessschema verlassen",
     "left": "Verlassen",
     "outcome": {
       "satisfied": "Ziel erreicht",
       "undetermined": "Ziel offen",
       "unsatisfied": "Ziel verfehlt"
     },
-    "resume": "Workflow fortsetzen",
-    "unnamed": "Workflow"
+    "resume": "Prozessschema fortsetzen",
+    "unnamed": "Prozessschema"
   }
 }

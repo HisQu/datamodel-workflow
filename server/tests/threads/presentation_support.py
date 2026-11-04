@@ -38,7 +38,7 @@ async def mirroring_world(tmp_path: Path) -> AsyncIterator[World]:
         try:
             yield built
         finally:
-            await built.threads.shut_down()
+            await built.shut_down_threads()
             await built.check_engine.stop()
 
 

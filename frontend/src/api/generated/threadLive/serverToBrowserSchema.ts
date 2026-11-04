@@ -1278,10 +1278,9 @@ export const serverToBrowserSchema: object = {
           "title": "Request Id",
           "type": "string"
         },
-        "tool": {"$ref": "#/$defs/ToolApprovalDetails"},
-        "web_app_answers": {"$ref": "#/$defs/WebAppAnswers"}
+        "tool": {"$ref": "#/$defs/ToolApprovalDetails"}
       },
-      "required": ["request_id", "input_digest", "expires_at", "web_app_answers", "tool"],
+      "required": ["request_id", "input_digest", "expires_at", "tool"],
       "title": "PendingToolApproval",
       "type": "object"
     },
@@ -2882,6 +2881,18 @@ export const serverToBrowserSchema: object = {
       "title": "ThreadStateMessage",
       "type": "object"
     },
+    "ThreadUnlistedMessage": {
+      "additionalProperties": false,
+      "description": "A Thread of a followed project was removed (F158 part 3's erasure): its line goes.",
+      "properties": {
+        "project_id": {"title": "Project Id", "type": "string"},
+        "thread_id": {"title": "Thread Id", "type": "string"},
+        "type": {"const": "thread_unlisted", "title": "Type", "type": "string"}
+      },
+      "required": ["type", "project_id", "thread_id"],
+      "title": "ThreadUnlistedMessage",
+      "type": "object"
+    },
     "ThreadViewer": {
       "additionalProperties": false,
       "description": "What the person reading may do now, by the Run's rules and their project permission.",
@@ -2972,6 +2983,14 @@ export const serverToBrowserSchema: object = {
           "type": "array"
         },
         "runtime": {"$ref": "#/$defs/ToolRuntimeKind"},
+        "sdk": {
+          "anyOf": [
+            {"$ref": "#/$defs/ToolApprovalSdk"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The tool SDK this request also asks about; absent when the PC owner approved it\nalready, and from connectors before `tool_runs/2`."
+        },
         "tool_name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Tool Name", "type": "string"},
         "tool_ref": {
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$",
@@ -3003,6 +3022,27 @@ export const serverToBrowserSchema: object = {
         "reads_sources"
       ],
       "title": "ToolApprovalDetails",
+      "type": "object"
+    },
+    "ToolApprovalSdk": {
+      "description": "The tool SDK a request also asks about (`tool_runs/2`): the server sends it with every\nrun, and the PC owner approves each version once, as a tool version (the tool-agnostic\nconnector's design, T-1 (a)).",
+      "properties": {
+        "digest": {
+          "description": "The SDK's identity, computed by the connector from its files.",
+          "pattern": "^sha256-jcs:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "files": {
+          "description": "Its file names in the run folder.",
+          "items": {"type": "string"},
+          "title": "Files",
+          "type": "array"
+        },
+        "version": {"maxLength": 100, "minLength": 1, "title": "Version", "type": "string"}
+      },
+      "required": ["version", "digest", "files"],
+      "title": "ToolApprovalSdk",
       "type": "object"
     },
     "ToolCallEvent": {
@@ -3358,6 +3398,15 @@ export const serverToBrowserSchema: object = {
           "enum": ["node", "python", "built_in"],
           "title": "Runtime",
           "type": "string"
+        },
+        "sdk_digest": {
+          "anyOf": [
+            {"pattern": "^sha256-jcs:[0-9a-f]{64}$", "type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The SDK the connector staged, by the identity the PC owner approved (`tool_runs/2`);\nabsent before it and for built-in tools.",
+          "title": "Sdk Digest"
         },
         "sdk_version": {
           "anyOf": [
@@ -4543,7 +4592,8 @@ export const serverToBrowserSchema: object = {
         "switch_workflow",
         "run_on_many",
         "fork",
-        "save_as_workflow"
+        "save_as_workflow",
+        "remove"
       ],
       "title": "ViewerActionName",
       "type": "string"
@@ -4566,12 +4616,6 @@ export const serverToBrowserSchema: object = {
       "required": ["reference", "name"],
       "title": "WaitingTool",
       "type": "object"
-    },
-    "WebAppAnswers": {
-      "description": "Whether the PC's owner lets the web app answer for this PC (`[tool_consent]\nweb_app_answers`).",
-      "enum": ["accepted", "off"],
-      "title": "WebAppAnswers",
-      "type": "string"
     },
     "WorkProgressEvent": {
       "description": "A tool's own count of its work so far, such as documents converted of all (F67): what\na step's progress bar shows. The connector reads it about once a second.",
@@ -4689,6 +4733,7 @@ export const serverToBrowserSchema: object = {
     {"$ref": "#/$defs/TurnSnapshotMessage"},
     {"$ref": "#/$defs/ThreadListMessage"},
     {"$ref": "#/$defs/ThreadListedMessage"},
+    {"$ref": "#/$defs/ThreadUnlistedMessage"},
     {"$ref": "#/$defs/ThreadPlacementsChangedMessage"},
     {"$ref": "#/$defs/LiveErrorMessage"}
   ],

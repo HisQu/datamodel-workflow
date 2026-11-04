@@ -99,7 +99,7 @@ class Extractions:
         if not await context.records.extractions.insert(record):
             raced = await self.view(facts.key)
             return RecordedExtraction(_same_facts(raced, facts), created=False)
-        await context.store.replace_graphs(self._graph_quads(facts.key, graphs))
+        await self._write_while_held([(facts.key, self._graph_quads(facts.key, graphs))])
         return RecordedExtraction(record, created=True)
 
     async def impact_candidates(self, project_id: ProjectId) -> list[ExtractionRecord]:
@@ -402,7 +402,10 @@ class Extractions:
         return serialise_package([*graphs.assertion, *graphs.provenance], package_format)
 
     async def ensure_in_store(self, records: Sequence[ExtractionRecord]) -> None:
-        """Write again the graphs the store lost; it is rebuilt from the records (K-6)."""
+        """Write again the graphs the store lost; it is rebuilt from the records (K-6). Only
+        for results whose records still exist, read again under the store's rebuild lock,
+        which an erasure takes too: a caller that loaded a result before its erasure never
+        writes its graphs back (Sol delta S14)."""
         iris = self._context.iris
         names = [
             name
@@ -413,12 +416,37 @@ class Extractions:
             )
         ]
         missing = await self._context.store.missing_graphs(names)
-        for record in records:
-            source = record.facts.key
-            if {iris.extraction(source), iris.provenance_graph(source)} & missing:
-                await self._context.store.replace_graphs(
-                    self._graph_quads(source, self._graphs(record.facts))
+        lost = [
+            record
+            for record in records
+            if {iris.extraction(record.facts.key), iris.provenance_graph(record.facts.key)}
+            & missing
+        ]
+        await self._write_while_held(
+            [
+                (record.facts.key, self._graph_quads(record.facts.key, self._graphs(record.facts)))
+                for record in lost
+            ]
+        )
+
+    async def _write_while_held(
+        self, writes: Sequence[tuple[ResultReference, dict[Iri, Sequence[Quad]]]]
+    ) -> None:
+        """Write each result's graphs if its record still exists, read again under the store's
+        rebuild lock, which an erasure takes too: every writer of a result's graphs goes
+        through here, so none writes one back after its erasure (Sol delta S14, S15)."""
+        if not writes:
+            return
+        async with self._context.graph_rebuilds:
+            held = {
+                str(record.facts.key)
+                for record in await self._context.records.extractions.find_many(
+                    [source for source, _graphs in writes]
                 )
+            }
+            for source, graphs in writes:
+                if str(source) in held:
+                    await self._context.store.replace_graphs(graphs)
 
     def _graphs(self, facts: ExtractionFacts) -> ExtractionGraphs:
         return extraction_graphs(

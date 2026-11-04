@@ -8,27 +8,40 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { silentLogger } from "../../src/logging/logger.js";
 import { toolEnvironmentsDirectory } from "../../src/tools/offeredToolRuntimes.js";
 import { PythonEnvironments } from "../../src/tools/python/pythonEnvironments.js";
-import { PythonToolRuntime, pythonToolSdkVersion } from "../../src/tools/python/pythonToolRuntime.js";
+import { PythonToolRuntime } from "../../src/tools/python/pythonToolRuntime.js";
 import { toolLocalData } from "../../src/tools/localData.js";
 import { runFoldersDirectory } from "../../src/tools/runFolder.js";
 import { runFolderVariable } from "../../src/tools/toolEnvironment.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import type { JsonValue, ToolOutputUploader, ToolRunResult, ToolRunSpecification } from "../../src/tools/toolRunTypes.js";
 import { systemUv, temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
+import { serverSdk } from "../support/toolTurnFixtures.js";
 
 const fakePythonToolSource = fs.readFileSync(fileURLToPath(new URL("../fakes/fakePythonTool.py", import.meta.url)), "utf8");
 const fakeToolReference = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bb2@0123456789abcdef0123456789abcdef01234567";
 
 let runCounter = 0;
+/** The inputs every run's request names, as a tool reads them. */
+const fictionalInputs = { units: [{ unit: "urn:example:unit:1", text: "Gerold Erdacht, Bf. v. Sonstwo." }] };
 
 function specification(behaviour: string, changes: Partial<ToolRunSpecification> = {}, parameters: Record<string, JsonValue> = {}): ToolRunSpecification {
   runCounter += 1;
+  // Each workspace input as the server names it in `request.json` (`dmw-tool-request/2`).
+  const workspaceInputs = Object.fromEntries(Object.entries(changes.workspaceFiles ?? {}).map(([name, file]) => [name, { value: { path: file }, workspace_file: true }]));
   return {
     runId: `0192f0d0-9999-7000-8000-${String(runCounter).padStart(12, "0")}`,
     runtime: "python",
     tool: { name: "fake_python_tool", reference: fakeToolReference, fileName: "fake_python_tool.py", source: fakePythonToolSource },
-    parameters: { behaviour, ...parameters },
-    inputs: { units: [{ unit: "urn:example:unit:1", text: "Gerold Erdacht, Bf. v. Sonstwo." }] },
+    sdk: serverSdk(".py"),
+    requestText: JSON.stringify({
+      format: "dmw-tool-request/2",
+      tool: { name: "fake_python_tool", ref: fakeToolReference },
+      parameters: { behaviour, ...parameters },
+      inputs: { units: { value: fictionalInputs.units }, ...workspaceInputs },
+      model: null,
+    }),
+    fileSets: {},
+    stagingBudget: { maximumBytes: 64 * 1024 * 1024, maximumFiles: 1000 },
     model: null,
     workspaceFiles: {},
     workspaceRoot: null,
@@ -67,6 +80,7 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
       uv,
       pythonPreference: "managed",
       findLinks: [],
+      torchBackend: "cpu",
       installTimeoutMilliseconds: 300_000,
       uvCacheDirectory: null,
       directory: toolEnvironmentsDirectory(dataDirectory),
@@ -84,11 +98,12 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
     const spec = specification("echo");
     const first = await run(spec);
     const outputs = outputsOf(first);
-    expect(outputs["echoed"]).toEqual(spec.inputs);
+    expect(outputs["echoed"]).toEqual(fictionalInputs);
     expect(outputs["tool"]).toEqual({ name: "fake_python_tool", ref: fakeToolReference });
-    expect(outputs["sdk_version"]).toBe(pythonToolSdkVersion);
+    expect(outputs["sdk_version"]).toBe(spec.sdk.version);
     expect(outputs["isolated"]).toBe(1);
-    expect(first.runtime).toMatchObject({ runtime: "python", sdk_version: pythonToolSdkVersion });
+    expect(first.runtime).toMatchObject({ runtime: "python" });
+    expect(first.sdkDigest).toMatch(/^sha256-jcs:[0-9a-f]{64}$/);
     expect(first.runtime?.runtime_version).toMatch(/^3\.\d+\.\d+$/);
     expect(first.runtime?.environment_digest).toBe(`sha256:${createHash("sha256").update("").digest("hex")}`);
     const again = await run(specification("echo"));

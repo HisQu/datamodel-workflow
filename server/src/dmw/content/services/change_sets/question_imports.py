@@ -62,8 +62,13 @@ async def propose_question_import(  # noqa: PLR0913 - service dependencies and i
                 for item in list_item_files(store, head):
                     if item.location.kind is ProjectItemKind.COMPETENCY_QUESTION:
                         question = parse_competency_question(required_blob(store, item.file.blob))
-                        if question.content.provenance is not None:
-                            ids.add(question.content.provenance.original_id)
+                        # A folded question counts as present: the question kept holds it.
+                        for provenance in (
+                            question.content.provenance,
+                            *(folded.provenance for folded in question.content.folded),
+                        ):
+                            if provenance is not None:
+                                ids.add(provenance.original_id)
             return ids
 
         existing = await in_worker_thread(read_original_ids)

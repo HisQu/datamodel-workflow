@@ -52,6 +52,7 @@ from dmw.content.process.declarations.step_axes import uses_llm
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.selectors import (
     AcceptedInstanceDataSelector,
+    CorpusDocumentsSelector,
     DerivedRecordsSelector,
     SegmentTypeScope,
     SourceScopeSelector,
@@ -348,7 +349,7 @@ def _binding_inputs(definition: StepDefinition, taken: set[str]) -> list[InputDe
     )
     if proposes_into_corpus or any(
         (isinstance(selector, SourceScopeSelector) and scope_reads.reads_corpus(selector.scope))
-        or isinstance(selector, DerivedRecordsSelector)
+        or isinstance(selector, DerivedRecordsSelector | CorpusDocumentsSelector)
         for selector in selectors
     ):
         inputs.append(

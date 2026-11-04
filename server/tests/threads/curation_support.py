@@ -14,15 +14,16 @@ if TYPE_CHECKING:
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import ReviewDecisionKind
     from dmw.data import ExtractionRecord
-    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.ids import ItemId, ProjectId, UserId
 
 
 @dataclass
 class FakeCuration:
-    """Module A's curation answers: each curator here curates every touched item, and every
-    knowledge-data result (ADR-0026 slice 3a)."""
+    """Module A's curation answers: each curator here curates every touched item but those
+    in `not_curated`, and every knowledge-data result (ADR-0026 slice 3a)."""
 
     curators: set[UserId] = field(default_factory=set)
+    not_curated: set[ItemId] = field(default_factory=set)
 
     async def curates(self, actor: UserId, record: ExtractionRecord) -> bool:
         del record
@@ -36,8 +37,7 @@ class FakeCuration:
         decision: ReviewDecisionKind,
     ) -> CuratorStanding:
         del project_id, decision
-        if actor not in self.curators:
+        covered = frozenset(item for item in touched if item.item_id not in self.not_curated)
+        if actor not in self.curators or (touched and not covered):
             raise DmwError(ErrorCode.PERMISSION_DENIED, "Not a fictional curator.")
-        return CuratorStanding(
-            covered_items=frozenset(touched), grants=(), second_reviewer_required=False
-        )
+        return CuratorStanding(covered_items=covered, grants=(), second_reviewer_required=False)

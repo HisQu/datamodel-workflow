@@ -11,6 +11,7 @@ export type ServerToBrowserMessage =
   | TurnSnapshotMessage
   | ThreadListMessage
   | ThreadListedMessage
+  | ThreadUnlistedMessage
   | ThreadPlacementsChangedMessage
   | LiveErrorMessage;
 export type At = string;
@@ -774,6 +775,11 @@ export type RequestEntry1 = number;
  */
 export type EnvironmentDigest1 = string | null;
 export type Runtime = "node" | "python" | "built_in";
+/**
+ * The SDK the connector staged, by the identity the PC owner approved (`tool_runs/2`);
+ * absent before it and for built-in tools.
+ */
+export type SdkDigest = string | null;
 export type SdkVersion = string | null;
 /**
  * The runtime's version, or DMW's server version for a built-in tool.
@@ -1153,17 +1159,21 @@ export type ProvenanceKnown = boolean;
 export type ReadsSources = boolean;
 export type RequiresPython = string | null;
 export type Reviewers = string[];
+/**
+ * The SDK's identity, computed by the connector from its files.
+ */
+export type Digest2 = string;
+/**
+ * Its file names in the run folder.
+ */
+export type Files = string[];
+export type Version6 = string;
 export type ToolName2 = string;
 export type ToolRef = string;
 /**
  * Workspace files the step gives it, by the path the participant named.
  */
 export type WorkspaceFiles = string[];
-/**
- * Whether the PC's owner lets the web app answer for this PC (`[tool_consent]
- * web_app_answers`).
- */
-export type WebAppAnswers = "accepted" | "off";
 export type WaitKind = "approval" | "slot";
 export type RequestEntry7 = number;
 /**
@@ -1261,7 +1271,8 @@ export type ViewerActionName =
   | "switch_workflow"
   | "run_on_many"
   | "fork"
-  | "save_as_workflow";
+  | "save_as_workflow"
+  | "remove";
 /**
  * Set from `refusal`, never on its own.
  */
@@ -1389,7 +1400,10 @@ export type Type5 = "thread_list";
 export type ProjectId4 = string;
 export type Type6 = "thread_listed";
 export type ProjectId5 = string;
-export type Type7 = "thread_placements_changed";
+export type ThreadId8 = string;
+export type Type7 = "thread_unlisted";
+export type ProjectId6 = string;
+export type Type8 = "thread_placements_changed";
 /**
  * Stable machine-readable error code.
  */
@@ -1417,13 +1431,13 @@ export type Title9 = string;
 /**
  * URI of the problem type: urn:dmw:error:<code>.
  */
-export type Type8 = string;
+export type Type9 = string;
 /**
  * Set when a project subscription failed.
  */
-export type ProjectId6 = string | null;
-export type ThreadId8 = string | null;
-export type Type9 = "error";
+export type ProjectId7 = string | null;
+export type ThreadId9 = string | null;
+export type Type10 = "error";
 
 /**
  * Contiguous entries of the Thread's path, in order, right after the last one sent.
@@ -2266,6 +2280,7 @@ export interface ToolRuntimeUsed {
    */
   model?: ToolModelIdentity | null;
   runtime: Runtime;
+  sdk_digest?: SdkDigest;
   sdk_version: SdkVersion;
   version: Version5;
 }
@@ -2704,7 +2719,6 @@ export interface PendingToolApproval {
   input_digest: InputDigest1;
   request_id: RequestId;
   tool: ToolApprovalDetails;
-  web_app_answers: WebAppAnswers;
 }
 /**
  * What the PC owner sees about a tool version before answering, the same on the PC's
@@ -2727,9 +2741,24 @@ export interface ToolApprovalDetails {
   requires_python: RequiresPython;
   reviewers: Reviewers;
   runtime: ToolRuntimeKind;
+  /**
+   * The tool SDK this request also asks about; absent when the PC owner approved it
+   * already, and from connectors before `tool_runs/2`.
+   */
+  sdk?: ToolApprovalSdk | null;
   tool_name: ToolName2;
   tool_ref: ToolRef;
   workspace_files: WorkspaceFiles;
+}
+/**
+ * The tool SDK a request also asks about (`tool_runs/2`): the server sends it with every
+ * run, and the PC owner approves each version once, as a tool version (the tool-agnostic
+ * connector's design, T-1 (a)).
+ */
+export interface ToolApprovalSdk {
+  digest: Digest2;
+  files: Files;
+  version: Version6;
 }
 export interface WaitingTool {
   name: Name7;
@@ -2948,18 +2977,26 @@ export interface ThreadListedMessage {
   type: Type6;
 }
 /**
+ * A Thread of a followed project was removed (F158 part 3's erasure): its line goes.
+ */
+export interface ThreadUnlistedMessage {
+  project_id: ProjectId5;
+  thread_id: ThreadId8;
+  type: Type7;
+}
+/**
  * The person's settled and snoozed Threads in a followed project changed (F44); read
  * them again: `GET /projects/{p}/thread-placements`.
  */
 export interface ThreadPlacementsChangedMessage {
-  project_id: ProjectId5;
-  type: Type7;
+  project_id: ProjectId6;
+  type: Type8;
 }
 export interface LiveErrorMessage {
   problem: ProblemDetails;
-  project_id?: ProjectId6;
-  thread_id: ThreadId8;
-  type: Type9;
+  project_id?: ProjectId7;
+  thread_id: ThreadId9;
+  type: Type10;
 }
 /**
  * RFC 9457 problem details, with DMW's extension members `code`, `request_id` and
@@ -2973,7 +3010,7 @@ export interface ProblemDetails {
   request_id: RequestId1;
   status: Status1;
   title: Title9;
-  type: Type8;
+  type: Type9;
 }
 /**
  * Structured facts about this occurrence.

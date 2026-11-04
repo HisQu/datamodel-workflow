@@ -13,34 +13,10 @@
     },
     "units": {
       "selector": {
-        "kind": "source_scope",
-        "scope": {
-          "union": [
-            {
-              "segments": {
-                "type": "head",
-                "within": {
-                  "without_records": {
-                    "kind": "corpus-vectors/1",
-                    "within": {"corpus": "bound"}
-                  }
-                }
-              }
-            },
-            {
-              "segments": {
-                "type": "subentry",
-                "within": {
-                  "without_records": {
-                    "kind": "corpus-vectors/1",
-                    "within": {"corpus": "bound"}
-                  }
-                }
-              }
-            }
-          ]
-        },
-        "version": 1
+        "kind": "corpus_documents",
+        "segments": ["head", "subentry"],
+        "version": 1,
+        "without_records": "corpus-vectors/1"
       },
       "source": "selector"
     }

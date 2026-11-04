@@ -11,15 +11,15 @@ import os
 import sqlite3
 import tempfile
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.digests import sha256_digest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms.rfc8785 import jcs_text
-from dmw.threads.frozen_scopes.models import UNIT_BYTES, FrozenUnit
+from dmw.threads.frozen_scopes.models import FrozenUnit, UnitKind, exceeds_its_unit
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Iterable, Iterator, Sequence
 
     from pydantic import JsonValue
 
@@ -47,9 +47,9 @@ class ManifestBuilder:
         self._counts[name] = 0
         return name
 
-    def add(self, table: str, reference: str, kind: str, text: str) -> None:
+    def add(self, table: str, reference: str, kind: UnitKind, text: str) -> None:
         body = text.encode("utf-8")
-        if len(body) > UNIT_BYTES:
+        if exceeds_its_unit(kind, len(body)):
             raise DmwError(ErrorCode.CONTENT_LIMIT_EXCEEDED, "A source unit exceeds 1 MiB.")
         inserted = self.connection.execute(
             f"INSERT OR IGNORE INTO {table} VALUES (?, ?, ?, ?)",  # noqa: S608 - private generated table names
@@ -125,6 +125,35 @@ class ManifestBuilder:
     def close(self) -> None:
         self.connection.close()
         self.path.unlink(missing_ok=True)
+
+
+ORDINAL_STRIDE: Final = 256
+"""How far apart the unit keys a reader keeps are (`units_from`)."""
+
+
+def ordered_units(connection: sqlite3.Connection) -> Iterator[FrozenUnit]:
+    """Every unit of a published manifest, in unit order."""
+    for row in connection.execute(
+        "SELECT unit, kind, text_sha256, size_bytes FROM units ORDER BY unit"
+    ):
+        yield FrozenUnit.model_validate(dict(row))
+
+
+def units_from(
+    connection: sqlite3.Connection, kept: Sequence[str], index: int, limit: int
+) -> list[FrozenUnit]:
+    """Up to `limit` units of a published manifest from the one at `index`, in unit order.
+    `kept` is every `ORDINAL_STRIDE`th unit key in that order, from the reader's one pass over
+    the manifest. The read starts at the kept key before `index`, at most `ORDINAL_STRIDE` rows
+    away, not at the manifest's start, so reading a whole scope by index stays linear."""
+    if not 0 <= index // ORDINAL_STRIDE < len(kept):
+        return []
+    rows = connection.execute(
+        "SELECT unit, kind, text_sha256, size_bytes FROM units WHERE unit >= ? "
+        "ORDER BY unit LIMIT ? OFFSET ?",
+        (kept[index // ORDINAL_STRIDE], limit, index % ORDINAL_STRIDE),
+    )
+    return [FrozenUnit.model_validate(dict(row)) for row in rows]
 
 
 def open_manifest(directory: Path, digest: str) -> sqlite3.Connection:

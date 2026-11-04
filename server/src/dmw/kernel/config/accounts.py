@@ -3,9 +3,16 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Final, Literal, Self
+from typing import Annotated, Final, Literal, Self
 
-from pydantic import Field, PositiveInt, SecretStr, field_validator, model_validator
+from pydantic import (
+    Field,
+    PositiveInt,
+    SecretStr,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from dmw.kernel.config.section import SettingsSection, https_or_loopback
 
@@ -295,6 +302,12 @@ class AccountsSettings(SettingsSection):
     login_throttling: LoginThrottlingSettings
     member_permissions: MemberPermissionSettings
     project_defaults: ProjectDefaultSettings
+    reasoning_levels: dict[
+        Annotated[str, StringConstraints(min_length=1, max_length=64)],
+        Annotated[str, StringConstraints(min_length=1, max_length=200)],
+    ]
+    """Agent ID → the reasoning level its turns run with at "Standard", read at the first
+    start only, as `member_permissions` is; then an installation setting."""
     companion_identity: CompanionIdentitySettings
     external_connections: ExternalConnectionSettings
 

@@ -9,16 +9,18 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from pydantic import TypeAdapter
+
 from dmw.kernel.json_forms import readable_json_bytes
 from dmw.threads.protocol.codec import (
     CONNECTOR_TO_SERVER_ADAPTER,
     SERVER_TO_CONNECTOR_ADAPTER,
 )
+from dmw.threads.protocol.run_files import RunFile, StagedFile
+from dmw.threads.protocol.tool_runs import FileContentsPage, FileSetPage
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    from pydantic import TypeAdapter
 
 CONNECTOR_PROTOCOL_DIRECTORY_NAME: Final = "connector-protocol"
 SERVER_TO_CONNECTOR_SCHEMA_FILE_NAME: Final = "server-to-connector.schema.json"
@@ -73,6 +75,30 @@ def connector_protocol_schemas() -> dict[str, dict[str, object]]:
             name="connector-to-server",
             title="ConnectorToServerMessage",
             description="Any message a connector sends to the DMW server (dmw-connector/1).",
+        ),
+        "file-set-page.schema.json": connector_protocol_schema(
+            TypeAdapter(FileSetPage),
+            name="file-set-page",
+            title="FileSetPage",
+            description="One page of a file set's listing (tool_runs/2).",
+        ),
+        "file-contents-page.schema.json": connector_protocol_schema(
+            TypeAdapter(FileContentsPage),
+            name="file-contents-page",
+            title="FileContentsPage",
+            description="Files of a file set, base64, in the order asked (tool_runs/2).",
+        ),
+        "run-file.schema.json": connector_protocol_schema(
+            TypeAdapter(RunFile),
+            name="run-file",
+            title="RunFile",
+            description="run.json, which the connector writes into a run folder (dmw-run/1).",
+        ),
+        "staged-file.schema.json": connector_protocol_schema(
+            TypeAdapter(StagedFile),
+            name="staged-file",
+            title="StagedFile",
+            description="One line of a staged file set's listing under listings/ (dmw-run/1).",
         ),
     }
 

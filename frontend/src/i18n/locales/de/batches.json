@@ -1,14 +1,14 @@
 {
-  "allItems": "Alle Einträge",
+  "allItems": "Alle Durchläufe",
   "chunkState": {
     "empty": "keine Annotationen",
     "failed": "fehlgeschlagen",
     "proposed": "vorgeschlagen",
     "proposing": "wird vorgeschlagen"
   },
-  "chunk_one": "Änderungssatz {{number}} ({{count}} Eintrag)",
-  "chunk_other": "Änderungssatz {{number}} ({{count}} Einträge)",
-  "chunks": "Änderungssätze zur Prüfung",
+  "chunk_one": "Änderungssatz {{number}} ({{count}} Durchlauf)",
+  "chunk_other": "Änderungssatz {{number}} ({{count}} Durchläufe)",
+  "chunks": "Änderungssätze zum Review",
   "column": {
     "attempt": "Versuch",
     "state": "Zustand",
@@ -18,10 +18,10 @@
   "complete": "Vollständig",
   "concurrencyInForce_one": "{{count}} gleichzeitig",
   "concurrencyInForce_other": "{{count}} gleichzeitig",
-  "connectorOffline": "Connector offline",
-  "connectorOnline": "Connector online",
+  "connectorOffline": "DMW Connector offline",
+  "connectorOnline": "DMW Connector online",
   "control": {
-    "cancel": "Lauf abbrechen",
+    "cancel": "Stapelverarbeitung abbrechen",
     "pause": "Pausieren",
     "resume": "Fortsetzen",
     "start": "Starten"
@@ -30,12 +30,12 @@
   "costSoFar": "Bisher verbraucht",
   "dependsOn": "Abhängig von",
   "eta": "Restzeit",
-  "filter": "Einträge zeigen",
-  "held": "wartet: der Anbieter bittet um Pause, oder das Budget der Route ist aufgebraucht",
+  "filter": "Durchläufe zeigen",
+  "held": "wartet: der Anbieter bittet um Pause, oder das Budget der LLM-Route ist aufgebraucht",
   "heldUntil": "bis {{time}}",
   "humanSteps": {
     "queue": "In jedem Durchlauf auf eine Person warten",
-    "skip": "Überspringen: am Ende prüfen"
+    "skip": "Überspringen: Review am Ende"
   },
   "itemState": {
     "cancelled": "Abgebrochen",
@@ -45,39 +45,39 @@
     "running": "Läuft",
     "waiting_for_human": "Wartet auf eine Person"
   },
-  "items": "Einträge",
+  "items": "Durchläufe",
   "list": {
     "progress_one": "{{done}} fertig, {{failed}} fehlgeschlagen, von {{count}}",
     "progress_other": "{{done}} fertig, {{failed}} fehlgeschlagen, von {{count}}",
-    "title": "Läufe"
+    "title": "Stapelverarbeitungen"
   },
   "missingUnits": "Fehlende Einheiten",
   "nextPage": "Weiter",
-  "ofTotal_one": "von {{count}} Eintrag",
-  "ofTotal_other": "von {{count}} Einträgen",
+  "ofTotal_one": "von {{count}} Durchlauf",
+  "ofTotal_other": "von {{count}} Durchläufen",
   "openThread": "Durchlauf",
   "partial": "Unvollständig",
   "pauseReason": {
-    "connector_offline": "der Connector ist offline",
-    "item_withdrawn": "ein Element, das der Workflow ausführt, wurde zurückgezogen; kein weiterer Eintrag kann laufen",
-    "repeated_failures": "mehrere Einträge in Folge fehlgeschlagen; erst nachsehen, dann weiter",
+    "connector_offline": "der DMW Connector ist offline",
+    "item_withdrawn": "ein Element, das das Prozessschema verwendet, wurde zurückgezogen; kein weiterer Durchlauf kann starten",
+    "repeated_failures": "mehrere Durchläufe in Folge fehlgeschlagen; erst nachsehen, dann weiter",
     "requested": "von Ihnen pausiert",
-    "route_blocked": "Schlüssel oder Guthaben der Route wurde abgelehnt"
+    "route_blocked": "Schlüssel oder Guthaben der LLM-Route wurde abgelehnt"
   },
   "planUnits": "Planeinheiten",
   "previousPage": "Zurück",
   "retry": "Erneut versuchen",
-  "review": "Prüfen",
+  "review": "Review",
   "setConcurrency": "Setzen",
   "start": {
     "batchTitle": "Titel",
     "changeSets": "Vorschläge",
     "chosenDocuments": "Ausgewählte Dokumente (nach Schlüssel)",
-    "chunkSize": "Einträge pro Änderungssatz",
-    "chunked": "Änderungssätze zu je N Einträgen",
+    "chunkSize": "Durchläufe pro Änderungssatz",
+    "chunked": "Änderungssätze zu je N Durchläufen",
     "concurrency": "Gleichzeitig",
-    "concurrencyDefault": "so viele der Connector erlaubt",
-    "connectorHint": "Jeder LLM-Aufruf läuft auf Ihrem Connector. Geht er offline, pausiert der Lauf und setzt fort, sobald er zurück ist; fertige Aufrufe werden nie wiederholt.",
+    "concurrencyDefault": "so viele der DMW Connector erlaubt",
+    "connectorHint": "Jeder LLM-Aufruf läuft auf Ihrem DMW Connector. Geht er offline, pausiert die Stapelverarbeitung und setzt fort, sobald er zurück ist; fertige Aufrufe werden nie wiederholt.",
     "documents": "Welche Dokumente",
     "field": "Feld",
     "humanSteps": "Schritte, die eine Person brauchen",
@@ -85,23 +85,23 @@
     "many": "viele Dokumente",
     "metadata": "Dokumente mit einem Metadatenwert",
     "open": "Auf viele Dokumente anwenden",
-    "perItem": "Ein Änderungssatz pro Eintrag",
-    "preview": "Zeigen, worauf er läuft",
+    "perItem": "Ein Änderungssatz pro Durchlauf",
+    "preview": "Zeigen, worauf sie läuft",
     "problem": {
-      "noDocuments": "Nenne mindestens einen Dokumentschlüssel.",
-      "noMetadata": "Nenne ein Metadatenfeld und seinen Wert.",
+      "noDocuments": "Nennen Sie mindestens einen Dokumentschlüssel.",
+      "noMetadata": "Nennen Sie ein Metadatenfeld und seinen Wert.",
       "segmentType": "Ein Segmenttyp besteht aus Kleinbuchstaben, Ziffern und Unterstrichen."
     },
-    "route": "Route",
-    "routeHint": "Ein API-Schlüssel hat ein eigenes, abgerechnetes Kontingent; ein Abo-Agent teilt Ihre persönlichen Limits. Beide laufen auf Ihrem Connector.",
+    "route": "LLM-Route",
+    "routeHint": "Ein API-Schlüssel hat ein eigenes, abgerechnetes Kontingent; ein Abo-Agent teilt Ihre persönlichen Limits. Beide laufen auf Ihrem DMW Connector.",
     "segmentType": "Nur Segmente dieses Typs (optional)",
     "segmentTypePlaceholder": "zum Beispiel scene",
     "starting": "Wird gestartet…",
-    "submit": "Lauf starten",
-    "subtitle": "Ein Durchlauf pro Dokument oder Segment, mit Workflow, Route und Profil dieses Durchlaufs, auf Ihrem Connector.",
-    "title": "Diesen Workflow auf viele Dokumente anwenden",
-    "units_one": "{{count}} Eintrag",
-    "units_other": "{{count}} Einträge",
+    "submit": "Stapelverarbeitung starten",
+    "subtitle": "Ein Durchlauf pro Dokument oder Segment, mit Prozessschema, LLM-Route und Profil dieses Durchlaufs, auf Ihrem DMW Connector.",
+    "title": "Dieses Prozessschema auf viele Dokumente anwenden",
+    "units_one": "{{count}} Durchlauf",
+    "units_other": "{{count}} Durchläufe",
     "value": "Wert",
     "wholeCorpus": "Die ganze Korpusversion"
   },
@@ -118,5 +118,5 @@
   "unplannable": "Nicht planbar",
   "vitaAssemblies": "Zusammengeführte Vitae",
   "vitaNotFound": "Diese Vita-Zusammenstellung ist nicht verfügbar.",
-  "workflow": "Workflow"
+  "workflow": "Prozessschema"
 }

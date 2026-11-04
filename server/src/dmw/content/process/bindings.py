@@ -27,6 +27,10 @@ An `artifact` of schema `dmw-bindings/1` (`application/json`), at most one per p
   2026-10-27, awaiting acceptance). A project that pins the library later binds its own.
   In a library's bindings, `workflows` names the library Workflows such a project runs;
   they become the new project's `workflows`, which Workflow pickers offer first.
+- `maintained` (optional, ADR-0044): `{"<role>": {"step": "<step id>@<version>", "output":
+  "<output>", "parameters": {…}}}`. The item bound to the role is kept up to date by that
+  tool step: a change set that moves what it reads rebuilds it, and only that rebuild writes
+  it (`maintained_items.py`). Each maintained role is bound, and no two name one item.
 - `example_cut_off` (optional, none by default): `{"module": "<item id>", "version": "2.0.0"}`,
   one labelled version of one of the project's ontology modules (ADR-0033). An accepted
   example counts only if its last change was committed at or after the merge of that version
@@ -42,12 +46,17 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, JsonValue, model_validator
 
-from dmw.content.process.definition_values import DefinitionModel, RoleName
+from dmw.content.process.definition_values import DefinitionModel, KeyName, RoleName
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
-from dmw.kernel.reference_texts import CollectionVersionRefText, ItemIdText, ProjectIdText
+from dmw.kernel.reference_texts import (
+    CollectionVersionRefText,
+    ItemIdText,
+    ProjectIdText,
+    VersionRefText,
+)
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
@@ -73,6 +82,15 @@ class ExampleCutOff(DefinitionModel):
     """The module's version label, as ADR-0033 writes it."""
 
 
+class MaintainedItem(DefinitionModel):
+    """How a role's item is kept up to date (ADR-0044): the tool step that builds it, its
+    output, and the parameters the rebuild runs it with."""
+
+    step: VersionRefText
+    output: KeyName
+    parameters: dict[KeyName, JsonValue] = Field(default_factory=dict, max_length=50)
+
+
 class ProjectBindings(DefinitionModel):
     module: ModuleKind = ModuleKind.PROJECT
     libraries: dict[ProjectIdText, CollectionVersionRefText] = Field(
@@ -87,6 +105,10 @@ class ProjectBindings(DefinitionModel):
         default=None, exclude_if=lambda value: value is None
     )
     """Accepted examples last changed before this module version do not count."""
+    maintained: dict[RoleName, MaintainedItem] = Field(
+        default_factory=dict, max_length=MAXIMUM_ROLES
+    )
+    """The roles whose items a tool step keeps up to date (ADR-0044)."""
 
     @model_validator(mode="after")
     def _starters_belong_to_a_library(self) -> Self:
@@ -94,6 +116,22 @@ class ProjectBindings(DefinitionModel):
             message = "only a library's bindings name starters"
             raise ValueError(message)
         return self
+
+    @model_validator(mode="after")
+    def _maintained_roles_name_one_item_each(self) -> Self:
+        unbound = sorted(role for role in self.maintained if role not in self.roles)
+        if unbound:
+            message = f"a maintained role must be bound: {', '.join(unbound)}"
+            raise ValueError(message)
+        targets = [self.roles[role] for role in self.maintained]
+        if len(set(targets)) != len(targets):
+            message = "two maintained roles name the same item"
+            raise ValueError(message)
+        return self
+
+    def maintained_targets(self) -> Mapping[ItemId, str]:
+        """Each maintained item and the role that maintains it."""
+        return {ItemId.parse(self.roles[role]): role for role in self.maintained}
 
     @property
     def library_versions(self) -> Mapping[ProjectId, CollectionVersionRef]:

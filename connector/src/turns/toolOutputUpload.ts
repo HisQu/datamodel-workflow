@@ -1,9 +1,9 @@
 import fs from "node:fs";
 
-import type { ToolTurnStart } from "../protocol/messages.js";
+import type { ToolRunStart } from "../protocol/messages.js";
 import type { ToolOutputUploader } from "../tools/toolRunTypes.js";
 
-type OutputUpload = NonNullable<ToolTurnStart["output_upload"]>;
+type OutputUpload = NonNullable<ToolRunStart["output_upload"]>;
 
 /**
  * Uploads a tool's large output to the server (processes.md P-7): `PUT <url>/<output>` with

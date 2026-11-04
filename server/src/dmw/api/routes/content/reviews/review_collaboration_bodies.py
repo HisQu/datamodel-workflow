@@ -150,15 +150,20 @@ class PresentPersonBody(_Body):
 class PresenceBody(_Body):
     head: str = Field(description="The change set's head now; reload if it is not the shown one.")
     activity: str = Field(
-        description="Changes with every decision, mark, candidate proposal or review request."
+        description="Changes with every decision, mark, candidate proposal or review request, "
+        "and with the rebuild of the items it keeps up to date at this head."
     )
     present: list[PresentPersonBody] = Field(description="Who has the review open, the caller too.")
 
     @classmethod
-    def of(cls, view: PresenceView) -> Self:
+    def of(cls, view: PresenceView, *, rebuild_revision: int | None = None) -> Self:
+        """`rebuild_revision`: module C's rebuild at the head (ADR-0044), so a page reloads
+        when it starts, moves to another PC or fails without the head moving."""
         return cls(
             head=str(view.head),
-            activity=view.activity,
+            activity=(
+                view.activity if rebuild_revision is None else f"{view.activity}.{rebuild_revision}"
+            ),
             present=[
                 PresentPersonBody(user_id=str(p.user), unit_key=p.unit_key, since=p.since)
                 for p in view.present

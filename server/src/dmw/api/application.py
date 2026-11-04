@@ -38,16 +38,17 @@ from dmw.api.resources import ApplicationResources
 from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
 from dmw.api.routes.companion_apps import companion_apps_router
 from dmw.api.routes.connectors import CONNECTORS_ROUTERS
+from dmw.api.routes.connectors.file_sets import file_set_router
 from dmw.api.routes.connectors.releases import (
     connector_install_router,
     connector_releases_router,
 )
-from dmw.api.routes.connectors.source_inputs import source_input_router
 from dmw.api.routes.connectors.tool_uploads import tool_upload_router
 from dmw.api.routes.content import CONTENT_ROUTERS
 from dmw.api.routes.data import DATA_ROUTERS, identifiers_router
 from dmw.api.routes.git import git_router
 from dmw.api.routes.process_authoring import PROCESS_AUTHORING_ROUTERS
+from dmw.api.routes.server_build import BUILD_FILE, server_build_router
 from dmw.api.routes.server_keys import SERVER_KEYS_ROUTERS
 from dmw.api.routes.threads import THREADS_ROUTERS
 from dmw.api.security_headers import SecurityHeadersMiddleware
@@ -61,6 +62,7 @@ from dmw.api.threads_ports import (
     AccountsMemoryPermissions,
     AccountsParticipantDirectory,
     AccountsProjectReaders,
+    AccountsReasoningLevels,
     AccountsReleasePermission,
     AccountsRemovedProjects,
     AccountsResultCuration,
@@ -129,6 +131,7 @@ async def run_threads_in_background(
             await threads.review_outcomes.sweep()
             await threads.batches.scheduler.sweep()
             await threads.source_updates.sweep()
+            await threads.maintained_rebuilds.sweep()
             await threads.placements.settle_inactive()
         except DmwError as error:
             _logger.warning(
@@ -222,6 +225,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 settings.threads,
                 content=content,
                 events=events,
+                run_results=data.knowledge.result_erasure,
                 identity=AccountsConnectorIdentity(accounts),
                 tokens=session_tokens,
                 upload_tokens=AccountsToolUploadTokens(
@@ -232,6 +236,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 ),
                 participants=AccountsParticipantDirectory(accounts),
                 memory_permissions=AccountsMemoryPermissions(accounts),
+                reasoning_levels=AccountsReasoningLevels(accounts),
                 library_pin_permission=AccountsLibraryPinPermission(accounts),
                 change_set_curation=AccountsChangeSetCuration(accounts, content),
                 result_curation=AccountsResultCuration(accounts),
@@ -352,6 +357,8 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
     register_framework_error_handlers(application)
     for router in (
         health_router,
+        # Which deploy runs (F160): the archive's commit and this start, for the help menu.
+        server_build_router(BUILD_FILE, started_at=SystemClock().now()),
         *ACCOUNTS_ROUTERS,
         *CONTENT_ROUTERS,
         *PROCESS_AUTHORING_ROUTERS,
@@ -371,7 +378,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
     application.include_router(mcp_router(settings.threads.mcp_endpoint.path))
     # Configured in full too: module C hands the upload URL to connectors (P-7).
     application.include_router(tool_upload_router(settings.threads.tools.upload_path))
-    application.include_router(source_input_router(settings.threads.tools.upload_path))
+    application.include_router(file_set_router(settings.threads.tools.upload_path))
     # DMW's Git host, at /git/<collection id>.git (ADR-0022); Git clients cannot use /api.
     application.include_router(git_router(settings.content.hosting))
     # The connector's install script for Linux and macOS, at /connector/install.sh: a shell

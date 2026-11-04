@@ -12,7 +12,7 @@ vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ c
 // Spec: F108 / 29 Oct inbox: each approval names its kind and effect before opening it.
 it.each([
   ["en", "Review · Approve 3 changes", "DMW basis · Approve the library update"],
-  ["de", "Prüfung · 3 Änderungen freigeben", "DMW-Basis · Bibliotheksaktualisierung freigeben"],
+  ["de", "Review · 3 Änderungen freigeben", "DMW-Basis · Bibliotheksaktualisierung freigeben"],
 ])("names review and basis-update effects in %s", async (language, reviewText, basisText) => {
   await i18n.changeLanguage(language);
   const review = fictionalReview();

@@ -17,17 +17,29 @@
 //   the install script installs (`kind`);
 // - SHA256SUMS: every file's hash, shown beside the download (trust on first use, CI-9), and
 //   the install script's check of its package.
-// With --unsigned (a build without the updater key, docs/connector-release.md RE-6), the
-// installers are offered for download only: no latest.json, so no tray is offered an update.
+// With --unsigned (a release not signed yet, docs/connector-release.md RE-6), the installers are
+// offered for download only: no latest.json, so no tray is offered an update.
+//
+// Every signature is checked before latest.json names it (release-signatures.mjs): made by the
+// key the tray trusts (tauri.conf.json's `plugins.updater.pubkey`, or --public-key-file for a
+// test identity's own key), over the file, for this version. Otherwise nothing is written.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { parseArgs } from "node:util";
 
-const unsigned = process.argv.includes("--unsigned");
-const [folder, version, notes = ""] = process.argv.slice(2).filter((argument) => argument !== "--unsigned");
+import { ReleaseSignatureError, trustedPublicKey, verifyReleaseSignature } from "./release-signatures.mjs";
+
+const { values: options, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { unsigned: { type: "boolean", default: false }, "public-key-file": { type: "string" } },
+});
+const unsigned = options.unsigned;
+const [folder, version, notes = ""] = positionals;
 if (folder === undefined || version === undefined || !/^\d+\.\d+\.\d+$/.test(version)) {
-  throw new Error("Usage: node write-release-manifest.mjs [--unsigned] <release folder> <major.minor.patch version> [<notes>]");
+  throw new Error("Usage: node write-release-manifest.mjs [--unsigned] [--public-key-file <file>] <release folder> <major.minor.patch version> [<notes>]");
 }
+const publicKey = unsigned ? null : options["public-key-file"] === undefined ? trustedPublicKey() : fs.readFileSync(options["public-key-file"], "utf8").trim();
 const prefix = `dmw-connector-${version}-`;
 const files = fs.readdirSync(folder).filter((name) => name.startsWith(prefix) && !name.endsWith(".sig")).sort();
 if (files.length === 0) throw new Error(`No dmw-connector-${version}-* files in ${folder}.`);
@@ -60,10 +72,18 @@ for (const name of files) {
   sums.push(`${sha256}  ${name}`);
   const file = describe(name);
   if (file === null) continue;
-  if (!unsigned && file.update) {
+  if (publicKey !== null && file.update) {
     const signatureFile = path.join(folder, `${name}.sig`);
-    if (!fs.existsSync(signatureFile)) throw new Error(`${name} has no signature: the release job signs every update.`);
-    platforms[file.platform] = { signature: fs.readFileSync(signatureFile, "utf8").trim(), url: name };
+    if (!fs.existsSync(signatureFile)) throw new Error(`${name} has no signature: \`just connector-release-sign\` signs every update.`);
+    const signature = fs.readFileSync(signatureFile, "utf8").trim();
+    try {
+      verifyReleaseSignature({ bytes, signature, publicKey, version });
+    } catch (error) {
+      if (!(error instanceof ReleaseSignatureError)) throw error;
+      console.error(`${name}: ${error.message} No latest.json was written.`);
+      process.exit(1);
+    }
+    platforms[file.platform] = { signature, url: name };
   }
   if (file.download !== null) downloads.push({ os: file.os, arch: file.arch, kind: file.download, file: name, size: bytes.length, sha256 });
 }

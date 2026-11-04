@@ -18,6 +18,7 @@ if TYPE_CHECKING:
         DeviceAuthorization,
         DeviceAuthorizationState,
         PairingTicket,
+        ToolApprovalMode,
     )
     from dmw.accounts.domain.credentials import TokenDigest
     from dmw.accounts.domain.identifiers import DeviceAuthorizationId, PairingTicketId
@@ -94,6 +95,10 @@ class ConnectorDeviceRecords(Protocol):
 
     async def rename(self, connector_id: ConnectorId, given_name: str | None) -> bool:
         """Set or clear the name its owner gave an active device; False if it is not active now."""
+        ...
+
+    async def set_tool_approval(self, connector_id: ConnectorId, mode: ToolApprovalMode) -> bool:
+        """Set an active device's tool approval setting; False if it is not active now."""
         ...
 
     async def revoke(self, connector_id: ConnectorId, *, revoked_by: UserId, now: datetime) -> bool:

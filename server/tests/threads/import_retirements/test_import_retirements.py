@@ -27,7 +27,7 @@ from dmw.threads import MemoryDraft, SourceDraft
 from dmw.threads.domain.entries import HumanInputPayload
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import PlacementEvent
-from dmw.threads.import_retirements.persistence.records import ImportedRunRecords
+from dmw.threads.run_removal.persistence.records import RunRecords
 from tests.threads.services.thread_actions.test_thread_import import (
     PROVENANCE,
     _finished_thread,
@@ -269,7 +269,7 @@ async def test_a_reopening_is_decided_and_written_under_the_runs_lock(
         reopening = asyncio.create_task(world.threads.hosting.reopen(imported, world.host))
         await asked.wait()
         assert await _stored(world, imported) == closed, "written before it had the lock"
-        await ImportedRunRecords(world.connection).remove(imported)
+        await RunRecords(world.connection).remove(imported)
     with pytest.raises(DmwError):
         await reopening
 
@@ -293,7 +293,7 @@ async def test_a_pin_waiting_on_a_removed_run_fails(
             )
         )
         await asked.wait()
-        await ImportedRunRecords(world.connection).remove(imported)
+        await RunRecords(world.connection).remove(imported)
     with pytest.raises(DmwError):
         await pin
 

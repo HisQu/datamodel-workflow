@@ -21,7 +21,6 @@ from dmw.content.public.services import DocumentChangeKind
 from dmw.content.public.versioning import ChangeSetState
 from dmw.kernel.ids import ChangeSetId, TurnId
 from dmw.kernel.json_forms import compact_json_text
-from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import HumanStepRequestedPayload, ProblemPayload
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
@@ -29,7 +28,13 @@ from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, workflow
-from tests.threads.services.tool_turns.test_tool_turns import NO_USAGE
+from tests.threads.tool_run_support import (
+    input_value,
+    request_of,
+    run_finished,
+    run_of,
+    runtime_of,
+)
 from tests.threads.waiting import wait_for_item
 
 if TYPE_CHECKING:
@@ -75,12 +80,15 @@ PYTHON_TOOL_FILE: Final = """# /// dmw-tool
 # ///
 from dmw_tool_sdk import read_request, write_result
 """
-PYTHON_RUNTIME: Final = {
-    "runtime": "python",
-    "runtime_version": "3.13.3",
-    "sdk_version": "dmw-tool-sdk/1",
-    "environment_digest": "sha256:" + "e" * 64,
-}
+PYTHON_ENVIRONMENT: Final = "sha256:" + "e" * 64
+"""The fictional tool environment's lock file digest a connector reports."""
+
+
+def python_runtime(start: object) -> dict[str, JsonValue]:
+    """The Python runtime a connector reports for `start`'s run, with the SDK it was sent."""
+    return runtime_of(start, runtime_version="3.13.3", environment_digest=PYTHON_ENVIRONMENT)
+
+
 FICTIONAL_PATH: Final = "registers/valdoria-2.txt"
 FICTIONAL_SHA256: Final = "sha256:" + hashlib.sha256(b"a fictional register").hexdigest()
 FICTIONAL_FILE: Final[JsonValue] = {
@@ -215,9 +223,11 @@ async def _run_as_the_connector(world: World, loaded: LoadedThread) -> tuple[Tur
         await socket.wait_for("turn.start")
         start = at(socket.of_type("turn.start")[0], "payload")
         assert at(start, "route") == {"kind": "tool_runtime", "runtime": "python"}
-        assert at(start, "tool", "tool", "file_name") == "convert_fictional_register.py"
-        assert at(start, "tool", "inputs", "source", "value") == {"path": FICTIONAL_PATH}
-        assert at(start, "tool", "outputs", "corpus", "upload", "field") == "documents"
+        assert at(start, "run", "tool", "file_name") == "convert_fictional_register.py"
+        assert input_value(start, "source") == {"path": FICTIONAL_PATH}
+        assert at(request_of(start), "inputs", "source", "workspace_file") is True
+        assert run_of(start).workspace_files == {"source": FICTIONAL_PATH}, "copied by the PC"
+        assert at(start, "run", "outputs", "corpus", "upload", "field") == "documents"
         upload = at(start, "output_upload")
         turn_id = TurnId.parse(str(at(start, "turn_id")))
         grant = await world.upload_tokens.authenticate(str(at(upload, "token")))
@@ -225,7 +235,7 @@ async def _run_as_the_connector(world: World, loaded: LoadedThread) -> tuple[Tur
         assert grant.turn_id == turn_id
 
         socket.push("turn.accepted", {"turn_id": str(turn_id), "attempt": 1})
-        # TurnSender._send_tool_turn awaits _output_upload before sending turn.start.
+        # ToolTurnSender._send_tool_run awaits _output_upload before sending turn.start.
         stored = await world.threads.tool_uploads.receive(
             turn_id=turn_id,
             connector_id=world.connector_id,
@@ -241,34 +251,12 @@ async def _run_as_the_connector(world: World, loaded: LoadedThread) -> tuple[Tur
         findings: JsonValue = "## A fictional register\n\nNo findings.\n"
         socket.push(
             "turn.finished",
-            {
-                "turn_id": str(turn_id),
-                "attempt": 1,
-                "outcome": "completed",
-                "tool_run": {
-                    "runtime": PYTHON_RUNTIME,
-                    "run_digest": at(start, "tool", "run_digest"),
-                    "memoized": False,
-                    "outputs": {
-                        "corpus": {
-                            "kind": "corpus_import",
-                            "value": corpus_value,
-                            "digest": jcs_digest(corpus_value),
-                        },
-                        "findings": {
-                            "kind": "text",
-                            "value": findings,
-                            "digest": jcs_digest(findings),
-                        },
-                    },
-                    "usage": NO_USAGE,
-                    "input_files": {"source": FICTIONAL_FILE},
-                },
-                "provider_contact": "none",
-                "problem": None,
-                "started_at": "2026-10-20T09:00:00.000Z",
-                "finished_at": "2026-10-20T09:00:21.000Z",
-            },
+            run_finished(
+                start,
+                {"corpus": corpus_value, "findings": findings},
+                runtime=python_runtime(start),
+                input_files={"source": FICTIONAL_FILE},
+            ),
         )
         await socket.wait_for("turn.finished.ack")
         await wait_for_item(
@@ -292,7 +280,7 @@ async def test_a_workspace_file_becomes_a_corpus_change_set_a_curator_merges(wor
     assert finished.outcome.value == "completed", finished.problem
     assert finished.runtime is not None
     assert finished.runtime.runtime == "python"
-    assert finished.runtime.environment_digest == PYTHON_RUNTIME["environment_digest"]
+    assert finished.runtime.environment_digest == PYTHON_ENVIRONMENT
     assert finished.input_files["source"].sha256 == FICTIONAL_SHA256
     result = next(
         e.payload.output
@@ -317,7 +305,7 @@ async def test_a_workspace_file_becomes_a_corpus_change_set_a_curator_merges(wor
     assert provenance is not None
     assert provenance.tool == tool
     assert provenance.runtime == "python 3.13.3"
-    assert provenance.environment_digest == PYTHON_RUNTIME["environment_digest"]
+    assert provenance.environment_digest == PYTHON_ENVIRONMENT
     assert [(s.input, s.path, s.sha256) for s in provenance.source_files] == [
         ("source", FICTIONAL_PATH, FICTIONAL_SHA256)
     ]

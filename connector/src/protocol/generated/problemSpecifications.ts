@@ -54,8 +54,13 @@ export const problemCodeSpecifications = {
   "item_withdrawn": {"status": 422, "title": "Item withdrawn"},
   "last_administrator": {"status": 409, "title": "Last active administrator"},
   "last_project_administrator": {"status": 409, "title": "Last project administrator"},
+  "maintained_item_edited": {"status": 409, "title": "Maintained item edited"},
   "malformed_request": {"status": 400, "title": "Malformed request"},
   "merge_blocked_by_inconsistency": {"status": 409, "title": "Merge blocked by inconsistency"},
+  "merge_blocked_by_maintained_items": {
+    "status": 409,
+    "title": "Merge blocked by maintained items"
+  },
   "merge_blocked_by_shape_violations": {
     "status": 409,
     "title": "Merge blocked by shape violations"

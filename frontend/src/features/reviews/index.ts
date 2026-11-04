@@ -3,3 +3,5 @@
  * reviews feature; the baselined imports move onto it there.
  */
 export { useReviewInbox } from "./inbox/useReviewInbox";
+export { default as ReviewedChangeSet } from "./page/ReviewedChangeSet";
+export { default as CheckResultList } from "./checks/CheckResultList";

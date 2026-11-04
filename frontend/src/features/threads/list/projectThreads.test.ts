@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
-import { receivedPlacementsChange, receivedThreadLine, receivedThreadList, shownThreads, subscribingProjectList } from "./projectThreads";
+import { receivedPlacementsChange, receivedThreadLine, receivedThreadList, receivedThreadUnlisted, shownThreads, subscribingProjectList } from "./projectThreads";
 
 const PROJECT = "0192f0c6-0000-7000-8000-0000000000p1";
 
@@ -54,6 +54,15 @@ describe("a followed project's Thread list", () => {
     expect(receivedThreadLine(list, line("b", 8, "2026-10-19T10:59:00Z"))).toBe(list);
     const waiting = subscribingProjectList(PROJECT);
     expect(receivedThreadLine(waiting, NEWER)).toBe(waiting);
+  });
+
+  // Spec: F158 part 3's erasure; Johannes, 3 Nov 23:45: a Run removed in the app leaves every list that held it at once.
+  it("drops a removed Run's line, and changes nothing it didn't hold", () => {
+    const list = receivedThreadList(subscribingProjectList(PROJECT), [OLDER, NEWER]);
+    expect(receivedThreadUnlisted(list, "b").threads?.map((thread) => thread.threadId)).toEqual(["a"]);
+    expect(receivedThreadUnlisted(list, "z")).toBe(list);
+    const waiting = subscribingProjectList(PROJECT);
+    expect(receivedThreadUnlisted(waiting, "b")).toBe(waiting);
   });
 
   it("keeps the held list while subscribing again, and resumes with the server's list", () => {

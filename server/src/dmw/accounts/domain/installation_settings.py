@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, Self
 
+from dmw.accounts.domain.preferences import PreferredReasoningLevel
 from dmw.accounts.domain.project_settings import ProjectSettings
 
 if TYPE_CHECKING:
@@ -31,6 +32,7 @@ class InstallationSettingName(StrEnum):
     DELETED_PROJECT_RESTORE_DAYS = "deleted_project_restore_days"
     NEW_ACCOUNT_GROUPS = "new_account_groups"
     ACCESS_REQUESTS = "access_requests"
+    REASONING_LEVELS = "reasoning_levels"
 
 
 DEFAULT_DELETED_PROJECT_RESTORE_DAYS: Final = 30
@@ -68,11 +70,17 @@ class InstallationSettings:
     1 Nov: "one unified way … turned on/off as a feature by just switching a single boolean").
     On at the first start and in records made before the setting existed (PV3-5). Off,
     refusals still say what is missing and who decides."""
+    reasoning_levels: tuple[PreferredReasoningLevel, ...] | None = None
+    """The level each agent's turns run with when neither the Run nor the person chose one
+    (Johannes, 3 Nov 16:51: "high for anthropic models and xhigh for openAI"), one per agent;
+    module C applies it only where the agent offers it. Administrators change it. `None`
+    only in records made before the setting existed, which read as the configuration
+    file's (`InstalledSettings`)."""
 
     @classmethod
     def from_configuration(cls, settings: AccountsSettings) -> Self:
-        """The first start's settings, from `[accounts.member_permissions]` and
-        `[accounts.project_defaults]`."""
+        """The first start's settings, from `[accounts.member_permissions]`,
+        `[accounts.project_defaults]` and `[accounts.reasoning_levels]`."""
         permissions = settings.member_permissions
         return cls(
             members_create_projects=permissions.create_projects,
@@ -81,6 +89,10 @@ class InstallationSettings:
             new_projects=ProjectSettings.from_defaults(settings.project_defaults),
             # Groups are records, which the first start has none of.
             server_key_groups=frozenset(),
+            reasoning_levels=tuple(
+                PreferredReasoningLevel(agent_id=agent_id, effort_id=effort_id)
+                for agent_id, effort_id in sorted(settings.reasoning_levels.items())
+            ),
         )
 
     def changed_settings(self, other: InstallationSettings) -> frozenset[InstallationSettingName]:

@@ -15,6 +15,7 @@ from dmw.content.project.edit_operations import edited_kind
 from dmw.content.project.item_derivations import derived_edits
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.maintained_edits import checked_maintained_edits
 from dmw.content.project.project_repository import held_derivations, ontology_module_files
 from dmw.content.services.change_sets.pin_admission import require_admitted_edits
 from dmw.content.services.context import in_worker_thread
@@ -76,6 +77,7 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
     *,
     admit_pins: PinAdmission,
     admit_kinds: KindAdmission = ANY_ITEM_KIND,
+    rebuilt: frozenset[ItemId] = frozenset(),
 ) -> PlannedItemEdits:
     """The edits as tree changes on `at_commit`; raises if any edit is invalid, or
     creates an item whose ID another project holds. A derivation is expanded into the
@@ -84,7 +86,9 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
     `admit_pins` is asked about the pins the edits write anew compared with `at_commit`,
     the commit they are written on, so a pin kept at its version is not asked again. An edit
     that drops the pin of a required library is `DEFINITION_INVALID`, and so is a definition
-    pin the project may not name with the libraries the commit leaves pinned."""
+    pin the project may not name with the libraries the commit leaves pinned. Only the
+    rebuild writes a maintained item: it names those items in `rebuilt`; any other edit of
+    one is `MAINTAINED_ITEM_EDITED` (`maintained_edits.py`, ADR-0044)."""
 
     def expand() -> tuple[ItemEditContext, tuple[ItemEdit, ...]]:
         store = context.open_store(collection_id)
@@ -107,6 +111,7 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
 
     edit_context, item_edits = await in_worker_thread(expand)
     await admit_kinds(frozenset(edited_kind(edit) for edit in item_edits))
+    item_edits = checked_maintained_edits(edit_context.stored_bindings, item_edits, rebuilt)
     if bindings_changes(item_edits):
         stored = await libraries.bindings(CollectionVersionRef(collection_id, at_commit))
         written = pins_written(None if stored is None else stored.bindings, item_edits)

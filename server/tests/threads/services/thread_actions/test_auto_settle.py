@@ -156,7 +156,10 @@ def _view(
 ) -> SimpleNamespace:
     """The folded log as auto-settle reads it."""
     return SimpleNamespace(
-        open_turn=open_turn, open_human_step=open_human_step, last_number=last_number
+        state=ThreadState.SAVED,
+        open_turn=open_turn,
+        open_human_step=open_human_step,
+        last_number=last_number,
     )
 
 
@@ -330,7 +333,13 @@ async def test_a_round_reads_one_bounded_page_per_project_and_the_next_round_goe
     assert len(memory.saved) == 2 * AUTO_SETTLE_PAGE + 2 * 2
 
 
-def _stored_thread(last_entry_at: datetime, *, open_turn: bool = False) -> StoredThread:
+def _stored_thread(
+    last_entry_at: datetime,
+    *,
+    open_turn: bool = False,
+    asks: bool = False,
+    state: ThreadState = ThreadState.SAVED,
+) -> StoredThread:
     return StoredThread(
         thread_id=ThreadId.generate().value,
         project_id=PROJECT.value,
@@ -342,12 +351,12 @@ def _stored_thread(last_entry_at: datetime, *, open_turn: bool = False) -> Store
         created_by=UserId.generate().value,
         creation_key=None,
         projected_through=1,
-        state=ThreadState.SAVED,
+        state=state,
         host=UserId.generate().value,
         attached_connector=None,
         workflow=None,
         open_turn_id=uuid.uuid4() if open_turn else None,
-        open_human_step_entry=None,
+        open_human_step_entry=1 if asks else None,
         last_turn_failed=False,
         workflow_step_failed=False,
         last_entry_number=1,
@@ -363,24 +372,31 @@ async def test_the_quiet_page_holds_only_idle_threads_quiet_long_enough_in_a_sta
     """BA12-05 on MongoDB: the page reads Threads older than the cutoff that ask no one for
     input, oldest first, Threads with the same time by ID, and goes on after a position
     without repeating one. One with an open turn is read too: only its turn's record says
-    whether it works or waits for a tool's approval (TR-B1-01), and the settle decides."""
+    whether it works or waits for a tool's approval (TR-B1-01), and the settle decides. A Run
+    closed while its person step waited asks no one (`activity_of`), so it is read; an open
+    one waiting for input is not."""
     settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
         storage = ThreadsStorage(connection)
         await storage.ensure_ready()
-        same_time = [_stored_thread(OLD) for _ in range(2)] + [_stored_thread(OLD, open_turn=True)]
+        same_time = [
+            *(_stored_thread(OLD) for _ in range(2)),
+            _stored_thread(OLD, open_turn=True),
+            _stored_thread(OLD, asks=True, state=ThreadState.CLOSED),
+        ]
         oldest = _stored_thread(OLD - timedelta(days=1))
         for stored in (
             *same_time,
             oldest,
             _stored_thread(NOW),
+            _stored_thread(OLD, asks=True),
         ):
             await storage.threads.insert(stored)
         expected = [oldest.thread_id, *sorted(stored.thread_id for stored in same_time)]
 
         first = await storage.threads.quiet_page(PROJECT, before=CUTOFF, after=None, limit=2)
         rest = await storage.threads.quiet_page(
-            PROJECT, before=CUTOFF, after=first[-1].quiet_position, limit=2
+            PROJECT, before=CUTOFF, after=first[-1].quiet_position, limit=len(expected)
         )
         other = await storage.threads.quiet_page(
             ProjectId.generate(), before=CUTOFF, after=None, limit=2

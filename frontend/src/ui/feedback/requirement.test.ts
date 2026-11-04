@@ -64,7 +64,7 @@ describe("requires", () => {
     expect(container.textContent).not.toContain("You need");
     await act(async () => { container.querySelector("button")?.click(); await Promise.resolve(); });
     expect(onClick).not.toHaveBeenCalled();
-    expect(container.textContent).toContain("You need “Make and publish releases”");
+    expect(container.textContent).toContain("You need “Make and publish data releases”");
     expect(container.textContent).toContain("Ada Fiktiva can add you.");
   });
 

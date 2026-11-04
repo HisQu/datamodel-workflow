@@ -12,6 +12,7 @@ const result = (checkId: string, status: CheckStatus): CheckResult => ({
   findingMessages: [],
   findingCount: 0,
   ruleSet: null,
+  consolidation: null,
 });
 
 const checks = (model: readonly CheckResult[], process: readonly CheckResult[]): ModelVersionChecks => ({

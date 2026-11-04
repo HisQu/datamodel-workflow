@@ -93,6 +93,21 @@ class StarredLlm:
     model_id: str
 
 
+AGENT_ID_PATTERN: Final = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+"""An agent's ID as the PCs report it: the connector protocol's `LocalName`, which module A
+cannot import."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PreferredReasoningLevel:
+    """The reasoning level an agent's turns run with when the Run leaves it at "Standard"
+    (Johannes, 3 Nov 16:51): by the agent's ID and one of the levels its PCs report, never a
+    list in code. Module C applies it only where the agent offers it."""
+
+    agent_id: str
+    effort_id: str
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UserPreferences:
     workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
@@ -106,6 +121,8 @@ class UserPreferences:
     """The Workflows the person starred, by item ID, so each newer version stays starred (F97)."""
     starred_llms: tuple[StarredLlm, ...] = ()
     """In the order starred."""
+    reasoning_levels: tuple[PreferredReasoningLevel, ...] = ()
+    """The person's own level per agent, over the installation's; one per agent."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,6 +143,15 @@ class StarredLlmChange:
     starred: bool
 
 
+@dataclass(frozen=True, slots=True)
+class ReasoningLevelChange:
+    """Set one agent's level, or with `effort_id` `None` go back to the installation's: one
+    agent per change, so two devices never undo each other's levels."""
+
+    agent_id: str
+    effort_id: str | None
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UserPreferencesChange:
     """The settings to change; `None` leaves a setting as it is."""
@@ -137,3 +163,4 @@ class UserPreferencesChange:
     auto_settle_after: AutoSettleAfter | None = None
     favourite_workflow: FavouriteWorkflowChange | None = None
     starred_llm: StarredLlmChange | None = None
+    reasoning_level: ReasoningLevelChange | None = None

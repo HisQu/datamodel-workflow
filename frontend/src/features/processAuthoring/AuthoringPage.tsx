@@ -27,7 +27,7 @@ export default function AuthoringPage({ title, intro, children }: AuthoringPageP
         <p className="app-text-muted max-w-3xl text-sm">{intro}</p>
       </header>
       {projectId === null ? (
-        <Link to={appPaths.projects()} className="app-link text-sm underline">{t("threads.list.chooseProject")}</Link>
+        <Link to={appPaths.projects()} className="app-link text-sm underline">{t("projects.needed.title")}</Link>
       ) : (
         <WithOptions projectId={projectId}>{children}</WithOptions>
       )}

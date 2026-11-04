@@ -35,6 +35,7 @@ from dmw.threads import (
     ThreadBindings,
     ThreadSettings,
     ThreadsStepCatalogue,
+    ToolApprovalName,
     ToolUploadGrant,
     TurnTools,
     build_threads_module,
@@ -91,6 +92,8 @@ class FakeIdentity:
     connectors: dict[ConnectorId, UserId] = field(default_factory=dict)
     revoked: set[ConnectorId] = field(default_factory=set)
     issued: list[str] = field(default_factory=list)
+    approvals: dict[ConnectorId, ToolApprovalName] = field(default_factory=dict)
+    """Each PC's tool approval setting; a PC not named here has the default, Automatic."""
 
     def issue_challenge(self) -> tuple[str, str]:
         nonce = f"nonce{len(self.issued)}"
@@ -109,6 +112,11 @@ class FakeIdentity:
 
     async def is_active(self, connector_id: ConnectorId) -> bool:
         return connector_id in self.connectors and connector_id not in self.revoked
+
+    async def tool_approval(self, connector_id: ConnectorId) -> ToolApprovalName:
+        if not await self.is_active(connector_id):
+            return "ask_in_app"
+        return self.approvals.get(connector_id, "automatic")
 
 
 @dataclass
@@ -231,10 +239,19 @@ class World:
     check_engine: EmbeddedCheckEngine
     connection: DatabaseConnection
     dmw_settings: DmwSettings
+    restarts: list[ThreadsModule] = field(default_factory=list)
+    """The modules `restarted` built, shut down with the world's own (`shut_down_threads`)."""
+
+    async def shut_down_threads(self) -> None:
+        """Shut down the world's module and each restarted one, once each: shutting down
+        waits for what their runners still advance in the background (F162)."""
+        modules = {id(module): module for module in (self.threads, *self.restarts)}
+        for module in modules.values():  # by identity: a module holds unhashable fakes
+            await module.shut_down()
 
     def restarted(self) -> ThreadsModule:
         """A new module over the same database and fakes: the server after a restart."""
-        return build_threads_module(
+        module = build_threads_module(
             self.connection,
             self.dmw_settings.threads,
             content=self.content,
@@ -254,6 +271,8 @@ class World:
             removed_projects=self.removed_projects,
             project_readers=self.project_readers,
         )
+        self.restarts.append(module)
+        return module
 
     def settings(self) -> ThreadSettings:
         return ThreadSettings(

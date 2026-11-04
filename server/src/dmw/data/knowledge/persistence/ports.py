@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.domain.result_keys import ResultReference
     from dmw.data.knowledge.domain.values import DatasetId
     from dmw.data.knowledge.researchspace.domain import Publication, PublicationEvent
-    from dmw.kernel.ids import ItemId, ProjectId
+    from dmw.kernel.ids import ItemId, ProjectId, ThreadId
 
 
 class ExtractionRecords(Protocol):
@@ -66,6 +66,17 @@ class ExtractionRecords(Protocol):
 
     async def list_of_lineage(self, lineage: str) -> list[ExtractionRecord]:
         """Every result of one lineage, its first result and its revisions, oldest first."""
+        ...
+
+    async def list_of_threads(
+        self, project_id: ProjectId, thread_ids: Sequence[ThreadId]
+    ) -> list[ExtractionRecord]:
+        """The project's results these Threads' entries recorded, oldest first."""
+        ...
+
+    async def delete(self, sources: Sequence[ResultReference]) -> None:
+        """Remove these results with their decisions; one already gone is no error. Only an
+        erasure of the Runs that recorded them deletes a result (F158 part 3)."""
         ...
 
     async def claim_acceptance(
@@ -119,6 +130,10 @@ class DatasetVersionRecords(Protocol):
 
     async def latest_number(self, dataset_id: DatasetId) -> int:
         """The highest version number; 0 if the dataset has none."""
+        ...
+
+    async def holding(self, sources: Sequence[ResultReference]) -> list[DatasetVersion]:
+        """Every version, of any dataset, that has one of these results as a member."""
         ...
 
     async def list_of(self, dataset_id: DatasetId) -> list[DatasetVersion]:

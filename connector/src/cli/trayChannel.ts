@@ -8,8 +8,9 @@ import type { ConnectorStatus } from "../runtime/runtimeStatus.js";
  * `run --tray` (plan CI-4.4): the tray starts the connector and is the only one on the other
  * end of its standard streams, so they are the status interface: no port, no token, and
  * nothing another program on the PC can reach.
- * - stdout: one JSON object per line, `{"kind":"status","status":…}` and
- *   `{"kind":"reply","request":…,"outcome":…}`. Nothing else is written there.
+ * - stdout: one JSON object per line, `{"kind":"status","status":…}`,
+ *   `{"kind":"reply","request":…,"outcome":…}` and `{"kind":"install_update"}` (the owner chose
+ *   Update on the Connectors page, F159). Nothing else is written there.
  * - stdin: one request per line: `{"request":"stop"}`, `{"request":"stop_when_idle"}` (before an
  *   update: no turn is cancelled), `{"request":"open_page","section":"agents"}`,
  *   `{"request":"check_agents"}`. Its end stops the connector too, so a tray that quits or
@@ -36,6 +37,10 @@ export class TrayChannel implements TrayLink {
 
   publish(status: ConnectorStatus): void {
     this.write({ kind: "status", status });
+  }
+
+  installUpdate(): void {
+    this.write({ kind: "install_update" });
   }
 
   attach(controls: RuntimeControls): void {

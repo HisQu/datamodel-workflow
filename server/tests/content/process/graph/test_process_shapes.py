@@ -362,13 +362,11 @@ async def test_pcq7_lists_the_tools_that_call_a_model(settings: DmwSettings) -> 
 @pytest.mark.asyncio
 async def test_ps13_an_ontology_proposal_takes_term_candidates(settings: DmwSettings) -> None:
     library = library_versions()
-    # The held root "Modelling mode: annotate and model" pins step versions only the history
-    # holds (library/README.md, held roots), so it is checked on the current one beside it.
     modelling = next(
         version
         for version in library
         if isinstance(version.content, WorkflowContent)
-        and version.content.name == "Modelling mode: annotate and model (new)"
+        and version.content.name == "Modelling mode: annotate and model"
     )
     assert isinstance(modelling.content, WorkflowContent)
     steps = tuple(

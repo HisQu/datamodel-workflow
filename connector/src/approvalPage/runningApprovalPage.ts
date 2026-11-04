@@ -9,15 +9,13 @@ import { Throttle } from "./pageAccess.js";
 import { openInBrowser, removePageAddress, writePageAddress } from "./pageAddress.js";
 import type { ToolRuntimeControl } from "./toolRuntimeControl.js";
 
-/** Opening the browser unasked happens at most this often. */
-const unpromptedOpenIntervalMilliseconds = 10 * 60 * 1000;
-
-/** The approval page as `run` holds it: its address, and what to do when a tool waits. */
+/**
+ * The approval page as `run` holds it: its address, opened only when the person asks for it. A
+ * waiting tool is answered in the web app's Run and opens nothing here (Johannes, 3 Nov 18:47).
+ */
 export interface RunningApprovalPage {
   /** `null` when the page is turned off or could not listen. */
   readonly url: string | null;
-  /** A tool version waits: print a fresh sign-in link, and open it if the owner allowed that. */
-  toolWaits(): void;
   /**
    * The person asked for the page from the tray's menu or from the web app through the server
    * (`page.open`, F85): open it at `section` with a fresh
@@ -28,7 +26,7 @@ export interface RunningApprovalPage {
   stop(): Promise<void>;
 }
 
-const noPage: RunningApprovalPage = { url: null, toolWaits: () => undefined, openSignedIn: () => Promise.resolve("no_page"), stop: () => Promise.resolve() };
+const noPage: RunningApprovalPage = { url: null, openSignedIn: () => Promise.resolve("no_page"), stop: () => Promise.resolve() };
 
 const requestedOpenIntervalMilliseconds = 5 * 1000;
 
@@ -74,16 +72,10 @@ export async function startApprovalPage(
   }
   writePageAddress(serverDirectory, page.url);
   logger.log("info", "approval_page_listening", { url: page.url });
-  say(`Tool approvals and agents on this PC: ${page.url} (sign in with the link printed when a tool waits, or \`dmw-connector tools page --server ${webAppOrigin}\`).`);
-  const unprompted = new Throttle(unpromptedOpenIntervalMilliseconds);
+  say(`Tool approvals and agents on this PC: ${page.url} (sign in with \`dmw-connector tools page --server ${webAppOrigin}\`).`);
   const requested = new Throttle(requestedOpenIntervalMilliseconds);
   return {
     url: page.url,
-    toolWaits() {
-      const link = page.signInLink();
-      say(`Approve it on this PC: ${link}`);
-      if (settings.page.open_browser === "on_request" && unprompted.tryNow()) void open(link);
-    },
     async openSignedIn(section) {
       const printLink = () => {
         const link = `${page.signInLink()}&section=${section}`;

@@ -17,7 +17,7 @@
   "parameters": {"batch_size": 32, "header_type": "head", "part_type": "subentry"},
   "propose": null,
   "requirements": [],
-  "tool": "01a19dd4-065b-7e3d-ac45-f74a203ac87f@edda0669b9e441b26698d84705d0b73cc8582650",
+  "tool": "01a19dd4-065b-7e3d-ac45-f74a203ac87f@3d9b33c03ea0d45615e93655e5876ee41efa73a8",
   "translations": {
     "de": {
       "description": "Kodiert jeden erweiterten Untereintrag mit seinem Kopf, je einen Vektor, mit dem gebundenen Embedding-Modell und speichert sie für die Korpusversion.",

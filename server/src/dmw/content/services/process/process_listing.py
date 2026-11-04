@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.process.declarations.model import InputDeclaration
+    from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.process.steps import StepDefinition
@@ -131,11 +131,40 @@ class WorkflowListingEntry:
 
     @property
     def first_step_inputs(self) -> tuple[InputDeclaration, ...]:
-        """What the step it runs first takes, as that step declares it, whatever the
-        Workflow exposes (F28, F123); none when its pins do not resolve."""
-        if self.flat is None or not self.flat.steps:
+        """What the Workflow begins with (F28, F123, F126). A Workflow that stores its inputs
+        says there what it is started with, so those decide: Annotation mode and Modelling mode
+        take the entry only once their examples are ready, and store `subject` (the library
+        sweep, 3 Nov). For one whose inputs are derived, what the first step that takes
+        anything takes, as that step declares it; a step before it that takes nothing, such as
+        a person describing the research intent, decides nothing. None when its pins do not
+        resolve."""
+        if not self.declarations.inputs_derived:
+            return self.declarations.inputs
+        if self.flat is None:
             return ()
-        return self.step_declarations[self.flat.steps[0].key].inputs
+        for step in self.flat.steps:
+            declarations = self.step_declarations.get(step.key)
+            if declarations is not None and declarations.inputs:
+                return declarations.inputs
+        return ()
+
+    def filled_input(
+        self, declaration: WorkflowInputDeclaration
+    ) -> tuple[str, str, Mapping[str, Translation] | None] | None:
+        """The step input a Workflow input fills: its name, its source label as the step
+        declares it, and its step's translations (`translated_label`'s `filled`); `None` when
+        the pins do not resolve or the step or its input is not found."""
+        if self.flat is None:
+            return None
+        key, name = declaration.destination_step, declaration.destination_input
+        step = next((s for s in self.flat.steps if s.key == key), None)
+        declared = self.step_declarations.get(key)
+        filled = (
+            None if declared is None else next((i for i in declared.inputs if i.name == name), None)
+        )
+        if step is None or filled is None:
+            return None
+        return name, filled.label, step.definition.translations
 
 
 @dataclass(frozen=True, slots=True)

@@ -9,16 +9,24 @@ from pydantic import Field
 
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
+from dmw.api.mcp.tools.change_set_digest import excerpt
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import ThreadEntryRef
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.api.mcp.tool_framework import ToolContext
     from dmw.threads import ThreadEntry
 
 MAXIMUM_NEIGHBOURS = 20
 SUMMARY_CHARACTERS = 2000
+TEXT_VALUE_CHARACTERS = 800
+"""A text step input's room in a card: a research intent as typed fits whole."""
+STRUCTURED_VALUE_CHARACTERS = 120
+"""Any other value's room: about its first reference (an item version takes 77)."""
 
 
 class SearchThreadsInput(McpToolSchema):
@@ -190,4 +198,15 @@ def _summary(entry: ThreadEntry) -> str:
     messages = payload.get("agent_messages")
     if isinstance(messages, list) and messages and isinstance(messages[-1], str):
         return messages[-1]
+    values = payload.get("input_values")
+    if isinstance(values, dict) and values:
+        return "\n".join(f"{name}: {_short_value(value)}" for name, value in values.items())
     return f"({entry.kind.value})"
+
+
+def _short_value(value: JsonValue) -> str:
+    """A step input's value as a card shows it: a text as typed, anything else as compact
+    JSON, each cut to its room, so a selection names its first items, never all of them."""
+    if isinstance(value, str):
+        return excerpt(value, TEXT_VALUE_CHARACTERS)
+    return excerpt(compact_json_text(value), STRUCTURED_VALUE_CHARACTERS)

@@ -45,6 +45,7 @@ from dmw.accounts.domain.connectors import (
     DevicePublicKey,
     PairingTicket,
     PairingTicketState,
+    ToolApprovalMode,
     UserCode,
     connector_signing_input,
 )
@@ -100,9 +101,12 @@ from dmw.accounts.domain.permissions import (
     Resource,
 )
 from dmw.accounts.domain.preferences import (
+    AGENT_ID_PATTERN,
     AutoSettleAfter,
     FavouriteWorkflowChange,
     PersonalMemoryPolicy,
+    PreferredReasoningLevel,
+    ReasoningLevelChange,
     StarredLlm,
     StarredLlmChange,
     StarredRouteKind,
@@ -176,12 +180,12 @@ from dmw.accounts.services.connector_authentication import (
 )
 from dmw.accounts.services.connector_pairing import (
     ConnectorPairingService,
-    ConnectorPolicy,
     DevicePollResult,
     IssuedPairingTicket,
     PairingTicketHolder,
     StartedDeviceAuthorization,
 )
+from dmw.accounts.services.connector_policy import ConnectorPolicy
 from dmw.accounts.services.email_links import SIGN_IN_PAGE
 from dmw.accounts.services.invitations import AcceptedInvitation, IssuedInvitation
 from dmw.accounts.services.module import AccountsModule, build_accounts_module
@@ -202,6 +206,7 @@ from dmw.accounts.services.sessions import (
 from dmw.accounts.services.v1_accounts_import import V1ImportCounts
 
 __all__ = [
+    "AGENT_ID_PATTERN",
     "AVATAR_LIMIT_TEXT",
     "AVATAR_MAXIMUM_BYTES",
     "DELETED_PROJECT_RESTORE_DAYS_RANGE",
@@ -311,6 +316,7 @@ __all__ = [
     "PermissionEventId",
     "PersonPanelView",
     "PersonalMemoryPolicy",
+    "PreferredReasoningLevel",
     "Principal",
     "Project",
     "ProjectDataPurger",
@@ -327,6 +333,7 @@ __all__ = [
     "ProviderOff",
     "ProviderStatus",
     "PullRequestDraft",
+    "ReasoningLevelChange",
     "RecordingEmailSender",
     "Registration",
     "RegistrationStatus",
@@ -360,6 +367,7 @@ __all__ = [
     "SystemGroup",
     "TokenScope",
     "TokenScopeFilter",
+    "ToolApprovalMode",
     "User",
     "UserCode",
     "UserPreferences",
