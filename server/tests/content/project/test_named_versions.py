@@ -186,31 +186,47 @@ def test_a_creation_under_a_workflows_own_id_is_left_to_the_planners_id_refusal(
     assert named_edits([reused, parent], _tree(own=[held])) == (reused, parent)
 
 
-def test_a_new_workflow_the_bindings_name_under_a_held_name_is_refused() -> None:
-    """Spec: WN-3b, read from what the edits say, not a text's shape (C1-01): the bindings
-    artifact's `workflows` pin the new item by its ID."""
-    held = _held("Annotate a document")
-    new_id = ItemId.generate()
-    bindings = ArtifactContent.model_validate(
+def _bindings(bindings: ProjectBindings) -> ArtifactContent:
+    return ArtifactContent.model_validate(
         {
             "kind": "artifact",
             "name": "Bindings",
             "media_type": "application/json",
             "schema": BINDINGS_SCHEMA,
             "derived_from": [],
-            "content": ProjectBindings(workflows=(str(new_id),)).model_dump(mode="json"),
+            "content": bindings.model_dump(mode="json"),
         }
     )
 
+
+def test_bindings_that_run_a_new_workflow_under_a_held_name_run_the_holder() -> None:
+    """Spec: WN-3a with Sol r1 S1: a derivation switches the bindings to its copy (ADR-0037
+    D2); once the copy is the holder's next version, the bindings run the holder, the item the
+    commit really writes, and nothing is refused. A role binding the new ID is a pin the ID
+    can't be dropped from (WN-3b), read from what the edits say, not a text's shape (C1-01)."""
+    held, bindings_id = _held("Annotate a document"), ItemId.generate()
+    new_id = ItemId.generate()
+    content = _workflow("Annotate a document")
+    running = ProjectBindings(workflows=(str(new_id),))
+
+    edits = named_edits(
+        [CreateItem(content, new_id), ReplaceItem(bindings_id, _bindings(running))],
+        _tree(own=[held]),
+    )
+
+    holder = held.reference.item_id
+    assert edits == (
+        ReplaceItem(holder, content, based_on=held.reference.version),
+        ReplaceItem(bindings_id, _bindings(ProjectBindings(workflows=(str(holder),)))),
+    )
     with pytest.raises(DmwError) as error:
         named_edits(
             [
-                CreateItem(_workflow("Annotate a document"), new_id),
-                ReplaceItem(ItemId.generate(), bindings),
+                CreateItem(content, new_id),
+                ReplaceItem(bindings_id, _bindings(ProjectBindings(roles={"flow": str(new_id)}))),
             ],
             _tree(own=[held]),
         )
-
     assert [path for path, _ in _problems(error)] == ["edits.0.content.name"]
 
 

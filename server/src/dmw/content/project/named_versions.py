@@ -50,6 +50,8 @@ from dmw.kernel.refs import VersionRef
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
+    from pydantic import JsonValue
+
     from dmw.content.process.workflow_offers import ListedWorkflow
     from dmw.content.project.edit_operations import ItemEdit
     from dmw.content.project.item_contents import AnyItemContent
@@ -83,6 +85,8 @@ def named_edits(
     own = offered_by_name(after.values())
     libraries = cache(lambda: offered_by_name(tree.libraries()))
     pinned = cache(lambda: _pinned_ids(edits))
+    continued: dict[ItemId, ItemId] = {}
+    """The dropped ID of each new Workflow that continues a holder, to the holder's."""
 
     def named(index: int, edit: ItemEdit) -> ItemEdit | DefinitionProblem:
         if not isinstance(edit, CreateItem) or not isinstance(edit.content, WorkflowContent):
@@ -105,13 +109,19 @@ def named_edits(
                 paths[index],
                 f"A Workflow named “{holder.name}” exists: edit it, or choose another name.",
             )
+        if edit.item_id is not None:
+            continued[edit.item_id] = holder.reference.item_id
         return _next_version(holder, content)
 
     expanded = [named(index, edit) for index, edit in enumerate(edits)]
     problems = [problem for problem in expanded if isinstance(problem, DefinitionProblem)]
     if problems:
         raise invalid_definitions(problems)
-    return tuple(edit for edit in expanded if not isinstance(edit, DefinitionProblem))
+    return tuple(
+        _running_the_holders(edit, continued)
+        for edit in expanded
+        if not isinstance(edit, DefinitionProblem)
+    )
 
 
 def _writes_workflow(edit: ItemEdit) -> bool:
@@ -205,9 +215,33 @@ def _next_version(holder: ListedWorkflow, content: WorkflowContent) -> ReplaceIt
     return ReplaceItem(item_id, content, based_on=holder.reference.version)
 
 
+def _running_the_holders(edit: ItemEdit, continued: Mapping[ItemId, ItemId]) -> ItemEdit:
+    """`edit` with each Workflow its bindings run (`workflows`) that a new one continues named
+    by the holder: the item the commit really writes. A derivation switches the bindings to its
+    copy (ADR-0037 D2); once that copy is the holder's next version, the bindings keep running
+    the holder (Sol r1 S1)."""
+    if not continued or not isinstance(edit, CreateItem | ReplaceItem):
+        return edit
+    artifact = edit.content
+    bindings = project_bindings_of(artifact) if isinstance(artifact, ArtifactContent) else None
+    written = artifact.content if isinstance(artifact, ArtifactContent) else None
+    if bindings is None or not isinstance(written, dict):
+        return edit
+    ran: list[JsonValue] = [
+        str(continued.get(ItemId.parse(workflow), workflow)) for workflow in bindings.workflows
+    ]
+    if ran == list(bindings.workflows):
+        return edit
+    return replace(
+        edit, content=artifact.model_copy(update={"content": {**written, "workflows": ran}})
+    )
+
+
 def _pinned_ids(edits: Sequence[ItemEdit]) -> tuple[frozenset[ItemId], ...]:
-    """The item IDs each edit names: a definition's exact and floating references, read as its
-    format says (C1-01), and the items a bindings artifact binds."""
+    """The item IDs each edit pins, which a new Workflow's ID can't be dropped from: a
+    definition's exact and floating references, read as its format says (C1-01), and the items a
+    bindings artifact binds to roles and starters. The Workflows the bindings run are not among
+    them: those name the holder once the new Workflow continues it (`_running_the_holders`)."""
     return tuple(
         _named_ids(edit.content) if isinstance(edit, CreateItem | ReplaceItem) else frozenset()
         for edit in edits
@@ -223,9 +257,5 @@ def _named_ids(content: AnyItemContent) -> frozenset[ItemId]:
     )
     floating = (ItemId.parse(text) for text in floating_items(content))
     bindings = project_bindings_of(content) if isinstance(content, ArtifactContent) else None
-    bound = (
-        ()
-        if bindings is None
-        else (*bindings.workflows, *bindings.roles.values(), *bindings.starters.values())
-    )
+    bound = () if bindings is None else (*bindings.roles.values(), *bindings.starters.values())
     return frozenset((*exact, *floating, *(ItemId.parse(text) for text in bound)))
