@@ -624,10 +624,10 @@
   },
   "remove": {
     "goes": {
-      "results_one": "{{count}} Ergebnis",
-      "results_other": "{{count}} Ergebnisse",
       "proposals_one": "{{count}} verworfener Änderungssatz",
       "proposals_other": "{{count}} verworfene Änderungssätze",
+      "results_one": "{{count}} Ergebnis",
+      "results_other": "{{count}} Ergebnisse",
       "runs_one": "{{count}} Durchlauf",
       "runs_other": "{{count}} Durchläufe"
     },

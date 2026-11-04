@@ -624,10 +624,10 @@
   },
   "remove": {
     "goes": {
-      "results_one": "{{count}} result",
-      "results_other": "{{count}} results",
       "proposals_one": "{{count}} scrapped change set",
       "proposals_other": "{{count}} scrapped change sets",
+      "results_one": "{{count}} result",
+      "results_other": "{{count}} results",
       "runs_one": "{{count}} Run",
       "runs_other": "{{count}} Runs"
     },
