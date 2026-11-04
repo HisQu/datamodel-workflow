@@ -7,7 +7,8 @@ import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { markRead } from "../data/readMarks";
-import { useThreadLiveClient } from "../live/threadLiveContext";
+import { logStartOf } from "../live/logStart";
+import { useLiveConnectionState, useThreadLiveClient } from "../live/threadLiveContext";
 import { lastNumberOf } from "../live/threadLog";
 import type { LiveThreadSnapshot } from "../live/threadLiveClient";
 import type { TurnProgressView } from "../live/turnProgress";
@@ -37,6 +38,7 @@ interface EntryLogProps {
 export default function EntryLog({ threadId, live, highlightedEntry, followEnd }: EntryLogProps) {
   const { t } = useTranslation();
   const client = useThreadLiveClient();
+  const connection = useLiveConnectionState();
   const endRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const followingEnd = useRef(true);
@@ -83,8 +85,23 @@ export default function EntryLog({ threadId, live, highlightedEntry, followEnd }
     }
   }, [threadId, lastNumber]);
 
-  if (live === undefined || (live.log.entries.length === 0 && live.delivery === "subscribing")) {
-    return <LoadingIndicator label={t("threads.log.loading")} className="py-10" />;
+  const start = logStartOf(live, connection);
+  if (live === undefined || start !== "started") {
+    return start === "noConnection" ? (
+      <StatusMessage tone="warning">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>{t("threads.log.noConnection")}</span>
+          {/* A try under way needs no second one. */}
+          {connection.status === "connecting" ? null : (
+            <AppButton variant="secondary" size="xs" onClick={() => { client.retryNow(); }}>
+              {t("errors.retry")}
+            </AppButton>
+          )}
+        </div>
+      </StatusMessage>
+    ) : (
+      <LoadingIndicator label={t("threads.log.loading")} className="py-10" />
+    );
   }
 
   return (
