@@ -8,10 +8,10 @@ import type { ChangeSetState, ReviewSubject } from "../../../api/content/reviewD
 import { RunMarginsContext, type RunMargins } from "../../threads";
 import ReviewWorkspace, { type ReviewPlace } from "./ReviewWorkspace";
 
-interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState; refused: Partial<Record<ReviewActionName, ReviewRefusal>>; units: boolean; unitsHead: string }
+interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState; refused: Partial<Record<ReviewActionName, ReviewRefusal>>; units: boolean; unitsHead: string; fails: boolean }
 
 const { redirect, review, unit, pending, focusMounts } = vi.hoisted(() => {
-  const shown: FictionalReview = { subject: null, state: "open", refused: {}, units: false, unitsHead: "h1" };
+  const shown: FictionalReview = { subject: null, state: "open", refused: {}, units: false, unitsHead: "h1", fails: false };
   const unit = { key: "item:core", kind: "item", digest: "d", items: [{ kind: "ontology_module", itemId: "core" }], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
   return { redirect: vi.fn(), review: shown, unit, pending: () => new Promise<never>(() => undefined), focusMounts: { count: 0 } };
 });
@@ -22,6 +22,7 @@ vi.mock("../../../api/content/reviewsApi", async () => {
   const fixtures = await import("../state/reviewFixtures");
   return {
     getReview: () => {
+      if (review.fails) return Promise.reject(new Error("the review could not be read"));
       const base = fixtures.fictionalReview({ reviewSubject: review.subject, actions: fixtures.servedActions(review.refused) });
       return Promise.resolve({ ...base, changeSet: { ...base.changeSet, state: review.state } });
     },
@@ -235,4 +236,23 @@ it("in a fork, still draws the step's evidence under the link to the owning Thre
   const text = container.textContent;
   expect(text).not.toContain("decision");
   expect(text.indexOf("made from")).toBeGreaterThan(text.indexOf("reviews.inThread.openOwner"));
+});
+
+// Spec: the orchestrator, 4 Nov 21:02 (b89; P2-4 open point 1, Sol R1 S2): while the review fails to load, the step's
+// inputs, its evidence, still show, under the failure and its retry. While it only loads, nothing changes (15:57).
+it("still draws a Run step's evidence under the failure when its review cannot be read", async () => {
+  review.subject = null;
+  review.fails = true;
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "thread-1" }, evidence: "made from" }))));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  review.fails = false;
+  const retry = container.querySelector("button");
+  expect(retry).not.toBeNull();
+  expect(container.textContent).not.toContain("decision");
+  expect(container.textContent).toContain("made from");
+  // The failure and its retry come first; the evidence follows them.
+  expect(container.textContent.indexOf("made from")).toBeGreaterThan(container.textContent.indexOf(retry?.textContent ?? "\u0000"));
 });
