@@ -31,14 +31,6 @@
     "count": 1,
     "reason": "Means the project's data model; its owner says \"data model\"."
   },
-  "server/seed/annual-reports/items/steps/draft-competency-questions.json description": {
-    "count": 1,
-    "reason": "Means the project's data model; its owner says \"data model\"."
-  },
-  "server/seed/annual-reports/items/steps/propose-disclosure-model.json description": {
-    "count": 1,
-    "reason": "The verb (to model), not a model noun."
-  },
   "server/seed/annual-reports/items/steps/propose-disclosure-model.json name": {
     "count": 1,
     "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
@@ -171,23 +163,11 @@
     "count": 1,
     "reason": "Modelling, the activity, not a model noun."
   },
-  "server/seed/library/items/steps/plan-the-model-change.json description": {
-    "count": 1,
-    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
-  },
   "server/seed/library/items/steps/plan-the-model-change.json name": {
     "count": 1,
     "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
   },
-  "server/seed/library/items/steps/plan-the-model-change.json translations.de.description": {
-    "count": 1,
-    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
-  },
   "server/seed/library/items/steps/plan-the-model-change.json translations.de.name": {
-    "count": 1,
-    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
-  },
-  "server/seed/library/items/steps/plan-the-model-change.json translations.en.description": {
     "count": 1,
     "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
   },
@@ -218,22 +198,6 @@
   "server/seed/library/items/steps/propose-the-model-change.json translations.en.name": {
     "count": 1,
     "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
-  },
-  "server/seed/library/items/steps/read-the-pinned-ontology-files.json description": {
-    "count": 1,
-    "reason": "Means an LLM; its owner says so."
-  },
-  "server/seed/library/items/steps/read-the-pinned-ontology-files.json translations.en.description": {
-    "count": 1,
-    "reason": "Means an LLM; its owner says so."
-  },
-  "server/seed/library/items/steps/render-the-ontology-documentation.json description": {
-    "count": 1,
-    "reason": "\"Model version\" means the content version (D21); its owner says so."
-  },
-  "server/seed/library/items/steps/render-the-ontology-documentation.json translations.de.description": {
-    "count": 1,
-    "reason": "\"Model version\" means the content version (D21); its owner says so."
   },
   "server/seed/library/items/steps/review-the-instance-data.json instructions": {
     "count": 2,
@@ -323,17 +287,9 @@
     "count": 1,
     "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
   },
-  "server/seed/processes/items/steps/annotate.json description": {
-    "count": 1,
-    "reason": "Modelling, the activity, not a model noun."
-  },
   "server/seed/processes/items/steps/annotate.json name": {
     "count": 1,
     "reason": "Modelling, the activity, not a model noun."
-  },
-  "server/seed/processes/items/steps/draft-competency-questions.json description": {
-    "count": 1,
-    "reason": "Means the project's data model; its owner says \"data model\"."
   },
   "server/seed/processes/items/steps/propose-model-change.json description": {
     "count": 1,

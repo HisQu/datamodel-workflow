@@ -1,5 +1,5 @@
 {
-  "derived_from": ["01a153ae-35c1-736a-b530-cd9b75a3865e@d2c732a5a21548be4482df0bc632b83e5e5fba03"],
+  "derived_from": ["01a153ae-35c1-736a-b530-cd9b75a3865e@6056db5a403493dcb4fd2b93f7ee9d4b78a303ef"],
   "description": "Apply a released data model to one entry: state its facts as instance data with the passages that say them, review them, and accept them into the knowledge data.",
   "exports": {},
   "format": "dmw-workflow/2",
@@ -21,7 +21,7 @@
       "key": "extract",
       "role": "main",
       "start": "automatic",
-      "step": "01a153bc-62c0-7702-84d4-97c906a9e80e@d4296fc0e5f13e32019efe6898eebd75a1e71b9a"
+      "step": "01a153bc-62c0-7702-84d4-97c906a9e80e@3649636ee0064860d502b89fcb2c386fb02d874e"
     },
     {
       "input_bindings": {

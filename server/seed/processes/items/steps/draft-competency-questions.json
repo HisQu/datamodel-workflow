@@ -7,7 +7,7 @@
     },
     "version": 1
   },
-  "description": "Turn what the expert wants the model to answer into competency questions with SPARQL, and propose them as one change set (the refactor's CQ step).",
+  "description": "Propose competency questions and their queries for review.",
   "format": "dmw-step/2",
   "inputs": {
     "request": {

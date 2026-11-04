@@ -61,7 +61,7 @@
       "required": false
     }
   ],
-  "description": "Plan the model change in text, in SUGGEST mode: reuse existing terms and suggest new ones only where none fits.",
+  "description": "Plan changes to the data model, reusing existing terms where possible.",
   "format": "dmw-step/2",
   "inputs": {
     "annotations": {
@@ -154,7 +154,7 @@
   },
   "translations": {
     "de": {
-      "description": "Plant die Modelländerung als Text im Modus SUGGEST: vorhandene Begriffe wiederverwenden und nur bei Bedarf neue vorschlagen.",
+      "description": "Plant Änderungen am Datenmodell und verwendet vorhandene Begriffe, wo es geht.",
       "input_labels": {
         "annotations": "Annotationen",
         "candidates": "Begriffsvorschläge",
@@ -165,7 +165,7 @@
       "name": "Die Modelländerung planen"
     },
     "en": {
-      "description": "Plan the model change in text, in SUGGEST mode: reuse existing terms and suggest new ones only where none fits.",
+      "description": "Plan changes to the data model, reusing existing terms where possible.",
       "input_labels": {
         "annotations": "Annotations",
         "candidates": "Suggested terms",

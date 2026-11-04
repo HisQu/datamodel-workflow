@@ -1,6 +1,6 @@
 {
   "derived_from": [
-    "01a15806-d722-75c5-a78e-28ba8305c95a@7d347f9aa95e09c438215c29002fc5e53c0c0bf4",
+    "01a15806-d722-75c5-a78e-28ba8305c95a@3b5589b7e852bec122bc6c3f2f829aebd08d25e8",
     "01a15e6f-3a8e-702a-97f7-3ac811a95a50@0b966d5aa2d3c4f2a329ac75ea36d8028e6a1467"
   ],
   "description": "Extract instance data from selected documents against the pinned data model: plan and review the units, run them, then assemble, check and accept each document.",

@@ -251,6 +251,10 @@ seed-rg-demo-workflows email project_id *flags:
 seed-rg-conventions-update email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-conventions-update {{flags}}
 
+# Add RG's own module "RG extension", which declares the rgx: namespace, to one RG project, and nothing else (seed/rg/rg-derived/rg-extension-namespace): `just seed-rg-extension-namespace <email> <RG project ID>`. It stops before writing anything if the project holds the module at another version; asks for the password.
+seed-rg-extension-namespace email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-extension-namespace {{flags}}
+
 # Move one RG project's "Render the regests" tool, step and Workflow to the RG seed's, over exactly the versions F63 first shipped (e3c404cbd, as the live server holds them), and nothing else (seed/rg/rg-derived/rg-render-update): `just seed-rg-render-update <email> <RG project ID>`. The tool change waits in Reviews for a second curator (reviews.md R-2); run it again after that approval to merge; asks for the password.
 seed-rg-render-update email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-render-update {{flags}}
@@ -487,7 +491,7 @@ check-one-owner:
 check-process-model:
     uv run --directory server pytest --quiet -p no:cacheprovider tests/content/process/graph/test_process_model_terms.py tests/content/process/graph/test_process_vocabulary.py::test_no_code_or_seed_names_a_term_the_vocabulary_does_not_declare
 
-# Fail if a tracked JSON file is not in the readable layout (Q-133; exclusions with reasons in scripts/json_layout.toml). `--fix` rewrites them. Bare Python, the layout's writer read from the server's source.
+# Fail if a JSON file Git tracks or would track (on a working tree, a new file before its `git add`) is not in the readable layout (Q-133; exclusions with reasons in scripts/json_layout.toml). `--fix` rewrites them. Bare Python, the layout's writer read from the server's source.
 [group('quick')]
 check-json-layout *options:
     python scripts/check_json_layout.py {{options}}

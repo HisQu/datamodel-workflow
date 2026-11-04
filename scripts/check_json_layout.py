@@ -1,4 +1,7 @@
-"""Fail if a tracked JSON file is not in the readable layout (Q-133).
+"""Fail if a JSON file Git tracks or would track is not in the readable layout (Q-133).
+
+On a working tree, "would track" is a file Git neither tracks nor ignores: a new file fails
+before its `git add`. A gate's archive holds only what Git tracks.
 
 The layout is the one `dmw.kernel.json_forms.readable` writes: two-space indent, sorted keys,
 a container of scalars on one line when it fits in 100 columns, `[]` and `{}`, one trailing
@@ -29,7 +32,11 @@ if str(ROOT / "server" / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "server" / "src"))
 
 from dmw.kernel.json_forms.readable import readable_json_bytes  # noqa: E402 - from the source above
-from tracked_files import GATE_TRACKED_FILES as GATE_TRACKED_FILES, tracked_files  # noqa: E402
+from tracked_files import (  # noqa: E402
+    GATE_TRACKED_FILES as GATE_TRACKED_FILES,
+    tracked_files,
+    untracked_files,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,7 +57,10 @@ def exclusions(rules_file: Path) -> tuple[Exclusion, ...]:
 
 
 def tracked_json_files(root: Path) -> list[str]:
-    return sorted(name for name in tracked_files(root) if name.endswith(".json"))
+    """The JSON files Git tracks, and on a working tree those it would track: a new file fails
+    before its `git add` (untracked_files)."""
+    names = {*tracked_files(root), *untracked_files(root)}
+    return sorted(name for name in names if name.endswith(".json"))
 
 
 def layout_problem(content: bytes) -> str | None:

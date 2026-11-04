@@ -82,6 +82,23 @@ def test_the_check_runs_on_bare_python(tmp_path: Path) -> None:
     assert "1 JSON files are not in the readable layout" in result.stderr
 
 
+# Spec: the orchestrator, 4 Nov 2026 (b89): on a working tree the check also reads JSON that Git
+# neither tracks nor ignores, so a new file fails before its `git add`; an ignored one stays
+# unread. 4db69ec07's new seed.json passed a local run while still untracked, then failed at the
+# commit.
+def test_a_new_file_fails_before_it_is_tracked_and_an_ignored_one_is_not_read(
+    guard: ModuleType, tmp_path: Path
+) -> None:
+    root = _repository(tmp_path, {"good.json": b'{\n  "a": [1, 2]\n}\n', ".gitignore": b"build/\n"})
+    (root / "new.json").write_bytes(b'{"b": 1, "a": 2}\n')
+    (root / "build").mkdir()
+    (root / "build" / "out.json").write_bytes(b'{"b": 1, "a": 2}\n')
+
+    findings, _unused = guard.check(root, (), fix=False)
+
+    assert [finding.path for finding in findings] == ["new.json"]
+
+
 def test_fix_rewrites_failing_files_in_the_layout(guard: ModuleType, tmp_path: Path) -> None:
     root = _repository(tmp_path, {"split.json": b'{\n  "a": [\n    1,\n    2\n  ]\n}\n'})
     guard.check(root, (), fix=True)

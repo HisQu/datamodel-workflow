@@ -1,7 +1,7 @@
 <!-- dmw-skill/1 -->
 <!-- item_id: 01a1a362-d9a7-721c-b2c5-e7d70c2c49df -->
 <!-- name: rg-worked-vitae -->
-<!-- description: Before you write an entry's instance data, in an extraction or as a modelling example, read the one or two of Daniel Motz's three worked vitae closest to it: how RG writes claims, evidence and dates. -->
+<!-- description: Before you write an entry's instance data, for an extraction or a data model proposal, read the one or two of Daniel Motz's three worked vitae closest to it: how RG writes claims, evidence and dates. -->
 
 # RG's worked vitae
 

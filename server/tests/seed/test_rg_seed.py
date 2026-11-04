@@ -31,7 +31,7 @@ from dmw.content.process.definition_rules import (
     require_valid_definitions,
 )
 from dmw.content.process.label_lists import LabelListContent
-from dmw.content.project.item_contents import FewShotExampleContent
+from dmw.content.project.item_contents import FewShotExampleContent, OntologyModuleContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.public.process import ANNOTATION_SET_SCHEMA, BINDINGS_SCHEMA, ArtifactContent
 from dmw.content.term_alignment.upstream_modules import (
@@ -47,6 +47,7 @@ from tests.seed.seed_files import content_defaults
 if TYPE_CHECKING:
     from dmw.kernel.refs import VersionRef
     from dmw.seeding import ProcessSeed
+    from dmw.seeding.process_seed import SeedItem
 
 SEED_DIRECTORY: Final = Path(__file__).resolve().parents[2] / "seed" / "rg"
 LIBRARY_DIRECTORY: Final = SEED_DIRECTORY.parent / "library"
@@ -77,6 +78,10 @@ OLD_CORE_NAMESPACE: Final = "https://hisqu.de/ontology#"
 NAMING_THE_OLD_CORE: Final = frozenset({"modelling-conventions.md"})
 """The conventions name the old namespace only to forbid it."""
 RDF_TYPE: Final = pyoxigraph.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
+RG_EXTENSION: Final = "RG extension"
+"""RG's own modules are named so (the conventions, "Module boundaries and names"); every other
+module is upstream and pinned."""
+RG_EXTENSION_NAMESPACE: Final = "https://w3id.org/hisqu/rg-extension#"
 DANIELS_REPOSITORY: Final = "https://github.com/HisQu/Ontology-Development"
 DANIELS_COMMIT: Final = "c73ab7067b9c80aa1eb0851929c8f5c76606803b"
 OWL_TIME_REPOSITORY: Final = "https://github.com/w3c/sdw-time"
@@ -99,6 +104,16 @@ def seed() -> ProcessSeed:
 def library() -> ProcessSeed:
     """The DMW library seed RG pins."""
     return read_process_seed(LIBRARY_DIRECTORY)
+
+
+def upstream_modules(seed: ProcessSeed) -> list[SeedItem]:
+    """The ontology modules RG takes from upstream: all but its own (RG_EXTENSION)."""
+    return [
+        item
+        for item in seed.items
+        if isinstance(item.file.content, OntologyModuleContent)
+        and not item.file.content.name.startswith(RG_EXTENSION)
+    ]
 
 
 def test_the_seed_holds_rg_data_and_bindings_and_pins_the_library(
@@ -193,8 +208,9 @@ def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core(
     `upstream_modules` (OM-P-2) by one commit for all (RGO is one ontology in four files),
     its source digest and its item's digest. With W3C OWL-Time, in which FCX writes its date
     records without importing it (DMW follows no `owl:imports`, content D-8), pinned the same
-    way, they are the whole model. The old core left without a bridge; its versions stay in
-    the history (phase 3)."""
+    way, they are the whole upstream model; RG's own modules ("RG extension") are its own and
+    pinned nowhere. The old core left without a bridge; its versions stay in the history
+    (phase 3)."""
     artifacts = {
         str(item.file.item_id): item.file.content
         for item in seed.items
@@ -202,11 +218,7 @@ def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core(
     }
     (bindings,) = (a for a in artifacts.values() if a.schema_name == BINDINGS_SCHEMA)
     pins = artifacts[bindings.content["roles"][UPSTREAM_MODULES_ROLE]]  # type: ignore[index, call-overload]
-    modules = {
-        str(item.file.item_id): item.path
-        for item in seed.items
-        if item.kind is ProjectItemKind.ONTOLOGY_MODULE
-    }
+    modules = {str(item.file.item_id): item.path for item in upstream_modules(seed)}
 
     assert pins.schema_name == UPSTREAM_MODULES_SCHEMA
     pinned = UpstreamModules.model_validate(pins.content).modules
@@ -236,8 +248,8 @@ def test_the_targeted_seeds_move_the_model_and_the_rendering_each_alone(
     seed: ProcessSeed, targeted: str
 ) -> None:
     """Two targeted seeds bring a server's RG project to this seed, read from its own files,
-    each item over a named version or new. `rg-core-repin`: every module item and the pins
-    artifact, so no module stays at an older pin (Johannes, 3 Nov 15:29). `rg-render-update`:
+    each item over a named version or new. `rg-core-repin`: every upstream module item and the
+    pins artifact, so no module stays at an older pin (Johannes, 3 Nov 15:29). `rg-render-update`:
     the tool, step and Workflow "Render the regests", the regest review's fixes; the tool
     change waits for a second curator (R-2), so it is a load of its own and the repin never
     waits for it (Johannes, 3 Nov 17:47: split)."""
@@ -247,7 +259,7 @@ def test_the_targeted_seeds_move_the_model_and_the_rendering_each_alone(
         if isinstance(item.file.content, ArtifactContent)
         and item.file.content.schema_name == UPSTREAM_MODULES_SCHEMA
     )
-    modules = [item for item in seed.items if item.kind is ProjectItemKind.ONTOLOGY_MODULE]
+    modules = upstream_modules(seed)
     rendering = [i for i in seed.items if i.path.stem in {"render-regests", "render-the-regests"}]
     moved = {"rg-core-repin": [*modules, pins], "rg-render-update": rendering}[targeted]
 
@@ -258,6 +270,41 @@ def test_the_targeted_seeds_move_the_model_and_the_rendering_each_alone(
         item.path.resolve(): item.content for item in moved
     }
     assert set(layer.replaces) == {str(item.file.item_id) for item in layer.items}
+
+
+def test_rgs_model_declares_its_extension_namespace_and_a_seed_adds_it_alone(
+    seed: ProcessSeed,
+) -> None:
+    """Johannes, 4 Nov 15:59: "Stop showing we can register later, we should not assume things
+    that aren't there yet": a Run shows a bare address in a namespace the project's modules declare
+    as plain text. RG's `rgx:` namespace, so far named only in its conventions, is declared by
+    RG's own module, "RG extension": its prefix and its ontology with the preferred prefix and
+    namespace. `rg-extension-namespace` adds that module to a server's RG project, and nothing
+    else."""
+    (own,) = (
+        item
+        for item in seed.items
+        if isinstance(item.file.content, OntologyModuleContent)
+        and item.file.content.name.startswith(RG_EXTENSION)
+    )
+    text = own.content.decode("utf-8")
+    graph = pyoxigraph.Store()
+    graph.load(own.content, format=pyoxigraph.RdfFormat.TURTLE)
+    vann = "http://purl.org/vocab/vann/"
+    ontology = pyoxigraph.NamedNode(RG_EXTENSION_NAMESPACE.rstrip("#"))
+    preferred: dict[str, str] = {}
+    for quad in graph.quads_for_pattern(ontology, None, None):
+        if quad.predicate.value.startswith(vann) and isinstance(quad.object, pyoxigraph.Literal):
+            preferred[quad.predicate.value] = quad.object.value
+
+    assert f"@prefix rgx: <{RG_EXTENSION_NAMESPACE}> ." in text
+    assert preferred == {
+        f"{vann}preferredNamespacePrefix": "rgx",
+        f"{vann}preferredNamespaceUri": RG_EXTENSION_NAMESPACE,
+    }
+    (layer,) = read_process_seed(RG_DERIVED_ITEMS.parent / "rg-extension-namespace").layers
+    assert [item.path.resolve() for item in layer.items] == [own.path.resolve()]
+    assert layer.replaces == {str(own.file.item_id): None}
 
 
 def test_the_view_profile_seed_moves_the_profile_alone(seed: ProcessSeed) -> None:

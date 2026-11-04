@@ -1,0 +1,13 @@
+# dmw-ontology-module/1
+# item_id: 01a1a742-02df-75ae-a2fc-756b34c0f40b
+# name: RG extension
+
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rgx: <https://w3id.org/hisqu/rg-extension#> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+
+<https://w3id.org/hisqu/rg-extension> a owl:Ontology ;
+    dcterms:title "RG extension"@en ;
+    vann:preferredNamespacePrefix "rgx" ;
+    vann:preferredNamespaceUri "https://w3id.org/hisqu/rg-extension#" .
