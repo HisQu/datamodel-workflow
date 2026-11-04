@@ -110,6 +110,10 @@ class ChangeSetRecords(Protocol):
         raise `CONTENT_VERSION_CONFLICT` and change nothing."""
         ...
 
+    async def delete_erasing(self, change_set_id: ChangeSetId) -> bool:
+        """Delete the record only while it carries its erasure marker; True if it did."""
+        ...
+
     async def list_with_outbox(self, limit: int) -> list[ChangeSetRecord]:
         """Records with pending decisions or undelivered notices, oldest first."""
         ...
@@ -368,4 +372,15 @@ class ContentRecords(Protocol):
 
     async def ensure_ready(self) -> None:
         """Prepare storage (indexes) once; cheap after the first call."""
+        ...
+
+    async def discussion_in(self, change_set_id: ChangeSetId) -> tuple[str, ...]:
+        """The IDs of the comments and issues written in the change set's review."""
+        ...
+
+    async def remove_review_records(self, change_set_id: ChangeSetId) -> None:
+        """Remove what the change set's review recorded about it: its review subject,
+        decisions, marks, requests, check runs, conflict checks, impact decisions and term
+        candidates; never its comments or issues, nor its own record. Only for a change set
+        being erased; removing what is gone changes nothing."""
         ...

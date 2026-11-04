@@ -22,6 +22,7 @@ from dmw.content.versioning.ports import (
 )
 from dmw.content.versioning.repository_layout import (
     ChangeSetArchiveOutcome,
+    change_set_archive_prefix,
     change_set_archive_reference,
     change_set_branch_reference,
 )
@@ -326,14 +327,49 @@ def confirm_change_set_head(
 
 
 def reopen_change_set_branch(store: VersionStore, *, change_set_id: ChangeSetId) -> GitObjectId:
-    """Recreate a scrapped change set's branch at its archived head; return it."""
-    head = _required_head(
-        store, change_set_archive_reference(change_set_id, ChangeSetArchiveOutcome.SCRAPPED)
-    )
+    """Recreate a scrapped change set's branch at its archived head; return it. The archive is
+    locked and expected at that head in the same update, so a reopen and the change set's
+    erasure (`remove_change_set_references`) never leave a branch behind."""
+    archive = change_set_archive_reference(change_set_id, ChangeSetArchiveOutcome.SCRAPPED)
+    head = _required_head(store, archive)
     store.update_references(
-        [ReferenceUpdate(name=change_set_branch_reference(change_set_id), expected=None, new=head)]
+        [
+            ReferenceUpdate(
+                name=change_set_branch_reference(change_set_id), expected=None, new=head
+            ),
+            ReferenceUpdate(name=archive, expected=head, new=head),
+        ]
     )
     return head
+
+
+_REMOVAL_ATTEMPTS: Final = 3
+"""Reads and removals of a change set's refs before a writer that keeps moving one wins."""
+
+
+def remove_change_set_references(store: VersionStore, *, change_set_id: ChangeSetId) -> None:
+    """Remove every ref of the change set, its branch and its archives, in one update that
+    expects each at the value just read; a ref that moved meanwhile is read again. Removing
+    refs that are gone changes nothing. Only for a change set being erased."""
+    branch = change_set_branch_reference(change_set_id)
+    for attempt in range(1, _REMOVAL_ATTEMPTS + 1):
+        found = dict(store.list_references(change_set_archive_prefix(change_set_id)))
+        if (head := store.read_reference(branch)) is not None:
+            found[branch] = head
+        if not found:
+            return
+        try:
+            store.update_references(
+                [
+                    ReferenceUpdate(name=name, expected=target, new=None)
+                    for name, target in found.items()
+                ]
+            )
+        except DmwError as error:
+            if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT or attempt == _REMOVAL_ATTEMPTS:
+                raise
+        else:
+            return
 
 
 def _required_head(store: VersionStore, branch: ReferenceName) -> GitObjectId:

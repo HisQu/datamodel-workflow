@@ -404,6 +404,7 @@ class ChangeSetService:
         self, change_set_id: ChangeSetId, *, actor: UserId, reason: str
     ) -> ChangeSetRecord:
         record = await self.change_set(change_set_id)
+        record.require_not_erasing()
         CHANGE_SET_STATE_MACHINE.apply(record.state, ChangeSetEvent.REOPEN)
 
         def reopen_in_git() -> None:

@@ -182,6 +182,13 @@ class InMemoryChangeSetRecords:
             raise DmwError(ErrorCode.CONTENT_VERSION_CONFLICT, "Moved.")
         self.records[record.change_set_id] = record
 
+    async def delete_erasing(self, change_set_id: ChangeSetId) -> bool:
+        stored = self.records.get(change_set_id)
+        if stored is None or stored.erasing is None:
+            return False
+        del self.records[change_set_id]
+        return True
+
     async def list_with_outbox(self, limit: int) -> list[ChangeSetRecord]:
         matching = [
             record
@@ -400,3 +407,38 @@ class InMemoryContentRecords:
 
     async def ensure_ready(self) -> None:
         return None
+
+    async def discussion_in(self, change_set_id: ChangeSetId) -> tuple[str, ...]:
+        return (
+            *(
+                str(c.comment_id)
+                for c in self._comments.comments
+                if c.change_set_id == change_set_id
+            ),
+            *(
+                str(i.issue_id)
+                for i in self._issues.issues.values()
+                if i.change_set_id == change_set_id
+            ),
+        )
+
+    async def remove_review_records(self, change_set_id: ChangeSetId) -> None:
+        self._review_subjects.subjects.pop(change_set_id, None)
+        decisions = self._review_decisions
+        decisions.decisions = [d for d in decisions.decisions if d.change_set_id != change_set_id]
+        impacts = self.impact_decisions
+        impacts.decisions = [d for d in impacts.decisions if d.change_set_id != change_set_id]
+        marks = self._review_marks.marks
+        for key in [key for key in marks if key[0] == change_set_id]:
+            del marks[key]
+        requests = self._review_requests.requests
+        for key in [key for key, r in requests.items() if r.change_set_id == change_set_id]:
+            del requests[key]
+        self._check_runs.runs = [
+            r for r in self._check_runs.runs if r.change_set_id != change_set_id
+        ]
+        conflicts = self._conflict_checks
+        conflicts.runs = [r for r in conflicts.runs if r.change_set_id != change_set_id]
+        candidates = self._term_candidates.candidates
+        for key in [key for key, c in candidates.items() if c.change_set_id == change_set_id]:
+            del candidates[key]

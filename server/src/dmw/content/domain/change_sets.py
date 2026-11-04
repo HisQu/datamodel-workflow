@@ -94,6 +94,16 @@ class KeyedCommit:
 
 
 @dataclass(frozen=True, slots=True)
+class ChangeSetErasure:
+    """A scrapped change set being erased with the Runs that proposed it: who started it, and
+    when. It refuses every transition from then on, until the erasure deletes it or clears
+    this because something keeps it (`run_proposal_erasure.py`)."""
+
+    by: UserId
+    at: datetime
+
+
+@dataclass(frozen=True, slots=True)
 class ChangeSetRecord:
     """A change set as stored. `revision` counts writes; each write expects the last one."""
 
@@ -133,12 +143,16 @@ class ChangeSetRecord:
     undelivered_answers: tuple[str, ...] = ()
     """The outbox: answer keys of decisions whose Thread answer module C has not yet
     confirmed."""
+    erasing: ChangeSetErasure | None = None
+    """Set while the change set is being erased; no transition is taken then."""
 
     def after(
         self, entry: ChangeSetHistoryEntry, *, merge: ChangeSetMergeFacts | None = None
     ) -> ChangeSetRecord:
         """The record after `entry`'s event, through the state machine; a transition it
-        does not allow raises `IllegalStateTransitionError`."""
+        does not allow raises `IllegalStateTransitionError`, and one while it is being erased
+        `ILLEGAL_STATE_TRANSITION`."""
+        self.require_not_erasing()
         return replace(
             self,
             state=CHANGE_SET_STATE_MACHINE.apply(self.state, entry.event),
@@ -146,6 +160,15 @@ class ChangeSetRecord:
             merge=merge if merge is not None else self.merge,
             history=(*self.history, entry),
         )
+
+    def require_not_erasing(self) -> None:
+        """`ILLEGAL_STATE_TRANSITION` while the change set is being erased."""
+        if self.erasing is not None:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "This change set is being erased with the Runs that proposed it.",
+                details={"change_set_id": str(self.change_set_id), "state": self.state.value},
+            )
 
     @property
     def open_for_commits(self) -> bool:

@@ -67,8 +67,10 @@ from dmw.content.persistence.review_subjects_mongo import (
     REVIEW_SUBJECTS_COLLECTION_NAME,
     MongoReviewSubjectRecords,
 )
+from dmw.kernel.persistence.documents import SortDirection
 
 if TYPE_CHECKING:
+    from dmw.kernel.ids import ChangeSetId
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 ITEM_LOCATIONS_COLLECTION_NAME: Final = "content_item_locations"
@@ -80,8 +82,11 @@ class MongoContentRecords:
 
     __slots__ = (
         "_collections",
+        "_discussions",
         "_ready",
         "_ready_lock",
+        "_review_records",
+        "_subjects",
         "change_sets",
         "check_runs",
         "collections",
@@ -151,8 +156,37 @@ class MongoContentRecords:
         self.derived_records: Final = MongoDerivedRecordRecords(
             records_collection, identities_collection, record_sets_collection
         )
+        self._review_records: Final = (
+            decisions_collection,
+            marks_collection,
+            requests_collection,
+            check_runs_collection,
+            conflict_checks_collection,
+            impact_decisions_collection,
+            candidates_collection,
+        )
+        """What a change set's review records about it, by `change_set_id`."""
+        self._subjects: Final = subjects_collection
+        self._discussions: Final = (comments_collection, issues_collection)
         self._ready: Final = asyncio.Event()
         self._ready_lock: Final = asyncio.Lock()
+
+    async def discussion_in(self, change_set_id: ChangeSetId) -> tuple[str, ...]:
+        found: list[str] = []
+        for collection in self._discussions:
+            documents = await collection.find_many(
+                {"change_set_id": change_set_id.value},
+                sort=(("_id", SortDirection.ASCENDING),),
+                limit=None,
+                fields=("_id",),
+            )
+            found.extend(str(document["_id"]) for document in documents)
+        return tuple(found)
+
+    async def remove_review_records(self, change_set_id: ChangeSetId) -> None:
+        await self._subjects.delete_many({"_id": change_set_id.value})
+        for collection in self._review_records:
+            await collection.delete_many({"change_set_id": change_set_id.value})
 
     async def ensure_ready(self) -> None:
         if self._ready.is_set():
