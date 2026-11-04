@@ -67,8 +67,9 @@ export default function ThreadView(props: ThreadViewProps) {
     setStartAfter(props.highlightedEntry === null ? recent : Math.min(recent, Math.max(0, props.highlightedEntry - 10)));
   }
 
-  // A Run that is gone, removed here or in another tab, has no page: the Runs list (Johannes, 4 Nov 23:01).
-  if (overview.status === "failed" && isProblemWithCode(overview.error, "resource_not_found")) return <Navigate to={appPaths.threads()} replace />;
+  // A Run that is gone, removed here or in another tab, has no page: the Runs list (Johannes, 4 Nov 23:01). One whose
+  // start is still being written answers "not found" too, marked `starting`: it stays, to try again.
+  if (overview.status === "failed" && isProblemWithCode(overview.error, "resource_not_found") && overview.error.kind === "problem" && overview.error.problem.details["starting"] !== true) return <Navigate to={appPaths.threads()} replace />;
   if (overview.status !== "loaded") return <LoadStatus state={overview} loadingLabel={t("threads.page.loading")} loadingClassName="py-10" onRetry={reload} failedClassName="p-4" />;
   return <LoadedThreadView {...props} overview={overview.value} live={live} />;
 }

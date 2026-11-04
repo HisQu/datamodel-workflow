@@ -120,11 +120,11 @@ class Runner:
             )
         path = tuple(await self._parts.log.read_path(thread))
         if not path:
-            # The record exists, its first entry not yet: the start is still going on.
+            # The record exists, its first entry not yet: the start is still going on (`starting`).
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
                 "No Thread has this ID yet.",
-                details={"resource_kind": "thread", "thread_id": str(thread_id)},
+                details={"resource_kind": "thread", "thread_id": str(thread_id), "starting": True},
             )
         return LoadedThread.of(thread, path, await self._parts.outlines.path_planned(path))
 
