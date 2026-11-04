@@ -103,12 +103,12 @@ export function bundledProgramFor(agent: AgentConfiguration, dataDirectory: stri
 /**
  * The program the agent runs, by its choice: the bundled one once present, or the person's
  * own install (`installedProgramPath`). `null` for an agent without a known program, or when
- * none is found. The adapter is pointed at exactly this one.
+ * none is found. The adapter is pointed at exactly this one. `root` stands for another system's in tests.
  */
-export function agentProgramPath(agent: AgentConfiguration, dataDirectory: string, environment?: NodeJS.ProcessEnv): string | null {
+export function agentProgramPath(agent: AgentConfiguration, dataDirectory: string, environment?: NodeJS.ProcessEnv, root?: string): string | null {
   const program = agentProgramOf(agent);
   if (program === null) return null;
-  if (programChoiceOf(agent, program) === "own") return installedProgramPath(agent, program, environment);
+  if (programChoiceOf(agent, program) === "own") return installedProgramPath(agent, program, environment, process.platform, root);
   const bundled = bundledProgramOf(program, dataDirectory);
   return bundled === null ? null : bundledProgramPath(bundled);
 }
@@ -237,17 +237,17 @@ function fingerprintOf(programPath: string | null): string {
 /**
  * Finds the agent's program, its identity and its version (`<command> --version`), and, for a
  * program with a bundled one, both choices: the bundled version and the person's own install.
- * `null` for an agent DMW knows no program of.
+ * `null` for an agent DMW knows no program of. `environment` and `root` stand for another system in tests.
  */
-export async function checkAgentProgram(agent: AgentConfiguration, dataDirectory: string, environment?: NodeJS.ProcessEnv): Promise<AgentProgramCheck | null> {
+export async function checkAgentProgram(agent: AgentConfiguration, dataDirectory: string, environment?: NodeJS.ProcessEnv, root?: string): Promise<AgentProgramCheck | null> {
   const program = agentProgramOf(agent);
   if (program === null) return null;
   const choice = programChoiceOf(agent, program);
   const pinned = program.bundledPackage === null ? null : bundledProgramOf(program, dataDirectory);
   const bundled = pinned === null ? null : bundledOfferOf(pinned, dataDirectory);
-  const installedPath = program.bundledPackage === null ? null : installedProgramPath(agent, program, environment);
+  const installedPath = program.bundledPackage === null ? null : installedProgramPath(agent, program, environment, process.platform, root);
   const installed = installedPath === null ? null : { path: installedPath, version: await readVersion(installedPath) };
-  const programPath = agentProgramPath(agent, dataDirectory, environment);
+  const programPath = agentProgramPath(agent, dataDirectory, environment, root);
   if (programPath === null) return { kind: "missing", program, choice, bundled, installed };
   const identity = executableIdentity(programPath);
   const managed = pinned !== null && isInside(programPath, pinned.folder);

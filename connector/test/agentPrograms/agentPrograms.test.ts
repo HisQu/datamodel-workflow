@@ -53,11 +53,13 @@ describe("the agent programs: bundled or the person's own (Johannes, 27 Oct)", (
   it("runs the bundled program by default and the person's own when they choose it; an owner's own command has no known program", async () => {
     const empty = temporaryDirectory("no-agent-programs");
     const withoutPrograms = { PATH: empty, Path: empty };
+    // Not the test host's own root, whose Homebrew may hold a real Claude Code.
+    const fictionalRoot = temporaryDirectory("fictional-root");
     // From source, the bundled program is the one the adapter's pinned dependency installed.
-    const bundled = await checkAgentProgram(claudeAgent, empty, withoutPrograms);
+    const bundled = await checkAgentProgram(claudeAgent, empty, withoutPrograms, fictionalRoot);
     expect(bundled).toMatchObject({ kind: "found", choice: "bundled", ownership: "managed", bundled: { present: true, downloadable: false }, installed: null });
     expect(bundled?.kind === "found" ? bundled.path : "").toContain(path.join("node_modules", "@anthropic-ai"));
-    expect(await checkAgentProgram(ownClaudeAgent, empty, withoutPrograms)).toMatchObject({ kind: "missing", choice: "own", installed: null });
+    expect(await checkAgentProgram(ownClaudeAgent, empty, withoutPrograms, fictionalRoot)).toMatchObject({ kind: "missing", choice: "own", installed: null });
 
     const named = path.join(empty, "claude.exe");
     const atNamed = { ...ownClaudeAgent, env: { CLAUDE_CODE_EXECUTABLE: named } };
