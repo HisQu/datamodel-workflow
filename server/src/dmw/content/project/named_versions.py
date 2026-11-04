@@ -22,6 +22,11 @@ written. No caller decides it:
 
 A Workflow the commit removes no longer holds its name, and one it renames holds the new
 name. Steps keep their names as they are (the orchestrator's choice 4).
+
+Where trees combine, a merge, `names_merged_since` says which Workflows a change set writes
+under a name another Workflow took on the target since their common base: two change sets
+open at once that each add one (Sol r1 S2; the orchestrator's option 2 of 4 Nov 08:53). Its
+admission refuses that merge, as a unique index refuses a second row.
 """
 
 from __future__ import annotations
@@ -121,6 +126,47 @@ def named_edits(
         _running_the_holders(edit, continued)
         for edit in expanded
         if not isinstance(edit, DefinitionProblem)
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class NameMergedSince:
+    """A Workflow a change set writes under a name `holder` took on the target since."""
+
+    written: ListedWorkflow
+    holder: ListedWorkflow
+
+
+def names_merged_since(
+    *,
+    common: Sequence[ListedWorkflow],
+    opened: Sequence[ListedWorkflow],
+    head: Sequence[ListedWorkflow],
+    target: Sequence[ListedWorkflow],
+) -> tuple[NameMergedSince, ...]:
+    """Each Workflow the change set at `head` adds or renames since `common`, the trees' common
+    base, whose name another Workflow of `target` took since `opened`, the commit the change set
+    was proposed on: taking in `main` since (`update_from_main`) doesn't make a name taken
+    meanwhile its own. A name the tree held when the change set was proposed is none: a replay
+    keeps a recorded state's second Workflow under it (WN-3f)."""
+
+    def since(
+        workflows: Sequence[ListedWorkflow], before: Sequence[ListedWorkflow]
+    ) -> list[ListedWorkflow]:
+        held = {workflow.reference.item_id: workflow_name_key(workflow.name) for workflow in before}
+        return [
+            workflow
+            for workflow in workflows
+            if held.get(workflow.reference.item_id) != workflow_name_key(workflow.name)
+        ]
+
+    taken = since(target, opened)
+    return tuple(
+        NameMergedSince(written, holder)
+        for written in since(head, common)
+        for holder in taken
+        if holder.reference.item_id != written.reference.item_id
+        and workflow_name_key(holder.name) == workflow_name_key(written.name)
     )
 
 
