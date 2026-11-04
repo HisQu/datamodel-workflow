@@ -22,14 +22,6 @@ There are two ways, and both end in a [review](/help/reviews):
 - **Edit** on a term opens a small Run with the editor as its first step.
 - In any Run, ask the agent: it looks up the terms and proposes a change set.
 
-## Checks {#checks}
-
-**Checks**, after the version in the header, says what DMW found when it tested that
-version: whether the data model contradicts itself, whether a class can have no members,
-whether data fits the shapes, and whether the competency questions get answers. Click it to
-see each check. A term a check fails on carries a warning sign. The same checks run on every
-change set before it is merged.
-
 ## Data releases {#releases}
 
 A **data release** freezes accepted results as a checked, licensed set that never changes. It is

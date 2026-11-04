@@ -7,23 +7,17 @@ anwendet. Jede Seite zeigt das Projekt, das Sie gewählt haben.
 
 Das Projektmenü oben links zeigt den Namen des gewählten Projekts. Darin können Sie:
 
-- die **Einstellungen** des aktuellen Projekts öffnen;
+- die [**Einstellungen**](/help/project-settings) des aktuellen Projekts öffnen;
 - zu einem anderen Projekt wechseln oder mit dem Zahnrad daneben seine Einstellungen öffnen;
-- **Alle Projekte…** sehen, die Sie sehen dürfen;
-- ein **Neues Projekt…** anlegen, wenn Ihre Installation es erlaubt.
-
-Wer die Einstellungen eines anderen Projekts öffnet, wechselt auch zu diesem Projekt.
+- die ausstehenden **Issues** im Projekt einsehen;
+- **Wechseln zu** anderen Projekten, denen Sie beigetreten sind;
+- **Alle Projekte…** anzeigen lassen, die Sie sehen dürfen;
+- ein **Neues Projekt…** anlegen, sofern Sie dazu berechtigt sind.
 
 ## Ein neues Projekt anlegen {#new}
 
-**Neues Projekt…** fragt nur nach einem Namen. Das neue Projekt wird das gewählte und öffnet
-sich bei den Dokumenten, damit Sie als Nächstes [Dokumente importieren](/help/import) können.
+**Neues Projekt…** fragt nur nach einem Namen. Das neue Projekt wird automatisch das gewählte
+und öffnet sich bei den Dokumenten, damit Sie als Nächstes [Dokumente importieren](/help/import) können.
 
 Ob Sie darin zunächst alles kuratieren und wie viele Projekte Sie anlegen dürfen, legt Ihre
 Installation fest. Die [Projekteinstellungen](/help/project-settings) zeigen beides.
-
-## Eine zweite Seite daneben {#split-view}
-
-Die Schaltfläche mit zwei Spalten in der oberen Leiste öffnet eine zweite Seite neben der
-aktuellen, etwa ein Dokument neben seinem Review. Jede Seite behält ihre Stelle. Unter
-1024 px ist nur eine Seite zu sehen; **L** und **R** wechseln zwischen ihnen.
