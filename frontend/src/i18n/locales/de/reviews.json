@@ -20,7 +20,7 @@
     "kinds": {
       "competency_question": "Frage",
       "consistency": "Konsistenz",
-      "run": "Lauf",
+      "run": "Durchlauf",
       "shapes": "Shapes",
       "test_data": "Testdaten",
       "unsatisfiable_classes": "Unerfüllbare Klassen"
@@ -143,7 +143,9 @@
   "conflicts": {
     "none": "Diese Änderung berührt nichts, worauf sich andere Elemente stützen.",
     "notRun": "Die Konfliktprüfung ist für diese Version noch nicht gelaufen.",
-    "regressed": "Die Prüfung {{check}} war erfolgreich und schlägt jetzt fehl.",
+    "regressed": "Die Prüfung „{{check}}“ war erfolgreich und schlägt jetzt fehl.",
+    "regressedItem": "Die Prüfung dazu war erfolgreich und schlägt jetzt fehl.",
+    "regressedUnnamed": "Eine Prüfung war erfolgreich und schlägt jetzt fehl.",
     "reliesOn": "stützt sich auf",
     "renamed": "{{term}} heißt jetzt wahrscheinlich {{renamedTo}}",
     "rerun": "Erneut prüfen",

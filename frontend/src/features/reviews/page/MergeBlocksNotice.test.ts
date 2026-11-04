@@ -11,7 +11,7 @@ beforeEach(async () => { await i18n.changeLanguage("en"); });
 it("lists introduced violations and keeps the base's violations collapsed and explicitly non-blocking", () => {
   const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review: fictionalBlockedReview(), technical: false }));
   expect(markup).toContain("This version cannot be merged");
-  expect(markup).toContain("consistency");
+  expect(markup).toContain("<li>Consistency</li>");
   expect(markup).toContain("Fictional shapes");
   expect(markup).toContain("Benefice");
   expect(markup).toContain("Name a diocese.");

@@ -14,6 +14,7 @@ import { FORM_DIVIDED_LIST_CLASS, FORM_SECTION_HEADING_CLASS } from "../../ui/st
 import BudgetFields from "./BudgetFields";
 import KeyForm from "./KeyForm";
 import ProviderSpendSection from "./ProviderSpendSection";
+import { usageText } from "./usageText";
 import { budgetOf, changeKeyBudget, readServerKeys, revokeServerKey, type ServerHost, type ServerKey } from "./serverKeysApi";
 
 /**
@@ -75,7 +76,6 @@ function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () 
   const [editing, setEditing] = useState<{ calls: string; tokens: string } | null>(null);
   const [revoking, setRevoking] = useState(false);
   const revoked = serverKey.state === "revoked";
-  const limit = (value: number | null) => (value === null ? t("serverKeys.noLimit") : String(value));
   return (
     <li className="space-y-2 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -90,15 +90,7 @@ function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () 
               time: formatDateTime(serverKey.addedAt, i18n.language),
             })}
           </p>
-          <p className="text-xs">
-            {t("serverKeys.usage", {
-              period: serverKey.usage.period || "—",
-              calls: serverKey.usage.usedCalls,
-              callLimit: limit(serverKey.budgetCalls),
-              tokens: serverKey.usage.usedTokens,
-              tokenLimit: limit(serverKey.budgetTokens),
-            })}
-          </p>
+          <p className="text-xs">{usageText(serverKey.usage, { calls: serverKey.budgetCalls, tokens: serverKey.budgetTokens }, t)}</p>
           {revoked ? <Chip className="mt-1">{t("serverKeys.revoked")}</Chip> : null}
         </div>
         {!revoked ? (

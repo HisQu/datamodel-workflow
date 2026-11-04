@@ -56,7 +56,7 @@
       "pages": "Seiten",
       "segments": "Segmente"
     },
-    "corpusMoved": "Das Korpus hat eine neuere Version als die, für die dieser Import geplant wurde; er kann nicht übernommen werden. Verwirf ihn und führe den Import erneut aus.",
+    "corpusMoved": "Das Korpus hat eine neuere Version als die, für die dieser Import geplant wurde; er kann nicht übernommen werden. Verwerfen Sie ihn und führen Sie den Import erneut aus.",
     "counts": "{{added}} hinzugefügt | {{modified}} geändert | {{removed}} entfernt | {{unchanged}} unverändert",
     "decision": "Ihre Entscheidung als Kuratorin oder Kurator des Korpus",
     "diffContext": "{{prefix}} unveränderte Zeichen davor; {{suffix}} danach",

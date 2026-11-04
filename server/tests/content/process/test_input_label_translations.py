@@ -4,6 +4,7 @@ text, on a start plan as on a listing (`test_display_translations.py`). Fictiona
 
 from __future__ import annotations
 
+from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 import pytest
@@ -16,6 +17,7 @@ from dmw.api.routes.content.project_content.process_contracts import (
     PreparedInputBody,
     PreparedWorkflowBody,
 )
+from dmw.api.routes.content.project_content.process_listing_bodies import WorkflowListingEntryBody
 from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.declarations.fitting import (
     PreparedInput,
@@ -24,13 +26,17 @@ from dmw.content.process.declarations.fitting import (
 from dmw.content.process.declarations.form_schema import form_schema
 from dmw.content.process.declarations.input_sources import AskedInput, PlannedInput, StepPlan
 from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
+from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.declarations.value_sources import ValueSource
 from dmw.content.process.declarations.workflow_declarations import WorkflowDeclarations
+from dmw.content.process.flattening.plan import FlatStep, FlatWorkflow
 from dmw.content.process.translations import Translation
+from dmw.content.process.workflows import StepStart, WorkflowRole
 from dmw.content.services.process.process_listing import WorkflowListingEntry
 from dmw.content.services.process.workflow_preparation import PreparedWorkflow
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
+from tests.content.fictional_definitions import proposal_step
 from tests.support import at
 
 if TYPE_CHECKING:
@@ -146,3 +152,107 @@ def test_the_start_forms_schema_titles_its_inputs_by_the_same_labels(
         "accept.note": "Notiz" if language == "de" else "Proposed result",
     }
     assert body.inputs[0].label == label
+
+
+@pytest.mark.parametrize(
+    ("workflow_label", "workflow_translations", "language", "label"),
+    [
+        pytest.param(
+            "Proposed result",
+            {},
+            "de",
+            "Ergebnis zur Entscheidung",
+            id="no Workflow translation: the step's",
+        ),
+        pytest.param(
+            "Proposed result",
+            {"de": Translation(name="Fiktive Annahme", description="")},
+            "de",
+            "Ergebnis zur Entscheidung",
+            id="a Workflow translation without the input: the step's",
+        ),
+        pytest.param(
+            "Proposed result",
+            TRANSLATIONS,
+            "de",
+            "Vorgeschlagenes Ergebnis",
+            id="the Workflow's own wins",
+        ),
+        pytest.param("Proposed result", {}, "en", "Proposed result", id="English: the source"),
+        pytest.param(
+            "Customer name",
+            {},
+            "de",
+            "Customer name",
+            id="an authored label of its own keeps its words (Sol review)",
+        ),
+    ],
+)
+def test_a_workflow_input_reads_the_label_of_the_step_input_it_fills_where_it_has_none(
+    workflow_label: str,
+    workflow_translations: Mapping[str, Translation],
+    language: str,
+    label: str,
+) -> None:
+    """The orchestrator's item 2 of 3 Nov ("Nimmt Subject." on a German page): a Workflow input
+    the Workflow does not translate shows the translated label of the step input it fills, its
+    destination, on the listing and on the start form, where its label is that step input's
+    own; a label the Workflow authored differently is not the step's, so it stays."""
+    step = proposal_step(f"{ItemId.generate()}@{'b' * 40}").definition.model_copy(
+        update={
+            "declared_inputs": (InputDeclaration.model_validate(DECLARED),),
+            "translations": {
+                "de": Translation(
+                    name="Fiktiver Schritt",
+                    description="",
+                    input_labels={"result": "Ergebnis zur Entscheidung"},
+                )
+            },
+        }
+    )
+    reference = VersionRef.parse(f"{ItemId.generate()}@{'c' * 40}")
+    flat = FlatWorkflow(
+        workflow=reference,
+        steps=(
+            FlatStep(
+                key="accept",
+                step=reference,
+                definition=step,
+                role=WorkflowRole.MAIN,
+                start=StepStart.AUTOMATIC,
+                input_bindings=MappingProxyType({}),
+                enclosing=(),
+            ),
+        ),
+        exports=MappingProxyType({}),
+        sub_workflows=MappingProxyType({}),
+        resolved_outcomes=None,
+    )
+    declaration = WorkflowInputDeclaration.model_validate(
+        {**DECLARED, "label": workflow_label, "destination": "accept.result"}
+    )
+    entry = WorkflowListingEntry(
+        reference=reference,
+        name="Fictional acceptance",
+        description="",
+        step_count=1,
+        declarations=WorkflowDeclarations(
+            inputs=(declaration,), outputs=(), inputs_derived=False, resolved=True
+        ),
+        step_declarations={"accept": step_declarations(step, None)},
+        flat=flat,
+        workflow_defaults={},
+        kind_class="https://w3id.org/hisqu/dmw/process#Workflow",
+        translations=workflow_translations,
+    )
+    prepared = PreparedInput(declaration, ValueSource.MISSING, None, None)
+    workflow = PreparedWorkflow(
+        entry=entry,
+        readiness=Readiness(inputs=(prepared,), reasons=()),
+        steps=(),
+        asked=(),
+        form_schema=form_schema((prepared,), core_types(), ()),
+    )
+
+    assert WorkflowListingEntryBody.of(entry, None, language).inputs[0].label == label
+    assert PreparedWorkflowBody.of(workflow, language).inputs[0].label == label

@@ -1,16 +1,22 @@
 import type { TFunction } from "i18next";
 import type { Review, ShapeViolation } from "../../../api/content/reviewDecoders";
 import { findingFocus, findingFocusName, withItemNames } from "../checks/checkFindings";
+import { checkKindText, MODEL_CHECK_IDS } from "../checks/checkKinds";
 import { conflictTermNames } from "../conflicts/conflictTermNames";
 import type { DecisionAction } from "./decisionRules";
 
 /** Violations a send-back report lists at most; the rest it counts. */
 const LISTED_IN_REPORT = 20;
 
-/** Resolve checks of either graph through the same titles as the checks panel. */
-export function checkNames(review: Review, ids: readonly string[]): readonly string[] {
+/** Resolve checks of either graph through the same titles as the checks panel; a check without a title, such as
+ * a consistency check, by its kind, never by its ID. */
+export function checkNames(review: Review, ids: readonly string[], t: TFunction): readonly string[] {
   const results = [...(review.checks?.results ?? []), ...(review.checks?.processResults ?? [])];
-  return ids.map((id) => results.find((check) => check.checkId === id)?.title ?? id);
+  return ids.map((id) => {
+    const result = results.find((check) => check.checkId === id);
+    const kind = result?.kind ?? (MODEL_CHECK_IDS.has(id) ? id : null);
+    return result?.title ?? (kind === null ? id : checkKindText(kind, t));
+  });
 }
 
 /** One report for send-back, passed through the existing decision to the producing step (R-3, F95). */
@@ -20,8 +26,8 @@ export function decisionComment(action: DecisionAction, review: Review, prefill:
   const blocks = review.mergeBlocks;
   const shapes = blocks.shapeViolations;
   const labels = { ...withItemNames(conflictTermNames(review.conflictCheck, language), review.items, [...shapes.introduced, ...shapes.preExisting]), ...itemNames };
-  const checks = checkNames(review, blocks.inconsistencyCheckIds);
-  const uncompared = checkNames(review, shapes.uncomparedCheckIds);
+  const checks = checkNames(review, blocks.inconsistencyCheckIds, t);
+  const uncompared = checkNames(review, shapes.uncomparedCheckIds, t);
   const line = (violation: ShapeViolation) =>
     `- ${violation.checkTitle ?? violation.checkId} — ${findingFocusName(findingFocus(violation.finding.focus, labels), t)}: ${violation.finding.message}`;
   const report = (listed: number) => [

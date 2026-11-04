@@ -138,7 +138,9 @@
   "conflicts": {
     "none": "This change touches nothing that other items rely on.",
     "notRun": "Not checked for conflicts yet.",
-    "regressed": "The check {{check}} passed before and fails now.",
+    "regressed": "The check “{{check}}” passed before and fails now.",
+    "regressedItem": "Its check passed before and fails now.",
+    "regressedUnnamed": "A check passed before and fails now.",
     "reliesOn": "relies on",
     "renamed": "{{term}} is now probably {{renamedTo}}",
     "rerun": "Check again",
