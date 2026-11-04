@@ -15,6 +15,7 @@ const statement = (number: number, triples: string[], note = ""): InstanceStatem
 const PROFILE: AboxViewProfile = {
   evidenceClasses: new Set([`${MODEL}Mention`, `${MODEL}Attestation`, `${MODEL}EvidenceSet`, `${MODEL}EntryPart`]),
   evidenceProperties: new Set([`${MODEL}hasStatus`]),
+  statements: null,
 };
 // The data model's parents: an explicit mention is a mention; a regest is a part of the entry.
 const PARENTS: Record<string, string[]> = { [`${MODEL}ExplicitMention`]: [`${MODEL}Mention`], [`${MODEL}Regest`]: [`${MODEL}EntryPart`] };
@@ -124,7 +125,7 @@ describe("a project's view profile is read from the artifact it binds (AB-5)", (
   it("reads the classes and properties of a dmw-abox-view/1 artifact, and nothing from any other", () => {
     // Spec: AB-5: the profile is data, `dmw-abox-view/1`; an artifact of another schema lays nothing out.
     const content = { evidence: { classes: [`${MODEL}Mention`], properties: [`${MODEL}hasStatus`] } };
-    expect(viewProfileOf({ schema: "dmw-abox-view/1", content })).toEqual({ evidenceClasses: new Set([`${MODEL}Mention`]), evidenceProperties: new Set([`${MODEL}hasStatus`]) });
+    expect(viewProfileOf({ schema: "dmw-abox-view/1", content })).toEqual({ evidenceClasses: new Set([`${MODEL}Mention`]), evidenceProperties: new Set([`${MODEL}hasStatus`]), statements: null });
     expect(viewProfileOf({ schema: "dmw-term-properties/1", content })).toBe(NO_VIEW_PROFILE);
     expect(viewProfileOf(null)).toBe(NO_VIEW_PROFILE);
   });

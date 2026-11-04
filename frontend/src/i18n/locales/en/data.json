@@ -1,5 +1,6 @@
 {
   "abox": {
+    "asRole": "as",
     "counts": "{{statements}} · {{individuals}}",
     "download": "Download N-Quads",
     "evidence": "Evidence",

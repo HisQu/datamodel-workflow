@@ -9,6 +9,14 @@
         "https://hisqu.de/fcx#ExtractionRun"
       ],
       "properties": ["https://hisqu.de/fcx#hasStatus"]
+    },
+    "statements": {
+      "content": ["https://hisqu.de/fco#assertsEvent", "https://hisqu.de/fco#assertsState"],
+      "participation": {
+        "actor": "https://hisqu.de/fco#participatingActor",
+        "property": "https://hisqu.de/fco#hasParticipation",
+        "role": "https://hisqu.de/fco#inRole"
+      }
     }
   },
   "derived_from": [],

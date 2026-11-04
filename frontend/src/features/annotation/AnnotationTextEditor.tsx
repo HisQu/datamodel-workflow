@@ -356,6 +356,7 @@ export default function AnnotationTextEditor({
             if (!segmentCanShowBars) {
               return (
                 <span key={`${segment.start}-${segment.end}`} data-annotation-source="true" {...(segmentIsAnnotated ? tooltip.hoverProps(segment.annotations) : {})} {...textEvidence.segmentProps(segment.start)}>
+                  <EvidenceLabels labels={textEvidence.labelsAt(segment.start)} />
                   {segment.text}
                 </span>
               );
@@ -388,6 +389,7 @@ export default function AnnotationTextEditor({
                       : undefined
                   }
                 >
+                  <EvidenceLabels labels={textEvidence.labelsAt(segment.start)} />
                   {segment.text}
                 </span>
                 {segment.annotations.map((annotation) => {
@@ -485,4 +487,11 @@ export default function AnnotationTextEditor({
       ) : null}
     </section>
   );
+}
+
+/** Where a statement's words start, its number and kind (Daniel's labeled bars); not part of the text to select or copy. */
+function EvidenceLabels({ labels }: { labels: readonly string[] }) {
+  return labels.map((label) => (
+    <sup key={label} aria-hidden="true" className="app-text-muted mr-0.5 select-none whitespace-nowrap rounded bg-[var(--app-surface-muted)] px-1 text-[0.65rem] font-semibold">{label}</sup>
+  ));
 }

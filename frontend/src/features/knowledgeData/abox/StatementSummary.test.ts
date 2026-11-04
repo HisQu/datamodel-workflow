@@ -80,7 +80,7 @@ it("draws any statement of the pinned model with the model's labels in the reade
   const root = createRoot(container);
   try {
     await act(async () => {
-      root.render(createElement(StatementSummary, { layout: laidOut(factoid, NO_VIEW_PROFILE), note: factoid.note, modelCommit: COMMIT, cards: TERMS }));
+      root.render(createElement(StatementSummary, { layout: laidOut(factoid, NO_VIEW_PROFILE), note: factoid.note, modelCommit: COMMIT, cards: TERMS, number: null, shape: null }));
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -114,7 +114,7 @@ it("names an individual without a label by the words that say it, on one line, w
   const petition: InstanceStatement = { ...factoid, triples: [line("petition", TYPE, `<${REGISTER}Petition>`), line("petition", `${REGISTER}hasDate`, `<${ENTITY}sonstwo>`)] };
   const layout = layOutStatement(describeStatement(petition, groupIndividuals([petition, place], "de"), () => false), NO_VIEW_PROFILE, () => []);
   try {
-    await act(async () => { root.render(createElement(StatementSummary, { layout, note: "", modelCommit: COMMIT, cards: TERMS })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(StatementSummary, { layout, note: "", modelCommit: COMMIT, cards: TERMS, number: null, shape: null })); await Promise.resolve(); });
     const named = [...container.querySelectorAll("dd span[title]")].find((span) => span.textContent === "in eccl. par. de Sonstwo Nirgend. dioc.");
     expect(named?.getAttribute("title")).toBe("in eccl. par. de Sonstwo Nirgend. dioc.");
     expect(named?.className).toContain("truncate");
@@ -126,12 +126,12 @@ it("names an individual without a label by the words that say it, on one line, w
 it("says what a line that is only evidence holds, instead of a bare fold", async () => {
   // Spec: usability round 1 (4 Nov), P2: such a line showed only "Evidence" and the eye: "name what the card is".
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set() };
+  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null };
   const attestation: InstanceStatement = { ...factoid, triples: [line("att", TYPE, `<${FACTOIDS}Attestation>`), line("att", `${FACTOIDS}attests`, `<${ENTITY}ortwin>`)] };
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
-    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(attestation, profile), note: "", modelCommit: COMMIT, cards: TERMS })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(attestation, profile), note: "", modelCommit: COMMIT, cards: TERMS, number: null, shape: null })); await Promise.resolve(); });
     expect(container.querySelector("summary")?.textContent).toBe("Evidence: Attestation");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
@@ -143,7 +143,7 @@ it("shows what a statement says open and its evidence closed, with the note wher
   // (AB-5). A note on a statement that only names someone is about its evidence and folds with it; a note on
   // what a statement says stays beside it. Every note can still be read (F154).
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set() };
+  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null };
   const named: InstanceStatement = {
     ...factoid,
     note: "Attested once in the head.",
@@ -158,17 +158,43 @@ it("shows what a statement says open and its evidence closed, with the note wher
     return copy.textContent;
   };
   try {
-    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(named, profile), note: named.note, modelCommit: COMMIT, cards: TERMS })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(named, profile), note: named.note, modelCommit: COMMIT, cards: TERMS, number: null, shape: null })); await Promise.resolve(); });
     expect(container.querySelector("details")?.open).toBe(false);
     expect(container.querySelector("summary")?.textContent).toBe("Evidence");
     expect(outsideFold()).toContain("Ortwin Fabelmann");
     expect(outsideFold()).not.toContain("Attested once in the head.");
     expect(container.querySelector("details")?.textContent).toContain("Attested once in the head.");
 
-    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(claimed, profile), note: claimed.note, modelCommit: COMMIT, cards: TERMS })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(claimed, profile), note: claimed.note, modelCommit: COMMIT, cards: TERMS, number: null, shape: null })); await Promise.resolve(); });
     expect(outsideFold()).toContain("The petition is granted.");
     expect(outsideFold()).not.toContain("usesAttestation");
     expect(container.querySelector("details")?.textContent).toContain("usesAttestation");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("reads a statement as Daniel's card when the profile shapes one: number, kind, who in which role, then the rest", async () => {
+  // Spec: Johannes, 4 Nov 09:44, the regest viewer "exactly like daniel intended it"; the bar is Daniel's
+  // `regest_viewer.py` render_statement (orchestrator, 09:53): "#n", a kind badge from the class of the event or
+  // state the statement asserts, its participants as "actor as role", then its other properties. Which properties
+  // assert the content and read a participation is the project's profile (AB-5), never a constant in the web.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const shape = { content: new Set([`${FACTOIDS}asserts`]), participation: { property: `${REGISTER}hasParticipation`, actor: `${REGISTER}participant`, role: `${REGISTER}hasRole` } };
+  const withActor: InstanceStatement = { ...factoid, triples: [...factoid.triples, line("p1", `${REGISTER}participant`, `<${ENTITY}ortwin>`)] };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(withActor, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 4, shape })); await Promise.resolve(); });
+    const head = container.querySelector("p");
+    expect(head?.textContent).toContain("#4");
+    expect(head?.textContent).toContain("Petition");
+    expect(head?.textContent).not.toContain("Factoid");
+    const participants = [...container.querySelectorAll("dt")].find((term) => term.textContent === "has participation")?.nextElementSibling;
+    expect(participants?.textContent).toBe("Ortwin Fabelmann UnlistedClass as Petitioner");
+    expect(container.textContent).not.toContain("Participation");
+    expect([...container.querySelectorAll("dt")].map((term) => term.textContent)).toContain("has date");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }

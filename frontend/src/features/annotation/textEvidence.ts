@@ -7,6 +7,8 @@ export interface EvidenceMark {
   readonly key: string;
   readonly start: number;
   readonly end: number;
+  /** What its words carry where they start, such as its statement's number and kind ("#3 Provision"). */
+  readonly label?: string;
 }
 
 /**
@@ -52,6 +54,8 @@ export interface TextEvidence {
   readonly followProps: { readonly onMouseOver?: (event: MouseEvent) => void; readonly onMouseLeave?: () => void };
   /** A click on `target` chooses the evidence there, if it is evidence. */
   readonly select: (target: EventTarget) => void;
+  /** The labels of the evidence starting at `start`, drawn before its words. */
+  readonly labelsAt: (start: number) => readonly string[];
 }
 
 const NO_MARKS: readonly EvidenceMark[] = [];
@@ -100,5 +104,6 @@ export function useTextEvidence(evidence: EvidenceLayer | undefined): TextEviden
       const keys = under(target);
       if (keys !== null) evidence?.onSelect(keys);
     },
+    labelsAt: (start) => marks.flatMap((mark) => (mark.start === start && mark.label !== undefined ? [mark.label] : [])),
   };
 }

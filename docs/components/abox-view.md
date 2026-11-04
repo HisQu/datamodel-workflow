@@ -368,3 +368,15 @@ the two never disagree. A project without the role sees every row, as before; th
 project's classes. RG's profile (`seed/rg/items/artifacts/abox-view.json`): FCO's `Mention`,
 `EntityAttestation` and `EntityEvidenceSet`, RGO's `RGStructuralElement` (the entry, its head and
 regests), FCX's `ExtractionRun` and `fcx:hasStatus`. The sections of the table above are not built.
+
+**As built (2026-11-04), the statement card:** Johannes, 4 Nov 09:44: the regest viewer "exactly like
+daniel intended it"; the bar is Daniel's newest viewer, the `regest_viewer.py` that "Render the
+regests" pins (render_statement), not the issue's older tabs. A profile may add `"statements":
+{"content": [IRI…], "participation": {"property", "actor", "role"}}`: a statement that names an
+event or state by a `content` property reads as his card, "#n", a kind badge from that event's or
+state's most specific class, its participants one per line as "actor as role", then its other rows
+(`statementCard.ts`). The first words of each numbered statement in the text carry "#n kind". RG's
+profile names `fco:assertsEvent`, `fco:assertsState` and `fco:hasParticipation` with
+`fco:participatingActor` and `fco:inRole`. Not yet built from his viewer: the header (texts,
+statements, years dated, review status), each text's date and archive, conclusions with their
+premises, the cards of persons, places and benefices, and the three detail levels.

@@ -31,8 +31,26 @@ def _artifact(content: JsonValue) -> ArtifactContent:
     )
 
 
+ASSERTS: Final = "http://example.invalid/fictional#asserts"
+TAKES_PART: Final = "http://example.invalid/fictional#takesPart"
+ACTOR: Final = "http://example.invalid/fictional#actor"
+ROLE: Final = "http://example.invalid/fictional#role"
+
+
 def test_a_profile_that_names_its_evidence_classes_and_properties_is_kept_as_written() -> None:
     written: JsonValue = {"evidence": {"classes": [MENTION], "properties": [STATUS]}}
+
+    assert _artifact(written).content == written
+
+
+def test_a_profile_that_names_how_a_statement_reads_is_kept_as_written() -> None:
+    written: JsonValue = {
+        "evidence": {"classes": [MENTION]},
+        "statements": {
+            "content": [ASSERTS],
+            "participation": {"property": TAKES_PART, "actor": ACTOR, "role": ROLE},
+        },
+    }
 
     assert _artifact(written).content == written
 
@@ -47,6 +65,12 @@ def test_a_profile_that_names_its_evidence_classes_and_properties_is_kept_as_wri
         {"evidence": {"classes": ["Mention"]}},
         {"evidence": {"classes": [MENTION]}, "sections": []},
         {"evidence": {"classes": [f"{MENTION}{n}" for n in range(51)]}},
+        {"evidence": {"classes": [MENTION]}, "statements": {"content": []}},
+        {"evidence": {"classes": [MENTION]}, "statements": {"content": [ASSERTS, ASSERTS]}},
+        {
+            "evidence": {"classes": [MENTION]},
+            "statements": {"content": [ASSERTS], "participation": {"property": TAKES_PART}},
+        },
     ],
 )
 def test_a_profile_that_does_not_fit_its_schema_is_refused(content: JsonValue) -> None:

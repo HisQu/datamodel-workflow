@@ -44,5 +44,30 @@ class EvidenceLayer(DefinitionModel):
         return self
 
 
+class Participation(DefinitionModel):
+    """Who takes part in what a statement says, in which role: read as one line, "actor as role"."""
+
+    property: AbsoluteIri
+    actor: AbsoluteIri
+    role: AbsoluteIri
+
+
+class StatementCard(DefinitionModel):
+    """How one statement reads (Daniel's statement card): `content` names the properties by which
+    a statement says what it is about, an event or a state, whose class is the statement's kind;
+    `participation` reads its participants as "actor as role"."""
+
+    content: tuple[AbsoluteIri, ...] = Field(min_length=1, max_length=MAXIMUM_EVIDENCE_TERMS)
+    participation: Participation | None = None
+
+    @model_validator(mode="after")
+    def _names_each_content_property_once(self) -> Self:
+        if len(set(self.content)) != len(self.content):
+            message = "the statement card names a content property twice"
+            raise ValueError(message)
+        return self
+
+
 class AboxView(DefinitionModel):
     evidence: EvidenceLayer
+    statements: StatementCard | None = None

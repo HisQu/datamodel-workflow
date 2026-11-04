@@ -111,18 +111,40 @@ export function describeStatement(statement: InstanceStatement, individuals: rea
 export interface AboxViewProfile {
   readonly evidenceClasses: ReadonlySet<string>;
   readonly evidenceProperties: ReadonlySet<string>;
+  /** How one statement reads (Daniel's statement card); `null` shows what it says as written. */
+  readonly statements: StatementCardShape | null;
+}
+
+/**
+ * Daniel's statement card, as data: `content` names the properties by which a statement says what
+ * it is about, an event or a state, whose class is its kind; `participation` reads who takes part
+ * in that as one line, "actor as role".
+ */
+export interface StatementCardShape {
+  readonly content: ReadonlySet<string>;
+  readonly participation: { readonly property: string; readonly actor: string; readonly role: string } | null;
 }
 
 /** A project without a profile: nothing is evidence, every row shows (AB-5's neutral fallback). */
-export const NO_VIEW_PROFILE: AboxViewProfile = { evidenceClasses: new Set(), evidenceProperties: new Set() };
+export const NO_VIEW_PROFILE: AboxViewProfile = { evidenceClasses: new Set(), evidenceProperties: new Set(), statements: null };
 
 /** A view profile from the definition of the artifact a project binds to `abox_view`; any other artifact lays nothing out. */
 export function viewProfileOf(definition: JsonObject | null): AboxViewProfile {
   const content = definition?.["schema"] === "dmw-abox-view/1" ? definition["content"] : null;
   const evidence = isJsonObject(content) ? content["evidence"] : null;
-  if (!isJsonObject(evidence)) return NO_VIEW_PROFILE;
+  if (!isJsonObject(content) || !isJsonObject(evidence)) return NO_VIEW_PROFILE;
   const iris = (value: unknown) => new Set(Array.isArray(value) ? value.filter((iri): iri is string => typeof iri === "string") : []);
-  return { evidenceClasses: iris(evidence["classes"]), evidenceProperties: iris(evidence["properties"]) };
+  const card = content["statements"];
+  const participation = isJsonObject(card) ? card["participation"] : null;
+  const { property, actor, role } = isJsonObject(participation) ? participation : {};
+  return {
+    evidenceClasses: iris(evidence["classes"]),
+    evidenceProperties: iris(evidence["properties"]),
+    statements: isJsonObject(card) ? {
+      content: iris(card["content"]),
+      participation: typeof property === "string" && typeof actor === "string" && typeof role === "string" ? { property, actor, role } : null,
+    } : null,
+  };
 }
 
 /** A statement's descriptions as the view lays them out: what it says, then its evidence, folded. */
