@@ -2268,6 +2268,18 @@ On the answer that Administration sits in the account menu (Konten, Gruppen; a p
 
 > ah ok thank you now i understand where the RG group can be changed
 
+On how removing an account should work (A, recommended: deactivating only for now, with deletion the GitLab way, the account and its personal data removed and its contributions kept under a placeholder such as "Gelöschtes Konto", as its own package before rollout to real users; B: that deletion now; C: deletion that also removes everything the account made), at 08:18:
+
+> Yes i take the recommendation of industry standrad
+
+On the Konten list (screenshot of seven e2e_… accounts at example.com, all "Aktiv"), at 08:12:
+
+> These accounts are they still needed on the deployed version?
+
+On whether to deactivate those seven now (recommended; they came with the v1 account import, host no Run and opened no change set; deactivating can be undone), at 08:19:
+
+> Yes
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
