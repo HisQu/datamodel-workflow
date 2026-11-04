@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { CheckFinding } from "../../../api/content/reviewDecoders";
 import { Term } from "../page/TripleList";
 import ItemReferenceName from "../../items/ItemReferenceName";
-import { findingFocus, itemVersionReference } from "./checkFindings";
+import { findingFocus, findingText, itemVersionReference } from "./checkFindings";
 
 const NO_LABELS: Readonly<Record<string, string>> = {};
 
@@ -20,7 +20,7 @@ export default function CheckFindingView({ finding, labels = NO_LABELS, technica
   return (
     <>
       {finding.focus !== undefined ? <>{shown}{": "}</> : null}
-      {finding.message}
+      <span title={finding.message}>{findingText(finding.message)}</span>
       {technical && finding.focus != null ? <span className="block"><code className="break-all font-mono text-xs">{finding.focus}</code></span> : null}
     </>
   );

@@ -52,7 +52,12 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
               {title !== null ? <span className="app-text-muted block text-xs">{result.summary}</span> : result.summary}
               {result.ruleSet !== null ? (
                 <span className="app-text-muted block text-xs">
-                  {t("reviews.checks.ruleSet", { name: result.ruleSet.name, count: result.ruleSet.rules.length, rules: result.ruleSet.rules.join(", ") })}
+                  {t("reviews.checks.ruleSet", { name: result.ruleSet.name, count: result.ruleSet.rules.length })}
+                  {/* The rules' codes are for whoever reads the reasoner, under the technical details (round 6, P1). */}
+                  <details>
+                    <summary className="cursor-pointer">{t("reviews.curation.technical")}</summary>
+                    {result.ruleSet.rules.join(", ")}
+                  </details>
                 </span>
               ) : null}
               {result.findingMessages.length > 0 ? (

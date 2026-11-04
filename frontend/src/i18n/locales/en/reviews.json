@@ -32,8 +32,8 @@
     "processNote": "Shapes and questions of the process graph: conventions, reuse and the lifecycle of the process items. New shapes violations must be revised before merging; pre-existing violations need your acknowledgement.",
     "questionCoverage_one": "{{count}} question: {{checked}} checked, {{notChecked}} not checked.",
     "questionCoverage_other": "{{count}} questions: {{checked}} checked, {{notChecked}} not checked.",
-    "ruleSet_one": "Ran the {{name}}: {{count}} rule ({{rules}}). A pass means only that this rule found nothing.",
-    "ruleSet_other": "Ran the {{name}}: {{count}} rules ({{rules}}). A pass means only that these rules found nothing.",
+    "ruleSet_one": "Ran the {{name}}: {{count}} rule. A pass means only that this rule found nothing.",
+    "ruleSet_other": "Ran the {{name}}: {{count}} rules. A pass means only that these rules found nothing.",
     "status": {
       "cannot_run": "Could not run",
       "fail": "Fail",

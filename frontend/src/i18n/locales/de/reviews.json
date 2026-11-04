@@ -32,8 +32,8 @@
     "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Neue Shapes-Verletzungen müssen vor dem Übernehmen behoben werden; bereits bestehende Befunde müssen Sie bestätigen.",
     "questionCoverage_one": "{{count}} Frage: {{checked}} geprüft, {{notChecked}} nicht geprüft.",
     "questionCoverage_other": "{{count}} Fragen: {{checked}} geprüft, {{notChecked}} nicht geprüft.",
-    "ruleSet_one": "Gelaufen: {{name}}, {{count}} Regel ({{rules}}). Bestanden heißt nur, dass diese Regel nichts gefunden hat.",
-    "ruleSet_other": "Gelaufen: {{name}}, {{count}} Regeln ({{rules}}). Bestanden heißt nur, dass diese Regeln nichts gefunden haben.",
+    "ruleSet_one": "Gelaufen: {{name}}, {{count}} Regel. Bestanden heißt nur, dass diese Regel nichts gefunden hat.",
+    "ruleSet_other": "Gelaufen: {{name}}, {{count}} Regeln. Bestanden heißt nur, dass diese Regeln nichts gefunden haben.",
     "status": {
       "cannot_run": "Nicht ausführbar",
       "fail": "Fehlgeschlagen",

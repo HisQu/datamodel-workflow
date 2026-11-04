@@ -48,7 +48,11 @@ export default function ItemUnit({ item, review, edits }: { item: ItemChange; re
         </>
       ) : (
         <>
-          <p className="text-sm">{t("reviews.item.changedFields", { fields: (item.changedFields ?? []).join(", ") || "—" })}</p>
+          {/* The fields' names are the item's file format, under the technical details (usability round 6, P1). */}
+          <details className="text-sm">
+            <summary className="app-text-muted cursor-pointer text-xs">{t("reviews.curation.technical")}</summary>
+            <p>{t("reviews.item.changedFields", { fields: (item.changedFields ?? []).join(", ") || "—" })}</p>
+          </details>
           {textFields.length > 0 ? <TextFieldDiffs item={item} fields={textFields} /> : null}
           {item.kind === "label_list" ? <LabelListUnit item={item} review={review} canEdit={canEdit} onChanged={onChanged} /> : null}
           {FIELD_DIFF_KINDS.has(item.kind) && item.kind !== "label_list" ? <DefinitionDiff item={item} /> : null}
