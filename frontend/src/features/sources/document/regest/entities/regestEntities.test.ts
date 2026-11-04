@@ -1,0 +1,99 @@
+import { expect, it } from "vitest";
+import type { DocumentSegment } from "../../../../../api/content/sourcesApi";
+import type { InstanceStatement } from "../../../../../api/knowledgeData/knowledgeDataDecoders";
+import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, type Individual } from "../../../../knowledgeData/abox/aboxViewModel";
+import { regestParts } from "../regestParts";
+import { entityGroups, type EntitySource } from "./regestEntities";
+
+// A fictional register entry shaped like Demo 2's extraction (VII 00441, 4 Nov): each entity introduced by a
+// statement holding its mention, attestation and evidence set; a coreferent mention that names only the
+// attestation; claims naming a person as participant or through its evidence set; a relation. No real person.
+const EX = "http://example.invalid/fictional#";
+const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+const DOCUMENT = "d1@aaa";
+const segments: DocumentSegment[] = [
+  { segmentPath: "head", segmentType: "head", text: "Ortwin Fabelmann cler. Sonstwo dioc.", start: 0, end: 40 },
+  { segmentPath: "subentry.1", segmentType: "subentry", text: "d. prov. de par. eccl., lis contra Elsewho", start: 40, end: 90 },
+  { segmentPath: "subentry.2", segmentType: "subentry", text: "Arch. 12 fol. 3", start: 90, end: 110 },
+];
+const iri = (name: string) => (name.startsWith("http") ? `<${name}>` : `<${EX}${name}>`);
+const triple = (subject: string, predicate: string, object: string) => `${iri(subject)} ${iri(predicate)} ${iri(object)} .`;
+const span = (segment: string, start: number, quote: string) => ({ segment: `${DOCUMENT}#${segment}`, segmentIri: "", start, end: start + quote.length, quote });
+const statement = (number: number, triples: string[], spans: ReturnType<typeof span>[]): InstanceStatement => ({ number, iri: "", note: "", triples, evidence: spans });
+const introduces = (entity: string, kind: string, n: number) => [
+  triple(`mention${String(n)}`, TYPE, "Mention"), triple(`mention${String(n)}`, "refersTo", `attestation${String(n)}`),
+  triple(`attestation${String(n)}`, TYPE, "Attestation"), triple(`attestation${String(n)}`, "attests", entity),
+  triple(`attestation${String(n)}`, "context", "head"), triple(`attestation${String(n)}`, "status", "candidate"),
+  triple(`set${String(n)}`, TYPE, "EvidenceSet"), triple(`set${String(n)}`, "evidences", entity), triple(entity, TYPE, kind),
+];
+
+const STATEMENTS = [
+  statement(1, [triple("head", TYPE, "Fragment")], [span("head", 0, "Ortwin Fabelmann cler. Sonstwo dioc.")]),
+  statement(2, introduces("ortwin", "Person", 2), [span("head", 0, "Ortwin Fabelmann")]),
+  statement(3, [triple("mention3", TYPE, "Mention"), triple("mention3", "refersTo", "attestation2")], [span("subentry.1", 40, "d.")]),
+  statement(4, introduces("sonstwo", "Diocese", 4), [span("head", 23, "Sonstwo dioc.")]),
+  statement(5, introduces("elsewho", "Person", 5), [span("subentry.1", 75, "Elsewho")]),
+  statement(6, introduces("arch12", "ArchiveUnit", 6), [span("subentry.2", 90, "Arch. 12")]),
+  statement(7, [
+    triple("factoid7", TYPE, "Factoid"), triple("factoid7", "assertsEvent", "provision7"), triple("provision7", TYPE, "Provision"),
+    triple("provision7", "participation", "part7"), triple("part7", TYPE, "Participation"), triple("part7", "actor", "ortwin"),
+    triple("factoid7", "usesSet", "set2"), triple("factoid7", "source", "head"),
+  ], [span("subentry.1", 43, "prov. de par. eccl.")]),
+  statement(8, [
+    triple("factoid8", TYPE, "Factoid"), triple("factoid8", "assertsEvent", "lawsuit8"), triple("lawsuit8", TYPE, "Lawsuit"),
+    triple("factoid8", "usesSet", "set2"), triple("factoid8", "usesSet", "set5"),
+  ], [span("subentry.1", 64, "lis contra Elsewho")]),
+  statement(9, [triple("ortwin", "incardinatedIn", "sonstwo")], [span("head", 17, "cler. Sonstwo dioc.")]),
+];
+const EVIDENCE = new Set(["Mention", "Attestation", "EvidenceSet", "Fragment"].map((name) => `${EX}${name}`));
+const PARENTS = new Map([[`${EX}Diocese`, [`${EX}Place`]]]);
+
+function sourceOf(statements: readonly InstanceStatement[]): EntitySource {
+  const placement = regestParts(DOCUMENT, segments, [{ source: "r1", model: "c1@commit1", accepted: true, statements }]);
+  const individuals = groupIndividuals(statements, "en");
+  const profile = { ...NO_VIEW_PROFILE, evidenceClasses: EVIDENCE };
+  const placed = [...placement.parts.values(), placement.unplaced].flat();
+  const lines = absorbNamedIndividuals(placed, (item) => layOutStatement(describeStatement(item.statement, individuals, () => false), profile, (term) => PARENTS.get(term) ?? []));
+  const classesAbove = (classes: readonly string[]) => new Set(classes.flatMap((term) => PARENTS.get(term) ?? []));
+  return {
+    document: DOCUMENT,
+    lines,
+    individuals,
+    isEvidence: (individual: Individual) => individual.classes.some((term) => EVIDENCE.has(term)),
+    classesAbove,
+    partOf: new Map([...placement.parts].flatMap(([segmentPath, inPart]) => inPart.map((one) => [one.key, segmentPath] as const))),
+  };
+}
+const shortly = (groups: ReturnType<typeof entityGroups>) => groups.map((group) => [
+  group.shape === null ? "other" : group.shape.classes.map((term) => term.slice(EX.length)).join("+"),
+  group.cards.map((card) => card.individual.iri.slice(EX.length + 1, -1)),
+]);
+
+it("gives each person, place and other entity a card with its words in reading order and the lines that say something about it", () => {
+  // Spec: Daniel's regest_viewer.py render_entity: per entity its mentions (the source's words, each with the
+  // text it stands in) and the statements about it (involved: its participations and the evidence sets naming
+  // it); a coreferent mention counts through its attestation. AB-5's Persons section; brief, 4 Nov: "each with
+  // what touches it across a document's statements".
+  const groups = entityGroups(sourceOf(STATEMENTS), [{ classes: [`${EX}Person`] }, { classes: [`${EX}Place`] }]);
+  expect(shortly(groups)).toEqual([["Person", ["ortwin", "elsewho"]], ["Place", ["sonstwo"]], ["other", ["arch12"]]]);
+  const ortwin = groups[0]?.cards[0];
+  expect(ortwin?.name).toBe("Ortwin Fabelmann");
+  expect(ortwin?.mentions.map((mention) => [mention.words, mention.segmentPath])).toEqual([["Ortwin Fabelmann", "head"], ["d.", "subentry.1"]]);
+  expect(ortwin?.statements).toEqual(["r1#9", "r1#7", "r1#8"]);
+  expect(groups[0]?.cards[1]?.statements).toEqual(["r1#8"]);
+});
+
+it("puts an entity in the group that names its class before one that names a class above it, and draws no card for the evidence layer", () => {
+  // Spec: Daniel's ENTITY_KINDS ("first match wins" on the entity's own class: a diocese is a place, but listed as
+  // its own kind first); C-B7 AB-5: the profile's groups. The text's fragment, which every attestation names, and
+  // a status term are not entities, and link no two entities.
+  const groups = entityGroups(sourceOf(STATEMENTS), [{ classes: [`${EX}Place`] }, { classes: [`${EX}Diocese`] }, { classes: [`${EX}Person`] }]);
+  expect(shortly(groups)).toEqual([["Diocese", ["sonstwo"]], ["Person", ["ortwin", "elsewho"]], ["other", ["arch12"]]]);
+  const elsewho = groups[1]?.cards[1];
+  expect(elsewho?.mentions.map((mention) => mention.words)).toEqual(["Elsewho"]);
+});
+
+it("draws no cards for a project whose profile names no groups", () => {
+  // Spec: C-B7 AB-5: "a project without one gets a plain list"; the section is omitted when empty, as Daniel's.
+  expect(entityGroups(sourceOf(STATEMENTS), [])).toEqual([]);
+});
