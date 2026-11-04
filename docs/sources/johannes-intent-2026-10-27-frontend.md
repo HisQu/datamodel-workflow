@@ -2204,6 +2204,10 @@ On the orchestrator's morning report (what landed, known limits, and nine decisi
 > 8. Keep them they don't hurt
 > 9. Yes do that
 
+On the orchestrator's restatement ("in Demo 1 the annotation and question stops go, and all of it is shown to you at the one final review before the data-model merge"), at 06:59:
+
+> So that we don't missunderstand each other, the start of the workflow and research intent and annotation view and so on for results need to still work if run only until that step with the same flexibility to add an optional review step at any point right? Is that so,m
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
