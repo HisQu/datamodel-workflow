@@ -1,6 +1,5 @@
 {
   "asIssue": "Open as an issue (first line is the title)",
-  "empty": "No comments yet.",
   "issueActions": {"reopen": "Reopen", "resolve": "Resolve"},
   "issueReasons": {"reopen": "Reopened.", "resolve": "Resolved."},
   "issueStates": {"open": "Open", "resolved": "Resolved"},

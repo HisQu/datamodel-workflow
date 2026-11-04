@@ -11,7 +11,7 @@ import TextFieldDiffs from "../page/TextFieldDiffs";
 import TripleList from "../page/TripleList";
 import Chip from "../../../ui/feedback/Chip";
 import { itemKindText } from "../../workflows/inputCards/typeWords";
-import { useConflictTermNames } from "../conflicts/conflictTermNames";
+import { useReviewTermNames } from "../conflicts/conflictTermNames";
 
 /** What the review page lets a unit change: the change set's content where `canEdit`, and the reload after a write. */
 export interface ItemEdits {
@@ -33,7 +33,7 @@ export default function ItemUnit({ item, review, edits }: { item: ItemChange; re
   const { t } = useTranslation();
   const canEdit = edits?.canEdit ?? false;
   const onChanged = edits?.onChanged ?? NO_CHANGE;
-  const labels = useConflictTermNames(review.conflictCheck);
+  const labels = useReviewTermNames(review);
   const textFields = changedTextFields(item);
   return (
     <div className="space-y-3">

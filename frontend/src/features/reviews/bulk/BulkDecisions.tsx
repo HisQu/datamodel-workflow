@@ -7,7 +7,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { iriLocalName } from "../../../shared/references/shortReferences";
+import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import type { OutlineRow } from "../outline/reviewOutline";
 import { bulkKeepableCandidates, bulkMarkableRows } from "./bulkSelection";
 import OptionLabel from "../../../ui/forms/OptionLabel";
@@ -35,6 +35,10 @@ export default function BulkDecisions({
 }) {
   const { t } = useTranslation();
   const headingId = useId();
+  const names = useReviewTermNames(review);
+  // As the outline names a term (P-E): the review's names in the reader's language first, then the candidate summary's
+  // label (English or untagged, from the server), then that it has none, never its IRI's end (P-F).
+  const termName = (iri: string, summaryLabel: string | null | undefined) => names[iri] ?? summaryLabel ?? t("reviews.unnamedTerm");
   const markable = canMark ? bulkMarkableRows(rows, review) : [];
   const keepable = canEdit && candidates !== null ? bulkKeepableCandidates(candidates.candidates, candidates.bulkKeepThreshold) : [];
   if (!canMark && !canEdit) {
@@ -65,8 +69,8 @@ export default function BulkDecisions({
           options={keepable.map((view) => ({
             id: view.candidate.candidateId,
             label: t("reviews.collaboration.bulk.keepRow", {
-              term: view.termSummary?.label ?? iriLocalName(view.candidate.term),
-              target: view.targetSummary?.label ?? iriLocalName(view.candidate.target),
+              term: termName(view.candidate.term, view.termSummary?.label),
+              target: termName(view.candidate.target, view.targetSummary?.label),
               score: view.candidate.scores.total.toFixed(2),
             }),
           }))}

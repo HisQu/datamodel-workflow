@@ -98,12 +98,11 @@ function DiscussionEntries({
   discussion: Discussion;
   onChanged: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const nameOf = useDiscussionNames(projectId, discussion);
   const loose = discussion.comments.filter((comment) => comment.issueId === null);
-  if (discussion.comments.length === 0 && discussion.issues.length === 0) {
-    return <p className="app-text-muted text-xs">{t("discussion.empty")}</p>;
-  }
+  // No comments: the form below is the way in, without a filler sentence (F145, usability round 4).
+  if (discussion.comments.length === 0 && discussion.issues.length === 0) return null;
   return (
     <div className="space-y-2">
       {discussion.issues.map((issue) => (

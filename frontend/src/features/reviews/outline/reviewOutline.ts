@@ -1,10 +1,9 @@
-import { iriLocalName } from "../../../shared/references/shortReferences";
 import type { CandidateView, MarkVerdict, ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
 import type { TermLabel } from "../../../api/content/ontologyApi";
 import type { ConflictLevel, Review } from "../../../api/content/reviewDecoders";
+import { predicateKey } from "../candidates/candidateModel";
 import { labelIn } from "../conflicts/conflictTermNames";
 import { parseNTriple } from "../../../shared/rdf/nTriples";
-import { RDFS_LABEL } from "../../ontology/proposals/termPatches";
 
 /**
  * The review outline (curation-ui.md CU-2): one row per unit, grouped, worst first. A
@@ -46,7 +45,14 @@ export interface OutlineInputs {
   readonly viewerCanEdit: boolean;
   /** The reader's language, in which a term is named (R3-1). */
   readonly language: string;
+  /** The review's term names in that language (`useReviewTermNames`): the conflict check's, then the data model's. */
+  readonly termNames: Readonly<Record<string, string>>;
+  /** The name of a term with neither a label nor a definition, in the reader's language. */
+  readonly unnamedTerm: string;
 }
+
+/** What names a unit. */
+export type UnitNameSources = Pick<OutlineInputs, "review" | "language" | "termNames" | "unnamedTerm">;
 
 const RDF_TYPE = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>";
 const OWL = "http://www.w3.org/2002/07/owl#";
@@ -81,20 +87,46 @@ function groupOf(unit: ReviewUnit): OutlineGroupKey {
   }
 }
 
-/** A readable name: the term's label in the reader's language, the item's name, or the check's ID. */
-export function unitName(unit: ReviewUnit, review: Review, language: string): string {
+/** At most this many characters of a definition name a term without a label. */
+const DEFINITION_NAME_LENGTH = 60;
+
+/** The literals the unit's own triples, added or removed, give `term` through a predicate playing one of `fields` (`predicateKey`). */
+function ownLiterals(unit: ReviewUnit, term: string, fields: readonly string[]): TermLabel[] {
+  return [...unit.addedTriples, ...unit.removedTriples].flatMap((line): TermLabel[] => {
+    const triple = parseNTriple(line);
+    if (triple === null || triple.subject.kind !== "iri" || triple.subject.iri !== term || triple.object.kind !== "literal") return [];
+    const field = predicateKey(triple.predicate);
+    return field !== null && fields.includes(field) ? [{ text: triple.object.text, language: triple.object.language }] : [];
+  });
+}
+
+/** The start of a definition, cut after a whole word. */
+function definitionStart(text: string): string {
+  const flat = text.replace(/\s+/gu, " ").trim();
+  if (flat.length <= DEFINITION_NAME_LENGTH) return flat;
+  const cut = flat.slice(0, DEFINITION_NAME_LENGTH);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 0 ? cut.slice(0, space) : cut).replace(/[,;:.]$/u, "")}…`;
+}
+
+/**
+ * A readable name: the term's name among the review's term names (the conflict check's, then the
+ * data model's at the change set's head), else a label among the unit's own triples, added or
+ * removed; else the start of its definition; else `unnamedTerm`, never the end of its IRI (P-F;
+ * usability round 4). An item by its name, a check by its item's or its summary.
+ */
+export function unitName(unit: ReviewUnit, { review, language, termNames, unnamedTerm }: UnitNameSources): string {
   if (unit.kind === "conversation") {
     return "";
   }
   if (unit.term !== null) {
     const term = unit.term;
-    const known = review.conflictCheck?.termLabels[term] ?? [];
-    const added = unit.addedTriples.flatMap((line): TermLabel[] => {
-      const triple = parseNTriple(line);
-      if (triple === null || triple.subject.kind !== "iri" || triple.subject.iri !== term || triple.predicate !== RDFS_LABEL) return [];
-      return triple.object.kind === "literal" ? [{ text: triple.object.text, language: triple.object.language }] : [];
-    });
-    return labelIn(known, language) ?? labelIn(added, language) ?? iriLocalName(term);
+    const label = termNames[term]
+      ?? labelIn(ownLiterals(unit, term, ["label"]), language)
+      ?? labelIn(ownLiterals(unit, term, ["altLabel"]), language);
+    if (label !== undefined) return label;
+    const definition = labelIn(ownLiterals(unit, term, ["definition", "comment"]), language);
+    return definition === undefined ? unnamedTerm : definitionStart(definition);
   }
   const id = unit.key.slice(unit.key.indexOf(":") + 1);
   if (unit.kind === "check") {
@@ -136,7 +168,7 @@ export function outlineRows(inputs: OutlineInputs): readonly OutlineRow[] {
       key: unit.key,
       unit,
       group: groupOf(unit),
-      name: unitName(unit, inputs.review, inputs.language),
+      name: unitName(unit, inputs),
       level: unitLevel(unit, inputs.review),
       openCandidates,
       myMark: mine?.verdict ?? null,
