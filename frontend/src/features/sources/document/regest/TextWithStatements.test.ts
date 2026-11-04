@@ -87,7 +87,11 @@ it("numbers only the statements a card reads, not a line that only names someone
     const lines = [...container.querySelectorAll("li[data-statements]")].map((line) => line.textContent);
     expect(lines.find((line) => line.includes("Petition"))).toContain("#1");
     expect(lines.find((line) => line.includes("Ada Fictional"))).not.toContain("#");
-    expect([...container.querySelectorAll("[data-evidence-label]")].map((mark) => mark.getAttribute("data-evidence-label"))).toEqual(["#1"]);
+    // Its words are drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 10:46: "I don'T see the spans"):
+    // one label tag on the text, for the numbered statement only (the tag's text is shortened to its room here).
+    const tags = [...container.querySelectorAll("[data-annotation-source] ~ span.select-none")];
+    expect(tags).toHaveLength(1);
+    expect(tags[0]?.textContent.startsWith("#")).toBe(true);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }

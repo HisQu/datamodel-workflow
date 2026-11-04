@@ -89,11 +89,11 @@ describe("placing annotations in segments", () => {
 });
 
 describe("placing evidence in segments", () => {
-  it("keeps a statement's label where its words start, and draws none where they only run on", () => {
-    // Spec: Daniel's labeled bars (regest_viewer.py render_source; orchestrator, 4 Nov 09:53): a statement's
-    // words in the text carry "#n" where they start, once, even when they run over two parts.
-    const placed = placeEvidence(document, [{ key: "r#1", start: 2, end: headLength + 6, label: "#1" }]);
-    expect(placed.get("head")).toEqual([{ key: "r#1", start: 3, end: 14, label: "#1" }]);
-    expect(placed.get("petition.1")).toEqual([{ key: "r#1", start: 0, end: 5 }]);
+  it("keeps a statement's label with each piece of its words, in every part they run over", () => {
+    // Spec: Johannes, 4 Nov 10:46, "I don'T see the spans": a statement's words are drawn as the annotations' labelled
+    // bars, "#n kind" at the span (orchestrator, 10:47), so each piece in each part carries the label.
+    const placed = placeEvidence(document, [{ key: "r#1", start: 2, end: headLength + 6, label: "#1 Petition" }]);
+    expect(placed.get("head")).toEqual([{ key: "r#1", start: 3, end: 14, label: "#1 Petition" }]);
+    expect(placed.get("petition.1")).toEqual([{ key: "r#1", start: 0, end: 5, label: "#1 Petition" }]);
   });
 });

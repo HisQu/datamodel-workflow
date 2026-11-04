@@ -82,7 +82,12 @@ async function render() {
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
 }
 const button = (text: string) => [...host.querySelectorAll("button")].find((each) => each.textContent === text);
-const occurrences = (text: string) => host.textContent.split(text).length - 1;
+// Counted without the label tags of the bars drawn under the text (Johannes, 4 Nov 10:46: statements' spans as bars).
+const occurrences = (text: string) => {
+  const copy = host.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll("[data-annotation-source] ~ span.select-none").forEach((tag) => { tag.remove(); });
+  return copy.textContent.split(text).length - 1;
+};
 
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
