@@ -8,7 +8,8 @@ was proposed from the Runs' entries alone, has its review claimed by none or one
 no comment or issue written in its review, and no notice waiting for its Threads. Module B
 erases such a change set when module C names it: a marker on its record, written conditionally
 on the revision read, refuses every transition from then on; the checks run again under it;
-then its review records go, then its Git refs, and its record last, so a call cut short is
+the call stamps the marker as its own, again conditionally, before anything goes; then its
+review records go, then its Git refs, and its record last, so a call cut short is
 finished by the next one, and a change set already gone is done. Merged change sets are never
 erased.
 
@@ -18,7 +19,7 @@ Who may erase is decided before these calls; they receive the actor only.
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import ChangeSetErasure, ChangeSetState
 from dmw.content.domain.run_change_sets import ChangeSetKeep, RunChangeSet
@@ -28,6 +29,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from pydantic import JsonValue
 
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.services.context import ContentContext
@@ -67,11 +70,23 @@ class RunProposalErasure:
         """Erase each change set, which `of_runs` alone proposed, with its review records and
         refs; one gone already is done. `ILLEGAL_STATE_TRANSITION` names the first that
         something keeps, and erases nothing of it; `CONTENT_VERSION_CONFLICT` if one changed
-        since it was read. Those before it stay erased."""
+        since it was read, or another call is erasing it. Each refusal's `erased` lists the IDs
+        before it, all gone by then."""
         await self._context.records.ensure_ready()
         runs = frozenset(of_runs)
-        for change_set_id in change_set_ids:
-            await self._erase(change_set_id, runs, actor)
+        for position, change_set_id in enumerate(change_set_ids):
+            try:
+                await self._erase(change_set_id, runs, actor)
+            except DmwError as error:
+                if error.code not in _REFUSALS:
+                    raise
+                erased: list[JsonValue] = [str(each) for each in change_set_ids[:position]]
+                details: dict[str, JsonValue] = {
+                    **error.details,
+                    "change_set_id": str(change_set_id),
+                    "erased": erased,
+                }
+                raise DmwError(error.code, error.message, details=details, cause=error) from error
 
     async def _erase(
         self, change_set_id: ChangeSetId, runs: frozenset[ThreadId], actor: UserId
@@ -84,20 +99,18 @@ class RunProposalErasure:
         if marked_here:
             if keeps := await self._keeps(record, runs):
                 raise _kept(record, keeps)
-            record = replace(
-                record,
-                erasing=ChangeSetErasure(by=actor, at=self._context.now()),
-                revision=record.revision + 1,
-            )
-            await records.change_sets.replace(record)  # a transition since conflicts here
+            record = await self._marked(record, actor)  # a transition since conflicts here
         # Under the marker no transition happens; a comment, a claim or a decision still can.
         if keeps := await self._keeps(record, runs):
-            if marked_here:  # only the call that marked it lets it go again
+            if marked_here:  # only the call that marked it, and only if no call stamped it since
                 await records.change_sets.replace(
                     replace(record, erasing=None, revision=record.revision + 1)
                 )
             raise _kept(record, keeps)
-        await records.remove_review_records(change_set_id)
+        # Stamped before anything goes: the call that marked it can no longer let it go, and of
+        # two calls erasing it, one goes on (Sol r1 S5).
+        record = await self._marked(record, actor)
+        await records.remove_review_records(change_set_id, claimed_by=tuple(runs))
         collection_id = record.collection_id
         await in_worker_thread(
             lambda: remove_change_set_references(
@@ -105,6 +118,16 @@ class RunProposalErasure:
             )
         )
         await records.change_sets.delete_erasing(change_set_id)
+
+    async def _marked(self, record: ChangeSetRecord, actor: UserId) -> ChangeSetRecord:
+        """The record with this call's marker, written on the revision read."""
+        marked = replace(
+            record,
+            erasing=ChangeSetErasure(by=actor, at=self._context.now()),
+            revision=record.revision + 1,
+        )
+        await self._context.records.change_sets.replace(marked)
+        return marked
 
     async def _keeps(
         self, record: ChangeSetRecord, runs: frozenset[ThreadId]
@@ -125,6 +148,11 @@ class RunProposalErasure:
             ),
         }
         return tuple(keep for keep, holds in found.items() if holds)
+
+
+_REFUSALS: Final = frozenset(
+    {ErrorCode.ILLEGAL_STATE_TRANSITION, ErrorCode.CONTENT_VERSION_CONFLICT}
+)
 
 
 def _kept(record: ChangeSetRecord, keeps: tuple[ChangeSetKeep, ...]) -> DmwError:
