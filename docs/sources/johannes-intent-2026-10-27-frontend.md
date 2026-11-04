@@ -2693,3 +2693,7 @@ On the batch help page (Lotta deleted it; the app still links to it, so the merg
 On the English help (16:19):
 
 > Make sure the english version is semantically identical with lottas german version, it was signed off by me
+
+On the orchestrator's list of what waits until after the workshop (16:32):
+
+> The whole list seems like small simple changes, i wouldnprefer if they were integrated unless they are hard to do tonight or this evening
