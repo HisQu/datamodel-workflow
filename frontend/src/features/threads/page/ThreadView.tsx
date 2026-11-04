@@ -1,5 +1,5 @@
 import { actionDecision, allows } from "./viewerActions";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import { RunsWithOpenerContext, useRunsWithOpenerSlot } from "../llmChoice/runsWithOpener";
 import { useTranslation } from "react-i18next";
@@ -27,7 +27,7 @@ import ThreadActions from "./ThreadActions";
 import ThreadHeader from "./ThreadHeader";
 import { ThreadContext, type OpenTurnView, type RunApprovals, type ThreadContextValue } from "./threadPageContext";
 import { useStepRunner } from "./useStepRunner";
-import { RUN_MARGINS_COLUMNS, RUN_MARGINS_GAP, RunMarginsContext, RunMarginsRequestContext, useRunMarginsRoom } from "./runMargins";
+import { RUN_MARGINS_COLUMNS, RUN_MARGINS_GAP, RunMarginsContext, RunMarginsRequestContext, useElementHeight, useRunMarginsRoom } from "./runMargins";
 import WorkflowSteps from "./steps/WorkflowSteps";
 import WorkflowAttach from "./switch/WorkflowAttach";
 import { useThreadWorkflows } from "./switch/useWorkflowSwitch";
@@ -207,10 +207,13 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const margins = useMemo(() => (withMargins && leftMargin !== null && rightMargin !== null ? { left: leftMargin, right: rightMargin } : null), [withMargins, leftMargin, rightMargin]);
   // The pane's width, centred on the column: what the steps span with margins.
   const paneWide = { width: "100cqw", marginLeft: "calc(50% - 50cqw)" };
+  // The message box's height, so a margin's pane ends above it (usability round 4: it covered the panes' ends).
+  const [composer, setComposer] = useState<HTMLDivElement | null>(null);
+  const composerHeight = useElementHeight(composer);
   return (
     <ThreadContext.Provider value={context}>
       <RunsWithOpenerContext.Provider value={runsWithOpener}>
-      <div className="flex min-h-full flex-col gap-4 pb-4">
+      <div className="flex min-h-full flex-col gap-4 pb-4" style={{ "--run-composer-height": `${String(composerHeight)}px` } as CSSProperties}>
         <ThreadHeader
           status={projection.display_status}
           lastEntryNumber={lastEntryNumber}
@@ -243,7 +246,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
         <ThreadMemories projectId={overview.projectId} threadId={threadId} revision={memorySaves} reviewedHere={memoryUnderReview(entries, openHumanStepEntry, state === "closed")} />
         <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} log={log} />
         {/* Opaque, so the steps scrolled under the message box don't show around it (TR-B1-04). */}
-        <div className="sticky bottom-0 z-10 bg-[var(--app-bg)] pt-2 pb-2">
+        <div ref={setComposer} className="sticky bottom-0 z-10 bg-[var(--app-bg)] pt-2 pb-2">
           <Composer
             facts={{
               threadState: state,

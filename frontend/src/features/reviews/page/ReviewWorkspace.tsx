@@ -386,7 +386,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
             open={outlineOpen}
             onOpenChange={setOutlineOpen}
             className={margins === null ? "self-start pane-md:sticky pane-md:top-2" : undefined}
-            contentClassName="app-card pane-md:max-h-[calc(100vh-1rem)] pane-md:overflow-y-auto p-2"
+            contentClassName={margins === null ? "app-card pane-md:max-h-[calc(100vh-1rem)] pane-md:overflow-y-auto p-2" : "app-card app-run-margin-pane p-2"}
             railClassName="pane-md:min-h-[12rem] pane-md:flex-col pane-md:px-0 pane-md:py-3"
             railLabelClassName="pane-md:[writing-mode:vertical-rl]"
           >
@@ -443,7 +443,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
             open={contextOpen}
             onOpenChange={setContextOpen}
             className={margins === null ? "pane-md:col-span-2 pane-lg:col-span-1" : undefined}
-            contentClassName={margins === null ? "app-card p-3" : "app-card max-h-[calc(100vh-1rem)] overflow-y-auto p-3"}
+            contentClassName={margins === null ? "app-card p-3" : "app-card app-run-margin-pane p-3"}
             railClassName="pane-lg:sticky pane-lg:top-2 pane-lg:min-h-[12rem] pane-lg:flex-col pane-lg:px-0 pane-lg:py-3"
             railLabelClassName="pane-lg:[writing-mode:vertical-rl]"
           >

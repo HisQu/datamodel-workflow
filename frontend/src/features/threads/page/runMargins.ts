@@ -61,3 +61,18 @@ export function useRunMarginsRoom(measure: HTMLElement | null): boolean {
   }, [measure]);
   return room;
 }
+
+/** An element's height in pixels, as it changes; 0 until it is there. */
+export function useElementHeight(element: HTMLElement | null): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (element === null || typeof ResizeObserver === "undefined") return undefined;
+    // The observer reports the element's first size when it starts observing, then each change.
+    const observer = new ResizeObserver(() => { setHeight(element.offsetHeight); });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [element]);
+  return height;
+}
