@@ -438,6 +438,7 @@ check-tool-sdk:
     python scripts/check_tool_sdk.py
 
 # Fail if the server, connector or web app name a feature-specific library or model (scripts/core_boundary.toml).
+[group('quick')]
 check-core-boundary:
     python scripts/check_core_boundary.py
 
@@ -493,6 +494,7 @@ check-model-wording *options:
     node frontend/scripts/check-model-wording.mjs {{options}}
 
 # Check that the source release contains platform code and loadable library data only.
+[group('quick')]
 check-distribution:
     python scripts/package_platform.py --check
 
