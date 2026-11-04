@@ -431,6 +431,7 @@
       "newInput": "Name der neuen Eingabe",
       "newOption": "Neue Option",
       "no": "Nein",
+      "noTalk": "Ohne Gespräch",
       "optionKey": "Schlüssel der Option",
       "optionLabel": "Bezeichnung der Option",
       "removeInput": "Entfernen",
@@ -444,6 +445,7 @@
         "text": "Freier Text"
       },
       "reviewedInput": "Eingabe im Review",
+      "talk": "Mit dem Agenten sprechen",
       "yes": "Ja"
     },
     "intro": "Fügen Sie den Schritt einem Änderungssatz hinzu, um ihn zum Review zu speichern.",

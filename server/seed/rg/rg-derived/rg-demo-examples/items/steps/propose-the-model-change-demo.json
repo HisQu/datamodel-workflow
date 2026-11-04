@@ -82,16 +82,6 @@
     },
     {
       "accepts": [
-        {"type": "http://www.w3.org/2001/XMLSchema#string"}
-      ],
-      "default": null,
-      "description": "",
-      "label": "Review comment",
-      "name": "review_comment",
-      "required": false
-    },
-    {
-      "accepts": [
         {"type": "https://w3id.org/hisqu/dmw/process#ChangeSet"}
       ],
       "default": null,
@@ -111,7 +101,7 @@
       "required": false
     }
   ],
-  "derived_from": ["01a15806-d722-75c5-a78e-28b5c3d2a8e7@3d88958bd207766a2e178c5daa839bef66598bf4"],
+  "derived_from": ["01a15806-d722-75c5-a78e-28b5c3d2a8e7@27b94e24c4e68ae829a5c5471845ccd2b9823e07"],
   "description": "Demo: model the entries as the library's step does, reading Daniel Motz's three worked vitae on demand through RG's skill as the modelling examples.",
   "format": "dmw-step/2",
   "inputs": {
@@ -136,10 +126,6 @@
       "required": false
     },
     "plan": {
-      "accepts": ["text"],
-      "required": false
-    },
-    "review_comment": {
       "accepts": ["text"],
       "required": false
     },
@@ -194,7 +180,6 @@
       },
       "source": "selector"
     },
-    "review_comment": {"input": "review_comment", "source": "input"},
     "reviewed_questions": {"input": "reviewed_questions", "source": "input"},
     "slice": {"input": "slice", "source": "input"},
     "term_properties": {
@@ -206,7 +191,7 @@
       "source": "selector"
     }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@8b11653eb82d30fe1d7d08d23a862f68cbe83907",
+  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@91c140d569a09751b010bd85352cbbcc4ebc5c53",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
@@ -216,7 +201,7 @@
   "session": {"mode": "thread"},
   "skills": [
     {
-      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@31b69c3ad4369d2572b354bc26f44b019ce7b00e",
+      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@d2463495cb14a23937e2c19571843eeb2bd44b0c",
       "use": "requested"
     },
     {

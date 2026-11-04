@@ -24,7 +24,7 @@
       "key": "draft",
       "role": "main",
       "start": "automatic",
-      "step": "01a15988-d1f1-74a0-a9f7-a09f9b74a848@996fe7c47951ed71eed1da80de9211e673cf9080"
+      "step": "01a15988-d1f1-74a0-a9f7-a09f9b74a848@25a3477c0a79cf568bbac94d42a9f259b8a1f730"
     },
     {
       "input_bindings": {
@@ -42,7 +42,7 @@
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-076154dd7a86@0271e63a5dd6f151ef171e7b3b91bf8f34f8383e"
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@d4d563f1b7619c9f77b85368f03f642bc66175f9"
     },
     {
       "input_bindings": {

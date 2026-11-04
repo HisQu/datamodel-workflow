@@ -143,6 +143,86 @@ def _list_steps(client: TestClient) -> None:
     assert refused.status_code == 422, refused.text
 
 
+def test_the_step_listing_gives_talk_steps_only_when_asked(tmp_path: Path) -> None:
+    """Spec: F105 and the brief of 4 Nov for Johannes's 06:59 words, "the same flexibility to add
+    an optional review step at any point": a review the step editor makes offers a talk step of
+    the project's pinned library. The listing gives it when asked for talk steps, with the exact
+    version a review pins, and never among the steps a Workflow places."""
+    settings = mongo_test_settings(tmp_path)
+    try:
+        with TestClient(application.create_app(settings)) as client:
+            project_id, administrator, administrator_id, reader = _project_with_reader(client)
+            library_id = client.post(
+                "/api/projects", json={"name": "Fictional library"}, headers=administrator
+            ).json()["id"]
+            made = _merged(
+                client,
+                administrator,
+                library_id,
+                administrator_id,
+                [_bindings("library", {}), _TALK_PROMPT],
+            )
+            (prompt,) = [
+                str(at(item, "new")) for item in each(made, "items") if at(item, "kind") == "prompt"
+            ]
+            made = _merged(client, administrator, library_id, administrator_id, [_talk(prompt)])
+            (talk,) = [str(at(item, "new")) for item in each(made, "items")]
+            library = client.get(
+                f"/api/projects/{library_id}/content", headers=administrator
+            ).json()
+            _merged(
+                client,
+                administrator,
+                project_id,
+                administrator_id,
+                [
+                    _bindings("project", {library_id: library["latest_version"]}),
+                    _human_step("Check our draft", ["text"]),
+                ],
+            )
+            steps = f"/api/projects/{project_id}/content/steps"
+
+            placed = client.get(steps, headers=reader)
+            offered = client.get(steps, params={"kind": "talk"}, headers=reader)
+
+            assert placed.status_code == 200, placed.text
+            assert [at(step, "name") for step in each(placed.json(), "steps")] == [
+                "Check our draft"
+            ]
+            assert offered.status_code == 200, offered.text
+            assert [
+                (at(step, "reference"), at(step, "step_kind"), at(step, "library"))
+                for step in each(offered.json(), "steps")
+            ] == [(talk, "talk", library_id)]
+    finally:
+        release_test_database(settings)
+
+
+_TALK_PROMPT: dict[str, JsonValue] = {
+    "operation": "create",
+    "content": {
+        "kind": "prompt",
+        "name": "Talk with the fictional agent",
+        "text": "The review changed:\n{changes}\n\nThe request:\n{request}\n",
+    },
+}
+
+
+def _talk(prompt: str) -> dict[str, JsonValue]:
+    return {
+        "operation": "create",
+        "content": {
+            "kind": "step",
+            "definition": {
+                "kind": "talk",
+                "name": "Talk with the agent",
+                "description": "Send the review's changes and a request to the agent.",
+                "prompt": prompt,
+            },
+        },
+    }
+
+
 def _workflow(step: str, description: str, default: JsonValue = None) -> dict[str, JsonValue]:
     """A Workflow of one person step whose required `draft` a run gives (W-7 B): a Workflow
     input fills it, so the Workflow is valid and the step still asks a person for it, unless

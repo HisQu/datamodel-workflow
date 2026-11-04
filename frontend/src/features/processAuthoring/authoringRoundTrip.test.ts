@@ -33,7 +33,7 @@ const ITEM_ID = "0192f0e2-aaaa-7000-8000-000000000001";
 const BLOB = "a".repeat(40);
 const BASE = { reference: `${ITEM_ID}@${BLOB}`, itemId: ITEM_ID };
 const METADATA = { lifecycle: { state: "deprecated", reason: "Fictional successor. ", replaced_by: "none" }, kind_of: "general@1" } as const;
-const OPTIONS: AuthoringOptions = { projectId: "fictional-project", items: [], mainVersion: null, catalogue: { status: "failed", error: { kind: "serverUnreachable" } } };
+const OPTIONS: AuthoringOptions = { projectId: "fictional-project", items: [], mainVersion: null, catalogue: { status: "failed", error: { kind: "serverUnreachable" } }, talkSteps: { status: "loaded", value: [] } };
 const ARTIFACT: ArtifactContent = { kind: "artifact", name: "Fictional letters", description: "Explains fictional letters. ", media_type: "text/markdown", schema: "dmw-markdown/1", derived_from: ["source@1"], content: "Original **text**.\n", ...METADATA };
 let root: Root;
 let container: HTMLDivElement;

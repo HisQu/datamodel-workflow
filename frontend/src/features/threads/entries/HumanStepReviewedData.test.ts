@@ -15,6 +15,8 @@ vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { chi
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "fictional-project" }) }));
 // The model's terms list none: they are named by their local names.
 vi.mock("../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
+// The project binds no view profile (AB-5): every row shows.
+vi.mock("../../../api/content/itemsApi", async (original) => ({ ...await original(), getRoleItem: vi.fn().mockRejectedValue(new Error("no role bound")) }));
 vi.mock("../../chatReferences", () => ({ SelectionToChat: ({ children }: { children: ReactNode }) => children, AskInChatButton: () => null }));
 
 // A fictional register entry; no real person or source.
@@ -59,7 +61,8 @@ it("shows a review's proposed statements beside their document's text, not the t
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(container.textContent).not.toContain(AGENT_TEXT);
     const part = container.querySelector('section[aria-label="Head"]');
-    expect(part?.textContent).toContain(TEXT);
+    // The text itself, without the labels of the bars drawn under it (Johannes, 4 Nov 10:46: statements' spans as bars).
+    expect([...(part?.querySelectorAll("[data-annotation-source]") ?? [])].map((piece) => piece.textContent).join("")).toContain(TEXT);
     expect(part?.querySelector("li[data-statements]")?.textContent).toContain("Ortwin Fabelmann");
     const turtle = [...container.querySelectorAll("details")].find((element) => element.querySelector(":scope > summary")?.textContent === i18n.t("data.abox.technical"));
     expect(turtle?.querySelector("pre")?.textContent).toContain("<urn:dmw:entity:ortwin>");

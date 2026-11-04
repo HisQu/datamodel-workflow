@@ -431,6 +431,7 @@
       "newInput": "New input name",
       "newOption": "New option",
       "no": "No",
+      "noTalk": "No talk",
       "optionKey": "Option key",
       "optionLabel": "Option label",
       "removeInput": "Remove",
@@ -444,6 +445,7 @@
         "text": "Free text"
       },
       "reviewedInput": "Reviewed input",
+      "talk": "Talk with the agent",
       "yes": "Yes"
     },
     "intro": "Add the step to a change set to save it for review.",

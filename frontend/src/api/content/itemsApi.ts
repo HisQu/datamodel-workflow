@@ -48,6 +48,19 @@ export function getItemVersionById(projectId: string, itemId: string, commit: st
   });
 }
 
+/**
+ * The item the project binds to `role` at its latest content version, such as its view profile
+ * (`GET /projects/{project}/content/roles/{role}`, PG-5). `resource_not_found` when it binds none.
+ */
+export function getRoleItem(projectId: string, role: string, signal?: AbortSignal): Promise<ItemVersion> {
+  return requestJson({
+    method: "GET",
+    path: `/projects/${encodeURIComponent(projectId)}/content/roles/${encodeURIComponent(role)}`,
+    signal,
+    decodeResponse: readItemVersion,
+  });
+}
+
 function readItemVersion(body: unknown): ItemVersion {
   const item = readObject(body, "item version");
   const rdf = item["rdf"] === null || item["rdf"] === undefined ? null : readObject(item["rdf"], "RDF item");

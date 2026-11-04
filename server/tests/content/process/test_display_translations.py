@@ -85,7 +85,8 @@ def test_step_and_workflow_search_include_the_displayed_input_labels(*, derived:
     # Spec: approved T-1c extension, as the product lead changed it on 31 Oct: a translation's
     # input label shows in its language for every input, derived or authored; the authored
     # label stays the source text; search_text includes translated input labels from the same map.
-    content = parse_definition((ITEMS / "steps/expand-abbreviations.json").read_bytes()).content
+    step = ITEMS / "steps/rank-the-terms-by-lexical-similarity.json"
+    content = parse_definition(step.read_bytes()).content
     assert isinstance(content, StepContent)
     definition = content.definition
     declarations = step_declarations(definition, None)
@@ -109,7 +110,7 @@ def test_step_and_workflow_search_include_the_displayed_input_labels(*, derived:
         declarations=WorkflowDeclarations(
             inputs=(
                 WorkflowInputDeclaration(
-                    **declarations.inputs[0].model_dump(), destination="expand.subject"
+                    **declarations.inputs[0].model_dump(), destination="lexical.subject"
                 ),
             ),
             outputs=(),
