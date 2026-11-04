@@ -2182,6 +2182,28 @@ On the reasoning-level coder's question (gate now at priority 540, or hold until
 
 > no i really need to go to sleep so i expect you to take it from here and resume all the packages that actually get thigns rollign and useable for me in the mornign as expected and stated earlier and vocabulary and process ontolgoy are part of that too
 
+On the orchestrator's morning report (what landed, known limits, and nine decisions: 1 the RG conventions' two-digit-year sentence; 2 removal without a named backup until rollout; 3 RG_data PR #32; 4 the corrected RG data later; 5 the prospective vacancy term and Daniel's OA/PROV/C4O anchoring; 6 RG's guideline naming the abbreviation table for annotators; 7 a server rule refusing a second current Workflow with the same name; 8 other people's test projects; 9 the fleet's one placement design), 4 Nov, 06:51:
+
+> Regest view is a must, you can have a designer do that work to fit in the DMW qnd have it reviewed until it passes useability inspection and align it with the rest of the app so it actually fit
+>
+> You can also have one demonrun added with regest rg 3 / 57 that goes fully through until merge stage and i ll review it for tbox then another similar regest for abox demo run fully through after ( i ll do that myself) 
+>
+> Control the outputs of ontology terms presented make sense, explain to me if they are well situated and how the CQ, Reasoning and shacl validation gates and the merge works and how the viewport of everything for calrity and focus in the ui/ux improved and was made with less llm-isms
+>
+> It absolutely needs to land that only the very last gate for the datamodel merge waits for a curator
+>
+> And finish up 0.1.8
+>
+> 1. Accept
+> 2. Yes
+> 3. Merge it
+> 4. Yes adopt later
+> 5. Do that with the rg57 run for tbox terms and extraction overall and formulate a realistic research intent that gets modelled in CQs alongsideand i ll try merge that in the ontology in dmw with daniel together
+> 6. Yes don't, the annotators you mean the llm annotators? Because for results the annotation view is a must with the spans, similar to the regest viewer
+> 7. No, it needs to update workflows versions and have them be versioned items that can be derived from the older one, we need to keep it clean and simple
+> 8. Keep them they don't hurt
+> 9. Yes do that
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
