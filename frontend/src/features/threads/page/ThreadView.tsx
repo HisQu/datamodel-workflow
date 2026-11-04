@@ -15,6 +15,7 @@ import { nameOfStep, NO_STEP_NAMES, stepNamesOf, withEarlierNames } from "../dat
 import { useThreadOverview } from "../data/useThreadOverview";
 import { useEarlierProcesses, useThreadProcess } from "../data/useThreadProcess";
 import EntryLog from "../entries/EntryLog";
+import { startInputsDeclared } from "../entries/startInputs";
 import { awaitedToolApproval } from "../entries/toolApproval";
 import { useThreadLiveClient, useLiveThread } from "../live/threadLiveContext";
 import { useThreadPreparation } from "../prepare";
@@ -76,16 +77,15 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   // The content version's Workflows: what a switch offers and how the log names them (F126).
   const { state: workflowListing } = useThreadWorkflows(overview.projectId, commit);
   const listing = workflowListing.status === "loaded" ? workflowListing.value : null;
-  const listedWorkflowOf = useCallback(
+  const workflowNameOf = useCallback(
     (reference: string) => {
       const item = itemIdOf(reference);
-      return listing?.workflows.find((workflow) => itemIdOf(workflow.reference) === item) ?? null;
+      return listing?.workflows.find((workflow) => itemIdOf(workflow.reference) === item)?.name ?? null;
     },
     [listing],
   );
-  const workflowNameOf = useCallback((reference: string) => listedWorkflowOf(reference)?.name ?? null, [listedWorkflowOf]);
   // Its declared inputs with their labels, as the start form showed them: the start's text inputs in the log (15:36).
-  const workflowInputsOf = useCallback((reference: string) => listedWorkflowOf(reference)?.inputs ?? null, [listedWorkflowOf]);
+  const workflowInputsOf = useCallback((reference: string) => startInputsDeclared(listing?.workflows ?? null, reference), [listing]);
   const loadedProcess = process.state.status === "loaded" ? process.state.value : null;
   const earlierWorkflows = useMemo(() => [...new Set(overview.departures.map((departure) => departure.workflow))], [overview.departures]);
   const earlierProcesses = useEarlierProcesses(earlierWorkflows, overview.projectId, commit);

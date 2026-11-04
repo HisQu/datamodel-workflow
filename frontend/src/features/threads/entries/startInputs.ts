@@ -1,5 +1,12 @@
+import { itemIdOf } from "../../../api/content/processDefinitions";
 import { literalType } from "../../../api/content/processTerms";
-import type { WorkflowInputSummary } from "../../../api/content/workflowsApi";
+import type { WorkflowInputSummary, WorkflowSummary } from "../../../api/content/workflowsApi";
+
+/** The declared inputs of the Workflow version a start names, among a content version's listed Workflows (today: by item). */
+export function startInputsDeclared(workflows: readonly WorkflowSummary[] | null, workflow: string): readonly WorkflowInputSummary[] | null {
+  const item = itemIdOf(workflow);
+  return workflows?.find((listed) => itemIdOf(listed.reference) === item)?.inputs ?? null;
+}
 
 /** One text a person wrote into a Run's start form, under the input's label. */
 export interface StartTextInput {
