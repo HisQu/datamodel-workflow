@@ -208,7 +208,8 @@ describe("Thread annotation entries", () => {
     expect(host.querySelector("p")?.textContent).toMatch(/^About V12\/0003 against the data model Oct 19, 2026\b/);
     expect(host.querySelector("p")?.textContent).not.toContain("@d4e5f6");
     const part = host.querySelector('section[aria-label="Petition 1"]');
-    expect(part?.textContent).toContain(petition);
+    // The text itself, without the labels of the bars drawn under it (Johannes, 4 Nov 10:46: statements' spans as bars).
+    expect([...(part?.querySelectorAll("[data-annotation-source]") ?? [])].map((piece) => piece.textContent).join("")).toContain(petition);
     expect(part?.querySelector("li[data-statements]")?.textContent).toContain("Ada");
     const technical = [...host.querySelectorAll("details")].find((element) => element.querySelector(":scope > summary")?.textContent === i18n.t("data.abox.technical"));
     expect(technical?.open).toBe(false);

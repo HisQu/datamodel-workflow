@@ -125,21 +125,6 @@
   outline-offset: 1px;
 }
 
-/* Daniel's labeled bars: where a statement's words start, its number, drawn by CSS so it is no part of the text
-   to read, select or copy. */
-.app-evidence[data-evidence-label]::before {
-  content: attr(data-evidence-label);
-  margin-right: 0.125rem;
-  padding: 0 0.25rem;
-  border-radius: 0.25rem;
-  background: var(--app-surface-muted);
-  color: var(--app-text-muted);
-  font-size: 0.65rem;
-  font-weight: 600;
-  vertical-align: super;
-  white-space: nowrap;
-}
-
 /* O-1: a statement and the words that support it, highlighted together while either is pointed at or chosen. */
 .app-evidence-highlighted {
   background: color-mix(in srgb, var(--app-accent) 22%, transparent);
