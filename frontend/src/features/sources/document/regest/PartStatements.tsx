@@ -98,9 +98,10 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
     <ul className="space-y-1 text-sm">
       {lines(items.filter(isStatement))}
       {evidenceOnly.length === 0 || level === "essentials" ? null : (
-        <li>
+        // Apart from the cards, under a rule, so it reads as no card's part (usability round 5); it says what it holds.
+        <li className="mt-2 border-t border-[var(--app-border)] pt-1">
           <details ref={evidenceFold} className="space-y-1" open={level === "technical" ? true : undefined}>
-            <summary className="app-text-muted w-fit cursor-pointer px-2 text-xs">{t("sources.document.regest.moreLines", { count: evidenceOnly.length })}</summary>
+            <summary className="app-text-muted w-fit cursor-pointer text-xs">{t("sources.document.regest.moreLines", { count: evidenceOnly.length })}</summary>
             <ul className="space-y-1">{lines(evidenceOnly)}</ul>
           </details>
         </li>
