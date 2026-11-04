@@ -12,7 +12,12 @@ from __future__ import annotations
 from functools import cache
 from typing import TYPE_CHECKING
 
-from dmw.content.project.bindings_edits import bindings_changes, pins_dropped, pins_written
+from dmw.content.project.bindings_edits import (
+    bindings_after,
+    bindings_changes,
+    pins_dropped,
+    pins_written,
+)
 from dmw.content.project.edit_operations import CarryCopies, DeriveItem, edited_kind
 from dmw.content.project.item_derivations import derived_edits
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
@@ -38,7 +43,7 @@ from dmw.kernel.refs import CollectionVersionRef
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Iterable, Sequence
 
-    from dmw.content.process.bindings import BindingsAt
+    from dmw.content.process.bindings import ProjectBindings
     from dmw.content.process.workflow_offers import ListedWorkflow
     from dmw.content.project.edit_operations import ItemEdit, ProjectEdit
     from dmw.content.project.item_edits import PlannedItemEdits
@@ -121,7 +126,8 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
         expanded = derived_edits(edits, edit_context)
         if exact_items:
             return edit_context, expanded
-        tree = _tree_workflows(context, own[0], edit_context.stored_bindings)
+        pinned = bindings_after(edit_context.stored_bindings, expanded).bindings
+        tree = _tree_workflows(context, own[0], pinned)
         return edit_context, named_edits(expanded, tree, origins=_origins(edits, len(expanded)))
 
     edit_context, item_edits = await in_worker_thread(expand)
@@ -160,22 +166,30 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
 
 
 def _tree_workflows(
-    context: ContentContext, version: CollectionVersionRef, stored: BindingsAt | None
+    context: ContentContext, version: CollectionVersionRef, pinned: ProjectBindings | None
 ) -> TreeWorkflows:
-    """The Workflows of the tree at `version` and of the libraries its bindings pin, each
-    read only when the commit writes a Workflow. Synchronous."""
+    """The Workflows of the tree at `version` and of the libraries `pinned`, the bindings the
+    commit leaves, pin; each read only when the commit writes a Workflow. Synchronous."""
 
     def listed(modules: Iterable[ListedModule]) -> list[ListedWorkflow]:
         return [named for named, _ in module_workflows(context, modules)]
 
-    pinned = None if stored is None else stored.bindings
-    return TreeWorkflows(
-        own=lambda: listed((ListedModule(version, None),)),
-        libraries=lambda: listed(
-            ListedModule(library.version, library.project_id)
-            for library in bindings_closure(context, pinned, version.collection_id)
-        ),
-    )
+    def libraries() -> list[ListedWorkflow]:
+        """A library that can't be read holds no name here: the definition checks report it at
+        each reference that needs it (PG-5), which a name never does."""
+        try:
+            closure = bindings_closure(context, pinned, version.collection_id)
+        except DmwError:
+            return []
+        found: list[ListedWorkflow] = []
+        for library in closure:
+            try:
+                found.extend(listed((ListedModule(library.version, library.project_id),)))
+            except DmwError:
+                continue
+        return found
+
+    return TreeWorkflows(own=lambda: listed((ListedModule(version, None),)), libraries=libraries)
 
 
 def _origins(edits: Sequence[ProjectEdit], expanded: int) -> tuple[int, ...]:
