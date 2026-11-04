@@ -2739,3 +2739,20 @@ On the review's possible duplicates, with a screenshot of a change set's review 
 On the plan's last step before the workshop ("a short check that live answers and the demos are in place") (20:40):
 
 > The runs we have in the current live version are the demo runs we ll present so keep them please don't remove them
+
+On the after-workshop list (labels for "Head"/"Subentry"; the duplicate choices above the comparison table; a few small review findings), on the offer to deploy b88 without his own review, and on the role-words question (21:01):
+
+> For that we should do corpus specific labeling for Head = Kopf in german
+> And Subentry gone completly and repalced by Regest
+>
+> that possible to include?
+> Also what are these can they be done now?
+>
+> or whats up with that and
+>
+> and i take that
+> > **No review from you (recommended).** I deploy b88 to live once the designer reports no serious finding and both demos have reached their review steps, about 21:15. Then I load the data and publish the connector. You see everything at tomorrow's 09:00 preview, when b89 is live too.
+>
+> Also just give me the jist whats left to include for over night, how is the regest viewer integrated in the ontolgoy review step, because i would have thought the regest viewer is used there too for the full modelled petentenvitae, but what actually do you mean by choice for these terms
+>
+> That soudns like a project specific thing, is that in a project specific tool? How are thigns set up that this is a question i should answer, where the ontology should be the soruce of truth? no? maybe i missunderstand thigns
