@@ -2374,6 +2374,104 @@ At 09:37:
 
 > just take the existing regest viewers design and make sure to fit it on the agnostic DMW output how is that so hard?
 
+On the badge decisions taken for him (module C decides "done"; "read" = done and opened, green until opened then grey; a Run idle mid-Workflow shows blue "Eingabe"; "Freigabe ausstehend" blue; the connection a small dot), at 09:41:
+
+> ok accepted true but just make sure the intent is not lost again, because many thigns we have now fixed multiple times, and it seems like the coders and implementers are not actually accessing the intent files, the intent documentations and my verbtim words, so there is a clear missmatch on how it is sorted and organized and accessed to what i expected
+
+On the four badge points ("Erledigt" green until he opens the Run, then grey; a Run waiting mid-Workflow blue "Eingabe"; "Freigabe ausstehend" blue; the connection a small dot next to the host, no longer the badge), at 09:43:
+
+> Yes
+
+At 10:26:
+
+> how is it going i lift the final deploy to 12:00 so that we get it all done
+
+At 10:31, relaying Daniel Motz on his last ontology version:
+
+> also for the thigns we discussed yesterday daniel noted for his last ontology version
+>
+> Daniel Motz
+> OWL-Time ist available
+> Der Agent liegt falsch
+
+On the designer's screenshot of the regest viewer on the Documents page (RG VII 00441: the text with "#1 #2 #4 #3" on its passages, Daniel's statement card beside it), at 10:46:
+
+> I don'T see the spans here?
+
+On whether the six missing parts of Daniel's viewer (header; each text's date and archive; conclusions; cards for persons, places and benefices; three detail levels; dates and amounts) can be done by 21:00 for another review round, at 10:52:
+
+> Each of these, woudl it be realistic to get them done in by 21:00 for another review round just for me to be sure it is possible, whats the target there
+
+On the plan (build 12:00 to about 18:00 with the designer and a second coder in parallel, Sol and the gate to about 19:30, usability round 4 to about 20:30, a sandbox for his review round at 21:00; the risk that conclusions show only their frame if the Runs produce no inferred statements), at 10:59:
+
+> Yes for the after noon packages
+
+On his screenshot of a Run's final review (a change set's review inside the Run: decision bar on top, then three panes side by side, "Gliederung" left, "Review-Übersicht" in the middle, "Kontext" right; he drew a red arrow from the Gliederung pane out to the page's left edge and one from the Kontext pane out to its right edge), at 11:11:
+
+> when is this view done?
+
+On a screenshot of Daniel's own regest viewer for RG III 01482 (Petentenvita des Johannes Zadelman): a source line "QUELLE 29. Juli 1413 (Julianischer Kalender) · Archiv Reg. Lat. 174, fol. 277v"; the regest text with labelled span bars (#1 Provision … #8 Dispens, "Non-Obstanz zu Aussage #1"); statement cards two side by side, each with its quote, "Hat Beteiligung", "Inhaltsdatum", "Erkennt an", "Leitet ein", "Non-Obstanz", "Zusammenfassung", "Redaktionelle Anmerkungen" and "Erstellt von"; a switch "Wesentliches / Details / Technisch" and a checkbox "Entitätsannotation", at 11:42:
+
+> if the regest viewer does not run right now in the DMW and is still not implemented
+> Then we can do a service for https where we do a link so that the regest viewer gets the ttl and can jsut view it. Like have you checked what the discrepecny is? Becaue right now i only saw annotations in the last step rather than the full ontology
+
+With Daniel's notes again ("Nur für Demo …", recorded above as F163), on the deadline, at 11:45:
+
+> We'll go take lunch at 12:15 so if it runs online fully deployed and tested and all is in by 12:40 that should be enough; I signed off on that last date and got the team to relax while you got the freedom to finish all the open stuff that needs inclusion and have the cleaned full run thread page be ready for the presentation
+> and regest veiwer needs to work!
+
+On a screenshot of a Run's tool step "Den Ontologieausschnitt wählen" (#46, "Ontologie-Ausschnitt gewählt → abgeschlossen"), whose output is one long text: "Ontology slice: 53 terms, about 3197 tokens …", then "Anchors: what the entry names", "Structure: their parents and classes" and "Relations: properties between and around them", each term with its why, also, def, domain and range, at 11:56:
+
+> Some parts like these would be better collapsable because they seem a buit convoluted
+
+On whether "Create Account" and its resend work as in v1, with a workshop participant trying it on the live server (no mail delivery configured there, so the confirmation link never goes out), at 12:01 and 12:07 (the participant's email address and an initial password he gave are left out here):
+
+> Create Account Resend works as in v1? Maximilian Behrens tries it out now
+
+> maximilian Behrens said he can't create the account right now, add that to the 21:00 gate that resend accounts work again, and the setup workflow is restored
+> can you create wone account quickly NOW you now that
+
+On the account being approved without mail, at 12:12 and 12:13:
+
+> Fix the resend thing and make sure it works again the resent implementation from v1 carries over for that
+> maximilian said he still can't connect
+
+> ok i told him he should use his password
+> itworked
+
+On a second workshop participant's password reset on the live server, at 13:17:
+
+> Clemens beck tried loggin in the password reset didnt work for some reason. the link sent an email but then the reset said the link was not valid
+> please fix that asap NOW and push the deployment
+
+On a screenshot of the connector's page "Agenten auf diesem PC" on a user's Windows PC (Claude Code and Codex "Nicht installiert … Ihre Installation (in Gebrauch) nicht gefunden", only the bundled programs offered), at 13:50:
+
+> my users report it does not find their local codex (ChatGPT app) or claude (Claude Code) and i need this to be robust, is this fixable and testable in the sandbox? For people who downlaoded the normal app?
+
+On a screenshot of the live connector pairing page ("Zu viele Anfragen – Warten Sie einige Minuten und versuchen Sie es dann erneut."), at 13:52:
+
+> artificial limits pls remove those for like how many connector attempts are done, or set them very high, it makes no sense that they are limited this hard, do that asap
+
+On the help pages, at 14:06:
+
+> the v2-help branch is getting the help updated and i want you to check it after lotta pushed its final commits after around 15 and merge that to the deployed brnach and deploy that help
+
+On a screenshot of the Workflow graph's tool-step cards ("Eingebautes save_annotations, kein Embedding-Modell", "consolidate_competency_questions, kein Embedding-Modell", "Eingebautes run_checks, kein Embedding-Modell", with "kein Embedding-Modell" underlined in red), at 15:13:
+
+> Would be nice if that llm slop is removed like kein embedding modell, maybe a sol subagent can do a sweep over the descriptions here
+
+On the start form's inputs in a Run, at 15:36:
+
+> For the inputs like research intent that we input at the start, is it possible to show the human i puts as human chat fields in the actual run so that it has the human name symbol and clearly how it worked obvious to the one who uses the plattform?
+
+On whether to register a w3id redirect for the RG extension namespace (https://w3id.org/hisqu/rg-extension#) or to stop rendering IRIs that don't resolve as links, at 15:59:
+
+> Stop showing we can register later, we should not assume things that aren't there yet
+
+Then, at 16:00, on the grilling thread's recommendation ("DMW stops showing addresses that lead nowhere as clickable links … registering the redirect once the namespace is settled"):
+
+> So just the recommendation that grilling gave me
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
@@ -2526,3 +2624,108 @@ On 6 (A "Ergebnisse des Prozessschemas"; B "Gibt zurück"), 7 (A describe it, "n
 > 6. A is fine then
 > 7. I think the current wording suffices no?
 > And yes for the reasoning level pass on
+
+## Daniel's feedback on the full Run page, relayed by Johannes (4 Nov, 11:44)
+
+Daniel Motz's notes, pasted by Johannes as a quote:
+
+> Nur für Demo
+>
+> Review öffnen rausnehmen erstmal.
+>
+> Triples die modelliert wurden sollten angezeigt werden.
+>
+> die Ideas nach "belegt in" rausnehmen "bac. in decr.@la belegt in 01a18638-f395-7703-9b03-ac99df39280b@0de5a51a701a649e587a11ee21d88f1050c6fe10#head, 01a18639-2029-743b-a9a9-5eb2b3ad3b4b@9195ed78690394310eb7825613ccd03c1e04c536#head"
+
+Johannes's own line with it:
+
+> dANIELS FEEDBACK FOR THE FULL RUN PAGE THAT WE GET LOOKS WEIRD
+
+## The demo Run of RG III 57, walked through (4 Nov, 13:02)
+
+On a screenshot of the Run "Model a new regest entry (demo) · 10300057" (started 12:33 with Codex · 6.1 Sol · Xhigh; "Im aktuellen Schritt gezeigt" under the annotate result #6; "Review öffnen" under the questions result #32):
+
+> sorry that last message was for theo orchestrator, has already been delivered and can be ignored
+>
+> Now help me understand the current state
+>
+> whats going on here, step by step, what can i expect working.
+>
+> If Opus isn'T connected can we reconnect my connector to the opus plan that still has some credits left?
+> And when i click im aktuellen Shritt anzeigen or Review öffnen, where do these links lead because sometimes i jst gebt back to the same page, and its confusing, how was the Users focus and movement through the page tested
+
+(14:27):
+
+> which research intent was formulated at the beginning?
+
+On F164 (links say where they lead; a jump moves focus and highlights; an open tab offers to reload after a deploy; a Terra journey check of the demo Run) (14:30):
+
+> Pass on for the 21:00
+
+On the RG III 57 Run's failed alignment check (the agent proposed `rgx:PlenaryRemissionMatterEvent` with `skos:relatedMatch` to the taxonomy's "Plenarablass", which AL-3 refuses), after the companion's explanation of the modelling conventions (15:54):
+
+> I would have expected that grabt but the modelling to be reflective of the new structure so the term stays as expected but the modelling is updated compared to the reference, how would that be fixed for the runs to come and how would i transmit that in the current run
+
+On the graph wording change (the context lens shows "Zeitlimit 30 s"; A keep it in the detail view, B remove it) (15:55):
+
+> What is  the 30s zeitlimit, is it enforced and sure let it stay for detailed view if it does but i would expect no such enforced limit, but maybe i have just missed something. Because i would have thought its implemented as in t3 code or other mcp implementations that are flexible and waiting for longer tools
+
+On the companion's account of the plenary remission (reuse `rgo:IndulgenceEvent`; one `rgx:` subclass with "rem. plen.", `skos:exactMatch` to "Plenarablass" and `dmwt:parentDifference`; a new rule in the RG conventions; the RG IX 00109 example once the corpus is embedded) (15:57):
+
+> Yes i take that recommendation and get it in the 21:00 version
+
+On tool time limits (A keep the limit as a guard, stop only on silence, tools that report progress run on, extending possible from the step; B fixed limits; C none) (15:57):
+
+> And yes on the tool recommendation
+
+On the plan for the rest of the day and tomorrow (16:11):
+
+> Ok full workshop demo runs tmr at around 9 once for preview one more time thats the absolute last gate to hot all the rest of changes if that helpts to organize and slow down a bit and make sure its all done properly and in the amount of tokens we got left
+
+On the merged help's title ("Willkommen beim DMW" instead of Lotta's "Willkommen beim Datamodel Workflow (DMW)", because the wording check refuses "Workflow" with no exceptions) (16:18):
+
+> Sounds artificially limited this time workflow here is correct wording its a name
+
+On the batch help page (Lotta deleted it; the app still links to it, so the merge kept it beside her new short section) (16:19):
+
+> Ok the intent was, that we can do it later because for the workshop we won't do the batching archive it for now
+
+On the English help (16:19):
+
+> Make sure the english version is semantically identical with lottas german version, it was signed off by me
+
+On the orchestrator's list of what waits until after the workshop (16:32):
+
+> The whole list seems like small simple changes, i wouldnprefer if they were integrated unless they are hard to do tonight or this evening
+
+On the three facts the help review (3396351ca) changed in Lotta's German after his sign-off (a Run's message box waits until "Auf Ihrem PC ausführen"; Fork copies a Run up to the chosen step, not from it; the server-key route as the alternative to one's own subscription and PC) (16:35):
+
+> Ok but they need to be super subtle and small at best we can't risk bloating the help with stuff we don't need. For the workshop no cloud tokens are actually yet assigned, fork copies until a chosen step true but for the user is important it starts new from that, its more important that it starts those steps new, its really nitpicking i would teust lottas wording more
+> And the wait before you start on your pc is obvious and does not need explanation?! Why it even waits. It waits for the input thats obvious
+
+On the orchestrator's recommendation that F166 (tool time limits) and "start inputs readable by any step" wait until after the workshop (16:36):
+
+> Ok agreed
+
+On how the regest view should say a person's role in a benefice (the designer's options: words per event in the view profile; role terms in RG's data model; keep "· Benefice: …"), after he asked to generalise it (16:37):
+
+> The question is overly specific can you generalize and recommend a solution to the generalized problem
+
+On the generalised answer (views put labels together; words live in the data model as labels of role terms, as PROV-O `prov:hadRole` and CIDOC CRM P14.1 do) (16:38):
+
+> Participants role is not datamodel independent is it
+
+On the split (where to look is the view profile's per-data-model job; what the role is called is the data model's labels) (16:38):
+
+> Yes the words live in the datamodel, so please just go with proper industry standard design principles and correct ownership
+
+Then, on the offer of a provisional word list in the view profile for the workshop (16:39):
+
+> So just get something quick done for the workshop, and write the proper design up for after thats fine
+
+On two optional points (18:57): (1) whether the interim role words "grantee of / Empfänger von" and "previous holder of / früherer Inhaber von" fit; (2) if 90 minutes of review isn't enough, say yes to the fleet owner's 210-minute question (a review sandbox held up to 210 minutes instead of the checkpoint policy's 120):
+
+> Second one not sure of the context but sure
+> Can be done
+>
+> And rhe first one sounds like vocab specifica what is the context there?

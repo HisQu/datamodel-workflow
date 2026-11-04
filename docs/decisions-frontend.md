@@ -3936,6 +3936,79 @@ page didnt udpate after recieving the signal, can we fix that too?"
   state ("Bereit", or why not) as soon as the connector reports it, with no reload, through the existing refresh
   (the 3-second waiting poll while a sign-in is open) or a live push, whichever owner fits.
 
+### F163 · Daniel's demo feedback on the full Run page (4 Nov)
+
+Daniel Motz's notes, relayed by Johannes at 11:44 with "dANIELS FEEDBACK FOR THE FULL RUN PAGE THAT WE GET LOOKS WEIRD"
+(verbatim in the sources file, "Daniel's feedback on the full Run page"). "Nur für Demo": for the workshop demo.
+1. **"Review öffnen" out for now.** The link on a step's output that opens a change set's separate review page
+   (`threads/entries/TurnEntries.tsx:201`, `ToolTurnEntries.tsx:294`, `HumanStepEntries.tsx:161`). The review is a
+   step of its Run (ADR-0031 D4, F143), so the Run's own review step is the way in.
+2. **Show the modelled triples.** The Run shows that a change set was proposed, not what it models. Show the proposed
+   triples in the Run, readable (labels, not IRIs), the ABox in the regest view (F154) and the TBox as term cards.
+3. **No IDs after "belegt in".** The term-alignment panel prints each trigger's attestations as raw segment addresses
+   (`reviews/alignment/TermAlignmentsPanel.tsx:79`, `reviews.attestedIn`): "bac. in decr.@la belegt in
+   01a18638-…@0de5a51a…#head, …". Show the document's name and the part ("RG 3/1482, Kopf"), linked; the address only
+   in technical details (F77, F78, F94).
+*Decided by Johannes's relay; passed on 4 Nov for the demo.*
+
+### F164 · Links in the Run log move the reader without saying where; focus and movement were never tested
+
+His words (13:02): "when i click im aktuellen Shritt anzeigen or Review öffnen, where do these links lead because
+sometimes i jst gebt back to the same page, and its confusing, how was the Users focus and movement through the page
+tested".
+- "Im aktuellen Schritt gezeigt" (`threads/entries/TurnEntries.tsx:183`) scrolls the same page to the current step
+  (`currentStepElement.ts`, smooth scroll), without moving focus or marking the target. When the current step is
+  already near, nothing visibly happens.
+- "Review öffnen" opened the change set's separate review page; F163 removed it in `1eb6bc023` (12:35). His screenshot
+  still shows it: his tab ran the app from before the deploy.
+- **Not tested:** no check walks a person's path through the Run page (where focus lands, where a link leads, how to
+  get back). The reviews were code reviews and quick computer-use runs (P-I, F94's lesson).
+- *Proposed:* a link says where it leads ("Zum aktuellen Schritt ↓"); jumping moves keyboard focus to the target and
+  marks it briefly; links to another page say so; the Run page tells an open tab that a newer version is deployed
+  and offers to reload; and a journey check (Terra, a fictional account) walks the demo Run from start to merge and
+  reports where the reader lost their place.* **Decided (14:30): "Pass on for the 21:00".**
+
+### F165 · A register form that matches a taxonomy concept means reuse, in the new structure
+
+His words (15:54): "I would have expected that grabt but the modelling to be reflective of the new structure so the
+term stays as expected but the modelling is updated compared to the reference". **Decided (15:57):** "Yes i take that
+recommendation and get it in the 21:00 version".
+- **The case:** in the RG III 57 Run, the modelling agent proposed `rgx:PlenaryRemissionMatterEvent` with
+  `skos:relatedMatch` to the taxonomy's "Plenarablass". AL-3 (`library/items/shapes/dmw-term-alignment-shapes.ttl`)
+  refused it: a new term whose register form equals a reference concept's needs `exactMatch`, `closeMatch`,
+  `broadMatch` or `narrowMatch`. `rgo:IndulgenceEvent` ("Ablassgewährung") already covers plenary indulgences; its own
+  usage example is a Plenarablass.
+- **For future Runs:** RG's modelling conventions (`seed/rg/items/artifacts/modelling-conventions.md`, "New terms")
+  gain one rule, through review by RG's curators: a register form that matches a taxonomy concept means reuse. Find
+  the RGO term whose definition covers it and model the concept in FCO/RGO's structure; map with exact, close, broad
+  or narrow match (never `relatedMatch`); state `dmwt:parentDifference` where the parents differ; no extra classes to
+  express doubt (the factoid's candidate status carries it). This also closes the gap between the conventions'
+  "a SKOS mapping … or noReferenceMatch" and AL-3.
+- **The current Run:** he tells the agent at the review (Talk or chat): drop the new class; model "rem. plen." as a
+  factoid asserting `rgo:IndulgenceEvent` with participations; if annotators need the form, one
+  `rgx:PlenaryIndulgenceEvent ⊑ rgo:IndulgenceEvent` with `skos:altLabel "rem. plen."` (attested), `skos:exactMatch`
+  Plenarablass and `dmwt:parentDifference`; check again.
+- **Examples:** Daniel's RG IX 00109 example models a Plenarablass as `rgo:IndulgenceEvent`; modelling Runs see it
+  once "Korpus einbetten" has run.
+- **Also:** `rgx:`'s namespace `https://w3id.org/hisqu/rg-extension#` has no registered w3id redirect, so agents' answers
+  show it as a dead link. Either register the redirect (an outward action, his) or don't render non-resolving IRIs as
+  links. **Decided (15:59 and 16:00, in the orchestrator's thread, `52bd0e292`, `57cf58372`):** "Stop showing we can
+  register later, we should not assume things that aren't there yet"; "So just the recommendation that grilling gave
+  me". A term IRI links to DMW's own term card when DMW knows the term and is plain text otherwise; the w3id redirect
+  is registered later, once the namespace is settled. Built for the 21:00 batch by the F163 coder.
+
+### F166 · Tool time limits stop silent tools, not slow ones
+
+His words (15:55): "What is  the 30s zeitlimit, is it enforced … i would expect no such enforced limit … i would have
+thought its implemented as in t3 code or other mcp implementations that are flexible and waiting for longer tools".
+**Decided (15:57): "And yes on the tool recommendation"** (A).
+- Today each library tool declares `timeout_seconds` in its header (60 s to 4 h); without one, the server default is
+  300 s for tools (`kernel/configuration_defaults.toml:451`) and 1800 s for agent turns. The connector stops the
+  process at the limit (`connector/src/tools/toolRunner.ts:136`), and the step ends "timed out".
+- **Wanted:** keep a limit as a guard against hung processes, but stop a tool only when it has been silent (no
+  progress) for a while, as CI's "no output timeout" does; a tool that reports progress runs on; a person can extend
+  the limit from the step. The detail view keeps "Zeitlimit …".
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
