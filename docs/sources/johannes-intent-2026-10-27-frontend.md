@@ -2260,6 +2260,14 @@ On the orchestrator's report that it scrapped "Annotations of 10300057", which c
 
 > keep it scrapped we are redoing that anyways with our 3/57 test and we can scrap the 4 runs from patrick too as stated
 
+On whether the fourth of the other RG Runs, HerrMotz's failed Run of 29 Oct (the one that made the 10300057 annotations), goes with Patrick Stahl's three (recommended: leave it unless HerrMotz agrees), at 08:08:
+
+> keep herrmotz run also scrapped i talked to him already
+
+On the answer that Administration sits in the account menu (Konten, Gruppen; a project's own groups under its settings), at 08:08:
+
+> ah ok thank you now i understand where the RG group can be changed
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
