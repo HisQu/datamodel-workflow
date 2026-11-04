@@ -35,6 +35,8 @@ export interface WorkflowDefinition {
   readonly steps: readonly WorkflowDefinitionStep[];
   /** Exported name → the step output part it stands for. */
   readonly exports: Readonly<Record<string, OutputPartReference>>;
+  /** The step inputs its start form fills, as `<step key>.<input>` (`declared_inputs[].destination`); absent where it declares none. */
+  readonly startInputs?: readonly string[];
 }
 
 /** A Workflow's step: one pinned step, one pinned sub-workflow, or an abstract step (P-13, ADR-0043 D1). */

@@ -182,12 +182,15 @@ export function decodeProcessItem(body: unknown): ProcessItem {
 }
 
 function decodeWorkflow(reference: string, content: JsonObject, shown: { readonly name: string; readonly description: string }): WorkflowDefinition {
+  const declared = content["declared_inputs"];
   return {
     reference,
     name: shown.name,
     description: shown.description,
     steps: readArray(content["steps"], "Workflow steps", (value) => workflowStepView(decodeWorkflowStep(value))),
     exports: decodeBindings(content["exports"], "exports"),
+    // The step inputs the start form fills, so the graph says so (Johannes, 4 Nov 15:15).
+    ...(declared === undefined || declared === null ? {} : { startInputs: readArray(declared, "declared inputs", (value) => readString(readObject(value, "declared input"), "destination")) }),
   };
 }
 

@@ -8,7 +8,7 @@ import { shortReference } from "../../../shared/references/shortReferences";
 import { appPaths } from "../../../shared/routing/appPaths";
 import type { PlacementAxes } from "../model/placementAxes";
 import type { GraphNode, SelectionGraphNode, StepGraphNode, TermsGraphNode } from "../model/workflowGraph";
-import { humanResponseFact, labelListReadNote, nodeText, propertyName, sparqlNote, toolFact } from "./nodeText";
+import { humanResponseFact, labelListReadNote, nodeText, propertyName, sparqlNote } from "./nodeText";
 import { itemKindText } from "../inputCards/typeWords";
 
 /**
@@ -124,7 +124,9 @@ function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): D
     case "tool":
       return [
         ...head,
-        { key: "tool", values: [{ text: toolFact(definition.tool, node, t), ...(builtInToolName(definition.tool) === null ? { link: appPaths.item(definition.tool) } : {}) }] },
+        // A project tool by its name, to open it; a built-in tool's name is internal and how it runs is no step's purpose
+        // (Johannes, 4 Nov: "llm slop ... like kein embedding modell").
+        { key: "tool", values: builtInToolName(definition.tool) === null ? [{ text: node.tool?.name ?? t("workflows.node.projectTool"), link: appPaths.item(definition.tool) }] : [] },
         { key: "reads", values: [...readValues(definition.inputs, node.bindings, context, t), ...slotValues(definition, node.bindings, context, t)] },
         { key: "gives", values: toolGives(definition, node, t) },
         starts,

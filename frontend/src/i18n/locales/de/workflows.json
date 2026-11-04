@@ -48,15 +48,9 @@
     "agentLimits": "Höchstens {{rounds}} und {{runs}}, {{seconds}} s.",
     "card": {
       "agent": "≈ {{tokens}} Tokens bekannt · {{tools}}",
-      "model": {
-        "embedding": "lokales Embedding",
-        "none": "kein Embedding-Modell",
-        "unknown": "Nutzung eines Embedding-Modells unbekannt"
-      },
-      "tool": "{{model}} · {{seconds}} s",
+      "tool": "Zeitlimit {{seconds}} s",
       "toolCount_one": "{{count}} Werkzeug",
-      "toolCount_other": "{{count}} Werkzeuge",
-      "toolNoTimeout": "{{model}}"
+      "toolCount_other": "{{count}} Werkzeuge"
     },
     "compaction": {
       "fit_to_budget_one": "Ans Budget angepasst: höchstens {{count}} Eingabe-Token.",
@@ -396,6 +390,7 @@
       "personInput": "Eine Person gibt eine der Eingaben dieses Schritts, bevor er läuft: Kein früherer Schritt, kein Standardwert und keine Daten des Durchlaufs decken sie ab.",
       "portLabel": "Wofür der Anschluss da ist, dann in Worten, was er nimmt oder gibt, etwa Text oder Annotationen. „Typ nicht deklariert“: Die Definition des Schritts nennt keinen.",
       "readsSaved": "Eine gespeicherte oder vorbereitete Eingabe aus der Reihe darüber füllt diese Eingabe. Auch das sind Daten.",
+      "startInput": "Das Startformular füllt diese Eingabe, wenn ein Durchlauf beginnt.",
       "then": "Dieser Schritt folgt auf jenen. Die Linie übergibt keinen Wert.",
       "unused": "Nichts in diesem Prozessschema nutzt diese Ausgabe. Die Ausgabe fehlt nicht, und der Schritt ist nicht optional.",
       "waitsForRun": "Dieser Schritt startet erst, wenn Sie Ausführen wählen. Seine Datenlinien behalten ihren eigenen Stil."
@@ -407,6 +402,7 @@
       "passesResult": "Übergibt ein Ergebnis",
       "portLabel": "Name · Datentyp",
       "readsSaved": "Liest eine gespeicherte Eingabe",
+      "startInput": "Vom Startformular gefüllt",
       "then": "Dann",
       "unused": "Ausgabe später nicht genutzt",
       "waitsForRun": "Optional, auf Anfrage"
@@ -444,7 +440,6 @@
       "annotations": "Schreibt Annotationen mit den Labels",
       "annotationsToData": "Schreibt Annotationen in die Wissensdaten",
       "answer": "Schreibt eine Antwort",
-      "builtInTool": "Eingebautes {{tool}}, {{model}}",
       "changeSet": "Schlägt einen Änderungssatz zur Kuratierung vor",
       "changeSetOptional": "Kann einen Änderungssatz zum Review vorschlagen",
       "choice": "Wählt eines von: {{options}}",
@@ -475,7 +470,6 @@
       "termPropertiesFrom": "Mit den Eigenschaften, die „{{item}}“ nennt",
       "termRender": {"term_cards": "Als Begriffskarten", "turtle": "Als Turtle"},
       "text": "Antwortet als Text",
-      "tool": "{{tool}}, {{model}}",
       "unboundOptional": "Darf leer bleiben",
       "withGuidelines": "mit Richtlinien",
       "withSparql": "mit SPARQL",
@@ -504,6 +498,7 @@
     "openProducerThreadNamed": "Durchlauf öffnen, der {{name}} erstellt hat",
     "port": {
       "empty": "(leer)",
+      "fromStartForm": "aus dem Startformular",
       "many": "Mehrere: {{type}}",
       "needs": {
         "optional": "Optional",
@@ -512,6 +507,7 @@
       },
       "optional": "optional",
       "required": "erforderlich",
+      "start": "Start",
       "typeNotDeclared": "Typ nicht deklariert",
       "typeUnion": "{{kinds}} oder {{last}}",
       "unfilled": "nichts füllt sie",
@@ -554,7 +550,8 @@
     "termKindsAll": "Begriffe",
     "termKindsMany": "{{first}} und {{last}}",
     "termsOfModel": "{{kinds}} des Datenmodells",
-    "termsOfModules": "{{kinds}} aus {{modules}}"
+    "termsOfModules": "{{kinds}} aus {{modules}}",
+    "unavailable": "Schritt nicht verfügbar"
   },
   "outline": {
     "feeds": "Speist: {{steps}}",

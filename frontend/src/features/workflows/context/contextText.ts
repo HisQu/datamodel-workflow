@@ -52,9 +52,9 @@ export function cardLine(context: StepContext, t: TFunction, language: string | 
     return t("workflows.context.card.agent", { tokens: numbers.format(context.agent.knownTokens), tools: t("workflows.context.card.toolCount", { count: context.agent.tools.length }) });
   }
   if (context.tool !== null) {
-    const model = t(`workflows.context.card.model.${context.tool.modelUse ?? "unknown"}`);
+    // Its time limit only: how a tool runs is no card's word (Johannes, 4 Nov: "llm slop ... like kein embedding modell").
     const seconds = context.tool.limits.timeoutSeconds;
-    return seconds === null ? t("workflows.context.card.toolNoTimeout", { model }) : t("workflows.context.card.tool", { model, seconds });
+    return seconds === null ? null : t("workflows.context.card.tool", { seconds });
   }
   return null;
 }
