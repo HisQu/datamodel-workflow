@@ -80,7 +80,8 @@ def _receive_until(
 
 def _publish(client: TestClient, world: ApiWorld) -> tuple[str, str, str]:
     """The fictional tool, a Workflow whose one agent step may run it, and the content version
-    holding them, as one change set."""
+    holding them, as one change set the administrator merges: a tool runs only once its version
+    was merged (`tool_not_reviewed`)."""
     view = _ok(
         client.post(
             f"/api/projects/{world.project_id}/content/change-sets",
@@ -112,6 +113,13 @@ def _publish(client: TestClient, world: ApiWorld) -> tuple[str, str, str]:
         change_set,
         view,
         _workflow("Expand with a tool", [_step("expand", _new(view, "step"), "automatic")]),
+    )
+    _ok(
+        client.post(
+            f"/api/content/change-sets/{change_set}/merge",
+            json={"reviewed_head": view["head"], "reason": "The fictional tool run's items."},
+            headers=world.headers,
+        )
     )
     content = _ok(client.get(f"/api/projects/{world.project_id}/content", headers=world.headers))
     return _new(view, "workflow"), f"{content['collection_id']}@{view['head']}", tool
