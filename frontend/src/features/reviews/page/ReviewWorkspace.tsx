@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { usePaneQuery, usePaneRedirect, useWorkspace } from "../../../shell/workspace";
@@ -47,6 +47,8 @@ export type ReviewPlace = { readonly kind: "step"; readonly threadId: string } |
 interface ReviewWorkspaceProps {
   readonly changeSetId: string;
   readonly place: ReviewPlace;
+  /** What the change was made from, folded under its decision as its evidence (P2-4); a Run's review step passes it. */
+  readonly evidence?: ReactNode;
 }
 
 /**
@@ -58,7 +60,7 @@ interface ReviewWorkspaceProps {
  * the decision is the step's answer. Every write reloads the review, the units with their
  * marks, and the proposals.
  */
-export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceProps) {
+export default function ReviewWorkspace({ changeSetId, place, evidence }: ReviewWorkspaceProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   const [search, setSearch] = usePaneQuery();
@@ -357,6 +359,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
           select(nextUnresolved(rows, row?.key ?? null, 1));
         }}
       />
+      {evidence ?? null}
       {presence.newHead ? (
         <div role="status">
           <StatusMessage tone="info" className="px-3 py-2 text-sm">

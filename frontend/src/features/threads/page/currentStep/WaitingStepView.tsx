@@ -62,15 +62,20 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   ) : null;
   if (definition.kind === "review_change_set") {
     const changeSetId = reviewedChangeSetOf(payload);
-    // What the change was made from reads before its review (4 Nov 06:51): its annotations open, on the text with their
-    // spans; its checks folded.
+    // The review opens on the change and its decision; what the change was made from (its annotations, on the text with
+    // their spans; its checks) folds right under the decision as its evidence (usability round 5, P2-4; IM-THREAD: a
+    // review "opens on what is reviewed"). Not at the review's end, where folded lines went unseen (4 Nov).
     const madeFrom = payload.inputs.filter((input) => input.slot !== definition.input);
     return changeSetId === null ? (
       <p className={FORM_HELP_TEXT_CLASS}>{t("reviews.inThread.noChangeSet")}</p>
     ) : (
       <>
-        {madeFrom.length === 0 ? null : <HumanStepInputs payload={{ ...payload, inputs: madeFrom }} opened={(input) => input.value?.output_kind === "annotations"} />}
-        <ReviewWorkspace key={changeSetId} changeSetId={changeSetId} place={{ kind: "step", threadId }} />
+        <ReviewWorkspace
+          key={changeSetId}
+          changeSetId={changeSetId}
+          place={{ kind: "step", threadId }}
+          evidence={madeFrom.length === 0 ? undefined : <HumanStepInputs payload={{ ...payload, inputs: madeFrom }} />}
+        />
         {talk}
       </>
     );

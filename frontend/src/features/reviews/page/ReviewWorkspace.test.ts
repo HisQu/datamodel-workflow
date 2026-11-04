@@ -217,7 +217,7 @@ it("draws a Run step's evidence right under its decision, before the review's un
   });
   await act(async () => { await Promise.resolve(); });
   review.units = false;
-  const text = container.textContent ?? "";
+  const text = container.textContent;
   expect(text.indexOf("decision")).toBeGreaterThan(-1);
   expect(text.indexOf("made from")).toBeGreaterThan(text.indexOf("decision"));
   expect(text.indexOf("outline")).toBeGreaterThan(text.indexOf("made from"));
