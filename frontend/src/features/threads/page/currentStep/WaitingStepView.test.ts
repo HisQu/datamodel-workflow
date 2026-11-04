@@ -73,14 +73,22 @@ it("opens on the change set and its decision, with what it was made from folded 
   // evidence. Keep the decision within reach."; IM-THREAD: a review "opens on what is reviewed". Johannes, 4 Nov 06:51:
   // "for results the annotation view is a must with the spans": the annotations stay, one click away. Not at the end of
   // the review: rendered there, some 20,000 px down (sandbox, 4 Nov), three folded lines went unseen; so the review
-  // takes them as its evidence, right under its decision. Never the change set twice.
+  // takes them as its evidence, right under its decision, in one fold that starts closed (Sol R1 S1: a sole input, which
+  // the inputs open by themselves, must not spread the annotated text above the change). Opened, the annotations read
+  // at once, the checks folded. Never the change set twice.
   const annotations = { slot: "annotations", from_entry: 3, text: "", value: { output_kind: "annotations", document: "d@v", label_list: "l@v", annotations: [] } } as unknown as HumanStepRequestedPayload["inputs"][number];
   const check = { slot: "annotation_check", from_entry: 4, text: "", value: { output_kind: "value", value_kind: "check_report", value: {} } } as unknown as HumanStepRequestedPayload["inputs"][number];
-  await show(request({ kind: "review_change_set", input: "change_set" }, [changeSetInput, annotations, check]), null);
-  expect(container.textContent).toBe("review of cs-fictional in step thread-1 | evidence: inputs, to read ");
+  for (const madeFrom of [[annotations], [annotations, check]]) {
+    await show(request({ kind: "review_change_set", input: "change_set" }, [changeSetInput, ...madeFrom]), null);
+    expect(container.textContent).toBe("review of cs-fictional in step thread-1 | evidence: reviews.inThread.evidenceinputs, to read ");
+    const fold = container.querySelector("details");
+    expect(fold?.open).toBe(false);
+    expect(fold?.querySelector("summary")?.textContent).toBe("reviews.inThread.evidence");
+    const shown = humanStepInputs.mock.lastCall?.[0];
+    expect(shown?.payload.inputs.map((input) => input.slot)).toEqual(madeFrom.map((input) => input.slot));
+  }
   const shown = humanStepInputs.mock.lastCall?.[0];
-  expect(shown?.payload.inputs.map((input) => input.slot)).toEqual(["annotations", "annotation_check"]);
-  expect([annotations, check].map((input) => shown?.opened?.(input) ?? false)).toEqual([false, false]);
+  expect([annotations, check].map((input) => shown?.opened?.(input) ?? false)).toEqual([true, false]);
 });
 
 // E2 (2 Nov): every review of an agent's work offers Talk with the agent; the server decides whether the request offers it.
