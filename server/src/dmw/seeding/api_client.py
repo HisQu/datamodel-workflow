@@ -331,8 +331,7 @@ class DmwApiClient:
         exact_items: bool = False,
     ) -> ChangeSetHead:
         """With `client_key`, a retried proposal returns the same change set, which keeps
-        the key with its initial head. Edits that change nothing are refused here.
-        `exact_items`: as `propose_unless_unchanged` takes it."""
+        the key with its initial head. Edits that change nothing are refused here."""
         proposed = self.propose_unless_unchanged(
             project_id, title, edits, client_key=client_key, exact_items=exact_items
         )
@@ -351,10 +350,8 @@ class DmwApiClient:
         exact_items: bool = False,
     ) -> ChangeSetHead | None:
         """The proposed change set; `None` when every edit would store what the project
-        holds, so the server opened none (`nothing_to_change`). `exact_items` keeps its items
-        as declared, as every write of a seed's load does: its pins and recorded history name
-        them, and a replay reproduces the past exactly (workflow-names WN-3f). The project's
-        administrators may ask it."""
+        holds, so the server opened none (`nothing_to_change`). `exact_items` keeps the items
+        as declared, as every write of a seed load does (workflow-names WN-3f)."""
         body: dict[str, JsonValue] = {"title": title, "edits": list(edits)}
         if exact_items:
             body["exact_items"] = True
@@ -376,8 +373,7 @@ class DmwApiClient:
         exact_items: bool = False,
     ) -> ChangeSetHead:
         """A further commit on an open change set, on the head the caller saw. The change
-        set keeps a `client_key` with the head this commit left. `exact_items`: as
-        `propose_unless_unchanged` takes it."""
+        set keeps a `client_key` with the head this commit left."""
         body: dict[str, JsonValue] = {"expected_head": expected_head, "edits": list(edits)}
         if exact_items:
             body["exact_items"] = True
