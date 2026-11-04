@@ -15,7 +15,10 @@ one uv version, versions.toml's, and canonical source permissions). Checkout pac
 built from a temporary copy with non-executable regular files, so WSL's NTFS permission
 view cannot change their wheel bytes. A connector release carries these wheels
 (`--release --out <folder>`, run by connector/scripts/package-sea.mjs), so an installed
-connector needs no wheel folder (plan CI-4.6).
+connector needs no wheel folder (plan CI-4.6). With `--wheels <folder>` it also carries each
+Git package that names its reviewed wheel's sha256, from that folder and only as those bytes
+(`carry_reviewed_wheels`): a release job can't reach the other repository, and those builds
+aren't reproducible, so the wheel is built once here and passed in (docs/connector-release.md RE-2).
 
 Standard library only; Git and uv do the work.
 """
@@ -54,6 +57,9 @@ class GitPackage:
     version: str
     git: str
     commit: str
+    sha256: str = ""
+    """The reviewed wheel's digest, which a release carries (`carry_reviewed_wheels`); empty: a
+    release doesn't carry it. Its builds needn't be reproducible, so local builds don't check it."""
 
     @property
     def wheel_prefix(self) -> str:
@@ -99,10 +105,17 @@ def read_manifest(text: str) -> list[Package]:
                 raise ValueError(message)
         else:
             package = GitPackage(
-                name=name, version=version, git=str(entry.get("git", "")), commit=str(entry.get("commit", ""))
+                name=name,
+                version=version,
+                git=str(entry.get("git", "")),
+                commit=str(entry.get("commit", "")),
+                sha256=str(entry.get("sha256", "")),
             )
             if _GIT_SOURCE.match(package.git) is None or _COMMIT.fullmatch(package.commit) is None:
                 message = f"{name}: give the Git repository and a full 40-character commit."
+                raise ValueError(message)
+            if package.sha256 and _SHA256.fullmatch(package.sha256) is None:
+                message = f"{name}: its reviewed wheel's sha256 is 64 hexadecimal characters."
                 raise ValueError(message)
         packages.append(package)
     return packages
@@ -164,6 +177,53 @@ def checkout_wheel(name: str, wheels_directory: Path) -> Path:
         message = f"{MANIFEST_FILE.name} names no package {name} of this repository."
         raise ValueError(message)
     return _build_checkout(package, wheels_directory, rebuild=False)[0]
+
+
+def carry_reviewed_wheels(packages: list[Package], given: Path, out: Path) -> list[Path]:
+    """Each Git package's reviewed wheel, copied from `given` into `out` for a release.
+
+    A release job can't reach another Git repository and these builds aren't reproducible,
+    so the wheel built once, with the user's SSH, is passed in (docs/connector-release.md
+    RE-2). It is carried only as the bytes the manifest pins: exactly one regular file in
+    `given` with the package's name and version, and its sha256. Anything else stops the
+    release before anything is copied."""
+    chosen: list[tuple[Path, str]] = []
+    for package in packages:
+        if not isinstance(package, GitPackage):
+            continue
+        if not package.sha256:
+            message = f"{package.name} has no reviewed sha256 in {MANIFEST_FILE.name} to carry."
+            raise RuntimeError(message)
+        candidates = [
+            file
+            for file in _wheels_of(package, given)
+            if file.is_file()
+            and not file.is_symlink()
+            and wheel_version(package, file) == package.version
+        ]
+        if len(candidates) != 1:
+            found = "no wheel" if not candidates else f"{len(candidates)} wheels"
+            pinned = f"{package.name}=={package.version}"
+            message = f"{given} holds {found} of {pinned}; a release carries exactly one."
+            raise RuntimeError(message)
+        digest = sha256_of(candidates[0])
+        if digest != package.sha256:
+            message = (
+                f"{candidates[0].name} has sha256 {digest}, but {MANIFEST_FILE.name} pins the "
+                f"reviewed {package.sha256}: a release carries only those bytes."
+            )
+            raise RuntimeError(message)
+        chosen.append((candidates[0], digest))
+    out.mkdir(parents=True, exist_ok=True)
+    carried = []
+    for wheel, digest in chosen:
+        target = out / wheel.name
+        shutil.copyfile(wheel, target)
+        if sha256_of(target) != digest:
+            message = f"{target} changed while it was copied."
+            raise RuntimeError(message)
+        carried.append(target)
+    return carried
 
 
 def _build_checkout(
@@ -261,7 +321,14 @@ def main() -> int:
         "--release", action="store_true", help="only this repository's packages, as a release carries them"
     )
     parser.add_argument("--out", type=Path, default=WHEELS_DIRECTORY, help="the wheel folder")
+    parser.add_argument(
+        "--wheels",
+        type=Path,
+        help="with --release: a folder of the Git packages' reviewed wheels, carried too",
+    )
     arguments = parser.parse_args()
+    if arguments.wheels is not None and not arguments.release:
+        parser.error("--wheels goes with --release")
     packages = read_manifest(MANIFEST_FILE.read_text(encoding="utf-8"))
     for package in packages:
         if arguments.release and not isinstance(package, CheckoutPackage):
@@ -276,6 +343,13 @@ def main() -> int:
                 say("    Git needs SSH access to the repository (`git ls-remote <repository>`).")
             return 1
         say(f"    {'built' if built else 'current'}: {wheel.name}")
+    if arguments.release and arguments.wheels is not None:
+        try:
+            for wheel in carry_reviewed_wheels(packages, arguments.wheels, arguments.out):
+                say(f"    carried, reviewed sha256: {wheel.name}")
+        except (OSError, RuntimeError, ValueError) as error:
+            say(f"    failed: {error}")
+            return 1
     if arguments.release:
         return 0
     say(f"\nThe wheels are in {arguments.out}, the connector's find_links folder.")
