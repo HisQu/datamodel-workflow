@@ -136,9 +136,9 @@ describe("edgeRoutes", () => {
       const sourceOrigin = origins.get(source.id) ?? { x: NaN, y: NaN };
       const targetOrigin = origins.get(target.id) ?? { x: NaN, y: NaN };
       const at = (anchor: Point | undefined, origin: Point) => (anchor === undefined ? undefined : { x: origin.x + anchor.x, y: origin.y + anchor.y });
-      // `then` leaves a card's side at header height; in the vertical layout, its bottom middle, with the outputs.
+      // `then` leaves a card's side at header height; in the vertical layout, its bottom left corner, clear of the outputs' words.
       const sourceBox = boxes.get(source.id);
-      const thenOut = orientation === "vertical" ? { x: (sourceBox?.width ?? NaN) / 2, y: sourceBox?.height ?? NaN } : { x: sourceBox?.width ?? NaN, y: THEN_Y };
+      const thenOut = orientation === "vertical" ? { x: 0, y: sourceBox?.height ?? NaN } : { x: sourceBox?.width ?? NaN, y: THEN_Y };
       const expectedStart = edge.sourcePort === null ? at(thenOut, sourceOrigin) : at(anchorsOf(source).anchors.get(edge.sourcePort), sourceOrigin);
       const expectedEnd = edge.targetPort === null ? { x: targetOrigin.x, y: targetOrigin.y + THEN_Y } : at(anchorsOf(target).anchors.get(edge.targetPort), targetOrigin);
       expect(start.x).toBeCloseTo(expectedStart?.x ?? NaN, 0);

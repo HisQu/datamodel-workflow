@@ -199,7 +199,8 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   const moved = drawnSide(node, "right", options.orientation) === "bottom";
   const dotWidths = moved ? bottom.map((port) => tabWidth(options.words?.ports.get(port.id) ?? port.name.length)) : null;
   const spread = (widths: readonly number[]) => widths.reduce((sum, tab) => sum + tab, 0) + CARD.tab.gap * (widths.length + 1);
-  const width = Math.max(baseWidth, needs.width, spread(tabWidths), spread(dotWidths ?? []));
+  // Outputs never widen a card past its words' limit: their slots share it, their words shortened (Sol r1 S2).
+  const width = Math.max(baseWidth, needs.width, spread(tabWidths), Math.min(baseWidth + CARD.words.maxWiden, spread(dotWidths ?? [])));
   // On the run graph a card's line takes a third line when two can't hold it at the card's width (taste r2 T1-1): the
   // card grows down, never wider, so a narrow pane beside the Run still frames it (taste r3 T3-1).
   const perLine = Math.floor((width - 2 * CARD.paddingX) / CARD.words.characterWidth);
@@ -234,7 +235,7 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
     dotWidths === null
       ? bottom.map((port, index): BottomDot => ({ port, x: (width * (index + 1)) / (bottom.length + 1), width: null }))
       : // Each dot at its slot's left, its words beside it, as on a frame: its line drops clear of them.
-        spreadTabs(bottom, dotWidths, width).map((tab): BottomDot => ({ port: tab.port, x: tab.x - tab.width / 2 + CARD.dotRadius, width: tab.width - CARD.dotRadius }));
+        spreadTabs(bottom, fitted(dotWidths, width), width).map((tab): BottomDot => ({ port: tab.port, x: tab.x - tab.width / 2 + CARD.dotRadius, width: tab.width - CARD.dotRadius }));
   for (const dot of dots) {
     anchors.set(dot.port.id, { x: dot.x, y: height });
   }
@@ -283,6 +284,13 @@ export function frameAnchors(node: GraphNode, width: number, height: number): Re
 /** A tab's width from its words' characters, estimated generously. */
 function tabWidth(characters: number): number {
   return Math.ceil(characters * CARD.tab.characterWidth + CARD.tab.padding);
+}
+
+/** Slot widths that fit a card `width` wide with a gap around each: shrunk in proportion where they don't. */
+function fitted(widths: readonly number[], width: number): readonly number[] {
+  const room = width - CARD.tab.gap * (widths.length + 1);
+  const total = widths.reduce((sum, slot) => sum + slot, 0);
+  return total <= room ? widths : widths.map((slot) => (slot * room) / total);
 }
 
 /** Tabs spread along the top edge with equal gaps, in the ports' order. */

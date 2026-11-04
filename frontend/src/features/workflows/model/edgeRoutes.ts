@@ -63,8 +63,8 @@ export function edgeRoutes(graph: WorkflowGraph, boxes: ReadonlyMap<string, Node
     }
     const sourceAnchors = anchors.get(source.id);
     const targetAnchors = anchors.get(target.id);
-    // `then` leaves a card's side at header height; in the vertical layout, its bottom middle, with the outputs.
-    const thenOut = orientation === "vertical" ? { x: sourceBox.width / 2, y: sourceBox.height } : { x: sourceBox.width, y: sourceAnchors?.thenY ?? 0 };
+    // `then` leaves a card's side at header height; in the vertical layout, its bottom left corner, left of every output's dot and words (Sol r1 S1).
+    const thenOut = orientation === "vertical" ? { x: 0, y: sourceBox.height } : { x: sourceBox.width, y: sourceAnchors?.thenY ?? 0 };
     const start = edge.kind === "then" ? thenOut : edge.sourcePort === null ? undefined : sourceAnchors?.anchors.get(edge.sourcePort);
     const end = edge.kind === "then" ? { x: 0, y: targetAnchors?.thenY ?? 0 } : edge.targetPort === null ? undefined : targetAnchors?.anchors.get(edge.targetPort);
     if (start === undefined || end === undefined) {
