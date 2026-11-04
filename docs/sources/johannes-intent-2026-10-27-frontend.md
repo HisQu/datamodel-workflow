@@ -2722,3 +2722,10 @@ On the split (where to look is the view profile's per-data-model job; what the r
 Then, on the offer of a provisional word list in the view profile for the workshop (16:39):
 
 > So just get something quick done for the workshop, and write the proper design up for after thats fine
+
+On two optional points (18:57): (1) whether the interim role words "grantee of / Empfänger von" and "previous holder of / früherer Inhaber von" fit; (2) if 90 minutes of review isn't enough, say yes to the fleet owner's 210-minute question (a review sandbox held up to 210 minutes instead of the checkpoint policy's 120):
+
+> Second one not sure of the context but sure
+> Can be done
+>
+> And rhe first one sounds like vocab specifica what is the context there?
