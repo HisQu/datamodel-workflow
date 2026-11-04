@@ -142,7 +142,12 @@ def test_only_a_quote_that_holds_the_whole_trigger_scores_a_full_match(
 
 
 def _core_card(iri: str, label: str, **rest: object) -> dict[str, object]:
-    return {"iri": iri, "labels": [{"text": label}], "annotations": {TRIGGER: [{"text": "scriptor"}]}, **rest}
+    return {
+        "iri": iri,
+        "labels": [{"text": label}],
+        "annotations": {TRIGGER: [{"text": "scriptor"}]},
+        **rest,
+    }
 
 
 # A URL followed by an escape: the web's GFM renderer turns a bare URL into a link and shows
@@ -185,7 +190,8 @@ def test_in_full_a_parent_reads_as_its_label_and_no_url_shows_escapes(
     seen["request"]["parameters"] = {"shortlist": False}  # type: ignore[index]
     seen["request"]["inputs"]["terms"] = [  # type: ignore[index]
         _core_card(
-            "https://fictional.example/core#Scribe_Office", "Scribe office",
+            "https://fictional.example/core#Scribe_Office",
+            "Scribe office",
             parents=["https://fictional.example/core#Office_Holder"],
             definition=[{"text": "As in https://fictional.example/rules_1#a_b."}],
         ),
