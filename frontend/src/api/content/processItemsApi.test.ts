@@ -84,6 +84,18 @@ describe("decodeProcessItem", () => {
     expect(item.kind === "workflow" ? item.workflow.exports : null).toEqual({ result: { fromStep: "annotate", part: "result" } });
   });
 
+  // Spec: Johannes, 4 Nov 15:15: the graph shows which step inputs the Workflow's start form fills
+  // (`declared_inputs[].destination`, `<step key>.<input>`), so it reads them with the Workflow.
+  it("reads the step inputs a Workflow's start form fills", () => {
+    const declared = [
+      { name: "intent", label: "Research intent", description: "", destination: "annotate.intent", required: false, accepts: [] },
+      { name: "entry", label: "Entry", description: "", destination: "annotate.entry", required: true, accepts: [] },
+    ];
+    const definition = { kind: "workflow", name: "Fictional", description: "", structure: { kind: "sequence" }, steps: [], exports: {}, derived_from: null, declared_inputs: declared };
+    const item = decodeProcessItem(itemBody("workflow", definition));
+    expect(item.kind === "workflow" ? item.workflow.startInputs : null).toEqual(["annotate.intent", "annotate.entry"]);
+  });
+
   it("reads a tool step's tool and the items its selectors name", () => {
     const item = decodeProcessItem(
       itemBody("step", {

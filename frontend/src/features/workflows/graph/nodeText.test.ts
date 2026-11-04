@@ -144,8 +144,9 @@ describe("port words (F40)", () => {
     throw new Error("the fixture has a step");
   }
 
-  it("shows a port's purpose and its declared type, a union as one choice, and never a guessed type", () => {
-    expect(portWords(step, port({}), english)).toEqual({ purpose: "candidate claims", type: "Annotations" });
+  // The graph wording sweep, 4 Nov (finding 2): a port with no declared label shows its type alone, not its slot id.
+  it("shows a port without a declared label by its type, a union as one choice, and never a guessed type", () => {
+    expect(portWords(step, port({}), english)).toEqual({ purpose: "Annotations", type: null });
     expect(portType(port({ kinds: ["text", "annotations"] }), english)).toBe("Text or Annotations");
     expect(portType(port({ kinds: [] }), english)).toBe("Type not declared");
   });
