@@ -7,18 +7,22 @@ end in time, is cancelled as before."""
 from __future__ import annotations
 
 import importlib
+import signal
 import socket
+import threading
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
 if TYPE_CHECKING:
-    from pathlib import Path
     from types import ModuleType
 
 held: ModuleType = importlib.import_module("sandbox_runner.held")
 session: ModuleType = importlib.import_module("sandbox_runner.session")
 stack: ModuleType = importlib.import_module("sandbox_runner.stack")
+job: ModuleType = importlib.import_module("sandbox_runner.job")
+cli: ModuleType = importlib.import_module("sandbox_runner.cli")
 common: ModuleType = importlib.import_module("gate_runner.common")
 
 JOB: Final = "dmw-sandbox-held-aaaaaaaa-0001"
@@ -135,6 +139,55 @@ def test_only_a_request_naming_the_job_ends_the_hold() -> None:
         assert ended.wait(5)
     with pytest.raises(ConnectionRefusedError):
         socket.create_connection(("127.0.0.1", port), timeout=10).close()
+
+
+# Spec: `just sandbox down --run NAME` and the held job's two steps, as held_spec writes them, are
+# commands the sandbox CLI takes (Sol r1 S1: a step parser overwrote the CLI's own, and every
+# command failed to parse).
+def test_the_cli_takes_down_and_the_held_steps_it_submits() -> None:
+    assert cli.parser().parse_args(["down", "--run", "r1"]).run == "r1"
+    sources = job.Sources(Path(), "a" * 40, "a" * 40, None)
+    spec = job.held_spec("empty", sources, 18080, 18081, minutes=30)
+    for step in spec["steps"]:
+        options = cli.parser().parse_args(step[step.index("scripts/sandbox.py") + 1 :])
+        assert (options.port, options.control_port) == (18080, 18081)
+
+
+# Spec: job_body.stop_job: the first stop unwinds the step and every later one is ignored, so its
+# teardown runs to its end. A hold that `down` ended is that first stop (Sol r1 S2: its deadline's
+# alarm could otherwise cut the stack's teardown and the server log's last lines).
+def test_a_hold_that_down_ended_ignores_later_stops_through_its_teardown() -> None:
+    before = signal.getsignal(signal.SIGTERM)
+    ended = threading.Event()
+    ended.set()
+    try:
+        assert held.held_until(ended) == "down"
+        assert signal.getsignal(signal.SIGTERM) == signal.SIG_IGN
+    finally:
+        signal.signal(signal.SIGTERM, before)
+
+
+# Spec: `down` returns once its session has ended, however long the teardown's own bounded waits
+# take: the asked hold's end, then the cancel after it (Sol r1 S3: `down` gave up at 300 s while
+# the teardown could still be waiting).
+def test_down_waits_through_the_longest_teardown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run = session.Run(tmp_path)
+    run.update(phase="stopping")
+    longest = session.END_SECONDS + session.DOWN_SECONDS
+    clock = [0.0]
+
+    def sleep(seconds: float) -> None:
+        clock[0] += seconds
+        if clock[0] >= longest:
+            run.update(phase="down", job_state="cancelled")
+
+    monkeypatch.setattr(session.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(session.time, "sleep", sleep)
+    monkeypatch.setattr(session, "try_lock", lambda _path: None)  # a session holds the run
+
+    assert session.down("fleet", run) == 0
 
 
 # Spec: the design note's attack A2: a control port the host has taken leaves the hold holding;
