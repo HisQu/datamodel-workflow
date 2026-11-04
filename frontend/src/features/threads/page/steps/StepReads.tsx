@@ -40,7 +40,7 @@ export default function StepReads({ reads, node, bindings }: StepReadsProps) {
             key={`${read.slot}:${read.reference}`}
             route={appPaths.item(read.reference)}
             placement="beside"
-            className="app-link underline"
+            className="app-link app-link-cue-away underline"
             title={read.role === null ? slot : t("threads.steps.boundBy", { slot, role: spaced(read.role) })}
           >
             {read.name}

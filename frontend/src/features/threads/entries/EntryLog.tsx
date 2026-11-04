@@ -6,6 +6,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
+import { jumpTo } from "../../../ui/navigation/jumpTarget";
 import { markRead } from "../data/readMarks";
 import { useThreadLiveClient } from "../live/threadLiveContext";
 import { lastNumberOf } from "../live/threadLog";
@@ -65,10 +66,11 @@ export default function EntryLog({ threadId, live, highlightedEntry, followEnd }
   useLayoutEffect(() => {
     if (highlightedEntry !== null && scrolledToHighlight.current !== highlightedEntry) {
       // In this log only: another tab may show another Thread with the same entry number (F90).
-      const element = logRef.current?.querySelector(`[id="${entryAnchor(highlightedEntry)}"]`) ?? null;
+      const element = logRef.current?.querySelector<HTMLElement>(`[id="${entryAnchor(highlightedEntry)}"]`) ?? null;
       if (element !== null) {
         scrolledToHighlight.current = highlightedEntry;
-        element.scrollIntoView({ block: "center" });
+        // A link to an entry of this Run lands there, with focus and a brief mark (F164).
+        jumpTo(element, "center");
         return;
       }
     }

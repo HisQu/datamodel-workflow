@@ -115,7 +115,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner, listing,
   };
   /** A chip that opens the entry showing it, when one does (W-22). */
   const evidence = (entry: number | null | undefined, chip: ReactNode) =>
-    entry == null ? chip : <Link to={appPaths.thread(threadId, entry)} title={`#${String(entry)}`}>{chip}</Link>;
+    entry == null ? chip : <Link to={appPaths.thread(threadId, entry)} title={`#${String(entry)}`} className="app-link app-link-cue-up">{chip}</Link>;
   const row = (stepKey: string, runToHere: ActionOffer | null) => (
     <StepRow
       key={stepKey}

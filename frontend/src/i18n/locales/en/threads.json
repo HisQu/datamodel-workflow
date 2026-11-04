@@ -42,6 +42,7 @@
     }
   },
   "current": {
+    "answerThere": "Answer in the current step",
     "cancelEdit": "Cancel",
     "change": "Change step",
     "edit": "Edit this step…",
@@ -55,6 +56,7 @@
     "failed": "This attempt failed; its problem is in the log above. Nothing is tried again on its own.",
     "failedAgent": "This attempt failed; its problem is in the log above. A call that may have reached the provider is never repeated on its own, so check the log before you try again.",
     "filled": "Filled automatically ({{count}})",
+    "goTo": "To the current step",
     "inputs": {
       "changed": "Changed for this run",
       "choose": "Choose…",
@@ -335,7 +337,6 @@
     "confirm": "Confirm",
     "confirmedResult": "confirmed the reviewed result",
     "editedResult": "edited the reviewed result",
-    "inCurrentStep": "Its inputs are in the current step.",
     "requested": "Asks a participant:",
     "reviewAnnotationsHint": "Select text to add an annotation, or choose an annotation in the text to change its label or remove it. To change a span, remove it and select the right text. Confirm the annotations as they are, or submit your changes.",
     "reviewHint": "Confirm it as it is, with a comment if needed.",
@@ -439,7 +440,6 @@
     "annotations_one": "{{count}} annotation of <document/> with labels from <labels/>",
     "annotations_other": "{{count}} annotations of <document/> with labels from <labels/>",
     "changeSetProposed": "Proposed a change set.",
-    "inCurrentStep": "Shown in the current step",
     "instanceDataAbout": "About <document/> against the data model <model/>",
     "stepResult": "{{step}}: result",
     "title": "Step output"

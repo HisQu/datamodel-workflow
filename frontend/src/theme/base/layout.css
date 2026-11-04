@@ -120,6 +120,50 @@
   color: var(--app-accent-hover);
 }
 
+/* F164: a link says where it leads: up or down this page, or to another page. The arrow is decoration, not
+   underlined with the link and silent to screen readers, which hear the link's words. */
+.app-link-cue-up::after,
+.app-link-cue-down::after,
+.app-link-cue-away::after {
+  display: inline-block;
+  margin-inline-start: 0.25em;
+}
+
+.app-link-cue-up::after {
+  content: "↑" / "";
+}
+
+.app-link-cue-down::after {
+  content: "↓" / "";
+}
+
+.app-link-cue-away::after {
+  content: "→" / "";
+}
+
+/* F164: where a jump landed (`ui/navigation/jumpTarget.ts` sets and clears it), the cited entry's colours fading;
+   held, not faded, for a person who asks for reduced motion. */
+[data-jumped] {
+  animation: app-jump-landed 1.6s ease-out;
+}
+
+@keyframes app-jump-landed {
+  from {
+    outline: 3px solid color-mix(in srgb, var(--app-warning) 55%, transparent);
+    outline-offset: 2px;
+  }
+  to {
+    outline: 3px solid transparent;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-jumped] {
+    animation-timing-function: step-end;
+  }
+}
+
 .app-page-container {
   width: 100%;
   max-width: 72rem;
