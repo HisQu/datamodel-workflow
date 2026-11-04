@@ -44,7 +44,7 @@ it("sums up the regest as Daniel's header does: texts, statements, the years dat
 });
 
 it("takes a text's date and its archive reference from different statements of its part", () => {
-  // Spec: round 4's render (4 Nov): RG's data states a regest's date record and its archive location in two
+  // Spec: round 4's render (4 Nov): the data states a regest's date record and its archive location in two
   // statements; the head still shows both, as Daniel's render_source does.
   const dateLine = line("r#5", true, [], [{ individual: regest, rows: [{ property: `${M}dateRecord`, values: [{ kind: "individual", individual: date }] }] }, { individual: date, rows: [{ property: `${M}year`, values: [text("1455")] }] }]);
   const archiveLine = line("r#6", true, [], [{ individual: regest, rows: [{ property: `${M}inArchive`, values: [{ kind: "individual", individual: archive }] }] }]);
