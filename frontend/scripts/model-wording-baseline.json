@@ -363,10 +363,6 @@
     "count": 1,
     "reason": "Means the project's data model; its owner says \"data model\"."
   },
-  "server/seed/rg/items/artifacts/abox-view.json description": {
-    "count": 1,
-    "reason": "Modelling, the activity, not a model noun."
-  },
   "server/seed/rg/items/artifacts/modelling-conventions.md description": {
     "count": 1,
     "reason": "The verb (to model), not a model noun."
@@ -378,14 +374,6 @@
   "server/seed/rg/rg-derived/items/capability-overrides/context-sizes-the-host-checked.json description": {
     "count": 1,
     "reason": "Means an LLM; its owner says so."
-  },
-  "server/seed/rg/rg-derived/rg-demo-examples/items/steps/review-the-change-demo.json instructions": {
-    "count": 1,
-    "reason": "Means the project's data model; its owner says \"data model\"."
-  },
-  "server/seed/rg/rg-derived/rg-demo-examples/items/steps/review-the-change-demo.json translations.de.instructions": {
-    "count": 1,
-    "reason": "Means the project's data model; its owner says \"data model\"."
   },
   "server/seed/rg/rg-derived/rg-demo-examples/items/workflows/model-a-new-regest-entry-demo.json name": {
     "count": 1,
