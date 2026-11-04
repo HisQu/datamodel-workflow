@@ -2904,6 +2904,10 @@ On the vertical graph layout (before/after shots of wt/graph-vertical-ports), wi
 >  now they are in the top and shoudl just be the same dots, why did it not just rotate the previous horizontal design to be vertical now, why it can't understand my itnent here, why did it make thigns very weirdly layouted
 > What tha fuck is that right side input with the dots there, the dots were supposed to be the named cards i donÄt get it, whats the problem here now?!
 
+On the orchestrator putting "a short Workflow name" on the after-workshop list (23:20):
+
+> We donÄt put it on the lsit i jsut said how it works on t3 code just do as i asaid for now i defined it pretty clear what my intent is
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
