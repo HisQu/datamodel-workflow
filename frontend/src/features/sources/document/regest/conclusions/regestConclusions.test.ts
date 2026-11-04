@@ -4,7 +4,7 @@ import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStat
 import type { PlacedStatement } from "../regestParts";
 import { conclusionsOf, withoutPremiseRows } from "./regestConclusions";
 
-// A fictional vita shaped like RG III 01482's two inferences in Daniel's mockup: two factoids drawn from
+// A fictional vita shaped like the two inferences of Daniel's mockup vita (III 01482): two factoids drawn from
 // their regests, a conclusion from both, and a conclusion from a factoid and the first conclusion.
 const EX = "http://example.invalid/fictional#";
 const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
@@ -49,7 +49,7 @@ function linesOf(statements: readonly InstanceStatement[], profile: AboxViewProf
 it("finds each statement concluded from others, with the statements it rests on, a conclusion among them", () => {
   // Spec: Daniel's regest_viewer.py render_vita (inferences: statements derived from factoids, a later one from an
   // earlier) and render_statement ("Beruht auf", the premises by number); C-B7 AB-3 (inference: concluded from
-  // other statements, "inferred from a2, a6"), AB-5 (the Inferred section). Profile: RG's `prov:wasDerivedFrom`.
+  // other statements, "inferred from a2, a6"), AB-5 (the Inferred section). Profile: the seed's `prov:wasDerivedFrom`.
   const conclusions = conclusionsOf(linesOf(STATEMENTS, EVIDENCE_PROFILE), { premises: DERIVED_FROM });
   expect(conclusions.map((conclusion) => [conclusion.line.shown.key, conclusion.premises])).toEqual([
     ["r1#4", ["r1#2", "r1#3"]],

@@ -10,7 +10,7 @@ import { regestParts } from "./regestParts";
 vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
 
 // A fictional entry: a person introduced with its attestation, named again by a coreferent mention that names only
-// the attestation, in a claim and in a relation; a profile like RG's seed, with fictional terms. No real person.
+// the attestation, in a claim and in a relation; a profile like the seeded one, with fictional terms. No real person.
 const EX = "http://example.invalid/fictional#";
 const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 const DOCUMENT = "d1@aaa";
