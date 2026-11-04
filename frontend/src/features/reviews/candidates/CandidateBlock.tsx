@@ -21,9 +21,9 @@ const KINDS: readonly ResolutionKind[] = ["keep_new", "merge_into", "drop_new"];
 
 /**
  * Possible duplicates of one new term (curation-ui.md CU-6): each target with its score
- * breakdown and evidence, the two terms side by side, and v1's choice in DMW form: keep
- * new (as a narrower term, or in another module), merge into the target with a choice per
- * field, or drop new. Applying it is one commit on the head shown.
+ * breakdown and evidence, v1's choice in DMW form (keep new, as a narrower term or in
+ * another module; merge into the target; drop new), then the two terms side by side, with
+ * a choice per field when merging. Applying it is one commit on the head shown.
  */
 export default function CandidateBlock({
   views,
@@ -130,16 +130,7 @@ export default function CandidateBlock({
               <li key={`${source.kind}:${source.threadEntry ?? source.person ?? ""}`}>{t(`reviews.curation.sources.${source.kind}`)}</li>
             ))}
           </ul>
-          <CompareFields
-            fields={chosen.fields}
-            choices={draft.kind === "merge_into" ? draft.fieldChoices : null}
-            onChoose={(predicate, action) => {
-              setDraft({ ...draft, fieldChoices: { ...draft.fieldChoices, [predicate]: action } });
-            }}
-            termName={termName}
-            targetName={targetName(chosen)}
-            labels={labels}
-          />
+          {/* The decision and Apply before the comparison, so they are in view without scrolling past it. */}
           {canEdit ? (
             <div className="space-y-2">
               <div role="radiogroup" aria-label={t("reviews.curation.candidates.resolution")} className="flex flex-wrap gap-2">
@@ -235,6 +226,16 @@ export default function CandidateBlock({
           ) : (
             <p className="app-text-muted text-xs">{t("reviews.curation.candidates.readOnly")}</p>
           )}
+          <CompareFields
+            fields={chosen.fields}
+            choices={draft.kind === "merge_into" ? draft.fieldChoices : null}
+            onChoose={(predicate, action) => {
+              setDraft({ ...draft, fieldChoices: { ...draft.fieldChoices, [predicate]: action } });
+            }}
+            termName={termName}
+            targetName={targetName(chosen)}
+            labels={labels}
+          />
         </div>
       ) : null}
       {closed.map((view) => (
