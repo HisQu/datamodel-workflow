@@ -81,24 +81,30 @@
   font-weight: 500;
 }
 
-.app-table-frame {
+/* The app's one table look; a Markdown table outside the typography styles, such as a step's
+   output in a Run, takes it too. */
+.app-table-frame,
+.app-markdown:not(.prose) table {
   overflow: auto;
   border: var(--app-border-width) solid var(--app-border);
   border-radius: var(--app-radius-md);
   background: var(--app-surface);
 }
 
-.app-table {
+.app-table,
+.app-markdown:not(.prose) table {
   min-width: 100%;
   border-collapse: separate;
   border-spacing: 0;
 }
 
-.app-table-head-row {
+.app-table-head-row,
+.app-markdown:not(.prose) thead tr {
   background: var(--app-surface-muted);
 }
 
-.app-table-head {
+.app-table-head,
+.app-markdown:not(.prose) th {
   text-align: left;
   color: var(--app-text-muted);
 }
@@ -107,8 +113,18 @@
   color: var(--app-text);
 }
 
-.app-table-row + .app-table-row .app-table-cell {
+.app-table-row + .app-table-row .app-table-cell,
+.app-markdown:not(.prose) tbody tr + tr td {
   border-top: var(--app-border-width) solid var(--app-border);
+}
+
+.app-markdown:not(.prose) table {
+  margin-block: 0.25rem 0.75rem;
+}
+
+.app-markdown:not(.prose) :is(th, td) {
+  padding: 0.25rem 0.5rem;
+  vertical-align: top;
 }
 
 .app-table-row-editing {
