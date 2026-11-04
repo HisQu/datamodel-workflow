@@ -34,8 +34,8 @@ Standardmäßig ist die neueste gewählt.
 
 - **Läuft auf: ‹PC›**: Legt fest, auf welchem PC der Agent ausgeführt wird.
 - **Graph des Durchlaufs**: Öffnet den Durchlauf in der Graphansicht.
-- **Forken**: Erstellt eine Kopie des Durchlaufes bis zu diesem Schritt. Die Kopie des Durchlaufes
-  läuft auf Ihrem PC.
+- **Forken**: Erstellt eine Kopie des Durchlaufes ab diesem Schritt. Die Kopie des Durchlaufes
+  ab diesem Schritt läuft auf Ihrem PC.
 - **Prozessschema aus diesem Durchlauf erstellen**: Erstellt ein neues Prozessschema basierend auf diesem Durchlauf.
 - **Übergeben …**: Bietet anderen Nutzenden an, den Durchlauf auf ihrem PC laufen zu lassen
   oder einen Fork ab diesem Schritt auf ihrem PC auszuführen.
@@ -77,10 +77,6 @@ Kuratoren [durchgesehen](/help/reviews), bevor sie übernommen werden.
 Sie können mithilfe des Nachrichtenfeldes unten in der Durchlaufansicht jederzeit mit dem Agenten
 kommunizieren. Tippen Sie **@**, um ein Dokument, ein Artefakt, ein Werkzeug oder eine Ihrer Erinnerungen
 einzufügen, und **/** für einen Skill oder Prompt, oder nutzen Sie **Einfügen…**.
-
-In einem Durchlauf, der auf dem PC einer anderen Person läuft, wartet Ihre Nachricht, bis Sie
-**Auf Ihrem PC ausführen** wählen; dann läuft sie auf Ihrem eigenen Agenten.
-
 Unter jeder Antwort zeigt **Details** das LLM, seinen Verbrauch und die Kosten, soweit der
 Anbieter sie meldet.
 

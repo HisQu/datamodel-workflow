@@ -21,10 +21,15 @@ const RETIRED = [
   {
     rule: "E-workflow-name",
     file: "workflows",
-    shown: { locale: ["Open a wOrKfLoW", "Unter-Workflow öffnen", "Workflowgraph"], help: ["# Workflow graph\n\nOpen a workflow.\n"] },
+    // The product name "Datamodel Workflow" is a name and stays, exactly as written (Johannes,
+    // 4 Nov 2026); any other workflow beside it, or the name in another case, is still refused.
+    shown: {
+      locale: ["Open a wOrKfLoW", "Unter-Workflow öffnen", "Workflowgraph", "datamodel workflow", "Datamodel Workflows"],
+      help: ["# Workflow graph\n\nOpen a workflow.\n", "# Datamodel Workflow\n\nStart a workflow.\n"],
+    },
     kept: [
-      { workflow: "Process schema {{workflow}}", list: "Prozessschemata", item: "Format `dmw-workflow/2`" },
-      "# Process schemas {#workflow}\n[Process schemas](/help/workflows#start)\n`WorkflowId`\n```toml\n[workflows.library]\n```\n",
+      { workflow: "Process schema {{workflow}}", list: "Prozessschemata", item: "Format `dmw-workflow/2`", name: "Datamodel Workflow" },
+      "# Willkommen beim Datamodel Workflow (DMW) {#workflow}\n[Process schemas](/help/workflows#start)\n`WorkflowId`\n```toml\n[workflows.library]\n```\n",
     ],
   },
 ];
