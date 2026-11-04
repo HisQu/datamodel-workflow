@@ -14,16 +14,32 @@ items: no corpus, no history, no library pin. It holds:
   its entry's text (RG_data `b5b325e8`). Each example's notes name its file, its SHA-256 and
   what was changed.
 - **"Extract instance data with Daniel's worked vitae (demo)"**, derived from the library's
-  "Extract instance data from the entry": its examples are these three, pinned, not a ranking
-  through the corpus index. Its input budget is 96,000 tokens (the library's is 32,000), as
-  the three examples alone are about 43,000; it asks for a context of 128,000 tokens. No
-  example is ever cut: an input over the budget (many entries at once) is refused instead.
-  Its extraction guideline is RG's modelling conventions (role `ontology_conventions`), not
-  the annotation guideline: they say how a regest's date is written in OWL-Time (rule 2.9).
-  A server that holds F163's first versions moves by `../rg-demo-update`.
-- **"Extraktion: Instanzdaten einer Einheit gewinnen (Demo, Daniels drei Beispiele)"**, derived
-  from "Extraction: extract a unit's instance data": the same steps without "Select
-  similar examples" and its three inputs, with the demo step in place of the extraction.
+  "Extract instance data from the entry": no example is pinned in its prompt. It requests
+  RG's skill **"rg-worked-vitae"**, which names exactly the three vitae above and has the agent
+  find them with `find_process_items` and read the closest with `read_process_item`, never a
+  mockup (Johannes, 3 Nov 18:44: "not hard dump"). The skill also says to write only FCO, FCX,
+  RGO and OWL-Time, to leave out what RGO has no term for, and to name a petitioner only where
+  the regest does. Its guideline is RG's modelling conventions
+  (role `ontology_conventions`): they say how a regest's date is written in OWL-Time (rule
+  2.9). Measured on 4 Nov against the pinned route on two entries: the same claims, dates and
+  passages, with fewer input tokens. A server that holds the pinned version moves by
+  `../rg-demo-workflows`.
+- **"Extract a regest's instance data (demo)"** ("Instanzdaten eines Regests gewinnen
+  (Demo)", the ABox demo), derived from the library's "Extraction: extract a unit's instance
+  data" and "Extraction: extract instance data": select the slice, extract with the demo step,
+  check, then one human stop, "Accept the knowledge data", bound to the extraction's result in
+  the same Run. No ranking and no separate review: the curator accepts, rejects with a reason,
+  or talks with the agent, in the regest view. A server that holds the version F163's update
+  left moves by `../rg-demo-workflows`.
+- **"Model a new regest entry (demo)"** ("Einen neuen Regesteneintrag modellieren (Demo)", the
+  TBox demo), derived from the library's "Modelling mode: annotate and model": the entry and the
+  research intent on the start form; annotate, the questions drafted and consolidated, term
+  candidates, the slice, the proposed model change, its coverage and checks, all in one change
+  set; then one person step, **"Review the change (demo)"** (`steps/review-the-change-demo.json`,
+  derived from the library's "Review the change"), which shows the change set, the annotations,
+  their check and the questions' flags, and merges (Johannes, 4 Nov 06:51). Without "Match
+  equivalent terms" (it needs the embedding LLM on the PC) and "Select similar examples" (RG has
+  no modelling examples).
 
 The ranked path stays as the library has it. A Run on one of the three vitae also shows that
 vita's own example; the ranked path leaves it out (V-7), this shortcut does not.

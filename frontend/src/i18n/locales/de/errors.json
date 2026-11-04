@@ -229,6 +229,10 @@
         "project_access_ended": {
           "message": "Der Zug endete, weil die Person, auf deren PC der Durchlauf läuft, dieses Projekt nicht mehr lesen darf. Die Projektadministration kann den Zugriff zurückgeben.",
           "title": "Die Person, auf deren PC der Durchlauf läuft, hat keinen Zugriff mehr auf dieses Projekt"
+        },
+        "rank": {
+          "message": "Sie verwalten nur Personen und Gruppen unterhalb Ihrer höchsten Gruppe. Jemand mit einer höheren Gruppe kann es tun.",
+          "title": "Nicht unterhalb Ihrer höchsten Gruppe"
         }
       },
       "title": "Nicht erlaubt"

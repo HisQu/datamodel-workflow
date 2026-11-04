@@ -19,7 +19,7 @@ const HISTORIANS: ListedGroup = {
   grants: [grant("view"), grant("release")],
   overrides: [override("curate", "on", "artifact"), override("release", "off")],
   effective: [grant("view"), grant("curate", "artifact")],
-  fixed: [], memberIds: [], peopleIds: [], manageable: true,
+  fixed: [], memberIds: [], peopleIds: [], manageable: true, membersManageable: false, removableMemberIds: [],
 };
 const LIST: AccessList = {
   projectId: "fictional-project", revision: 1, groups: [HISTORIANS], people: [], includableGroupIds: [],
