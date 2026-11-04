@@ -2812,6 +2812,15 @@ With a screenshot of the usage meter (22:35):
 
 > we moved marginally to 9% so the Opus Designer Coder and Implementation agent that is proposing good design could make some organization and visibility improvements based on sols feedback, don'T take sols feedback to implement exactly what sol marked, but thuink critically, what would be the best in the intent of the app itself, to make sure no inoframtion the user actualyl coudl need is lost while organizing it in a userfriendly and graspable way that explains how the underlying run and process schema work
 
+On the overnight plan for the redesign rounds, and the graph's vertical layout (22:39):
+
+> if you want to be safe just deploy whats done so far, and then do the rdesign stuff with the sandbox reviews and coding implementation roudns in between, ask the sol reviewer to take screenshots in the retro design and in the light design on each iteration, and not only go through the thead hsitory but also on other views of the main usage of that app
+> -> and give good feedback
+> -> i want screenshots with before and after on each round
+> -> i want the sol reviewer to make clear remarks and pass the critique is has neutrally by the design standards it rated with clear remarks on the exact things it thinks are poorly designed or at least have somethign that could be done better
+>
+> One such thing i would say is the vertical layout in the graph bivew: For vertical layout i would expet the tools and such that are feeding into a step from outside, to move from the top, to the right, and the inputs to be on top, while the outputs shoudl be at the bottom of the react flow nodes. I hope that isn't too difficult as it changes layout for vrtical for every node and the respective routing of the arrows, but it makes much mroe sense that way and is a good adaptation to be simialr to the horizontal view but practically adapted tothe verticality
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
