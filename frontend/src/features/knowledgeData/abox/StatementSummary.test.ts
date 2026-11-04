@@ -123,16 +123,20 @@ it("names an individual without a label by the words that say it, on one line, w
   }
 });
 
-it("says what a line that is only evidence holds, instead of a bare fold", async () => {
-  // Spec: usability round 1 (4 Nov), P2: such a line showed only "Evidence" and the eye: "name what the card is".
+it("shows a line that is only evidence as it is, without a fold or a label of class names of its own", async () => {
+  // Spec: usability round 3 (4 Nov), P2, replacing round 1's "name what the card is" ("Evidence: Attestation"): no
+  // line named by class names; such lines sit in their part's one evidence fold (PartStatements), shown as they are.
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
   const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null };
   const attestation: InstanceStatement = { ...factoid, triples: [line("att", TYPE, `<${FACTOIDS}Attestation>`), line("att", `${FACTOIDS}attests`, `<${ENTITY}ortwin>`)] };
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(attestation, profile), note: "", modelCommit: COMMIT, cards: TERMS, number: null, shape: null })); await Promise.resolve(); });
-    expect(container.querySelector("summary")?.textContent).toBe("Evidence: Attestation");
+    expect(container.querySelector("details")).toBeNull();
+    expect(container.textContent).not.toContain("Evidence");
+    expect(container.textContent).toContain("attests");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
@@ -195,6 +199,25 @@ it("reads a statement as Daniel's card when the profile shapes one: number, kind
     expect(participants?.textContent).toBe("Ortwin Fabelmann UnlistedClass as Petitioner");
     expect(container.textContent).not.toContain("Participation");
     expect([...container.querySelectorAll("dt")].map((term) => term.textContent)).toContain("has date");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("keeps a participation that says more than who and in which role as written, dropping nothing", async () => {
+  // Spec: Sol review R6 (4 Nov): the card reads a participation as "actor as role" only when that is all it says; a
+  // participation with a further property, or an actor described further, stays a row as written (F94: drop none).
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const shape = { content: new Set([`${FACTOIDS}asserts`]), participation: { property: `${REGISTER}hasParticipation`, actor: `${REGISTER}participant`, role: `${REGISTER}hasRole` } };
+  const detailed: InstanceStatement = { ...factoid, triples: [...factoid.triples, line("p1", `${REGISTER}participant`, `<${ENTITY}ortwin>`), line("p1", `${REGISTER}unlistedNote`, '"per procuratorem"')] };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(detailed, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 1, shape })); await Promise.resolve(); });
+    expect(container.textContent).toContain("per procuratorem");
+    expect(container.textContent).toContain("Ortwin Fabelmann");
+    expect(container.textContent).toContain("Petitioner");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
