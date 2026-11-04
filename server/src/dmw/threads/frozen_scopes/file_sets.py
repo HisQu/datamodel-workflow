@@ -217,13 +217,15 @@ class FileSets:
         if isinstance(frozen, FrozenScope):
             indexes = [_unit_index(frozen, path) for path in paths]
             kept = (await self._known_set(frozen)).kept
-            units = await asyncio.to_thread(self._units_at, frozen, kept, indexes)
-            if any(unit is None for unit in units):
+            found = await asyncio.to_thread(self._units_at, frozen, kept, indexes)
+            units = [unit for unit in found if unit is not None]
+            if len(units) != len(paths):
                 raise _outside_the_set()
+            # One read for the page: a whole corpus's files come from one opened repository.
+            texts = await self._sources.unit_texts(frozen, units)
             return [
-                (path, _unit_read(self._sources, frozen, unit))
-                for path, unit in zip(paths, units, strict=True)
-                if unit is not None
+                (path, _unit_read(unit, text))
+                for path, unit, text in zip(paths, units, texts, strict=True)
             ]
         selected = {
             f"{_FILE_PREFIX}{entry.path}": entry for entry in (await self._tree(frozen)).selected()
@@ -290,9 +292,9 @@ def _unit_index(scope: FrozenScope, path: str) -> int:
     return index
 
 
-def _unit_read(sources: SourceInputs, scope: FrozenScope, unit: FrozenUnit) -> Read:
+def _unit_read(unit: FrozenUnit, text: str) -> Read:
     async def read() -> bytes:
-        data = (await sources.unit_text(scope, unit)).encode("utf-8")
+        data = text.encode("utf-8")
         if sha256_digest(data) != unit.text_sha256:
             raise DmwError(
                 ErrorCode.STORED_CONTENT_INVALID,

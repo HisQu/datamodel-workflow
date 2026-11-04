@@ -52,6 +52,7 @@ export default function SelectorFields({ selector, options, onChange, label }: {
     case "few_shot_examples":
     case "source_scope":
     case "derived_records":
+    case "corpus_documents":
       return <RawSelector selector={selector} onChange={onChange} label={label} />;
   }
 }

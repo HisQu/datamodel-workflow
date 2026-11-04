@@ -5,7 +5,8 @@ or `statement`s of module D's accepted instance data (K-9), resolved by D; the d
 the same for both. The bound reference vocabularies are `item`s whose text B gives as the
 vocabulary's Turtle (`ReferenceVocabulariesScope`). Derived records are `record`s whose text
 is the record's bytes in base64, given again by B from a complete set
-(`DerivedRecordsScope`)."""
+(`DerivedRecordsScope`). A whole corpus is `corpus_document`s, each document's stored file
+(`CorpusDocumentsScope`)."""
 
 from typing import Annotated, Literal
 
@@ -84,6 +85,22 @@ class DerivedRecordsScope(SourceInputModel):
     left_out: tuple[LeftOutCandidate, ...]
 
 
+class CorpusDocumentsScope(SourceInputModel):
+    """The `scope` of the bound corpus version as its document files (`corpus_documents@1`,
+    F162): one `corpus_document` unit per document version without a record of
+    `without_records`, whose stored file module B gives again at read time, named by the
+    SHA-256 of its bytes. The tool's SDK reads the `segments` types of each as text units."""
+
+    kind: Literal["corpus_documents"] = "corpus_documents"
+    without_records: str | None
+    segments: tuple[str, ...] | None
+
+
+def holds_corpus_documents(scope: JsonValue) -> bool:
+    """Whether a frozen scope's `scope` is the bound corpus version's document files."""
+    return isinstance(scope, dict) and scope.get("kind") == "corpus_documents"
+
+
 def holds_records(scope: JsonValue) -> bool:
     """Whether a frozen scope's `scope` is frozen derived records."""
     return isinstance(scope, dict) and scope.get("kind") == "derived_records"
@@ -117,7 +134,7 @@ def holds_statements(value: JsonValue) -> bool:
 
 class FrozenUnit(SourceInputModel):
     unit: str
-    kind: Literal["document", "segment", "item", "term", "statement", "record"]
+    kind: Literal["document", "segment", "item", "term", "statement", "record", "corpus_document"]
     text_sha256: Sha256Digest
     size_bytes: Annotated[int, Field(ge=0, le=UNIT_BYTES)]
 

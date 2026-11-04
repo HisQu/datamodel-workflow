@@ -11,12 +11,15 @@ import hashlib
 import importlib.util
 import math
 import sys
+import tomllib
+from importlib.resources import files
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Final
 
 import pytest
 
+from dmw.content.process.tools import parse_tool
 from tests.seed.seed_files import run_seed_tool
 
 TOOLS: Final = Path(__file__).resolve().parents[2] / "seed" / "library" / "items" / "tools"
@@ -107,6 +110,20 @@ def test_a_record_holds_one_normalised_vector_per_unit_and_their_lengths() -> No
     assert [[round(value, 6) for value in vector] for vector in vectors] == [[0.6, 0.8], [0.0, 1.0]]
     with pytest.raises(ValueError, match="does not hold"):
         RANK.vectors_of(data[:-1])
+
+
+def test_encode_corpus_may_write_as_many_records_as_the_server_accepts() -> None:
+    """Spec (F162, 3 Nov): the connector counts every byte of a run's `out/` folder, the
+    records file included, against the tool's `output_megabytes`, and fails the run above it
+    (connector/src/tools/toolRunner.ts). The server accepts a records upload up to
+    `threads.tools.maximum_streamed_upload_bytes`, so the encoder's allowance holds more than
+    that; at 2 MiB, "Embed the corpus" failed on RG, whose records are about 390 MB (92,924
+    vectors, fleet job dmw-f162-regenerated-count-49eaa296)."""
+    limits = parse_tool((TOOLS / "encode-corpus.py").read_bytes()).content.limits
+    defaults = files("dmw.kernel").joinpath("configuration_defaults.toml").read_text()
+    streamed = tomllib.loads(defaults)["threads"]["tools"]["maximum_streamed_upload_bytes"]
+
+    assert limits.output_megabytes * 1024 * 1024 > streamed
 
 
 def test_the_expansion_hands_encode_corpus_its_units_by_digest_alone(tmp_path: Path) -> None:

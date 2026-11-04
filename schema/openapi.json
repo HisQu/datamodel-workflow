@@ -4943,6 +4943,35 @@
         "title": "CorpusDocumentChangeBody",
         "type": "object"
       },
+      "CorpusDocumentsSelector": {
+        "additionalProperties": false,
+        "description": "The Thread's bound corpus version as one input for a tool that takes the whole corpus:\nits document files, one `corpus_document` unit each, sent by reference as their stored\nfiles, without the documents that already hold a record of `without_records` (F162;\nJohannes, 3 Nov: \"a step that takes the whole corpus so i would expect a corpus fetch\nthats fast and simple\"). The tool's SDK reads each file's `segments` types as text units\n(`<document>#<segment path>`), or each whole document when `segments` is `None`.",
+        "properties": {
+          "kind": {"const": "corpus_documents", "title": "Kind", "type": "string"},
+          "segments": {
+            "anyOf": [
+              {
+                "items": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+                "minItems": 1,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "title": "Segments"
+          },
+          "version": {"const": 1, "title": "Version", "type": "integer"},
+          "without_records": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_-]{0,62}/[1-9][0-9]{0,5}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Without Records"
+          }
+        },
+        "required": ["kind", "version"],
+        "title": "CorpusDocumentsSelector",
+        "type": "object"
+      },
       "CorpusImportBody": {
         "additionalProperties": false,
         "properties": {
@@ -18053,6 +18082,7 @@
           "mapping": {
             "accepted_instance_data": "#/components/schemas/AcceptedInstanceDataSelector",
             "competency_questions": "#/components/schemas/CompetencyQuestionsSelector",
+            "corpus_documents": "#/components/schemas/CorpusDocumentsSelector",
             "derived_records": "#/components/schemas/DerivedRecordsSelector",
             "earlier_results": "#/components/schemas/EarlierResultsSelector",
             "few_shot_examples": "#/components/schemas/FewShotExamplesSelector",
@@ -18078,7 +18108,8 @@
           {"$ref": "#/components/schemas/EarlierResultsSelector"},
           {"$ref": "#/components/schemas/AcceptedInstanceDataSelector"},
           {"$ref": "#/components/schemas/ReferenceVocabulariesSelector"},
-          {"$ref": "#/components/schemas/DerivedRecordsSelector"}
+          {"$ref": "#/components/schemas/DerivedRecordsSelector"},
+          {"$ref": "#/components/schemas/CorpusDocumentsSelector"}
         ]
       },
       "SelectorKind": {
@@ -18094,7 +18125,8 @@
           "earlier_results",
           "accepted_instance_data",
           "reference_vocabularies",
-          "derived_records"
+          "derived_records",
+          "corpus_documents"
         ],
         "title": "SelectorKind",
         "type": "string"

@@ -105,6 +105,7 @@
     "names": {
       "accepted_instance_data": "Die angenommenen Aussagen des Projekts",
       "competency_questions": "Kompetenzfragen",
+      "corpus_documents": "Die Dokumente der Korpusversion",
       "derived_records": "Gespeicherte Vektoren der Korpusversion",
       "few_shot_examples": "Few-shot-Beispiele",
       "ontology_terms": "Ontologiebegriffe",

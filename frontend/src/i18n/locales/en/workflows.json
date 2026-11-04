@@ -105,6 +105,7 @@
     "names": {
       "accepted_instance_data": "The project's accepted statements",
       "competency_questions": "Competency questions",
+      "corpus_documents": "The corpus version's documents",
       "derived_records": "Stored vectors of the corpus version",
       "few_shot_examples": "Few-shot examples",
       "ontology_terms": "Ontology terms",

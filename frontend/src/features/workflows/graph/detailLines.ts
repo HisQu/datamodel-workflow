@@ -204,6 +204,8 @@ function selectorRead(selector: Selector, context: DetailContext, t: TFunction):
       return { what: t("workflows.context.names.reference_vocabularies"), note: "", showName: true };
     case "derived_records":
       return { what: t("workflows.context.names.derived_records"), note: selector.record_kind, showName: true };
+    case "corpus_documents":
+      return { what: t("workflows.context.names.corpus_documents"), note: (selector.segments ?? []).join(", "), showName: true };
   }
 }
 

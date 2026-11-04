@@ -19,6 +19,7 @@ from dmw.content.corpus.source_scopes import (
     IntersectionScope,
     RecordKind,
     SegmentsScope,
+    SegmentType,
     SourceScope,
     TermsScope,
     UnionScope,
@@ -60,6 +61,9 @@ class SelectorKind(StrEnum):
     """The reference vocabularies the project binds, for a tool input (checks.md TA-1)."""
     DERIVED_RECORDS = "derived_records"
     """Exact records of a complete set of derived records, for a tool input."""
+    CORPUS_DOCUMENTS = "corpus_documents"
+    """The bound corpus version as its document files, for a tool that takes the whole
+    corpus (F162)."""
 
 
 class SubjectRendering(StrEnum):
@@ -300,6 +304,27 @@ class DerivedRecordsSelector(DefinitionModel):
     """The step input whose `item_refs` name the items."""
 
 
+class CorpusDocumentsSelector(DefinitionModel):
+    """The Thread's bound corpus version as one input for a tool that takes the whole corpus:
+    its document files, one `corpus_document` unit each, sent by reference as their stored
+    files, without the documents that already hold a record of `without_records` (F162;
+    Johannes, 3 Nov: "a step that takes the whole corpus so i would expect a corpus fetch
+    thats fast and simple"). The tool's SDK reads each file's `segments` types as text units
+    (`<document>#<segment path>`), or each whole document when `segments` is `None`."""
+
+    kind: Literal["corpus_documents"]
+    version: Literal[1]
+    without_records: RecordKind | None = None
+    segments: Annotated[tuple[SegmentType, ...], Field(min_length=1)] | None = None
+
+    @model_validator(mode="after")
+    def _distinct_segments(self) -> Self:
+        if self.segments is not None and len(set(self.segments)) != len(self.segments):
+            message = "segment types are named once each"
+            raise ValueError(message)
+        return self
+
+
 type Selector = Annotated[
     SubjectTextSelector
     | LabelListSelector
@@ -312,7 +337,8 @@ type Selector = Annotated[
     | EarlierResultsSelector
     | AcceptedInstanceDataSelector
     | ReferenceVocabulariesSelector
-    | DerivedRecordsSelector,
+    | DerivedRecordsSelector
+    | CorpusDocumentsSelector,
     Field(discriminator="kind"),
 ]
 
@@ -331,6 +357,7 @@ SELECTOR_MODELS: Final[Mapping[SelectorKind, type[DefinitionModel]]] = MappingPr
         SelectorKind.ACCEPTED_INSTANCE_DATA: AcceptedInstanceDataSelector,
         SelectorKind.REFERENCE_VOCABULARIES: ReferenceVocabulariesSelector,
         SelectorKind.DERIVED_RECORDS: DerivedRecordsSelector,
+        SelectorKind.CORPUS_DOCUMENTS: CorpusDocumentsSelector,
     }
 )
 """The model of each selector kind: its fields are what a form asks for (authoring-ui

@@ -29,6 +29,7 @@ fetched before the run are read from `model_folder()`; a tool run has no network
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -39,7 +40,7 @@ from typing import TYPE_CHECKING, Any, Final
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-sdk_version: Final = "dmw-tool-sdk/2"
+sdk_version: Final = "dmw-tool-sdk/3"
 REQUEST_FORMAT: Final = "dmw-tool-request/2"
 """`request.json`, written by the server that sends this SDK."""
 RUN_FORMAT: Final = "dmw-run/1"
@@ -48,6 +49,8 @@ RESULT_FORMAT: Final = "dmw-tool-io/1"
 """`out/result.json`, read by the connector."""
 SOURCE_SCOPE_FORMAT: Final = "dmw-source-scope/1"
 SOURCE_VERSION_FORMAT: Final = "dmw-source-version/1"
+CORPUS_DOCUMENTS: Final = "corpus_documents"
+"""A frozen scope of a whole corpus's document files, read as their segments' text units."""
 
 _run_folder_text = os.environ.get("DMW_RUN_FOLDER")
 if not _run_folder_text:
@@ -118,6 +121,54 @@ class _SourceUnits:
             }
 
 
+class _CorpusDocumentUnits:
+    """A whole corpus as its document files (`corpus_documents`), staged and checked by the
+    connector, read as the text units a scope of segments gave: each segment of the `segments`
+    types as `<document>#<segment path>`, depth first in text order, or each whole document
+    when `segments` is None. Repeatable; `len` counts the units, reading every file once."""
+
+    def __init__(self, scope_digest: str, segments: list[str] | None, listing: Path) -> None:
+        self.scope_digest = scope_digest
+        self._segments = None if segments is None else frozenset(segments)
+        self._listing = listing
+        self._count: int | None = None
+
+    def __len__(self) -> int:
+        if self._count is None:
+            self._count = sum(1 for _ in self)
+        return self._count
+
+    def __iter__(self) -> Iterator[dict[str, str | None]]:
+        for entry in _listing_entries(self._listing):
+            document = json.loads(Path(entry.file).read_text(encoding="utf-8"))
+            text: str = document["text"]
+            if self._segments is None:
+                yield _text_unit(str(entry.unit), text)
+                continue
+            for path, segment in _segments_of(document["segments"], ()):
+                if segment["type"] in self._segments:
+                    yield _text_unit(
+                        f"{entry.unit}#{path}", text[segment["start"] : segment["end"]]
+                    )
+
+
+def _segments_of(
+    segment: dict[str, Any], prefix: tuple[str, ...]
+) -> Iterator[tuple[str, dict[str, Any]]]:
+    """Each segment below `segment` with its path, as the server names it: `type`, or
+    `type.ordinal` for a repeated type, steps joined by `/`."""
+    for child in segment["children"]:
+        ordinal = child["ordinal"]
+        path = (*prefix, child["type"] if ordinal is None else f"{child['type']}.{ordinal}")
+        yield "/".join(path), child
+        yield from _segments_of(child, path)
+
+
+def _text_unit(unit: str, text: str) -> dict[str, str | None]:
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return {"unit": unit, "text": text, "text_sha256": f"sha256:{digest}", "source_map": None}
+
+
 class _StagedFile:
     """One line of a staged listing: the file the connector checked and wrote, its digest and
     the label the server gave it (a frozen scope's unit)."""
@@ -143,7 +194,11 @@ def _input(name: str, entry: dict[str, Any]) -> Any:
     if entry.get("files") is not True:
         return value
     staged = run["file_sets"][name]
-    if value.get("format") == SOURCE_SCOPE_FORMAT:
+    scope = value.get("scope")
+    if value.get("format") == SOURCE_SCOPE_FORMAT and isinstance(scope, dict):
+        if scope.get("kind") == CORPUS_DOCUMENTS:
+            listing = Path(staged["listing"])
+            return _CorpusDocumentUnits(value["scope_digest"], scope.get("segments"), listing)
         return _SourceUnits(value["scope_digest"], value["unit_count"], Path(staged["listing"]))
     if value.get("format") == SOURCE_VERSION_FORMAT:
         return {

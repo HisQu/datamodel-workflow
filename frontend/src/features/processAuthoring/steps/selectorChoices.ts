@@ -33,6 +33,7 @@ export function newSelector(choice: Pick<SelectorVersion, "kind" | "version">, f
       return { kind, version };
     case "reference_vocabularies": return { kind, version: 1 };
     case "derived_records": return { kind, version: 1, record_kind: "corpus-vectors/1", documents_of: "candidates" };
+    case "corpus_documents": return { kind, version: 1, without_records: null, segments: null };
     case "source_scope": return { kind, version: 1, scope: { corpus: "bound" } };
     case "item":
       return { kind, version, item: { item: firstItem ?? "" } };

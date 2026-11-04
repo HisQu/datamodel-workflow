@@ -8060,6 +8060,31 @@ export interface components {
             /** Segments */
             segments: number;
         };
+        /**
+         * CorpusDocumentsSelector
+         * @description The Thread's bound corpus version as one input for a tool that takes the whole corpus:
+         *     its document files, one `corpus_document` unit each, sent by reference as their stored
+         *     files, without the documents that already hold a record of `without_records` (F162;
+         *     Johannes, 3 Nov: "a step that takes the whole corpus so i would expect a corpus fetch
+         *     thats fast and simple"). The tool's SDK reads each file's `segments` types as text units
+         *     (`<document>#<segment path>`), or each whole document when `segments` is `None`.
+         */
+        CorpusDocumentsSelector: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "corpus_documents";
+            /** Segments */
+            segments?: string[] | null;
+            /**
+             * Version
+             * @constant
+             */
+            version: 1;
+            /** Without Records */
+            without_records?: string | null;
+        };
         /** CorpusImportBody */
         CorpusImportBody: {
             /** Documents */
@@ -16376,12 +16401,12 @@ export interface components {
              */
             selection: "bound";
         };
-        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"] | components["schemas"]["ReferenceVocabulariesSelector"] | components["schemas"]["DerivedRecordsSelector"];
+        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"] | components["schemas"]["ReferenceVocabulariesSelector"] | components["schemas"]["DerivedRecordsSelector"] | components["schemas"]["CorpusDocumentsSelector"];
         /**
          * SelectorKind
          * @enum {string}
          */
-        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "source_version" | "earlier_results" | "accepted_instance_data" | "reference_vocabularies" | "derived_records";
+        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "source_version" | "earlier_results" | "accepted_instance_data" | "reference_vocabularies" | "derived_records" | "corpus_documents";
         /** SelectorKindBody */
         SelectorKindBody: {
             /**
