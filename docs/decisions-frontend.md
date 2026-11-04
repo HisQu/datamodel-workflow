@@ -3994,6 +3994,18 @@ recommendation and get it in the 21:00 version".
   show it as a dead link. Either register the redirect (an outward action, his) or don't render non-resolving IRIs as
   links. *Open: his word.*
 
+### F166 · Tool time limits stop silent tools, not slow ones
+
+His words (15:55): "What is  the 30s zeitlimit, is it enforced … i would expect no such enforced limit … i would have
+thought its implemented as in t3 code or other mcp implementations that are flexible and waiting for longer tools".
+**Decided (15:57): "And yes on the tool recommendation"** (A).
+- Today each library tool declares `timeout_seconds` in its header (60 s to 4 h); without one, the server default is
+  300 s for tools (`kernel/configuration_defaults.toml:451`) and 1800 s for agent turns. The connector stops the
+  process at the limit (`connector/src/tools/toolRunner.ts:136`), and the step ends "timed out".
+- **Wanted:** keep a limit as a guard against hung processes, but stop a tool only when it has been silent (no
+  progress) for a while, as CI's "no output timeout" does; a tool that reports progress runs on; a person can extend
+  the limit from the step. The detail view keeps "Zeitlimit …".
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,

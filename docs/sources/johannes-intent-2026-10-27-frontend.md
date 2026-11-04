@@ -2665,3 +2665,7 @@ On the graph wording change (the context lens shows "Zeitlimit 30 s"; A keep it 
 On the companion's account of the plenary remission (reuse `rgo:IndulgenceEvent`; one `rgx:` subclass with "rem. plen.", `skos:exactMatch` to "Plenarablass" and `dmwt:parentDifference`; a new rule in the RG conventions; the RG IX 00109 example once the corpus is embedded) (15:57):
 
 > Yes i take that recommendation and get it in the 21:00 version
+
+On tool time limits (A keep the limit as a guard, stop only on silence, tools that report progress run on, extending possible from the step; B fixed limits; C none) (15:57):
+
+> And yes on the tool recommendation
