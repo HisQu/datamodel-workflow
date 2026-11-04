@@ -64,15 +64,20 @@ it.each([
   }
 });
 
+// The verdict always shows, and the findings beside it: a passing check may hold warnings (Sol r1 S1).
 it.each([
-  ["de", { status: "fail", results: [checkResult("fail", 2), checkResult("pass", 0)] }, "2 Befunde"],
-  ["en", { status: "fail", results: [checkResult("fail", 2), checkResult("pass", 0)] }, "2 findings"],
-  ["de", { status: "fail", results: [checkResult("fail", 1)] }, "1 Befund"],
-  ["de", { status: "pass", results: [checkResult("pass", 0)] }, "Bestanden"],
-  ["en", { status: "pass", results: [checkResult("pass", 0)] }, "Pass"],
+  ["de", { status: "fail", results: [checkResult("fail", 2), checkResult("pass", 0)] }, ["Fehlgeschlagen", "2 Befunde"]],
+  ["en", { status: "fail", results: [checkResult("fail", 2), checkResult("pass", 0)] }, ["Fail", "2 findings"]],
+  ["de", { status: "fail", results: [checkResult("fail", 1)] }, ["Fehlgeschlagen", "1 Befund"]],
+  ["de", { status: "pass", results: [checkResult("pass", 2)] }, ["Bestanden", "2 Befunde"]],
+  ["de", { status: "cannot_run", results: [checkResult("cannot_run", 1)] }, ["Nicht ausführbar", "1 Befund"]],
+  ["de", { status: "pass", results: [checkResult("pass", 0)] }, ["Bestanden"]],
+  ["en", { status: "pass", results: [checkResult("pass", 0)] }, ["Pass"]],
 ])("a folded check shows its result in its heading (%s, %j)", async (language, report, result) => {
   const [check, notes] = await headings(language, request(report));
   expect(check?.parentElement?.hasAttribute("open")).toBe(false);
-  expect(check?.textContent).toContain(result);
-  expect(notes?.textContent).not.toContain(result);
+  for (const words of result) {
+    expect(check?.textContent).toContain(words);
+    expect(notes?.textContent).not.toContain(words);
+  }
 });
