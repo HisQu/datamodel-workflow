@@ -206,7 +206,7 @@ function BottomDot({ node, port, at: point, width = null, connectable = false }:
  * layout draws them.
  */
 function portNamed(node: GraphNode, port: GraphPort): boolean {
-  return isPlacementNode(node) || node.kind === "step" || port.direction === "input";
+  return isPlacementNode(node) || port.direction === "input";
 }
 
 /** A handle centred on `point`, relative to the card; React Flow's own placement is undone. */
