@@ -120,6 +120,29 @@ describe("the person's own Claude Code and Codex on Windows, wherever their inst
     expect(foundOnWindows(codex, home)).toBeNull();
   });
 
+  it("takes the native program npm's command script only forwards to, which the Claude adapter can start and the script can't (4 Nov)", () => {
+    // npm writes claude.cmd from its package's `bin`, "claude": "bin/claude.exe" (seen 4 Nov,
+    // @anthropic-ai/claude-code 2.1.318); the Agent SDK starts its program without a shell,
+    // which Node refuses for a .cmd (spawn EINVAL).
+    const home = temporaryDirectory("windows-home-npm");
+    const npm = ["AppData", "Roaming", "npm"];
+    programAt(home, ...npm, "claude.cmd");
+    const claudePackage = [...npm, "node_modules", "@anthropic-ai", "claude-code"];
+    programAt(home, ...claudePackage, "package.json");
+    fs.writeFileSync(path.join(home, ...claudePackage, "package.json"), JSON.stringify({ name: "@anthropic-ai/claude-code", bin: { claude: "bin/claude.exe" } }));
+    const native = programAt(home, ...claudePackage, "bin", "claude.exe");
+    expect(foundOnWindows(claude, home)).toBe(native);
+    // The same where npm's folder is on PATH.
+    expect(foundOnWindows(claude, home, { ...windowsUser(home), PATH: path.join(home, ...npm) })).toBe(native);
+
+    // Codex's `bin` is a Node script: its command script stays, which the Codex adapter starts.
+    const codexScript = programAt(home, ...npm, "codex.cmd");
+    const codexPackage = [...npm, "node_modules", "@openai", "codex"];
+    programAt(home, ...codexPackage, "bin", "codex.js");
+    fs.writeFileSync(path.join(home, ...codexPackage, "package.json"), JSON.stringify({ name: "@openai/codex", bin: { codex: "bin/codex.js" } }));
+    expect(foundOnWindows(codex, home)).toBe(codexScript);
+  });
+
   it("takes as the owner's choice only a program the adapter can start: an .exe, not a command script", () => {
     const folder = temporaryDirectory("chosen-on-windows");
     const exe = programAt(folder, "claude.exe");
