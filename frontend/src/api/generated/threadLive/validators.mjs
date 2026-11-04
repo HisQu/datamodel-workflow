@@ -22844,7 +22844,7 @@ function validate145(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate145.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema219 = { "description": "The one status of a Thread (FR-UI-3; F54's names where T3 Code has them).", "enum": ["closed", "approval", "waiting", "working", "input", "failed", "live", "saved"], "title": "ThreadDisplayStatus", "type": "string" };
+var schema219 = { "description": 'The one status of a Thread: its progress (FR-UI-3; F54\'s names where T3 Code has them).\nWhether it is connected is its `ThreadState`, no status (Johannes, 4 Nov 09:28: "i feel\nlike some spillover has happened"; accepted 09:41 and 09:43).', "enum": ["closed", "approval", "waiting", "offline", "working", "input", "ready", "failed", "done"], "title": "ThreadDisplayStatus", "type": "string" };
 function validate163(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -25384,7 +25384,7 @@ function validate162(data, { instancePath = "", parentData, parentDataProperty, 
                 validate162.errors = [{ instancePath: instancePath + "/display_status", schemaPath: "#/$defs/ThreadDisplayStatus/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                 return false;
               }
-              if (!(data1 === "closed" || data1 === "approval" || data1 === "waiting" || data1 === "working" || data1 === "input" || data1 === "failed" || data1 === "live" || data1 === "saved")) {
+              if (!(data1 === "closed" || data1 === "approval" || data1 === "waiting" || data1 === "offline" || data1 === "working" || data1 === "input" || data1 === "ready" || data1 === "failed" || data1 === "done")) {
                 validate162.errors = [{ instancePath: instancePath + "/display_status", schemaPath: "#/$defs/ThreadDisplayStatus/enum", keyword: "enum", params: { allowedValues: schema219.enum }, message: "must be equal to one of the allowed values" }];
                 return false;
               }

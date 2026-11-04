@@ -1,4 +1,5 @@
 import type { SourceConnection } from "./sourceConnectionsApi";
+import type { ThreadState } from "../../../api/threads/threadDecoders";
 import type { ThreadDisplayStatus } from "../../threads/status/threadStatus";
 
 export type UpdateStatus = "up_to_date" | "update_available" | "pending" | "waiting_for_host" | "waiting_for_approval" | "running" | "waiting_for_you" | "proposed" | "failed";
@@ -6,8 +7,14 @@ export type UpdateStatus = "up_to_date" | "update_available" | "pending" | "wait
 export interface UpdateThread {
   /** The update Thread's one status, as the Thread list shows it: a failed step or a waiting human step counts. */
   readonly status: ThreadDisplayStatus;
+  /** Whether it is connected to its host's PC, which its status doesn't say. */
+  readonly threadState: ThreadState;
   readonly connectorOnline: boolean;
 }
+
+/** Nothing runs in it now: running while connected, else waiting for its host's PC. */
+const idle = (thread: UpdateThread): UpdateStatus =>
+  thread.threadState === "live" ? "running" : thread.connectorOnline ? "pending" : "waiting_for_host";
 
 /** Only the request for the current upstream describes this update; older runs are history. */
 export function latestUpdateRequest(connection: SourceConnection) {
@@ -29,12 +36,13 @@ export function connectionStatus(connection: SourceConnection, thread: UpdateThr
       return "waiting_for_you";
     case "working":
     case "waiting":
-    case "live":
       return "running";
     case "approval":
       return "waiting_for_approval";
-    case "saved":
-      return thread.connectorOnline ? "pending" : "waiting_for_host";
+    case "offline":
+    case "ready":
+    case "done":
+      return idle(thread);
     case undefined:
       return "pending";
   }

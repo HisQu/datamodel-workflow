@@ -14,14 +14,14 @@ vi.mock("../../../shared/loading/useLoad", () => ({ useLoad: (load: (signal: Abo
   return { state: { status: "loaded", value: "The Tempest" }, refresh: () => undefined };
 } }));
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn().mockResolvedValue({ metadata: { title: "The Tempest" }, key: "tempest.txt" }) }));
-vi.mock("../data/useThreadRowFacts", () => ({ useThreadRowFacts: () => ({ status: "saved", unread: false, lastActivityAt: "2026-10-20T12:00:00Z" }) }));
+vi.mock("../data/useThreadRowFacts", () => ({ useThreadRowFacts: () => ({ status: "done", unread: false, lastActivityAt: "2026-10-20T12:00:00Z" }) }));
 
 it("shows the pinned segment subject independently of the Thread title", async () => {
   await i18n.changeLanguage("en");
   const markup = renderToStaticMarkup(createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(MemoryRouter, null, createElement(ThreadListRow, {
     summary: {
       threadId: "thread", projectId: "project", title: "Review", attachedConnector: null, parent: null, state: "saved", host: "host",
-      lastEntryNumber: 1, lastEntryAt: "2026-10-20T12:00:00Z", projection: { revision: 1, through_entry: 1, display_status: "saved" },
+      lastEntryNumber: 1, lastEntryAt: "2026-10-20T12:00:00Z", projection: { revision: 1, through_entry: 1, display_status: "done" },
       canSettleOrSnooze: true, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null, subject: "play@old-blob#act.1/scene.2",
     },
     hostName: "Ada", selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined,
@@ -42,7 +42,7 @@ it("offers Settle and Snooze only when the list line says the Thread can take th
     renderToStaticMarkup(createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(MemoryRouter, null, createElement(ThreadListRow, {
       summary: {
         threadId: "thread", projectId: "project", title: "Review", attachedConnector: null, parent: null, state: "live", host: "host", lastEntryNumber: 1,
-        lastEntryAt: "2026-10-20T12:00:00Z", projection: { revision: 1, through_entry: 1, display_status: "live" }, subject: null, canSettleOrSnooze, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
+        lastEntryAt: "2026-10-20T12:00:00Z", projection: { revision: 1, through_entry: 1, display_status: "done" }, subject: null, canSettleOrSnooze, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
       },
       hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined,
     }))));

@@ -3,45 +3,46 @@ import type { ProjectedHumanStep } from "../../../api/threads/liveMessages";
 import Chip from "../../../ui/feedback/Chip";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
 import type { ChipTone } from "../../../ui/styles/chipStyles";
-import { requestTurnText, requestWaitText } from "./requestWaitWords";
+import { hostTurnText, requestWaitText } from "./requestWaitWords";
 import type { ThreadDisplayStatus } from "./threadStatus";
 
 /**
- * The statuses that say a Run's progress. `live` and `saved` say only its connection, which the Run's connection sign
- * shows (Johannes, 4 Nov 09:28: "i feel like some spillover has happened"), so they get no badge.
+ * His colours (Johannes, 4 Nov 09:28; accepted 09:41 and 09:43): needs input blue, pending approval with it, failed red;
+ * working and waiting stay blue, closed grey. A done Run is green until its viewer opened it (`seen`), then grey.
  */
-type ProgressStatus = Exclude<ThreadDisplayStatus, "live" | "saved">;
-
-const isProgress = (status: ThreadDisplayStatus): status is ProgressStatus => status !== "live" && status !== "saved";
-
-/** His colours (4 Nov 09:28): needs input blue, failed red; working and waiting stay blue, closed grey. */
-const STATUS_TONE: Readonly<Record<ProgressStatus, ChipTone>> = {
+const STATUS_TONE: Readonly<Record<ThreadDisplayStatus, ChipTone>> = {
   working: "info",
   waiting: "info",
-  approval: "warning",
+  offline: "info",
+  approval: "info",
   input: "info",
+  ready: "info",
   failed: "danger",
   closed: "neutral",
+  done: "neutral",
 };
 
 interface ThreadStatusBadgeProps {
   status: ThreadDisplayStatus;
-  /** The person step that waits, from the same projection, and the host's name (`null` when the viewer hosts): Input then says whom it waits for, and names the host where the turn is theirs. */
-  request?: { readonly step: ProjectedHumanStep; readonly hostName: string | null } | null;
+  /** The person step that waits, from the same projection: Input then says whom it waits for. */
+  waiting?: ProjectedHumanStep | null;
+  /** The host's name, `null` when the viewer hosts: where the turn is the host's, the badge names them. */
+  hostName?: string | null;
+  /** The viewer has opened the Run since it last changed (T3 Code's `hasUnseenCompletion`); unknown reads as seen. */
+  seen?: boolean;
   compact?: boolean;
   className?: string;
 }
 
-/** One status per Thread, the same in the list and on the page; none while its only status is its connection. */
-export default function ThreadStatusBadge({ status, request = null, compact = false, className }: ThreadStatusBadgeProps) {
+/** One status per Thread, the same in the list and on the page: its progress, as module C decides it. */
+export default function ThreadStatusBadge({ status, waiting = null, hostName = null, seen = true, compact = false, className }: ThreadStatusBadgeProps) {
   const { t } = useTranslation();
-  if (!isProgress(status)) return null;
-  const turn = status === "input" && request !== null ? requestTurnText(request.step, request.hostName, t) : null;
+  const turn = hostTurnText(status, waiting, hostName, t);
   return (
     <Chip
-      tone={STATUS_TONE[status]}
+      tone={status === "done" && !seen ? "success" : STATUS_TONE[status]}
       size={compact ? "compact" : "small"}
-      title={status === "input" && request !== null ? requestWaitText(request.step, null, request.hostName, t) : t(`threads.status.${status}.explanation`)}
+      title={status === "input" && waiting !== null ? requestWaitText(waiting, null, hostName, t) : t(`threads.status.${status}.explanation`)}
       icon={status === "working" ? <SpinnerIcon className="h-3 w-3" /> : null}
       className={className === undefined ? "shrink-0" : `shrink-0 ${className}`}
     >

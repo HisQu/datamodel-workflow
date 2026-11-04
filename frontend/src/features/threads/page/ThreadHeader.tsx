@@ -44,7 +44,7 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
         <h2 className="app-title min-w-0 flex-1 text-xl font-bold">{overview.title}</h2>
         {allows(overview.viewer, "rename") ? <RenameButton lastEntryNumber={lastEntryNumber} /> : null}
         {/* Its connection the hosting line says in its own words (F55). */}
-        <ThreadStatusBadge status={status} request={waiting == null ? null : { step: waiting, hostName: viewerIsHost ? null : nameOf(overview.host) }} />
+        <ThreadStatusBadge status={status} waiting={waiting ?? null} hostName={viewerIsHost ? null : nameOf(overview.host)} />
       </div>
       {overview.bindings.subject === null ? null : <ThreadSubjectLink subject={overview.bindings.subject} />}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
