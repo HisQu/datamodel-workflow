@@ -1,21 +1,15 @@
 import { useTranslation } from "react-i18next";
-import type { TermLabel } from "../../../../../api/content/ontologyApi";
 import type { EvidenceFocus } from "../../../../annotation";
-import { mostSpecificClasses, TermLink } from "../../../../knowledgeData";
+import { mostSpecificClasses, TermLink, type EntityGroupShape } from "../../../../knowledgeData";
 import { orderedLabels, termName, type TermCards } from "../../../../ontology";
 import Chip from "../../../../../ui/feedback/Chip";
 import { chipClassName } from "../../../../../ui/styles/chipStyles";
 import { segmentDisplayName } from "../../documentNames";
 import TextFocusButton from "../TextFocusButton";
-import type { EntityCard, EntityClasses, EntityGroup } from "./regestEntities";
-
-/** A profile group as the cards show it: its classes and its title in the project's languages. */
-export interface TitledEntityClasses extends EntityClasses {
-  readonly title: readonly TermLabel[];
-}
+import type { EntityCard, EntityGroup } from "./regestEntities";
 
 interface EntityCardsProps {
-  readonly groups: readonly EntityGroup<TitledEntityClasses>[];
+  readonly groups: readonly EntityGroup<EntityGroupShape>[];
   /** "#n kinds" by statement key, as the statements' words carry it in the text. */
   readonly labelOf: (statementKey: string) => string;
   readonly focus: EvidenceFocus;
@@ -32,7 +26,7 @@ export default function EntityCards({ groups, labelOf, focus, terms }: EntityCar
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   if (groups.length === 0) return null;
-  const titleOf = (shape: TitledEntityClasses | null) => {
+  const titleOf = (shape: EntityGroupShape | null) => {
     if (shape === null) return t("sources.document.entities.other");
     const first = shape.classes[0];
     return orderedLabels(shape.title, language)[0]?.value ?? (first === undefined ? "" : termName(first, terms.cards, language));
@@ -52,7 +46,7 @@ export default function EntityCards({ groups, labelOf, focus, terms }: EntityCar
   );
 }
 
-function EntityCardView({ card, shape, labelOf, focus, terms }: { card: EntityCard; shape: TitledEntityClasses | null } & Omit<EntityCardsProps, "groups">) {
+function EntityCardView({ card, shape, labelOf, focus, terms }: { card: EntityCard; shape: EntityGroupShape | null } & Omit<EntityCardsProps, "groups">) {
   const { t } = useTranslation();
   const kinds = mostSpecificClasses(card.individual.classes, (iri) => terms.cards?.get(iri)?.parents ?? []);
   // Its class is named where the group's title doesn't already say it.
