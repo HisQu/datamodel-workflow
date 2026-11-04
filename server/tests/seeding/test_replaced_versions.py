@@ -195,13 +195,18 @@ def test_a_targeted_load_run_again_finds_its_stored_versions_its_own(tmp_path: P
     """The core-pin finding of 3 Nov: the server stores an RDF item canonically, so after the
     first load the project holds the stored form's blob, not the file's. A second run finds the
     seed's own versions and goes on, rather than refusing."""
-    seed = _targeted_seed(tmp_path, {REPINNED: EARLIER, ADDED: None})
+    _targeted_seed(tmp_path, {REPINNED: EARLIER, ADDED: None})
+    module = tmp_path / "shared" / "items" / "ontology-modules" / "repinned.ttl"
+    module.write_bytes(  # written by hand, so the server stores another form of it
+        _module(REPINNED, "repinned").replace(" a owl:Class", "  a  owl:Class").encode()
+    )
+    seed = read_process_seed(tmp_path / "repin")
     stored = {
         str(
             item.file.item_id
         ): f"{item.file.item_id}@{git_blob_id(stored_item_bytes(item.content))}"
         for item in seed.items
     }
-    assert set(stored.values()) != {_reference(seed, REPINNED), _reference(seed, ADDED)}
+    assert stored[REPINNED] != _reference(seed, REPINNED), "stored canonically, not as written"
 
     require_replaced_versions(_Api(stored), PROJECT, seed, seed_versions(seed))  # type: ignore[arg-type]

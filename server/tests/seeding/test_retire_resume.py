@@ -42,6 +42,9 @@ def test_a_load_resumed_after_its_proposal_removes_a_retired_item_once(
         seed,
         layers=(replace(layer, items=tuple(i for i in layer.items if i is not retired)),),
         retired=(RetiredItem(kind=retired.kind, item_id=str(retired.file.item_id)),),
+        # The release before this one, as a checkout's Git history gives it: a load removes
+        # only a retired item whose version the seed wrote (F158 part 2c).
+        shipped=tuple(item.content for item in seed.items),
     )
     layer_title = change_set_title(seed.name, "items")
 
