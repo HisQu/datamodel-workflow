@@ -21,9 +21,3 @@ und öffnet sich bei den Dokumenten, damit Sie als Nächstes [Dokumente importie
 
 Ob Sie darin zunächst alles kuratieren und wie viele Projekte Sie anlegen dürfen, legt Ihre
 Installation fest. Die [Projekteinstellungen](/help/project-settings) zeigen beides.
-
-## Eine zweite Seite daneben {#split-view}
-
-Die Schaltfläche mit zwei Spalten in der oberen Leiste öffnet eine zweite Seite neben der
-aktuellen, etwa ein Dokument neben seinem Review. Jede Seite behält ihre Stelle. Unter
-1024 px ist nur eine Seite zu sehen; **L** und **R** wechseln zwischen ihnen.

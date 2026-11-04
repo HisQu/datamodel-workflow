@@ -1,11 +1,11 @@
 # Durchläufe
 
 Ein **Durchlauf** ist ein Arbeitsablauf, der Schritt-für-Schritt abgearbeitet wird.
-Hierfür wird zunächst ein Prozessschema ausgewählt, der die einzelnen Arbeitsschritte festlegt.
+Hierfür wird zunächst ein [Prozessschema](/help/glossary#workflow) ausgewählt, der die einzelnen Arbeitsschritte festlegt.
 Nach dem Start des Durchlaufes die Arbeitsschritte können bei Bedarf jederzeit
 (abweichend vom verwendeten Prozessschema) verwändert werden.
 
-Einzelne Durchläufe werden im "Durchläufe" Menü als anChats gezeigt, die jeweils ihren
+Einzelne Durchläufe werden im **Durchläufe** Menü als Chats gezeigt, die jeweils ihren
 Status anzeigen.
 
 ## Einen neuen Durchlauf starten {#start}
@@ -15,7 +15,7 @@ Möglichkeiten einen Durchlauf zu starten:
 - Im Prozessschema Menü: Durchlauf starten, der ausgewählten Prozessschema nutzt (**Dieses Prozessschema ausführen…**)
 - Im Durchlauf Menü: (**Neuer Durchlauf**)
 
-Wählen Sie ein bestimmtes Prozessschema aus.
+Wählen Sie dann ein Prozessschema aus, dass zu ihrer Aufgabe passt.
 
 Sie haben auch die Option mit **Kein Prozessschema** ein freies Gespräch mit einem
 Agenten zu starten. Sie können diesem Durchlauf später noch ausführbare Schritte hinzufügen.
@@ -69,6 +69,16 @@ kommunizieren. Tippen Sie **@**, um ein Dokument, ein Artefakt, ein Werkzeug ode
 einzufügen, und **/** für einen Skill oder Prompt oder nutzen Sie **Einfügen**. 
 Unter jeder Antwort zeigt **Details** das LLM, seinen Verbrauch und die Kosten, soweit der
 Anbieter sie meldet.
+
+## Konflikte {#conflicts}
+
+Änderungen im Änderungssatz eines Durchlaufes können zu Konflikten im bestehenden Datenmodell führen.
+Mögliche Konflikte sind zum Beispiel Dopplungen von Klassenbezeichnungen
+oder das Einführen von das Löschen von [Elementen](/help/glossary#element), auf dass sich andere Elemente beziehen.
+
+Der DMW prüft automatisch nach jedem Arbeitsschritt, ob Konflikte auftreten und gibt sie
+als Antwort zurück. Wie mit den Konflikten umgegangen wird, wird dann innerhalb des Durchlaufes
+entschieden.
 
 ## Abzweigen und übergeben {#fork}
 

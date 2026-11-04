@@ -4,8 +4,8 @@ Die Begriffe von DMW, jeder mit einer Bedeutung.
 
 ## Abzweigung {#fork}
 
-Eine Kopie eines Threads bis zu einem gewählten Eintrag, die für sich weitergeführt wird. Das
-Original bleibt, wie es ist.
+Eine Kopie eines Durchlaufes ab einem bestimmten Arbeitsschritt, die für sich weitergeführt wird. Das
+Original bleibt, wie es ist. Abzweigungen können an andere Nutzende übergeben werden.
 
 ## Agent {#agent}
 
@@ -19,12 +19,14 @@ Sie sind nicht befähigt diese Änderungen selbst durchzuführen.
 
 ## Änderungssatz {#change-set}
 
-Ein Vorschlag, ein oder mehrere Elemente gemeinsam zu ändern. Nichts darin zählt, bevor er
-übernommen ist. Was zusammengehört, wird gemeinsam übernommen oder gar nicht.
+Im Änderungssatz eines Durchlaufes werden alle Änderungen am Datenmodell, am Datenkorpus oder
+an Prozessschemata die im Durchlauf erarbeitet werden gesammelt. Die Änderungen werden erst
+ins Projekt übernommen, wenn sie in einem Review-Schritt von einem Kurator oder einer Kuratorin
+geprüft und genehmigt werden.
 
 ## Annotation {#annotation}
 
-Ein markiertes Textstück mit einem Label, etwa „Mara Velt“ als Person markiert.
+Ein markiertes Textstück mit einem Label, zum Beispiel „Mara Velt“ als Person markiert.
 
 ## Artefakt {#artifact}
 
@@ -34,12 +36,14 @@ Abkürzungstabelle, geprüft wie jedes Element.
 ## Connector {#connector}
 
 Ein kleines Programm auf Ihrem PC, das den Agenten mit Ihrem eigenen Abonnement ausführt. Sie
-koppeln es einmal mit Ihrem Konto.
+koppeln es bei der Einrichtung des DMW einmal mit Ihrem Konto.
 
 ## Datenmodell {#data-model}
 
 Wie das Projekt seine Welt beschreibt: Klassen, Eigenschaften, Shapes und Kompetenzfragen,
-in Modulen abgelegt. Auch Ontologie genannt.
+in Modulen abgelegt. Das Datenmodell beinhaltet eine Ontologie, Aussagen die innerhalb der
+Ontologie getroffen werden können, sowie die Dokumentation darüber wie das Datenmodell
+erstellt wurde.
 
 ## Dokument {#document}
 
@@ -47,13 +51,13 @@ Eine Arbeitseinheit im Korpus, etwa ein Brief oder ein Registereintrag.
 
 ## Element {#item}
 
-Alles, was ein Projekt kuratiert und versioniert, etwa ein Workflow, ein Skill oder ein Modul
+Alles, was ein Projekt kuratiert und versioniert, etwa ein Prozessschema, ein Skill oder ein Modul
 des Datenmodells, über alle seine Versionen, mit seinen Kuratorinnen und Kuratoren und seinem
 Lebenszyklus.
 
 ## Erinnerung {#memory}
 
-Eine kurze Notiz, die Agenten in späteren Threads lesen, für das Projekt oder eine Person
+Eine kurze Notiz, die Agenten in späteren Durchlaufes lesen, für das Projekt oder eine Person
 behalten, mit den Stellen, aus denen sie stammt.
 
 ## Export {#export}
@@ -63,28 +67,28 @@ ResearchSpace veröffentlichen.
 
 ## Host, live schalten {#host}
 
-Die Person, deren Connector den Agenten für einen Thread ausführt. Wer einen Thread live
+Die Person, deren Connector den Agenten für einen Durchlauf ausführt. Wer einen Durchlauf live
 schaltet, hängt den eigenen Connector an.
 
 ## Inhaltsversion {#content-version}
 
 Die Versionen aller Elemente eines Projekts bei einem gespeicherten Stand: Datenmodell,
 Workflows, Skills, Werkzeuge und der Rest. Ein übernommener Änderungssatz ergibt eine neue
-Inhaltsversion.
+Inhaltsversion. Alte Versionen werde nicht gelöscht.
 
 ## Kompetenzfrage {#competency-question}
 
-Eine Frage, die die fertigen Daten beantworten müssen, etwa „Welche Pfründen hatte ein
-Bittsteller inne?“, mit einer Abfrage (in SPARQL), die das prüft.
+Natürlich sprachliche Anforderung in Frageform deren Beantwortung Sachverstand vorraussetzt.
+Kompetenzfragen werden vom DMW in SPARGL Queries umgewandelt.
 
 ## Konflikt {#conflict}
 
 Ein Befund, dass etwas, worauf andere Elemente sich verlassen, entfernt wurde oder ihnen nun
-widerspricht. Befunde werden in conflict, check und info sortiert.
+widerspricht.
 
 ## Korpus {#corpus}
 
-Die Menge der Dokumente, an denen ein Projekt arbeitet. Ein Projekt kann mehrere haben.
+Eine Sammlung an Dokumenten an denen ein Projekt arbeitet. Ein Projekt kann mehrere haben.
 
 ## Kuratorin, Kurator {#curator}
 
@@ -95,53 +99,36 @@ Datenmodell.
 
 Die Labels, die beim Annotieren benutzt werden dürfen, jedes mit Beschreibung und Richtlinien.
 
-## Lauf {#batch}
+## Stappellauf {#batch}
 
-Ein Workflow, angewendet auf viele Dokumente; jedes Dokument wird ein gewöhnlicher Thread.
+Initiiert zu einem Prozessschema Durchläufe für viele Dokumente. Für jedes Dokument wird ein
+eigener Durchlauf erstellt.
 
 ## Projekt {#project}
 
-Ein Korpus, sein Datenmodell und die Workflows, die ein Team darauf anwendet.
+Ein Korpus, sein Datenmodell und die Prozessschemata, die ein Team darauf anwendet.
 
 ## Provenienz {#provenance}
 
 Der Nachweis, woher ein Ergebnis stammt: welche Dokumentversion, welcher Schritt, welche
-Workflow-Version und welches LLM, und wer es geprüft hat. DMW hält ihn fest; der Agent
-schreibt ihn nie.
+Prozessschema-Version und welches LLM, und wer es geprüft hat.
 
 ## Prüfungen {#checks}
 
-Was DMW an jedem Änderungssatz prüft: ob sich das Datenmodell widerspricht, ob eine Klasse
-keine Mitglieder haben kann, ob Daten zu den Shapes passen und ob die Kompetenzfragen noch
-Antworten bekommen.
+Prüfungen werden vom DMW nach jedem Schritt automatisch durchgeführt. Hierbei wird
+geprüft, ob vorgeschlagene Änderungen zu Konflikten im Datenmodell führen würden.
 
 ## Review, übernehmen {#review}
 
-Über einen Änderungssatz in seinem Thread entscheiden: ihn als neue Version übernehmen,
+Über einen Änderungssatz in seinem Durchlauf entscheiden: ihn als neue Version übernehmen,
 Änderungen erbitten oder ihn verwerfen. Jede Entscheidung hält fest, wer, wann und warum.
 
 ## Schritt {#step}
 
-Ein Schritt in einem Workflow oder in einem Durchlauf ist ein klar definierter, eigenständiger
-Abschnitt oder eine einzelne Aktivität. Mehrere solcher Schritte hintereinander bilden einen
-Workflow. In einem Durchlauf werden diese Arbeitsschritte dann nacheinander auf ein oder
-mehrere Dokumente angewendet.
-
-### Agentenschritt {#step-agent}
-
-Gibt dem Agenten eine Aufgabe.
-
-### Personenschritt {#step-human}
-
-Bittet jemanden, zu antworten, zu prüfen oder zu entscheiden.
-
-### Werkzeugschritt {#step-tool}
-
-Führt ein geprüftes Programm aus.
-
-### Gesprächsschritt {#step-talk}
-
-Schickt die Änderungen einer Prüfung an den Agenten des geprüften Schritts zurück.
+Ein Schritt in einem Prozessschema oder in einem Durchlauf ist ein klar definierter, eigenständiger
+Abschnitt oder eine einzelne Aktivität. Mehrere solcher Schritte hintereinander können als
+Prozessschema gespeichert werden. In einem Durchlauf werden diese Arbeitsschritte dann nacheinander
+auf ein Dokument angewendet.
 
 ## Segment {#segment}
 
@@ -158,10 +145,10 @@ geschrieben in SHACL.
 Eine versionierte Anweisungsdatei für den Agenten, mit einer Beschreibung in einem Satz, die
 Werkzeuge und Artefakte bündeln kann.
 
-## Thread {#thread}
+## Durchlauf {#thread}
 
 Ein Stück Arbeit, gezeigt als Chat: Nachrichten, die Antworten des Agenten, die Schritte, die
-er ausführte, und was sie erzeugten. Mehrere Menschen können in einem Thread schreiben.
+er ausführte, und was sie erzeugten. Mehrere Menschen können in einem Durchlauf schreiben.
 
 ## Veröffentlichung {#release}
 
@@ -180,7 +167,7 @@ PC des Hosts ausführt oder das mit DMW kommt. Werkzeuge und die Skills, die sie
 die Elemente, die Code ausführen können. Läuft eine Werkzeugversion zum ersten Mal auf einem
 PC, erlaubt die Person, der er gehört, das dort.
 
-## Workflow {#workflow}
+## Prozessschema {#workflow}
 
-Eine gespeicherte, versionierte Folge von Schritten für eine Aufgabe. Ein Thread mit ihm führt
-Sie durch seine Schritte.
+Eine gespeicherte, versionierte Folge von Schritten für eine Aufgabe. Er kann als Durchlauf
+instanziiert werden, um eine Aufgabe zu bearbeiten.

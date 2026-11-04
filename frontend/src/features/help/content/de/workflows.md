@@ -10,8 +10,8 @@ instanziieren.
 
 ## Ein Prozesschema instanziieren {#run}
 
-**Diesen Prozesschema ausführen…** öffnet die Durchlauf-Ansicht in Vorbereitung, mit diesem Prozesschema
-gewählt. Siehe [Einen Durchlauf starten](/help/run#start).
+**Dieses Prozesschema ausführen…** öffnet die Durchlauf-Ansicht in Vorbereitung, mit diesem Prozesschema
+gewählt. Siehe [Einen Durchlauf starten](/help/threads#start).
 
 ## Prozesschemata bearbeiten {#edit}
 
@@ -29,3 +29,11 @@ veraltete Version. Neue Durchläufe und oder Abzweigungen aktiver Durchläufe nu
 Wenn Sie in einem Durchlauf eine gute Arbeitsweise gefunden haben, können Sie die Schritte dieses
 Durchlaufes als neues Prozesschema speichern, um sie bei zukünftigen Durchläufen zu wiederholen.
 Hierfür wählen sie "Prozesschema aus diesem Durchlauf erstellen" in der Ansicht des Durchlaufes.
+
+# Stapeldurchlauf
+Wenn ein bestimmtes Prozesschema genau zu den Ergebnissen führt, die Sie erwarten, können Sie
+sie mit ihm Stapeldurchläufe initiieren, um ihn effizient auf eine große Menge von Dokumente anzuwenden.
+Für jedes Dokument wird ein einzelner Durchlauf erstellt, der in Ihrem Durchläufe Menü erscheint.
+
+Idealerweise sollten Sie bei Prozesschemata die Sie für Stapeldurchläufe verwenden wollen so
+wenig Arbeitsschritte die menschlichen Eingaben benötigen wie möglich verwenden.

@@ -1,7 +1,7 @@
 # Dokumente
 
-**Dokumente** zeigt die Korpora des Projekts und ihre Dokumente. Hier lesen Sie die Quellen
-und beginnen die Arbeit daran.
+Das menü **Dokumente** zeigt die Korpora des Projekts und ihre Dokumente.
+Hier lesen Sie die Quellen und beginnen die Arbeit daran.
 
 ## Korpus, Dokument, Segment {#terms}
 
@@ -26,8 +26,10 @@ Eine Korrektur erzeugt eine neue Version; das Original wird nie überschrieben.
 
 ## Mit einem Dokument arbeiten {#start-work}
 
-(Starten Sie auf der Dokumentseite einen Durchlauf)(/help/runs#start). Die Durchlauf-Ansicht öffnet sich neben dem
-Dokument und bietet die Workflows an, die davon ausgehen können, etwa „Die Annotationsrichtlinien erstellen“.
+Um ein Dokument mit einem Dokument zu arbeiten, wählen sie **Durchlauf mit diesem Dokument starten** in der
+Ansicht des Dokuments auf der **Dokumente** Seite. Die Durchlauf-Ansicht öffnet sich neben dem
+Dokument und bietet die Workflows an, die davon ausgehen können,
+etwa „Die Annotationsrichtlinien erstellen“.
 
 ## Weitere Dokumente importieren {#import}
 

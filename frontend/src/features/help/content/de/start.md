@@ -8,11 +8,10 @@ Nutzenden definierten Domäne zu machen.
 Der Ablauf der Extraktionen wird über **Prozessschemata** definiert, die eine gespeicherte,
 versionierte Folge von Arbeitschritten für verschiedene Aufgaben darstellen.
 Jeder dieser Schritte löst eine einzelne Teilaufgabe, wie zum Beispiel das Auflösen
-lateinischer Abkürzungen oder die Valiederung der Ergebnisse früherer Arbeitsschritte.
+lateinischer Abkürzungen oder die Validierung der Ergebnisse früherer Arbeitsschritte.
 
 Um Dokumente aus dem Korpus zu bearbeiten werden diese Prozessschemata als einzelne
 **Durchläufe** instanziert und dann Schritt-für-Schritt abgearbeitet. 
-
 Sollte sich innerhalb eines Durchlaufes die Notwendigkeit ergeben von den vom
 Prozessschemata vorgegebenen Schritten abzuweichen ist das jederzeit flexibel
 möglich.
@@ -21,6 +20,13 @@ und als Vorlage für zukünftige Durchläufe verwendet werden. Der DMW speichert
 Dokumentation aller Extraktionen zusammen mit den extrahierten Informationen, um
 -vergleichbar mit einem Labortagebuch- alle Vorgänge nachvollziehbar und
 reproduzierbar zu machen.
+
+Änderungen, die sich aus Durchläufen ergeben werden im letzten Schritt von einer
+Kuratorin oder einem Kurator validiert und dann im **Datenmodell** ergänzt.
+
+Prozesschemata, anhand derer die gewünschten Änderungen am Datenmodell verlässlich
+erzeugt werden können, können als **Stapelläufe** instanziiert werden, um große
+Mengen an Dokumenten zeitgleich und effizient bearbeiten zu können.
 
 ## Wichtigste Komponenten des DMW {#components}
 - **Projekte** beinhalten einen Datenkorpus und werden genutzt

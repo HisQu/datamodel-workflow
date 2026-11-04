@@ -1,8 +1,8 @@
 # Das Datenmodell
 
-Das **Datenmodell** beschreibt die Welt des Projekts: die Arten von Dingen (Klassen,
+Das Datenmodell beschreibt die Welt des Projekts: die Arten von Dingen (Klassen,
 etwa *Pfründe*), ihre Beziehungen (Eigenschaften, etwa *hat Amt inne*), die Shapes, denen
-Daten folgen müssen, und die Kompetenzfragen, die es beantworten muss. **Datenmodell** zeigt
+Daten folgen müssen, und die Kompetenzfragen, die es beantworten muss. Datenmodell zeigt
 seine Begriffe; der Kopf der Seite zeigt die Prüfungen der Version und listet ihre
 Veröffentlichungen.
 
@@ -14,25 +14,20 @@ es damals war: seine Klassen, Beziehungen, Attribute, Annotationen und Individue
 ihrem eigenen Baum neben den Details des gewählten Begriffs, oder als Turtle-Text.
 
 Jeder Begriff hat eine eigene Webadresse (IRI). Das Datenmodell ist in Modulen abgelegt: zuerst
-die eigenen des Projekts, dann was es erbt, etwa die **DMW-Basis**, die Sie öffnen, aber nicht
+die eigenen des Projekts, dann was es erbt, etwa die DMW-Basis, die Sie öffnen, aber nicht
 ändern können.
 
 ## Eine Änderung vorschlagen {#propose}
 
-Es gibt zwei Wege, und beide enden in einem [Review](/help/reviews):
+Änderungen am Datenmodell können direkt im Datenmodell über die Option **Bearbeiten**
+vorgeschlagen werden. Der DMW öffnet dann einen kleinen [Durchlauf](/help/glossary#thread),
+in dem das Datenmodell editiert werden kann.
 
-- **Bearbeiten** an einem Begriff öffnet einen kleinen Thread mit dem Editor als erstem
-  Schritt.
-- Bitten Sie in einem beliebigen Thread den Agenten: Er sieht die Begriffe nach und schlägt
-  einen Änderungssatz vor.
+Alternativ können Änderungen innerhalb von Durchläufen, die zum Beispiel
+entlang eines [Prozessschemas](/help/glossary#workflows) arbeiten entstehen.
 
-## Prüfungen {#checks}
-
-**Prüfungen**, nach der Version im Kopf der Seite, sagt, was DMW beim Prüfen dieser Version
-gefunden hat: ob sich das Datenmodell widerspricht, ob eine Klasse keine Mitglieder haben kann,
-ob Daten zu den Shapes passen und ob die Kompetenzfragen Antworten bekommen. Ein Klick zeigt
-jede Prüfung. Ein Begriff, an dem eine Prüfung fehlschlägt, trägt ein Warnzeichen. Dieselben
-Prüfungen laufen an jedem Änderungssatz, bevor er übernommen wird.
+In beiden Fällen werden die Änderungen im [Änderungssatz](/help/glossary#change-set) gesammelt
+und am Ende von einer Kuratorin oder einem Kurator geprüft.
 
 ## Veröffentlichungen {#releases}
 

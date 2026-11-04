@@ -1,23 +1,19 @@
-# Extrahierte Daten und Veröffentlichungen
+# Extrahierte Informationen und Veröffentlichungen
 
-Extraktions-Workflows machen aus Dokumenten Daten, die zum Datenmodell passen. Ein Dokument
+Extraktions-Prozesschemata machen aus Dokumenten Informationen, die zum Datenmodell passen. Ein Dokument
 zeigt unter **Zu diesem Dokument hinzugefügt**, was hinzukam, und ein Begriff im **Datenmodell**
 zeigt seine Verwendung **In den Daten**, jedes Ergebnis mit seinem Zustand.
 
-## Extrahierte Daten annehmen {#accept}
+## Extrahierte Informationen annehmen {#accept}
 
-Bestätigte Ergebnisse warten als Vorschläge. Sie anzunehmen ist ein Schritt in einem Thread,
-wie ein Review: Er wartet unter **Wartet auf Sie** auf eine Kuratorin oder einen Kurator.
-
-**Prüfung öffnen** öffnet ihn, wo immer das Ergebnis erscheint. Jede Aussage zeigt die genaue
-Textstelle, auf der sie beruht. Im Schritt wählt eine Kuratorin oder ein Kurator **In die
-Wissensdaten übernehmen** oder **Ablehnen**, mit Begründung.
+Änderungen am Datenmodell, am Datenkorpus oder an Prozessschemata die in einem Durchlauf,
+erarbeitet werden, werden erst ins Projekt übernommen, nachdem eine Kuratorin oder einen Kurator
+diese Änderung bestätigt hat.
 
 ## Provenienz {#provenance}
 
 Die **Herkunft** eines Ergebnisses sagt, woher es stammt: der Schritt und seine Version, der
-Thread-Eintrag, das LLM und wer es geprüft und entschieden hat. DMW hält das fest, wenn es geschieht; der
-Agent schreibt es nie.
+Thread-Eintrag, das LLM und wer es geprüft und entschieden hat.
 
 ## Veröffentlichen und exportieren {#export}
 
