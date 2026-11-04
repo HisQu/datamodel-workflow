@@ -3,7 +3,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { AccessList } from "../../../api/access/accessModel";
+import { readAccessList } from "../../../api/access/accessApi";
+import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
 import i18n from "../../../i18n";
 import ProjectAccessPage from "./ProjectAccessPage";
 
@@ -11,7 +12,7 @@ const LIST: AccessList = {
   projectId: "fictional-project",
   revision: 1,
   groups: [],
-  people: [{ userId: "dora", groupIds: [], itemCurations: [], manageable: false, paths: [] }],
+  people: [{ userId: "dora", groupIds: [], itemCurations: [], paths: [] }],
   includableGroupIds: [],
   givable: new Set(),
   itemKinds: [],
@@ -67,4 +68,28 @@ it("opens on People with the person's panel when the address names a person", as
 it("opens on Groups without a person", async () => {
   await open("/access");
   expect(pressed()).toEqual([i18n.t("access.groups")]);
+});
+
+const group = (groupId: string, name: string, projectId: string | null, membersManageable: boolean): ListedGroup => ({
+  groupId, name, parentId: null, projectId, system: null, grants: [], overrides: [], effective: [], fixed: [],
+  memberIds: [], peopleIds: [], manageable: true, membersManageable, removableMemberIds: [],
+});
+
+// Spec: Johannes, 4 Nov, on adding people to an included installation group (docs/sources/johannes-intent-2026-10-27-frontend.md):
+// "Add people" offers every group of the list the server says the viewer may put people into (`membersManageable`),
+// the included installation groups among them under their own heading; whatever the viewer may switch on here.
+it("offers in Add people the installation groups the viewer may put people into", async () => {
+  const groups = [group("register", "Fictional register", null, true), group("leads", "Fictional leads", "fictional-project", false), group("helpers", "Fictional helpers", "fictional-project", true)];
+  vi.mocked(readAccessList).mockResolvedValueOnce({ ...LIST, groups, namedGroups: new Map(groups.map((listed) => [listed.groupId, listed])) });
+  await open("/access");
+
+  const add = [...container.querySelectorAll("button")].find((button) => button.textContent === i18n.t("access.addPeople"));
+  await act(async () => { add?.click(); await Promise.resolve(); });
+
+  const select = container.querySelector("select");
+  const options = [...(select?.querySelectorAll("option") ?? [])].map((option) => ({ name: option.textContent, heading: option.closest("optgroup")?.label ?? null }));
+  expect(options).toEqual([
+    { name: "Fictional helpers", heading: null },
+    { name: "Fictional register", heading: i18n.t("access.installationGroups") },
+  ]);
 });

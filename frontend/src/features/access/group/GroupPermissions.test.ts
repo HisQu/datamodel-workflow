@@ -26,6 +26,8 @@ const contributors = (grants: readonly Grant[]): ListedGroup => ({
   memberIds: [],
   peopleIds: [],
   manageable: true,
+  membersManageable: true,
+  removableMemberIds: [],
 });
 /** The project's list as the server reads it, a new object each time, as every read gives. */
 const listWith = (givable: readonly Permission[], grants: readonly Grant[] = [grant("view"), grant("propose")]): AccessList => {

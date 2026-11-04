@@ -11,8 +11,8 @@ import Field from "../../../ui/forms/Field";
 import { FORM_CARD_TIGHT_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 
 interface AddMemberFieldProps {
-  /** The groups the viewer may put people into here, with their names, first on top. */
-  groups: readonly { readonly groupId: string; readonly name: string }[];
+  /** The groups the viewer may put people into here, with their names, the project's own first; installation groups show apart. */
+  groups: readonly { readonly groupId: string; readonly name: string; readonly installation: boolean }[];
   /** Preselected among `groups`. */
   defaultGroupId: string;
   /** Puts the chosen account into the group; the change applies at once, with Undo. */
@@ -43,6 +43,9 @@ export default function AddMemberField({ groups, defaultGroupId, onAddToGroup }:
     setChosen((previous) => (previous !== null && previous.displayName !== text ? null : previous));
   }, []);
   const mayInvite = chosen === null && typed.nothingMatches && target !== "";
+  const own = groups.filter((group) => !group.installation);
+  const installation = groups.filter((group) => group.installation);
+  const option = (group: AddMemberFieldProps["groups"][number]) => <option key={group.groupId} value={group.groupId}>{group.name}</option>;
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -66,7 +69,8 @@ export default function AddMemberField({ groups, defaultGroupId, onAddToGroup }:
         <Field id={`${fieldId}-group`} label={t("access.group")}>
           {(control) => (
             <select {...control} className={FORM_SELECT_CLASS} value={target} onChange={(event) => { setGroupId(event.target.value); }}>
-              {groups.map((group) => <option key={group.groupId} value={group.groupId}>{group.name}</option>)}
+              {own.map(option)}
+              {installation.length > 0 ? <optgroup label={t("access.installationGroups")}>{installation.map(option)}</optgroup> : null}
             </select>
           )}
         </Field>

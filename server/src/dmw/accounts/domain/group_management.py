@@ -17,7 +17,8 @@ here reads a database or a clock.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final
 
 from dmw.accounts.domain.groups import check_parent
 from dmw.accounts.domain.permission_sets import (
@@ -27,6 +28,7 @@ from dmw.accounts.domain.permission_sets import (
     Permission,
     SystemGroup,
 )
+from dmw.accounts.domain.users import AccountKind, AccountState
 from dmw.accounts.domain.values import invalid_value
 
 if TYPE_CHECKING:
@@ -35,9 +37,52 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.groups import Group
     from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.permission_state import PermissionState
+    from dmw.accounts.domain.users import User
     from dmw.kernel.ids import ProjectId, UserId
 
 _PINNED_ON_TOP = frozenset({SystemGroup.ADMINISTRATORS, SystemGroup.PROJECT_ADMINISTRATORS})
+
+
+class KeptMember(StrEnum):
+    """Why a member stays in a group whoever asks (GS-3)."""
+
+    INSTALLATION_ACCOUNT = "installation_account"
+    LAST_ADMINISTRATOR = "last_administrator"
+    LAST_PROJECT_ADMINISTRATOR = "last_project_administrator"
+
+
+_KEPT_ACTIVE: Final = {
+    SystemGroup.ADMINISTRATORS: KeptMember.LAST_ADMINISTRATOR,
+    SystemGroup.PROJECT_ADMINISTRATORS: KeptMember.LAST_PROJECT_ADMINISTRATOR,
+}
+KEPT_ACTIVE_GROUPS: Final = frozenset(_KEPT_ACTIVE)
+"""The groups that keep one of their people active, so taking someone out reads accounts."""
+
+
+def kept_member(
+    state: PermissionState,
+    group_id: GroupId,
+    user_id: UserId,
+    *,
+    active: frozenset[UserId],
+    installation: UserId | None,
+) -> KeptMember | None:
+    """Why the person stays in the group whoever asks, or None: the installation's own account
+    keeps its place, and the installation's Administrators and each project's keep another of
+    their people active (`active`: the accounts `active_person` says so of)."""
+    if user_id == installation:
+        return KeptMember.INSTALLATION_ACCOUNT
+    system = _system(state, group_id)
+    kept = None if system is None else _KEPT_ACTIVE.get(system)
+    if kept is None or (state.members.get(group_id, frozenset()) - {user_id}) & active:
+        return None
+    return kept
+
+
+def active_person(user: User) -> bool:
+    """An account that keeps an Administrators group going: active, and a person's, since the
+    installation's own account signs nobody in."""
+    return user.state is AccountState.ACTIVE and user.kind is not AccountKind.INSTALLATION
 
 
 @dataclass(frozen=True, slots=True)

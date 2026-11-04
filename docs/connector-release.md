@@ -54,6 +54,20 @@ we certainly can do that for the proper way" (F159).
    fleet job on a Windows host with Rust and a native Linux host, and copy their files into one
    `<version>/` folder (RE-6 says how runs combine). No secret is needed or given. The
    `connector-release` workflow builds the same, macOS included, when GitHub Actions can run.
+   **The wheels from other repositories.** A release carries `embedding`, from HisQu/Embedding,
+   which a build job can't reach. Its reviewed wheel is built once on a PC with access (`just
+   tool-wheels`) and its sha256 pinned in `scripts/tool_wheels.toml`; each build job gets that
+   file as an input and passes its folder with `--carry-wheels <folder>`. The build stops
+   unless the folder holds exactly one wheel of the pinned version with the pinned digest. Its
+   builds aren't reproducible, so rebuilding gives other bytes: carry the reviewed file, not a
+   new build. A build without `--carry-wheels` carries only this repository's packages; a
+   release job checks that the connector it built names `tool-wheels/embedding-<version>-…`.
+   **macOS Apple Silicon** comes from the `connector-release` workflow, started by hand once
+   for the pushed release commit with only macOS: `gh workflow run connector-release.yml --ref
+   <branch> -f tray=true -f macos_only=true`. Take its `connector-darwin-aarch64` and
+   `connector-package-darwin-aarch64` artifacts' files into the version folder. Its runner
+   can't reach HisQu/Embedding either and gets no wheel input, so the macOS connector doesn't
+   carry `embedding` yet; a tool that pins it needs a `find_links` folder there.
 3. **Sign** on the PC that holds the key: `just connector-release-sign <folder>/<version>`. It
    signs each update file (`*-setup.exe`, `*.app.tar.gz`) for that version and writes
    `latest.json`, `downloads.json` and `SHA256SUMS`. Before `latest.json` names a signature, it

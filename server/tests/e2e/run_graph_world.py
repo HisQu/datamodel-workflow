@@ -9,8 +9,10 @@ a fake connector, with no LLM:
 - `run3`: "Check and sign off", whose sub-workflow stopped part way: its person step answered,
   its agent step starting only on request;
 - `run4`: the annotation Workflow again, its agent turn waiting for a free slot on the host's PC.
-Staging checks each Run's projection, prints the Runs' pages and leaves the administrator and
-those pages to the walk (`tests/e2e/sandbox_seed.py`). Fictional people and texts only.
+The administrator, Ada Fictional, hosts every Run; Konrad Quellenfeld contributes, so he sees
+them under Shared, run1 waiting for Ada. Staging checks each Run's projection, prints the Runs'
+pages and leaves both people and those pages to the walk (`tests/e2e/sandbox_seed.py`).
+Fictional people and texts only.
 """
 
 from __future__ import annotations
@@ -19,7 +21,9 @@ import sys
 import time
 from typing import TYPE_CHECKING, Final
 
+from dmw.accounts import ProjectRole
 from dmw.kernel.json_forms import compact_json_text
+from dmw.seeding import DmwApiClient
 from tests.api.routes.threads.test_threads_routes import _started_turn
 from tests.api.threads_setup import (
     _new,
@@ -30,7 +34,16 @@ from tests.api.threads_setup import (
     message,
     receive_until,
 )
-from tests.e2e.sandbox_seed import Seed, administrator, staged_in_process
+from tests.e2e.sandbox_seed import (
+    KONRAD,
+    Membership,
+    Seed,
+    administrator,
+    approved_member,
+    signed_in,
+    staged_in_process,
+)
+from tests.seeding.in_process import TestClientTransport
 from tests.support import at, facts_of, workflow_of
 from tests.threads.fictional_threads import finished_payload
 
@@ -306,6 +319,8 @@ def _check_staged(
         return found
 
     assert at(facts(run1), "projection", "open_human_step", "step_key") == "confirm"
+    # A live Run's request: its writers', so another member's list names its host (4 Nov).
+    assert at(facts(run1), "projection", "open_human_step", "audience") == "participants"
     assert at(facts(run2), "projection", "workflow", "completed") is True
     # Run 3 stopped part way: nothing asked, open or running; its agent step waits to be started.
     stopped = facts(run3)
@@ -328,6 +343,12 @@ def _check_staged(
 
 def _stage(client: TestClient) -> Seed:
     world = build_api_world(client)
+    ada = administrator(world)
+    admin = signed_in(DmwApiClient(TestClientTransport(client)), ada)
+    konrad = approved_member(admin, KONRAD, Membership(world.project_id, ProjectRole.CONTRIBUTOR))
+    # Accepting an invitation may leave its session in the test client's jar; the stage goes on
+    # as the administrator, by her bearer token alone.
+    client.cookies.clear()
     check, sign_off, content_version = _publish(client, world)
     with connected_connector(world) as connector:
         start = _started_turn(world, connector)
@@ -371,7 +392,7 @@ def _stage(client: TestClient) -> Seed:
         "run4": f"/threads/{run4}",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Runs
-    return Seed({"administrator": administrator(world)}, pages)
+    return Seed({"administrator": ada, "contributor": konrad}, pages)
 
 
 if __name__ == "__main__":
