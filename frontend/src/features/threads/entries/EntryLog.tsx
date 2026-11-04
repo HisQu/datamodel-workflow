@@ -22,6 +22,11 @@ interface EntryLogProps {
   live: LiveThreadSnapshot | undefined;
   /** The entry the address names, scrolled to once it is held. */
   highlightedEntry: number | null;
+  /**
+   * Whether new entries keep the view at the log's end; not while the current step below asks the
+   * viewer something, which then keeps the view (usability round 2, 4 Nov).
+   */
+  followEnd: boolean;
 }
 
 /**
@@ -29,7 +34,7 @@ interface EntryLogProps {
  * then everything held, then what the running turn is doing. While the user is at the end,
  * new entries keep the view at the end; the entries shown count as read.
  */
-export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogProps) {
+export default function EntryLog({ threadId, live, highlightedEntry, followEnd }: EntryLogProps) {
   const { t } = useTranslation();
   const client = useThreadLiveClient();
   const endRef = useRef<HTMLDivElement>(null);
@@ -67,10 +72,10 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
         return;
       }
     }
-    if (followingEnd.current && highlightedEntry === null) {
+    if (followingEnd.current && followEnd && highlightedEntry === null) {
       endRef.current?.scrollIntoView({ block: "end" });
     }
-  }, [lastNumber, highlightedEntry, openProgress]);
+  }, [lastNumber, highlightedEntry, openProgress, followEnd]);
 
   useEffect(() => {
     if (lastNumber > 0 && document.visibilityState === "visible") {

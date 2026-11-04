@@ -1,4 +1,5 @@
 import type { TermLabel } from "../../../api/content/ontologyApi";
+import { isJsonObject, type JsonObject } from "../../../api/http/jsonDecoding";
 import type { VitaAssembly } from "../../../api/threads/batchesApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
@@ -102,49 +103,168 @@ export function describeStatement(statement: InstanceStatement, individuals: rea
   });
 }
 
-/** A statement to show on its own, and the statements it shows for: those that only name an individual it gives as a value. */
+/**
+ * How a project lays out its instance data (C-B7 AB-5), from the `dmw-abox-view/1` artifact it
+ * binds to `abox_view`: the classes and properties of the evidence layer, which anchors a
+ * statement in its text rather than saying what the text says.
+ */
+export interface AboxViewProfile {
+  readonly evidenceClasses: ReadonlySet<string>;
+  readonly evidenceProperties: ReadonlySet<string>;
+  /** How one statement reads (Daniel's statement card); `null` shows what it says as written. */
+  readonly statements: StatementCardShape | null;
+}
+
+/**
+ * Daniel's statement card, as data: `content` names the properties by which a statement says what
+ * it is about, an event or a state, whose class is its kind; `participation` reads who takes part
+ * in that as one line, "actor as role".
+ */
+export interface StatementCardShape {
+  readonly content: ReadonlySet<string>;
+  readonly participation: { readonly property: string; readonly actor: string; readonly role: string } | null;
+}
+
+/** A project without a profile: nothing is evidence, every row shows (AB-5's neutral fallback). */
+export const NO_VIEW_PROFILE: AboxViewProfile = { evidenceClasses: new Set(), evidenceProperties: new Set(), statements: null };
+
+/** A view profile from the definition of the artifact a project binds to `abox_view`; any other artifact lays nothing out. */
+export function viewProfileOf(definition: JsonObject | null): AboxViewProfile {
+  const content = definition?.["schema"] === "dmw-abox-view/1" ? definition["content"] : null;
+  const evidence = isJsonObject(content) ? content["evidence"] : null;
+  if (!isJsonObject(content) || !isJsonObject(evidence)) return NO_VIEW_PROFILE;
+  const iris = (value: unknown) => new Set(Array.isArray(value) ? value.filter((iri): iri is string => typeof iri === "string") : []);
+  const card = content["statements"];
+  const participation = isJsonObject(card) ? card["participation"] : null;
+  const { property, actor, role } = isJsonObject(participation) ? participation : {};
+  return {
+    evidenceClasses: iris(evidence["classes"]),
+    evidenceProperties: iris(evidence["properties"]),
+    statements: isJsonObject(card) ? {
+      content: iris(card["content"]),
+      participation: typeof property === "string" && typeof actor === "string" && typeof role === "string" ? { property, actor, role } : null,
+    } : null,
+  };
+}
+
+/** A statement's descriptions as the view lays them out: what it says, then its evidence, folded. */
+export interface StatementLayout {
+  readonly said: readonly StatementDescription[];
+  readonly evidence: readonly StatementDescription[];
+}
+
+/**
+ * The one rule that sets a statement's evidence apart (Demo 2's accept step, 4 Nov): an individual
+ * of an evidence class, or of a class under one by the data model's parents, is evidence with all
+ * its rows. Any other keeps its rows, but for those of an evidence property or whose every value is
+ * evidence, which go with the evidence under its name. The data stays as written; only where it
+ * shows changes.
+ */
+export function layOutStatement(descriptions: readonly StatementDescription[], profile: AboxViewProfile, parentsOf: (iri: string) => readonly string[]): StatementLayout {
+  const isEvidence = (individual: Individual) => [...individual.classes, ...classesAbove(individual.classes, parentsOf)].some((iri) => profile.evidenceClasses.has(iri));
+  const isEvidenceRow = (row: StatementDescription["rows"][number]) => profile.evidenceProperties.has(row.property)
+    || (row.values.length > 0 && row.values.every((value) => value.kind === "individual" && isEvidence(value.individual)));
+  const said: StatementDescription[] = [];
+  const evidence: StatementDescription[] = [];
+  for (const description of descriptions) {
+    if (isEvidence(description.individual)) {
+      evidence.push(description);
+      continue;
+    }
+    const links = description.rows.filter(isEvidenceRow);
+    said.push(links.length === 0 ? description : { ...description, rows: description.rows.filter((row) => !links.includes(row)) });
+    if (links.length > 0) evidence.push({ individual: description.individual, rows: links });
+  }
+  return { said, evidence };
+}
+
+/** A statement to show on its own, how it is laid out, and the statements it shows for: those that only name an individual it gives as a value. */
 export interface ShownStatement<T> {
   readonly shown: T;
+  readonly layout: StatementLayout;
   readonly absorbed: readonly T[];
 }
 
 /**
  * Statements shown together, without repeating one (O-1): a statement that only types and names
- * individuals another of them gives as values (a Place "Sonstwo" that a Petition's "benefice in"
+ * individuals another of them shows as values (a Place "Sonstwo" that a Petition's "benefice in"
  * names) is shown by that value, with its class, and not again on its own, unless it has a note.
- * The first statement that names it takes it; order is kept.
+ * Only a value shown open counts, not one under the other's evidence: `layOut`, the statement's
+ * `layOutStatement`, is the one answer both read (Sol review R1, 4 Nov). The first statement that
+ * names it takes it; order is kept.
  */
-export function absorbNamedIndividuals<T extends { readonly statement: InstanceStatement }>(
-  items: readonly T[],
-  individuals: readonly Individual[],
-  isTerm: (iri: string) => boolean,
-): ShownStatement<T>[] {
-  const described = items.map((item) => ({ item, descriptions: describeStatement(item.statement, individuals, isTerm) }));
-  const namedOnly = (descriptions: readonly StatementDescription[]) => descriptions.length > 0 && descriptions.every((description) => description.rows.length === 0);
-  const valuesOf = (descriptions: readonly StatementDescription[]) => new Set(descriptions.flatMap((description) => description.rows.flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" ? [value.individual.iri] : [])))));
+export function absorbNamedIndividuals<T extends { readonly statement: InstanceStatement }>(items: readonly T[], layOut: (item: T) => StatementLayout): ShownStatement<T>[] {
+  const laidOut = items.map((item) => ({ item, layout: layOut(item) }));
+  const namedOnly = ({ said, evidence }: StatementLayout) => said.length + evidence.length > 0 && [...said, ...evidence].every((description) => description.rows.length === 0);
+  const valuesShown = ({ said }: StatementLayout) => new Set(said.flatMap((description) => description.rows.flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" ? [value.individual.iri] : [])))));
   const absorber = new Map<T, T>();
-  for (const { item, descriptions } of described) {
+  for (const { item, layout } of laidOut) {
     // One with a note keeps its own line, where the note shows.
-    if (!namedOnly(descriptions) || item.statement.note !== "") continue;
-    const named = descriptions.map((description) => description.individual.iri);
-    const by = described.find((other) => other.item !== item && !namedOnly(other.descriptions) && named.every((iri) => valuesOf(other.descriptions).has(iri)));
+    if (!namedOnly(layout) || item.statement.note !== "") continue;
+    const named = [...layout.said, ...layout.evidence].map((description) => description.individual.iri);
+    const by = laidOut.find((other) => other.item !== item && !namedOnly(other.layout) && named.every((iri) => valuesShown(other.layout).has(iri)));
     if (by !== undefined) absorber.set(item, by.item);
   }
-  return described
+  return laidOut
     .filter(({ item }) => !absorber.has(item))
-    .map(({ item }) => ({ shown: item, absorbed: items.filter((other) => absorber.get(other) === item) }));
+    .map(({ item, layout }) => ({ shown: item, layout, absorbed: items.filter((other) => absorber.get(other) === item) }));
+}
+
+/** A description with what the same statement says about its values drawn under them. */
+export interface NestedDescription {
+  readonly individual: Individual;
+  readonly rows: readonly { readonly property: string; readonly values: readonly (StatementValue | { readonly kind: "nested"; readonly description: NestedDescription })[] }[];
+}
+
+/**
+ * What a statement says, read as one whole (usability round 1, 4 Nov): each description that a
+ * value of another names (a claim's event, the event's participations) sits under that value,
+ * once; the rest are its roots, in order. Nothing is dropped: a description no root reaches,
+ * as in a cycle, is a root of its own.
+ */
+export function nestSaid(said: readonly StatementDescription[]): NestedDescription[] {
+  const byIri = new Map(said.map((description) => [description.individual.iri, description]));
+  const named = new Set(said.flatMap((description) => description.rows.flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" && value.individual.iri !== description.individual.iri ? [value.individual.iri] : [])))));
+  const placed = new Set<string>();
+  const nest = (description: StatementDescription): NestedDescription => {
+    placed.add(description.individual.iri);
+    return {
+      individual: description.individual,
+      rows: description.rows.map((row) => ({
+        property: row.property,
+        values: row.values.map((value) => {
+          const inner = value.kind === "individual" ? byIri.get(value.individual.iri) : undefined;
+          return inner === undefined || placed.has(inner.individual.iri) ? value : { kind: "nested" as const, description: nest(inner) };
+        }),
+      })),
+    };
+  };
+  const nested = said.filter((description) => !named.has(description.individual.iri)).map(nest);
+  for (const description of said) if (!placed.has(description.individual.iri)) nested.push(nest(description));
+  return nested;
+}
+
+/** A part's lines as they are read: those that say something first, in text order, then those that are only evidence (AB-5). */
+export function saidFirst<T>(items: readonly ShownStatement<T>[]): ShownStatement<T>[] {
+  return [...items.filter((item) => item.layout.said.length > 0), ...items.filter((item) => item.layout.said.length === 0)];
 }
 
 /** Its classes without those above another of them (`Petition`, not also `Event`), by the data model's parents. */
 export function mostSpecificClasses(classes: readonly string[], parentsOf: (iri: string) => readonly string[]): string[] {
-  const general = new Set<string>();
+  const general = classesAbove(classes, parentsOf);
+  return classes.filter((iri) => !general.has(iri));
+}
+
+/** Every class above one of `classes` by the data model's parents. */
+function classesAbove(classes: readonly string[], parentsOf: (iri: string) => readonly string[]): Set<string> {
+  const above = new Set<string>();
   const todo = classes.flatMap(parentsOf);
   for (let next = todo.pop(); next !== undefined; next = todo.pop()) {
-    if (general.has(next)) continue;
-    general.add(next);
+    if (above.has(next)) continue;
+    above.add(next);
     todo.push(...parentsOf(next));
   }
-  return classes.filter((iri) => !general.has(iri));
+  return above;
 }
 
 export function wholeGraph(statements: readonly InstanceStatement[]): string {
@@ -157,6 +277,8 @@ export interface UnrecordedInstanceData {
   readonly source: string;
   /** Where selecting their words asks the agent about them (F96); `undefined`: not asked about here. */
   readonly projectId: string | undefined;
+  /** The project they belong to, whose view profile and terms show them (AB-5); `null` when not known. */
+  readonly project: string | null;
   /** The document version (`<document>@<version>`) whose text they are drawn on. */
   readonly document: string;
   /** The model version they were written against (`<collection>@<commit>`), where their terms open. */
@@ -169,10 +291,11 @@ export interface UnrecordedInstanceData {
  * A vita assembled from its parts' results as the instance-data view draws it: on the vita's
  * text, its terms opening at the first part's model version, accepted once every part is.
  */
-export function assembledVita(vita: string, parts: readonly Pick<Extraction, "model" | "state">[], statements: readonly InstanceStatement[]): UnrecordedInstanceData {
+export function assembledVita(vita: string, parts: readonly Pick<Extraction, "model" | "state" | "projectId">[], statements: readonly InstanceStatement[]): UnrecordedInstanceData {
   return {
     source: vita,
     projectId: undefined,
+    project: parts[0]?.projectId ?? null,
     document: vita,
     model: parts[0]?.model ?? "",
     accepted: parts.length > 0 && parts.every((part) => part.state === "accepted"),

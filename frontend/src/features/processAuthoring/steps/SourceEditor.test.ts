@@ -13,7 +13,7 @@ it.each([["en", "Input: Interview notes"], ["de", "Eingabe: Gesprächsnotizen"]]
   const text = renderToStaticMarkup(createElement(SourceEditor, {
     label: "{prompt_notes}", slotName: "prompt_notes", definition,
     source: { source: "input", input: "notes_key" }, slot: { accepts: ["text"], required: true },
-    options: { projectId: "fictional", items: [], mainVersion: null, catalogue: { status: "loaded", value: { selectors: [], valueKinds: [], compactionMethods: [], dmwTools: [], builtInTools: [] } } },
+    options: { projectId: "fictional", items: [], mainVersion: null, catalogue: { status: "loaded", value: { selectors: [], valueKinds: [], compactionMethods: [], dmwTools: [], builtInTools: [] } }, talkSteps: { status: "loaded", value: [] } },
     accepts: null, optional: false, onChange: () => undefined,
   })).replace(/<[^>]+>/g, "");
   expect(text).toContain(expected);

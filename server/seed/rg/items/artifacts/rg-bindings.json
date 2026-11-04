@@ -4,6 +4,7 @@
     "module": "project",
     "roles": {
       "abbreviation_table": "01a15806-d722-75c5-a78e-28c9948827b1",
+      "abox_view": "01a1a52c-5cd0-79f9-abe8-a30d5fd8a645",
       "annotation_guideline": "01a15806-d722-75c5-a78e-28c778ca98ac",
       "corpus_description": "01a158b2-20e4-71fc-bd55-4139207cdec3",
       "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f",

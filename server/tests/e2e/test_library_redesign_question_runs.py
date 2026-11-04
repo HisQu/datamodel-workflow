@@ -30,8 +30,9 @@ from tests.e2e.acceptance_demo import (
     input_text,
     item_made,
     merge_in_review,
-    payload_of,
+    person_stops,
     requested,
+    shown_inputs,
     step_outputs,
 )
 from tests.e2e.library_project import (
@@ -74,9 +75,10 @@ def test_draft_the_questions_takes_out_a_repeated_question_and_merges_nothing(
 ) -> None:
     """0.4, D5 and L-C: the agent asks again, word for word, a question the data model has. The
     consolidation gives the candidate that question's ID: the repeat goes from the change set,
-    so the data model's question stands as it is. The checks run on the consolidated head; the
-    person confirms the questions; the sub-Workflow has no merge, so it exports the change set
-    still open, for the Workflow that nests it to merge (Modelling mode's step 12)."""
+    so the data model's question stands as it is. The checks run on the consolidated head. The
+    sub-Workflow asks no person (D6 (b); Johannes, 4 Nov 06:51: "only the very last gate for the
+    datamodel merge waits for a curator") and has no merge: it exports the consolidated change
+    set still open, for the Workflow that nests it to review and merge."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     asked = _ask_persons(library_world, project)
     demo = project.demo
@@ -85,20 +87,9 @@ def test_draft_the_questions_takes_out_a_repeated_question_and_merges_nothing(
         go_live(demo, thread)
         change_set = _draft(project, connector, "draft", [PERSONS, BENEFICE])
         consolidated = _consolidate(project, connector, thread, "", tmp_path)
-        reviewed = answer(
-            demo,
-            thread,
-            "review",
-            result=consolidated.drafted,
-            comment="The new one stays.",
-        )
         done = completed(demo, thread)
 
-    shown = each(requested(demo, thread, "human_step_requested", "review"), "inputs")
-    assert {(at(input_, "slot"), at(input_, "part")) for input_ in shown} == {
-        ("change_set", "result"),
-        ("report", "report"),
-    }, "the person reviews the questions beside the consolidation's flags"
+    assert person_stops(demo, thread) == set(), "it asks no person"
     given = input_text(requested(demo, thread, "turn_requested", "draft"))
     assert ENTRY.splitlines()[0] in given, "the agent reads the entry as written"
     assert ABBREVIATION[1] not in given, "never the text with its abbreviations written out"
@@ -119,8 +110,6 @@ def test_draft_the_questions_takes_out_a_repeated_question_and_merges_nothing(
     assert at(checked_on, "change_set", "value", "head") == at(consolidated.change_set, "head")
     view = demo.get(f"/content/change-sets/{change_set}")
     assert at(view, "change_set", "state") == "open", "Draft the questions merges nothing"
-    # A person's answer is its own entry, and its result is the review step's export.
-    assert at(payload_of(demo, thread, reviewed)["result"], "change_set_id") == change_set
     texts = [
         str(at(item_made(demo, item), "competency_question", "question"))
         for item in each(view, "items")
@@ -137,11 +126,12 @@ def test_competency_questions_merges_the_reviewed_questions_as_not_checked(
     library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
 ) -> None:
     """0.4, Competency questions: the research intent, the nested Draft the questions, then the
-    curators' review and the merge (the review is the one step 0.4's root lacks: the nested
-    review only confirms, as Modelling mode merges the questions with the model). The agent
-    reads the intent from the Run. A candidate worded like the data model's question is flagged
-    as a possible duplicate and never merged into it: the curator keeps both, and the merge
-    saves two questions of their own beside it, each in plain language and not checked."""
+    curators' review and the merge. The review is the Run's only person stop after the intent,
+    and it shows the consolidation's flags beside the questions (D6 (b); Johannes, 4 Nov 06:51:
+    "only the very last gate for the datamodel merge waits for a curator"). The agent reads the
+    intent from the Run. A candidate worded like the data model's question is flagged as a
+    possible duplicate and never merged into it: the curator keeps both, and the merge saves two
+    questions of their own beside it, each in plain language and not checked."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     asked = _ask_persons(library_world, project)
     demo = project.demo
@@ -153,13 +143,6 @@ def test_competency_questions_merges_the_reviewed_questions_as_not_checked(
             project, connector, "questions.draft", [REWORDED, BENEFICE], request=REQUEST
         )
         consolidated = _consolidate(project, connector, thread, "questions.", tmp_path)
-        answer(
-            demo,
-            thread,
-            "questions.review",
-            result=consolidated.drafted,
-            comment="Both are needed.",
-        )
         reason = "Named and asked are two questions."
         # The questions are new, so they check nothing yet: the curator acknowledges that (D-2).
         merge_in_review(
@@ -167,6 +150,9 @@ def test_competency_questions_merges_the_reviewed_questions_as_not_checked(
         )
         done = completed(demo, thread)
 
+    stops = person_stops(demo, thread)
+    assert stops == {"intent", "review"}, "the intent, then the curators' one review"
+    assert shown_inputs(demo, thread, "review") == {"change_set", "question_flags"}
     worded = consolidated.question(REWORDED)
     assert at(worded, "consolidation") == "possible_duplicate"
     assert asked in [at(found, "focus") for found in each(worded, "findings")]

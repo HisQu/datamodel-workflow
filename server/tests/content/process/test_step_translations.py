@@ -22,7 +22,7 @@ GERMAN: Final = {"name": "Fiktiven Schritt ausführen", "description": "Bearbeit
 
 @pytest.mark.parametrize(
     "file",
-    ["expand-abbreviations", "review-the-change", "assess-the-result", "talk-with-the-agent"],
+    ["expand-the-corpus", "review-the-change", "assess-the-result", "talk-with-the-agent"],
 )
 def test_each_step_kind_preserves_translations_and_shows_the_requested_language(file: str) -> None:
     original = json.loads((STEPS / f"{file}.json").read_bytes())

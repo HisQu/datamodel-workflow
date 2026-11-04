@@ -7,7 +7,7 @@
     },
     "version": 1
   },
-  "description": "Turn the person's request, the entries and their reviewed annotations into plain-language competency question candidates with their evidence, proposed as one change set.",
+  "description": "Turn the person's request, the entries and their checked annotations into plain-language competency question candidates with their evidence, proposed as one change set.",
   "format": "dmw-step/2",
   "inputs": {
     "evidence": {
@@ -53,7 +53,7 @@
       "source": "selector"
     }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@7a63041b27eadb8cb4cbb7c61c6243a17304473f",
+  "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@7479c4a9c19b33b86c7d8b832cca424e5ee55b6d",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
@@ -63,7 +63,7 @@
   "session": {"mode": "thread"},
   "skills": [
     {
-      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@31b69c3ad4369d2572b354bc26f44b019ce7b00e",
+      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@d2463495cb14a23937e2c19571843eeb2bd44b0c",
       "use": "requested"
     },
     {
@@ -91,12 +91,12 @@
   "translations": {
     "de": {
       "description": "Macht aus dem Anliegen, den Einträgen und ihren geprüften Annotationen Kandidaten für Kompetenzfragen in einfacher Sprache mit ihren Belegen und schlägt sie als einen Änderungssatz vor.",
-      "input_labels": {"evidence": "Geprüfte Einträge"},
+      "input_labels": {"evidence": "Annotierte Einträge"},
       "name": "Kompetenzfragen entwerfen"
     },
     "en": {
-      "description": "Turn the person's request, the entries and their reviewed annotations into plain-language competency question candidates with their evidence, proposed as one change set.",
-      "input_labels": {"evidence": "Reviewed entries"},
+      "description": "Turn the person's request, the entries and their checked annotations into plain-language competency question candidates with their evidence, proposed as one change set.",
+      "input_labels": {"evidence": "Annotated entries"},
       "name": "Draft competency questions"
     }
   }

@@ -45,6 +45,7 @@ from pydantic import (
 
 from dmw.content.domain.canonical_json import canonical_json_bytes
 from dmw.content.domain.item_values import ItemName
+from dmw.content.process.abox_view import ABOX_VIEW_SCHEMA, AboxView
 from dmw.content.process.batch_artifacts import (
     ABOX_BATCH_SCHEMA,
     BATCH_PLAN_SCHEMA,
@@ -110,6 +111,7 @@ ARTIFACT_CONTENT_MODELS: Final[Mapping[str, type[DefinitionModel]]] = MappingPro
         BINDINGS_SCHEMA: ProjectBindings,
         REFERENCE_VOCABULARIES_SCHEMA: ReferenceVocabularies,
         QUESTION_COVERAGE_SCHEMA: QuestionCoverage,
+        ABOX_VIEW_SCHEMA: AboxView,
     }
 )
 """The artifact schemas whose content DMW checks when an artifact is committed or read."""
