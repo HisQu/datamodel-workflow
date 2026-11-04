@@ -14,7 +14,7 @@ export interface StepNames {
 
 export const NO_STEP_NAMES: StepNames = { byKey: new Map(), byReference: new Map() };
 
-export function stepNamesOf(process: LoadedProcess): StepNames {
+export function stepNamesOf(process: LoadedProcess, _language?: string): StepNames {
   const byKey = new Map<string, string>();
   const byReference = new Map<string, string>();
   for (const [reference, step] of process.catalogue.steps) {

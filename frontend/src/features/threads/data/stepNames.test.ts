@@ -37,6 +37,18 @@ it("names steps by progress key, into sub-workflows", () => {
   expect(nameOfStep(names, "prepare_subject.expand")).toBe("Expand the entry");
 });
 
+// Spec: usability round 6 (4 Nov 21:30 brief, item 2): a German reader saw step code names ("review", "Personenschritt
+// review"); a step is named by its title in the reader's language, its translation where it has one, else its own.
+it("names a step in the reader's language where its definition is translated", () => {
+  const translated = step("review@2", "Review the annotations");
+  const german = { ...translated, definition: { ...translated.definition, translations: { de: { name: "Die Annotationen prüfen", description: "" } } } } as StepSummary;
+  const inGerman: LoadedProcess = { ...process, catalogue: { ...process.catalogue, steps: new Map([...process.catalogue.steps, ["review@2", german]]) } };
+
+  expect(nameOfStep(stepNamesOf(inGerman, "de-DE"), "review_annotations")).toBe("Die Annotationen prüfen");
+  expect(nameOfStep(stepNamesOf(inGerman, "de"), "renamed_key", "review@2")).toBe("Die Annotationen prüfen");
+  expect(nameOfStep(stepNamesOf(inGerman, "en"), "review_annotations")).toBe("Review the annotations");
+});
+
 it("prefers the step's exact version, and falls back to the key", () => {
   const names = stepNamesOf(process);
   expect(nameOfStep(names, "renamed_key", "review@2")).toBe("Review the annotations");

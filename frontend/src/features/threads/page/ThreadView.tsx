@@ -95,7 +95,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const earlierWorkflows = useMemo(() => [...new Set(overview.departures.map((departure) => departure.workflow))], [overview.departures]);
   const earlierProcesses = useEarlierProcesses(earlierWorkflows, overview.projectId, commit);
   const stepNames = useMemo(
-    () => withEarlierNames(loadedProcess === null ? NO_STEP_NAMES : stepNamesOf(loadedProcess), [...earlierProcesses.values()].map(stepNamesOf)),
+    () => withEarlierNames(loadedProcess === null ? NO_STEP_NAMES : stepNamesOf(loadedProcess), [...earlierProcesses.values()].map((earlier) => stepNamesOf(earlier))),
     [loadedProcess, earlierProcesses],
   );
   const stepNameIn = useCallback(
