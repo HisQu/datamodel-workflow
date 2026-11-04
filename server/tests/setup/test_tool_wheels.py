@@ -45,6 +45,9 @@ def test_the_shipped_manifest_pins_the_embedding_package_tools_use() -> None:
     assert embedding.version == "0.5.1"
     assert embedding.commit == "803a4617e3afebee08c1a5cc4f6edb46afae8177"
     assert embedding.git.startswith("ssh://git@github.com/HisQu/")
+    # The reviewed bytes a release carries (the orchestrator, 4 Nov 06:59): the wheel built
+    # from that commit on 3 Nov, already in the shared checkout's find_links folder.
+    assert embedding.sha256 == "4fd2edd73100548974746690c6771d2baa9234be0ccff5bd7b003c37a7552f31"
 
 
 def test_the_converters_tools_pin_are_this_repository_s_reviewed_wheels() -> None:
@@ -136,3 +139,75 @@ def test_the_version_comes_from_the_wheel_name() -> None:
     assert module.wheel_version(package, wheel) == "0.5.0"
     with pytest.raises(ValueError, match="not a wheel of"):
         module.wheel_version(package, Path("other-0.5.0-py3-none-any.whl"))
+
+
+# Spec: the orchestrator, 4 Nov 2026 06:59 (connector 0.1.8, option A): a release carries a
+# package from another Git repository, such as `embedding`, as the reviewed bytes the manifest
+# pins, passed in because a release job has no access to that repository. Its builds aren't
+# reproducible (two builds of one commit, two digests), so nothing else will do: a missing
+# wheel, another version, other bytes or two candidates stop the release.
+REVIEWED: Final = b"the reviewed wheel's bytes"
+WHEEL: Final = "dmw_fictional-1.0-py3-none-any.whl"
+
+
+def _pinned(module: ModuleType, sha256: str = hashlib.sha256(REVIEWED).hexdigest()) -> object:
+    return module.GitPackage(
+        name="dmw-fictional", version="1.0", git=SOURCE, commit=COMMIT, sha256=sha256
+    )
+
+
+def _folder(tmp_path: Path, files: dict[str, bytes]) -> Path:
+    folder = tmp_path / "given"
+    folder.mkdir()
+    for name, content in files.items():
+        (folder / name).write_bytes(content)
+    return folder
+
+
+def test_a_release_carries_a_git_package_as_its_reviewed_bytes(tmp_path: Path) -> None:
+    module = _tool_wheels()
+    given = _folder(tmp_path, {WHEEL: REVIEWED, "dmw_fictional-0.9-py3-none-any.whl": b"older"})
+
+    carried = module.carry_reviewed_wheels([_pinned(module)], given, tmp_path / "out")
+
+    assert [path.name for path in carried] == [WHEEL]
+    assert (tmp_path / "out" / WHEEL).read_bytes() == REVIEWED
+    assert sorted(path.name for path in (tmp_path / "out").iterdir()) == [WHEEL]
+
+
+@pytest.mark.parametrize(
+    ("files", "refusal"),
+    [
+        ({WHEEL: b"another build of the same commit"}, "sha256"),
+        ({"dmw_fictional-0.9-py3-none-any.whl": REVIEWED}, "no wheel"),
+        ({}, "no wheel"),
+        ({WHEEL: REVIEWED, "dmw_fictional-1.0-py3-none-win_amd64.whl": REVIEWED}, "2 wheels"),
+    ],
+    ids=["other bytes", "other version", "missing", "two candidates"],
+)
+def test_a_release_refuses_anything_but_the_reviewed_bytes(
+    tmp_path: Path, files: dict[str, bytes], refusal: str
+) -> None:
+    module = _tool_wheels()
+    given = _folder(tmp_path, files)
+
+    with pytest.raises(RuntimeError, match=refusal):
+        module.carry_reviewed_wheels([_pinned(module)], given, tmp_path / "out")
+    assert not (tmp_path / "out").exists() or not any((tmp_path / "out").iterdir())
+
+
+def test_a_release_refuses_a_git_package_with_no_reviewed_digest(tmp_path: Path) -> None:
+    module = _tool_wheels()
+    given = _folder(tmp_path, {WHEEL: REVIEWED})
+
+    with pytest.raises(RuntimeError, match="no reviewed sha256"):
+        module.carry_reviewed_wheels([_pinned(module, sha256="")], given, tmp_path / "out")
+
+
+def test_a_git_package_s_digest_is_a_full_sha256() -> None:
+    module = _tool_wheels()
+    entry = f'name = "x"\nversion = "1.0"\ngit = "{SOURCE}"\ncommit = "{COMMIT}"'
+
+    assert module.read_manifest(f"[[packages]]\n{entry}\n")[0].sha256 == ""
+    with pytest.raises(ValueError, match="sha256"):
+        module.read_manifest(f'[[packages]]\n{entry}\nsha256 = "abc"\n')
