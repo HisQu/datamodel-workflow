@@ -2653,3 +2653,7 @@ On a screenshot of the Run "Model a new regest entry (demo) · 10300057" (starte
 On F164 (links say where they lead; a jump moves focus and highlights; an open tab offers to reload after a deploy; a Terra journey check of the demo Run) (14:30):
 
 > Pass on for the 21:00
+
+On the RG III 57 Run's failed alignment check (the agent proposed `rgx:PlenaryRemissionMatterEvent` with `skos:relatedMatch` to the taxonomy's "Plenarablass", which AL-3 refuses), after the companion's explanation of the modelling conventions (15:54):
+
+> I would have expected that grabt but the modelling to be reflective of the new structure so the term stays as expected but the modelling is updated compared to the reference, how would that be fixed for the runs to come and how would i transmit that in the current run
