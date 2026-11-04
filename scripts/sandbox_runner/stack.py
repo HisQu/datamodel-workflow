@@ -48,6 +48,8 @@ SERVER_TEMPLATE: Final = "scripts/templates/server.toml"
 OUTSIDE_SETTINGS: Final = ("DMW_", "RG_SAMPLE_PER_VOLUME")
 OWNER_LABEL: Final = "sandbox"
 READY_SECONDS: Final = 240
+# A held stack may need its first DMW library install before it answers.
+HELD_READY_SECONDS: Final = 900
 # Each service's stop, then its kill: a fleet stop sends SIGTERM and kills the step's slice after
 # systemd's stop timeout, so the whole teardown stays well under a minute (the fleet's owner).
 STOP_SECONDS: Final = 10
@@ -204,7 +206,7 @@ class Stack:
             IRI_BASE_VARIABLE: IRI_BASE,
         }
 
-    def start_app(self) -> None:
+    def start_app(self, *, ready_seconds: int = READY_SECONDS) -> None:
         """The server and the web app on the databases, until both answer through the web app.
         Each is registered as it starts, so a start stopped part way still stops it."""
         web = {**own_environment(), "DMW_DEV_SERVER_URL": f"http://127.0.0.1:{self.server_port}"}
@@ -217,13 +219,13 @@ class Stack:
             Service(server, self.files, self.server_environment(), self.logs / "server.log")
         )
         self._services.append(Service(vite, self.files / "frontend", web, self.logs / "web.log"))
-        deadline = time.monotonic() + READY_SECONDS
+        deadline = time.monotonic() + ready_seconds
         while not ready(self.origin):
             if not all(service.running() for service in self._services):
                 message = "the server or the web app stopped; see logs/server.log and logs/web.log"
                 raise SandboxError(message)
             if time.monotonic() > deadline:
-                message = f"the app did not answer within {READY_SECONDS} s; see logs/server.log"
+                message = f"the app did not answer within {ready_seconds} s; see logs/server.log"
                 raise SandboxError(message)
             time.sleep(2)
 
