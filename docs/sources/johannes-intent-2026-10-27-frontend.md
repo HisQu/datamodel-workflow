@@ -2937,6 +2937,10 @@ On "Geweckt" vs "Aufgewacht" (23:41), and on the vertical-outputs side-by-side s
 
 > Right side is better but somehow the lines from t he right cards overlap that would be nice if its fixed till morning
 
+With a screenshot of the vertical layout (23:43):
+
+> Also would be nice if it does not position all those cards to far out vertically that it does not actually get a benefit fromthe vertical design to begin with
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
