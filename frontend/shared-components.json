@@ -87,11 +87,6 @@
     },
     {
       "check": "empty-state",
-      "file": "features/threads/list/ThreadsSidebar.tsx",
-      "reason": "The sidebar's loaded Thread list returns its own padded empty paragraph before building placement sections. EmptyState size=small in ui/feedback replaces that paragraph and keeps threads.list.empty."
-    },
-    {
-      "check": "empty-state",
       "file": "features/workflows/edit/WorkflowChangeList.tsx",
       "reason": "The Workflow diff returns an extra-small changes.none paragraph when no changes exist. EmptyState size=small in ui/feedback replaces it; the domain change-to-row mapping stays here."
     },
