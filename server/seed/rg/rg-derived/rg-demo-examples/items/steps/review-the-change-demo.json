@@ -1,5 +1,5 @@
 {
-  "derived_from": ["01a17d13-e087-7305-8655-076154dd7a86@0271e63a5dd6f151ef171e7b3b91bf8f34f8383e"],
+  "derived_from": ["01a17d13-e087-7305-8655-076154dd7a86@d4d563f1b7619c9f77b85368f03f642bc66175f9"],
   "description": "A curator reviews the whole proposed change with the annotations it rests on, their check and the question flags, and approves, sends back, scraps or merges it.",
   "format": "dmw-step/2",
   "inputs": {
