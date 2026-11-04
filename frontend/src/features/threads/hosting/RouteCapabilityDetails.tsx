@@ -66,7 +66,7 @@ export default function RouteCapabilityDetails({ option }: { option: RouteOption
           <ul className="list-disc space-y-0.5 pl-4 text-xs">
             {gaps.map((gap) => (
               <li key={gap.key}>
-                <Link to={appPaths.newCapabilityOverrides(prefillQuery(gap))} className="app-link underline">
+                <Link to={appPaths.newCapabilityOverrides(prefillQuery(gap))} className="app-link app-link-cue-away underline">
                   {t("threads.hosting.facts.assert", { capability: gap.key })}
                 </Link>
               </li>
@@ -94,7 +94,7 @@ function ClaimSource({ claim }: { claim: CapabilityClaim }) {
       {claim.override === null ? null : (
         <>
           {" · "}
-          <Link to={appPaths.item(claim.override)} className="app-link underline">{t("threads.hosting.facts.openOverride")}</Link>
+          <Link to={appPaths.item(claim.override)} className="app-link app-link-cue-away underline">{t("threads.hosting.facts.openOverride")}</Link>
         </>
       )}
     </span>

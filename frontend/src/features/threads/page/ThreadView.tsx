@@ -42,6 +42,8 @@ const INITIAL_ENTRIES = 100;
 export interface ThreadViewProps {
   threadId: string;
   highlightedEntry: number | null;
+  /** This navigation to the address, new each time a link is followed, also to the same address (F164). */
+  addressKey: string;
   /** A host offer to answer, from the offer link. */
   hostOfferId: string | null;
 }
@@ -63,7 +65,7 @@ export default function ThreadView(props: ThreadViewProps) {
   return <LoadedThreadView {...props} overview={overview.value} live={live} />;
 }
 
-function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, live }: ThreadViewProps & { overview: ThreadOverview; live: LiveThreadSnapshot | undefined }) {
+function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId, overview, live }: ThreadViewProps & { overview: ThreadOverview; live: LiveThreadSnapshot | undefined }) {
   // The project menu names the Thread's project, not "Choose a project…".
   useOpenedProject(overview.projectId);
   const client = useThreadLiveClient();
@@ -217,7 +219,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
           actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} runner={runner} />}
         />
         <div ref={log} className="flex-1">
-          <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} followEnd={requestInStep === null} />
+          <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} addressKey={addressKey} followEnd={requestInStep === null} />
         </div>
         {/* The steps with the Run page's margins beside them, where the step in view puts its side panes (Johannes, 4 Nov). */}
         <RunMarginsRequestContext.Provider value={requestMargins}>

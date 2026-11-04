@@ -11,5 +11,5 @@ export default function ThreadSubjectLink({ subject, link = true }: { subject: s
   if (address === null) return null;
   const label = version === null ? subject : name ?? address.document.documentId;
   const text = <>{label}{address.segmentPath === null ? "" : ` #${address.segmentPath}`}</>;
-  return link ? <Link className="app-link block text-sm" to={appPaths.sourceDocument(address.document, address.segmentPath)}>{text}</Link> : <span className="app-text-muted block truncate text-xs" title={subject}>{text}</span>;
+  return link ? <Link className="app-link app-link-cue-away block text-sm" to={appPaths.sourceDocument(address.document, address.segmentPath)}>{text}</Link> : <span className="app-text-muted block truncate text-xs" title={subject}>{text}</span>;
 }

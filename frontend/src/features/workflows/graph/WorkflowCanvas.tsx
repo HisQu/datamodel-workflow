@@ -3,6 +3,7 @@ import "@xyflow/react/dist/base.css";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
+import { prefersReducedMotion } from "../../../ui/reducedMotion";
 import { classNames } from "../../../ui/styles/classNames";
 import { cardGeometry, frameAnchors, THEN_Y, type CardGeometry, type GraphDensity } from "../model/cardGeometry";
 import { absoluteOrigins, edgeRoutes } from "../model/edgeRoutes";
@@ -364,10 +365,6 @@ function scrollParent(element: HTMLElement): HTMLElement | null {
     }
   }
   return null;
-}
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 /** The boxes of the nodes outside any frame: together they are the whole graph. */

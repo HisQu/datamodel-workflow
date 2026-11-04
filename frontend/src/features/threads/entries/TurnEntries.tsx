@@ -13,7 +13,7 @@ import CopyReference from "../../../ui/content/CopyReference";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { capabilityLabel, hintText } from "../hosting/routeFitText";
-import { showCurrentStep } from "../page/currentStep/currentStepElement";
+import CurrentStepLink from "../page/currentStep/CurrentStepLink";
 import { useThreadContext } from "../page/threadPageContext";
 import { AgentSetupSummary, TryWithDmwOnly } from "./AgentSetupView";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
@@ -176,11 +176,10 @@ export function AskAboutEntry({ entry, children }: { entry: number; children: Re
 
 /** A step's output; with its entry number, selecting text in it asks the agent about that entry. */
 export function StepOutputBody({ payload, entry }: { payload: StepOutputPayload; entry?: number }) {
-  const { t } = useTranslation();
-  const { outputsInStep, currentStep } = useThreadContext();
+  const { outputsInStep } = useThreadContext();
   // The current step shows what it reads, such as the result it asks to accept: the log points there, once (F104).
   if (entry !== undefined && outputsInStep.has(entry)) {
-    return <button type="button" className="app-link text-xs underline" onClick={() => { showCurrentStep(currentStep); }}>{t("threads.output.inCurrentStep")}</button>;
+    return <CurrentStepLink purpose="look" />;
   }
   const body = <StepOutputContent payload={payload} entry={entry} />;
   return entry === undefined ? body : <AskAboutEntry entry={entry}>{body}</AskAboutEntry>;

@@ -88,7 +88,7 @@ it("leaves a request's instructions to the current step while that step shows th
     await act(async () => { root.render(createElement(ThreadContext.Provider, { value: shown }, createElement(HumanStepRequestedBody, { entry: { number: 1 } as ThreadEntry, payload }))); await Promise.resolve(); });
     expect(container.textContent).not.toContain(instructions);
     expect(container.textContent).not.toContain(i18n.t("threads.humanStep.requested"));
-    expect(container.querySelector("button")?.textContent).toBe(i18n.t("threads.humanStep.inCurrentStep"));
+    expect(container.querySelector("button")?.textContent).toBe(i18n.t("threads.current.goTo"));
 
     const answered = { ...shown, requestInStep: null } as unknown as ThreadContextValue;
     await act(async () => { root.render(createElement(ThreadContext.Provider, { value: answered }, createElement(HumanStepRequestedBody, { entry: { number: 1 } as ThreadEntry, payload }))); await Promise.resolve(); });
