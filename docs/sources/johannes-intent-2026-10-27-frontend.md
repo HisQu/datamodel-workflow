@@ -2836,6 +2836,10 @@ On round 2's Sol scores (5/10) and what the reviews should judge (22:51):
 
 > you can start the sol reviewer already, and maybe even design a combiend skill from all the requirements i voiced over the last hour for ui/ux criteria i would like to be judged, so that sol reviewers can use that ui/ux review skill, and make that skill very compact, not too verbose, just the overall idea of it, not too many explicit examples, that would often deminis hthe reviewers bility to look for the bigger pciture
 
+(22:55):
+
+> the 3:00 was just arbitrary, i just meant: All other packages finished first, then do the review sol round hill climbing and you can ofc give me screenshotslike asked back in the chat
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
