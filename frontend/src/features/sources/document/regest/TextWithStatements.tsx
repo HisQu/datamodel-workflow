@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { formatDocumentVersionRef } from "../../../../shared/references/contentReferences";
@@ -11,6 +11,8 @@ import { termName, useTermCardsByCommit } from "../../../ontology";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
 import { conclusionsOf } from "./conclusions/regestConclusions";
 import PartStatements from "./PartStatements";
+import { partFacts, regestSummary, type TextFacts } from "./regestFacts";
+import RegestHeader, { TextHead } from "./RegestHeader";
 import RegestSections from "./RegestSections";
 import { itemKeys, regestParts, type PlacedStatement, type RegestResult } from "./regestParts";
 
@@ -125,10 +127,20 @@ export default function TextWithStatements({ document, project, results, annotat
     },
   };
   const readings = useMemo(() => ({ dates: profile?.dates ?? null, amounts: profile?.amounts ?? null }), [profile]);
+  // The regest's header and each text's head (Daniel's render_vita and render_source), from the profile's `texts`.
+  const nameOf = useCallback((iri: string) => {
+    const terms = [...cards.values()].find((each) => each?.has(iri) === true) ?? null;
+    return termName(iri, terms, language);
+  }, [cards, language]);
+  const facts = useMemo(() => (profile === null ? new Map<string, TextFacts>() : partFacts(byPart, profile, (iri) => [...cards.values()].find((each) => each?.has(iri) === true)?.get(iri)?.parents ?? [], language)), [byPart, profile, cards, language]);
+  const summary = useMemo(() => regestSummary(Math.max(document.segments.length, 1), lines, facts), [document.segments.length, lines, facts]);
+  const heads = useMemo(() => new Map([...facts].map(([segmentPath, fact]) => [segmentPath, <TextHead key={segmentPath} facts={fact} nameOf={nameOf} />] as const)), [facts, nameOf]);
   const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} />;
   return (
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
+      {profile === null || lines.length === 0 ? null : <RegestHeader summary={summary} />}
       <DocumentParts
+        heads={heads}
         document={document}
         annotations={annotations}
         evidence={marks.length === 0 ? null : { marks, ...focus }}

@@ -12,3 +12,6 @@ export { absorbNamedIndividuals, classesAbove, describeStatement, groupIndividua
 export { default as TermLink } from "./abox/TermLink";
 /** How a statement's dates and amounts read as one value, by the project's profile. */
 export type { ValueReadings } from "./abox/StatementSummary";
+/** A date as one date, for each text's date in the regest's heads (Daniel's viewer). */
+export { readDate, type ReadDate } from "./abox/valueReadings";
+export type { NestedDescription, StatementDescription } from "./abox/aboxViewModel";

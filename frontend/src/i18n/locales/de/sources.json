@@ -66,7 +66,12 @@
     "noFullText": "Dieses Dokument hat keinen Volltext.",
     "olderVersion": "Ältere Version",
     "regest": {
+      "acceptedCount": "{{count}} angenommen",
+      "dated": "datiert {{years}}",
       "proposed": "Vorgeschlagen",
+      "proposedCount": "{{count}} vorgeschlagen",
+      "textCount_one": "{{count}} Text",
+      "textCount_other": "{{count}} Texte",
       "unnamed": "Nicht benannt",
       "unplaced": "Nicht in diesem Text"
     },

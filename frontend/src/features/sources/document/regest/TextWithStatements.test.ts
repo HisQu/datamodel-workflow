@@ -151,3 +151,40 @@ it("shows the regest's sections after its text: the entity cards the profile gro
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
+
+it("heads the regest with its counts and years, and each text with its date and archive reference", async () => {
+  // Spec: Daniel's viewer, the bar (4 Nov): render_vita's header ("N source texts · dated Y1–Y2 · M statements", with
+  // the review status) and render_source's meta (the text's date and archive reference); orchestrator 11:02: "those
+  // are what a historian sees first". Which classes and properties give them is the project's profile (AB-5).
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  Element.prototype.scrollIntoView = vi.fn();
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: {
+    evidence: { classes: [`${MODEL}Attestation`] },
+    texts: { classes: [`${MODEL}Regest`], date: [`${MODEL}dateRecord`], archive: [`${MODEL}inArchive`] },
+    dates: { classes: [`${MODEL}DateRecord`], year: `${MODEL}year`, month: `${MODEL}month`, day: `${MODEL}day` },
+  } } }));
+  const regest = statement(1, [
+    triple("regest1", TYPE, `<${MODEL}Regest>`), triple("regest1", `${MODEL}dateRecord`, `<${ENTITY}date1>`), triple("regest1", `${MODEL}inArchive`, `<${ENTITY}archive1>`),
+    triple("date1", TYPE, `<${MODEL}DateRecord>`), triple("date1", `${MODEL}year`, '"1455"'), triple("date1", `${MODEL}month`, '"--08"'), triple("date1", `${MODEL}day`, '"---26"'),
+    triple("archive1", TYPE, `<${MODEL}Unit>`), triple("archive1", LABEL, '"S 484 184vs."'),
+  ]);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: source, project: "project-h", results: [{ source: "result-h", model: `model@${"f".repeat(40)}`, accepted: true, statements: [regest] }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(container.querySelector("p")?.textContent).toBe("1 text · dated 1455 · 1 statement · 1 accepted");
+    const head = container.querySelector('section[aria-label="Paragraph 1"] p');
+    expect(head?.textContent).toContain("Aug 26, 1455");
+    expect(head?.textContent).toContain("S 484 184vs.");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});

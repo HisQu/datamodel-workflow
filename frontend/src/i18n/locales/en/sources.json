@@ -65,7 +65,16 @@
     "metadata": "Metadata",
     "noFullText": "This document has no full text.",
     "olderVersion": "Older version",
-    "regest": {"proposed": "Proposed", "unnamed": "Not named", "unplaced": "Not in this text"},
+    "regest": {
+      "acceptedCount": "{{count}} accepted",
+      "dated": "dated {{years}}",
+      "proposed": "Proposed",
+      "proposedCount": "{{count}} proposed",
+      "textCount_one": "{{count}} text",
+      "textCount_other": "{{count}} texts",
+      "unnamed": "Not named",
+      "unplaced": "Not in this text"
+    },
     "startThread": "Start a Run with this document",
     "startThreadOnSegment": "Start a Run with this segment",
     "title": "{{documentKey}}",
