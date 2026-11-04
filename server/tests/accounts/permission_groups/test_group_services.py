@@ -205,6 +205,43 @@ async def test_an_included_installation_group_gives_its_grants_there_as_overridd
     assert not await may(accounts, emil, Action.READ_PROJECT, register)
 
 
+async def test_a_projects_list_offers_an_included_groups_members_where_putting_someone_in_works(
+    accounts: AccountsModule,
+) -> None:
+    """The project's list marks an included installation group's members changeable exactly for
+    whom the member route accepts it (Johannes, 4 Nov: "why can't i add people to the RG
+    group?"): an administrator; not Lea, who manages the project's people and may switch the
+    group here, but doesn't manage the installation's accounts."""
+    ada = await set_up_administrator(accounts)
+    admin = principal_of(ada)
+    project = await create_project(accounts, ada, "Fictional letters")
+    lea = await invite_and_accept(accounts, ada, "lea.lead")
+    pia = await invite_and_accept(accounts, ada, "pia.person")
+    await leads(accounts, admin, project, lea)
+    register = await accounts.groups.create(
+        admin,
+        GroupName("Fictional register"),
+        project_id=None,
+        parent_id=None,
+        grants=grants_of(Permission.VIEW),
+    )
+    await accounts.group_lists.include(admin, project.id, register.id, {}, reason=None)
+
+    by_lea = await accounts.access_lists.project_list(principal_of(lea), project.id)
+    by_ada = await accounts.access_lists.project_list(admin, project.id)
+    lea_sees = next(group for group in by_lea.access.groups if group.group.id == register.id)
+    ada_sees = next(group for group in by_ada.access.groups if group.group.id == register.id)
+    refused = await refusal_code(
+        accounts.group_members.add_member(principal_of(lea), register.id, pia.id)
+    )
+    await accounts.group_members.add_member(admin, register.id, pia.id)
+
+    assert (lea_sees.manageable, lea_sees.members_manageable) == (True, False)
+    assert refused is ErrorCode.PERMISSION_DENIED
+    assert ada_sees.members_manageable
+    assert await may(accounts, pia, Action.READ_PROJECT, project)
+
+
 async def test_the_access_panel_names_the_group_that_gives_a_permission_and_those_that_would(
     accounts: AccountsModule,
 ) -> None:
