@@ -2284,6 +2284,12 @@ On the Runs sidebar (screenshot: "Angebote für Sie: lotta bietet an, „Keep a 
 
 > Lotta told me she shared some threads to test if it works, but she definitely didnt share all 18, can you check if there is something wrong with permissions here?
 
+On who should see a Run (A, recommended: as built, all of a project's members see its Runs, with the shelf renamed from "Geteilt" to "Von anderen"; B: private to the host until shared), at 08:27:
+
+> > **A, recommended:** keep it as built. A project's Runs are visible to all its members, as GitLab shows a project's pipelines and merge requests to its members. Curators need to see the Run behind every change set. I'd rename the shelf from "Geteilt" to "Von anderen", so it doesn't suggest someone shared on purpose.
+>
+> Thats fine, we have categorized them as geteilt so i see it works thanks
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
