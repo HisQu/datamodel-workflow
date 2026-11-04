@@ -58,6 +58,8 @@
       "statements": "Statements",
       "stopEditing": "Close the editor"
     },
+    "conclusions": {"basedOn": "Based on", "title": "Conclusions"},
+    "entities": {"mentions": "Mentions", "other": "Other"},
     "findingLatest": "Finding the latest version…",
     "loading": "Loading document…",
     "metadata": "Metadata",
