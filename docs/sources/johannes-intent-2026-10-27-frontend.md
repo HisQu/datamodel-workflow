@@ -2718,3 +2718,7 @@ On the generalised answer (views put labels together; words live in the data mod
 On the split (where to look is the view profile's per-data-model job; what the role is called is the data model's labels) (16:38):
 
 > Yes the words live in the datamodel, so please just go with proper industry standard design principles and correct ownership
+
+Then, on the offer of a provisional word list in the view profile for the workshop (16:39):
+
+> So just get something quick done for the workshop, and write the proper design up for after thats fine
