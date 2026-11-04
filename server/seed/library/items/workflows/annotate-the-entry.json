@@ -67,10 +67,10 @@
     }
   ],
   "derived_from": null,
-  "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, and have a participant review them; the process schema that nests it saves them.",
+  "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, and check them; the process schema that nests it reviews and saves them.",
   "exports": {
-    "annotations": {"from_step": "review_annotations", "part": "result"},
-    "comment": {"from_step": "review_annotations", "part": "comment"},
+    "annotations": {"from_step": "annotate", "part": "result"},
+    "check": {"from_step": "check_annotations", "part": "report"},
     "intent": {"from_step": "intent", "part": "comment"}
   },
   "format": "dmw-workflow/2",
@@ -108,22 +108,13 @@
       "role": "main",
       "start": "automatic",
       "step": "01a19dc0-add1-73be-8896-9631ca6a47fb@cc51078ac5222d10a7f0bfa6c4407392e9f45f4d"
-    },
-    {
-      "input_bindings": {
-        "annotations": {"from_step": "annotate", "part": "result"}
-      },
-      "key": "review_annotations",
-      "role": "main",
-      "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b7e115c966@eb30f85585b49c5dba931a8935d9a9e4616e6c56"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Annotieren Sie die Einträge im Originaltext mit ähnlichen Beispielen und dem Forschungsanliegen und lassen Sie sie prüfen; das umgebende Prozessschema speichert sie.",
+      "description": "Annotieren Sie die Einträge im Originaltext mit ähnlichen Beispielen und dem Forschungsanliegen und prüfen Sie sie; das umgebende Prozessschema lässt sie durchsehen und speichert sie.",
       "input_labels": {
         "example_count": "Anzahl der Beispiele",
         "example_pool": "Beispielbestand",
@@ -133,7 +124,7 @@
       "name": "Den Eintrag annotieren"
     },
     "en": {
-      "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, and have a participant review them; the process schema that nests it saves them.",
+      "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, and check them; the process schema that nests it reviews and saves them.",
       "input_labels": {"subject": "Document or selection"},
       "name": "Annotate the entry"
     }

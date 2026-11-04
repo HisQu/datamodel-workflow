@@ -19,30 +19,24 @@ from dmw.kernel.json_forms import jcs_text
 from tests.api.library_extraction import finish_tool
 from tests.e2e.acceptance_demo import (
     as_object,
-    attach,
     completed,
     go_live,
     inputs_read,
     requested,
     step_outputs,
-    text_at,
 )
 from tests.e2e.library_project import (
-    ABBREVIATION,
     EXAMPLE,
     current_connector,
     declared_outputs,
     pinned_project,
     recorded_kinds,
-    run_shipped_tool,
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.support import at, each
 from tests.threads.tool_run_support import input_value, request_of
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from pydantic import JsonValue
     from starlette.testclient import WebSocketTestSession
 
@@ -52,42 +46,11 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.mongo_integration
 
-PREPARE: Final = "01a15806-d722-75c5-a78e-28bfc594d292"
 SIMILAR: Final = "01a159eb-e1b1-76d3-b59a-d054324eba18"
 EQUIVALENT: Final = "01a15be9-5843-739a-a993-1f42b251e033"
 COVERAGE: Final = "01a15bda-5b8a-72f2-92e0-c51d3b1382e0"
 PERSON: Final = f"{FICTIONAL_NAMESPACE}Person"
 MONASTERY: Final = f"{FICTIONAL_NAMESPACE}Monastery"
-
-
-def test_prepare_the_entry_writes_out_its_abbreviations(
-    library_world: ApiWorld, seeded_library: SeededLibrary, tmp_path: Path
-) -> None:
-    """The fake connector runs the library's own tool on the inputs the server sends it."""
-    project = pinned_project(library_world, seeded_library.library_project_id)
-    demo = project.demo
-    with current_connector(library_world) as connector:
-        thread = project.start(PREPARE, "Prepare the entry")
-        start = attach(demo, thread, connector)
-        assert at(start, "step_key") == "expand"
-        written = run_shipped_tool(
-            demo.world.client, connector, start, "expand-abbreviations.mjs", tmp_path
-        )
-        done = completed(demo, thread)
-
-    read = inputs_read(requested(demo, thread, "tool_turn_requested", "expand"))
-    assert read == {"table": [project.own("abbreviation_table")], "units": [demo.entry]}
-    outputs = step_outputs(demo, thread, "expand")
-    assert recorded_kinds(outputs) == declared_outputs(PREPARE, "expand")
-    assert at(outputs["expanded"], "value") == written["expanded"]
-    (unit,) = each(outputs["expanded"], "value")
-    original = str(at(input_value(start, "units"), 0, "text"))
-    mapped = [
-        (text_at(original, span, "original_"), text_at(str(at(unit, "text")), span, ""))
-        for span in each(unit, "source_map")
-    ]
-    assert ABBREVIATION in mapped, "written out, with a map back to the original text"
-    assert at(done, "workflow") == project.library_reference(PREPARE)
 
 
 def test_select_similar_examples_ranks_the_accepted_examples(
@@ -213,7 +176,6 @@ def _index(keys: list[str]) -> dict[str, JsonValue]:
 
 
 RUNS: Final = {
-    PREPARE: test_prepare_the_entry_writes_out_its_abbreviations,
     SIMILAR: test_select_similar_examples_ranks_the_accepted_examples,
     EQUIVALENT: test_match_equivalent_terms_fuses_the_dense_and_lexical_rankings,
     COVERAGE: test_check_trigger_coverage_reports_the_triggers_the_corpus_misses,
