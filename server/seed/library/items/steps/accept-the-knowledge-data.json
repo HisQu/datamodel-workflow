@@ -20,7 +20,7 @@
     "de": {
       "description": "Kuratoren übernehmen das zuvor geprüfte Ergebnis in die Wissensdaten oder lehnen es mit einer Begründung ab.",
       "input_labels": {"result": "Ergebnis zur Prüfung"},
-      "instructions": "Prüfen Sie jede Aussage oder Annotation anhand ihrer Textstelle und Herkunft. Wählen Sie für Annotationen **In die Wissensdaten übernehmen**, für Instanzdaten **In die Wissensdaten des Projekts übernehmen**; ein zusammengesetztes Dokument wird als Ganzes übernommen, nur wenn alle seine Teile vollständig und aktuell sind. Um ein Ergebnis abzulehnen, wählen Sie **Ablehnen** und begründen Sie dies im Kommentar. Ein Kurator der zugehörigen Labels oder der Wissensdaten des Projekts entscheidet.",
+      "instructions": "Sehen Sie jede Aussage oder Annotation anhand ihrer Textstelle und Herkunft durch. Wählen Sie für Annotationen **In die Wissensdaten übernehmen**, für Instanzdaten **In die Wissensdaten des Projekts übernehmen**; ein zusammengesetztes Dokument wird als Ganzes übernommen, nur wenn alle seine Teile vollständig und aktuell sind. Um ein Ergebnis abzulehnen, wählen Sie **Ablehnen** und begründen Sie dies im Kommentar. Ein Kurator der zugehörigen Labels oder der Wissensdaten des Projekts entscheidet.",
       "name": "Die Wissensdaten übernehmen"
     },
     "en": {

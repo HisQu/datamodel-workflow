@@ -1,5 +1,5 @@
 {
-  "derived_from": ["01a17d13-e087-7305-8655-076154dd7a86@d4d563f1b7619c9f77b85368f03f642bc66175f9"],
+  "derived_from": ["01a17d13-e087-7305-8655-076154dd7a86@9b70470c5f49f4d1e874bdd10c067e3250ddd753"],
   "description": "A curator reads the whole proposed change to the data model, with the annotations it rests on and what the checks found, and decides on it.",
   "format": "dmw-step/2",
   "inputs": {
