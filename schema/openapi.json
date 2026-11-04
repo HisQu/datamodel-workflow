@@ -8170,6 +8170,32 @@
         "title": "GroupChangeBody",
         "type": "object"
       },
+      "GroupChangesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "addable_group_ids": {
+            "description": "The groups the viewer may put them into, first on top.",
+            "items": {"type": "string"},
+            "title": "Addable Group Ids",
+            "type": "array"
+          },
+          "kept": {
+            "description": "The groups the viewer could take them out of but that keep them whoever asks.",
+            "items": {"$ref": "#/components/schemas/KeptGroupBody"},
+            "title": "Kept",
+            "type": "array"
+          },
+          "removable_group_ids": {
+            "description": "The groups the viewer may take them out of.",
+            "items": {"type": "string"},
+            "title": "Removable Group Ids",
+            "type": "array"
+          }
+        },
+        "required": ["addable_group_ids", "removable_group_ids", "kept"],
+        "title": "GroupChangesBody",
+        "type": "object"
+      },
       "GroupCreationBody": {
         "additionalProperties": false,
         "properties": {
@@ -10726,6 +10752,19 @@
         "title": "KeepMemoryResponse",
         "type": "object"
       },
+      "KeptGroupBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {"title": "Group Id", "type": "string"},
+          "reason": {
+            "$ref": "#/components/schemas/KeptMember",
+            "description": "Why they stay in it whoever asks."
+          }
+        },
+        "required": ["group_id", "reason"],
+        "title": "KeptGroupBody",
+        "type": "object"
+      },
       "KeptInputChange": {
         "additionalProperties": false,
         "description": "A step the fork keeps read an item that has another version at the fork's content\nversion (`threads.fork_notes`): a quiet note, never a reason to run the step again.",
@@ -10755,6 +10794,12 @@
         "required": ["step_key", "input", "read", "now"],
         "title": "KeptInputChange",
         "type": "object"
+      },
+      "KeptMember": {
+        "description": "Why a member stays in a group whoever asks (GS-3).",
+        "enum": ["installation_account", "last_administrator", "last_project_administrator"],
+        "title": "KeptMember",
+        "type": "string"
       },
       "KeyBudgetBody": {
         "additionalProperties": false,
@@ -11113,7 +11158,7 @@
           },
           "group_id": {"title": "Group Id", "type": "string"},
           "manageable": {
-            "description": "The viewer may change it, its set and its members.",
+            "description": "The viewer may change it and its set in this list.",
             "title": "Manageable",
             "type": "boolean"
           },
@@ -11122,6 +11167,11 @@
             "items": {"type": "string"},
             "title": "Member Ids",
             "type": "array"
+          },
+          "members_manageable": {
+            "description": "The viewer may put people into it: by the group's own scope, so an installation group's members by the installation's rule, in a project's list too.",
+            "title": "Members Manageable",
+            "type": "boolean"
           },
           "name": {"title": "Name", "type": "string"},
           "overrides": {
@@ -11152,6 +11202,12 @@
             "description": "None for an installation group.",
             "title": "Project Id"
           },
+          "removable_member_ids": {
+            "description": "Its members the viewer may take out.",
+            "items": {"type": "string"},
+            "title": "Removable Member Ids",
+            "type": "array"
+          },
           "system": {
             "anyOf": [
               {"$ref": "#/components/schemas/SystemGroup"},
@@ -11172,7 +11228,9 @@
           "fixed",
           "member_ids",
           "people_ids",
-          "manageable"
+          "manageable",
+          "members_manageable",
+          "removable_member_ids"
         ],
         "title": "ListedGroupBody",
         "type": "object"
@@ -11192,11 +11250,6 @@
             "title": "Item Curations",
             "type": "array"
           },
-          "manageable": {
-            "description": "The viewer may take them out of groups here.",
-            "title": "Manageable",
-            "type": "boolean"
-          },
           "paths": {
             "description": "For each listed group that reaches them through a group inside it, the chain of group IDs from it down to their own group; named in `named_groups`.",
             "items": {
@@ -11208,7 +11261,7 @@
           },
           "user_id": {"title": "User Id", "type": "string"}
         },
-        "required": ["user_id", "group_ids", "item_curations", "manageable", "paths"],
+        "required": ["user_id", "group_ids", "item_curations", "paths"],
         "title": "ListedPersonBody",
         "type": "object"
       },
@@ -13101,6 +13154,10 @@
       "PersonPanelBody": {
         "additionalProperties": false,
         "properties": {
+          "group_changes": {
+            "$ref": "#/components/schemas/GroupChangesBody",
+            "description": "What the viewer may change of their groups here, as the member routes decide it."
+          },
           "lines": {
             "items": {"$ref": "#/components/schemas/PanelLineBody"},
             "title": "Lines",
@@ -13125,7 +13182,14 @@
           },
           "person": {"$ref": "#/components/schemas/AccessPersonBody"}
         },
-        "required": ["person", "lines", "manager_group_ids", "managers", "named_groups"],
+        "required": [
+          "person",
+          "lines",
+          "group_changes",
+          "manager_group_ids",
+          "managers",
+          "named_groups"
+        ],
         "title": "PersonPanelBody",
         "type": "object"
       },
