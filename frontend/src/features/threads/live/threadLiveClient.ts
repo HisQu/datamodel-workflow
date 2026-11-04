@@ -46,7 +46,8 @@ export interface ThreadLiveClientOptions {
   readonly onSessionEnded: () => void;
   /**
    * The socket opened again after the open one dropped, as when the server restarts for a deploy (F164): once for each
-   * recovery, never for the first open or one closed on purpose.
+   * drop, at the next open, also when nothing was watched in between, since the drop is what says the server may have
+   * restarted. Never for the first open, nor for a close and reopen on purpose with no drop between them.
    */
   readonly onReopened?: () => void;
   readonly createSocket?: (url: string) => WebSocket;
