@@ -152,7 +152,11 @@ def test_list_thread_connector_address_and_last_seen(api_world: ApiWorld) -> Non
     (listed,) = each(_ok(world, "GET", f"/api/projects/{world.project_id}/threads", world.headers))
     thread = _ok(world, "GET", f"/api/threads/{world.thread_id}", world.headers)
     assert at(listed, "last_entry_number") == at(thread, "facts", "projection", "through_entry")
-    assert at(listed, "projection", "display_status") == "saved"
+    # The list line says the page's status (W-22); a saved Run's is its progress, no connection.
+    assert at(listed, "projection", "display_status") == at(
+        thread, "facts", "projection", "display_status"
+    )
+    assert at(listed, "projection", "display_status") not in {"live", "saved"}
     assert at(thread, "facts", "serves_participants") is False, (
         "a PC's connector runs its host's turns"
     )
