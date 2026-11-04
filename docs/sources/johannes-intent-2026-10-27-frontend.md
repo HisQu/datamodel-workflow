@@ -2637,3 +2637,11 @@ On a screenshot of the Run "Model a new regest entry (demo) · 10300057" (starte
 >
 > If Opus isn'T connected can we reconnect my connector to the opus plan that still has some credits left?
 > And when i click im aktuellen Shritt anzeigen or Review öffnen, where do these links lead because sometimes i jst gebt back to the same page, and its confusing, how was the Users focus and movement through the page tested
+
+(14:27):
+
+> which research intent was formulated at the beginning?
+
+On F164 (links say where they lead; a jump moves focus and highlights; an open tab offers to reload after a deploy; a Terra journey check of the demo Run) (14:30):
+
+> Pass on for the 21:00

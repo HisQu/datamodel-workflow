@@ -3966,7 +3966,7 @@ tested".
 - *Proposed:* a link says where it leads ("Zum aktuellen Schritt ↓"); jumping moves keyboard focus to the target and
   marks it briefly; links to another page say so; the Run page tells an open tab that a newer version is deployed
   and offers to reload; and a journey check (Terra, a fictional account) walks the demo Run from start to merge and
-  reports where the reader lost their place. *Open: his word.*
+  reports where the reader lost their place.* **Decided (14:30): "Pass on for the 21:00".**
 
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 

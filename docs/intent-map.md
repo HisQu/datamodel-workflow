@@ -202,6 +202,8 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   either kept as default or left open, the person's choice ("it needs to be configurable if they are kept as defaults
   or stay open not just always become defaults", 09:37); left open may mean the step asks a person ("Leave open could
   also be human input at that step", 09:40).
+- **Moving through the Run page:** a link says where it leads ("Zum aktuellen Schritt ↓"); a jump moves focus to the
+  target and highlights it; an open tab offers to reload after a deploy; a journey check walks the Run ([F164](decisions-frontend.md#f164--links-in-the-run-log-move-the-reader-without-saying-where-focus-and-movement-were-never-tested)).
 - **For the demo (Daniel, 4 Nov):** no "Review öffnen" link on step outputs, the Run's review step is the way in; the
   Run shows the triples a change set models, readably; "belegt in" names the document and part, never addresses
   ([F163](decisions-frontend.md#f163--daniels-demo-feedback-on-the-full-run-page-4-nov)).
