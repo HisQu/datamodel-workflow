@@ -9,7 +9,7 @@ import { ToolValueBody } from "./ToolTurnEntries";
 
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "other-project" }) }));
 vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ overview: { projectId: "thread-project", bindings: { content_version: "collection@model" } } }) }));
-vi.mock("../../../api/content/ontologyApi", () => ({ listOntologyTerms: vi.fn((projectId: string) => Promise.resolve({ terms: [{ iri: "https://example.invalid/Benefice", labels: [{ language: "en", text: projectId === "thread-project" ? "Fictional benefice" : "Other meaning" }] }] })) }));
+vi.mock("../../../api/content/ontologyApi", () => ({ listOntologyTerms: vi.fn((projectId: string) => Promise.resolve({ terms: [{ iri: "https://example.invalid/Benefice", labels: [{ language: "en", text: projectId === "thread-project" ? "Fictional benefice" : "Other meaning" }] }], namespaces: [] })) }));
 
 // Spec: F102: a Thread's result keeps its bound project when the project menu changes.
 it("reads ranked term labels from the Thread's model, independently of the project menu", async () => {

@@ -3,17 +3,17 @@ import type { Components } from "react-markdown";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import { TermLink } from "../../knowledgeData";
-import { useTermCardsByCommit } from "../../ontology";
+import { declaredNamespaces, useTermCardsByCommit } from "../../ontology";
 import { ThreadContext } from "../page/threadPageContext";
 import { runLinkKind } from "./runLinks";
 
 /**
  * A link in a Run's text (Johannes, 4 Nov 15:59: "we should not assume things that aren't there
  * yet"): a term the data model knows at the Run's version opens DMW's own term card, by its name
- * or by the words the link was written with; an address DMW can't vouch for (`runLinkKind`: one
- * written bare that isn't a known term, built provisionally), or any address before the model
- * says what it is, stays plain, copyable text with the link's words, never a link that may lead
- * nowhere; a link written with its own words stays a link. Outside a Run, every link stays a link.
+ * or by the words the link was written with; an address DMW can't vouch for (`runLinkKind`: an
+ * unknown one in the model's own namespaces), or any address before the model says what it is,
+ * stays plain, copyable text with the link's words, never a link that may lead nowhere; any other
+ * address is a link, bare or not. Outside a Run, every link stays a link.
  */
 function RunLink({ href = "", children, node: _node, ...anchorProps }: AnchorHTMLAttributes<HTMLAnchorElement> & { node?: unknown }) {
   const thread = useContext(ThreadContext);
@@ -25,7 +25,7 @@ function RunLink({ href = "", children, node: _node, ...anchorProps }: AnchorHTM
   const words = Children.toArray(children);
   const text = words.length === 1 && typeof words[0] === "string" ? words[0] : null;
   const bare = text !== null && [text, `http://${text}`, `mailto:${text}`].some((written) => written === href || written === address);
-  switch (commit === null ? "web" : runLinkKind(address, cards, bare)) {
+  switch (commit === null ? "web" : runLinkKind(address, cards, cards === null ? new Set<string>() : declaredNamespaces(cards))) {
     case "term":
       return <TermLink iri={address} commit={commit} cards={cards}>{bare ? undefined : children}</TermLink>;
     case "unvouched":

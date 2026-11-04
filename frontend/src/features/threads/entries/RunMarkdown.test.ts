@@ -16,6 +16,8 @@ const lookup: { state: "loaded" | "loading" | "failed" } = vi.hoisted(() => ({ s
 vi.mock("../../ontology", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useTermCardsByCommit: () => (lookup.state === "loading" ? new Map() : new Map([[COMMIT, lookup.state === "failed" ? null : new Map([[card.iri, card], [founding.iri, founding]])]])),
+  // The namespaces the model's modules declare: a project's own extension with no term yet, written two ways.
+  declaredNamespaces: () => new Set(["https://example.invalid/unregistered-extension#", "http://www.example.invalid/unregistered-extension#"]),
 }));
 vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children, title }: { children: unknown; title?: string }) => createElement("a", { "data-workspace-link": "", title }, children as never) }));
 
@@ -44,26 +46,30 @@ it("shows a term DMW doesn't know as plain text, not a link", () => {
   expect(markup).not.toMatch(/<a[^>]*ProposedTerm/u);
 });
 
-// The orchestrator's decision of 4 Nov 16:21 (option 2, built provisionally): Johannes's case is an extension
-// namespace no model data declares; an address the agent wrote bare that isn't a known term is plain text.
-it("shows a bare address that isn't a known term as plain text, in an undeclared namespace too", () => {
+// The orchestrator's b89 decision (19:10): Johannes's case is a project's own extension namespace with no term yet;
+// once the model declares it, an address there that isn't a known term is plain text, as the agent wrote it.
+it("shows an unknown address in a declared namespace with no term yet as plain text", () => {
   const markup = render("Proposed: https://example.invalid/unregistered-extension#ProposedTerm");
   expect(markup).toContain("https://example.invalid/unregistered-extension#ProposedTerm");
   expect(markup).not.toMatch(/<a[^>]*unregistered-extension/u);
 });
 
-// Sol round 2 (S5): the Markdown parser rewrites a bare address (non-ASCII percent-encoded, `www.` given `http://`, a
-// mail address `mailto:`); it is still the address the agent wrote bare, and a known term is still known.
+// Sol round 2 (S5): the Markdown parser rewrites a bare address (non-ASCII percent-encoded, `www.` given `http://`);
+// it is still the address the agent wrote, read in the namespace it was written in, and shown as written.
 it.each([
   ["a non-ASCII address", "https://example.invalid/unregistered-extension#Gründung", "Gründung"],
   ["a www address", "www.example.invalid/unregistered-extension#Proposed", "www.example.invalid"],
-  ["a mail address", "nobody@example.invalid", "nobody@example.invalid"],
   // Sol round 3: both rewrites at once.
   ["a www address with a non-ASCII name", "www.example.invalid/unregistered-extension#Gründung", "Gründung"],
-])("shows %s written bare as plain text", (_, address, shown) => {
+])("shows %s in a declared namespace as plain text", (_, address, shown) => {
   const markup = render(`Proposed: ${address}`);
   expect(markup).toContain(shown);
   expect(markup).not.toMatch(/<a[^>]*example\.invalid/u);
+});
+
+// The relaxation's point: a bare address outside the model's namespaces is a link again, a mail address too.
+it.each(["https://example.invalid/another-site#section", "nobody@example.invalid"])("keeps %s written bare a link", (address) => {
+  expect(render(`Write to ${address}.`)).toMatch(/<a[^>]*example\.invalid/u);
 });
 
 it("links a known term with a non-ASCII name to its card", () => {
@@ -72,10 +78,10 @@ it("links a known term with a non-ASCII name to its card", () => {
   expect(markup).toContain("Fictional founding");
 });
 
-// The named cost of option 2: a bare docs address loses its click; written with its own words, a page stays a link.
-it("keeps a web page written with its own words a link, and a bare one as text", () => {
+// The relaxation ends option 2's named cost: a docs address an agent writes bare is a link again.
+it("keeps a web page a link, bare or written with its own words", () => {
   expect(render("Read [the modelling guide](https://example.invalid/docs/modelling-guide) first.")).toContain('href="https://example.invalid/docs/modelling-guide"');
-  expect(render("Read https://example.invalid/docs/modelling-guide first.")).not.toMatch(/<a[^>]*modelling-guide/u);
+  expect(render("Read https://example.invalid/docs/modelling-guide first.")).toContain('href="https://example.invalid/docs/modelling-guide"');
 });
 
 // Sol round 1 (S3): the words a link was written with stay, around DMW's own term card.
