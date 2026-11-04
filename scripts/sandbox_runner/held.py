@@ -27,7 +27,7 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Protocol
 
 from gate_runner.common import ROOT
 
@@ -149,6 +149,21 @@ def held_until(ended: threading.Event) -> str:
     return "down"
 
 
+class Replies(Protocol):
+    """Where an answer to a request goes: the request's connection."""
+
+    def sendall(self, data: bytes, /) -> None: ...
+
+
+def answer_request(connection: Replies, line: bytes, token: str, ended: threading.Event) -> None:
+    """One request to end the hold: a line naming the job (`token`) sets `ended`, then is
+    answered ENDING, so ENDING means the hold's end is set; the end stands even if the answer
+    can't be sent. Any other line gets no answer."""
+    if line.strip() == token.encode():
+        ended.set()
+        connection.sendall(ENDING)
+
+
 @contextlib.contextmanager
 def end_requests(port: int, token: str) -> Iterator[threading.Event]:
     """While the block runs, a listener on this host's 127.0.0.1:`port`, which the session's
@@ -173,9 +188,7 @@ def end_requests(port: int, token: str) -> Iterator[threading.Event]:
                 connection.settimeout(REQUEST_SECONDS)
                 try:
                     line = connection.makefile("rb").readline(REQUEST_BYTES)
-                    if line.strip() == token.encode():
-                        connection.sendall(ENDING)
-                        ended.set()
+                    answer_request(connection, line, token, ended)
                 except OSError:
                     continue
 
