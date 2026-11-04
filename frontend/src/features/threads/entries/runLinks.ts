@@ -25,9 +25,14 @@ function modelNamespaces(cards: TermCards): ReadonlySet<string> {
   return namespaces;
 }
 
-/** `cards`: the data model's terms at the Run's version; `null` while unknown, when every link stays a link. */
+/**
+ * `cards`: the data model's terms at the Run's version; `null` while they load or when they
+ * can't be read, when nothing is vouched for (Sol round 1, S2). An anchor in the text itself,
+ * such as a heading's own, is always a link.
+ */
 export function runLinkKind(href: string, cards: TermCards | null): RunLinkKind {
-  if (cards === null) return "web";
+  if (href.startsWith("#")) return "web";
+  if (cards === null) return "unvouched";
   if (cards.has(href)) return "term";
   const namespace = namespaceOf(href);
   return namespace !== "" && modelNamespaces(cards).has(namespace) ? "unvouched" : "web";

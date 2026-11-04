@@ -1,4 +1,4 @@
-import { useContext, type AnchorHTMLAttributes } from "react";
+import { Children, useContext, type AnchorHTMLAttributes } from "react";
 import type { Components } from "react-markdown";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
@@ -9,19 +9,23 @@ import { runLinkKind } from "./runLinks";
 
 /**
  * A link in a Run's text (Johannes, 4 Nov 15:59: "we should not assume things that aren't there
- * yet"): a term the data model knows at the Run's version opens DMW's own term card, by its name;
- * an address in the model's namespace that it doesn't know stays plain, copyable text, never a link
- * that may lead nowhere; any other link stays a link. Outside a Run, every link stays a link.
+ * yet"): a term the data model knows at the Run's version opens DMW's own term card, by its name
+ * or by the words the link was written with; an address DMW can't vouch for, or any address
+ * before the model says what it is, stays plain, copyable text with the link's words, never a
+ * link that may lead nowhere; any other link stays a link. Outside a Run, every link stays a link.
  */
 function RunLink({ href = "", children, node: _node, ...anchorProps }: AnchorHTMLAttributes<HTMLAnchorElement> & { node?: unknown }) {
   const thread = useContext(ThreadContext);
   const commit = thread === null ? null : (parseCollectionVersionRef(thread.overview.bindings.content_version)?.commit ?? null);
   const cards = useTermCardsByCommit(thread?.overview.projectId ?? null, commit === null ? [] : [commit]).get(commit ?? "") ?? null;
-  switch (runLinkKind(href, cards)) {
+  // An address written bare, autolinked: its words are the address itself.
+  const words = Children.toArray(children);
+  const bare = words.length === 1 && words[0] === href;
+  switch (commit === null ? "web" : runLinkKind(href, cards)) {
     case "term":
-      return <TermLink iri={href} commit={commit} cards={cards} />;
+      return <TermLink iri={href} commit={commit} cards={cards}>{bare ? undefined : children}</TermLink>;
     case "unvouched":
-      return <span className="break-all">{children}</span>;
+      return bare ? <span className="break-all">{href}</span> : <span>{children} (<span className="break-all">{href}</span>)</span>;
     case "web":
       return <a {...anchorProps} href={href}>{children}</a>;
   }

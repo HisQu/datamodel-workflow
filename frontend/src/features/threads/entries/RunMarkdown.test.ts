@@ -11,7 +11,7 @@ const NS = "https://example.invalid/fictional-model#";
 const COMMIT = "c".repeat(40);
 const card: TermCard = { iri: `${NS}Person`, kind: "class", labels: [{ text: "Fictional person", language: "en" }], definition: null, parents: [], domain: [], range: [], module: "core@a" };
 /** What the term-card lookup gives for the Run's version: its cards, `null` where they can't be read, absent while loading. */
-const lookup = vi.hoisted(() => ({ state: "loaded" as "loaded" | "loading" | "failed" }));
+const lookup: { state: "loaded" | "loading" | "failed" } = vi.hoisted(() => ({ state: "loaded" }));
 vi.mock("../../ontology", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useTermCardsByCommit: () => (lookup.state === "loading" ? new Map() : new Map([[COMMIT, lookup.state === "failed" ? null : new Map([[card.iri, card]])]])),
