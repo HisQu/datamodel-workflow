@@ -441,7 +441,6 @@
     "changeSetProposed": "Proposed a change set.",
     "inCurrentStep": "Shown in the current step",
     "instanceDataAbout": "About <document/> against the data model <model/>",
-    "openReview": "Open review",
     "stepResult": "{{step}}: result",
     "title": "Step output"
   },

@@ -27,7 +27,7 @@ import ThreadActions from "./ThreadActions";
 import ThreadHeader from "./ThreadHeader";
 import { ThreadContext, type OpenTurnView, type RunApprovals, type ThreadContextValue } from "./threadPageContext";
 import { useStepRunner } from "./useStepRunner";
-import { RUN_MARGIN_GAP, RUN_MARGIN_WIDTH, RunMarginsContext, useMarginRoom } from "./runMargins";
+import { RUN_MARGINS_COLUMNS, RUN_MARGINS_GAP, RunMarginsContext, RunMarginsRequestContext, useRunMarginsRoom } from "./runMargins";
 import WorkflowSteps from "./steps/WorkflowSteps";
 import WorkflowAttach from "./switch/WorkflowAttach";
 import { useThreadWorkflows } from "./switch/useWorkflowSwitch";
@@ -192,11 +192,21 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
 
   // The header's Runs-with row opens from the composer and problem entries of this view only (S12).
   const runsWithOpener = useRunsWithOpenerSlot();
-  // Margins beside the steps, in the pane's space left and right of the column; used once they are wide enough.
+  // Margins beside the steps, while a step asks for them: the steps then span the pane, as margin, column, margin,
+  // the column narrowed so both fit (Johannes, 4 Nov 11:11); in a pane too narrow for that, the column as it is.
   const [leftMargin, setLeftMargin] = useState<HTMLDivElement | null>(null);
   const [rightMargin, setRightMargin] = useState<HTMLDivElement | null>(null);
-  const marginRoom = useMarginRoom(leftMargin);
-  const margins = useMemo(() => (marginRoom && leftMargin !== null && rightMargin !== null ? { left: leftMargin, right: rightMargin } : null), [marginRoom, leftMargin, rightMargin]);
+  const [pane, setPane] = useState<HTMLDivElement | null>(null);
+  const [marginRequests, setMarginRequests] = useState(0);
+  const requestMargins = useCallback(() => {
+    setMarginRequests((count) => count + 1);
+    return () => { setMarginRequests((count) => count - 1); };
+  }, []);
+  const marginRoom = useRunMarginsRoom(pane);
+  const withMargins = marginRequests > 0 && marginRoom;
+  const margins = useMemo(() => (withMargins && leftMargin !== null && rightMargin !== null ? { left: leftMargin, right: rightMargin } : null), [withMargins, leftMargin, rightMargin]);
+  // The pane's width, centred on the column: what the steps span with margins.
+  const paneWide = { width: "100cqw", marginLeft: "calc(50% - 50cqw)" };
   return (
     <ThreadContext.Provider value={context}>
       <RunsWithOpenerContext.Provider value={runsWithOpener}>
@@ -210,17 +220,26 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
           <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} followEnd={requestInStep === null} />
         </div>
         {/* The steps with the Run page's margins beside them, where the step in view puts its side panes (Johannes, 4 Nov). */}
+        <RunMarginsRequestContext.Provider value={requestMargins}>
         <RunMarginsContext.Provider value={margins}>
-          <div className="relative">
-            <div ref={setLeftMargin} className="absolute inset-y-0 right-full flex justify-end" style={{ width: RUN_MARGIN_WIDTH, marginRight: RUN_MARGIN_GAP }} />
-            {followsWorkflow ? (
-              <WorkflowSteps focus={focus} progress={workflowProgress} runTo={detail.run_to ?? null} runner={runner} listing={listing} lastEntryNumber={lastEntryNumber} />
-            ) : (
-              <WorkflowAttach listing={listing} lastEntryNumber={lastEntryNumber} />
-            )}
-            <div ref={setRightMargin} className="absolute inset-y-0 left-full flex justify-start" style={{ width: RUN_MARGIN_WIDTH, marginLeft: RUN_MARGIN_GAP }} />
+          <div ref={setPane} aria-hidden="true" className="h-0" style={paneWide} />
+          {/* One tree with or without margins, so the steps stay mounted when they come and go (Sol R5). */}
+          <div
+            className={withMargins ? "grid justify-center" : undefined}
+            style={withMargins ? { ...paneWide, gridTemplateColumns: RUN_MARGINS_COLUMNS, columnGap: RUN_MARGINS_GAP } : undefined}
+          >
+            <div ref={setLeftMargin} className={withMargins ? "flex min-w-0 justify-end" : "hidden"} />
+            <div className="min-w-0">
+              {followsWorkflow ? (
+                <WorkflowSteps focus={focus} progress={workflowProgress} runTo={detail.run_to ?? null} runner={runner} listing={listing} lastEntryNumber={lastEntryNumber} />
+              ) : (
+                <WorkflowAttach listing={listing} lastEntryNumber={lastEntryNumber} />
+              )}
+            </div>
+            <div ref={setRightMargin} className={withMargins ? "flex min-w-0 justify-start" : "hidden"} />
           </div>
         </RunMarginsContext.Provider>
+        </RunMarginsRequestContext.Provider>
         <ThreadMemories projectId={overview.projectId} threadId={threadId} revision={memorySaves} reviewedHere={memoryUnderReview(entries, openHumanStepEntry, state === "closed")} />
         <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} log={log} />
         {/* Opaque, so the steps scrolled under the message box don't show around it (TR-B1-04). */}
