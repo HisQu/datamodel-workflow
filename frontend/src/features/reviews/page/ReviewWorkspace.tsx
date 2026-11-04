@@ -291,7 +291,11 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   }, [handOver, waitingStep, redirect, search]);
 
   if (handOver) return <LoadingIndicator label={t("common.loading")} className="py-10" />;
-  if (review.state.status !== "loaded") return <LoadStatus state={review.state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={review.reload} />;
+  if (review.state.status !== "loaded") {
+    const status = <LoadStatus state={review.state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={review.reload} />;
+    // A review that can't be read keeps its step's inputs in view under the failure; while it only loads, they wait.
+    return review.state.status === "failed" ? <>{status}{evidence ?? null}</> : status;
+  }
   const value = review.state.value;
   if (place.kind === "step" && subject !== null && subject.threadId !== place.threadId) {
     // A fork shows the change set it inherited; only the owning Thread answers it (P3). Its step's inputs stay, under the link.
