@@ -24,7 +24,13 @@ type AnnotationColorStyle = React.CSSProperties & {
   "--tw-ring-color"?: string;
 };
 
+/** A label that starts with its reference number, "#9 benefice valuation", shortens to that number: its initials
+ * ("#BV") can't tell two of a kind apart (usability round 5). The whole label shows on hover. */
+const NUMBERED_LABEL = /^#\d+/;
+
 function getAnnotationLabelAbbreviation(label: string, value: string, length?: number): string {
+  const numbered = NUMBERED_LABEL.exec(label);
+  if (numbered !== null) return numbered[0];
   const abbreviationLength =
     length ?? Math.max(1, Math.min(4, value.trim().length));
   const labelParts = label

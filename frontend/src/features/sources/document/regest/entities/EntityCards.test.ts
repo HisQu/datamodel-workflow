@@ -25,7 +25,7 @@ async function rendered(groups: Parameters<typeof EntityCards>[0]["groups"], foc
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => {
-    root.render(createElement(EntityCards, { groups, labelOf: (key: string) => labels.get(key) ?? key, focus, terms: { commit: null, cards: null } }));
+    root.render(createElement(EntityCards, { groups, labelOf: (key: string) => labels.get(key) ?? key, numbered: (key: string) => labels.has(key), focus, terms: { commit: null, cards: null } }));
     await Promise.resolve();
   });
   return { container, unmount: () => act(async () => { root.unmount(); await Promise.resolve(); }) };
@@ -40,7 +40,9 @@ it("follows a card's words and statements into the text: pointing previews, a cl
     { highlighted: new Set<string>(), selected: new Set<string>(["r#9"]), onPoint, onSelect });
   try {
     const buttons = [...container.querySelectorAll("button")];
-    expect(buttons.map((button) => button.textContent)).toEqual(["Ortwin Fabelmann Head", "d. Subentry 1", "#2 Provision", "#1 incardinated in"]);
+    // A mention spelled as the card's name says only where it stands (usability round 5, P3: "'Mentions' repeats the
+    // name when the text is identical · Show mentions only when the spelling differs"); it still leads into the text.
+    expect(buttons.map((button) => button.textContent)).toEqual(["Head", "d. Subentry 1", "#2 Provision", "#1 incardinated in"]);
     await act(async () => { buttons[2]?.click(); await Promise.resolve(); });
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(["r#7"]);
     await act(async () => { buttons[1]?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
@@ -49,6 +51,24 @@ it("follows a card's words and statements into the text: pointing previews, a cl
     // The group's title names the class; the card doesn't name it again.
     expect(container.querySelector("h4")?.textContent).toBe("Persons");
     expect(container.querySelector("li > p .app-chip")).toBeNull();
+  } finally {
+    await unmount();
+  }
+});
+
+it("names a related line without a number as plain words, not as a statement's chip", async () => {
+  // Spec: usability round 5 (4 Nov), P3: "The chips 'attached to institution', 'located in' and 'in diocese' match no
+  // card · … number those chips or make them plain text". Only numbered statements are chips, as in the text.
+  const related = { ...card, statements: ["r#7", "r#11"] };
+  const { container, unmount } = await rendered([{ shape: null, cards: [related] }],
+    { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() });
+  try {
+    const buttons = [...container.querySelectorAll("button")];
+    const numbered = buttons.find((button) => button.textContent === "#2 Provision");
+    const relation = buttons.find((button) => button.textContent === "r#11");
+    expect(numbered?.classList.contains("app-chip")).toBe(true);
+    expect(relation).toBeDefined();
+    expect(relation?.classList.contains("app-chip")).toBe(false);
   } finally {
     await unmount();
   }

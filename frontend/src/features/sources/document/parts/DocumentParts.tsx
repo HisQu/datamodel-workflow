@@ -5,7 +5,7 @@ import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import EmptyState from "../../../../ui/feedback/EmptyState";
 import { classNames } from "../../../../ui/styles/classNames";
-import { getAnnotationLabelOption, type AnnotationLabelOption } from "../../../annotation/annotationLabels";
+import { createAnnotationLabelOptions, getAnnotationLabelOption, type AnnotationLabelOption } from "../../../annotation/annotationLabels";
 import type { SpannedAnnotationEntity } from "../../../annotation/annotationSpans";
 import AnnotationTextEditor, { type EditableAnnotationEntity } from "../../../annotation/AnnotationTextEditor";
 import type { EvidenceLayer, EvidenceMark } from "../../../annotation/textEvidence";
@@ -71,12 +71,16 @@ export default function DocumentParts({ document, annotations, evidence, asides 
   const evidenceMarks = evidence?.marks;
   const evidenceByPart = useMemo(() => placeEvidence(document, evidenceMarks ?? []), [document, evidenceMarks]);
   const pages = useMemo(() => pageMapOf(document.metadata), [document.metadata]);
-  // A labelled statement's bars take the colour of its tone (its kind's class), the same in every language.
-  const labelOptions = useMemo(() => [
-    ...(annotations?.labelOptions ?? []),
-    ...[...new Map((evidenceMarks ?? []).flatMap((mark) => (mark.label === undefined ? [] : [[mark.label, mark.tone ?? mark.label] as const])))]
-      .map(([label, tone]) => ({ ...getAnnotationLabelOption(tone), name: label })),
-  ], [annotations, evidenceMarks]);
+  // A labelled statement's bars take the colour of its tone (its kind's class), the same in every language: the tones on
+  // the text, ordered by their IRIs, each take a place of their own after the annotation set's labels, as a label list's
+  // labels do, so no two kinds look alike (usability round 5: hashed, two kinds were near-identical greens).
+  const labelOptions = useMemo(() => {
+    const drawn = annotations?.labelOptions ?? [];
+    const labelTones = [...new Map((evidenceMarks ?? []).flatMap((mark) => (mark.label === undefined ? [] : [[mark.label, mark.tone ?? mark.label] as const])))];
+    const tones = [...new Set(labelTones.map(([, tone]) => tone))].sort();
+    const toneOptions = new Map(createAnnotationLabelOptions([...drawn.map((option) => option.name), ...tones]).slice(drawn.length).map((option) => [option.name, option] as const));
+    return [...drawn, ...labelTones.map(([label, tone]) => ({ ...(toneOptions.get(tone) ?? getAnnotationLabelOption(tone)), name: label }))];
+  }, [annotations, evidenceMarks]);
   if (document.fullText === "") {
     return <EmptyState className="px-4 py-6 sm:px-0">{t("sources.document.noFullText")}</EmptyState>;
   }

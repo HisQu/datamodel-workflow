@@ -87,6 +87,11 @@ it("numbers only the statements a card reads, not a line that only names someone
     const lines = [...container.querySelectorAll("li[data-statements]")].map((line) => line.textContent);
     expect(lines.find((line) => line.includes("Petition"))).toContain("#1");
     expect(lines.find((line) => line.includes("Ada Fictional"))).not.toContain("#");
+    // Usability round 5 (4 Nov), P3: "'4 more' … reads as part of that card, and it doesn't say more of what · Set it
+    // apart from the cards and name what it holds": the fold says what it holds and is no card's part.
+    const fold = container.querySelector("li > details > summary");
+    expect(fold?.textContent).toBe("1 more line: evidence and names");
+    expect(fold?.closest("li[data-statements]")).toBeNull();
     // Its words are drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 10:46: "I don'T see the spans"):
     // one label tag on the text, for the numbered statement only (the tag's text is shortened to its room here).
     const tags = [...container.querySelectorAll("[data-annotation-source] ~ span.select-none")];
@@ -189,6 +194,41 @@ it("heads the regest with its counts and years, and each text with its date and 
   }
 });
 
+it("names a text's archive reference once, in its head, not again as an entity card", async () => {
+  // Spec: usability round 5 (4 Nov), P3: "Archive references show three times: in the header, in the text and as an
+  // 'Other' card · keep each archive reference once". As in the extraction, a statement of its own introduces it; as a
+  // profile may, this one classes the text as evidence, so its archive row stands in the evidence layer (Sol loop r1, S1).
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  Element.prototype.scrollIntoView = vi.fn();
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: {
+    evidence: { classes: [`${MODEL}Attestation`, `${MODEL}Regest`] },
+    texts: { classes: [`${MODEL}Regest`], archive: [`${MODEL}inArchive`] },
+    entities: [{ classes: [`${MODEL}Person`], title: [{ language: "en", text: "Persons" }] }],
+  } } }));
+  const regest = statement(1, [triple("regest1", TYPE, `<${MODEL}Regest>`), triple("regest1", `${MODEL}inArchive`, `<${ENTITY}archive1>`)]);
+  const archive = statement(2, [triple("archive1", TYPE, `<${MODEL}Unit>`), triple("archive1", LABEL, '"S 9 99vs."')]);
+  const person = { ...named, number: 3 };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: source, project: "project-archive", results: [{ source: "result-archive", model: `model@${"c".repeat(40)}`, accepted: true, statements: [regest, archive, person] }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(container.querySelector('section[aria-label="Paragraph 1"] p')?.textContent).toContain("S 9 99vs.");
+    const cards = container.querySelector("#regest-entities");
+    expect(cards?.textContent).toContain("Ada Fictional");
+    expect(cards?.textContent).not.toContain("S 9 99vs.");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
 it("colours a statement's bars by its kind's class, the same in every language, and draws them in its own part only", async () => {
   // Spec: usability round 4 (4 Nov), P2: "Colour does not follow the kind … the colour seems to follow the label text ·
   // Give each class one fixed colour in every language"; and "Six stacked bars under 'Cristianus Brugge' … push" the text
@@ -230,6 +270,39 @@ it("colours a statement's bars by its kind's class, the same in every language, 
     expect(german.second[0]?.style.backgroundColor).toBe(englishColour);
   } finally {
     termsShown.list = [];
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("gives two kinds on one text colours far apart, not two near-identical greens", async () => {
+  // Spec: usability round 5 (4 Nov), P3: "#3 papal provision and #6 Dispensation are near-identical greens · Give each
+  // kind a distinct colour". Hashed from their classes, these two fictional kinds' hues lie 6° apart.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  Element.prototype.scrollIntoView = vi.fn();
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
+  const claimOf = (number: number, kind: string, start: number, end: number): InstanceStatement => ({
+    number, iri: "", note: "",
+    triples: [triple(`f${String(number)}`, TYPE, `<${MODEL}Factoid>`), triple(`f${String(number)}`, `${MODEL}asserts`, `<${ENTITY}e${String(number)}>`), triple(`e${String(number)}`, TYPE, `<${MODEL}${kind}>`)],
+    evidence: [{ segment: "document@version#paragraph.1", segmentIri: "", start, end, quote: "" }],
+  });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: source, project: "project-hues", results: [{ source: "result-hues", model: `model@${"b".repeat(40)}`, accepted: true, statements: [claimOf(1, "Transfer", 0, 3), claimOf(2, "Vacancy", 4, 13)] }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    const hues = [...container.querySelectorAll<HTMLElement>("[data-annotation-source] ~ span.select-none")].map((tag) => Number(/hsl\((\d+)/.exec(tag.style.backgroundColor)?.[1]));
+    expect(hues).toHaveLength(2);
+    const [first = 0, second = 0] = hues;
+    const apart = Math.min(Math.abs(first - second), 360 - Math.abs(first - second));
+    expect(apart).toBeGreaterThanOrEqual(30);
+  } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });

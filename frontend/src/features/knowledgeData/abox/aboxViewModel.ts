@@ -141,7 +141,25 @@ export interface EntityGroupShape {
  */
 export interface StatementCardShape {
   readonly content: ReadonlySet<string>;
-  readonly participation: { readonly property: string; readonly actor: string; readonly role: string } | null;
+  readonly participation: ParticipationShape | null;
+}
+
+/** Who takes part, in which role; `roleWords` words a role the data gives as an individual (interim, below). */
+export interface ParticipationShape {
+  readonly property: string;
+  readonly actor: string;
+  readonly role: string;
+  readonly roleWords?: readonly RoleWordShape[];
+}
+
+/**
+ * Built provisionally, removed once the project's data model labels its role terms (Johannes, 4 Nov 16:37-16:39): the
+ * words for a role given as an individual, such as a benefice, in an event of class `event`: "as <words> <its name>".
+ */
+export interface RoleWordShape {
+  readonly event: string;
+  readonly roleClass: string;
+  readonly words: readonly TermLabel[];
 }
 
 /** A project without a profile: nothing is evidence, every row shows (AB-5's neutral fallback). */
@@ -156,6 +174,7 @@ export function viewProfileOf(definition: JsonObject | null): AboxViewProfile {
   const card = content["statements"];
   const participation = isJsonObject(card) ? card["participation"] : null;
   const { property, actor, role } = isJsonObject(participation) ? participation : {};
+  const roleWords = isJsonObject(participation) ? roleWordsOf(participation["role_words"]) : [];
   const groups = content["entities"];
   const conclusions = content["conclusions"];
   const premises = isJsonObject(conclusions) ? conclusions["premises"] : null;
@@ -164,7 +183,7 @@ export function viewProfileOf(definition: JsonObject | null): AboxViewProfile {
     evidenceProperties: iris(evidence["properties"]),
     statements: isJsonObject(card) ? {
       content: iris(card["content"]),
-      participation: typeof property === "string" && typeof actor === "string" && typeof role === "string" ? { property, actor, role } : null,
+      participation: typeof property === "string" && typeof actor === "string" && typeof role === "string" ? { property, actor, role, roleWords } : null,
     } : null,
     entities: Array.isArray(groups) ? groups.filter(isJsonObject).map((group) => ({
       classes: [...iris(group["classes"])],
@@ -179,6 +198,18 @@ export function viewProfileOf(definition: JsonObject | null): AboxViewProfile {
     dates: dateReadingOf(content["dates"]),
     amounts: amountReadingOf(content["amounts"]),
   };
+}
+
+/** The profile's interim role words (`participation.role_words.words`); none where it has none or they don't fit. */
+function roleWordsOf(value: unknown): RoleWordShape[] {
+  const words = isJsonObject(value) ? value["words"] : null;
+  if (!Array.isArray(words)) return [];
+  return words.filter(isJsonObject).flatMap((word) => {
+    const { event, role_class: roleClass, words: texts } = word;
+    if (typeof event !== "string" || typeof roleClass !== "string" || !Array.isArray(texts)) return [];
+    const labels = texts.filter(isJsonObject).flatMap(({ language, text }) => (typeof language === "string" && typeof text === "string" ? [{ language, text }] : []));
+    return labels.length === 0 ? [] : [{ event, roleClass, words: labels }];
+  });
 }
 
 /** A statement's descriptions as the view lays them out: what it says, then its evidence, folded. */
