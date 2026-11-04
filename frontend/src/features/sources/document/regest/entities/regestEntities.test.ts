@@ -61,6 +61,7 @@ function sourceOf(statements: readonly InstanceStatement[]): EntitySource {
     individuals,
     isEvidence: (individual: Individual) => individual.classes.some((term) => EVIDENCE.has(term)),
     classesAbove,
+    links: new Set([`${EX}attests`, `${EX}evidences`]),
     partOf: new Map([...placement.parts].flatMap(([segmentPath, inPart]) => inPart.map((one) => [one.key, segmentPath] as const))),
   };
 }
@@ -91,6 +92,19 @@ it("puts an entity in the group that names its class before one that names a cla
   expect(shortly(groups)).toEqual([["Diocese", ["sonstwo"]], ["Person", ["ortwin", "elsewho"]], ["other", ["arch12"]]]);
   const elsewho = groups[1]?.cards[1];
   expect(elsewho?.mentions.map((mention) => mention.words)).toEqual(["Elsewho"]);
+});
+
+it("reaches an entity only through what stands for it, so a text that names its archive joins nothing to the archive", () => {
+  // Spec: Daniel's render_entity reaches an entity through its attestations (mentions) and evidence sets (claims),
+  // fco:attestsEntity and fco:evidencesEntity (the profile's entity links), never through the source text the claims
+  // are anchored in, which in RG names its archival unit (rgo:hasLocationInArchive; Demo 2, VII 00441: Daniel's
+  // viewer and these rules compared, regest-entities.logs/compare-d2-1.log). The same passage shows once.
+  const archive = statement(10, [triple("head", "locationInArchive", "arch12")], [span("subentry.2", 90, "Arch. 12")]);
+  const groups = entityGroups(sourceOf([...STATEMENTS, archive]), [{ classes: [`${EX}Person`] }]);
+  const arch12 = groups.find((group) => group.shape === null)?.cards.find((card) => card.individual.iri === iri("arch12"));
+  expect(arch12?.mentions.map((mention) => mention.words)).toEqual(["Arch. 12"]);
+  expect(arch12?.statements).toEqual([]);
+  expect(groups[0]?.cards[0]?.statements).toEqual(["r1#9", "r1#7", "r1#8"]);
 });
 
 it("draws no cards for a project whose profile names no groups", () => {
