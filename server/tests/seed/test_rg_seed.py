@@ -292,11 +292,10 @@ def test_rgs_model_declares_its_extension_namespace_and_a_seed_adds_it_alone(
     graph.load(own.content, format=pyoxigraph.RdfFormat.TURTLE)
     vann = "http://purl.org/vocab/vann/"
     ontology = pyoxigraph.NamedNode(RG_EXTENSION_NAMESPACE.rstrip("#"))
-    preferred = {
-        str(quad.predicate.value): str(quad.object.value)
-        for quad in graph.quads_for_pattern(ontology, None, None)
-        if str(quad.predicate.value).startswith(vann)
-    }
+    preferred: dict[str, str] = {}
+    for quad in graph.quads_for_pattern(ontology, None, None):
+        if quad.predicate.value.startswith(vann) and isinstance(quad.object, pyoxigraph.Literal):
+            preferred[quad.predicate.value] = quad.object.value
 
     assert f"@prefix rgx: <{RG_EXTENSION_NAMESPACE}> ." in text
     assert preferred == {
