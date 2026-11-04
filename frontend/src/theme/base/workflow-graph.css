@@ -336,6 +336,18 @@
   border-style: dotted;
 }
 
+/* An input the Workflow's start form fills: the tab's pill, inline before the port's words. */
+.app-flow-port-start {
+  flex: 0 0 auto;
+  margin-right: 0.25rem;
+  padding: 0 5px;
+  border: 1.5px solid var(--app-accent);
+  border-radius: 9999px;
+  color: var(--app-accent);
+  font-size: 10px;
+  line-height: 14px;
+}
+
 .app-flow-tab-undeclared {
   border-color: var(--app-border-strong);
 }

@@ -159,7 +159,8 @@ describe("port words (F40)", () => {
 
   // Spec: F102 CP-04: whether something fills an input is module B's to say, not the edges': a
   // Workflow input, a default or the fork point fills it with no edge drawn.
-  it.each([["workflow_input", "Required"], ["default", "Required"], ["fork_point", "Required"], ["missing", "Required; nothing fills it"]] as const)("reads an unbound input B says %s fills as %s", (fill, facts) => {
+  // Johannes, 4 Nov 15:15: a Workflow input says the start form fills it, so it no longer reads as unused.
+  it.each([["workflow_input", "Required; from the start form"], ["default", "Required"], ["fork_point", "Required"], ["missing", "Required; nothing fills it"]] as const)("reads an unbound input B says %s fills as %s", (fill, facts) => {
     const shown = fixtureWorkflow(ANNOTATE_AND_MODEL);
     const unbound = { ...shown, steps: shown.steps.map((use) => (use.kind === "step" && use.key === "propose" ? { ...use, inputBindings: {} } : use)) };
     const edited = workflowGraph(unbound, fixtureCatalogue(), new Set(), { allOutputs: true, inputFills: new Map([["propose", { annotations: fill }]]) });

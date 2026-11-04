@@ -393,6 +393,7 @@
       "personInput": "A person gives one of this step's inputs before it runs: no earlier step, default or Run data covers it.",
       "portLabel": "What the port is for, then what it takes or gives in words, such as Text or Annotations. “Type not declared”: the step's definition names none.",
       "readsSaved": "A saved or prepared input from the band above fills this input. It is still data.",
+      "startInput": "The start form fills this input when a Run starts.",
       "then": "This step follows that step. The line passes no value.",
       "unused": "Nothing in this process schema uses this output. The output is not missing, and the step is not optional.",
       "waitsForRun": "This step starts only when you choose Run. Its data lines keep their own style."
@@ -404,6 +405,7 @@
       "passesResult": "Passes a result",
       "portLabel": "Name · data type",
       "readsSaved": "Reads a saved input",
+      "startInput": "Filled by the start form",
       "then": "Then",
       "unused": "Output not used later",
       "waitsForRun": "Optional, on request"
@@ -441,7 +443,6 @@
       "annotations": "Writes annotations with the labels",
       "annotationsToData": "Writes annotations into the knowledge data",
       "answer": "Writes an answer",
-      "builtInTool": "Built-in {{tool}}, {{model}}",
       "changeSet": "Proposes a change set for curator review",
       "changeSetOptional": "Can propose a change set for review",
       "choice": "Chooses one of: {{options}}",
@@ -472,7 +473,6 @@
       "termPropertiesFrom": "With the properties “{{item}}” names",
       "termRender": {"term_cards": "As term cards", "turtle": "As Turtle"},
       "text": "Answers in text",
-      "tool": "{{tool}}, {{model}}",
       "unboundOptional": "May stay empty",
       "withGuidelines": "with guidelines",
       "withSparql": "with SPARQL",
@@ -501,6 +501,7 @@
     "openProducerThreadNamed": "Open the Run that made {{name}}",
     "port": {
       "empty": "(empty)",
+      "fromStartForm": "from the start form",
       "many": "Several: {{type}}",
       "needs": {
         "optional": "Optional",
@@ -509,6 +510,7 @@
       },
       "optional": "optional",
       "required": "required",
+      "start": "Start",
       "typeNotDeclared": "Type not declared",
       "typeUnion": "{{kinds}} or {{last}}",
       "unfilled": "nothing fills it",
@@ -551,7 +553,8 @@
     "termKindsAll": "Terms",
     "termKindsMany": "{{first}} and {{last}}",
     "termsOfModel": "{{kinds}} of the data model",
-    "termsOfModules": "{{kinds}} of {{modules}}"
+    "termsOfModules": "{{kinds}} of {{modules}}",
+    "unavailable": "Step unavailable"
   },
   "outline": {
     "feeds": "Feeds: {{steps}}",

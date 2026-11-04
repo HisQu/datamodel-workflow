@@ -51,10 +51,10 @@ it("names both steps and ports in a binding change instead of showing key.part",
 });
 
 // Spec: the same decision applies to context reads, including the step producing the
-// value and the output label that the graph shows.
+// value and the output label that the graph shows: with none declared, its type (graph wording sweep, 4 Nov).
 it.each([
   ["review_annotations", "from Annotate, annotations", "annotate.result"],
-  ["annotate", "from Expand abbreviations, expanded", "prepare_subject.expanded"],
+  ["annotate", "from Expand abbreviations, Text units", "prepare_subject.expanded"],
 ])("names the source step and output in the context of %s", async (key, expected, address) => {
   await i18n.changeLanguage("en");
   const loaded = { definitions: new Map([...catalogue.steps].map(([ref, step]) => [ref, step.definition])), sources: {

@@ -321,7 +321,13 @@ export function workflowGraph(workflow: WorkflowDefinition, catalogue: ProcessCa
   };
   addLevel(builder, workflow, { prefix: "", parentId: null, depth: 0, progressPrefix: "", numberPrefix: "", ancestry: new Set([workflow.reference]), bound: null });
   const allEdges = [...edges.values()];
-  const fillOf = (node: GraphNode, slot: string) => (node.kind === "step" && node.inWorkflow === workflow.reference ? (options.inputFills?.get(node.stepKey)?.[slot] ?? null) : null);
+  // Module B's check of the editor's draft says what fills an input; where none is at hand, the shown Workflow's own
+  // start form is a Workflow input for the destinations it declares (Johannes, 4 Nov 15:15). Nested levels keep theirs.
+  const startFed = new Set(workflow.startInputs ?? []);
+  const fillOf = (node: GraphNode, slot: string): InputFill | null => {
+    if (node.kind !== "step" || node.inWorkflow !== workflow.reference) return null;
+    return options.inputFills?.get(node.stepKey)?.[slot] ?? (startFed.has(`${node.stepKey}.${slot}`) ? "workflow_input" : null);
+  };
   const ports = nodePorts(builder.nodes, allEdges, catalogue, options.allOutputs, fillOf);
   return { nodes: builder.nodes.map((node) => ({ ...node, ports: ports.get(node.id) ?? [] })), edges: allEdges };
 }

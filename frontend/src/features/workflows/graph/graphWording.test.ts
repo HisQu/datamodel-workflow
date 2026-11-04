@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { StepUse } from "../../../api/content/processDefinitions";
 import i18n from "../../../i18n";
 import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow } from "../model/processFixtures";
 import { workflowGraph, type GraphNode, type GraphPort } from "../model/workflowGraph";
@@ -58,7 +59,8 @@ describe("a port's name (sweep 2)", () => {
 
 describe("an unreadable step (sweep 3)", () => {
   it("is named as unavailable, without its key or reference", () => {
-    const ghostly = { ...shown, steps: [...shown.steps, { kind: "step" as const, key: "ghost_step", role: "main" as const, step: "step-missing@1", inputBindings: {}, start: "auto" as const }] };
+    const ghostStep: StepUse = { kind: "step", key: "ghost_step", role: "main", step: "step-missing@1", start: "automatic", inputBindings: {} };
+    const ghostly = { ...shown, steps: [...shown.steps, ghostStep] };
     const ghost = workflowGraph(ghostly, fixtureCatalogue(), new Set()).nodes.find((candidate) => candidate.id === "ghost_step");
     if (ghost === undefined) throw new Error("the ghost step is drawn");
     const words = nodeText(ghost, null, german);
@@ -82,8 +84,8 @@ describe("an input the start form fills (Johannes, 15:15)", () => {
     const port = portOf(propose(declared), "input", "annotations");
     expect(port).toMatchObject({ connected: false, filledBy: "workflow_input" });
     expect(portStart(port, english)).toBe("Start");
-    expect(portFacts(port, english)).toContain("From the start form");
-    expect(portFacts(port, german)).toContain("Aus dem Startformular");
+    expect(portFacts(port, english)).toContain("from the start form");
+    expect(portFacts(port, german)).toContain("aus dem Startformular");
     expect(portFacts(port, english)).toContain(port.need === "required" ? "Required" : "Optional");
   });
 
