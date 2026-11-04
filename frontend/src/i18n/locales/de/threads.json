@@ -716,12 +716,12 @@
   "status": {
     "approval": {
       "explanation": "Ein Werkzeug wartet auf die Freigabe durch die Person, der der PC gehört, auf dem der Durchlauf läuft. Sein Schritt läuft, sobald es freigegeben ist.",
-      "label": "Freigabe ausstehend"
+      "label": "Freigabe"
     },
     "closed": {"explanation": "Nur lesbar. Forken geht weiterhin.", "label": "Geschlossen"},
     "done": {
       "explanation": "Sein Prozessschema ist abgeschlossen oder sein Agent hat geantwortet; nichts wartet.",
-      "label": "Erledigt"
+      "label": "Fertig"
     },
     "failed": {
       "explanation": "Der letzte Zug oder ein Schritt ist fehlgeschlagen. Öffnen Sie den Durchlauf, um zu sehen, warum.",

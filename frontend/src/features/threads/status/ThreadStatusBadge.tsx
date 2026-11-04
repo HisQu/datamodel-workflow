@@ -24,18 +24,19 @@ interface ThreadStatusBadgeProps {
  */
 export default function ThreadStatusBadge({ status, waiting = null, hostName = null, seen = true, compact = false, className }: ThreadStatusBadgeProps) {
   const { t } = useTranslation();
-  const shown = RUN_STATE_LABELS[status];
-  if (shown === null) return null;
+  const label = RUN_STATE_LABELS[status];
+  const shown = label === null || (label.unseenOnly === true && seen) ? null : label;
   const turn = hostTurnText(status, waiting, hostName, t);
+  if (shown === null && turn === null) return null;
   return (
     <Chip
-      tone={!seen && shown.unseenTone !== undefined ? shown.unseenTone : shown.tone}
+      tone={shown?.tone ?? "info"}
       size={compact ? "compact" : "small"}
       title={status === "input" && waiting !== null ? requestWaitText(waiting, null, hostName, t) : t(`threads.status.${status}.explanation`)}
-      icon={shown.spinning === true ? <SpinnerIcon className="h-3 w-3" /> : null}
+      icon={shown?.spinning === true ? <SpinnerIcon className="h-3 w-3" /> : null}
       className={className === undefined ? "shrink-0" : `shrink-0 ${className}`}
     >
-      {turn ?? t(`threads.status.${shown.word}.label`)}
+      {turn ?? (shown === null ? null : t(`threads.status.${shown.word}.label`))}
     </Chip>
   );
 }

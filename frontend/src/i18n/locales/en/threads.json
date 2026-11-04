@@ -716,12 +716,12 @@
   "status": {
     "approval": {
       "explanation": "A tool waits for the owner of the PC this Run runs on to approve it. Its step runs once it is approved.",
-      "label": "Pending approval"
+      "label": "Approval"
     },
     "closed": {"explanation": "Read-only. It can still be forked.", "label": "Closed"},
     "done": {
       "explanation": "Its process schema is done, or its agent answered; nothing waits.",
-      "label": "Completed"
+      "label": "Done"
     },
     "failed": {
       "explanation": "The last turn or a step failed. Open the Run to see why.",

@@ -8,6 +8,7 @@ import Chip from "../../../ui/feedback/Chip";
 import { classNames } from "../../../ui/styles/classNames";
 import { useThreadRowFacts } from "../data/useThreadRowFacts";
 import ThreadConnectionSign from "../status/ThreadConnectionSign";
+import { outranksWoke } from "../status/runStateLabels";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import type { InboxPlace } from "./inboxPlacement";
 import ThreadFiledUnder from "./ThreadFiledUnder";
@@ -54,7 +55,8 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
   const { t, i18n } = useTranslation();
   const facts = useThreadRowFacts(summary);
   const unread = facts.unread && !selected;
-  const woke = place === "woke";
+  // T3 Code's precedence (23:36): Approval, Input, Working and Failed show over "Woke"; "Woke" shows over Done.
+  const woke = place === "woke" && !outranksWoke(facts.status);
   // The requests the line's waits carry, as the host's PC reports them (W-22).
   const approvals = (summary.projection.waits ?? []).flatMap((wait) => (wait.approval == null ? [] : [wait.approval]));
   const waiting = summary.projection.open_human_step;
@@ -113,7 +115,7 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
           {woke ? (
             <Chip tone="warning" size="compact" title={t("threads.list.placement.wokeTitle")}>{t("threads.list.placement.woke")}</Chip>
           ) : null}
-          <ThreadStatusBadge status={facts.status} waiting={waiting ?? null} hostName={hostName} seen={!unread} compact={true} />
+          {woke ? null : <ThreadStatusBadge status={facts.status} waiting={waiting ?? null} hostName={hostName} seen={!unread} compact={true} />}
           {place === "snoozed" && snoozedUntil !== null ? (
             <span className="app-text-muted text-xs">{t("threads.list.placement.snoozedUntil", { time: formatDateTime(snoozedUntil, i18n.resolvedLanguage) })}</span>
           ) : null}
