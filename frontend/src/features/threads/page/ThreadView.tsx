@@ -76,13 +76,16 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   // The content version's Workflows: what a switch offers and how the log names them (F126).
   const { state: workflowListing } = useThreadWorkflows(overview.projectId, commit);
   const listing = workflowListing.status === "loaded" ? workflowListing.value : null;
-  const workflowNameOf = useCallback(
+  const listedWorkflowOf = useCallback(
     (reference: string) => {
       const item = itemIdOf(reference);
-      return listing?.workflows.find((workflow) => itemIdOf(workflow.reference) === item)?.name ?? null;
+      return listing?.workflows.find((workflow) => itemIdOf(workflow.reference) === item) ?? null;
     },
     [listing],
   );
+  const workflowNameOf = useCallback((reference: string) => listedWorkflowOf(reference)?.name ?? null, [listedWorkflowOf]);
+  // Its declared inputs with their labels, as the start form showed them: the start's text inputs in the log (15:36).
+  const workflowInputsOf = useCallback((reference: string) => listedWorkflowOf(reference)?.inputs ?? null, [listedWorkflowOf]);
   const loadedProcess = process.state.status === "loaded" ? process.state.value : null;
   const earlierWorkflows = useMemo(() => [...new Set(overview.departures.map((departure) => departure.workflow))], [overview.departures]);
   const earlierProcesses = useEarlierProcesses(earlierWorkflows, overview.projectId, commit);
@@ -186,6 +189,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     stepName: (stepKey, step = null) => nameOfStep(stepNames, stepKey, step),
     workflowName: loadedProcess?.workflow.name ?? null,
     workflowNameOf,
+    workflowInputsOf,
     stepNameIn,
     currentStep,
   };
