@@ -323,6 +323,17 @@ def requested(demo: Demo, thread_id: str, kind: str, step_key: str) -> dict[str,
     return [p for p in payloads(demo, thread_id, kind) if p.get("step_key") == step_key][-1]
 
 
+def person_stops(demo: Demo, thread_id: str) -> set[str]:
+    """The steps at which the Run asked a person."""
+    return {str(at(p, "step_key")) for p in payloads(demo, thread_id, "human_step_requested")}
+
+
+def shown_inputs(demo: Demo, thread_id: str, step_key: str) -> set[str]:
+    """The inputs the last request of person step `step_key` showed."""
+    request = requested(demo, thread_id, "human_step_requested", step_key)
+    return {str(at(shown, "slot")) for shown in each(request, "inputs")}
+
+
 def input_text(request: dict[str, JsonValue]) -> str:
     """The text an agent turn's request gave the agent: its input parts' texts, in order."""
     return "\n".join(str(at(part, "text")) for part in each(request, "input"))
