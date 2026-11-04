@@ -36,7 +36,7 @@ export type ValuePreview =
   | { readonly kind: "units"; readonly units: readonly { readonly reference: string; readonly text: string }[]; readonly more: number }
   | { readonly kind: "ranked"; readonly results: readonly RankedResult[]; readonly more: number }
   | { readonly kind: "item"; readonly reference: string | null; readonly itemKind: string | null }
-  | { readonly kind: "checks"; readonly run: CheckRun; readonly changeSetId: string | null }
+  | { readonly kind: "checks"; readonly run: CheckRun }
   | { readonly kind: "documents"; readonly count: number }
   | { readonly kind: "none" };
 
@@ -114,8 +114,7 @@ function rankedHref(reference: string, refersTo: string | null): string | null {
 /** A check report reads like the review's checks; one that does not fit stays JSON. */
 function checksPreview(value: unknown): ValuePreview {
   try {
-    const changeSetId = isJsonObject(value) ? value["change_set_id"] : null;
-    return { kind: "checks", run: readCheckRun(value), changeSetId: typeof changeSetId === "string" ? changeSetId : null };
+    return { kind: "checks", run: readCheckRun(value) };
   } catch (error) {
     if (error instanceof JsonContractError) {
       return { kind: "none" };

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { TURN_OUTCOME_TONE } from "../status/turnOutcomeTone";
 import type {
   StepOutputPayload,
@@ -9,7 +8,6 @@ import type {
   TurnFinishedPayload,
   TurnRequestedPayload,
 } from "../../../api/threads/liveMessages";
-import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import CopyReference from "../../../ui/content/CopyReference";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
@@ -20,6 +18,7 @@ import { useThreadContext } from "../page/threadPageContext";
 import { AgentSetupSummary, TryWithDmwOnly } from "./AgentSetupView";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { SelectionToChat } from "../../chatReferences";
+import { ReviewedChangeSet } from "../../reviews";
 import InstanceDataOutput from "./InstanceDataOutput";
 import type { TurnStep } from "./logBlocks";
 import { recordedProblemError } from "./recordedProblems";
@@ -194,14 +193,15 @@ function StepOutputContent({ payload, entry }: { payload: StepOutputPayload; ent
     return <ToolValueBody part={payload.part} output={output} entry={entry} />;
   }
   if (output.output_kind === "change_set") {
+    // What the change set models shows in place, as its review step shows it (F163); a corpus import's proposal is listed under import proposals.
     return (
-      <p className="flex flex-wrap items-center gap-x-2 text-sm">
-        <span>{t("threads.output.changeSetProposed")}</span>
-        <Link to={output.collection === "corpus" ? appPaths.importProposal(output.change_set_id) : appPaths.review(output.change_set_id)} className="app-link underline">
-          {t("threads.output.openReview")}
-        </Link>
-        <CopyReference value={`${output.change_set_id}@${output.head}`} />
-      </p>
+      <div>
+        <p className="flex flex-wrap items-center gap-x-2 text-sm">
+          <span>{t("threads.output.changeSetProposed")}</span>
+          <CopyReference value={`${output.change_set_id}@${output.head}`} />
+        </p>
+        {output.collection === "corpus" ? null : <ReviewedChangeSet changeSetId={output.change_set_id} />}
+      </div>
     );
   }
   if (output.output_kind === "instance_data") {
