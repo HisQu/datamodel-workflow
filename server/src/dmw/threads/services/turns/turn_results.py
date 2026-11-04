@@ -10,8 +10,8 @@ record `recover` completes, at startup and in each maintenance sweep.
 
 Writing a tool turn's entries runs its result's effects, such as a save's commit on its change
 set, so a turn is delivered by one caller at a time: another waits, then finds its entry, and
-the sweep passes over a delivery under way. The guard is in memory: the MVP runs one server
-process (kernel events).
+the sweep passes over a delivery under way. A cancelled caller ends the write it started before
+it lets the turn go. The guard is in memory: the MVP runs one server process (kernel events).
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Protocol, final
 
+from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
 from dmw.kernel.keyed_locks import KeyedLocks
@@ -265,23 +266,27 @@ class TurnResults:
     async def deliver(self, turn: TurnRecord) -> int | None:
         """Write the turn's kept result as its entries, unless its entry is in the log already,
         then make the final write: the entry's number. `None` if neither is there. One caller
-        at a time per turn: one that waited finds the entry the other wrote."""
+        at a time per turn: one that waited finds the entry the other wrote. A caller cancelled
+        meanwhile ends the write first, since its effects may run on in a worker thread."""
         if turn.finished_entry is not None:
             return turn.finished_entry
         async with self._deliveries.held(turn.turn_id):
-            recorded = await self._recorded(turn)
-            if recorded is None:
-                match turn.completion:
-                    case None:
-                        return None
-                    case TurnFinishedPayload():
-                        recorded = await self._append(turn, turn.completion)
-                    case ToolRunOutcome():
-                        recorded = await self._require_tool_entries().write_entries(
-                            turn, turn.completion
-                        )
-            await self.finish(turn, recorded)
-            return recorded.number
+            return await finish_despite_cancellation(self._deliver_held(turn))
+
+    async def _deliver_held(self, turn: TurnRecord) -> int | None:
+        recorded = await self._recorded(turn)
+        if recorded is None:
+            match turn.completion:
+                case None:
+                    return None
+                case TurnFinishedPayload():
+                    recorded = await self._append(turn, turn.completion)
+                case ToolRunOutcome():
+                    recorded = await self._require_tool_entries().write_entries(
+                        turn, turn.completion
+                    )
+        await self.finish(turn, recorded)
+        return recorded.number
 
     async def finish(self, turn: TurnRecord, recorded: RecordedResult) -> None:
         """The final write: the final state, the entry's number, nothing kept. Its result entry
