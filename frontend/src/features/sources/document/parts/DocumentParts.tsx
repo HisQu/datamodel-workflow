@@ -5,8 +5,9 @@ import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import EmptyState from "../../../../ui/feedback/EmptyState";
 import { classNames } from "../../../../ui/styles/classNames";
-import type { AnnotationLabelOption } from "../../../annotation/annotationLabels";
-import AnnotationTextEditor from "../../../annotation/AnnotationTextEditor";
+import { getAnnotationLabelOption, type AnnotationLabelOption } from "../../../annotation/annotationLabels";
+import type { SpannedAnnotationEntity } from "../../../annotation/annotationSpans";
+import AnnotationTextEditor, { type EditableAnnotationEntity } from "../../../annotation/AnnotationTextEditor";
 import type { EvidenceLayer, EvidenceMark } from "../../../annotation/textEvidence";
 import type { ChatReference } from "../../../chatReferences";
 import { placeAnnotations, placeEvidence, type IndexedAnnotation } from "../../../annotation/annotationPlacement";
@@ -43,6 +44,19 @@ const NO_PROBLEMS: ReadonlyMap<number, readonly string[]> = new Map();
 const NO_MARKS: readonly EvidenceMark[] = [];
 
 /**
+ * Labelled evidence as the annotations' bars (Johannes, 4 Nov 06:51: "the annotation view is a must with the spans,
+ * similar to the regest viewer"; 10:46: "I don'T see the spans"): each labelled piece in a part, under its exact
+ * words, with its label at the span; one renderer for every span on the text.
+ */
+function labelledBars(text: string, marks: readonly EvidenceMark[]): SpannedAnnotationEntity<EditableAnnotationEntity>[] {
+  return marks.flatMap((mark) => (mark.label === undefined || mark.end <= mark.start ? [] : [{
+    id: `evidence:${mark.key}:${String(mark.start)}`, type: mark.label, value: text.slice(mark.start, mark.end), start: mark.start, end: mark.end,
+    // The statement lists itself beside the text, once and without its quote (F94).
+    unlisted: true,
+  }]));
+}
+
+/**
  * A document's text, once, part by part (O-1): each part's name links to the part and names
  * its pages; its text carries the spans of the annotation set on screen and the evidence for
  * what sits beside it. Where any part has something beside it and the pane is wide, it sits
@@ -55,6 +69,12 @@ export default function DocumentParts({ document, annotations, evidence, asides 
   const evidenceMarks = evidence?.marks;
   const evidenceByPart = useMemo(() => placeEvidence(document, evidenceMarks ?? []), [document, evidenceMarks]);
   const pages = useMemo(() => pageMapOf(document.metadata), [document.metadata]);
+  // A labelled statement's bars take the colour of its kind ("#3 Litigation" as "Litigation"), the annotations' own.
+  const labelOptions = useMemo(() => [
+    ...(annotations?.labelOptions ?? []),
+    ...[...new Set((evidenceMarks ?? []).flatMap((mark) => (mark.label === undefined ? [] : [mark.label])))]
+      .map((label) => ({ ...getAnnotationLabelOption(label.replace(/^#\d+\s*/, "") || label), name: label })),
+  ], [annotations, evidenceMarks]);
   if (document.fullText === "") {
     return <EmptyState className="px-4 py-6 sm:px-0">{t("sources.document.noFullText")}</EmptyState>;
   }
@@ -82,11 +102,11 @@ export default function DocumentParts({ document, annotations, evidence, asides 
               <AskAboutSegment projectId={askInProject} version={document.ref} segmentPath={part.segmentPath} name={name} enclosing={askWith}>
                 <AnnotationTextEditor
                   text={part.text}
-                  entities={part.annotations}
+                  entities={[...part.annotations, ...labelledBars(part.text, evidenceByPart.get(part.segmentPath) ?? NO_MARKS)]}
                   evidence={evidence === null ? undefined : { ...evidence, marks: evidenceByPart.get(part.segmentPath) ?? NO_MARKS }}
                   framed={false}
                   labelNames={annotations?.labelNames ?? NO_LABEL_NAMES}
-                  labelOptions={annotations?.labelOptions}
+                  labelOptions={labelOptions}
                   selectLabel={t("threads.output.annotationLabel")}
                   addLabel={t("threads.output.annotationAdd")}
                   deleteLabel={t("threads.output.annotationDelete")}

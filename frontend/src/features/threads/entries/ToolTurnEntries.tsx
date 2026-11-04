@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import SliceLink from "./SliceLink";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -207,8 +207,8 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
   const preview = valuePreview(output.value_kind, output.value);
   return (
     <>
-      {preview.kind === "text" && output.value_kind === "text" ? <MarkdownRenderer content={preview.text} className="app-markdown text-xs" /> : null}
-      {preview.kind === "text" && output.value_kind !== "text" ? <p className="whitespace-pre-wrap text-xs">{preview.text}</p> : null}
+      {preview.kind === "text" && output.value_kind === "text" ? <LongTextFold text={preview.text} show={(text) => <MarkdownRenderer content={text} className="app-markdown text-xs" />} /> : null}
+      {preview.kind === "text" && output.value_kind !== "text" ? <LongTextFold text={preview.text} show={(text) => <p className="whitespace-pre-wrap text-xs">{text}</p>} /> : null}
       {preview.kind === "documents" ? <p className="text-xs">{t("threads.toolTurn.documents", { count: preview.count })}</p> : null}
       {output.value_kind === "release" ? <ReleaseMade value={output.value} /> : null}
       {output.value_kind === "term_cards" && entry !== undefined ? <SliceLink value={output.value} entry={entry} /> : null}
@@ -244,7 +244,7 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
           )}
         </p>
       ) : null}
-      {preview.kind === "checks" && summary ? <CheckSummary run={preview.run} changeSetId={preview.changeSetId} /> : null}
+      {preview.kind === "checks" && summary ? <CheckSummary run={preview.run} /> : null}
       {preview.kind === "checks" && !summary ? (
         <div className="space-y-1">
           <CheckResultList results={preview.run.results} />
@@ -254,15 +254,29 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
               <CheckResultList results={preview.run.processResults} />
             </>
           ) : null}
-          {preview.changeSetId === null ? null : <p className="text-xs"><OpenReviewLink changeSetId={preview.changeSetId} /></p>}
         </div>
       ) : null}
     </>
   );
 }
 
+/** A text output longer than this many lines folds to its first line (Johannes, 4 Nov 11:56: "better collapsable"). */
+const FOLD_AFTER_LINES = 3;
+
+/** A long text folds to its first line, the rest one click away, as the step's other details do; a short one shows whole. */
+function LongTextFold({ text, show }: { text: string; show: (text: string) => ReactNode }) {
+  const [first = "", ...rest] = text.trim().split("\n");
+  if (rest.length < FOLD_AFTER_LINES) return show(text);
+  return (
+    <details>
+      <summary className="cursor-pointer text-xs">{first.replace(/^#+\s*/u, "")}</summary>
+      {show(rest.join("\n"))}
+    </details>
+  );
+}
+
 /** "3 passed", or "1 failed, 2 passed" with the checks that didn't pass listed. */
-function CheckSummary({ run, changeSetId }: { run: CheckRun; changeSetId: string | null }) {
+function CheckSummary({ run }: { run: CheckRun }) {
   const { t } = useTranslation();
   const results = [...run.results, ...(run.processResults ?? [])];
   const notPassed = results.filter((result) => result.status !== "pass");
@@ -270,12 +284,6 @@ function CheckSummary({ run, changeSetId }: { run: CheckRun; changeSetId: string
     <div className="space-y-1">
       <p className="text-sm">
         {checkCounts(results).map(({ status, count }) => t(CHECK_COUNT_KEYS[status], { count })).join(", ")}
-        {changeSetId === null ? null : (
-          <>
-            {" "}
-            <OpenReviewLink changeSetId={changeSetId} />
-          </>
-        )}
       </p>
       {notPassed.length === 0 ? null : <CheckResultList results={notPassed} />}
     </div>
@@ -288,8 +296,3 @@ const CHECK_COUNT_KEYS: Record<CheckStatus, string> = {
   pass: "threads.toolStep.checks.passed",
   not_checked: "threads.toolStep.checks.notChecked",
 };
-
-function OpenReviewLink({ changeSetId }: { changeSetId: string }) {
-  const { t } = useTranslation();
-  return <Link to={appPaths.review(changeSetId)} className="app-link underline">{t("threads.output.openReview")}</Link>;
-}
