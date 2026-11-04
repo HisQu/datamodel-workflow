@@ -420,6 +420,7 @@
   "inThread": {
     "decidedIn": "Decided in its Run",
     "elsewhere": "Another Run decides this change set; answers are given there.",
+    "evidence": "Evidence",
     "noChangeSet": "This review step's input names no change set yet.",
     "openOwner": "Open that Run"
   },

@@ -429,6 +429,7 @@
   "inThread": {
     "decidedIn": "In seinem Durchlauf entschieden",
     "elsewhere": "Über diesen Änderungssatz entscheidet ein anderer Durchlauf; dort wird geantwortet.",
+    "evidence": "Belege",
     "noChangeSet": "Die Eingabe dieses Review-Schritts nennt noch keinen Änderungssatz.",
     "openOwner": "Diesen Durchlauf öffnen"
   },
