@@ -28,6 +28,7 @@ describe("the Input badge of a Run someone else hosts", () => {
   it("stays Input on the viewer's own Run", async () => {
     expect(await label("en", waiting("host"), null)).toBe("Input");
     expect(await label("de", waiting("host"), null)).toBe("Eingabe");
+    expect(await label("de", waiting("participants"), null)).toBe("Eingabe");
   });
 
   // Spec: W-22 slice 1: a review is the curators' or the memory owner's, whoever hosts; the host isn't whose turn it
