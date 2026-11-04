@@ -2788,6 +2788,12 @@ Then (21:54, 21:55, 21:57):
 
 > ok so define a hard budget cap for opus sub being above 3% rest of usage lft and from then only the minimal fixes, anythign that is 100% necessary no more
 
+With a screenshot of the usage meter (21:58), then on the options (b89 only; one Sol round if budget allows after b89; three rounds) (21:59):
+
+> Right now we are at 10%
+
+> yes those thigns that we have on the todo list are priority onyl if usage left we can do a light hill climb, you got it from here and i ll meet you in the morning with it
+
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
 
 > Yes that sounds very reasonable
