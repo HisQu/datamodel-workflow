@@ -2280,6 +2280,10 @@ On whether to deactivate those seven now (recommended; they came with the v1 acc
 
 > Yes
 
+On the Runs sidebar (screenshot: "Angebote für Sie: lotta bietet an, „Keep a memory“ auf Ihrem PC auszuführen", then "Geteilt (18)", a list of Runs Lotta hosts), at 08:22:
+
+> Lotta told me she shared some threads to test if it works, but she definitely didnt share all 18, can you check if there is something wrong with permissions here?
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
