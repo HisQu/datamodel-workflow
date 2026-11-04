@@ -2415,6 +2415,11 @@ On a screenshot of Daniel's own regest viewer for RG III 01482 (Petentenvita des
 > if the regest viewer does not run right now in the DMW and is still not implemented
 > Then we can do a service for https where we do a link so that the regest viewer gets the ttl and can jsut view it. Like have you checked what the discrepecny is? Becaue right now i only saw annotations in the last step rather than the full ontology
 
+With Daniel's notes again ("Nur für Demo …", recorded above as F163), on the deadline, at 11:45:
+
+> We'll go take lunch at 12:15 so if it runs online fully deployed and tested and all is in by 12:40 that should be enough; I signed off on that last date and got the team to relax while you got the freedom to finish all the open stuff that needs inclusion and have the cleaned full run thread page be ready for the presentation
+> and regest veiwer needs to work!
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
