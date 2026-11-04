@@ -2431,6 +2431,14 @@ On whether "Create Account" and its resend work as in v1, with a workshop partic
 > maximilian Behrens said he can't create the account right now, add that to the 21:00 gate that resend accounts work again, and the setup workflow is restored
 > can you create wone account quickly NOW you now that
 
+On the account being approved without mail, at 12:12 and 12:13:
+
+> Fix the resend thing and make sure it works again the resent implementation from v1 carries over for that
+> maximilian said he still can't connect
+
+> ok i told him he should use his password
+> itworked
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
