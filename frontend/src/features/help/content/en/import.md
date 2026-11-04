@@ -3,8 +3,6 @@
 Documents come in through an import process schema, like any other work in DMW: it is used in a
 Run, and a curator reviews the result before it becomes the corpus's new version.
 
-## How an import runs {#how}
-
 **Import** above the document list opens the import beside the page. It names the import
 process schema used and its tool. A new project has one from the start: **Ingest text
 documents** from the DMW library, with its tool `convert_text_documents`.

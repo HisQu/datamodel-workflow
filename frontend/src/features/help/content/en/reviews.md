@@ -4,14 +4,10 @@ Nothing an agent or a colleague does changes the project directly. Changes are c
 a **change set**, and a review step in a Run decides on it. Only a merge makes it a new
 version.
 
-## Why everything is a proposal {#proposals}
-
 Change sets come from Runs: the agent's annotations, a new label, a change to the data
 model, a new process schema. Editing an item yourself opens a small Run too, whose last step
 is the review. Things that belong together, such as a new class and the label that points to
 it, are merged together or not at all.
-
-## Where reviews wait {#inbox}
 
 Reviews live in Runs. In **Runs**, the group **Waiting for you** holds the review
 steps you can answer. A Run shows its own waiting reviews at the top. An older link to a
@@ -25,8 +21,6 @@ At the top, a summary says what needs attention. Below are three columns:
   or term. Filter it by **Needs me**, **Open** or **Possible duplicates**.
 - **The middle** shows the selected section: what changes, field by field, before and after.
 - **The context** says who decides and holds the discussion.
-
-To see the source beside the review, open it as a [second page](/help/projects#split-view).
 
 ## Checks and conflicts {#checks}
 

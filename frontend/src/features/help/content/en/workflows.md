@@ -4,17 +4,6 @@ A **process schema** is a saved, versioned sequence of steps for a task, such as
 document, then let a person check the marks". **Process schemas** lists the project's process schemas
 and the items they are made of: steps, prompts, tools, skills, artifacts and label lists.
 
-## Read a process schema {#read}
-
-Open a process schema to see it as a graph. Steps run left to right; dashed lines bring in inputs,
-such as an annotation guideline or a label list.
-
-Each card is a step, its kind written above its name. The [Step glossary entry](/help/glossary#step)
-explains each kind.
-
-**Expand all inputs** opens the inputs; **List** shows the same as text. How much each card
-shows is your choice in the graph's toolbar or in [Personal preferences](/help/profile#preferences).
-
 ## Start a Run {#run}
 
 **Start a Run…** opens the Run view in preparation with this process schema chosen. See
@@ -49,23 +38,17 @@ reviewed tools and artifacts.
 Artifacts are files such as glossaries, checklists and guidelines that steps and skills
 read. Each merge makes a fixed version; Runs record which version they used.
 
-## Write competency questions {#competency-questions}
-
-A competency question says what the finished data must answer, with a query that tests it.
-Start a Run with **Draft competency questions** and say, in your own words, what you want
-to know. The agent writes each question with its query and proposes them as one change set.
-DMW then runs the checks: a question that finds no answer shows a gap in the data model or
-the data.
-
 ## Create a process schema from a Run {#save-as-workflow}
 
 When a Run found a good way of working, keep it: **More → Create a process schema from this Run** lists the
 Run's steps and replies. Name the process schema, untick what should not be part of it, choose
 when each step starts, and press **Propose the process schema**. It goes to review.
 
-## Improve the process {#improve}
+## Batches {#batches}
 
-To change how your team works, start a Run with **Improve this process** and describe the
-change: a step to add, a prompt to sharpen, a new process schema from existing steps. The process
-assistant proposes the edits as a change set; in the same Run the checks run, and curators
-review and merge it.
+When a process schema gives exactly the results you expect, you can start a batch with it to
+apply it to many documents at once. Each document gets a Run of its own, which shows under
+**Runs**. How to do it is in [Run on many documents](/help/batches).
+
+Process schemas you want to run as a batch work best with as few steps that need a person as
+possible.

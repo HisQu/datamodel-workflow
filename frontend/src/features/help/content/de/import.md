@@ -1,20 +1,19 @@
 # Dokumente importieren
 
-Dokumente kommen über ein Import-Prozessschema herein, wie jede andere Arbeit in DMW: Es wird
-in einem Durchlauf ausgeführt, und eine Kuratorin oder ein Kurator sieht das Ergebnis im Review durch, bevor es die neue
-Version des Korpus wird.
+Öffnen Sie einen neuen Tab mithilfe von **+** in der Menüleiste > **Dokumente** >
+**Importieren** links, oberhalb der Dokumentliste.
 
-## Wie ein Import läuft {#how}
+Dies öffnet einen neuen Import-Durchlauf:
 
-**Importieren** über der Dokumentliste öffnet den Import neben der Seite. Er nennt das
-Import-Prozessschema, das ausgeführt wird, und sein Werkzeug. Ein neues Projekt hat von Anfang an eines:
-„Ingest text documents“ aus der DMW-Bibliothek, mit dem Werkzeug `convert_text_documents`.
+1. Wählen Sie **Lokal** oder **Cloud**, fügen Sie ein Dokument oder einen Ordner hinzu
+   und wählen Sie aus, in welches Korpus sie hinzugefügt werden sollen.
+2. Wählen Sie **Hochladen und Import ausführen** beziehungsweise
+   **Verbinden und Import ausführen**, um den Import-Durchlauf zu starten.
+3. Werkzeugschritt: Der DMW versucht, die Dokumente zu konvertieren.
+4. Sehen Sie das Ergebnis des Konverters durch.
 
-1. Wählen Sie **Lokal** oder **Cloud**, das Korpus und was importiert werden soll.
-2. Wählen Sie **Starten**. Die Ansicht wird zum Durchlauf des Imports.
-3. Lesen Sie im Durchlauf, was der Konverter gefunden hat.
-4. Eine Kuratorin oder ein Kurator des Korpus übernimmt das Ergebnis als neue Version des
-   Korpus.
+Nach Abschluss des Durchlaufes kann eine Kuratorin oder ein Kurator des Korpus die
+Übernahme der Dokumente in das Korpus freigeben.
 
 Wie Dokumente in Segmente geteilt werden, folgt den **Segmentierungsregeln** des Projekts,
 die das Prozessschema liest. Passen Sie sie über einen Änderungssatz an Ihre Dokumente an.
@@ -34,10 +33,19 @@ Dateien oder einen Ordner zu wählen. Wählen Sie dann das Korpus oder benennen 
 - **Eine JSON-Lines-Datei** (`.jsonl`) wird sofort importiert, als neue Version des Korpus.
   Jede Zeile ist ein Dokument: `{"key": "…", "text": "…", "metadata": {…}}`. Die Schlüssel
   müssen eindeutig sein.
-- **Textdokumente** werden hochgeladen, und das Import-Prozessschema wandelt sie in einem Durchlauf
-  um.
+- Andere Dokumente oder Ordner werden mithilfe eines Import-Durchlaufes an den DMW angepasst.
 
-### Wie der Ordner aussehen muss {#folder}
+## Aus einem Git-Repository {#cloud}
+
+Geben Sie die `https://`-Adresse des Repositorys an, das Korpus und ob neue
+Commits **automatisch** oder **auf Anforderung** importiert werden. Unter **Erweitert** stehen
+der Branch (`main`) und wie oft DMW nach neuen Commits sieht.
+
+DMW hält eine eigene Kopie des Repositorys und liest nur aus dem Original. Jeder neue Commit
+führt das Import-Prozessschema in einem Durchlauf aus und wird im Review durchgesehen, wie bei einem Upload. Die
+verbundenen Quellen stehen auf der Seite Dokumente, mit **Jetzt aktualisieren**.
+
+### Welche Dokumente {#folder}
 
 - **Formate:** TXT, Markdown, HTML, DOCX und PDF. Andere Dateien werden übersprungen und in
   den Befunden genannt, die Sie im Durchlauf prüfen.
@@ -52,20 +60,9 @@ Dateien oder einen Ordner zu wählen. Wählen Sie dann das Korpus oder benennen 
   Ordners selbst gehört nicht dazu. Laden Sie denselben Ordner erneut hoch, werden geänderte
   Dateien zu neuen Versionen; eine umbenannte Datei wird ein neues Dokument.
 - **Namen** dürfen Leerzeichen und Umlaute enthalten, aber nicht `\`, `:` oder Steuerzeichen.
-
-Jeder Upload ersetzt, was DMW aus den Uploads dieses Korpus hält, durch den Ordner, wie er
-jetzt ist. Dokumente, die schon im Korpus sind, bleiben, bis eine Kuratorin oder ein Kurator
-sie entfernt.
-
-## Aus einem Git-Repository {#cloud}
-
-Geben Sie die `https://`-Adresse des Repositorys an, das Korpus und ob neue
-Commits **automatisch** oder **auf Anforderung** importiert werden. Unter **Erweitert** stehen
-der Branch (`main`) und wie oft DMW nach neuen Commits sieht.
-
-DMW hält eine eigene Kopie des Repositorys und liest nur aus dem Original. Jeder neue Commit
-führt das Import-Prozessschema in einem Durchlauf aus und wird im Review durchgesehen, wie bei einem Upload. Die
-verbundenen Quellen stehen auf der Seite Dokumente, mit **Jetzt aktualisieren**.
+- Wenn Dateien, die bereits im Korpus enthalten sind, erneut hochgeladen werden, werden die
+  Dateien im Korpus nach Freigabe durch einen Kurator oder eine Kuratorin durch die erneut
+  hochgeladene Version ersetzt.
 
 > [!NOTE/Private Repositorys]
 > Ein privates GitHub-Repository liest DMW über Ihre eigene GitHub-Verbindung: siehe

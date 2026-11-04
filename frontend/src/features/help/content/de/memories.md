@@ -14,7 +14,7 @@ Titel und eine optionale Notiz an. Die markierten Stellen werden ihre Quellen. S
 sofort.
 
 Eine Erinnerung zu behalten ist ein eigener kleiner Durchlauf des Prozessschemas „Keep a memory“, das
-mit DMW kommt. Er ist in beide Richtungen mit dem Durchlauf verknüpft, aus dem er stammt.
+mit dem DMW kommt. Er ist in beide Richtungen mit dem Durchlauf verknüpft, aus dem er stammt.
 
 Auch der Agent kann Erinnerungen für Sie behalten, wenn ein Schritt oder der
 Erinnerungs-Skill ihn darum bittet. Der Durchlauf zeigt dann, dass der Agent eine persönliche
