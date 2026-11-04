@@ -384,15 +384,18 @@ async def test_a_kept_result_a_failed_write_left_is_delivered_by_the_next_sweep(
     assert workflow.projection.workflow.completed
 
 
+@pytest.mark.parametrize("cancelled", [False, True], ids=["holder", "cancelled-holder"])
 async def test_a_sweep_leaves_a_kept_result_to_the_delivery_under_way(
-    world: World, monkeypatch: pytest.MonkeyPatch
+    world: World, monkeypatch: pytest.MonkeyPatch, *, cancelled: bool
 ) -> None:
     """The sweep delivers a kept result a failed write left, never one its holder is still
     writing. Writing a result runs its effects: a save commits its change set there and checks
     it. On b88's trial (Demo 1, 4 Nov) the sweep delivered a save's result while the holder's
     commit was under way; its own commit met the holder's head, so it recorded the turn as
     failed with `content_version_conflict` although the save was made. One writer at a time,
-    and the sweep goes on without waiting for it."""
+    and the sweep goes on without waiting for it. A holder cancelled meanwhile, as in a
+    shutdown, still ends the write it started: its commit may run on in a worker thread
+    (Sol r1 S1)."""
     loaded, _change_set, claim, runner = await _stalled_merge(world, monkeypatch)
     write = ToolTurnResults.write_entries
     writers: list[TurnRecord] = []
@@ -411,10 +414,16 @@ async def test_a_sweep_leaves_a_kept_result_to_the_delivery_under_way(
         patch.setattr(ToolTurnResults, "write_entries", held_first)
         holder = asyncio.create_task(BuiltinToolRunner._run(runner, claim))  # noqa: SLF001 - the holder
         await asyncio.wait_for(writing.wait(), 10)
+        if cancelled:
+            holder.cancel()
         await asyncio.wait_for(world.threads.maintenance.sweep(), 10)
         assert len(writers) == 1, "the sweep wrote the result its holder was writing"
         release.set()
-        await holder
+        if cancelled:
+            with pytest.raises(asyncio.CancelledError):
+                await holder
+        else:
+            await holder
 
     (finished,) = await _merge_results(world, loaded)
     assert finished.outcome is TurnOutcome.COMPLETED
