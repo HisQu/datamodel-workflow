@@ -2677,3 +2677,7 @@ On the companion's account of the plenary remission (reuse `rgo:IndulgenceEvent`
 On tool time limits (A keep the limit as a guard, stop only on silence, tools that report progress run on, extending possible from the step; B fixed limits; C none) (15:57):
 
 > And yes on the tool recommendation
+
+On the plan for the rest of the day and tomorrow (16:11):
+
+> Ok full workshop demo runs tmr at around 9 once for preview one more time thats the absolute last gate to hot all the rest of changes if that helpts to organize and slow down a bit and make sure its all done properly and in the amount of tokens we got left
