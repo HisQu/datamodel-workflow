@@ -12,7 +12,7 @@ import { waitsOnTheInbox, type InboxSubjects } from "./inboxRuns";
  * A Thread is in the first that fits: snoozed, settled, pinned, shared (someone else hosts it;
  * F109, "Just because a thread was shared to us does not mean we can't do that through showing
  * it in a category on the left. Just like settled is one."), working, else active (Woke Threads
- * among them). Live, Saved and Closed are statuses, not sections: they show as the row's badge
+ * among them). Done, Ready and Closed are statuses, not sections: they show as the row's badge
  * in whichever section it is. A Run the inbox's Waiting for you leads into (`inInbox`) is reached there: it isn't
  * listed again in Active or Shared (run-frame P3), while a pin, a snooze or a settle keeps its own place.
  */

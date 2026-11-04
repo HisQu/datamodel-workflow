@@ -33,7 +33,9 @@ if TYPE_CHECKING:
 
 
 class ThreadDisplayStatus(StrEnum):
-    """The one status of a Thread (FR-UI-3; F54's names where T3 Code has them)."""
+    """The one status of a Thread: its progress (FR-UI-3; F54's names where T3 Code has them).
+    Whether it is connected is its `ThreadState`, no status (Johannes, 4 Nov 09:28: "i feel
+    like some spillover has happened"; accepted 09:41 and 09:43)."""
 
     CLOSED = "closed"
     APPROVAL = "approval"
@@ -41,12 +43,19 @@ class ThreadDisplayStatus(StrEnum):
     included: a person has to act."""
     WAITING = "waiting"
     """The open turn waits for a free slot on the host's PC (X-2); it starts by itself."""
+    OFFLINE = "offline"
+    """The open turn waits for the host's PC: the Run is saved, so it can't start (WD-4 L-2a,
+    taste r1 T1-2)."""
     WORKING = "working"
     INPUT = "input"
     """A person step waits for its answer."""
+    READY = "ready"
+    """Nothing runs or waits for an answer: its Workflow's next step waits for a person to start
+    it or give its inputs."""
     FAILED = "failed"
-    LIVE = "live"
-    SAVED = "saved"
+    DONE = "done"
+    """Nothing runs, waits or failed, and it finished: its Workflow completed, or, outside one,
+    its agent answered (T3 Code's Completed)."""
 
 
 class StepDisplayState(StrEnum):
@@ -218,8 +227,9 @@ def display_status(
     folded: FoldedStatus, *, open_turn_state: TurnState | None, waits: Sequence[TurnWait]
 ) -> ThreadDisplayStatus:
     """Closed wins; then a tool waiting for its approval, live or saved; then a live Thread's
-    open turn, waiting for a slot or working; then a person step waiting for its answer; then
-    a failure to look at; else live or saved. `open_turn_state`: the open turn's record's
+    open turn, waiting for a slot or working; then a person step waiting for its answer; then a
+    saved Thread's open turn, offline; then a failure to look at; else ready while its active
+    Workflow isn't completed, done otherwise. `open_turn_state`: the open turn's record's
     state, `None` while it is written."""
     if folded.state is ThreadState.CLOSED:
         return ThreadDisplayStatus.CLOSED
@@ -235,9 +245,19 @@ def display_status(
         return ThreadDisplayStatus.WAITING if waits_for_slot else ThreadDisplayStatus.WORKING
     if folded.open_human_step is not None:
         return ThreadDisplayStatus.INPUT
+    if turn_open:
+        return ThreadDisplayStatus.OFFLINE
+    return _settled_status(folded)
+
+
+def _settled_status(folded: FoldedStatus) -> ThreadDisplayStatus:
+    """A Thread with nothing open: a failure to look at; else ready while its active Workflow
+    isn't completed, a person's to go on; else done."""
     if folded.last_turn_failed or folded.step_failed:
         return ThreadDisplayStatus.FAILED
-    return ThreadDisplayStatus(folded.state.value)
+    workflow = folded.workflow
+    going_on = workflow is not None and workflow.active and not workflow.completed
+    return ThreadDisplayStatus.READY if going_on else ThreadDisplayStatus.DONE
 
 
 _SETTLED: dict[StepProgressState, StepDisplayState] = {

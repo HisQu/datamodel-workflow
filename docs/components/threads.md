@@ -866,8 +866,9 @@ Thread, its log and the other participants' lists don't change.
   requested or finished, and its wake; Working by the later of its start and what a person
   last wrote; other entries move nothing. Pinned by the person's pin order, then pins nobody
   dragged, newest Thread first (T3 Code's order); Snoozed by wake time, soonest first;
-  Settled by settle time, newest first. Live, Saved and Closed are statuses, not sections: they
-  show as the row's badge. The Threads page's "needs you" groups (Input, Failed, Working) read
+  Settled by settle time, newest first. Done, Ready and Closed are statuses, not sections: they
+  show as the row's badge; whether a Thread is connected shows as the row's small sign, never
+  its status (Johannes, 4 Nov 09:28, accepted 09:41 and 09:43). The Threads page's "needs you" groups (Input, Failed, Working) read
   the same sections and order, so snoozed and settled Threads stay out of them too.
 - **Dragging** (orchestrator, 27 Oct: "mirror it fully"; T3 Code's drop planner in
   `Sidebar.logic`), in `features/threads/list/threadDrops.ts`, pure, and the sidebar makes the
