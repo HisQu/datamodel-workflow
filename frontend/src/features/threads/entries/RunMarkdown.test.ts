@@ -10,11 +10,12 @@ import RunMarkdown from "./RunMarkdown";
 const NS = "https://example.invalid/fictional-model#";
 const COMMIT = "c".repeat(40);
 const card: TermCard = { iri: `${NS}Person`, kind: "class", labels: [{ text: "Fictional person", language: "en" }], definition: null, parents: [], domain: [], range: [], module: "core@a" };
+const founding: TermCard = { ...card, iri: `${NS}Gründung`, labels: [{ text: "Fictional founding", language: "en" }] };
 /** What the term-card lookup gives for the Run's version: its cards, `null` where they can't be read, absent while loading. */
 const lookup: { state: "loaded" | "loading" | "failed" } = vi.hoisted(() => ({ state: "loaded" }));
 vi.mock("../../ontology", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useTermCardsByCommit: () => (lookup.state === "loading" ? new Map() : new Map([[COMMIT, lookup.state === "failed" ? null : new Map([[card.iri, card]])]])),
+  useTermCardsByCommit: () => (lookup.state === "loading" ? new Map() : new Map([[COMMIT, lookup.state === "failed" ? null : new Map([[card.iri, card], [founding.iri, founding]])]])),
 }));
 vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children, title }: { children: unknown; title?: string }) => createElement("a", { "data-workspace-link": "", title }, children as never) }));
 
@@ -49,6 +50,24 @@ it("shows a bare address that isn't a known term as plain text, in an undeclared
   const markup = render("Proposed: https://example.invalid/unregistered-extension#ProposedTerm");
   expect(markup).toContain("https://example.invalid/unregistered-extension#ProposedTerm");
   expect(markup).not.toMatch(/<a[^>]*unregistered-extension/u);
+});
+
+// Sol round 2 (S5): the Markdown parser rewrites a bare address (non-ASCII percent-encoded, `www.` given `http://`, a
+// mail address `mailto:`); it is still the address the agent wrote bare, and a known term is still known.
+it.each([
+  ["a non-ASCII address", "https://example.invalid/unregistered-extension#Gründung", "Gründung"],
+  ["a www address", "www.example.invalid/unregistered-extension#Proposed", "www.example.invalid"],
+  ["a mail address", "nobody@example.invalid", "nobody@example.invalid"],
+])("shows %s written bare as plain text", (_, address, shown) => {
+  const markup = render(`Proposed: ${address}`);
+  expect(markup).toContain(shown);
+  expect(markup).not.toMatch(/<a[^>]*example\.invalid/u);
+});
+
+it("links a known term with a non-ASCII name to its card", () => {
+  const markup = render(`See ${NS}Gründung.`);
+  expect(markup).toContain("data-workspace-link");
+  expect(markup).toContain("Fictional founding");
 });
 
 // The named cost of option 2: a bare docs address loses its click; written with its own words, a page stays a link.
