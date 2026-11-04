@@ -8,8 +8,6 @@ import { useThreadContext } from "../page/threadPageContext";
 import EntryFrame from "./EntryFrame";
 import { otherPersonsAgent, type AgentTurn, type TurnStep } from "./logBlocks";
 import { HumanInputBody, HumanStepRequestedBody } from "./HumanStepEntries";
-import LongTextFold from "./LongTextFold";
-import { startTextInputs } from "./startInputs";
 import {
   ForkOfferedBody,
   ForkOriginBody,
@@ -18,9 +16,9 @@ import {
   OutcomeNoticeBody,
   ProblemBody,
   SettingsChangedBody,
-  ThreadStartedBody,
   WorkflowEventBody,
 } from "./LogEventEntries";
+import StartedEntry from "./StartedEntry";
 import { ToolTurnFinishedBody, ToolTurnRequestedBody } from "./ToolTurnEntries";
 import { StepOutputBody, ToolCallBody, TurnFinishedBody, TurnRequestedBody } from "./TurnEntries";
 
@@ -42,7 +40,7 @@ interface ThreadEntryViewProps {
 
 export default function ThreadEntryView({ entry, turnStep, agentTurn = null, reviewed, request }: ThreadEntryViewProps) {
   const { t } = useTranslation();
-  const { nameOf, stepName, overview, currentUserId, workflowInputsOf } = useThreadContext();
+  const { nameOf, stepName, overview, currentUserId } = useThreadContext();
   const author = authorLabel(entry.author, nameOf, t("threads.entry.agent"), t("threads.entry.system"));
   const payload = entry.payload;
   const agentOwner = otherPersonsAgent(agentTurn, currentUserId);
@@ -137,31 +135,8 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
         </EntryFrame>
       );
     }
-    case "thread_started": {
-      // What the starter wrote into the start form reads as their message, each text under its label (Johannes, 4 Nov
-      // 15:36); a start nobody can be named for shows no name. A start without such text stays a line.
-      const said = payload.workflow === null ? [] : startTextInputs(payload.input_values, workflowInputsOf(payload.workflow));
-      if (said.length === 0) {
-        return (
-          <EntryFrame entry={entry} authorLabel={author} layout="line">
-            <ThreadStartedBody payload={payload} />
-          </EntryFrame>
-        );
-      }
-      return (
-        <EntryFrame entry={entry} authorLabel={entry.author.kind === "user" ? author : ""} layout="card" tone="person">
-          <p className="app-text-muted text-xs">
-            <ThreadStartedBody payload={payload} />
-          </p>
-          {said.map((input) => (
-            <div key={input.destination} className="space-y-1">
-              <p className="app-text-muted text-xs font-semibold">{input.label}</p>
-              <LongTextFold text={input.text} show={(text) => <MarkdownRenderer content={text} className="app-markdown text-sm" />} />
-            </div>
-          ))}
-        </EntryFrame>
-      );
-    }
+    case "thread_started":
+      return <StartedEntry entry={entry} payload={payload} author={author} />;
     case "fork_origin":
       return (
         <EntryFrame entry={entry} authorLabel={author} layout="line">

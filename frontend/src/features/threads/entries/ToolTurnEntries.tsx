@@ -20,6 +20,7 @@ import Chip from "../../../ui/feedback/Chip";
 import { TURN_OUTCOME_TONE } from "../status/turnOutcomeTone";
 import SourceView from "../../../ui/content/source/SourceView";
 import ReleaseMade from "../../knowledgeData/releases/ReleaseMade";
+import EntryLink from "./EntryLink";
 import LongTextFold from "./LongTextFold";
 import DocumentVersionName from "../../sources/document/DocumentVersionName";
 import { segmentDisplayName } from "../../sources/document/documentNames";
@@ -87,7 +88,6 @@ export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedP
 
 export function ToolTurnFinishedBody({ payload }: { payload: ToolTurnFinishedPayload }) {
   const { t, i18n } = useTranslation();
-  const { threadId } = useThreadContext();
   const duration = runDurationMilliseconds(payload.started_at, payload.finished_at);
   return (
     <div className="space-y-2">
@@ -99,7 +99,7 @@ export function ToolTurnFinishedBody({ payload }: { payload: ToolTurnFinishedPay
           {payload.output_entries.map((number, index) => (
             <span key={number}>
               {index === 0 ? "" : ", "}
-              <Link to={appPaths.thread(threadId, number)} className="app-link app-link-cue-up font-mono underline">#{number}</Link>
+              <EntryLink entry={number} />
             </span>
           ))}
         </p>

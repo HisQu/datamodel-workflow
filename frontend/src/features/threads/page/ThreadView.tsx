@@ -32,6 +32,8 @@ import { RUN_MARGINS_COLUMNS, RUN_MARGINS_GAP, RunMarginsContext, RunMarginsRequ
 import WorkflowSteps from "./steps/WorkflowSteps";
 import WorkflowAttach from "./switch/WorkflowAttach";
 import { useThreadWorkflows } from "./switch/useWorkflowSwitch";
+import { stepOfDestination } from "./switch/switchWords";
+import { inputLabel } from "../../processAuthoring";
 import { useStepFocus } from "./currentStep/useStepFocus";
 import { useStepPlans } from "./currentStep/useStepPlans";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -169,6 +171,20 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const order = useMemo(() => Object.keys(workflowProgress), [workflowProgress]);
   // Module C names the step the Run is at, and none once its Workflow was left or completed (W-22).
   const focus = useStepFocus({ threadId, process: loadedProcess, order, current: projection.current_step ?? null, entries, openHumanStepEntry, plans });
+  // A later step's own input the start form asked, by that step's declaration in the Workflow version shown (the 16:32
+  // list, item 2): the start message shows what a person wrote there.
+  const { i18n } = useTranslation();
+  const stepInputIn = useCallback(
+    (workflow: string, destination: string) => {
+      if (loadedProcess?.workflow.reference !== workflow) return null;
+      const stepKey = stepOfDestination(destination);
+      const name = destination.slice(stepKey.length + 1);
+      const definition = focus.steps.get(stepKey)?.step?.definition;
+      const declared = definition?.declared_inputs?.find((input) => input.name === name);
+      return definition === undefined || declared === undefined ? null : { label: inputLabel(definition, name, i18n.resolvedLanguage) ?? declared.label, accepts: declared.accepts };
+    },
+    [loadedProcess, focus.steps, i18n.resolvedLanguage],
+  );
   const requestInStep = followsWorkflow && focus.current?.state === "waitingForYou" ? focus.waitingRequest : null;
   const outputsInStep = useMemo(() => new Set(requestInStep?.payload.kind === "human_step_requested" ? requestInStep.payload.inputs.flatMap((input) => input.from_entry ?? []) : []), [requestInStep]);
   const context: ThreadContextValue = {
@@ -192,6 +208,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
     workflowName: loadedProcess?.workflow.name ?? null,
     workflowNameOf,
     workflowInputsOf,
+    stepInputIn,
     stepNameIn,
     currentStep,
   };

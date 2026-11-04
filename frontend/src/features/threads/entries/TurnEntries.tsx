@@ -16,6 +16,7 @@ import { capabilityLabel, hintText } from "../hosting/routeFitText";
 import CurrentStepLink from "../page/currentStep/CurrentStepLink";
 import { useThreadContext } from "../page/threadPageContext";
 import { AgentSetupSummary, TryWithDmwOnly } from "./AgentSetupView";
+import EntryLink from "./EntryLink";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { SelectionToChat } from "../../chatReferences";
 import { ReviewedChangeSet } from "../../reviews";
@@ -46,7 +47,7 @@ export function TurnRequestedBody({ payload }: { payload: TurnRequestedPayload }
     <>
       <span>
         {t(talk === null ? "threads.turn.askedAgent" : "threads.turn.talked", { what })}
-        {payload.covers.length === 0 ? null : ` ${t("threads.turn.covers", { entries: payload.covers.map((number) => `#${String(number)}`).join(", ") })}`}
+        {payload.covers.length === 0 ? null : ` ${t("threads.turn.covers", { count: payload.covers.length, entries: payload.covers.join(", ") })}`}
       </span>
       {talk === null ? null : (
         <>
@@ -69,7 +70,7 @@ export function TurnRequestedBody({ payload }: { payload: TurnRequestedPayload }
             <DefinitionListItem term={t("threads.turn.tools")} valueClassName="font-mono">
               {[...payload.tools.dmw, ...payload.tools.skill_servers, ...payload.tools.agent_skills].join(", ") || "–"}
             </DefinitionListItem>
-            <DefinitionListItem term={t("threads.turn.basedOn")} valueClassName="font-mono">#{payload.based_on_entry}</DefinitionListItem>
+            <DefinitionListItem term={t("threads.turn.basedOn")}><EntryLink entry={payload.based_on_entry} /></DefinitionListItem>
           </dl>
           <VersionsUsedList versions={payload.versions_used} />
           {payload.input.map((block, index) => (
@@ -123,9 +124,9 @@ export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: T
             </DefinitionListItem>
           )}
           <DefinitionListItem term={t("threads.usage.title")}><UsageLine usage={payload.usage} /></DefinitionListItem>
-          <DefinitionListItem term={t("threads.turn.answers")} valueClassName="font-mono">#{payload.request_entry}</DefinitionListItem>
+          <DefinitionListItem term={t("threads.turn.answers")}><EntryLink entry={payload.request_entry} /></DefinitionListItem>
           {payload.output_entry === null ? null : (
-            <DefinitionListItem term={t("threads.turn.output")} valueClassName="font-mono">#{payload.output_entry}</DefinitionListItem>
+            <DefinitionListItem term={t("threads.turn.output")}><EntryLink entry={payload.output_entry} /></DefinitionListItem>
           )}
           <DefinitionListItem term={t("threads.turn.providerContact")}>{t(`threads.turn.providerContacts.${payload.provider_contact}`)}</DefinitionListItem>
           {payload.session_use === null ? null : (

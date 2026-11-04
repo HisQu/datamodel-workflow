@@ -5,6 +5,7 @@ import BoundVersions from "../../versions/labels/BoundVersions";
 import { useThreadContext } from "../page/threadPageContext";
 import { processTerm } from "../../../api/content/processTerms";
 import { classText } from "../../workflows/inputCards/typeWords";
+import EntryLink from "./EntryLink";
 
 /**
  * The versions a turn used (threads.md T-4 `versions_used`; FR-THREAD-5, NFR-16): Workflow,
@@ -35,8 +36,13 @@ export default function VersionsUsedList({ versions }: { versions: VersionsUsed 
             </DefinitionListItem>
           ))}
         {versions.input_entries.length === 0 ? null : (
-          <DefinitionListItem term={t("threads.versions.inputEntries")} valueClassName="font-mono">
-            {versions.input_entries.map((number) => `#${String(number)}`).join(", ")}
+          <DefinitionListItem term={t("threads.versions.inputEntries")}>
+            {versions.input_entries.map((number, index) => (
+              <span key={number}>
+                {index === 0 ? "" : ", "}
+                <EntryLink entry={number} />
+              </span>
+            ))}
           </DefinitionListItem>
         )}
         {versions.placeholders.map((placeholder) => (

@@ -33,7 +33,8 @@ it("shows German choices while keeping their stable response keys", async () => 
     expect(container.textContent).not.toContain("done");
     // Spec: T1C-R1-05: pagination can load answer #101 without request #100.
     await act(async () => { root.render(createElement(HumanInputBody, { payload: { kind: "human_input", answers_entry: 100, comment: null, choice: "done", result: null } })); await Promise.resolve(); });
-    expect(container.textContent).toContain("#100");
+    // It names the answered entry in words, as every reference to an entry does (Johannes, 4 Nov 16:32).
+    expect(container.textContent).toContain("Eintrag 100");
     expect(container.textContent).not.toContain("done");
     expect(fetcher).not.toHaveBeenCalled();
   } finally {

@@ -10,7 +10,8 @@ import { entry, NO_USAGE } from "./logFixtures";
 import { TurnFinishedBody } from "./TurnEntries";
 
 const context = vi.hoisted(() => ({ mayReply: true }));
-vi.mock("../page/threadPageContext", () => ({
+vi.mock("../page/threadPageContext", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useThreadContext: () => ({
     threadId: "fictional-thread",
     overview: { viewer: { actions: [{ action: "request_reply", target: null, refusal: context.mayReply ? null : "saved_not_host" }] } },

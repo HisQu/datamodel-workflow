@@ -52,7 +52,7 @@ describe("references to entries of this Run", () => {
   it("names a tool call's output entry in words", () => {
     const { payload } = toolCall(1, { result_summary: { output_entry: 12 } });
     const words = (entry: number) => i18n.t("threads.log.entry", { entry });
-    expect(toolCallLinks(payload, THREAD, THREAD, words).map((link) => link.label)).toEqual(["Eintrag 12"]);
+    expect(toolCallLinks(payload, words, THREAD, THREAD).map((link) => link.label)).toEqual(["Eintrag 12"]);
   });
 });
 
