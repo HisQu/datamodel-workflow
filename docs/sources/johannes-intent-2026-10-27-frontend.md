@@ -2800,6 +2800,12 @@ With a screenshot of the usage meter (21:58), then on the options (b89 only; one
 
 > ok i allow the hill climb to go up to 3 rounds, in case the tokens are still enough after the first and seocond round so above the 7% and 5% mark respectively, amkes sense?
 
+On F158 2c's final test lane (22:23, 22:25):
+
+> its fine if its not green until 23.20 you can have that still being worked on until 2 in the morning or so if it makes sense, waht is the actual blocker here btw?
+
+> ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
+
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
 
 > Yes that sounds very reasonable
