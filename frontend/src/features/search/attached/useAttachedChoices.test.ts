@@ -29,6 +29,7 @@ beforeEach(() => {
   });
   vi.mocked(listOntologyTerms).mockResolvedValue({
     terms: [{ iri: ISSUER, kind: "object_property", labels: [{ text: "issuer of the charter", language: null }], definition: null, parents: [], domain: [], range: [], module: `m@${"1".repeat(40)}` }],
+    namespaces: [],
   } as unknown as Awaited<ReturnType<typeof listOntologyTerms>>);
 });
 afterEach(() => { act(() => { root.unmount(); }); });

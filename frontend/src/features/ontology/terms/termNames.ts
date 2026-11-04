@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { listOntologyTerms, type TermCard } from "../../../api/content/ontologyApi";
+import { listOntologyTerms, type OntologyTermListing, type TermCard } from "../../../api/content/ontologyApi";
 import { useProjects } from "../../../projects/projectContext";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import { orderedLabels } from "../viewer/ontologyModel";
@@ -12,13 +12,30 @@ import { orderedLabels } from "../viewer/ontologyModel";
  */
 export type TermCards = ReadonlyMap<string, TermCard>;
 
+/** The namespaces each model version's modules declare, kept with the term cards read with them. */
+const declared = new WeakMap<TermCards, ReadonlySet<string>>();
+
+/** A model version's term cards from its listing, with the namespaces its modules declare (b89). */
+export function termCardsOf(listing: OntologyTermListing): TermCards {
+  const cards: TermCards = new Map(listing.terms.map((card) => [card.iri, card]));
+  declared.set(cards, new Set(listing.namespaces.map((entry) => entry.namespace)));
+  return cards;
+}
+
+/** The namespaces the modules declare at the version these cards were read at, a namespace with no term yet too; none for cards read otherwise. */
+export function declaredNamespaces(cards: TermCards): ReadonlySet<string> {
+  return declared.get(cards) ?? NO_NAMESPACES;
+}
+
+const NO_NAMESPACES: ReadonlySet<string> = new Set();
+
 const read = new Map<string, Promise<TermCards>>();
 
 function termCardsAt(projectId: string, commit: string): Promise<TermCards> {
   const key = `${projectId} ${commit}`;
   let cards = read.get(key);
   if (cards === undefined) {
-    cards = listOntologyTerms(projectId, commit, null).then((listing) => new Map(listing.terms.map((card) => [card.iri, card])));
+    cards = listOntologyTerms(projectId, commit, null).then(termCardsOf);
     // A failed read is tried again by the next page that asks.
     cards.catch(() => { read.delete(key); });
     read.set(key, cards);
