@@ -7,7 +7,7 @@
     },
     "version": 1
   },
-  "description": "Mark what one register entry is about with labels from the label list, following the annotation guideline, as the input of modelling (v1 NER).",
+  "description": "Mark what the entry is about, following the annotation guideline.",
   "format": "dmw-step/2",
   "inputs": {
     "expanded": {

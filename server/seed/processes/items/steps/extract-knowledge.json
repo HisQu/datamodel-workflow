@@ -7,7 +7,7 @@
     },
     "version": 1
   },
-  "description": "Write the individuals and statements one register entry states, with the released data model's terms only, each statement with the passages that say it (the refactor's extraction step).",
+  "description": "Write the individuals and statements the entry states, each with the passages that say it, in the released data model's terms only.",
   "format": "dmw-step/2",
   "inputs": {
     "expanded": {

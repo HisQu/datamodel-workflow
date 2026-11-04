@@ -1,5 +1,5 @@
 {
-  "description": "Save the reviewed annotation set as an annotation-set artifact in a change set: the one given, else the change set this step opened in the Run, else a new one.",
+  "description": "Add the reviewed annotations to the Run's change set.",
   "format": "dmw-step/2",
   "input_slots": {
     "annotations": {
@@ -25,12 +25,12 @@
   "tool": "builtin:save_annotations@1",
   "translations": {
     "de": {
-      "description": "Speichert die geprüften Annotationen als Annotationssatz in einem Änderungssatz: im übergebenen, sonst in dem, den dieser Schritt im Durchlauf öffnete, sonst in einem neuen.",
+      "description": "Fügt die geprüften Annotationen dem Änderungssatz des Durchlaufs hinzu.",
       "input_labels": {"annotations": "Annotationen", "change_set": "Änderungssatz"},
       "name": "Die Annotationen speichern"
     },
     "en": {
-      "description": "Save the reviewed annotation set as an annotation-set artifact in a change set: the one given, else the change set this step opened in the Run, else a new one.",
+      "description": "Add the reviewed annotations to the Run's change set.",
       "input_labels": {"annotations": "Annotations", "change_set": "Change set"},
       "name": "Save the annotations"
     }

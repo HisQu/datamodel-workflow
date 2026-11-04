@@ -7,7 +7,7 @@
     },
     "version": 1
   },
-  "description": "Model the chapter's reviewed annotations, add what the ontology cannot yet say, and propose it with the chapter's ABox as an example with evidence in one change set.",
+  "description": "Propose ontology changes from the chapter's reviewed annotations, with supporting passages.",
   "format": "dmw-step/2",
   "inputs": {
     "annotations": {
