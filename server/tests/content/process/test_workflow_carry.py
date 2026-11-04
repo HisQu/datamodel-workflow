@@ -153,10 +153,14 @@ async def test_saved_again_the_workflow_continues_its_copies_and_copies_nothing_
 async def test_a_fork_the_project_made_itself_keeps_its_own_content_and_place(
     content_module: ContentModule,
 ) -> None:
-    """Spec: D-8b, Sol 4b r2 S2: a Workflow runs the library's step, the library's annotation
-    Workflow, and the project's own fork of that Workflow, which records it as its source. The
-    carry gives the library Workflow's placement a copy of its own, and replaces the fork where it
-    is, keeping its own content; the fork is never taken for the library Workflow's copy."""
+    """Spec: D-8b, Sol 4b r2 S2, as WN-1 changes it (the orchestrator, 4 Nov 08:13): a Workflow
+    runs the library's step, the library's annotation Workflow, and the project's own fork of
+    that Workflow, which records it as its source and holds its name. WN-1: within one content
+    tree at most one current Workflow holds a name; Johannes, 4 Nov 06:51: "it needs to update
+    workflows versions and have them be versioned items that can be derived from the older one,
+    we need to keep it clean and simple". So the carry can't give the library Workflow's
+    placement a second copy under the fork's name: the commit is refused, naming the fork
+    (WN-3b), and the fork keeps its own content and place, never taken for that copy."""
     library, version = await library_with_root(content_module)
     project = await pinning_project(content_module, library, version, runs=())
     original = await content_module.process_items.open_workflow(library.flow)
@@ -174,36 +178,32 @@ async def test_a_fork_the_project_made_itself_keeps_its_own_content_and_place(
     three = VersionRef.parse(new_reference(view, ProjectItemKind.WORKFLOW, "Three ways"))
     view, copy = await _copied(content_module, project, None, library.step)
 
-    view = await _committed(
-        content_module,
-        view,
-        [_carry(three, _three(copy, library.flow, fork), (library.step, copy))],
-    )
+    with pytest.raises(DmwError) as refused:
+        await _committed(
+            content_module,
+            view,
+            [_carry(three, _three(copy, library.flow, fork), (library.step, copy))],
+        )
 
-    saved = await content_module.process_items.open_workflow(_version(view, three.item_id))
-    pins = {use.key: use.workflow for use in saved.steps if isinstance(use, SubWorkflowUse)}
-    inner = await content_module.process_items.open_workflow(VersionRef.parse(pins["inner"]))
-    own = await content_module.process_items.open_workflow(VersionRef.parse(pins["fork"]))
-    assert VersionRef.parse(pins["inner"]).item_id not in {library.flow.item_id, fork_id}
-    assert (inner.description, inner.derived_from_workflows) == (
-        original.description,
-        (library.flow,),
-    )
-    assert VersionRef.parse(pins["fork"]).item_id == fork_id
+    _assert_refused_naming_the_fork(refused.value, original.name)
+    await _assert_nothing_written(content_module, view)
+    own = await content_module.process_items.open_workflow(fork)
     assert own.description == forked.description
-    assert (_steps(inner)[0], _steps(own)[0]) == (str(copy), str(copy))
 
 
 @pytest.mark.asyncio
 async def test_a_placement_the_person_changed_is_not_taken_back_and_its_copy_continues(
     content_module: ContentModule,
 ) -> None:
-    """Spec: D-8b, Sol 4b r3 S2 and r4 S4: the Workflow runs the project's fork of the library's
-    annotation Workflow; in the editor the person replaces the fork with the library Workflow
-    itself, under the same key, and saves with the drawer's copy of the library step. The
-    placement the person changed gets a copy of the library Workflow; the fork, which records it
-    as its source, is neither put back nor changed. Saved again in the same session, that copy
-    continues: nothing is copied twice."""
+    """Spec: D-8b, Sol 4b r3 S2 and r4 S4, as WN-1 changes it (the orchestrator, 4 Nov 08:13):
+    the Workflow runs the project's fork of the library's annotation Workflow, which holds its
+    name; in the editor the person replaces the fork with the library Workflow itself, under the
+    same key, and saves with the drawer's copy of the library step. WN-1: within one content tree
+    at most one current Workflow holds a name; Johannes, 4 Nov 06:51: "it needs to update
+    workflows versions and have them be versioned items that can be derived from the older one,
+    we need to keep it clean and simple". So the placement can't get a second copy under the
+    fork's name: the commit is refused, naming the fork (WN-3b), and the fork is neither put
+    back nor changed: nothing is left to take back."""
     library, version = await library_with_root(content_module)
     project = await pinning_project(content_module, library, version, runs=())
     original = await content_module.process_items.open_workflow(library.flow)
@@ -221,49 +221,34 @@ async def test_a_placement_the_person_changed_is_not_taken_back_and_its_copy_con
     view, copy = await _copied(content_module, project, None, library.step)
     first_draft = _twice(copy, library.flow)
 
-    view = await _committed(
-        content_module,
-        view,
-        [_carry(opened, first_draft, (library.step, copy), submitted=opened_draft)],
+    with pytest.raises(DmwError) as refused:
+        await _committed(
+            content_module,
+            view,
+            [_carry(opened, first_draft, (library.step, copy), submitted=opened_draft)],
+        )
+
+    _assert_refused_naming_the_fork(refused.value, original.name)
+    await _assert_nothing_written(content_module, view)
+    assert (await content_module.process_items.open_workflow(fork)).description == (
+        forked.description
     )
 
-    _direct, inner = await _placements(content_module, view, opened)
-    flow = await content_module.process_items.open_workflow(inner)
-    assert inner.item_id not in {library.flow.item_id, fork_id}
-    assert (flow.description, flow.derived_from_workflows) == (
-        original.description,
-        (library.flow,),
-    )
-    assert _steps(flow)[0] == str(copy)
-    assert fork_id not in {item.item_id for item in view.diff.items}
 
-    made = {item.item_id for item in view.diff.items}
-    stored = await content_module.process_items.open_step(copy)
-    renamed = stored.model_copy(
-        update={"definition": stored.definition.model_copy(update={"name": "Annotate places"})}
-    )
-    view = await _committed(
-        content_module, view, [ReplaceItem(copy.item_id, renamed, based_on=copy.version)]
-    )
-    again = _version(view, copy.item_id)
-    view = await _committed(
-        content_module,
-        view,
-        [
-            _carry(
-                _version(view, opened.item_id),
-                _twice(again, library.flow),
-                (library.step, again),
-                submitted=first_draft,
-            )
-        ],
-    )
+def _assert_refused_naming_the_fork(error: DmwError, name: str) -> None:
+    """The WN-3b problem at the carried Workflow's edit, naming the fork that holds the name."""
+    assert error.code is ErrorCode.DEFINITION_INVALID
+    assert error.details["problems"] == [
+        {
+            "path": "edits.0.content.name",
+            "message": f"A Workflow named “{name}” exists: edit it, or choose another name.",
+        }
+    ]
 
-    assert {item.item_id for item in view.diff.items} == made
-    _direct, inner_again = await _placements(content_module, view, opened)
-    assert inner_again.item_id == inner.item_id
-    flow = await content_module.process_items.open_workflow(inner_again)
-    assert _steps(flow)[0] == str(again)
+
+async def _assert_nothing_written(content: ContentModule, view: ChangeSetView) -> None:
+    after = await content.project_change_sets.change_set_view(view.record.change_set_id)
+    assert after.diff.head == view.diff.head
 
 
 @pytest.mark.asyncio
