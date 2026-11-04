@@ -19,16 +19,28 @@ function RunLink({ href = "", children, node: _node, ...anchorProps }: AnchorHTM
   const thread = useContext(ThreadContext);
   const commit = thread === null ? null : (parseCollectionVersionRef(thread.overview.bindings.content_version)?.commit ?? null);
   const cards = useTermCardsByCommit(thread?.overview.projectId ?? null, commit === null ? [] : [commit]).get(commit ?? "") ?? null;
-  // An address written bare, autolinked: its words are the address itself.
+  // The address as written: the parser percent-encodes what isn't ASCII, so a term is looked up, and shown, decoded.
+  const address = decoded(href);
+  // An address written bare, autolinked: its words are the address itself, as the parser rewrites it (Sol round 2, S5).
   const words = Children.toArray(children);
-  const bare = words.length === 1 && words[0] === href;
-  switch (commit === null ? "web" : runLinkKind(href, cards, bare)) {
+  const text = words.length === 1 && typeof words[0] === "string" ? words[0] : null;
+  const bare = text !== null && (text === href || text === address || href === `http://${text}` || href === `mailto:${text}`);
+  switch (commit === null ? "web" : runLinkKind(address, cards, bare)) {
     case "term":
-      return <TermLink iri={href} commit={commit} cards={cards}>{bare ? undefined : children}</TermLink>;
+      return <TermLink iri={address} commit={commit} cards={cards}>{bare ? undefined : children}</TermLink>;
     case "unvouched":
-      return bare ? <span className="break-all">{href}</span> : <span>{children} (<span className="break-all">{href}</span>)</span>;
+      return bare ? <span className="break-all">{text}</span> : <span>{children} (<span className="break-all">{address}</span>)</span>;
     case "web":
       return <a {...anchorProps} href={href}>{children}</a>;
+  }
+}
+
+/** `href` with its percent-encoding undone; as it is where it isn't valid encoding. */
+function decoded(href: string): string {
+  try {
+    return decodeURI(href);
+  } catch {
+    return href;
   }
 }
 
