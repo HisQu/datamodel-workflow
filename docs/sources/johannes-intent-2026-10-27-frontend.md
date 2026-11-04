@@ -2780,6 +2780,14 @@ Then, on the orchestrator's proposal to run that hill-climb after the workshop w
 
 > the hill blimbing is just the sol loop review skill that can run this in a sandbox and ask for better designs here and get them merged when sol is happy by the intent given and the task for tzhe review of the UI and UX and clarity experience for the run history. No need to be perfect but getting a 8/10 at least
 
+Then (21:54, 21:55, 21:57):
+
+> Yes sure, we have no tokens left for now, we can do it after the workshop, just the workshop version needs to be good enough for now
+
+> maybe we can do just a 3 round sol loop for thattask that should be on budget, that fine? for tonight? You think that can work?
+
+> ok so define a hard budget cap for opus sub being above 3% rest of usage lft and from then only the minimal fixes, anythign that is 100% necessary no more
+
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
 
 > Yes that sounds very reasonable
