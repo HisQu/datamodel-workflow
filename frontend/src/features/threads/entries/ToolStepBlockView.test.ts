@@ -27,6 +27,9 @@ vi.mock("../page/threadPageContext", async (importOriginal) => ({
     viewerIsHost: true,
     onForkAt: null,
     outputsInStep: new Set<number>(),
+    // No review in these logs shows a change set, so a step's change set is drawn where it was made.
+    changeSetReviewAt: () => null,
+    requestInStep: null,
     stepName: (stepKey: string | null) => (stepKey === null ? "" : (STEP_NAMES[stepKey] ?? stepKey)),
   }),
 }));
