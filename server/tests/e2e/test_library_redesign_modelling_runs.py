@@ -27,6 +27,7 @@ from tests.e2e.acceptance_demo import (
     item_made,
     merge_in_review,
     person_stops,
+    renewed_step,
     requested,
     shown_inputs,
     step_outputs,
@@ -114,14 +115,11 @@ def test_annotate_the_entry_part_annotates_the_raw_entry_for_the_research_intent
 def test_annotation_mode_new_saves_the_annotation_set_its_curator_reviews(
     library_world: ApiWorld, seeded_library: SeededLibrary
 ) -> None:
-    """0.4, Annotation mode step 5, D1 corrected (L-B, 3 Nov) and D6 (b) (Johannes, 4 Nov 06:51:
-    "only the very last gate for the datamodel merge waits for a curator"): run on its own,
-    Annotation mode asks a person for the intent and then only for the curator's review. Its
-    part annotates and checks; the save step puts the set, as an annotation-set artifact, in a
-    change set; the curator sees the annotations and their check beside it, talks with the agent
-    once, which reaches annotate through save and marks the set again (E2), and merges the
-    revised set. It is the next version of the old Annotation mode, under its item ID (the
-    sweep, Johannes 3 Nov 17:05)."""
+    """0.4 step 5, D1 corrected and D6 (b) (Johannes, 4 Nov 06:51: "only the very last gate for
+    the datamodel merge waits for a curator"): Annotation mode asks for the intent, then only for
+    the curator's review. The part annotates and checks; save puts the set, an annotation-set
+    artifact, in a change set; the curator sees the annotations and their check, talks with the
+    agent once, which reaches annotate through save (E2), and merges the revised set."""
     project = pinned_project(library_world, seeded_library.library_project_id)
     demo = project.demo
     with current_connector(library_world) as connector:
@@ -288,6 +286,8 @@ def _talk_with_the_annotator(demo: Demo, connector: WebSocketTestSession, thread
         },
     )
     mark(demo, connector, demo.next_start(connector), "annotation.annotate", REVISED_MARKS)
+    # Save reruns on the server; the review asks again once it has, on save's new head.
+    renewed_step(demo, thread, review["request_entry"])
 
 
 def _reads_the_raw_entry(text: str) -> None:

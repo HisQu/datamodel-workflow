@@ -197,6 +197,20 @@ def waiting_step(demo: Demo, thread_id: str) -> dict[str, JsonValue]:
     return step
 
 
+def renewed_step(demo: Demo, thread_id: str, request_entry: object) -> dict[str, JsonValue]:
+    """The person step the Run waits for once it asks again after request `request_entry`: a
+    review renewed after a talk, once the steps the talk reran have run."""
+
+    def renewed() -> list[dict[str, JsonValue]]:
+        step = at(demo.get(f"/threads/{thread_id}"), "facts", "projection", "open_human_step")
+        if step is None or at(step, "request_entry") == request_entry:
+            return []
+        return [as_object(step)]
+
+    (step,) = eventually(renewed, demo, thread_id)
+    return step
+
+
 def person_request(demo: Demo, thread_id: str, step_key: str) -> dict[str, JsonValue]:
     """The request of the person step `step_key` the Run waits for: what it shows the person."""
     step = waiting_step(demo, thread_id)
