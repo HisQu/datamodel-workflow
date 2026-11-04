@@ -234,6 +234,39 @@ it("colours a statement's bars by its kind's class, the same in every language, 
   }
 });
 
+it("gives two kinds on one text colours far apart, not two near-identical greens", async () => {
+  // Spec: usability round 5 (4 Nov), P3: "#3 papal provision and #6 Dispensation are near-identical greens · Give each
+  // kind a distinct colour". Hashed from their classes, these two fictional kinds' hues lie 6° apart.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  Element.prototype.scrollIntoView = vi.fn();
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
+  const claimOf = (number: number, kind: string, start: number, end: number): InstanceStatement => ({
+    number, iri: "", note: "",
+    triples: [triple(`f${String(number)}`, TYPE, `<${MODEL}Factoid>`), triple(`f${String(number)}`, `${MODEL}asserts`, `<${ENTITY}e${String(number)}>`), triple(`e${String(number)}`, TYPE, `<${MODEL}${kind}>`)],
+    evidence: [{ segment: "document@version#paragraph.1", segmentIri: "", start, end, quote: "" }],
+  });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: source, project: "project-hues", results: [{ source: "result-hues", model: `model@${"b".repeat(40)}`, accepted: true, statements: [claimOf(1, "Transfer", 0, 3), claimOf(2, "Vacancy", 4, 13)] }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    const hues = [...container.querySelectorAll<HTMLElement>("[data-annotation-source] ~ span.select-none")].map((tag) => Number(/hsl\((\d+)/.exec(tag.style.backgroundColor)?.[1]));
+    expect(hues).toHaveLength(2);
+    const [first = 0, second = 0] = hues;
+    const apart = Math.min(Math.abs(first - second), 360 - Math.abs(first - second));
+    expect(apart).toBeGreaterThanOrEqual(30);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
 it("draws a statement's bars where its words are shown, when its evidence names an enclosing segment", async () => {
   // Spec: Sol review R12 (4 Nov): the server anchors a quote on an enclosing segment (`#entry.1`) while the text shows
   // its leaf parts; the numbered statement still carries its labelled bars on its words (Johannes, 06:51: "the
