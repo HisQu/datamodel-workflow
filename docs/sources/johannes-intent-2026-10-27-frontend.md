@@ -2460,6 +2460,10 @@ On a screenshot of the Workflow graph's tool-step cards ("Eingebautes save_annot
 
 > Would be nice if that llm slop is removed like kein embedding modell, maybe a sol subagent can do a sweep over the descriptions here
 
+On the start form's inputs in a Run, at 15:36:
+
+> For the inputs like research intent that we input at the start, is it possible to show the human i puts as human chat fields in the actual run so that it has the human name symbol and clearly how it worked obvious to the one who uses the plattform?
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
