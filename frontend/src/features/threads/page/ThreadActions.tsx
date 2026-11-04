@@ -111,7 +111,7 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} className="w-full text-xs" /> : null}
       {dialog === "batch" && batchSource !== null ? <StartBatchDialog source={batchSource} onClose={() => { setDialog(null); }} /> : null}
       {dialog === "handOff" ? <HandOffDialog members={members} lastEntryNumber={lastEntryNumber} onClose={() => { setDialog(null); }} /> : null}
-      {dialog === "saveAsWorkflow" ? <SaveAsWorkflowDialog threadId={threadId} onClose={() => { setDialog(null); }} /> : null}
+      {dialog === "saveAsWorkflow" ? <SaveAsWorkflowDialog projectId={overview.projectId} threadId={threadId} onClose={() => { setDialog(null); }} /> : null}
       {dialog === "remove" ? <RemoveRunDialog projectId={overview.projectId} threadId={threadId} title={overview.title} onClose={() => { setDialog(null); }} /> : null}
     </>
   );

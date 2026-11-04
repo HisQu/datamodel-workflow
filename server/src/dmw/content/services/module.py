@@ -32,6 +32,7 @@ from dmw.content.services.change_sets.collection_versions import CollectionVersi
 from dmw.content.services.change_sets.instance_data import InstanceDataService
 from dmw.content.services.change_sets.merge_admissions import all_admissions
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
+from dmw.content.services.change_sets.workflow_name_admission import WorkflowNameAdmission
 from dmw.content.services.content_module import ContentModule
 from dmw.content.services.context import (
     NO_RECORDED_RESULTS,
@@ -324,7 +325,11 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         system_changes=system_changes,
     )
     change_sets.admit_merges_with(
-        all_admissions(process_ontology.require_mergeable, maintained_items.require_mergeable)
+        all_admissions(
+            process_ontology.require_mergeable,
+            maintained_items.require_mergeable,
+            WorkflowNameAdmission(context).require_mergeable,
+        )
     )
     if events is not None:
         events.subscribe(ChangeSetOutcomeRecorded, process_ontology.after_outcome)

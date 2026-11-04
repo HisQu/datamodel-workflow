@@ -328,21 +328,33 @@ class DmwApiClient:
         edits: Sequence[JsonValue],
         *,
         client_key: str | None = None,
+        exact_items: bool = False,
     ) -> ChangeSetHead:
         """With `client_key`, a retried proposal returns the same change set, which keeps
         the key with its initial head. Edits that change nothing are refused here."""
-        proposed = self.propose_unless_unchanged(project_id, title, edits, client_key=client_key)
+        proposed = self.propose_unless_unchanged(
+            project_id, title, edits, client_key=client_key, exact_items=exact_items
+        )
         if proposed is None:
             message = f"The change set {title!r} would change nothing."
             raise SeedingFailedError(message)
         return proposed
 
     def propose_unless_unchanged(
-        self, project_id: str, title: str, edits: Sequence[JsonValue], *, client_key: str | None
+        self,
+        project_id: str,
+        title: str,
+        edits: Sequence[JsonValue],
+        *,
+        client_key: str | None,
+        exact_items: bool = False,
     ) -> ChangeSetHead | None:
         """The proposed change set; `None` when every edit would store what the project
-        holds, so the server opened none (`nothing_to_change`)."""
+        holds, so the server opened none (`nothing_to_change`). `exact_items` keeps the items
+        as declared, as every write of a seed load does (workflow-names WN-3f)."""
         body: dict[str, JsonValue] = {"title": title, "edits": list(edits)}
+        if exact_items:
+            body["exact_items"] = True
         if client_key is not None:
             body["client_key"] = client_key
         path = f"/projects/{project_id}/content/change-sets"
@@ -358,10 +370,13 @@ class DmwApiClient:
         edits: Sequence[JsonValue],
         *,
         client_key: str | None = None,
+        exact_items: bool = False,
     ) -> ChangeSetHead:
         """A further commit on an open change set, on the head the caller saw. The change
         set keeps a `client_key` with the head this commit left."""
         body: dict[str, JsonValue] = {"expected_head": expected_head, "edits": list(edits)}
+        if exact_items:
+            body["exact_items"] = True
         if client_key is not None:
             body["client_key"] = client_key
         path = f"/content/change-sets/{change_set_id}/commits"

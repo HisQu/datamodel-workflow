@@ -17,6 +17,7 @@ from dmw.content.public.process import (
     TextResponse,
 )
 from dmw.content.public.project import CreateItem, ProjectItemKind
+from dmw.content.public.versioning import FileChangeKind
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import WorkflowPick, WorkflowSaving
@@ -25,6 +26,7 @@ from tests.threads.log_builder import LogBuilder
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+    from dmw.content.public.project import ChangeSetView, ItemDiff
     from dmw.threads.domain.entries import ThreadEntry
 
 AUTHOR: Final = UserId.generate()
@@ -161,3 +163,67 @@ async def test_a_thread_path_becomes_pinned_definitions_linked_to_its_entries(
     )
     assert prompt.template().render({}) == MESSAGE
     assert [step.created_step is not None for step in saved.steps] == [True, False]
+
+
+async def _save_checked(
+    content: ContentModule, project: ProjectId, review_step: str, name: str
+) -> ChangeSetView:
+    """Save a fictional Thread whose one human step ran `review_step` as a Workflow."""
+    log = LogBuilder()
+    log.started(workflow=False)
+    human = log.human_step("check")
+    log.entries[-1] = log.entries[-1].model_copy(
+        update={"payload": log.entries[-1].payload.model_copy(update={"step": review_step})}
+    )
+    saved_at = log.answered(human)
+    context = _Context(
+        storage=_Storage(_Threads(_ThreadRecord(log.thread_id, project))),
+        log=_Log(log.entries),
+        content=content,
+    )
+    saving = WorkflowSaving(cast("object", context))  # type: ignore[arg-type]
+    saved = await saving.save_as_workflow(
+        log.thread_id,
+        saved_at=saved_at,
+        picks=[WorkflowPick(entry_number=human, key=None, start=StepStart.AUTOMATIC)],
+        name=name,
+        description="Saved from a fictional Thread.",
+        actor=AUTHOR,
+    )
+    return saved.change_set
+
+
+def _saved_workflow(view: ChangeSetView) -> ItemDiff:
+    (item,) = (item for item in view.diff.items if item.kind is ProjectItemKind.WORKFLOW)
+    return item
+
+
+@pytest.mark.asyncio
+async def test_saving_under_a_held_name_changes_that_workflow_and_keeps_the_version_before(
+    content_module: ContentModule,
+) -> None:
+    """Spec: workflow-names WN-6, `propose` end to end. Save as Workflow under an existing name
+    gives a change set that changes that Workflow (WN-4: "the change set shows the Workflow as
+    changed, not added"); a Run pinned to the version before keeps running it."""
+    project = ProjectId.generate()
+    review_step = await _pinned_review_step(content_module, project)
+    first = await _save_checked(content_module, project, review_step, "Check the monks")
+    await content_module.change_sets.merge_change_set(
+        first.record.change_set_id, reviewed_head=first.diff.head, actor=AUTHOR, reason="First."
+    )
+    before = _saved_workflow(first).new
+    assert before is not None
+
+    second = _saved_workflow(
+        await _save_checked(content_module, project, review_step, "check the MONKS")
+    )
+
+    assert second.change is FileChangeKind.MODIFIED
+    assert second.item_id == before.item_id
+    assert second.old == before
+    assert second.new is not None
+    saved = await content_module.process_items.open_workflow(second.new)
+    assert saved.name == "check the MONKS"
+    assert saved.derived_from_workflows == ()
+    pinned = await content_module.process_items.open_workflow(before)
+    assert pinned.name == "Check the monks"

@@ -243,7 +243,9 @@ def _seed_layer(
     # An RDF item is compared as written, but stored canonically: edits the server finds
     # change nothing open no change set, and the layer is unchanged.
     proposed = (
-        api.propose_unless_unchanged(project_id, title, edits, client_key=None) if edits else None
+        api.propose_unless_unchanged(project_id, title, edits, client_key=None, exact_items=True)
+        if edits
+        else None
     )
     if proposed is None:
         return LayerReport(
@@ -400,7 +402,10 @@ def _declare_library(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> N
     declared = [item, *(other for other in seed.items if str(other.file.item_id) in starter_ids)]
     title = change_set_title(seed.name, "module")
     proposed = api.propose_change_set(
-        project_id, title, [_edit(declared_item, "create") for declared_item in declared]
+        project_id,
+        title,
+        [_edit(declared_item, "create") for declared_item in declared],
+        exact_items=True,
     )
     _require_stored_as_written(proposed, declared, seed.name)
     merge_loader_change_set(

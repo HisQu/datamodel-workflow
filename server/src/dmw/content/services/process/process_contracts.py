@@ -137,14 +137,19 @@ class ProcessContractService:
     async def list_workflows(
         self, version: CollectionVersionRef, *, text_filter: str | None
     ) -> WorkflowListing:
-        """The Workflows of a model version whose name or description contains the
-        filter, ignoring case."""
+        """The Workflows a version offers (one per name, WN-5) matching the filter, any case."""
+        return await self._listing(version, _needle(text_filter), offered_only=True)
+
+    async def _listing(
+        self, version: CollectionVersionRef, needle: str, *, offered_only: bool
+    ) -> WorkflowListing:
         scope = await self._scope(version)
-        needle = _needle(text_filter)
 
         def read_listing() -> WorkflowListing:
             searched = searched_modules(self._context, version)
-            entries = workflow_entries(self._context, searched, scope, needle=needle)
+            entries = workflow_entries(
+                self._context, searched, scope, needle=needle, offered_only=offered_only
+            )
             return WorkflowListing(version=version, workflows=tuple(entries))
 
         return await in_worker_thread(read_listing)
@@ -431,10 +436,10 @@ class ProcessContractService:
     async def _workflow_entry(
         self, version: CollectionVersionRef, reference: VersionRef
     ) -> WorkflowListingEntry:
-        """The named Workflow version, only if the project can use it at `version`: one of
-        its own or of the library versions it pins there, as `list_workflows` lists them.
+        """The named Workflow version if the project can use it at `version`: its own or a pinned
+        library's, offered or not, as a Run pinned to a version since carried on still asks (WN-4).
         Anything else, such as a library's draft or later version, is not found."""
-        listing = await self.list_workflows(version, text_filter=None)
+        listing = await self._listing(version, "", offered_only=False)
         listed = next((entry for entry in listing.workflows if entry.reference == reference), None)
         if listed is None:
             raise DmwError(
