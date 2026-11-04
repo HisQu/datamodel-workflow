@@ -36,8 +36,9 @@ export default function BulkDecisions({
   const { t } = useTranslation();
   const headingId = useId();
   const names = useReviewTermNames(review);
-  // As the outline names a term: the review's names, or that it has none, never its IRI's end (P-F).
-  const termName = (iri: string) => names[iri] ?? t("reviews.unnamedTerm");
+  // As the outline names a term (P-E): the review's names in the reader's language first, then the candidate summary's
+  // label (English or untagged, from the server), then that it has none, never its IRI's end (P-F).
+  const termName = (iri: string, summaryLabel: string | null | undefined) => names[iri] ?? summaryLabel ?? t("reviews.unnamedTerm");
   const markable = canMark ? bulkMarkableRows(rows, review) : [];
   const keepable = canEdit && candidates !== null ? bulkKeepableCandidates(candidates.candidates, candidates.bulkKeepThreshold) : [];
   if (!canMark && !canEdit) {
@@ -68,8 +69,8 @@ export default function BulkDecisions({
           options={keepable.map((view) => ({
             id: view.candidate.candidateId,
             label: t("reviews.collaboration.bulk.keepRow", {
-              term: view.termSummary?.label ?? termName(view.candidate.term),
-              target: view.targetSummary?.label ?? termName(view.candidate.target),
+              term: termName(view.candidate.term, view.termSummary?.label),
+              target: termName(view.candidate.target, view.targetSummary?.label),
               score: view.candidate.scores.total.toFixed(2),
             }),
           }))}
