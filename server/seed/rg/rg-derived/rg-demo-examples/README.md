@@ -32,11 +32,14 @@ items: no corpus, no history, no library pin. It holds:
   or talks with the agent, in the regest view. A server that holds the version F163's update
   left moves by `../rg-demo-workflows`.
 - **"Model a new regest entry (demo)"** ("Einen neuen Regesteneintrag modellieren (Demo)", the
-  TBox demo), derived from the library's "Modelling mode: annotate and model (new)": the entry
-  and the research intent on the start form, annotate, the questions, term candidates, the
-  slice, the proposed model change, its checks, and the curator's review and merge. Without
-  "Match equivalent terms" (it needs the embedding LLM on the PC) and "Select similar examples"
-  (RG has no modelling examples).
+  TBox demo), derived from the library's "Modelling mode: annotate and model": the entry and the
+  research intent on the start form; annotate, the questions drafted and consolidated, term
+  candidates, the slice, the proposed model change, its coverage and checks, all in one change
+  set; then one person step, **"Review the change (demo)"** (`steps/review-the-change-demo.json`,
+  derived from the library's "Review the change"), which shows the change set, the annotations,
+  their check and the questions' flags, and merges (Johannes, 4 Nov 06:51). Without "Match
+  equivalent terms" (it needs the embedding LLM on the PC) and "Select similar examples" (RG has
+  no modelling examples).
 
 The ranked path stays as the library has it. A Run on one of the three vitae also shows that
 vita's own example; the ranked path leaves it out (V-7), this shortcut does not.
