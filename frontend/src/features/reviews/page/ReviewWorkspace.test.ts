@@ -204,3 +204,35 @@ it("ends the outline and the context above the message box when they sit in the 
   expect(margins.left.querySelector(".app-run-margin-pane")).not.toBeNull();
   expect(margins.right.querySelector(".app-run-margin-pane")).not.toBeNull();
 });
+
+// Spec: usability round 5, P2-4 (4 Nov): "Open on the change in readable terms, with the annotations folded as its
+// evidence. Keep the decision within reach." A Run's review step hands the review what the change was made from; the
+// review draws it right under its decision, before its units, never at the end of a review that may run to 20,000 px.
+it("draws a Run step's evidence right under its decision, before the review's units", async () => {
+  review.subject = null;
+  review.units = true;
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "thread-1" }, evidence: "made from" }))));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  review.units = false;
+  const text = container.textContent;
+  expect(text.indexOf("decision")).toBeGreaterThan(-1);
+  expect(text.indexOf("made from")).toBeGreaterThan(text.indexOf("decision"));
+  expect(text.indexOf("outline")).toBeGreaterThan(text.indexOf("made from"));
+});
+
+// Spec: the orchestrator, 4 Nov 15:57: "In a fork the inputs must still show, as before." A fork's step can't answer the
+// review it inherited (P3), and its log leaves the step's inputs to the step (F104): under the owner's link they stay.
+it("in a fork, still draws the step's evidence under the link to the owning Thread", async () => {
+  review.subject = { threadId: "thread-1", stepKey: "review" };
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "fork-of-thread-1" }, evidence: "made from" }))));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  const text = container.textContent;
+  expect(text).not.toContain("decision");
+  expect(text.indexOf("made from")).toBeGreaterThan(text.indexOf("reviews.inThread.openOwner"));
+});
