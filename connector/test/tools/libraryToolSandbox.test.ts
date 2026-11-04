@@ -145,7 +145,11 @@ describe("the library tools in the connector's sandbox", () => {
         expect(specification.workspaceFiles).toEqual({});
         if (result.outcome.kind !== "completed") throw new Error("The installer matcher did not complete.");
         expect(result.outcome.outputs["candidates"]).toContain("https://fictional.example/taxonomy#Scribe");
-        expect(result.outcome.outputs["candidates"]).toContain("Turtle sha256:375357e6346ef38bb2ef5c74854ca254058854758df0a43e45cd429d4485ba4b");
+        expect(result.outcome.outputs["candidates"]).toContain("Turtle sha256:eb2552972efc02cc5e84aa9755f73fc5962cad81d9743a46585f1d200ae48503");
+        // Spec: RT-2 and RT-1 (4 Nov), with the real pinned RapidFuzz: an individual's trigger finds
+        // it; "Ortwin de Sonstwo" shares only "de" with "día de la semana", which is no candidate.
+        expect(result.outcome.outputs["candidates"]).toContain("https://fictional.example/taxonomy#vacant");
+        expect(result.outcome.outputs["candidates"]).not.toContain("https://fictional.example/taxonomy#weekday");
       }
     }, 900_000);
   });

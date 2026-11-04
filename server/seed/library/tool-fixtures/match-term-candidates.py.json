@@ -5,7 +5,9 @@
       "kind": "annotations",
       "value": {
         "annotations": [
-          {"label": "Office", "note": "", "quote": "scriptor"}
+          {"label": "Office", "note": "", "quote": "scriptor"},
+          {"label": "State", "note": "", "quote": "vacat."},
+          {"label": "Person", "note": "", "quote": "Ortwin de Sonstwo"}
         ],
         "label_list": "0192f0e2-0000-7000-8000-000000000007@7777777777777777777777777777777777777777"
       }
@@ -81,7 +83,7 @@
       "units": [
         {
           "kind": "item",
-          "text": "<https://fictional.example/taxonomy#Scribe> a owl:Class ; rdfs:label \"Scribe\"@en ; skos:altLabel \"scriptor\"@la .\n<https://fictional.example/taxonomy#Provision> a owl:Class ; rdfs:label \"Provision\"@en ; skos:altLabel \"prov.\" .\n",
+          "text": "<https://fictional.example/taxonomy#Scribe> a owl:Class ; rdfs:label \"Scribe\"@en ; skos:altLabel \"scriptor\"@la .\n<https://fictional.example/taxonomy#Provision> a owl:Class ; rdfs:label \"Provision\"@en ; skos:altLabel \"prov.\" .\n<https://fictional.example/taxonomy#vacant> a owl:NamedIndividual ; rdfs:label \"vacant\"@en ; skos:altLabel \"vacat.\" .\n<https://fictional.example/taxonomy#weekday> a owl:Class ; rdfs:label \"día de la semana\"@es .\n",
           "unit": "0192f0e2-0000-7000-8000-00000000aaaa@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#part-0002"
         },
         {
