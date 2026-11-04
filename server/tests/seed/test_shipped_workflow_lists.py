@@ -42,12 +42,17 @@ BESIDE_THEIR_PARENT: Final = {
         "a different job built from Modelling mode's shape (F158): it extracts instance data "
         "where Modelling mode changes the data model; it carries on the retired Extraction"
     ),
-    (
-        "Extraction: extract a unit's instance data (demo, Daniel's three examples)",
-        "Extraction: extract a unit's instance data",
-    ): (
+    ("Extract a regest's instance data (demo)", "Extraction: extract a unit's instance data"): (
         "RG's demo shortcut beside the ranked extraction (Johannes, 3 Nov 13:53: \"just hard "
-        'code those examples for a set of demo workflows")'
+        'code those examples for a set of demo workflows"; 21:41: "two demo workflows")'
+    ),
+    ("Extract a regest's instance data (demo)", "Extraction: extract instance data"): (
+        "the same demo ends in the one acceptance that Extraction: extract instance data has, "
+        'for one regest without a plan (Johannes, 3 Nov 21:41: "including a review step")'
+    ),
+    ("Model a new regest entry (demo)", "Modelling mode: annotate and model"): (
+        "RG's TBox demo beside Modelling mode: the intent on the start form, without the "
+        'steps RG cannot run yet (Johannes, 3 Nov 21:41: "tbox creation on a new regesta")'
     ),
 }
 """(derived Workflow, its current parent): why both are listed."""
