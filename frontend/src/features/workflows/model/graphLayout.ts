@@ -101,7 +101,10 @@ function layoutLevel(parentId: string | null, context: LayoutContext): Size {
   const clusters = inputClusters(inputs, main, levelEdges).map(({ anchor, members }): InputCluster => ({ anchor, members, size: layoutCluster(members, levelEdges, placed) }));
   const lanes = context.skipsAt(parentId);
   if (context.orientation === "vertical") {
-    const { channelsRight } = placeColumn(main, clusters, placed, { gapAfter: context.gapAfter, lanes });
+    const inputIds = new Set(inputs.map((node) => node.id));
+    const mainIds = new Set(main.map((node) => node.id));
+    const feeds = levelEdges.filter(([source, target]) => inputIds.has(source) && mainIds.has(target));
+    const { channelsRight } = placeColumn(main, clusters, placed, { gapAfter: context.gapAfter, lanes, feeds });
     const size = normalise(nodes, placed, context);
     // The channels right of the column belong to the level, with inputs beside it or not.
     return { width: Math.max(size.width, channelsRight), height: size.height };

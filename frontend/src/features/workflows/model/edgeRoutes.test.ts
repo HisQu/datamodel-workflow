@@ -48,6 +48,35 @@ function withSecondPreparationStep() {
 }
 
 describe("edgeRoutes", () => {
+  // Johannes, 4 Nov 23:42: "the lines from t he right cards overlap that would be nice if its fixed".
+  it.each([
+    ["collapsed", new Set<string>()],
+    ["with every input open", new Set(["prepare_subject", `artifact:${GUIDELINE_ITEM}`])],
+  ])("in the vertical layout, no line from an input card shares a segment with another line (%s)", (_name, expanded) => {
+    const { graph, routes } = drawn(expanded, "standard", new Set(), "vertical");
+    const main = new Set(graph.nodes.filter((node) => node.band === "main").map((node) => node.id));
+    const runs = (id: string) => {
+      const points = routes.get(id)?.points ?? [];
+      return points.slice(1).map((end, index) => ({ start: points[index] ?? end, end }));
+    };
+    const shared = (a: { start: Point; end: Point }, b: { start: Point; end: Point }) => {
+      const along = (axis: "x" | "y", other: "x" | "y") =>
+        Math.abs(a.start[axis] - a.end[axis]) < 0.5 &&
+        Math.abs(b.start[axis] - b.end[axis]) < 0.5 &&
+        Math.abs(a.start[axis] - b.start[axis]) < 0.5 &&
+        Math.min(Math.max(a.start[other], a.end[other]), Math.max(b.start[other], b.end[other])) - Math.max(Math.min(a.start[other], a.end[other]), Math.min(b.start[other], b.end[other])) > 1;
+      return along("x", "y") || along("y", "x");
+    };
+    const feeds = graph.edges.filter((edge) => edge.route === "feed" && main.has(edge.target));
+    expect(feeds.length).toBeGreaterThan(1);
+    for (const feed of feeds) {
+      for (const other of graph.edges.filter((candidate) => candidate.id !== feed.id && candidate.sourcePort !== feed.sourcePort)) {
+        const overlaps = runs(feed.id).some((run) => runs(other.id).some((otherRun) => shared(run, otherRun)));
+        expect(overlaps, `${feed.id} shares a segment with ${other.id}`).toBe(false);
+      }
+    }
+  });
+
   // Johannes, 4 Nov 23:23: "maybe leave the input points on the left and the tools on the top but make the outputs go to the bottom
   // of the card that shrinks the footprint".
   it.each([
