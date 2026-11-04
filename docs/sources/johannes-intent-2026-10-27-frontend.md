@@ -2208,6 +2208,10 @@ On the orchestrator's restatement ("in Demo 1 the annotation and question stops 
 
 > So that we don't missunderstand each other, the start of the workflow and research intent and annotation view and so on for results need to still work if run only until that step with the same flexibility to add an optional review step at any point right? Is that so,m
 
+On two questions, (1) keep the login card files until the RG 3/57 Run has started today, then delete them, and (2) when to avoid deploying today (during his workshop sessions, or only on his word), at 07:01:
+
+> Yes to both
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
