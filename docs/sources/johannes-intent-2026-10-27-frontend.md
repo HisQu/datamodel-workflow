@@ -2866,6 +2866,11 @@ On the orchestrator's "a Run's row says what it waits for (review, accept, dupli
 > - error
 > - working
 
+With a screenshot of T3 Code's sidebar (23:07):
+
+> see how the t3 code sidebar works?
+> i don'T get why its so complicated?
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
