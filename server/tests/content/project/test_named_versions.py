@@ -73,7 +73,11 @@ def _problems(error: pytest.ExceptionInfo[DmwError]) -> list[tuple[str, str]]:
     assert error.value.code is ErrorCode.DEFINITION_INVALID
     problems = error.value.details["problems"]
     assert isinstance(problems, list)
-    return [(str(problem["path"]), str(problem["message"])) for problem in problems]  # type: ignore[index]
+    found: list[tuple[str, str]] = []
+    for problem in problems:
+        assert isinstance(problem, dict)
+        found.append((str(problem["path"]), str(problem["message"])))
+    return found
 
 
 def test_a_new_workflow_under_a_held_name_is_that_workflows_next_version() -> None:
@@ -229,7 +233,7 @@ def test_two_new_workflows_with_one_name_are_refused_naming_both() -> None:
             _tree(),
         )
 
-    message = "Two new Workflows are named “Annotate a document”: give each its own name."
+    message = "More than one new Workflow is named “Annotate a document”: give each its own name."
     assert _problems(error) == [
         ("edits.0.content.name", message),
         ("edits.1.content.name", message),
