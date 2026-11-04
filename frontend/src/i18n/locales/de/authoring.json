@@ -84,6 +84,7 @@
     "hideDiff": "Änderungen ausblenden",
     "items_one": "{{count}} Punkt",
     "items_other": "{{count}} Punkte",
+    "keptUpToDateBy": "Aktuell gehalten von",
     "loading": "Versionen und Leser des Artefakts werden gelesen…",
     "madeBy": "Gemacht von",
     "madeFrom": "Gemacht aus",

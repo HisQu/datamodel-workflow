@@ -1457,10 +1457,16 @@
       "ArtifactContent": {
         "additionalProperties": false,
         "properties": {
+          "built": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/BuiltRecord"},
+              {"type": "null"}
+            ]
+          },
           "content": {"$ref": "#/components/schemas/JsonValue"},
           "derived_from": {
             "items": {"maxLength": 4096, "minLength": 1, "type": "string"},
-            "maxItems": 50,
+            "maxItems": 1000,
             "title": "Derived From",
             "type": "array"
           },
@@ -2333,6 +2339,17 @@
         },
         "required": ["name", "version", "terms", "triples", "problem"],
         "title": "BoundVocabularyBody",
+        "type": "object"
+      },
+      "BuiltRecord": {
+        "additionalProperties": false,
+        "description": "What built a maintained item (ADR-0044): the declared step version, and the digest of\nthe declaration and every item version it read (`maintained_items.build_digest`).",
+        "properties": {
+          "digest": {"pattern": "^sha256-jcs:[0-9a-f]{64}$", "title": "Digest", "type": "string"},
+          "step": {"title": "Step", "type": "string"}
+        },
+        "required": ["step", "digest"],
+        "title": "BuiltRecord",
         "type": "object"
       },
       "BuiltinToolBody": {
@@ -7580,7 +7597,13 @@
         "type": "object"
       },
       "FindingKind": {
-        "enum": ["possible_duplicate", "term_used", "unused_term_changed", "check_regressed"],
+        "enum": [
+          "possible_duplicate",
+          "term_used",
+          "unused_term_changed",
+          "check_regressed",
+          "derived_source_changed"
+        ],
         "title": "FindingKind",
         "type": "string"
       },
@@ -11253,6 +11276,92 @@
         "title": "MadeOutputBody",
         "type": "object"
       },
+      "MaintainedBlockBody": {
+        "additionalProperties": false,
+        "description": "An item the change keeps up to date that the merge would land out of date (ADR-0044).",
+        "properties": {
+          "fix": {
+            "enum": ["rebuild", "update_from_main", "change_declaration"],
+            "title": "Fix",
+            "type": "string"
+          },
+          "item_id": {"title": "Item Id", "type": "string"},
+          "name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The item's name; null where the item is missing.",
+            "title": "Name"
+          },
+          "problem": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Why the item cannot be built, if it cannot.",
+            "title": "Problem"
+          },
+          "role": {"title": "Role", "type": "string"},
+          "state": {
+            "enum": ["stale", "unbuildable"],
+            "title": "State",
+            "type": "string"
+          },
+          "step": {
+            "description": "The declared step version that builds the item.",
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": ["role", "item_id", "name", "step", "state", "problem", "fix"],
+        "title": "MaintainedBlockBody",
+        "type": "object"
+      },
+      "MaintainedRebuildBody": {
+        "additionalProperties": false,
+        "properties": {
+          "change_set_id": {"title": "Change Set Id", "type": "string"},
+          "head": {
+            "description": "The change set's head the rebuild builds at.",
+            "title": "Head",
+            "type": "string"
+          },
+          "host": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Whose PC runs it.",
+            "title": "Host"
+          },
+          "problem": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RebuildProblemBody"},
+              {"type": "null"}
+            ],
+            "description": "Why it failed: the host PC's own reason, or the output's."
+          },
+          "state": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RebuildState"},
+              {"type": "null"}
+            ],
+            "description": "null: nothing at this head waits for a rebuild."
+          },
+          "thread_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The Run it runs in; null until it starts on its host's PC.",
+            "title": "Thread Id"
+          }
+        },
+        "required": ["change_set_id", "head", "state", "host", "thread_id"],
+        "title": "MaintainedRebuildBody",
+        "type": "object"
+      },
       "MarkRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -11596,7 +11705,7 @@
       },
       "MergeBlocksBody": {
         "additionalProperties": false,
-        "description": "What no acknowledgement merges (R-3): send the change set back to be revised.",
+        "description": "What no acknowledgement merges (R-3): send the change set back to be revised, or, for\nitems it keeps up to date, wait for their rebuild or update it from `main`.",
         "properties": {
           "blocked": {"title": "Blocked", "type": "boolean"},
           "inconsistency_check_ids": {
@@ -11604,6 +11713,25 @@
             "items": {"type": "string"},
             "title": "Inconsistency Check Ids",
             "type": "array"
+          },
+          "maintained_cycle": {
+            "description": "Kept-up-to-date items that are built from each other.",
+            "items": {"type": "string"},
+            "title": "Maintained Cycle",
+            "type": "array"
+          },
+          "maintained_items": {
+            "description": "Items kept up to date that the merge would land out of date (ADR-0044).",
+            "items": {"$ref": "#/components/schemas/MaintainedBlockBody"},
+            "title": "Maintained Items",
+            "type": "array"
+          },
+          "maintained_rebuild": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/MaintainedRebuildBody"},
+              {"type": "null"}
+            ],
+            "description": "Module C's rebuild of those items at the reviewed head: its state, its Run and why it failed. null where no item waits for one."
           },
           "shape_violations": {"$ref": "#/components/schemas/ShapeViolationsBody"}
         },
@@ -13589,7 +13717,7 @@
         "additionalProperties": false,
         "properties": {
           "activity": {
-            "description": "Changes with every decision, mark, candidate proposal or review request.",
+            "description": "Changes with every decision, mark, candidate proposal or review request, and with the rebuild of the items it keeps up to date at this head.",
             "title": "Activity",
             "type": "string"
           },
@@ -13764,6 +13892,8 @@
               "review_acknowledgement_required",
               "merge_blocked_by_inconsistency",
               "merge_blocked_by_shape_violations",
+              "merge_blocked_by_maintained_items",
+              "maintained_item_edited",
               "definition_invalid",
               "connector_limit_reached",
               "thread_log_conflict",
@@ -15261,6 +15391,21 @@
         "required": ["status"],
         "title": "ReadinessReport",
         "type": "object"
+      },
+      "RebuildProblemBody": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {"title": "Code", "type": "string"},
+          "message": {"title": "Message", "type": "string"}
+        },
+        "required": ["code", "message"],
+        "title": "RebuildProblemBody",
+        "type": "object"
+      },
+      "RebuildState": {
+        "enum": ["running", "waiting_for_host", "committed", "failed", "superseded"],
+        "title": "RebuildState",
+        "type": "string"
       },
       "RecentWorkflowsBody": {
         "additionalProperties": false,
@@ -23255,6 +23400,19 @@
         "title": "UnitsBody",
         "type": "object"
       },
+      "UpdateFromMainBody": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_head": {
+            "description": "The change set's head the caller saw.",
+            "title": "Expected Head",
+            "type": "string"
+          }
+        },
+        "required": ["expected_head"],
+        "title": "UpdateFromMainBody",
+        "type": "object"
+      },
       "UpdatePolicy": {
         "enum": ["automatic", "on_demand"],
         "title": "UpdatePolicy",
@@ -29438,6 +29596,191 @@
         },
         "summary": "Start a planned batch on its connector (its starter only)",
         "tags": ["batches"]
+      }
+    },
+    "/api/change-sets/{change_set_id}/maintained-rebuild/host": {
+      "post": {
+        "description": "A rebuild step its host's PC was not sent yet is cancelled there; one it was sent may have run and is not moved (`thread_busy`). Of two callers at once the first wins; the other's answer names the winner as host.",
+        "operationId": "rebuild_here_api_change_sets__change_set_id__maintained_rebuild_host_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "required": true,
+            "schema": {"title": "Change Set Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/MaintainedRebuildBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`; `thread_busy` while its host's PC runs a rebuild step; `content_version_conflict` (the change set moved) or `change_set_merge_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Rebuild on my PC: the caller's PC rebuilds the change set's kept-up-to-date items",
+        "tags": ["threads"]
+      }
+    },
+    "/api/change-sets/{change_set_id}/maintained-rebuild/update-from-main": {
+      "post": {
+        "operationId": "update_from_main_api_change_sets__change_set_id__maintained_rebuild_update_from_main_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "required": true,
+            "schema": {"title": "Change Set Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/UpdateFromMainBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/MaintainedRebuildBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`; `thread_busy` while its host's PC runs a rebuild step; `content_version_conflict` (the change set moved) or `change_set_merge_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Update from main: take what landed on main into the change set, item by item; its kept-up-to-date items are rebuilt at the new head",
+        "tags": ["threads"]
       }
     },
     "/api/companion-apps/{app_id}/captures": {

@@ -141,6 +141,7 @@
     }
   },
   "conflicts": {
+    "derivedSourceChanged": "wird aus dem erstellt, was diese Änderung ändert. Führen Sie nach dem Übernehmen erneut aus, was es erstellt.",
     "none": "Diese Änderung berührt nichts, worauf sich andere Elemente stützen.",
     "notRun": "Die Konfliktprüfung ist für diese Version noch nicht gelaufen.",
     "regressed": "Die Prüfung „{{check}}“ war erfolgreich und schlägt jetzt fehl.",
@@ -501,14 +502,30 @@
     "explanation": "Überarbeiten Sie vor dem Übernehmen das Datenmodell, seine Shapes oder seine Testdaten. Senden Sie diese Version mit den folgenden Befunden zurück.",
     "inconsistent": "Widersprüchliche Prüfungen:",
     "introduced": "Neue Shapes-Verletzungen und Testdaten, die die Änderung bricht:",
+    "maintained": "Aktuell gehalten, mit dieser Änderung noch nicht neu erstellt:",
+    "maintainedCycle_one": "{{count}} aktuell gehaltenes Element wird aus sich selbst erstellt.",
+    "maintainedCycle_other": "{{count}} aktuell gehaltene Elemente werden auseinander erstellt.",
+    "maintainedFix": {
+      "change_declaration": "{{name}} lässt sich nicht erstellen: {{problem}}.",
+      "rebuild": "{{name}}: wartet auf die Neuerstellung.",
+      "update_from_main": "{{name}}: Die Hauptversion hat geändert, woraus es erstellt wird. Aktualisieren Sie diese Änderung daraus."
+    },
     "more_one": "und {{count}} weitere",
     "more_other": "und {{count}} weitere",
     "noFocus": "Kein Bezug angegeben",
+    "openRebuild": "Neuerstellung öffnen",
     "preExisting": "Bereits in der Ausgangsversion; diese Befunde verhindern das Übernehmen nicht:",
     "preExistingCount_one": "{{count}} Verletzung war schon in der Ausgangsversion; sie verhindert das Übernehmen nicht.",
     "preExistingCount_other": "{{count}} Verletzungen waren schon in der Ausgangsversion; sie verhindern das Übernehmen nicht.",
+    "rebuildHere": "Auf meinem PC neu erstellen",
+    "rebuildState": {
+      "failed": "Die Neuerstellung ist fehlgeschlagen: {{problem}}",
+      "running": "Die Neuerstellung läuft.",
+      "waiting_for_host": "Die Neuerstellung wartet, bis der PC ihres Hosts online ist."
+    },
     "title": "Diese Version kann nicht übernommen werden",
-    "uncompared": "Nicht mit der Ausgangsversion verglichen, weil diese Prüfungen nur einen Teil ihrer Verletzungen aufführen oder der Ausgangsversion fehlen; ihre Befunde brauchen stattdessen die Bestätigung: {{checks}}"
+    "uncompared": "Nicht mit der Ausgangsversion verglichen, weil diese Prüfungen nur einen Teil ihrer Verletzungen aufführen oder der Ausgangsversion fehlen; ihre Befunde brauchen stattdessen die Bestätigung: {{checks}}",
+    "updateFromMain": "Aus der Hauptversion aktualisieren"
   },
   "page": {
     "changes_one": "{{count}} geändertes Element",

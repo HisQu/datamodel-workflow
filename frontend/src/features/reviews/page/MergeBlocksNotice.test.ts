@@ -1,15 +1,19 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it } from "vitest";
+import { MemoryRouter } from "react-router";
+import type { MaintainedBlock, MergeBlocks } from "../../../api/content/mergeBlockDecoders";
 import i18n from "../../../i18n";
 import { EX, fictionalBlockedReview, fictionalReview } from "../state/reviewFixtures";
 import MergeBlocksNotice from "./MergeBlocksNotice";
 
 beforeEach(async () => { await i18n.changeLanguage("en"); });
 
+const onChanged = (): void => undefined;
+
 // Spec: FR-MODEL-2 / CU-7: the page names checks, shapes, focus and message before deciding.
 it("lists introduced violations and keeps the base's violations collapsed and explicitly non-blocking", () => {
-  const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review: fictionalBlockedReview(), technical: false }));
+  const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review: fictionalBlockedReview(), technical: false, onChanged }));
   expect(markup).toContain("This version cannot be merged");
   expect(markup).toContain("<li>Consistency</li>");
   expect(markup).toContain("Fictional shapes");
@@ -24,7 +28,7 @@ it("lists introduced violations and keeps the base's violations collapsed and ex
 
 // Spec: CU-3: full IRIs in the report follow the review's existing technical-details state.
 it("shows the full focus only in technical details", () => {
-  const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review: fictionalBlockedReview(), technical: true }));
+  const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review: fictionalBlockedReview(), technical: true, onChanged }));
   expect(markup).toContain(`<code class="break-all font-mono text-xs">&lt;${EX}Benefice&gt;</code>`);
 });
 
@@ -32,17 +36,61 @@ it("shows the full focus only in technical details", () => {
 it("shows a non-blocking baseline alone, and no notice for a clean head", () => {
   const blocks = fictionalBlockedReview().mergeBlocks;
   const review = fictionalReview({ mergeBlocks: { ...blocks, blocked: false, inconsistencyCheckIds: [], shapeViolations: { ...blocks.shapeViolations, introduced: [], unlistedIntroduced: 0, uncomparedCheckIds: [] } } });
-  const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review, technical: false }));
+  const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review, technical: false, onChanged }));
   expect(markup).not.toContain("This version cannot be merged");
   expect(markup).toContain("these do not block merging");
-  expect(renderToStaticMarkup(createElement(MergeBlocksNotice, { review: fictionalReview(), technical: false }))).toBe("");
+  expect(renderToStaticMarkup(createElement(MergeBlocksNotice, { review: fictionalReview(), technical: false, onChanged }))).toBe("");
+});
+
+// Spec: ADR-0044, reviews.md "As built: a merge waits for the items it keeps up to date": each
+// item is named with its fix, and the shapes advice to revise is not shown when only they block.
+it("names each kept-up-to-date item the merge waits for, with its fix", () => {
+  const review = fictionalReview({ mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, maintainedItems: [
+    { itemId: "guideline-id", name: "Fictional guideline", fix: "rebuild", problem: null },
+    { itemId: "summary-id", name: "Fictional summary", fix: "update_from_main", problem: null },
+  ] } });
+  const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review, technical: false, onChanged }));
+  expect(markup).toContain("This version cannot be merged");
+  expect(markup).toContain("Fictional guideline: waits for its rebuild.");
+  expect(markup).toContain("Fictional summary: the main version changed what it is built from.");
+  expect(markup).not.toContain("Revise the data model");
+});
+
+// Spec: ADR-0044, package 2's plan (slice 6): a fix that needs a person's action offers it,
+// "Rebuild on my PC" or "Update from main"; a declaration that cannot be built offers neither.
+it("offers the action each kept-up-to-date item's fix names", () => {
+  const markup = (fix: MaintainedBlock["fix"]) => renderToStaticMarkup(createElement(MergeBlocksNotice, { technical: false, onChanged, review: fictionalReview({ mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, maintainedItems: [
+    { itemId: "guideline-id", name: "Fictional guideline", fix, problem: fix === "change_declaration" ? "its step is not merged yet" : null },
+  ] } }) }));
+  expect(markup("rebuild")).toContain("Rebuild on my PC");
+  expect(markup("rebuild")).not.toContain("Update from main");
+  expect(markup("update_from_main")).toContain("Update from main");
+  expect(markup("change_declaration")).not.toContain("Rebuild on my PC");
+  expect(markup("change_declaration")).not.toContain("Update from main");
+});
+
+// Spec: RA-5 (package 2's attack list), Sol round 1 S4: the review shows the rebuild's state,
+// why it failed in the host PC's own words, and opens its Run.
+it("shows the rebuild of the kept-up-to-date items, why it failed, and its Run", () => {
+  const blocks = { ...fictionalReview().mergeBlocks, blocked: true, maintainedItems: [
+    { itemId: "guideline-id", name: "Fictional guideline", fix: "rebuild" as const, problem: null },
+  ] };
+  const markup = (maintainedRebuild: MergeBlocks["maintainedRebuild"]) => renderToStaticMarkup(createElement(MemoryRouter, null,
+    createElement(MergeBlocksNotice, { technical: false, onChanged, review: fictionalReview({ mergeBlocks: { ...blocks, maintainedRebuild } }) })));
+  const failed = markup({ state: "failed", threadId: "rebuild-run", problem: "This PC runs no item tools." });
+  expect(failed).toContain("The rebuild failed: This PC runs no item tools.");
+  expect(failed).toContain("Open the rebuild");
+  expect(failed).toContain("Rebuild on my PC");
+  expect(markup({ state: "waiting_for_host", threadId: null, problem: null })).toContain("The rebuild waits for its host&#x27;s PC to come online.");
+  expect(markup({ state: "running", threadId: "rebuild-run", problem: null })).toContain("The rebuild is running.");
+  expect(markup(null)).not.toContain("Open the rebuild");
 });
 
 // Spec: R-3, Sol R1 S1: a check that lists only part of its violations is named as not compared.
 it("names checks that could not be compared with the base", () => {
   const blocks = fictionalBlockedReview().mergeBlocks;
   const review = fictionalReview({ mergeBlocks: { ...blocks, blocked: false, inconsistencyCheckIds: [], shapeViolations: { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: ["shapes@big"] } } });
-  const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review, technical: false }));
+  const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review, technical: false, onChanged }));
   expect(markup).toContain("Not compared with the base version");
   expect(markup).toContain("shapes@big");
   expect(markup).not.toContain("This version cannot be merged");

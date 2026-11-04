@@ -26,9 +26,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from pathlib import PureWindowsPath
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, final
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import ValidationError
 
 from dmw.content.public.corpus import (
     CorpusImportProvenance,
@@ -42,7 +42,6 @@ from dmw.content.public.process import (
     ArtifactMediaType,
     CorpusImportValue,
     CorpusProposalTarget,
-    ItemValue,
     ValueKind,
 )
 from dmw.content.public.project import (
@@ -71,6 +70,7 @@ from dmw.threads.services.tool_turns.change_set_keys import (
     head_left_by_step,
     step_change_set_key,
 )
+from dmw.threads.services.tool_turns.item_outputs import item_output_content, not_an_item
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -90,8 +90,6 @@ if TYPE_CHECKING:
     )
     from dmw.threads.ports import LibraryPinPermission
     from dmw.threads.services.tool_turns.tool_uploads import ToolUploads
-
-_ITEM_CONTENT: Final = TypeAdapter[ItemContent](ItemContent)
 
 
 def _proposal_key(run: ProposedRun, propose: ProposeOutput) -> str:
@@ -445,15 +443,9 @@ def _proposed_content(
                 derived_from=sources,
                 content=value,
             )
-        item = ItemValue.model_validate(value)
-        content = _ITEM_CONTENT.validate_python(item.content)
     except ValidationError as error:
-        raise DmwError(
-            ErrorCode.OUTPUT_INVALID,
-            "The proposed output is not a valid item.",
-            details={"output": propose.output, "problems": str(error.error_count())},
-            cause=error,
-        ) from error
+        raise not_an_item(propose.output, error) from error
+    content = item_output_content(propose.output, value)
     if content.item_kind is not target.kind:
         raise DmwError(
             ErrorCode.OUTPUT_INVALID,

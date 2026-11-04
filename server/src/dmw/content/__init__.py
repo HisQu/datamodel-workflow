@@ -23,11 +23,8 @@ is public.
 """
 
 from dmw.content.search.adapters import light_search_adapters
-from dmw.content.services.module import (
-    ContentModule,
-    build_content_module,
-    build_content_module_from_parts,
-)
+from dmw.content.services.content_module import ContentModule
+from dmw.content.services.module import build_content_module, build_content_module_from_parts
 
 __all__ = [
     "ContentModule",

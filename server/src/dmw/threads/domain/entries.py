@@ -24,7 +24,7 @@ from dmw.content.public.reviews import (
 from dmw.content.public.versioning import ChangeSetEvent
 from dmw.data import ResultKeyText
 from dmw.kernel.ids import ItemId
-from dmw.threads.domain.answering import REVIEW_CHANGE_SET_RESPONSE
+from dmw.threads.domain.answering import DECIDE_RESULTS_RESPONSE, REVIEW_CHANGE_SET_RESPONSE
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
@@ -475,3 +475,12 @@ class ThreadEntry(ThreadsModel):
     @property
     def kind(self) -> EntryKind:
         return EntryKind(self.payload.kind)
+
+
+def decides_results(request: ThreadEntry | None) -> bool:
+    """Whether the entry asks curators to accept or reject a result (`decide_results`)."""
+    return (
+        request is not None
+        and isinstance(request.payload, HumanStepRequestedPayload)
+        and request.payload.response.get("kind") == DECIDE_RESULTS_RESPONSE
+    )

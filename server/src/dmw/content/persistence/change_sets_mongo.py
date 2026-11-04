@@ -173,6 +173,10 @@ class MongoChangeSetRecords:
             name="pending_decisions",
             keys=(("pending_decisions._id", SortDirection.ASCENDING),),
         ),
+        IndexDefinition(
+            name="state_opened_at",
+            keys=(("state", SortDirection.ASCENDING), ("opened_at", SortDirection.ASCENDING)),
+        ),
     )
 
     def __init__(self, collection: DocumentCollection) -> None:
@@ -250,6 +254,14 @@ class MongoChangeSetRecords:
     async def list_with_outbox(self, limit: int) -> list[ChangeSetRecord]:
         documents = await self._collection.find_many(
             _OUTBOX_QUERY, sort=[("opened_at", SortDirection.ASCENDING)], limit=limit
+        )
+        return [_change_set_record(document) for document in documents]
+
+    async def list_open(self, limit: int) -> list[ChangeSetRecord]:
+        documents = await self._collection.find_many(
+            {"state": {"$in": sorted(state.value for state in STATES_THAT_TAKE_COMMITS)}},
+            sort=[("opened_at", SortDirection.ASCENDING)],
+            limit=limit,
         )
         return [_change_set_record(document) for document in documents]
 

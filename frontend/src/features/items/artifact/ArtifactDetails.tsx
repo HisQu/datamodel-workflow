@@ -50,6 +50,11 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
       <section className="app-card space-y-2 p-3">
         <h3 className="app-title text-base font-semibold">{t("authoring.artifactPage.madeBy")}</h3>
         <MadeByText madeBy={item.madeBy} />
+        {artifact.built ? (
+          <p className="flex flex-wrap items-center gap-2 text-sm">
+            {t("authoring.artifactPage.keptUpToDateBy")} <ItemReferenceName reference={artifact.built.step} />
+          </p>
+        ) : null}
       </section>
       <section className="app-card space-y-2 p-3">
         <h3 className="app-title text-base font-semibold">{t("authoring.artifactPage.madeFrom")}</h3>

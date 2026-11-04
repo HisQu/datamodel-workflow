@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from dmw.content.services.reviews.system_changes import StandingOf
     from dmw.content.upgrades.process_ontology_1.preflight import ProjectPreflight
     from dmw.content.upgrades.process_ontology_1.upgrade import ProcessOntologyUpgrade
+    from dmw.kernel.refs import GitObjectId
     from dmw.seeding import DmwApiClient
 
 
@@ -48,16 +49,16 @@ def stored_by_a_release_2_server(client: TestClient) -> Iterator[None]:
     refuse them, since content in release 2's terms is not current."""
     resources: ApplicationResources = client.app_state["application_resources"]
 
-    async def admit_every_merge(_record: ChangeSetRecord) -> None:
+    async def admit_every_merge(
+        _record: ChangeSetRecord, _head: GitObjectId, _target_head: GitObjectId | None
+    ) -> None:
         return None
 
-    resources.content.change_sets.admit_merges_with(admit_every_merge)
+    admitted = resources.content.change_sets.admit_merges_with(admit_every_merge)
     try:
         yield
     finally:
-        resources.content.change_sets.admit_merges_with(
-            resources.content.process_ontology.require_mergeable
-        )
+        resources.content.change_sets.admit_merges_with(admitted)
 
 
 def runs(client: TestClient, project_id: str, actor: str) -> dict[ProjectId, ProjectPreflight]:
