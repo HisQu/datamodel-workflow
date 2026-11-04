@@ -2821,6 +2821,10 @@ On the overnight plan for the redesign rounds, and the graph's vertical layout (
 >
 > One such thing i would say is the vertical layout in the graph bivew: For vertical layout i would expet the tools and such that are feeding into a step from outside, to move from the top, to the right, and the inputs to be on top, while the outputs shoudl be at the bottom of the react flow nodes. I hope that isn't too difficult as it changes layout for vrtical for every node and the respective routing of the arrows, but it makes much mroe sense that way and is a good adaptation to be simialr to the horizontal view but practically adapted tothe verticality
 
+(22:40):
+
+> so you can do the review and sol hill climb at like 3 in the mornign when all the other packages have hit, it is probably the most effecitve way to clearly improve the UI/UX design and only clearly improved design counts
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
