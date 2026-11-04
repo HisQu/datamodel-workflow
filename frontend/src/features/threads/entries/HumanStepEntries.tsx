@@ -96,14 +96,14 @@ function inputName(input: HumanStepInput, t: TFunction): string {
 
 /**
  * A request's inputs, each folded but the only one and the one its step reviews (`reviewedInputOf`), which the person
- * reads first; `edited` draws one slot's input in its place.
+ * reads first, and those `opened` asks for; `edited` draws one slot's input in its place.
  */
-export function HumanStepInputs({ payload, edited }: { payload: HumanStepRequestedPayload; edited?: { slot: string; view: ReactNode } }) {
+export function HumanStepInputs({ payload, edited, opened }: { payload: HumanStepRequestedPayload; edited?: { slot: string; view: ReactNode }; opened?: (input: HumanStepInput) => boolean }) {
   const { t } = useTranslation();
   const { inputs } = payload;
   const reviewed = reviewedInputOf(payload)?.slot;
   return inputs.map((input) => (
-    <details key={input.slot} open={inputs.length === 1 || input.slot === reviewed || input.slot === edited?.slot}>
+    <details key={input.slot} open={inputs.length === 1 || input.slot === reviewed || input.slot === edited?.slot || opened?.(input) === true}>
       <summary className="app-text-muted cursor-pointer text-xs">
         {inputName(input, t)}
         {input.from_entry === null ? null : ` · #${String(input.from_entry)}`}
