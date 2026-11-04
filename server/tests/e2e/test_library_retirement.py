@@ -101,7 +101,14 @@ def _retire(world: ApiWorld, library: str, workflow: str) -> None:
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     retired = RetiredItem(kind=ProjectItemKind.WORKFLOW, item_id=workflow)
     seed = replace(current_library(), retired=(retired,))
-    seed_processes(api, seed, project_name="Fictional library", project_id=library, user=user)
+    seed_processes(
+        api,
+        seed,
+        project_name="Fictional library",
+        project_id=library,
+        user=user,
+        installation=True,
+    )
 
 
 def _bindings(project: PinnedProject) -> tuple[str, ArtifactContent]:
