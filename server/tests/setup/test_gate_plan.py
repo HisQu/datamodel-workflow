@@ -25,7 +25,15 @@ if TYPE_CHECKING:
 # The fleet's owner set DMW's band: at or below 550, after OWL-RS's work (26 Oct 2026).
 DMW_PRIORITY_CEILING: Final = 550
 plan: ModuleType = importlib.import_module("gate_runner.plan")
+mongo_search: ModuleType = importlib.import_module("mongo_search")
 EXCHANGE_TEST: Final = importlib.import_module("gate_runner.common").EXCHANGE_TEST
+# The server tests that start containers of their own beside the MongoDB stack, as the rest
+# shard's runs show them (dmw-gate-server-rest-fae790cb-b2c2, 4 Nov 2026): the F144 proof's
+# mongod and the backup proof's one-shot containers, whose limits no declaration can name.
+OWN_CONTAINER_TESTS: Final = (
+    "tests/setup/test_deploy_setup.py",
+    "tests/setup/test_disposable_mongo.py",
+)
 
 
 def found(
@@ -101,6 +109,7 @@ def test_a_full_gate_runs_every_lane_the_change_selects(
         ("server-api", {"server-tests"}, ("tests/api",)),
         ("server-seeding", {"server-tests"}, ("tests/seeding", "tests/seed")),
         ("server-threads", {"server-tests"}, ("tests/threads",)),
+        ("server-containers", {"server-tests"}, OWN_CONTAINER_TESTS),
         ("server-rest", {"server-tests"}, ()),
         ("exchange", {"server-tests", "exchange"}, (EXCHANGE_TEST,)),
         ("visible-ids", {"check-visible-ids"}, ()),
@@ -108,19 +117,21 @@ def test_a_full_gate_runs_every_lane_the_change_selects(
     stages = {"packaged": {"packaged-install"}, "tray": {"check-tray"}}
     assert lanes(units) == [*whole, *((lane, stages[lane], ()) for lane in extra)]
     assert {(unit.purpose, unit.decides) for unit in units} == {(purpose, decides)}
-    # The rest shard runs every test outside the other shards' folders.
+    # The rest shard runs every test outside the other shards' paths.
     (rest,) = (unit for unit in units if unit.label == "server-rest")
-    assert rest.ignores == ("tests/api", "tests/seeding", "tests/seed", "tests/threads")
+    shards = ("tests/api", "tests/seeding", "tests/seed", "tests/threads")
+    assert rest.ignores == (*shards, *OWN_CONTAINER_TESTS)
 
 
-# Spec: slice 3 (S8, 31 Oct 2026): each declared shard folder exists under server/, and none holds
-# another, so every test runs in exactly one shard; only the rest shard declares no folder.
-def test_every_shard_folder_exists_and_none_holds_another() -> None:
+# Spec: slice 3 (S8, 31 Oct 2026): each declared shard path, a folder or a file, exists under
+# server/, and none holds another, so every test runs in exactly one shard; only the rest shard
+# declares no path.
+def test_every_shard_path_exists_and_none_holds_another() -> None:
     server = Path(__file__).resolve().parents[2]
     folders = [folder for folders in plan.SHARDS.values() for folder in folders]
 
     assert [name for name, declared in plan.SHARDS.items() if not declared] == ["rest"]
-    assert [folder for folder in folders if not (server / folder).is_dir()] == []
+    assert [folder for folder in folders if not (server / folder).exists()] == []
     assert len(set(folders)) == len(folders)
     assert not [
         (outer, inner)
@@ -202,7 +213,9 @@ def test_named_stages_run_only_their_lanes(
         ("server", "build", "dmw.gate-docker", ["docker"]),
         ("server", "merge", "dmw.gate-docker", ["docker"]),
         ("packaged", "merge", "dmw.gate-full-merge", ["docker", "docker-privileged"]),
-        ("visible-ids", "build", "dmw.gate-full", ["chromium-deps", "docker"]),
+        # Its containers are its recipe's MongoDB stack, all declared: the declared kind, which
+        # keeps Chromium's libraries among what it asks.
+        ("visible-ids", "build", "dmw.gate-db", ["chromium-deps", "docker"]),
         ("tray", "merge", "dmw.gate-windows", ["rust"]),
     ],
 )
@@ -269,15 +282,17 @@ def test_every_lanes_needs_have_a_kind(fleet: ModuleType) -> None:
 
 
 # Spec: the fleet owner, 31 Oct 2026: on dmw.gate-docker every container's --memory and --cpus
-# fit within the job's ask, the containers together too; every lane of that kind is held to it.
+# fit within the job's ask, the containers together too; every lane of that kind is held to it,
+# and so is every lane that declares a stack (fleet docker.rs `undeclarable`: the visible-ids
+# check's within its 2 cores).
 def test_each_docker_lanes_containers_fit_within_its_ask(fleet: ModuleType) -> None:
-    mongo_search = importlib.import_module("mongo_search")
+    stacks = {plan.Stage.SERVER_TESTS, plan.Stage.VISIBLE_IDS}
     docker_lanes = {
         name: lane
         for name, lane in fleet.LANES.items()
-        if fleet.KINDS[lane.needs] == "dmw.gate-docker"
+        if fleet.KINDS[lane.needs] == "dmw.gate-docker" or lane.stages & stacks
     }
-    assert docker_lanes  # the focused lane, at least
+    assert {"focused", "server", "visible-ids"} <= set(docker_lanes)
     for name, lane in docker_lanes.items():
         profile = mongo_search.PROFILES[lane.profile]
         memories = (profile.mongod_memory, profile.mongot_memory)
@@ -313,15 +328,19 @@ def test_a_unit_that_does_not_read_fails_the_job_closed(
 # Spec: the fleet owner's F61 (31 Oct 2026), ported from its coder's 4aec883c8..4f90b017d: a
 # dmw.gate-docker job whose selection starts only the MongoDB stack declares that stack's
 # containers (spec 9) and takes the kind a host under an envelope (office-pc) takes. One whose
-# tests reach into an area that starts containers of its own (tests/setup), by any alias or by
-# leaving server/, declares nothing and stays dmw.gate-docker. The fleet takes declared containers
-# off the step's limit, so the ask holds them too: 3 + 2 GB.
+# tests reach a file that starts containers of its own (OWN_CONTAINER_TESTS), by any alias, a
+# folder holding it or leaving server/, declares nothing and stays dmw.gate-docker. The fleet takes
+# declared containers off the step's limit, so the ask holds them too: 3 + 2 GB. Since fleet
+# 08655db a host under an envelope takes dmw.gate-docker too and refuses it undeclared (the
+# fleet owner's 6492190: until DMW's lanes declare): the rest of tests/setup declares.
 @pytest.mark.parametrize(
     ("tests", "declared"),
     [
         (("tests/api/a.py", "tests/accounts"), True),
         (("tests/test_mongo_databases.py::test_one",), True),
+        (("tests/setup/test_gate_plan.py", "tests/setup/test_mongo_search.py::test_x"), True),
         (("tests/api/a.py", "tests/setup/test_deploy_setup.py::test_backup"), False),
+        (("tests/setup/test_disposable_mongo.py",), False),
         (("tests/setup",), False),
         (("tests",), False),
         ((".",), False),
@@ -350,10 +369,14 @@ def test_a_selection_that_starts_only_the_mongodb_stack_declares_its_containers(
         assert spec["requires"]["ram_gb"] == plan.LANES["focused"].ask.ram_gb
 
 
-# Spec: the orchestrator, 31 Oct 2026, from S8's F61 review: a full gate's shards that name their
-# folders declare their stack and ask 4 + 2 GB, so their limit stays at 1.8x the measured step
-# peak; the rest shard, whose selection holds tests/setup, declares none; nor does any other lane.
-def test_a_full_gates_named_shards_declare_and_the_rest_does_not(
+# Spec: the orchestrator, 31 Oct 2026, from S8's F61 review, and 4 Nov 2026 (the gate's declared
+# containers, after fleet 08655db refused undeclared Docker lanes): a full gate's shards declare
+# their stack and ask 4 + 2 GB, so their limit stays at 1.8x the measured step peak; the rest
+# shard too, its own-container tests in a shard of their own, which alone declares none. The
+# visible-ids check declares its recipe's stack: its step's measured 2.0 GB peak times 1.5, plus
+# 2 GB. The exchange and packaged lanes declare none: they build images, which run outside any
+# job's limits.
+def test_a_full_gates_lanes_declare_their_stacks_but_where_tests_start_their_own(
     fleet: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(fleet.gta_input, "fleet_input", lambda _revision: {})
@@ -362,7 +385,27 @@ def test_a_full_gates_named_shards_declare_and_the_rest_does_not(
     specs = {unit.label: fleet.job(unit, Path("/c")) for unit in units}
 
     declared = {label for label, spec in specs.items() if "containers" in spec}
-    assert declared == {"server-api", "server-seeding", "server-threads"}
-    assert {specs[label]["requires"]["ram_gb"] for label in declared} == {6}
-    assert specs["server-rest"]["requires"]["ram_gb"] == 4
-    assert specs["server-rest"]["kind"] == "dmw.gate-docker"
+    shards = {"server-api", "server-seeding", "server-threads", "server-rest"}
+    assert declared == {*shards, "visible-ids"}
+    assert {specs[label]["requires"]["ram_gb"] for label in shards} == {6}
+    assert specs["visible-ids"]["requires"]["ram_gb"] == 3 + 2
+    focused = mongo_search.PROFILES["focused"].declared()
+    assert all(specs[label]["containers"] == focused for label in declared)
+    assert specs["server-containers"]["requires"]["ram_gb"] == 4
+    assert specs["server-containers"]["kind"] == "dmw.gate-docker"
+    assert {label for label, spec in specs.items() if spec["kind"] == "dmw.gate-docker"} == {
+        "server-containers",
+        "exchange",
+    }
+
+
+# Spec: the fleet's F61 contract (fleet-jobs SKILL.md; declared.py `check`): a declared step's
+# running containers each match a declared one's --memory and --cpus. The visible-ids lane declares
+# the stack of the profile its recipe's `mongo_search.py run` starts (its default, none named).
+def test_the_visible_ids_lane_declares_the_profile_its_recipe_starts() -> None:
+    justfile = (Path(__file__).resolve().parents[3] / "justfile").read_text(encoding="utf-8")
+    recipe = justfile.split("\ncheck-visible-ids ", 1)[1].split("\n\n", 1)[0]
+    (launch,) = [line for line in recipe.splitlines() if "scripts/mongo_search.py run" in line]
+    named = launch.split("--profile ", 1)[1].split()[0] if "--profile " in launch else None
+
+    assert (named or mongo_search.DEFAULT_PROFILE) == plan.LANES["visible-ids"].profile

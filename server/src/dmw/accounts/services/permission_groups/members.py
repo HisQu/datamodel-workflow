@@ -25,7 +25,6 @@ from dmw.accounts.domain.permission_history import PermissionChange
 from dmw.accounts.domain.permission_sets import (
     SystemGroup,
 )
-from dmw.accounts.domain.permissions import Action
 from dmw.accounts.domain.users import AccountKind, AccountRole
 from dmw.accounts.domain.values import invalid_value
 from dmw.accounts.services.permission_groups.guard import (
@@ -44,7 +43,6 @@ from dmw.accounts.services.shared_lookups import (
     existing_user,
     not_found,
 )
-from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.identifiers import GroupId
@@ -209,13 +207,9 @@ class GroupMemberService:
         if user_id not in state.members.get(group_id, frozenset()):
             raise not_found(ResourceKindName.GROUP_MEMBER, "This person is not in the group.")
         user = await existing_user(self._storage.users, user_id)
-        if user.kind is AccountKind.INSTALLATION:
-            raise DmwError(
-                ErrorCode.PERMISSION_DENIED,
-                "The installation's own account keeps its place.",
-                details={"action": Action.MANAGE_MEMBERS.value, "reason": "installation"},
-            )
-        await self._guard.keep_an_active_member(state, group_id, system, leaving=user_id)
+        await self._guard.keep_member(
+            state, group_id, user_id, installation_account=user.kind is AccountKind.INSTALLATION
+        )
         if system is SystemGroup.ADMINISTRATORS:
             changed = await self._storage.users.change_account_role(
                 user_id, expected=AccountRole.ADMINISTRATOR, target=AccountRole.MEMBER

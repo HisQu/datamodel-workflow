@@ -1044,6 +1044,7 @@
   "waits": {
     "changeSetCurators": "Waits for a curator of the change.",
     "host": "Waits for {{name}}'s answer.",
+    "hostTurn": "Waiting for {{name}}",
     "memoryOwner": "Waits for the memory's owner.",
     "participants": "Waits for an answer from someone who may write in this Run.",
     "resultCurators": "Waits for a curator of the result.",

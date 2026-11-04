@@ -11,6 +11,47 @@ import { temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
 
 const sha256Of = (file: string): string => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 
+// Spec: the orchestrator, 4 Nov 2026 07:06 (connector 0.1.8; Johannes, 07:03: "No blockers or
+// extra approvals needed please"): from 0.1.8 a release carries `embedding`, whose builds aren't
+// reproducible, so a PC's own wheel folder may hold another file of the same version. The wheel
+// the release carries is the reviewed one and wins for its version; a folder's wheel of another
+// version, or with nothing carried, is chosen as before, and ambiguity elsewhere still fails closed.
+describe("a carried wheel wins over a wheel folder's file of the same version", () => {
+  const wheelFile = (directory: string, name: string, bytes: string): string => {
+    const file = path.join(directory, name);
+    fs.writeFileSync(file, bytes);
+    return file;
+  };
+  const carry = (file: string) => ({ file, sha256: sha256Of(file) });
+  const line = (constraints: string, name: string): string | undefined => constraints.split("\n").find((entry) => entry.startsWith(`${name} `) || entry.startsWith(`${name}>`));
+
+  it("installs the carried bytes, not another build of that version in the folder", () => {
+    const root = temporaryDirectory("carried-wins");
+    const folder = path.join(root, "find-links");
+    fs.mkdirSync(folder);
+    wheelFile(folder, "embedding-0.5.1-py3-none-any.whl", "a local build");
+    const carried = carry(wheelFile(root, "embedding-0.5.1-py3-none-any.whl", "the reviewed build"));
+
+    const chosen = line(localWheelConstraints([folder], [carried], ["embedding[encode]==0.5.1"]), "embedding");
+
+    expect(chosen).toBe(`embedding @ ${pathToFileURL(carried.file).href}#sha256=${carried.sha256}`);
+  });
+
+  it("still takes a folder's wheel of another version, and still fails closed on two folder files", () => {
+    const root = temporaryDirectory("carried-other-version");
+    const folder = path.join(root, "find-links");
+    fs.mkdirSync(folder);
+    const older = wheelFile(folder, "embedding-0.5.0-py3-none-any.whl", "the older build");
+    const carried = carry(wheelFile(root, "embedding-0.5.1-py3-none-any.whl", "the reviewed build"));
+
+    expect(line(localWheelConstraints([folder], [carried], ["embedding==0.5.0"]), "embedding")).toBe(`embedding @ ${pathToFileURL(older).href}#sha256=${sha256Of(older)}`);
+    const second = path.join(root, "second");
+    fs.mkdirSync(second);
+    wheelFile(second, "embedding-0.5.0-py3-none-any.whl", "yet another build");
+    expect(line(localWheelConstraints([folder, second], [carried], ["embedding==0.5.0"]), "embedding")).toBe("embedding>=0,<0");
+  });
+});
+
 describe.skipIf(!uvIsInstalled())("internal wheels cannot be replaced by index namesakes", () => {
   it("locks and installs the local wheel with its hash, including a transitive use, and fails closed without it", () => {
     const folder = temporaryDirectory("wheel-squatting");

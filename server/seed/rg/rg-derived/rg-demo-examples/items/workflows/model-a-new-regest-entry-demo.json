@@ -1,0 +1,167 @@
+{
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The regest entry the model is developed from.",
+      "destination": "annotate.subject",
+      "label": "Subject",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "What the model should be able to express and which questions it should answer: an instruction, never evidence about the entry.",
+      "destination": "propose.intent",
+      "label": "Research intent",
+      "name": "intent",
+      "required": true
+    }
+  ],
+  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@6c9fc1dc9437558e510be12181871c821333cb2b"],
+  "description": "Demo: from one RG entry the data model cannot express yet, an agent proposes questions and new terms in one checked change set, which waits only for the curator's final review.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a1a349-8fbc-72d2-abd5-ec8efddce73d",
+  "name": "Model a new regest entry (demo)",
+  "outcome_conditions": [
+    {"kind": "check_passes", "part": "report", "step": "check"},
+    {"kind": "change_set_merged", "part": "result", "step": "review"}
+  ],
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "annotate",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@4aa7189f10efada11a33120c9753f7140dcf0621"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotate", "part": "result"}
+      },
+      "key": "check_annotations",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19dc0-add1-73be-8896-9631ca6a47fb@cc51078ac5222d10a7f0bfa6c4407392e9f45f4d"
+    },
+    {
+      "input_bindings": {
+        "evidence": {"from_step": "annotate", "part": "result"}
+      },
+      "key": "draft",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@d59440824cca12816d2d4b6d2b21726bd94214dc"
+    },
+    {
+      "input_bindings": {
+        "candidates": {"from_step": "draft", "part": "result"}
+      },
+      "key": "consolidate",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19d9d-f145-73fd-a634-177e58df9da6@abef196e0983e2c672471e32b5005b80d9a90878"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotate", "part": "result"}
+      },
+      "key": "term_candidates",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a158e5-0777-7672-b51f-9bf8131510f3@e0ff86c93f911c957de7f76d7cbbca90185fa200"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotate", "part": "result"}
+      },
+      "key": "slice",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17ef4-3ae3-7c47-ac33-36dbacf781b0@a0683d3b4eb5c861160f6d645f54fb9104d5959f"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotate", "part": "result"},
+        "candidates": {"from_step": "term_candidates", "part": "candidates"},
+        "reviewed_questions": {"from_step": "consolidate", "part": "consolidated"},
+        "slice": {"from_step": "slice", "part": "slice"}
+      },
+      "key": "propose",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@3d88958bd207766a2e178c5daa839bef66598bf4"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotate", "part": "result"},
+        "change_set": {"from_step": "propose", "part": "result"}
+      },
+      "key": "save",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1a0df-4f92-7311-89c3-39c95a8242c9@538a5a05686ca602e98718e8fa544c999f8b3028"
+    },
+    {
+      "input_bindings": {
+        "candidates": {"from_step": "save", "part": "change_set"}
+      },
+      "key": "coverage",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1a085-e143-704d-917c-b1c53d89f30f@65242515f3190ffa56bb27ed50e296e312d78c25"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "coverage", "part": "consolidated"}
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
+    },
+    {
+      "input_bindings": {
+        "annotation_check": {"from_step": "check_annotations", "part": "report"},
+        "annotations": {"from_step": "annotate", "part": "result"},
+        "change_set": {"from_step": "propose", "part": "result"},
+        "question_flags": {"from_step": "coverage", "part": "report"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1a523-2a46-7736-a333-b5d58656ecf6@fadfb296f9b85aac5c205ff324e15f4e9af49267"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "review", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
+    }
+  ],
+  "structure": {"kind": "sequence"},
+  "theme": "ontology",
+  "translations": {
+    "de": {
+      "description": "Demo: Aus einem RG-Eintrag, den das Datenmodell noch nicht ausdrücken kann, schlägt ein Agent Fragen und neue Begriffe in einem geprüften Änderungssatz vor, der nur auf die letzte Kuration wartet.",
+      "input_labels": {"intent": "Forschungsanliegen", "subject": "Regesteneintrag"},
+      "name": "Einen neuen Regesteneintrag modellieren (Demo)"
+    },
+    "en": {
+      "description": "Demo: from one RG entry the data model cannot express yet, an agent proposes questions and new terms in one checked change set, which waits only for the curator's final review.",
+      "input_labels": {"intent": "Research intent", "subject": "Regest entry"},
+      "name": "Model a new regest entry (demo)"
+    }
+  }
+}

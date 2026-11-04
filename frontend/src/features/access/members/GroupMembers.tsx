@@ -19,28 +19,28 @@ interface GroupMembersProps {
   list: AccessList;
   namer: GroupNamer;
   changes: AccessChanges;
-  /** False where its members are managed elsewhere: an installation group in a project (PV3-6). */
-  editable: boolean;
 }
 
 /**
  * Who is in a group: its own members, and those it reaches through a group inside it ("via
- * Student assistants"). Who manages the group adds people from the account suggestions and
- * takes them out; each change applies at once, with Undo.
+ * Student assistants"). Whom the server lets change its members adds people from the account
+ * suggestions and takes them out (`membersManageable`, `removableMemberIds`); each change
+ * applies at once, with Undo. An installation group's members are the installation's (PV3-6).
  */
-export default function GroupMembers({ group, list, namer, changes, editable }: GroupMembersProps) {
+export default function GroupMembers({ group, list, namer, changes }: GroupMembersProps) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
-  const mayChange = editable && group.manageable;
+  const mayChange = group.membersManageable;
   const suggest = useMemo(() => (query: string, signal: AbortSignal) => suggestGroupMembers(group.groupId, query, signal), [group.groupId]);
   const named = { groupId: group.groupId, name: namer.name(group.groupId) };
   const personName = (userId: string) => list.namedPeople.get(userId)?.displayName ?? "";
   const people = [...group.peopleIds].sort((left, right) => personName(left).localeCompare(personName(right)));
-  // Taking someone out needs their highest group below the viewer's too (GS-3), as the server says per person.
-  const mayTakeOut = new Set(list.people.filter((person) => person.manageable).map((person) => person.userId));
+  // Taking someone out needs their highest group below the viewer's too (GS-3), as the server says per group.
+  const mayTakeOut = new Set(group.removableMemberIds);
+  const elsewhere = !mayChange && group.projectId === null && list.projectId !== null;
 
   return (
-    <ListCard title={t("access.members")} actions={mayChange && group.system !== "everyone" ? (
+    <ListCard title={t("access.members")} actions={mayChange ? (
       <AppButton variant="secondary" size="sm" aria-expanded={adding} onClick={() => { setAdding(!adding); }}>{t("access.add")}</AppButton>
     ) : undefined}>
       {adding ? (
@@ -61,7 +61,7 @@ export default function GroupMembers({ group, list, namer, changes, editable }: 
                 <PersonAvatar userId={userId} name={personName(userId)} size="xs" />
                 <span className="min-w-0 flex-1 truncate">{personName(userId)}</span>
                 {inner === null ? null : <span className="app-text-muted text-xs">{t("access.via", { group: namer.path(inner) })}</span>}
-                {mayChange && own && mayTakeOut.has(userId) ? (
+                {mayTakeOut.has(userId) ? (
                   <IconButton label={t("access.takeOut", { name: personName(userId), group: named.name })} disabled={changes.busy}
                     onClick={() => { changes.run(memberRemoved(t, named, { userId, name: personName(userId) })); }}>
                     <XMarkIcon className="h-4 w-4" aria-hidden="true" />
@@ -72,7 +72,7 @@ export default function GroupMembers({ group, list, namer, changes, editable }: 
           })}
         </ul>
       )}
-      {editable ? null : <p className="app-text-muted app-divider-top px-4 py-2 text-xs">{t("access.membersInAdministration")}</p>}
+      {elsewhere ? <p className="app-text-muted app-divider-top px-4 py-2 text-xs">{t("access.membersInAdministration")}</p> : null}
     </ListCard>
   );
 }
