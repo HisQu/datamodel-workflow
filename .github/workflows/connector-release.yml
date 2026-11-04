@@ -30,6 +30,10 @@ on:
         description: "Build the tray and its installers. Off: the Linux and macOS packages only."
         type: boolean
         default: true
+      macos_only:
+        description: "macOS Apple Silicon only: a release whose Windows and Linux parts the fleet builds (RE-2)."
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,15 +47,8 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        include:
-          - os: windows-latest
-            platform: windows-x86_64
-          - os: macos-latest
-            platform: darwin-aarch64
-          - os: ubuntu-24.04
-            platform: linux-x86_64
-          - os: ubuntu-24.04-arm
-            platform: linux-aarch64
+        # macos_only: no runner time for the systems the fleet builds.
+        include: ${{ fromJSON(inputs.macos_only && '[{"os":"macos-latest","platform":"darwin-aarch64"}]' || '[{"os":"windows-latest","platform":"windows-x86_64"},{"os":"macos-latest","platform":"darwin-aarch64"},{"os":"ubuntu-24.04","platform":"linux-x86_64"},{"os":"ubuntu-24.04-arm","platform":"linux-aarch64"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -95,15 +92,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        include:
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            platform: windows-x86_64
-            bundles: nsis
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            platform: darwin-aarch64
-            bundles: app,dmg
+        include: ${{ fromJSON(inputs.macos_only && '[{"os":"macos-latest","target":"aarch64-apple-darwin","platform":"darwin-aarch64","bundles":"app,dmg"}]' || '[{"os":"windows-latest","target":"x86_64-pc-windows-msvc","platform":"windows-x86_64","bundles":"nsis"},{"os":"macos-latest","target":"aarch64-apple-darwin","platform":"darwin-aarch64","bundles":"app,dmg"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:

@@ -62,6 +62,12 @@ we certainly can do that for the proper way" (F159).
    builds aren't reproducible, so rebuilding gives other bytes: carry the reviewed file, not a
    new build. A build without `--carry-wheels` carries only this repository's packages; a
    release job checks that the connector it built names `tool-wheels/embedding-<version>-…`.
+   **macOS Apple Silicon** comes from the `connector-release` workflow, started by hand once
+   for the pushed release commit with only macOS: `gh workflow run connector-release.yml --ref
+   <branch> -f tray=true -f macos_only=true`. Take its `connector-darwin-aarch64` and
+   `connector-package-darwin-aarch64` artifacts' files into the version folder. Its runner
+   can't reach HisQu/Embedding either and gets no wheel input, so the macOS connector doesn't
+   carry `embedding` yet; a tool that pins it needs a `find_links` folder there.
 3. **Sign** on the PC that holds the key: `just connector-release-sign <folder>/<version>`. It
    signs each update file (`*-setup.exe`, `*.app.tar.gz`) for that version and writes
    `latest.json`, `downloads.json` and `SHA256SUMS`. Before `latest.json` names a signature, it
