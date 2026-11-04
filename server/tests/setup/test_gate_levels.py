@@ -487,7 +487,9 @@ def test_plan_prints_the_level_and_the_lanes_each_gate_runs(
     merge = (
         "static (static-checks); server-api (server-tests: tests/api); "
         "server-seeding (server-tests: tests/seeding tests/seed); "
-        "server-threads (server-tests: tests/threads); server-rest (server-tests); "
+        "server-threads (server-tests: tests/threads); server-containers (server-tests: "
+        "tests/setup/test_deploy_setup.py tests/setup/test_disposable_mongo.py); "
+        "server-rest (server-tests); "
         f"{exchange}; visible-ids (check-visible-ids); packaged (packaged-install)"
     )
     assert f"`just gate --purpose merge` runs: {merge}.\n" in printed

@@ -77,6 +77,7 @@ def test_a_gate_job_uses_the_explicit_owner_then_its_t3_thread(
                 "server-api",
                 "server-seeding",
                 "server-threads",
+                "server-containers",
                 "server-rest",
                 "exchange",
                 "visible-ids",
