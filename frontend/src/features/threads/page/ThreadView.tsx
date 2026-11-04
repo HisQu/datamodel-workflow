@@ -15,6 +15,7 @@ import { nameOfStep, NO_STEP_NAMES, stepNamesOf, withEarlierNames } from "../dat
 import { useThreadOverview } from "../data/useThreadOverview";
 import { useEarlierProcesses, useThreadProcess } from "../data/useThreadProcess";
 import EntryLog from "../entries/EntryLog";
+import { startInputsDeclared } from "../entries/startInputs";
 import { awaitedToolApproval } from "../entries/toolApproval";
 import { useThreadLiveClient, useLiveThread } from "../live/threadLiveContext";
 import { useThreadPreparation } from "../prepare";
@@ -85,6 +86,8 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
     },
     [listing],
   );
+  // Its declared inputs with their labels, as the start form showed them: the start's text inputs in the log (15:36).
+  const workflowInputsOf = useCallback((reference: string) => startInputsDeclared(listing?.workflows ?? null, reference), [listing]);
   const loadedProcess = process.state.status === "loaded" ? process.state.value : null;
   const earlierWorkflows = useMemo(() => [...new Set(overview.departures.map((departure) => departure.workflow))], [overview.departures]);
   const earlierProcesses = useEarlierProcesses(earlierWorkflows, overview.projectId, commit);
@@ -188,6 +191,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
     stepName: (stepKey, step = null) => nameOfStep(stepNames, stepKey, step),
     workflowName: loadedProcess?.workflow.name ?? null,
     workflowNameOf,
+    workflowInputsOf,
     stepNameIn,
     currentStep,
   };

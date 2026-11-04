@@ -9,7 +9,7 @@ it.each([
   ["de", ["Notizen", "Zielgruppe"], "Nimmt Notizen und Zielgruppe (optional)."],
 ] as const)("names inputs in %s without String or an IRI", (language, labels, expected) => {
   const inputs: readonly WorkflowInputSummary[] = labels.map((label, index) => ({
-    label, required: index === 0,
+    name: `input${String(index)}`, destination: `step.input${String(index)}`, label, required: index === 0,
     accepts: [{ type: "http://www.w3.org/2001/XMLSchema#string", many: false, segmentType: null, holds: [] }],
   }));
   const t = i18n.getFixedT(language);

@@ -53,6 +53,10 @@ export interface WorkflowSummary {
 
 /** One input a Workflow takes to start. */
 export interface WorkflowInputSummary {
+  readonly name: string;
+  /** `<flat step key>.<step input>`: the step input it fills, the key a start's values are stored under. */
+  readonly destination: string;
+  /** In the reader's language, by the server's one rule for input labels. */
   readonly label: string;
   /** The data types it accepts: a value of any of them. */
   readonly accepts: readonly DataTypeRef[];
@@ -129,7 +133,13 @@ export function decodeWorkflowListing(body: unknown): WorkflowListing {
         abstract: readBoolean(workflow, "abstract"),
         inputs: readArray(workflow["inputs"], "Workflow inputs", (value) => {
           const input = readObject(value, "Workflow input");
-          return { label: readString(input, "label"), accepts: readArray(input["accepts"], "accepted types", readTypeRef), required: readBoolean(input, "required") };
+          return {
+            name: readString(input, "name"),
+            destination: readString(input, "destination"),
+            label: readString(input, "label"),
+            accepts: readArray(input["accepts"], "accepted types", readTypeRef),
+            required: readBoolean(input, "required"),
+          };
         }),
         purpose: workflow["purpose"] == null ? null : readOneOf(workflow, "purpose", WORKFLOW_PURPOSES),
         library: workflow["library"] === undefined ? null : readNullableString(workflow, "library"),
