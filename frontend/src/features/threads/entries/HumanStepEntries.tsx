@@ -10,7 +10,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
+import RunMarkdown from "./RunMarkdown";
 import SourceView from "../../../ui/content/source/SourceView";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
@@ -69,7 +69,7 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
       {inStep ? null : (
         <>
           <p className="app-text-muted text-xs">{t("threads.humanStep.requested")}</p>
-          <MarkdownRenderer content={instructions} className="app-markdown text-sm" />
+          <RunMarkdown content={instructions} className="app-markdown text-sm" />
         </>
       )}
       {superseded ? <p className="app-text-muted text-xs">{t("threads.humanStep.superseded")}</p> : null}
@@ -153,7 +153,7 @@ function HumanStepInputView({ input, name, report }: { input: HumanStepInput; na
     );
   }
   if (value?.output_kind === "value" && value.value_kind === "text" && typeof value.value === "string") {
-    return <MarkdownRenderer content={value.value} className="app-markdown app-surface-muted mt-1 max-h-96 overflow-auto rounded p-2 text-sm" />;
+    return <RunMarkdown content={value.value} className="app-markdown app-surface-muted mt-1 max-h-96 overflow-auto rounded p-2 text-sm" />;
   }
   if (value?.output_kind === "annotations") {
     return <AnnotationSetView output={value} />;
@@ -356,7 +356,7 @@ export function HumanInputBody({ payload, reviewed, request }: { payload: HumanI
         {choice === null ? null : ` · ${t("threads.humanStep.chose", { choice })}`}
         {result === null ? null : ` · ${resultNote}`}
       </p>
-      {payload.comment === null ? null : <MarkdownRenderer content={payload.comment} className="app-markdown text-sm" />}
+      {payload.comment === null ? null : <RunMarkdown content={payload.comment} className="app-markdown text-sm" />}
       {result?.output_kind === "annotations" ? (
         // A confirmed set is the one the request shows; an edited one opens, since it differs.
         <details open={edited !== false}>

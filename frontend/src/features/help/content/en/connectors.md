@@ -1,53 +1,67 @@
-# Connect your PC
+# Connect your own PC
 
-The agent runs on your own PC, through the **DMW Connector**, with your own Claude Code or
-Codex subscription. Its requests go out from your PC, not from the DMW server.
+The [agent](/help/glossary#agent) runs on your own PC, through the
+[DMW Connector](/help/glossary#connector), with your own Claude Code or Codex
+subscription. Its requests go out from your PC, not from the DMW server.
 
 ## Install and pair {#pair}
 
-On the **Connect this PC** page, three steps lead you through it. Download the **DMW
-Connector** app for your system there and install it; it installs for you alone, without
-administrator rights. The app is not signed yet, so Windows or macOS warns the first time you
-open it; the page says what to choose.
+For DMW to send requests to the agents through your PC, you first connect DMW to
+your PC.
 
-Then press **Open DMW Connector**. The app asks you to confirm this server. It then offers to
-download Claude Code and Codex with the DMW Connector, one question each; **Download** is the first
-choice, and one you already installed is not asked about
-([Bundled or your own](/help/agents#included)). Your browser then opens a page where you press
-**Approve pairing**.
+To do so, open the **Connect this PC** page: click your profile picture at the top right of
+the menu bar, then **Connect this PC**.
+
+Then download the **DMW Connector** app for your system and install it:
+
+**Windows:**
+Download the DMW Connector app by clicking **Other systems: Windows**, then install it by
+double-clicking the downloaded file. The app is not signed yet, so you get a warning the
+first time you open it.
+
+**macOS and Linux:**
+Copy the command with **Copy command**. Paste it into a terminal on this PC (on a Mac, the Terminal app). It installs the DMW Connector for you alone, without administrator rights, and starts it whenever you sign in.
+
+Then choose **Open DMW Connector**. The app asks whether you confirm this server. It then
+offers to download Claude Code and Codex with the DMW Connector, one question each;
+**Download** is the first choice, and it does not ask about one you have already installed
+([Bundled or your own](/help/agents#included)). Your browser then opens a page
+where you choose **Approve pairing**.
 
 > [!WARNING/Approve only your own code]
-> Approve a pairing only if you started it yourself on your PC. Otherwise press **Deny**.
+> Approve a pairing only if you started it yourself on your PC.
+> Otherwise choose **Deny**.
 
-You do this once per PC. Each agent then has a card on the **Connect this PC** page that says
-whether it is ready and connects it. Which agents you can use, and how to install one, is in
-[Install an agent on your PC](/help/agents).
+You need to do this once per PC. After that, each agent has a card on the **Connect this PC** page
+that says whether it is ready and connects it. Which agents you can use and
+how to install one is in [Install an agent on your PC](/help/agents).
 
-An API key is added the same way: an API route's card offers **Add a key on ‹PC›**, which opens
-that PC's own page. You type the key there; DMW checks it with the provider, and it stays in that
-PC's keychain, never on the DMW server.
+You add an API key the same way: an API route's card offers **Add a key on ‹PC›**. This opens that PC's own page. You enter the key there; DMW checks
+it with the provider, and it stays in that PC's keychain, never on the DMW server.
 
 What a DMW Connector does:
 
-- It is a small program on a PC. Once it is paired with your account, DMW sends it work
-  from Runs, and it runs AI agents on that PC.
-- It works with the agent logins, subscriptions and API keys of the person who set it up
-  on that PC, so any usage and cost falls on those.
-- Logins and API keys stay on that PC. They never reach the DMW server in readable form.
+- It is a small program on a PC. Once it is paired with your account,
+  DMW sends it work from Runs, and it runs AI agents on that PC.
+- It works with the agent logins, subscriptions and API keys of the person who
+  set it up on that PC, so usage and cost fall there.
+- Logins and API keys stay on that PC. They never reach the DMW server in
+  readable form.
 - What an agent may do on the PC, such as reading folders or running programs, is set on
-  that PC, never from the server.
-- You can revoke a DMW Connector at any time under **Connect this PC**. It can then no longer
-  connect.
+  that PC, never by the server.
+- You can revoke a DMW Connector at any time under **Connect this PC**. It can then
+  no longer connect.
 
 ## The app on your PC {#app}
 
-The app runs in the background. Its icon in the tray or menu bar shows the DMW Connector's state:
-green when it is ready, amber when it needs you, red after an error, grey when it is off. Its
-menu shows the state, and links to your PC's page and its tool approvals.
+The app runs in the background. Its icon in the notification area or menu bar shows the
+DMW Connector's state: green when it is ready, yellow when it needs you, red after an
+error, grey when it is off. Its menu shows the state and leads to your PC's page and
+to the tool approval page.
 
-When a new version is out, the app downloads it and tells you. It installs when you choose
-**Install** in its menu, once the current turns end; a turn is never cut off. **Check for
-updates now** looks at once.
+When a new version is out, the app downloads it and tells you. It is installed
+when you choose **Install** in the menu, as soon as the running turns end; a turn is never
+cut off. **Check for updates now** looks right away.
 
 ## Your DMW Connectors {#list}
 
@@ -56,24 +70,26 @@ online. Remove a PC you no longer use.
 
 ## Record LLM capabilities {#capabilities}
 
-When an LLM’s context window is unknown, enter the token limit from the provider’s page
-where you choose the LLM. It becomes a project setting after curator review.
+If an LLM's context window is unknown, enter the token limit from the provider's page
+when you choose the LLM. After curation it becomes a project setting.
 
-A capability can be unknown until an agent, provider listing, probe or turn reports it.
-Turns can run while it is unknown; DMW records what the agent or provider reports.
-Your team can propose a capability correction for missing facts or its own assessment.
-Corrections take precedence when matching a step to an LLM. Each Run records the correction
-version it used.
+A capability can stay unknown until an agent, the provider's LLM list, a
+test or a turn reports it. Turns can run even then; DMW records what the
+agent or provider states. Your team can propose a capability correction for missing facts
+or its own assessments. Corrections take precedence when an LLM is assigned to
+a step. Each Run records the correction version it used.
 
 ## Tools on your PC {#tool-consent}
 
-Some steps run a reviewed program, a tool, on the PC this Run runs on. The first time a tool version
-runs on your PC, the DMW Connector asks you to approve it, on your PC's page or in a terminal.
-Nobody else can approve it for you.
+Some steps run an approved program, a tool, on the PC the Run runs on. When
+a tool version runs on your PC for the first time, the DMW Connector asks your permission, on
+your PC's page or in a terminal. Nobody else can give it for you.
 
-Each agent's **Tool approval** on your PC's page is one of that agent's own permission modes,
-as Claude Code and Codex name them. Its turns run in that mode, and tools it runs follow it:
-in a mode that never asks, they run without asking.
+Each agent's **Tool approval** on your PC's page is one of its own
+permission modes, as Claude Code and Codex name them. Its turns run in that
+mode, and tools it runs follow it: in a mode that never asks, they run
+without asking.
 
-When you connect a Run, keep the permission profile `dmw_tools_only` unless you know you
-need more: the agent may then use DMW's own tools and nothing else on your PC.
+When you connect a Run, keep the permission profile `dmw_tools_only` unless
+you are sure you need more: the agent may then use only DMW's tools and
+nothing else on your PC.

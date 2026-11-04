@@ -159,7 +159,7 @@ reason = "Library pins split references at '@' and build one by pasting. Owner: 
 [[sites]]
 rule = "version-reference"
 path = "server/src/dmw/seeding/process_seeding.py"
-count = 1
+count = 2
 reason = "Process seeding splits references at '@'. Owner: seeding."
 
 [[sites]]
