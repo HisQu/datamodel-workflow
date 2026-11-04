@@ -8,9 +8,9 @@ interface ThreadConnectionSignProps {
 }
 
 /**
- * Whether a Run is connected to the PC it runs on, as a small dot beside its host: the connection is no progress, so it
- * is not the Run's badge (Johannes, 4 Nov 09:28). Filled while live, hollow while saved; a closed Run runs nowhere and
- * has none. Its words show on hover and to screen readers.
+ * Whether a Run is connected to the PC it runs on, as a small dot at the start of its row's second line: the connection
+ * is no progress, so it is not the Run's badge (Johannes, 4 Nov 09:28). Filled while live, hollow while saved; a closed
+ * Run runs nowhere and has none. Its words show on hover and to screen readers.
  */
 export default function ThreadConnectionSign({ state, className }: ThreadConnectionSignProps) {
   const { t } = useTranslation();
