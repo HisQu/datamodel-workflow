@@ -2657,3 +2657,7 @@ On F164 (links say where they lead; a jump moves focus and highlights; an open t
 On the RG III 57 Run's failed alignment check (the agent proposed `rgx:PlenaryRemissionMatterEvent` with `skos:relatedMatch` to the taxonomy's "Plenarablass", which AL-3 refuses), after the companion's explanation of the modelling conventions (15:54):
 
 > I would have expected that grabt but the modelling to be reflective of the new structure so the term stays as expected but the modelling is updated compared to the reference, how would that be fixed for the runs to come and how would i transmit that in the current run
+
+On the graph wording change (the context lens shows "Zeitlimit 30 s"; A keep it in the detail view, B remove it) (15:55):
+
+> What is  the 30s zeitlimit, is it enforced and sure let it stay for detailed view if it does but i would expect no such enforced limit, but maybe i have just missed something. Because i would have thought its implemented as in t3 code or other mcp implementations that are flexible and waiting for longer tools
