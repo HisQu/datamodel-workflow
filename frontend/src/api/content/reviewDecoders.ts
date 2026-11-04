@@ -297,11 +297,26 @@ function readItemChange(value: unknown): ItemChange {
 /** A check run, as the review serves it and as a check step's `check_report` value holds it. */
 export function readCheckRun(value: unknown): CheckRun {
   const run = readObject(value, "check run");
+  const { status, results, processResults } = readCheckReport(run);
+  return { checkRunId: readString(run, "check_run_id"), status, results, processResults };
+}
+
+/** A `check_report` value as a step reads it: a check run's, or a tool's that names no run, such as a consolidation's. */
+export interface CheckReport {
+  readonly status: CheckStatus;
+  /** The report's own summary, where it gives one. */
+  readonly summary: string | null;
+  readonly results: readonly CheckResult[];
+  readonly processResults: readonly CheckResult[] | null;
+}
+
+export function readCheckReport(value: unknown): CheckReport {
+  const report = readObject(value, "check report");
   return {
-    checkRunId: readString(run, "check_run_id"),
-    status: readOneOf(run, "status", CHECK_STATUSES),
-    results: readCheckResults(run["results"]),
-    processResults: readProcessResults(run),
+    status: readOneOf(report, "status", CHECK_STATUSES),
+    summary: report["summary"] === undefined ? null : readNullableString(report, "summary"),
+    results: readCheckResults(report["results"]),
+    processResults: readProcessResults(report),
   };
 }
 
