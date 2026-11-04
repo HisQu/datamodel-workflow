@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from types import ModuleType
 
+sandbox_runner: ModuleType = importlib.import_module("sandbox_runner")
 held: ModuleType = importlib.import_module("sandbox_runner.held")
 session: ModuleType = importlib.import_module("sandbox_runner.session")
 stack: ModuleType = importlib.import_module("sandbox_runner.stack")
@@ -126,6 +127,48 @@ def test_a_hold_step_that_does_not_end_in_time_is_cancelled(
 
     assert ["fleet", "cancel", JOB] in calls
     assert run.state()["job_state"] == "cancelled"
+
+
+class RecordedReplies:
+    """A request's connection that records each answer, and whether the hold's end was already
+    set when it went out."""
+
+    def __init__(self, ended: threading.Event) -> None:
+        self.ended = ended
+        self.sent: list[tuple[bytes, bool]] = []
+
+    def sendall(self, data: bytes, /) -> None:
+        self.sent.append((data, self.ended.is_set()))
+
+
+class GoneReplies:
+    """A request's connection whose session has gone: the answer can't be sent."""
+
+    def sendall(self, data: bytes, /) -> None:
+        raise ConnectionResetError(data)
+
+
+# Spec: the race fix's invariant 1 (4 Nov): the hold step answers ENDING only once its end is
+# set, so a session that has read the answer finds the hold ending. The badge coder's gate on
+# origin/v2 failed when `down` read ENDING before the hold step had set its end.
+def test_the_hold_answers_ending_only_once_its_end_is_set() -> None:
+    ended = threading.Event()
+    connection = RecordedReplies(ended)
+
+    held.answer_request(connection, f"{JOB}\n".encode(), JOB, ended)
+
+    assert connection.sent == [(sandbox_runner.ENDING, True)]
+
+
+# Spec: the race fix's invariant 2 (4 Nov): a request naming the job ends the hold even if its
+# answer can't be sent; the session, getting no answer, cancels as before.
+def test_a_request_naming_the_job_ends_the_hold_even_if_the_answer_fails() -> None:
+    ended = threading.Event()
+
+    with pytest.raises(ConnectionResetError):
+        held.answer_request(GoneReplies(), f"{JOB}\n".encode(), JOB, ended)
+
+    assert ended.is_set()
 
 
 # Spec: the design note's attack A3: nothing but a request naming the job ends a hold early, and
