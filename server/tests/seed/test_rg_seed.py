@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, cast
 
@@ -396,3 +397,25 @@ def test_rg_writes_its_entry_keys_short_as_volume_and_entry() -> None:
     )
     assert keys_written("3/58", configuration.key_forms) == ("3/58", "10300058")
     assert keys_written("10/1", configuration.key_forms) == ("10/1", "11000001")
+
+
+def test_rgs_conventions_name_the_mappings_term_alignment_accepts() -> None:
+    """F165 (Johannes, 4 Nov 15:57: "Yes i take that recommendation and get it in the 21:00
+    version"): RG's conventions for new terms say what AL-3 accepts. A new term that shares a
+    reference concept's register form maps to it with one of the SKOS matches AL-3 counts, never
+    with `skos:relatedMatch`; in the RG III 57 Run an agent's relatedMatch was refused."""
+    shapes = (LIBRARY_DIRECTORY / "items" / "shapes" / "dmw-term-alignment-shapes.ttl").read_text(
+        encoding="utf-8"
+    )
+    al3 = shapes[shapes.index("dmwas:AL-3 ") : shapes.index("dmwas:AL-4 ")]
+    accepted = set(re.findall(r"skos:(\w+Match)", al3))
+    conventions = (ITEMS / "artifacts" / "modelling-conventions.md").read_text(encoding="utf-8")
+    start = conventions.index("## New terms")
+    new_terms = conventions[start : conventions.index("\n## ", start)]
+
+    assert accepted, "AL-3 names the mappings it accepts"
+    for mapping in accepted:
+        assert f"`skos:{mapping}`" in new_terms, mapping
+    for named in set(re.findall(r"skos:(\w+Match)", new_terms)) - accepted:
+        assert f"never `skos:{named}`" in new_terms, named
+    assert "never `skos:relatedMatch`" in new_terms
