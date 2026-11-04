@@ -47,6 +47,8 @@ def test_builtin_output_has_a_single_line_in_each_language(tool: str) -> None:
     line = builtin_call_line(tool, outputs)
     assert line is not None
     for text in (line.en, line.de):
+        if tool != "builtin:run_checks@1":
+            assert "→" in text
         assert "{" not in text
         assert "\n" not in text
 
@@ -57,7 +59,11 @@ def test_builtin_output_has_a_single_line_in_each_language(tool: str) -> None:
         (8, 0, 0, 13, None, "8 passed · 13 not run", "8 bestanden · 13 nicht ausgeführt"),
         (8, 0, 13, 0, None, "8 passed · 13 not run", "8 bestanden · 13 nicht ausgeführt"),
         (
-            8, 2, 6, 7, None,
+            8,
+            2,
+            6,
+            7,
+            None,
             "2 failed · 8 passed · 13 not run",
             "2 fehlgeschlagen · 8 bestanden · 13 nicht ausgeführt",
         ),
@@ -69,6 +75,7 @@ def test_builtin_output_has_a_single_line_in_each_language(tool: str) -> None:
     ],
 )
 def test_check_summary_counts_every_result(
+    *,
     passed: int,
     failed: int,
     cannot_run: int,
@@ -81,8 +88,10 @@ def test_check_summary_counts_every_result(
     results: list[JsonValue] = [
         {"status": status}
         for status, count in (
-            ("pass", passed), ("fail", failed),
-            ("cannot_run", cannot_run), ("not_checked", not_checked),
+            ("pass", passed),
+            ("fail", failed),
+            ("cannot_run", cannot_run),
+            ("not_checked", not_checked),
         )
         for _ in range(count)
     ]

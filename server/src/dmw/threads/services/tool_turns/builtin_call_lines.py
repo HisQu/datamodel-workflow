@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.kernel.checks import CheckStatus
 from dmw.threads.domain.call_lines import CallLine, fill_call_line
 from dmw.threads.preparation.step_catalogue.derived_records_catalogue import (
     derived_records_publication_status,
@@ -23,9 +24,7 @@ if TYPE_CHECKING:
 
 
 BUILTIN_CALL_LINES: Final = {
-    "builtin:run_checks@1": CallLine(
-        en="Ran the checks → {status:status}", de="Prüfungen ausgeführt → {status:status}"
-    ),
+    "builtin:run_checks@1": CallLine(en="Passed", de="Bestanden"),
     "builtin:check_annotations@1": CallLine(
         en="Checked the annotations → {status:status}",
         de="Annotationen geprüft → {status:status}",
@@ -110,6 +109,8 @@ def builtin_call_line(tool: str, outputs: Mapping[str, ToolValue]) -> ToolCallLi
         report = outputs.get("report")
         if report is not None and isinstance(report.value, dict):
             values = report.value
+        if tool == "builtin:run_checks@1":
+            return _check_call_line(values)
     elif tool in _PUBLICATION_STATUSES:
         publication = outputs.get("publication")
         if publication is not None and isinstance(publication.value, str):
@@ -131,3 +132,34 @@ def builtin_call_line(tool: str, outputs: Mapping[str, ToolValue]) -> ToolCallLi
             if isinstance(units, list):
                 values["units"] = len(units)
     return fill_call_line(line, {}, values)
+
+
+def _check_call_line(report: dict[str, JsonValue]) -> ToolCallLine | None:
+    results = report.get("results")
+    if not isinstance(results, list):
+        return None
+    process = report.get("process_results")
+    if isinstance(process, list):
+        results = [*results, *process]
+    statuses = [result.get("status") for result in results if isinstance(result, dict)]
+    passed = statuses.count(CheckStatus.PASSED)
+    failed = statuses.count(CheckStatus.FAILED)
+    not_run = len(results) - passed - failed
+    if results and passed == len(results) and report.get("status") == CheckStatus.PASSED:
+        return fill_call_line(BUILTIN_CALL_LINES["builtin:run_checks@1"], {}, {})
+    parts = [
+        line
+        for count, line in (
+            (failed, CallLine(en="{failed} failed", de="{failed} fehlgeschlagen")),
+            (passed, CallLine(en="{passed} passed", de="{passed} bestanden")),
+            (not_run, CallLine(en="{not_run} not run", de="{not_run} nicht ausgeführt")),
+        )
+        if count
+    ] or [CallLine(en="{passed} passed", de="{passed} bestanden")]
+    return fill_call_line(
+        CallLine(
+            en=" · ".join(line.en for line in parts), de=" · ".join(line.de for line in parts)
+        ),
+        {},
+        {"failed": failed, "passed": passed, "not_run": not_run},
+    )
