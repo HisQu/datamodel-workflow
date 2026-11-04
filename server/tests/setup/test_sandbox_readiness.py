@@ -1,0 +1,84 @@
+"""Held readiness allows the first library install, but never extends the hold."""
+
+from __future__ import annotations
+
+import importlib
+import time
+from contextlib import nullcontext
+from types import SimpleNamespace
+from typing import TYPE_CHECKING
+
+import pytest
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+session = importlib.import_module("sandbox_runner.session")
+held = importlib.import_module("sandbox_runner.held")
+stack = importlib.import_module("sandbox_runner.stack")
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    clock = SimpleNamespace(seconds=0.0)
+    monkeypatch.setattr(time, "monotonic", lambda: clock.seconds)
+    monkeypatch.setattr(time, "sleep", lambda seconds: setattr(clock, "seconds", clock.seconds + seconds))
+    return clock
+
+
+# Spec: sandbox readiness brief (4 Nov 2026): a first install ready at ten minutes succeeds;
+# a dead app fails at fifteen minutes, and a shorter forward or `down` still ends the wait.
+@pytest.mark.parametrize("outcome", ["ready", "timeout", "forward", "down"])
+def test_the_held_session_wait_is_long_enough_but_bounded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, clock: SimpleNamespace, outcome: str,
+) -> None:
+    run = session.Run(tmp_path)
+    if outcome == "down":
+        run.stop_file.touch()
+    monkeypatch.setattr(session, "ready", lambda origin: outcome == "ready" and clock.seconds >= 600)
+    forward = SimpleNamespace(running=lambda: outcome != "forward" or clock.seconds < 60)
+    if outcome == "ready":
+        session.answered("http://sandbox.invalid", forward, run)
+        assert clock.seconds == 600
+    else:
+        error = session.Stopped if outcome == "down" else session.SandboxError
+        with pytest.raises(error):
+            session.answered("http://sandbox.invalid", forward, run)
+        if outcome == "timeout":
+            assert 900 <= clock.seconds <= 902
+        else:
+            assert clock.seconds == (60 if outcome == "forward" else 0)
+
+
+# Spec: the same readiness allowance must reach the held job's real app-start loop;
+# ordinary app starts keep their four-minute bound. No subprocesses or sockets are started.
+@pytest.mark.parametrize("holding", [True, False])
+def test_the_remote_held_app_can_finish_its_first_install(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, clock: SimpleNamespace, holding: bool,
+) -> None:
+    folder = tmp_path / "held"
+    folder.mkdir()
+    (folder / held.STATE_FILE).write_text('{"stack":"fictional","mongo_url":"unused"}')
+    monkeypatch.setenv("FLEET_OUT", str(tmp_path / "results"))
+    monkeypatch.setenv("FLEET_JOB", "fictional-held")
+    monkeypatch.setattr(held, "HELD_FOLDER", folder)
+    monkeypatch.setattr(held, "prepared_app", lambda *args, **kwargs: nullcontext(tmp_path))
+    monkeypatch.setattr(held, "run_step", lambda path, summary, minutes, body: body())
+    monkeypatch.setattr(held, "end_requests", lambda *args: nullcontext(None))
+    monkeypatch.setattr(held, "held_until", lambda ended: "down")
+    monkeypatch.setattr(stack, "tool", lambda name: name)
+    monkeypatch.setattr(stack, "free_port", lambda: 12345)
+    monkeypatch.setattr(stack, "Service", lambda *args: SimpleNamespace(running=lambda: True))
+    monkeypatch.setattr(stack, "ready", lambda origin: clock.seconds >= 600)
+    monkeypatch.setattr(stack.Stack, "server_environment", lambda self: {})
+    monkeypatch.setattr(stack.Stack, "__enter__", lambda self: self)
+    monkeypatch.setattr(stack.Stack, "__exit__", lambda *args: None)
+    if holding:
+        job = SimpleNamespace(app_commit="fictional", port=12345, control_port=12346)
+        assert held.run_hold(job, 120) == "held"
+        assert clock.seconds == 600
+    else:
+        ordinary = stack.Stack(tmp_path, folder, tmp_path, "fictional", {})
+        with pytest.raises(stack.SandboxError, match="within 240 s"):
+            ordinary.start_app()
+        assert 240 <= clock.seconds <= 242
