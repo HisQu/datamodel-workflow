@@ -2918,6 +2918,10 @@ On the vertical graph layout again, with a screenshot (23:23):
 
 > This just goes to show its pretty abserd, maybe leave the input points on the left and the tools on the top but make the outputs go to the bottom of the card that shrinks the footprint and makes the written out datatypes that get pyped in the card still appear naturally aligned and well organized and the ards of steps being way smaller
 
+On the coder's mapping of Run statuses onto Input / Working / Done / Error (23:33):
+
+> Thts not the T3 way of doing these labels please send a SOL agent for reviewing this and proposing a better one
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
