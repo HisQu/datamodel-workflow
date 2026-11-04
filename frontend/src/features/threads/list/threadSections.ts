@@ -89,12 +89,15 @@ export function threadSections(
   placements: ReadonlyMap<string, ThreadPlacement>,
   now: number,
   currentUserId: string | null,
+  waitingForMe: ReadonlySet<string> = new Set(),
 ): ThreadSections {
   const sections: Record<ThreadSection, PlacedThread[]> = { pinned: [], active: [], working: [], shared: [], snoozed: [], settled: [] };
   for (const summary of threads) {
     const placement = placements.get(summary.threadId);
     const thread = { summary, placement, place: inboxPlace(placement, now) };
-    sections[sectionOf(thread, currentUserId)].push(thread);
+    const section = sectionOf(thread, currentUserId);
+    // What waits for this person's input is never folded away under Shared (23:23, on Johannes's 23:04 words).
+    sections[section === "shared" && waitingForMe.has(summary.threadId) ? "active" : section].push(thread);
   }
   for (const section of THREAD_SECTIONS) sections[section].sort(ORDER[section](now));
   return sections;

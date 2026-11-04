@@ -28,6 +28,12 @@ export function runlessWaiting(inbox: Inbox, listed: ReadonlySet<string>): reado
   return [...changeSets, ...results];
 }
 
+/** The Runs whose review or result waits for the person: never folded away under Shared (`threadSections`). */
+export function runsWaitingForMe(inbox: Inbox): ReadonlySet<string> {
+  const runs = [...inbox.waitingForMe, ...inbox.sentBackToMe].flatMap(runsOf);
+  return new Set([...runs, ...inbox.knowledgeData.waitingForMe.map((entry) => runOf(entry.source))]);
+}
+
 function runsOf({ review }: InboxEntry): readonly string[] {
   const deciding = review.reviewSubject?.threadId;
   return [...(deciding === undefined ? [] : [deciding]), ...review.changeSet.originThreadEntries.map(runOf)];

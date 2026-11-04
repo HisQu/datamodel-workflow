@@ -13,7 +13,7 @@ import HostOfferInbox from "../hosting/HostOfferInbox";
 import { useNewThread } from "../prepare";
 import NewThreadBlocked, { CoreReadOnlyReason } from "./NewThreadBlocked";
 import { revalidateReviewInbox, useReviewInbox } from "../../reviews";
-import { runlessWaiting } from "./runlessWaiting";
+import { runlessWaiting, runsWaitingForMe } from "./runlessWaiting";
 import WaitingItemRow from "./WaitingItemRow";
 import SidebarShelf from "./SidebarShelf";
 import ThreadListRow from "./ThreadListRow";
@@ -122,7 +122,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
   if (state.value.length === 0) {
     return waiting ?? <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p>;
   }
-  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId);
+  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, inbox?.status === "loaded" ? runsWaitingForMe(inbox.value) : undefined);
   const pins = sections.pinned.map((pin) => pin.summary.threadId);
   const dropOn = (target: DropTarget) => {
     if (dragged !== null) placements.drop(planThreadDrop(sections, dragged, target));
@@ -165,7 +165,6 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
   return (
     <nav aria-label={t("threads.list.title")} className="space-y-2">
       {placements.error === null ? null : <ErrorNotice error={placements.error} compact={true} />}
-      {waiting}
       {sections.pinned.length === 0 ? (
         dragged === null ? null : (
           <p {...dropZone("pinned")} className="app-text-muted rounded border border-dashed px-2 py-2 text-xs">
@@ -178,6 +177,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
         </section>
       )}
       <div {...dropZone("active")} className={dragged === null ? undefined : "min-h-6 rounded outline-dashed outline-1"}>
+        {waiting}
         {rows(sections.active, "active")}
       </div>
       {SHELVES.map((shelf) => (
