@@ -42,10 +42,10 @@ export default function RegestSections({ document, lines, conclusions, labels, n
   const language = i18n.resolvedLanguage ?? "en";
   const shown = useMemo(() => [...lines, ...conclusions.map((conclusion) => conclusion.line)], [lines, conclusions]);
   // A text's archive reference stands in its head (`regestFacts`); no entity card names it again (usability round 5:
-  // "keep each archive reference once").
+  // "keep each archive reference once"). Read from both layers, as the head is: a text's class may be evidence.
   const archived = useMemo(() => {
     const archive = profile.texts?.archive ?? new Set<string>();
-    return new Set(shown.flatMap((line) => line.layout.said.flatMap((description) => description.rows
+    return new Set(shown.flatMap((line) => [...line.layout.said, ...line.layout.evidence].flatMap((description) => description.rows
       .filter((row) => archive.has(row.property))
       .flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" ? [value.individual.iri] : []))))));
   }, [shown, profile]);

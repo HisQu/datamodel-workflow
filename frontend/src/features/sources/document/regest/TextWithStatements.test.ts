@@ -196,12 +196,13 @@ it("heads the regest with its counts and years, and each text with its date and 
 
 it("names a text's archive reference once, in its head, not again as an entity card", async () => {
   // Spec: usability round 5 (4 Nov), P3: "Archive references show three times: in the header, in the text and as an
-  // 'Other' card · keep each archive reference once". As in the extraction, a statement of its own introduces it.
+  // 'Other' card · keep each archive reference once". As in the extraction, a statement of its own introduces it; as a
+  // profile may, this one classes the text as evidence, so its archive row stands in the evidence layer (Sol loop r1, S1).
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
   Element.prototype.scrollIntoView = vi.fn();
   readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: {
-    evidence: { classes: [`${MODEL}Attestation`] },
+    evidence: { classes: [`${MODEL}Attestation`, `${MODEL}Regest`] },
     texts: { classes: [`${MODEL}Regest`], archive: [`${MODEL}inArchive`] },
     entities: [{ classes: [`${MODEL}Person`], title: [{ language: "en", text: "Persons" }] }],
   } } }));
