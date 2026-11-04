@@ -2,6 +2,7 @@
   "format": "dmw-seed/2",
   "items": ["../rg-demo-examples/items", "../../items"],
   "replaces": {
+    "01a15806-d722-75c5-a78e-28c8d9a4f8ba": "3d0dfcea557e9e68c492fd626334f2190ff2824b",
     "01a18142-9ee4-727e-92ed-e60700401fa0": "64ae02b62b41b629d9b7bf7edac91237437232c3",
     "01a1a183-07d5-712c-83c5-d3fc2fb8093b": "b4f5c9550fbc77e34035b42097c1881cca5b9191",
     "01a1a183-07d5-712c-83c5-d3fd193ef4f5": "b3bb1f22163aad38de0bc92dc1895cb7904881b0",
