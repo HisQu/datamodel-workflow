@@ -2804,6 +2804,10 @@ On F158 2c's final test lane (22:23, 22:25):
 
 > its fine if its not green until 23.20 you can have that still being worked on until 2 in the morning or so if it makes sense, waht is the actual blocker here btw?
 
+On round 1's Sol score (5/10 against his five points) (22:33):
+
+> but these criteria are just made up by my prompt, ebtter have it review on industry standards for good UI as well, ahve that be injected and steered for the second sol review, so it can actually have criteria for industry standard good UI UX standards for readability and focus etc. and Opus can make sure it stays in the intent of the app
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
