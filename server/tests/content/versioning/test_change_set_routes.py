@@ -60,6 +60,13 @@ def _log_in(client: TestClient, email: str) -> tuple[dict[str, str], str]:
 
 def _project_with_reader(client: TestClient) -> tuple[str, dict[str, str], str, dict[str, str]]:
     """A project created by the administrator, and a reader member of it."""
+    return _project_with_member(client, SystemGroup.READERS)
+
+
+def _project_with_member(
+    client: TestClient, group: SystemGroup
+) -> tuple[str, dict[str, str], str, dict[str, str]]:
+    """A project created by the administrator, and a member of it in `group`."""
     created = client.post(
         "/api/accounts/first-administrator",
         json={
@@ -82,7 +89,7 @@ def _project_with_reader(client: TestClient) -> tuple[str, dict[str, str], str, 
         json={
             "email": READER_EMAIL,
             "account_role": "member",
-            "groups": [project_group_id(client, administrator, project_id, SystemGroup.READERS)],
+            "groups": [project_group_id(client, administrator, project_id, group)],
         },
     )
     assert invitation.status_code == 201, invitation.text
@@ -352,3 +359,39 @@ def test_proposal_client_key_returns_the_same_persisted_change_set(client: TestC
     assert refused.status_code == 403, "retry keys do not bypass permission checks"
     invalid = client.post(path, headers=administrator, json={**payload, "client_key": ""})
     assert invalid.status_code == 422
+
+
+def test_keeping_declared_items_needs_project_administration(client: TestClient) -> None:
+    """Spec: workflow-names WN-3f with the design lead's change B (4 Nov): `exact_items`, which
+    a seed load sends so its declared items stay as declared, is allowed to those who
+    administer the project; a contributor's proposal with it is refused before anything is
+    planned, and without it is proposed as any other."""
+    project, administrator, _, contributor = _project_with_member(client, SystemGroup.CONTRIBUTORS)
+    path = f"/api/projects/{project}/content/change-sets"
+
+    refused = client.post(path, headers=contributor, json={**_proposal(), "exact_items": True})
+    _assert_problem(refused, 403, "permission_denied")
+    assert client.get(path, headers=administrator).json() == []
+    proposed = client.post(path, headers=contributor, json=_proposal())
+    assert proposed.status_code == 201, proposed.text
+    question = {
+        "operation": "create",
+        "content": {
+            "kind": "competency_question",
+            "question": "Which persons are there, again?",
+            "sparql": PERSONS_QUERY,
+            "example_answer": None,
+            "expected_result": None,
+            "tags": ["people"],
+        },
+    }
+    commits = f"/api/content/change-sets/{proposed.json()['change_set']['change_set_id']}/commits"
+    head = proposed.json()["head"]
+    commit = {"expected_head": head, "edits": [question], "exact_items": True}
+    _assert_problem(
+        client.post(commits, headers=contributor, json=commit), 403, "permission_denied"
+    )
+    kept = client.post(
+        path, headers=administrator, json={**_proposal(), "title": "Again", "exact_items": True}
+    )
+    assert kept.status_code == 201, kept.text
