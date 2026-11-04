@@ -52,12 +52,12 @@ export function useProjectTermCards(projectId: string | null, commit: string | n
 }
 
 /**
- * The chosen project's terms at each of the model versions `commits`, by commit, for a view that
- * shows statements written against several: `null` for a version whose terms could not be read,
- * as without a project (the neutral fallback, as for `useTermCards`); one still loading is missing.
+ * The terms of `projectId` at each of its model versions `commits`, by commit, for a view that
+ * shows statements written against several, bound to their project as `useProjectTermCards` is:
+ * `null` for a version whose terms could not be read, as without a project (the neutral fallback);
+ * one still loading is missing.
  */
-export function useTermCardsByCommit(commits: readonly string[]): ReadonlyMap<string, TermCards | null> {
-  const projectId = useProjects().selectedProjectId;
+export function useTermCardsByCommit(projectId: string | null, commits: readonly string[]): ReadonlyMap<string, TermCards | null> {
   const versions = [...new Set(commits)].join(" ");
   const key = `${projectId ?? ""} ${versions}`;
   const [loaded, setLoaded] = useState<{ readonly key: string; readonly cards: ReadonlyMap<string, TermCards | null> }>({ key: "", cards: new Map() });

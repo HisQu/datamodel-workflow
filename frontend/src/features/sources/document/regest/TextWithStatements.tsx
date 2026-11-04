@@ -13,6 +13,12 @@ import { itemKeys, regestParts, type PlacedStatement, type RegestResult } from "
 
 interface TextWithStatementsProps {
   readonly document: Pick<SourceDocument, "ref" | "fullText" | "segments" | "metadata">;
+  /**
+   * The project the statements belong to, whose view profile lays them out and whose model
+   * versions name their terms (AB-5), whatever the project menu chooses meanwhile (Sol review R3);
+   * `null` when it isn't known: then every row shows, its terms by their own names.
+   */
+  readonly project: string | null;
   /** The statements drawn, accepted or not (F154); evidence on other documents or versions is not drawn. */
   readonly results: readonly RegestResult[];
   /** The annotation set drawn on the text; `null` draws none. */
@@ -33,7 +39,7 @@ interface TextWithStatementsProps {
  * Pointing at a statement or its words highlights both; clicking keeps them highlighted and
  * brings the other side into view; Escape lets go.
  */
-export default function TextWithStatements({ document, results, annotations, askInProject, askWith, statementExtra }: TextWithStatementsProps) {
+export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra }: TextWithStatementsProps) {
   const { t, i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
   const [selected, setSelected] = useState<readonly string[] | null>(null);
@@ -41,10 +47,10 @@ export default function TextWithStatements({ document, results, annotations, ask
   const shown = formatDocumentVersionRef(document.ref);
   const language = i18n.resolvedLanguage ?? "en";
   const individuals = useMemo(() => groupIndividuals(results.flatMap((result) => result.statements), language), [results, language]);
-  const profile = useAboxViewProfile();
+  const profile = useAboxViewProfile(project);
   const placement = useMemo(() => regestParts(shown, document.segments, results), [shown, document.segments, results]);
   const commits = useMemo(() => [...new Set([...placement.parts.values(), placement.unplaced].flat().map((placed) => placed.modelCommit))].filter((commit) => commit !== ""), [placement]);
-  const cards = useTermCardsByCommit(commits);
+  const cards = useTermCardsByCommit(project, commits);
   const { byPart, unplaced } = useMemo(() => {
     // Each statement is laid out once, by its project's profile and its model version's terms
     // (AB-5); until both are read, the text shows without them, so nothing jumps when they come.
@@ -82,7 +88,7 @@ export default function TextWithStatements({ document, results, annotations, ask
       });
     },
   };
-  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} focus={focus} askInProject={askInProject} extra={statementExtra} />;
+  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} />;
   return (
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
       <DocumentParts

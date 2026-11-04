@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../annotation/textEvidence";
 import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
 import type { ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
+import type { TermCards } from "../../../ontology";
 import StatementSummary from "../../../knowledgeData/abox/StatementSummary";
 import IconButton from "../../../../ui/buttons/IconButton";
 import { classNames } from "../../../../ui/styles/classNames";
@@ -12,6 +13,8 @@ import { itemKeys, type PlacedStatement } from "./regestParts";
 interface PartStatementsProps {
   /** The part's statements, each laid out, with those it shows by a value (`absorbNamedIndividuals`). */
   readonly items: readonly ShownStatement<PlacedStatement>[];
+  /** The terms of the statements' project, by model version: `null` for one that could not be read. */
+  readonly cards: ReadonlyMap<string, TermCards | null>;
   readonly focus: EvidenceFocus;
   /** Where selecting a statement's words asks the agent about its result (F96); `undefined` without a project. */
   readonly askInProject: string | undefined;
@@ -26,7 +29,7 @@ interface PartStatementsProps {
  * keeps them highlighted, and a kept statement offers to ask about its result (F96).
  * `data-statements` lets a click on the words find it again.
  */
-export default function PartStatements({ items, focus, askInProject, extra }: PartStatementsProps) {
+export default function PartStatements({ items, cards, focus, askInProject, extra }: PartStatementsProps) {
   const { t } = useTranslation();
   return (
     <ul className="space-y-1 text-sm">
@@ -34,7 +37,7 @@ export default function PartStatements({ items, focus, askInProject, extra }: Pa
         const keys = itemKeys(item);
         const highlighted = keys.some((key) => focus.highlighted.has(key));
         const kept = keys.some((key) => focus.selected.has(key));
-        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} />;
+        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} />;
         const subject = { reference: item.shown.source, name: t("chatReferences.statements") };
         // A click on the line keeps it; one on a term, an action or the evidence's fold inside it does only that.
         const keepOnClick = (event: MouseEvent) => {

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import Chip from "../../../ui/feedback/Chip";
-import { termName, useTermCards, type TermCards } from "../../ontology/terms/termNames";
+import { termName, type TermCards } from "../../ontology/terms/termNames";
 import { mostSpecificClasses, type Individual, type StatementDescription, type StatementLayout, type StatementValue } from "./aboxViewModel";
 import TermLink from "./TermLink";
 
@@ -9,8 +9,10 @@ interface StatementSummaryProps {
   readonly layout: StatementLayout;
   /** What the agent wrote about it; `""` for nothing. */
   readonly note: string;
-  /** The commit of the data model version it was written against, where its terms are named and open. */
+  /** The commit of the data model version it was written against, where its terms open. */
   readonly modelCommit: string;
+  /** The terms of that version in the statement's own project, which name them; `null` names them by their IRIs' ends. */
+  readonly cards: TermCards | null;
 }
 
 /**
@@ -20,9 +22,8 @@ interface StatementSummaryProps {
  * the text, such as its mentions and attestations, follows closed (AB-5), with the note when the
  * statement itself only names things.
  */
-export default function StatementSummary({ layout, note, modelCommit }: StatementSummaryProps) {
+export default function StatementSummary({ layout, note, modelCommit, cards }: StatementSummaryProps) {
   const { t } = useTranslation();
-  const cards = useTermCards(modelCommit);
   const [main, ...others] = layout.said;
   const separated = (description: StatementDescription) => (
     <div key={description.individual.iri} className="border-t border-[var(--app-border)] pt-1">
@@ -70,14 +71,14 @@ function Described({ description, cards, commit }: Named & { description: Statem
   return (
     <>
       <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        {kindsOf(individual, cards).map((iri) => <Chip key={iri}><TermLink iri={iri} commit={commit} /></Chip>)}
+        {kindsOf(individual, cards).map((iri) => <Chip key={iri}><TermLink iri={iri} commit={commit} cards={cards} /></Chip>)}
         {name === null ? null : <span className="app-title font-semibold">{name}</span>}
       </p>
       {rows.length === 0 ? null : (
         <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5">
           {rows.map((row) => (
             <div key={row.property} className="contents">
-              <dt className="app-text-muted"><TermLink iri={row.property} commit={commit} /></dt>
+              <dt className="app-text-muted"><TermLink iri={row.property} commit={commit} cards={cards} /></dt>
               <dd>{row.values.map((value, index) => <span key={index}>{index === 0 ? null : ", "}<Value value={value} cards={cards} commit={commit} /></span>)}</dd>
             </div>
           ))}
@@ -93,7 +94,7 @@ function Value({ value, cards, commit }: Named & { value: StatementValue }) {
     case "text":
       return <>{value.text}</>;
     case "term":
-      return <TermLink iri={value.iri} commit={commit} />;
+      return <TermLink iri={value.iri} commit={commit} cards={cards} />;
     case "individual": {
       const kind = kindsOf(value.individual, cards).map((iri) => termName(iri, cards, i18n.resolvedLanguage ?? "en")).join(", ");
       const name = nameOf(value.individual);

@@ -34,6 +34,8 @@ const CARDS: TermCard[] = [
   card(`${REGISTER}Petitioner`, "individual", "Bittsteller", "Petitioner"),
   card(`${FACTOIDS}julianCalendar`, "individual", "Julianischer Kalender", "Julian calendar"),
 ];
+// The terms of the version the statements were written against, in their own project (Sol review R3).
+const TERMS = new Map(CARDS.map((each) => [each.iri, each]));
 
 vi.mock("../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: CARDS }) }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }) }));
@@ -78,7 +80,7 @@ it("draws any statement of the pinned model with the model's labels in the reade
   const root = createRoot(container);
   try {
     await act(async () => {
-      root.render(createElement(StatementSummary, { layout: laidOut(factoid, NO_VIEW_PROFILE), note: factoid.note, modelCommit: COMMIT }));
+      root.render(createElement(StatementSummary, { layout: laidOut(factoid, NO_VIEW_PROFILE), note: factoid.note, modelCommit: COMMIT, cards: TERMS }));
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -121,14 +123,14 @@ it("shows what a statement says open and its evidence closed, with the note wher
     return copy.textContent;
   };
   try {
-    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(named, profile), note: named.note, modelCommit: COMMIT })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(named, profile), note: named.note, modelCommit: COMMIT, cards: TERMS })); await Promise.resolve(); });
     expect(container.querySelector("details")?.open).toBe(false);
     expect(container.querySelector("summary")?.textContent).toBe("Evidence");
     expect(outsideFold()).toContain("Ortwin Fabelmann");
     expect(outsideFold()).not.toContain("Attested once in the head.");
     expect(container.querySelector("details")?.textContent).toContain("Attested once in the head.");
 
-    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(claimed, profile), note: claimed.note, modelCommit: COMMIT })); await Promise.resolve(); });
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(claimed, profile), note: claimed.note, modelCommit: COMMIT, cards: TERMS })); await Promise.resolve(); });
     expect(outsideFold()).toContain("The petition is granted.");
     expect(outsideFold()).not.toContain("usesAttestation");
     expect(container.querySelector("details")?.textContent).toContain("usesAttestation");

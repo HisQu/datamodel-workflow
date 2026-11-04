@@ -3,4 +3,4 @@
  * exported here (DR-A-08).
  */
 /** The data model's terms at the model versions a view shows statements of (F94). */
-export { useTermCardsByCommit } from "./terms/termNames";
+export { useTermCardsByCommit, type TermCards } from "./terms/termNames";

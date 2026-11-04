@@ -166,6 +166,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
       )}
       <TextWithStatements
         document={document}
+        project={projectId}
         results={accepted}
         annotations={drawn}
         askInProject={projectId}

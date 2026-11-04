@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { getRoleItem } from "../../../api/content/itemsApi";
 import { toUiError } from "../../../errors/uiError";
-import { useProjects } from "../../../projects/projectContext";
 import { NO_VIEW_PROFILE, viewProfileOf, type AboxViewProfile } from "./aboxViewModel";
 
 /** The role a project binds its view profile to (PG-5, C-B7 AB-5). */
@@ -29,9 +28,11 @@ function profileOf(projectId: string): Promise<AboxViewProfile> {
   return profile;
 }
 
-/** The chosen project's view profile; `null` while it loads, so its statements are laid out once. */
-export function useAboxViewProfile(): AboxViewProfile | null {
-  const projectId = useProjects().selectedProjectId;
+/**
+ * The view profile of `projectId`, the project the statements shown belong to, never the one the
+ * project menu chose since (Sol review R3); `null` while it loads, so they are laid out once.
+ */
+export function useAboxViewProfile(projectId: string | null): AboxViewProfile | null {
   const [loaded, setLoaded] = useState<{ readonly projectId: string; readonly profile: AboxViewProfile } | null>(null);
   useEffect(() => {
     if (projectId === null) return;

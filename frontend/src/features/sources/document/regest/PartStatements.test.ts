@@ -32,7 +32,7 @@ it("opens the evidence without keeping the line, which a click elsewhere on it k
   const root = createRoot(container);
   try {
     await act(async () => {
-      root.render(createElement(PartStatements, { items: [item], askInProject: undefined, extra: undefined, focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect } }));
+      root.render(createElement(PartStatements, { items: [item], cards: new Map(), askInProject: undefined, extra: undefined, focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect } }));
       await Promise.resolve();
     });
     await act(async () => { container.querySelector("summary")?.click(); await Promise.resolve(); });

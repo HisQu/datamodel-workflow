@@ -216,6 +216,8 @@ export interface UnrecordedInstanceData {
   readonly source: string;
   /** Where selecting their words asks the agent about them (F96); `undefined`: not asked about here. */
   readonly projectId: string | undefined;
+  /** The project they belong to, whose view profile and terms show them (AB-5); `null` when not known. */
+  readonly project: string | null;
   /** The document version (`<document>@<version>`) whose text they are drawn on. */
   readonly document: string;
   /** The model version they were written against (`<collection>@<commit>`), where their terms open. */
@@ -228,10 +230,11 @@ export interface UnrecordedInstanceData {
  * A vita assembled from its parts' results as the instance-data view draws it: on the vita's
  * text, its terms opening at the first part's model version, accepted once every part is.
  */
-export function assembledVita(vita: string, parts: readonly Pick<Extraction, "model" | "state">[], statements: readonly InstanceStatement[]): UnrecordedInstanceData {
+export function assembledVita(vita: string, parts: readonly Pick<Extraction, "model" | "state" | "projectId">[], statements: readonly InstanceStatement[]): UnrecordedInstanceData {
   return {
     source: vita,
     projectId: undefined,
+    project: parts[0]?.projectId ?? null,
     document: vita,
     model: parts[0]?.model ?? "",
     accepted: parts.length > 0 && parts.every((part) => part.state === "accepted"),

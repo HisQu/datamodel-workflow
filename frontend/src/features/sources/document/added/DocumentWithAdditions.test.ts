@@ -19,7 +19,7 @@ vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ se
 vi.mock("../../../annotation/useLabelListNames", () => ({ useLabelListNames: () => null }));
 vi.mock("../../../ontology/terms/termNames", () => ({
   useTermCards: () => null,
-  useTermCardsByCommit: (commits: readonly string[]) => new Map(commits.map((commit) => [commit, null])),
+  useTermCardsByCommit: (_project: string | null, commits: readonly string[]) => new Map(commits.map((commit) => [commit, null])),
   useTermName: (iri: string) => iri.split("#").at(-1),
   termName: (iri: string) => iri.split("#").at(-1),
 }));
