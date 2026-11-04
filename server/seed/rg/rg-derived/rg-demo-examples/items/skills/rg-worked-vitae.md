@@ -1,7 +1,7 @@
 <!-- dmw-skill/1 -->
 <!-- item_id: 01a1a362-d9a7-721c-b2c5-e7d70c2c49df -->
 <!-- name: rg-worked-vitae -->
-<!-- description: Before you extract, find Daniel Motz's three worked vitae through the process tools and read the one or two closest to this entry: how RG writes its claims, their evidence and a regest's date. -->
+<!-- description: Before you write an entry's instance data, in an extraction or as a modelling example, read the one or two of Daniel Motz's three worked vitae closest to it: how RG writes claims, evidence and dates. -->
 
 # RG's worked vitae
 
@@ -17,8 +17,8 @@ The three, and no other example:
 2. **Choose.** Take the one or two of the three closest to this entry: the same acts (a provision, a dispensation, an expectancy, a benefice held), the same shape of vita (one regest or several), dates written the same way.
 3. **Read.** Call `read_process_item` with each chosen hit's `reference`. Its `input_text` is the entry, `output_turtle` the instance data written for it, `notes` what was adjusted.
 4. **Write as they do.** One `fco:Factoid` per claim with `fco:hasSource` its regest, asserting a state or an event in RGO's terms; persons in their roles through `fco:Participation`; each regest's date as a date record with its calendar and only the parts the text gives.
-5. **Write only FCO, FCX, RGO and OWL-Time.** The vitae anchor their passages with Web Annotation (`oa:`), PROV (`prov:`) and C4O (`c4o:`) terms. DMW keeps each statement's passages itself and the bound data model does not declare those terms, so leave them out.
-6. **Leave out what RGO has no term for.** A title, office or relation without its own RGO class is a gap: name it in your answer with its quote, never as a bare `fco:State`, `fco:Event` or `fco:ActorRole`.
+5. **In an extraction, write only FCO, FCX, RGO and OWL-Time.** The vitae anchor their passages with Web Annotation (`oa:`), PROV (`prov:`) and C4O (`c4o:`) terms. DMW keeps each statement's passages itself and the bound data model does not declare those terms, so leave them out. In a modelling example, anchor its statements as your prompt and the modelling conventions say.
+6. **In an extraction, leave out what RGO has no term for.** A title, office or relation without its own RGO class is a gap: name it in your answer with its quote, never as a bare `fco:State`, `fco:Event` or `fco:ActorRole`. When your step proposes model changes, such a gap is what you propose a term for, following your prompt.
 7. **Name a petitioner only where the regest does.** A supplication ("de …", "supplic.") is its petitioner's; a papal mandate or letter ("m. prov.", "m. confer.") names none, as Daniel's RG IX 00185 shows, so give it no `rgo:petitioner`.
 8. **Write a note only where it says something about that statement.** A curator reads every note beside its statement: leave `note` empty unless it says something specific to that statement, and never repeat one note across statements.
 9. **Never quote them.** They are never evidence for this entry: every passage, name, place and value comes from this entry's text alone.

@@ -1,0 +1,293 @@
+{
+  "context_compaction": {
+    "method": "fit_to_budget",
+    "parameters": {
+      "maximum_input_tokens": 60000,
+      "reduce_in_order": ["examples"]
+    },
+    "version": 1
+  },
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "label": "Document or selection",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#Annotation"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Annotations",
+      "name": "annotations",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Suggested terms",
+      "name": "candidates",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#RankedReference"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Possible equivalent terms",
+      "name": "equivalents",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "Left empty: the agent reads Daniel's worked vitae through tools, as its skill says.",
+      "label": "Examples",
+      "name": "examples",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Research intent",
+      "name": "intent",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Proposed plan",
+      "name": "plan",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Review comment",
+      "name": "review_comment",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#ChangeSet"}
+      ],
+      "default": null,
+      "description": "",
+      "label": "Reviewed competency questions",
+      "name": "reviewed_questions",
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#OntologySlice"}
+      ],
+      "default": null,
+      "description": "The part of the bound model these entries need, from Select the ontology slice.",
+      "label": "Data-model excerpt",
+      "name": "slice",
+      "required": false
+    }
+  ],
+  "derived_from": ["01a15806-d722-75c5-a78e-28b5c3d2a8e7@3d88958bd207766a2e178c5daa839bef66598bf4"],
+  "description": "Demo: model the entries as the library's step does, reading Daniel Motz's three worked vitae on demand through RG's skill as the modelling examples.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "annotations": {
+      "accepts": ["annotations"],
+      "required": true
+    },
+    "candidates": {
+      "accepts": ["text"],
+      "required": true
+    },
+    "equivalents": {
+      "accepts": ["item_refs"],
+      "required": false
+    },
+    "examples": {
+      "accepts": ["text"],
+      "required": false
+    },
+    "intent": {
+      "accepts": ["text"],
+      "required": false
+    },
+    "plan": {
+      "accepts": ["text"],
+      "required": false
+    },
+    "review_comment": {
+      "accepts": ["text"],
+      "required": false
+    },
+    "reviewed_questions": {
+      "accepts": ["change_set"],
+      "required": false
+    },
+    "slice": {
+      "accepts": ["text"],
+      "required": false
+    }
+  },
+  "item_id": "01a1a5c4-51fd-7235-90de-df0dd6bf33a2",
+  "kind": "agent",
+  "limits": {"maximum_tool_rounds": 30, "maximum_tool_runs": 0, "timeout_seconds": 1800},
+  "name": "Propose the model change (demo)",
+  "output": {
+    "allowed_item_kinds": ["artifact", "few_shot_example", "ontology_module"],
+    "kind": "change_set",
+    "required": true
+  },
+  "placeholders": {
+    "annotations": {"input": "annotations", "source": "input"},
+    "candidates": {"input": "candidates", "source": "input"},
+    "corpus": {
+      "selector": {
+        "item": {"role": "corpus_description"},
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "document": {
+      "selector": {
+        "kind": "subject_text",
+        "render": "numbered_segments",
+        "scope": "selection",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "equivalents": {"input": "equivalents", "source": "input"},
+    "examples": {"input": "examples", "source": "input"},
+    "intent": {"input": "intent", "source": "input"},
+    "plan": {"input": "plan", "source": "input"},
+    "questions": {
+      "selector": {
+        "include_sparql": true,
+        "kind": "competency_questions",
+        "tags": ["model-gap"],
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "review_comment": {"input": "review_comment", "source": "input"},
+    "reviewed_questions": {"input": "reviewed_questions", "source": "input"},
+    "slice": {"input": "slice", "source": "input"},
+    "term_properties": {
+      "selector": {
+        "item": {"role": "term_properties"},
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@8b11653eb82d30fe1d7d08d23a862f68cbe83907",
+  "requirements": [
+    {"capability": "text", "equals": true},
+    {"capability": "reasoning", "equals": true},
+    {"capability": "tools", "equals": true},
+    {"at_least": 128000, "capability": "context_tokens"}
+  ],
+  "session": {"mode": "thread"},
+  "skills": [
+    {
+      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@31b69c3ad4369d2572b354bc26f44b019ce7b00e",
+      "use": "requested"
+    },
+    {
+      "skill": "01a15d32-8da9-7427-9015-c3e747819458@074745a41e244bb31c357d7977b7deaf1ec826bb",
+      "use": "offered"
+    },
+    {
+      "skill": "01a17ef4-3ae3-7912-ac98-26aa653b1ac2@19d5575b399ce6f93b0bde5f669e7324e7895820",
+      "use": "requested"
+    },
+    {
+      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@cc11f072ff2bd982e614ce89145df125bd45dba2",
+      "use": "requested"
+    }
+  ],
+  "tools": {
+    "dmw": [
+      "find_term_usage",
+      "propose_change_set",
+      "read_change_set",
+      "read_competency_questions",
+      "select_ontology_slice",
+      "read_ontology_slice",
+      "read_term_cards",
+      "run_checks",
+      "search_ontology_terms",
+      "search_corpus",
+      "read_source_text",
+      "propose_term_candidates",
+      "read_thread_entries",
+      "read_process_graph",
+      "search_reference_vocabularies",
+      "read_reference_concept",
+      "find_process_items",
+      "read_process_item"
+    ],
+    "item_tools": [],
+    "skill_servers": []
+  },
+  "translations": {
+    "de": {
+      "description": "Demo: Modelliert die Einträge wie der Schritt der Bibliothek und liest Daniel Motz' drei ausgearbeitete Viten über RGs Skill bei Bedarf als Modellierungsbeispiele.",
+      "input_labels": {
+        "annotations": "Annotationen",
+        "candidates": "Begriffsvorschläge",
+        "equivalents": "Mögliche gleichwertige Begriffe",
+        "examples": "Beispiele",
+        "intent": "Forschungsanliegen",
+        "plan": "Vorgeschlagener Plan",
+        "review_comment": "Prüfkommentar",
+        "reviewed_questions": "Geprüfte Kompetenzfragen",
+        "slice": "Datenmodellausschnitt",
+        "subject": "Dokument oder Auswahl"
+      },
+      "name": "Die Modelländerung vorschlagen (Demo)"
+    },
+    "en": {
+      "description": "Demo: model the entries as the library's step does, reading Daniel Motz's three worked vitae on demand through RG's skill as the modelling examples.",
+      "input_labels": {
+        "annotations": "Annotations",
+        "candidates": "Suggested terms",
+        "equivalents": "Possible equivalent terms",
+        "examples": "Examples",
+        "intent": "Research intent",
+        "plan": "Proposed plan",
+        "review_comment": "Review comment",
+        "reviewed_questions": "Reviewed competency questions",
+        "slice": "Data-model excerpt",
+        "subject": "Document or selection"
+      },
+      "name": "Propose the model change (demo)"
+    }
+  }
+}
