@@ -72,6 +72,9 @@ export default function ThreadView(props: ThreadViewProps) {
 function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId, overview, live }: ThreadViewProps & { overview: ThreadOverview; live: LiveThreadSnapshot | undefined }) {
   // The project menu names the Thread's project, not "Choose a project…".
   useOpenedProject(overview.projectId);
+  // Step names and input labels in the reader's language.
+  const { i18n } = useTranslation();
+  const language = i18n.resolvedLanguage;
   const client = useThreadLiveClient();
   const people = useMemberNames(overview.projectId);
   useAcknowledgeWoke(overview.projectId, threadId);
@@ -95,15 +98,15 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const earlierWorkflows = useMemo(() => [...new Set(overview.departures.map((departure) => departure.workflow))], [overview.departures]);
   const earlierProcesses = useEarlierProcesses(earlierWorkflows, overview.projectId, commit);
   const stepNames = useMemo(
-    () => withEarlierNames(loadedProcess === null ? NO_STEP_NAMES : stepNamesOf(loadedProcess), [...earlierProcesses.values()].map((earlier) => stepNamesOf(earlier))),
-    [loadedProcess, earlierProcesses],
+    () => withEarlierNames(loadedProcess === null ? NO_STEP_NAMES : stepNamesOf(loadedProcess, language), [...earlierProcesses.values()].map((earlier) => stepNamesOf(earlier, language))),
+    [loadedProcess, earlierProcesses, language],
   );
   const stepNameIn = useCallback(
     (workflow: string, stepKey: string) => {
       const found = workflow === overview.workflow ? loadedProcess : (earlierProcesses.get(workflow) ?? null);
-      return found === null ? null : (stepNamesOf(found).byKey.get(stepKey) ?? null);
+      return found === null ? null : (stepNamesOf(found, language).byKey.get(stepKey) ?? null);
     },
-    [overview.workflow, loadedProcess, earlierProcesses],
+    [overview.workflow, loadedProcess, earlierProcesses, language],
   );
   const entries = useMemo(() => live?.log.entries ?? [], [live?.log.entries]);
   // This Thread's log: Keep as memory reads only selections made in it (BA16-01).
@@ -174,7 +177,6 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const focus = useStepFocus({ threadId, process: loadedProcess, order, current: projection.current_step ?? null, entries, openHumanStepEntry, plans });
   // A later step's own input the start form asked, by that step's declaration in the Workflow version shown (the 16:32
   // list, item 2): the start message shows what a person wrote there.
-  const { i18n } = useTranslation();
   const stepInputIn = useCallback(
     (workflow: string, destination: string) => {
       if (loadedProcess?.workflow.reference !== workflow) return null;

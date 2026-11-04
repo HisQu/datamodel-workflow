@@ -64,9 +64,9 @@ export default function ForkPreparation({ intent, requestKey, onStarted }: Prepa
 }
 
 function ForkSetup({ intent, requestKey, onStarted, source }: PreparationViewProps<ForkIntent> & { source: ForkSource }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const process = useThreadProcess(source.overview.workflow, intent.projectId);
-  const names = process.state.status === "loaded" && process.state.value !== null ? stepNamesOf(process.state.value) : NO_STEP_NAMES;
+  const names = process.state.status === "loaded" && process.state.value !== null ? stepNamesOf(process.state.value, i18n.resolvedLanguage) : NO_STEP_NAMES;
   const points = useMemo(() => branchPointsOf(source.entries).filter((point) => point.atEntry < intent.atEntry), [source.entries, intent.atEntry]);
   const [atEntry, setAtEntry] = useState(intent.atEntry);
   // What a fork at this entry inherits, not the Thread's latest bindings (RF-04).
