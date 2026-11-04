@@ -16,7 +16,7 @@ A marked piece of text with a label, for example "Mara Velt" marked as a person.
 A curated, versioned file such as an annotation guideline or an abbreviation table, reviewed
 like any item.
 
-## Batch {#batch}
+## Batch run {#batch}
 
 One Workflow applied to many documents; each document becomes an ordinary Thread.
 
@@ -130,27 +130,7 @@ SHACL.
 A versioned instruction file for the agent, with a one-sentence description, that can bundle
 tools and artifacts.
 
-## Step {#step}
-
-One stage of a Workflow.
-
-### Agent step {#step-agent}
-
-Gives the agent a task.
-
-### Person step {#step-human}
-
-Asks someone to answer, check or decide.
-
-### Tool step {#step-tool}
-
-Runs a reviewed program.
-
-### Talk step {#step-talk}
-
-Sends a review's changes back to the agent of the reviewed step.
-
-## Thread {#thread}
+## Run {#thread}
 
 One piece of work, shown as a chat: messages, the agent's answers, the steps it ran and what
 they produced. Several people can write in one Thread.
@@ -166,7 +146,7 @@ The first time a tool version runs on a PC, its owner approves it there.
 A fixed state of something: a document, the data model, a label list, a Workflow. A version
 never changes; a change makes a new one.
 
-## Workflow {#workflow}
+## Process schema {#workflow}
 
 A saved, versioned sequence of steps for a task. Starting a Thread with it walks you through
 its steps.

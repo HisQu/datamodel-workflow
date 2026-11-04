@@ -49,6 +49,11 @@ erstellt wurde.
 
 Eine Arbeitseinheit im Korpus, etwa ein Brief oder ein Registereintrag.
 
+## Durchlauf {#thread}
+
+Ein Stück Arbeit, gezeigt als Chat: Nachrichten, die Antworten des Agenten, die Schritte, die
+er ausführte, und was sie erzeugten. Mehrere Menschen können in einem Durchlauf schreiben.
+
 ## Element {#item}
 
 Alles, was ein Projekt kuratiert und versioniert, etwa ein Prozessschema, ein Skill oder ein Modul
@@ -99,11 +104,6 @@ Datenmodell.
 
 Die Labels, die beim Annotieren benutzt werden dürfen, jedes mit Beschreibung und Richtlinien.
 
-## Stappellauf {#batch}
-
-Initiiert zu einem Prozessschema Durchläufe für viele Dokumente. Für jedes Dokument wird ein
-eigener Durchlauf erstellt.
-
 ## Projekt {#project}
 
 Ein Korpus, sein Datenmodell und die Prozessschemata, die ein Team darauf anwendet.
@@ -112,6 +112,11 @@ Ein Korpus, sein Datenmodell und die Prozessschemata, die ein Team darauf anwend
 
 Der Nachweis, woher ein Ergebnis stammt: welche Dokumentversion, welcher Schritt, welche
 Prozessschema-Version und welches LLM, und wer es geprüft hat.
+
+## Prozessschema {#workflow}
+
+Eine gespeicherte, versionierte Folge von Schritten für eine Aufgabe. Er kann als Durchlauf
+instanziiert werden, um eine Aufgabe zu bearbeiten.
 
 ## Prüfungen {#checks}
 
@@ -145,10 +150,10 @@ geschrieben in SHACL.
 Eine versionierte Anweisungsdatei für den Agenten, mit einer Beschreibung in einem Satz, die
 Werkzeuge und Artefakte bündeln kann.
 
-## Durchlauf {#thread}
+## Stappellauf {#batch}
 
-Ein Stück Arbeit, gezeigt als Chat: Nachrichten, die Antworten des Agenten, die Schritte, die
-er ausführte, und was sie erzeugten. Mehrere Menschen können in einem Durchlauf schreiben.
+Initiiert zu einem Prozessschema Durchläufe für viele Dokumente. Für jedes Dokument wird ein
+eigener Durchlauf erstellt.
 
 ## Veröffentlichung {#release}
 
@@ -166,8 +171,3 @@ Ein geprüftes, versioniertes Programm mit festgelegter Schnittstelle, das ein S
 PC des Hosts ausführt oder das mit DMW kommt. Werkzeuge und die Skills, die sie bündeln, sind
 die Elemente, die Code ausführen können. Läuft eine Werkzeugversion zum ersten Mal auf einem
 PC, erlaubt die Person, der er gehört, das dort.
-
-## Prozessschema {#workflow}
-
-Eine gespeicherte, versionierte Folge von Schritten für eine Aufgabe. Er kann als Durchlauf
-instanziiert werden, um eine Aufgabe zu bearbeiten.
