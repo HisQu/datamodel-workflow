@@ -258,7 +258,7 @@
       "ok": "Mark as reviewed",
       "resolve": "Keep new, merge into, drop new",
       "technical": "Technical details on or off",
-      "title": "Keys",
+      "title": "Keyboard shortcuts",
       "units": "Next or previous section",
       "unresolved": "Next or previous unresolved section"
     },

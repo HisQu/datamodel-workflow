@@ -21,9 +21,10 @@ export default function DownloadMenu({ review, units, candidates }: { review: Re
   const rdfItems = review.items.filter((item) => RDF_KINDS.has(item.kind) && item.newReference !== null);
   return (
     <div className="app-dropdown-anchor relative">
+      {/* Bordered, so it reads as the action it is, not as a bold heading (usability round 5). */}
       <AppButton
         size="sm"
-        variant="ghost"
+        variant="secondary"
         aria-expanded={open}
         onClick={() => {
           setOpen(!open);
