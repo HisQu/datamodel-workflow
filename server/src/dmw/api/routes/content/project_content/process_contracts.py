@@ -43,6 +43,7 @@ from dmw.content.public.process import (
     DMWP,
     GivenType,
     PreparedInput,
+    StepKind,
     Translation,
     TypeRef,
     ValueSource,
@@ -219,17 +220,26 @@ async def list_workflows(  # noqa: PLR0913, PLR0917 - the route and its query fi
     "its libraries' included, with their inputs and outputs",
     responses=CONTENT_READ_RESPONSES,
 )
-async def list_steps(
+async def list_steps(  # noqa: PLR0913, PLR0917 - the route, its version, filters and language
     project_id: str,
     caller: Caller,
     language: RequestLanguage,
     version: VersionQuery = None,
     query: TextQuery = None,
+    kind: Annotated[
+        StepKind | None,
+        Query(
+            description="Only the steps of this kind; without it, the kinds a Workflow places. "
+            "Talk steps, which a review offers (F105), are listed only so."
+        ),
+    ] = None,
 ) -> StepListingBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     model_version = await caller.model_version(project, version)
-    listing = await caller.content.process_contracts.list_steps(model_version, text_filter=query)
+    listing = await caller.content.process_contracts.list_steps(
+        model_version, text_filter=query, kind=kind
+    )
     return StepListingBody.of(listing, language)
 
 

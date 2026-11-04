@@ -4,13 +4,22 @@ import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { formatDocumentVersionRef } from "../../../../shared/references/contentReferences";
 import type { EvidenceMark } from "../../../annotation/textEvidence";
 import type { ChatReference } from "../../../chatReferences";
-import { absorbNamedIndividuals, groupIndividuals } from "../../../knowledgeData/abox/aboxViewModel";
+import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, nestSaid, saidFirst, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
+import { useAboxViewProfile } from "../../../knowledgeData/abox/aboxViewProfile";
+import { statementCard } from "../../../knowledgeData/abox/statementCard";
+import { useTermCardsByCommit } from "../../../ontology";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
 import PartStatements from "./PartStatements";
 import { itemKeys, regestParts, type PlacedStatement, type RegestResult } from "./regestParts";
 
 interface TextWithStatementsProps {
   readonly document: Pick<SourceDocument, "ref" | "fullText" | "segments" | "metadata">;
+  /**
+   * The project the statements belong to, whose view profile lays them out and whose model
+   * versions name their terms (AB-5), whatever the project menu chooses meanwhile (Sol review R3);
+   * `null` when it isn't known: then every row shows, its terms by their own names.
+   */
+  readonly project: string | null;
   /** The statements drawn, accepted or not (F154); evidence on other documents or versions is not drawn. */
   readonly results: readonly RegestResult[];
   /** The annotation set drawn on the text; `null` draws none. */
@@ -31,7 +40,7 @@ interface TextWithStatementsProps {
  * Pointing at a statement or its words highlights both; clicking keeps them highlighted and
  * brings the other side into view; Escape lets go.
  */
-export default function TextWithStatements({ document, results, annotations, askInProject, askWith, statementExtra }: TextWithStatementsProps) {
+export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra }: TextWithStatementsProps) {
   const { t, i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
   const [selected, setSelected] = useState<readonly string[] | null>(null);
@@ -39,19 +48,45 @@ export default function TextWithStatements({ document, results, annotations, ask
   const shown = formatDocumentVersionRef(document.ref);
   const language = i18n.resolvedLanguage ?? "en";
   const individuals = useMemo(() => groupIndividuals(results.flatMap((result) => result.statements), language), [results, language]);
+  const profile = useAboxViewProfile(project);
+  const placement = useMemo(() => regestParts(shown, document.segments, results), [shown, document.segments, results]);
+  const commits = useMemo(() => [...new Set([...placement.parts.values(), placement.unplaced].flat().map((placed) => placed.modelCommit))].filter((commit) => commit !== ""), [placement]);
+  const cards = useTermCardsByCommit(project, commits);
   const { byPart, unplaced } = useMemo(() => {
-    const placement = regestParts(shown, document.segments, results);
-    const absorbed = (statements: readonly PlacedStatement[]) => absorbNamedIndividuals(statements, individuals, () => false);
-    return {
-      byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, absorbed(statements)])),
-      unplaced: absorbed(placement.unplaced),
+    // Each statement is laid out once, by its project's profile and its model version's terms
+    // (AB-5); until both are read, the text shows without them, so nothing jumps when they come.
+    if (profile === null || commits.some((commit) => !cards.has(commit))) return { byPart: new Map<string, ShownStatement<PlacedStatement>[]>(), unplaced: [] };
+    const layOut = (placed: PlacedStatement) => {
+      const terms = cards.get(placed.modelCommit) ?? null;
+      const descriptions = describeStatement(placed.statement, individuals, (iri) => terms?.has(iri) === true);
+      return layOutStatement(descriptions, profile, (iri) => terms?.get(iri)?.parents ?? []);
     };
-  }, [shown, document.segments, results, individuals]);
+    return {
+      byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, saidFirst(absorbNamedIndividuals(statements, layOut))])),
+      unplaced: saidFirst(absorbNamedIndividuals(placement.unplaced, layOut)),
+    };
+  }, [placement, commits, individuals, cards, profile]);
   // Every statement key leads to all the keys of the line that shows it.
   const lineKeys = useMemo(() => new Map([...byPart.values(), unplaced].flat().flatMap((item) => itemKeys(item).map((key) => [key, itemKeys(item)] as const))), [byPart, unplaced]);
-  const marks = useMemo((): EvidenceMark[] => results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence
-    .filter((span) => span.segment.split("#")[0] === shown)
-    .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end })))), [results, shown]);
+  // Statements are numbered in reading order, as in Daniel's viewer; their words in the text carry the number
+  // where they start. Only the number: several statements often start at the same words, and the kind is on
+  // the card beside them (4 Nov, the first render). Where the profile shapes a card, only a line that reads as
+  // one is a statement; one that only names an entity is not numbered (usability round 3).
+  const lines = useMemo(() => [...byPart.values(), unplaced].flat().filter((item) => item.layout.said.length > 0
+    && (profile?.statements == null || statementCard(nestSaid(item.layout.said)[0], profile.statements) !== null)), [byPart, unplaced, profile]);
+  const numbers = useMemo(() => new Map(lines.map((item, index) => [item.shown.key, index + 1])), [lines]);
+  const marks = useMemo((): EvidenceMark[] => {
+    const drawn = results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence
+      .filter((span) => span.segment.split("#")[0] === shown)
+      .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end }))));
+    const labelled = new Map<EvidenceMark, string>();
+    lines.forEach((item, index) => {
+      const keys = new Set(itemKeys(item));
+      const first = drawn.filter((mark) => keys.has(mark.key)).sort((a, b) => a.start - b.start)[0];
+      if (first !== undefined && !labelled.has(first)) labelled.set(first, `#${String(index + 1)}`);
+    });
+    return drawn.map((mark) => (labelled.has(mark) ? { ...mark, label: labelled.get(mark) } : mark));
+  }, [results, shown, lines]);
 
   const linesOf = (keys: readonly string[]) => [...new Set(keys.flatMap((key) => lineKeys.get(key) ?? [key]))];
   const focus = {
@@ -70,7 +105,7 @@ export default function TextWithStatements({ document, results, annotations, ask
       });
     },
   };
-  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} individuals={individuals} focus={focus} askInProject={askInProject} extra={statementExtra} />;
+  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} />;
   return (
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
       <DocumentParts

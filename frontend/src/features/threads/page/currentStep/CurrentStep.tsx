@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowEdit } from "../../../../api/content/versionDecoders";
 import ErrorNotice from "../../../../errors/ErrorNotice";
@@ -54,7 +54,7 @@ interface CurrentStepProps {
  */
 export default function CurrentStep({ focus, runner, draft, earlier }: CurrentStepProps) {
   const { t, i18n } = useTranslation();
-  const { threadId, overview, viewerIsHost, openTurn, stepName, currentStep: section } = useThreadContext();
+  const { threadId, overview, viewerIsHost, openTurn, stepName, currentStep: section, highlightedEntry } = useThreadContext();
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const [editing, setEditing] = useState(false);
@@ -66,6 +66,18 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   useEffect(() => {
     if (addressedHere) section.current?.scrollIntoView({ block: "start" });
   }, [addressedHere, section]);
+  // A step that waits for you opens at its top, once for each request, not at the log's end above it (usability round
+  // 1, 4 Nov: the first screen showed the log's tail and one line of what the step asks to check). An address that names
+  // an entry or a step leads instead (Sol review 2, R4).
+  const addressed = highlightedEntry !== null || addressedStep !== null;
+  const waitingRequest = focused?.state === "waitingForYou" && !addressed ? (focus.waitingRequest?.number ?? null) : null;
+  const shownRequest = useRef<number | null>(null);
+  useEffect(() => {
+    if (waitingRequest === null || shownRequest.current === waitingRequest) return;
+    shownRequest.current = waitingRequest;
+    // After the log has followed its end on this render, so the step wins.
+    requestAnimationFrame(() => { section.current?.scrollIntoView({ block: "start" }); });
+  }, [waitingRequest, section]);
   const { current, values: runValues, plan: draftPlan, pending: draftPending } = draft;
   // What an agent step's prompt fills itself, before it runs (F148): as its run would fill it with the typed values.
   const agentStep = current !== null && focus.plans.get(current.stepKey)?.stepKind === "agent" && current.state !== "running";

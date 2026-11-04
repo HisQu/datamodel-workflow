@@ -1,0 +1,29 @@
+{
+  "content": {
+    "evidence": {
+      "classes": [
+        "https://hisqu.de/fco#Mention",
+        "https://hisqu.de/fco#EntityAttestation",
+        "https://hisqu.de/fco#EntityEvidenceSet",
+        "https://hisqu.de/rgo#RGStructuralElement",
+        "https://hisqu.de/fcx#ExtractionRun"
+      ],
+      "properties": ["https://hisqu.de/fcx#hasStatus"]
+    },
+    "statements": {
+      "content": ["https://hisqu.de/fco#assertsEvent", "https://hisqu.de/fco#assertsState"],
+      "participation": {
+        "actor": "https://hisqu.de/fco#participatingActor",
+        "property": "https://hisqu.de/fco#hasParticipation",
+        "role": "https://hisqu.de/fco#inRole"
+      }
+    }
+  },
+  "derived_from": [],
+  "description": "Which classes and properties of RG's instance data are the evidence layer the modelling conventions ask for, shown folded under each statement.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a1a52c-5cd0-79f9-abe8-a30d5fd8a645",
+  "media_type": "application/json",
+  "name": "RG view profile",
+  "schema": "dmw-abox-view/1"
+}

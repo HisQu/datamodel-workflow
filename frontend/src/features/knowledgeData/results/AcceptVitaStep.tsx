@@ -36,10 +36,10 @@ export default function AcceptVitaStep({ threadId, entry, assembly, commentRequi
   const { results, vita } = state.value;
   // A decision begun on some parts is finished with the same answer, never decided afresh.
   const recorded = recordedVitaDecision(results);
+  // The decision comes first, above the statements it decides on (usability round 1, 4 Nov).
   return (
     <div className="space-y-3">
       {!assembly.complete ? <p role="status" className="app-card p-3">{t("batches.partial")}: {t("batches.missingUnits")} {assembly.missingUnits.join(", ")}</p> : null}
-      <ABoxView extraction={vita} />
       <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
         <h3 id={headingId} className="app-title text-base font-semibold">{t("data.curation.title")}</h3>
         <ResultDecision
@@ -53,6 +53,7 @@ export default function AcceptVitaStep({ threadId, entry, assembly, commentRequi
           commentRequired={commentRequired}
         />
       </section>
+      <ABoxView extraction={vita} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AnnotationSet } from "../../api/threads/liveMessages";
-import { documentOffsetsOf, groupByDocument, placeAnnotations, type IndexedAnnotation } from "./annotationPlacement";
+import { documentOffsetsOf, groupByDocument, placeAnnotations, placeEvidence, type IndexedAnnotation } from "./annotationPlacement";
 
 type Annotation = AnnotationSet["annotations"][number];
 
@@ -85,5 +85,15 @@ describe("placing annotations in segments", () => {
       annotations: [annotation(0, 1, "b")],
     };
     expect([...groupByDocument(set)].map(([document, annotations]) => [document, annotations.length])).toEqual([["doc@v1", 1], ["chapter@v3", 0]]);
+  });
+});
+
+describe("placing evidence in segments", () => {
+  it("keeps a statement's label where its words start, and draws none where they only run on", () => {
+    // Spec: Daniel's labeled bars (regest_viewer.py render_source; orchestrator, 4 Nov 09:53): a statement's
+    // words in the text carry "#n" where they start, once, even when they run over two parts.
+    const placed = placeEvidence(document, [{ key: "r#1", start: 2, end: headLength + 6, label: "#1" }]);
+    expect(placed.get("head")).toEqual([{ key: "r#1", start: 3, end: 14, label: "#1" }]);
+    expect(placed.get("petition.1")).toEqual([{ key: "r#1", start: 0, end: 5 }]);
   });
 });

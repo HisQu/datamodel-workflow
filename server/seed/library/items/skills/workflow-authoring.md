@@ -40,19 +40,19 @@ Read the Workflow and Step sections of `references/process-formats.md` and the s
 
 ## Worked example: a nested Workflow
 
-"Annotation mode: annotate the entry" is a Workflow of its own and the first part of "Modelling mode: annotate and model" (step 3, case 4). It holds "Prepare the entry", itself a sub-Workflow, then the steps `annotate` and `review_annotations`, with the same pins and bindings Modelling mode had for them. It exports what later steps read:
+"Annotate the entry" is a Workflow of its own and the first part of both "Annotation mode: annotate the entry" and "Modelling mode: annotate and model" (step 3, case 4). It holds the step `intent`, then "Select similar examples", itself a sub-Workflow, then the steps `annotate` and `check_annotations`, with the same pins and bindings the modes had for them. It exports what later steps read:
 
 ```json
 "exports": {
-  "annotations": {"from_step": "review_annotations", "part": "result"},
-  "comment": {"from_step": "review_annotations", "part": "comment"},
-  "expanded": {"from_step": "prepare_subject", "part": "expanded"}
+  "annotations": {"from_step": "annotate", "part": "result"},
+  "check": {"from_step": "check_annotations", "part": "report"},
+  "intent": {"from_step": "intent", "part": "comment"}
 }
 ```
 
-The new version of Modelling mode replaces those steps with one use, `{"key": "annotation", "role": "main", "workflow": "<item id>@<version>"}`. Its later steps bind the exports like parts: `{"from_step": "annotation", "part": "annotations"}`. Use `role: "main"` for a sub-Workflow whose steps are the pipeline's, and `"input"` for one that only prepares an input.
+Each mode replaces those steps with one use, `{"key": "annotation", "role": "main", "workflow": "<item id>@<version>"}`. Its later steps bind the exports like parts: `{"from_step": "annotation", "part": "annotations"}`. Use `role: "main"` for a sub-Workflow whose steps are the pipeline's, and `"input"` for one that only prepares an input, as "Select similar examples" is here.
 
-A run flattens the tree, so the inner keys become `annotation.annotate` and `annotation.prepare_subject.expand`. The Workflow view numbers them within their part: `1` Annotation mode, `1.1` Prepare the entry, `1.1.1` its step, `1.2`, `1.3`, then `2`. A review still proposes its annotations to content inside a sub-Workflow. Keys change with the nesting, so a fork of an earlier Run onto the new version keeps none of its steps; say so in the change set's record.
+A run flattens the tree, so the inner keys become `annotation.annotate` and `annotation.examples.<its step>`. The Workflow view numbers them within their part: `1` Annotate the entry, `1.1` its intent step, `1.2` Select similar examples, `1.2.1` its first step, `1.3`, `1.4`, then `2`. A review later in the mode reads the part's exports like any step's outputs. Keys change with the nesting, so a fork of an earlier Run onto the new version keeps none of its steps; say so in the change set's record.
 
 ## Limits today
 

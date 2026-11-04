@@ -32,7 +32,7 @@ const source: SourceDocument = {
   segments: [{ segmentPath: "paragraph.1", segmentType: "paragraph", text: "\u{1F600}Ada Bert unmodelled.", start: 6, end: 26 }],
 };
 const proposal = (overrides: Partial<UnrecordedInstanceData> = {}): UnrecordedInstanceData => ({
-  source: "fictional-thread#7", projectId: undefined, document: reference, model: `model@${"c".repeat(40)}`, accepted: false, instanceStatements: statements, ...overrides,
+  source: "fictional-thread#7", projectId: undefined, project: null, document: reference, model: `model@${"c".repeat(40)}`, accepted: false, instanceStatements: statements, ...overrides,
 });
 let container: HTMLDivElement;
 let root: Root;

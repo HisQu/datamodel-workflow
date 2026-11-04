@@ -30,6 +30,7 @@ export function ProposedInstanceData({ set, entry, projectId }: { set: InstanceD
   const subject = useMemo((): UnrecordedInstanceData => ({
     source: entry ?? set.document,
     projectId: entry === null ? undefined : projectId,
+    project: projectId,
     document: set.document,
     model: set.model,
     accepted: false,
