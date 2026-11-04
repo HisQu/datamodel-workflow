@@ -1,10 +1,14 @@
 import { useTranslation } from "react-i18next";
+import type { ThreadState } from "../../../api/threads/threadDecoders";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import ForkIcon from "../../../ui/icons/ForkIcon";
 import { classNames } from "../../../ui/styles/classNames";
+import ThreadConnectionSign from "../status/ThreadConnectionSign";
 
 interface ThreadRowMetaProps {
+  /** Whether it is connected to the PC it runs on. */
+  state: ThreadState;
   /** The host's name; `null` when the viewer hosts the Thread, which needs no saying. */
   hostName: string | null;
   lastActivityAt: string;
@@ -13,13 +17,14 @@ interface ThreadRowMetaProps {
 }
 
 /**
- * A listed Thread's host and last activity, as "Ada, 6 hr. ago", with a fork marked by its
- * icon. A long host name is cut short; the time always shows in full.
+ * A listed Thread's connection, host and last activity, as "● Ada, 6 hr. ago", with a fork
+ * marked by its icon. A long host name is cut short; the time always shows in full.
  */
-export default function ThreadRowMeta({ hostName, lastActivityAt, fork, className }: ThreadRowMetaProps) {
+export default function ThreadRowMeta({ state, hostName, lastActivityAt, fork, className }: ThreadRowMetaProps) {
   const { t, i18n } = useTranslation();
   return (
     <span className={classNames("app-text-muted flex min-w-0 items-center gap-1.5 text-xs", className)}>
+      <ThreadConnectionSign state={state} />
       {fork ? (
         <span className="shrink-0" title={t("threads.list.fork")}>
           <ForkIcon className="h-3 w-3" />
