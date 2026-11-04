@@ -2238,6 +2238,16 @@ On RG's settings, Zugriff (screenshots of the groups list and the "Personen hinz
 
 > and why can'T i administer groups in the users direct card, i would expect i can add their permissions here or groups
 
+On two questions, (1) remove Patrick Stahl's four RG Runs if they were tries of the platform, and (2) under "Geteilt", should the badge name whose turn it is ("Wartet auf Patrick", recommended) or should others' Runs only show while working, at 07:42:
+
+> > Patrick's four Runs: if they were tries of the platform, should I remove them?
+>
+> Not yet, leave them be for now
+>
+> > Other people's Runs under "Geteilt": should the badge name whose turn it is, e.g. "Wartet auf Patrick" (my recommendation), or should those Runs only show while they're working?
+>
+> Yes
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
