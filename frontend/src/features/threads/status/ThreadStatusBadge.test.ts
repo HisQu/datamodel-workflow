@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { ProjectedHumanStep } from "../../../api/threads/liveMessages";
 import i18n from "../../../i18n";
 import { chipToneClass } from "../../../ui/styles/chipStyles";
+import { outranksWoke } from "./runStateLabels";
 import ThreadStatusBadge from "./ThreadStatusBadge";
 import type { ThreadDisplayStatus } from "./threadStatus";
 
@@ -60,43 +61,50 @@ describe("the badge says a Run's progress in his colours", () => {
     expect(badge({ step: waiting("host") })).toContain(chipToneClass("info"));
   });
 
-  // Spec: Johannes, 4 Nov 09:28: "done (green) ... read (grey)"; accepted 09:41 ("ok accepted true"): read means done
-  // and opened, as T3 Code's Completed shows only until the thread is visited (`hasUnseenCompletion`).
-  it("says a done Run in green until its viewer opened it, then in grey", async () => {
-    expect(await label("de", { status: "done", seen: false })).toBe("Erledigt");
-    expect(await label("en", { status: "done", seen: false })).toBe("Completed");
+  // Spec: Johannes, 4 Nov 09:28: "done (green)"; T3 Code's own source (a21d7887, SidebarThreadRow.tsx ~709, Sidebar.logic.ts
+  // ~882; the orchestrator, 23:36): Done shows only while the viewer hasn't opened the Run since it finished; a quiet,
+  // seen row shows no label.
+  it("says Done in green until its viewer opened the Run, then nothing", async () => {
+    expect(await label("de", { status: "done", seen: false })).toBe("Fertig");
+    expect(await label("en", { status: "done", seen: false })).toBe("Done");
     expect(badge({ status: "done", seen: false })).toContain(chipToneClass("success"));
-    expect(badge({ status: "done", seen: true })).not.toContain(chipToneClass("success"));
+    expect(badge({ status: "done", seen: true })).toBe("");
   });
 
-  // Spec: accepted 09:43 ("Yes"): "Freigabe ausstehend" goes blue with needs input, a person's to act.
-  it("says a pending approval in blue", async () => {
-    await i18n.changeLanguage("de");
+  // Spec: accepted 09:43: a pending approval goes blue, a person's to act; T3 Code: Approval is its own label.
+  it("says Approval in blue, never folded into Input", async () => {
+    expect(await label("de", { status: "approval" })).toBe("Freigabe");
+    expect(await label("en", { status: "approval" })).toBe("Approval");
     expect(badge({ status: "approval" })).toContain(chipToneClass("info"));
   });
 
-  // Spec: accepted 09:43: a Run idle mid-Workflow shows blue "Eingabe", and under Geteilt names the host, whose Run it
-  // is, as a waiting person step does.
-  it("says Input while a Workflow waits for a person to go on, naming another person's host", async () => {
-    expect(await label("de", { status: "ready" })).toBe("Eingabe");
+  // Spec: T3 Code shows no label on a quiet row; Johannes, 4 Nov 07:23: another person's Run waiting on its host still
+  // says "Wartet auf Patrick" (kept, 23:36).
+  it("shows nothing for a Run idle mid-Workflow, but names another person's host", async () => {
+    expect(await label("de", { status: "ready" })).toBe("");
     expect(await label("de", { status: "ready", hostName: "Hanna" })).toBe("Wartet auf Hanna");
-    expect(badge({ status: "ready" })).toContain(chipToneClass("info"));
   });
 });
 
-// Spec: Johannes, 4 Nov 23:06: a Run row's state is one of T3 Code's four, "Input / Eingabe", Working, Done, Error;
-// 23:17: "It could be waiting too if its in a tool call". The badge maps what module C decides onto those four; the
-// hover still says what exactly (details on hover).
-describe("the four states a Run row shows", () => {
+// Spec: T3 Code's labels (the orchestrator, 23:36, from its source): Input, Approval, Working (queued for a slot too),
+// Failed, Done while unseen; nothing for ready, closed and offline (the connection shows apart).
+describe("the T3 labels a Run row shows", () => {
   it.each([
-    ["approval", "input"],
-    ["ready", "input"],
-    ["waiting", "working"],
-    ["offline", "working"],
-    ["closed", "done"],
-    ["failed", "failed"],
-  ] as const)("shows %s as %s", async (status, shown) => {
-    expect(await label("de", { status })).toBe(i18n.t(`threads.status.${shown}.label`));
-    expect(await label("en", { status })).toBe(i18n.t(`threads.status.${shown}.label`));
+    ["input", "Eingabe", "Input"],
+    ["working", "Arbeitet", "Working"],
+    ["waiting", "Arbeitet", "Working"],
+    ["failed", "Fehlgeschlagen", "Failed"],
+    ["closed", "", ""],
+    ["offline", "", ""],
+  ] as const)("shows %s as %j / %j", async (status, de, en) => {
+    expect(await label("de", { status })).toBe(de);
+    expect(await label("en", { status })).toBe(en);
   });
+});
+
+// Spec: T3 Code's precedence (the orchestrator, 23:36): Approval > Input > Working > Failed > Woke > Done > none. A woken
+// Run's "Woke" gives way to those four and takes Done's place.
+it("lets Approval, Input, Working and Failed outrank Woke, and Woke outrank Done", () => {
+  expect((["approval", "input", "working", "waiting", "failed"] as const).map(outranksWoke)).toEqual([true, true, true, true, true]);
+  expect((["done", "ready", "closed", "offline"] as const).map(outranksWoke)).toEqual([false, false, false, false]);
 });

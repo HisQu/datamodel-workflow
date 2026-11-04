@@ -62,9 +62,8 @@ it.each([true, false])("renders listing approvals without reading the Thread (pa
       root.render(createElement(MemoryRouter, null, createElement(ThreadListRow, { summary, hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined })));
     });
     expect(host.textContent).toContain("Tool approval · Run expand_entry on Desk PC");
-    // The row's state is one of T3 Code's four (Johannes, 4 Nov 23:06; 23:17 "waiting too if its in a tool call"):
-    // a pending approval reads Input, and the tool approval line above says which.
-    expect(host.textContent).toContain("Input");
+    // T3 Code's labels (the orchestrator, 23:36): a pending approval is its own label, Approval.
+    expect(host.textContent).toContain("Approval");
     expect(useApprovalTarget).toHaveBeenCalledWith("pc");
     expect(host.textContent).not.toContain("Expires");
     await act(async () => {
