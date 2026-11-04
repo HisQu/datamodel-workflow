@@ -3,7 +3,7 @@
   "description": "Turn a request and the entries into plain-language competency questions, flag repeats and possible duplicates, and merge what the curators approve.",
   "exports": {
     "merged": {"from_step": "merge", "part": "merged"},
-    "questions": {"from_step": "questions", "part": "questions"}
+    "questions": {"from_step": "review", "part": "result"}
   },
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28bcd4532639",
@@ -24,16 +24,17 @@
     {
       "key": "questions",
       "role": "main",
-      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@90e9ef2ea7a06f9287d77aa0cfa23a9c4bd7a34a"
+      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@c162973282e4cbe530eea00f2889ef25fb4f9ae6"
     },
     {
       "input_bindings": {
-        "change_set": {"from_step": "questions", "part": "proposed"}
+        "change_set": {"from_step": "questions", "part": "proposed"},
+        "question_flags": {"from_step": "questions", "part": "report"}
       },
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-076154dd7a86@0271e63a5dd6f151ef171e7b3b91bf8f34f8383e"
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@d4d563f1b7619c9f77b85368f03f642bc66175f9"
     },
     {
       "input_bindings": {

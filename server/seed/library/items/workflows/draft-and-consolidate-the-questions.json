@@ -1,11 +1,10 @@
 {
   "derived_from": null,
-  "description": "Draft plain-language competency questions from a research intent and the entries, consolidate them with the data model's, check them, and have a person review them.",
+  "description": "Draft plain-language competency questions from a research intent and the entries, consolidate them with the data model's, and check them; the process schema that nests it reviews them.",
   "exports": {
-    "comment": {"from_step": "review", "part": "comment"},
+    "consolidated": {"from_step": "consolidate", "part": "consolidated"},
     "matches": {"from_step": "consolidate", "part": "matches"},
     "proposed": {"from_step": "draft", "part": "result"},
-    "questions": {"from_step": "review", "part": "result"},
     "report": {"from_step": "consolidate", "part": "report"}
   },
   "format": "dmw-workflow/2",
@@ -19,7 +18,7 @@
       "key": "draft",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@d59440824cca12816d2d4b6d2b21726bd94214dc"
+      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@fdcb0e3d73169239ce649d6df469827ee0e3e06f"
     },
     {
       "input_bindings": {
@@ -38,23 +37,13 @@
       "role": "main",
       "start": "automatic",
       "step": "01a15806-d722-75c5-a78e-28b99d10f224@b5dc7a9e3d4acc5b8b69e66609325fc2479356ee"
-    },
-    {
-      "input_bindings": {
-        "change_set": {"from_step": "draft", "part": "result"},
-        "report": {"from_step": "consolidate", "part": "report"}
-      },
-      "key": "review",
-      "role": "main",
-      "start": "automatic",
-      "step": "01a19dc0-41c8-7137-8d6a-4db8ffa1fe42@c0a6700d46382ca6ea3367c608f78ff76e5570b7"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Entwerfen Sie aus einem Forschungsanliegen und den Einträgen Kompetenzfragen in einfacher Sprache, führen Sie sie mit denen des Datenmodells zusammen, prüfen Sie sie und sehen Sie sie durch.",
+      "description": "Entwerfen Sie aus Forschungsanliegen und Einträgen Kompetenzfragen in einfacher Sprache, gleichen Sie sie mit dem Datenmodell ab und prüfen Sie sie; das umgebende Prozessschema lässt sie durchsehen.",
       "name": "Fragen entwerfen und abgleichen"
     }
   }

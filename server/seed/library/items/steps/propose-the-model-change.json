@@ -72,21 +72,11 @@
     },
     {
       "accepts": [
-        {"type": "http://www.w3.org/2001/XMLSchema#string"}
-      ],
-      "default": null,
-      "description": "",
-      "label": "Review comment",
-      "name": "review_comment",
-      "required": false
-    },
-    {
-      "accepts": [
         {"type": "https://w3id.org/hisqu/dmw/process#ChangeSet"}
       ],
       "default": null,
       "description": "",
-      "label": "Reviewed competency questions",
+      "label": "Consolidated competency questions",
       "name": "reviewed_questions",
       "required": false
     },
@@ -111,7 +101,7 @@
       "required": false
     }
   ],
-  "description": "Model the entries from the intent and reviewed annotations, propose missing terms with their trigger forms, add each entry's individuals as an example, and say which questions it answers.",
+  "description": "Model the entries from the intent and checked annotations, propose missing terms with their trigger forms, add each entry's individuals as an example, and say which questions it answers.",
   "format": "dmw-step/2",
   "inputs": {
     "annotations": {
@@ -131,10 +121,6 @@
       "required": false
     },
     "plan": {
-      "accepts": ["text"],
-      "required": false
-    },
-    "review_comment": {
       "accepts": ["text"],
       "required": false
     },
@@ -202,7 +188,6 @@
       },
       "source": "selector"
     },
-    "review_comment": {"input": "review_comment", "source": "input"},
     "reviewed_questions": {"input": "reviewed_questions", "source": "input"},
     "slice": {"input": "slice", "source": "input"},
     "term_properties": {
@@ -214,7 +199,7 @@
       "source": "selector"
     }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@8b11653eb82d30fe1d7d08d23a862f68cbe83907",
+  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@1461b86b67de99a8334295aef3806810f74ae8b3",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
@@ -267,8 +252,7 @@
         "equivalents": "Mögliche gleichwertige Begriffe",
         "intent": "Forschungsanliegen",
         "plan": "Vorgeschlagener Plan",
-        "review_comment": "Prüfkommentar",
-        "reviewed_questions": "Geprüfte Kompetenzfragen",
+        "reviewed_questions": "Abgeglichene Kompetenzfragen",
         "similar": "Ähnliche Beispiele",
         "slice": "Datenmodellausschnitt",
         "subject": "Dokument oder Auswahl"
@@ -276,15 +260,14 @@
       "name": "Die Modelländerung vorschlagen"
     },
     "en": {
-      "description": "Model the entries from the intent and reviewed annotations, propose missing terms with their trigger forms, add each entry's individuals as an example, and say which questions it answers.",
+      "description": "Model the entries from the intent and checked annotations, propose missing terms with their trigger forms, add each entry's individuals as an example, and say which questions it answers.",
       "input_labels": {
         "annotations": "Annotations",
         "candidates": "Suggested terms",
         "equivalents": "Possible equivalent terms",
         "intent": "Research intent",
         "plan": "Proposed plan",
-        "review_comment": "Review comment",
-        "reviewed_questions": "Reviewed competency questions",
+        "reviewed_questions": "Consolidated competency questions",
         "similar": "Similar examples",
         "slice": "Data-model excerpt",
         "subject": "Document or selection"

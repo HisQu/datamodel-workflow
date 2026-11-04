@@ -80,7 +80,7 @@
     {
       "key": "annotation",
       "role": "main",
-      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@8bf0bebbe9c666e5507a0e1565293727fd28acad"
+      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@811689e1eebcce4df2517ccf9a970e830c6bc9a1"
     },
     {
       "input_bindings": {
@@ -93,12 +93,14 @@
     },
     {
       "input_bindings": {
+        "annotation_check": {"from_step": "annotation", "part": "check"},
+        "annotations": {"from_step": "annotation", "part": "annotations"},
         "change_set": {"from_step": "save", "part": "change_set"}
       },
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-076154dd7a86@0271e63a5dd6f151ef171e7b3b91bf8f34f8383e"
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@d4d563f1b7619c9f77b85368f03f642bc66175f9"
     },
     {
       "input_bindings": {
