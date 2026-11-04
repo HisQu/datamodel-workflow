@@ -65,8 +65,14 @@ async def _accept_workflow(world: World) -> VersionRef:
             }
         )
     )
+    # Its own name, as the library's: one current Workflow holds a name (workflow-names WN-1),
+    # so another of this project's under `workflow`'s name would be its next version.
     shipped = workflow([use("accept", step)]).model_copy(
-        update={"purpose": WorkflowPurpose.ACCEPT_RESULTS, "declared_inputs": (_RESULT_INPUT,)}
+        update={
+            "name": "Accept the knowledge data",
+            "purpose": WorkflowPurpose.ACCEPT_RESULTS,
+            "declared_inputs": (_RESULT_INPUT,),
+        }
     )
     reference = VersionRef.parse(await proposal.add(shipped))
     await proposal.merge()
