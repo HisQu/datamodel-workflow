@@ -1447,11 +1447,6 @@
         "reason": "import SaveAsWorkflowDialog from \"../../workflowSaving/SaveAsWorkflowDialog\"; export these bindings from features/workflowSaving/index.ts."
       },
       {
-        "file": "features/threads/page/ThreadSubjectLink.tsx",
-        "imports": "features/sources",
-        "reason": "import { useDocumentName } from \"../../sources/document/useSourceDocument\"; export these bindings from features/sources/index.ts."
-      },
-      {
         "file": "features/threads/page/ThreadView.tsx",
         "imports": "features/memories",
         "reason": "import KeepAsMemory from \"../../memories/keep/KeepAsMemory\"; import ThreadMemories from \"../../memories/ThreadMemories\"; import { agentMemorySave } from \"../../memories/agentSave\"; import { memoryUnderReview } from \"../../memories/memoryUnderReview\"; export these bindings from features/memories/index.ts."
