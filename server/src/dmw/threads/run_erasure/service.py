@@ -290,7 +290,7 @@ class RunErasure:
             if error.code is not ErrorCode.ILLEGAL_STATE_TRANSITION:
                 raise
             details = error.details or {}
-            kept: Kept = {
+            kept = {
                 kind: tuple(str(value) for value in values)
                 for detail, kind in (
                     ("releases", ErasureKeptKind.RELEASES),
