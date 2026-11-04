@@ -1,14 +1,14 @@
 import { useTranslation } from "react-i18next";
 import Chip from "../../../ui/feedback/Chip";
 import { termName, useTermCards, type TermCards } from "../../ontology/terms/termNames";
-import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
-import { describeStatement, mostSpecificClasses, type Individual, type StatementDescription, type StatementValue } from "./aboxViewModel";
+import { mostSpecificClasses, type Individual, type StatementDescription, type StatementLayout, type StatementValue } from "./aboxViewModel";
 import TermLink from "./TermLink";
 
 interface StatementSummaryProps {
-  readonly statement: InstanceStatement;
-  /** `groupIndividuals`' answer for the statements shown together, which names the individuals this one refers to. */
-  readonly individuals: readonly Individual[];
+  /** The statement as its view lays it out (`layOutStatement`). */
+  readonly layout: StatementLayout;
+  /** What the agent wrote about it; `""` for nothing. */
+  readonly note: string;
   /** The commit of the data model version it was written against, where its terms are named and open. */
   readonly modelCommit: string;
 }
@@ -16,20 +16,34 @@ interface StatementSummaryProps {
 /**
  * One statement as a historian reads it (F94, O-1): the class of what it is about and its name,
  * then one row per property under the data model's label. Its words are the text's, shown there,
- * not quoted again; a term opens on the Data model beside (F75).
+ * not quoted again; a term opens on the Data model beside (F75). The evidence that anchors it in
+ * the text, such as its mentions and attestations, follows closed (AB-5), with the note when the
+ * statement itself only names things.
  */
-export default function StatementSummary({ statement, individuals, modelCommit }: StatementSummaryProps) {
+export default function StatementSummary({ layout, note, modelCommit }: StatementSummaryProps) {
+  const { t } = useTranslation();
   const cards = useTermCards(modelCommit);
-  const [main, ...others] = describeStatement(statement, individuals, (iri) => cards?.has(iri) === true);
+  const [main, ...others] = layout.said;
+  const separated = (description: StatementDescription) => (
+    <div key={description.individual.iri} className="border-t border-[var(--app-border)] pt-1">
+      <Described description={description} cards={cards} commit={modelCommit} />
+    </div>
+  );
+  const noteText = note === "" ? null : <p className="app-text-muted text-xs">{note}</p>;
+  // A note on what a statement says shows with it; on one that only names things, it is about the evidence.
+  const noteWithEvidence = layout.evidence.length > 0 && layout.said.every((description) => description.rows.length === 0);
   return (
     <div className="space-y-1">
       {main === undefined ? null : <Described description={main} cards={cards} commit={modelCommit} />}
-      {others.map((description) => (
-        <div key={description.individual.iri} className="border-t border-[var(--app-border)] pt-1">
-          <Described description={description} cards={cards} commit={modelCommit} />
-        </div>
-      ))}
-      {statement.note === "" ? null : <p className="app-text-muted text-xs">{statement.note}</p>}
+      {others.map(separated)}
+      {noteWithEvidence ? null : noteText}
+      {layout.evidence.length === 0 ? null : (
+        <details className="space-y-1 text-xs">
+          <summary className="app-text-muted w-fit cursor-pointer">{t("data.abox.evidence")}</summary>
+          {layout.evidence.map(separated)}
+          {noteWithEvidence ? noteText : null}
+        </details>
+      )}
     </div>
   );
 }

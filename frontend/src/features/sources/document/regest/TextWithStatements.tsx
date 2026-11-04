@@ -4,7 +4,9 @@ import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { formatDocumentVersionRef } from "../../../../shared/references/contentReferences";
 import type { EvidenceMark } from "../../../annotation/textEvidence";
 import type { ChatReference } from "../../../chatReferences";
-import { absorbNamedIndividuals, groupIndividuals } from "../../../knowledgeData/abox/aboxViewModel";
+import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
+import { useAboxViewProfile } from "../../../knowledgeData/abox/aboxViewProfile";
+import { useTermCardsByCommit } from "../../../ontology";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
 import PartStatements from "./PartStatements";
 import { itemKeys, regestParts, type PlacedStatement, type RegestResult } from "./regestParts";
@@ -39,14 +41,24 @@ export default function TextWithStatements({ document, results, annotations, ask
   const shown = formatDocumentVersionRef(document.ref);
   const language = i18n.resolvedLanguage ?? "en";
   const individuals = useMemo(() => groupIndividuals(results.flatMap((result) => result.statements), language), [results, language]);
+  const profile = useAboxViewProfile();
+  const placement = useMemo(() => regestParts(shown, document.segments, results), [shown, document.segments, results]);
+  const commits = useMemo(() => [...new Set([...placement.parts.values(), placement.unplaced].flat().map((placed) => placed.modelCommit))].filter((commit) => commit !== ""), [placement]);
+  const cards = useTermCardsByCommit(commits);
   const { byPart, unplaced } = useMemo(() => {
-    const placement = regestParts(shown, document.segments, results);
-    const absorbed = (statements: readonly PlacedStatement[]) => absorbNamedIndividuals(statements, individuals, () => false);
-    return {
-      byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, absorbed(statements)])),
-      unplaced: absorbed(placement.unplaced),
+    // Each statement is laid out once, by its project's profile and its model version's terms
+    // (AB-5); until both are read, the text shows without them, so nothing jumps when they come.
+    if (profile === null || commits.some((commit) => !cards.has(commit))) return { byPart: new Map<string, ShownStatement<PlacedStatement>[]>(), unplaced: [] };
+    const layOut = (placed: PlacedStatement) => {
+      const terms = cards.get(placed.modelCommit) ?? null;
+      const descriptions = describeStatement(placed.statement, individuals, (iri) => terms?.has(iri) === true);
+      return layOutStatement(descriptions, profile, (iri) => terms?.get(iri)?.parents ?? []);
     };
-  }, [shown, document.segments, results, individuals]);
+    return {
+      byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, absorbNamedIndividuals(statements, layOut)])),
+      unplaced: absorbNamedIndividuals(placement.unplaced, layOut),
+    };
+  }, [placement, commits, individuals, cards, profile]);
   // Every statement key leads to all the keys of the line that shows it.
   const lineKeys = useMemo(() => new Map([...byPart.values(), unplaced].flat().flatMap((item) => itemKeys(item).map((key) => [key, itemKeys(item)] as const))), [byPart, unplaced]);
   const marks = useMemo((): EvidenceMark[] => results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence
@@ -70,7 +82,7 @@ export default function TextWithStatements({ document, results, annotations, ask
       });
     },
   };
-  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} individuals={individuals} focus={focus} askInProject={askInProject} extra={statementExtra} />;
+  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} focus={focus} askInProject={askInProject} extra={statementExtra} />;
   return (
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
       <DocumentParts

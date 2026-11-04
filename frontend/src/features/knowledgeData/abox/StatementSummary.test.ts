@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest";
 import type { TermCard } from "../../../api/content/ontologyApi";
 import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import i18n from "../../../i18n";
-import { groupIndividuals } from "./aboxViewModel";
+import { describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, type AboxViewProfile } from "./aboxViewModel";
 import StatementSummary from "./StatementSummary";
 
 // A fictional model in the shape of a factoid ontology and a register's (factoid, event, participation, date
@@ -40,6 +40,12 @@ vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selec
 vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
 
 const line = (subject: string, predicate: string, object: string) => `<${ENTITY}${subject}> <${predicate}> ${object} .`;
+// As the regest lays it out: described by the model version's terms, folded by a project's profile.
+const laidOut = (statement: InstanceStatement, profile: AboxViewProfile) => layOutStatement(
+  describeStatement(statement, groupIndividuals([statement], "de"), (iri) => CARDS.some((each) => each.iri === iri)),
+  profile,
+  (iri) => CARDS.find((each) => each.iri === iri)?.parents ?? [],
+);
 const factoid: InstanceStatement = {
   number: 1, iri: "", note: "",
   evidence: [{ segment: "d1@aaa#head", segmentIri: "", start: 0, end: 20, quote: "supplicat Ortwinus" }],
@@ -72,7 +78,7 @@ it("draws any statement of the pinned model with the model's labels in the reade
   const root = createRoot(container);
   try {
     await act(async () => {
-      root.render(createElement(StatementSummary, { statement: factoid, individuals: groupIndividuals([factoid], "de"), modelCommit: COMMIT }));
+      root.render(createElement(StatementSummary, { layout: laidOut(factoid, NO_VIEW_PROFILE), note: factoid.note, modelCommit: COMMIT }));
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -92,5 +98,41 @@ it("draws any statement of the pinned model with the model's labels in the reade
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
     await i18n.changeLanguage("en");
+  }
+});
+
+it("shows what a statement says open and its evidence closed, with the note where it belongs", async () => {
+  // Spec: Johannes, 4 Nov 06:51, "clarity and focus"; the brief: the claims first, the evidence on demand
+  // (AB-5). A note on a statement that only names someone is about its evidence and folds with it; a note on
+  // what a statement says stays beside it. Every note can still be read (F154).
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set() };
+  const named: InstanceStatement = {
+    ...factoid,
+    note: "Attested once in the head.",
+    triples: [line("ortwin", TYPE, `<${REGISTER}Person>`), line("ortwin", LABEL, '"Ortwin Fabelmann"'), line("att", TYPE, `<${FACTOIDS}Attestation>`), line("att", `${FACTOIDS}attests`, `<${ENTITY}ortwin>`)],
+  };
+  const claimed: InstanceStatement = { ...factoid, note: "The petition is granted.", triples: [...factoid.triples, line("f1", `${FACTOIDS}usesAttestation`, `<${ENTITY}att>`), line("att", TYPE, `<${FACTOIDS}Attestation>`)] };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const outsideFold = () => {
+    const copy = container.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll("details").forEach((fold) => { fold.remove(); });
+    return copy.textContent;
+  };
+  try {
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(named, profile), note: named.note, modelCommit: COMMIT })); await Promise.resolve(); });
+    expect(container.querySelector("details")?.open).toBe(false);
+    expect(container.querySelector("summary")?.textContent).toBe("Evidence");
+    expect(outsideFold()).toContain("Ortwin Fabelmann");
+    expect(outsideFold()).not.toContain("Attested once in the head.");
+    expect(container.querySelector("details")?.textContent).toContain("Attested once in the head.");
+
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(claimed, profile), note: claimed.note, modelCommit: COMMIT })); await Promise.resolve(); });
+    expect(outsideFold()).toContain("The petition is granted.");
+    expect(outsideFold()).not.toContain("usesAttestation");
+    expect(container.querySelector("details")?.textContent).toContain("usesAttestation");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
