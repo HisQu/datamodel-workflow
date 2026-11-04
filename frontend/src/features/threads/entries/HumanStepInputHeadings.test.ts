@@ -38,30 +38,54 @@ function request(report: { status: string; results: unknown[] }): HumanStepReque
   } as unknown as HumanStepRequestedPayload;
 }
 
-async function headings(language: string, payload: HumanStepRequestedPayload): Promise<HTMLElement[]> {
+interface Rendered {
+  readonly summaries: HTMLElement[];
+  readonly links: HTMLAnchorElement[];
+  /** The focusable controls in document order, which is Tab's order where none sets a tabindex, by tag and text; a
+   * folded input's content takes no focus. The browser's own Tab and Enter are walked headless (keyboard-walk). */
+  readonly tabOrder: string[][];
+}
+
+async function rendered(language: string, payload: HumanStepRequestedPayload): Promise<Rendered> {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const container = document.createElement("div");
   const root = createRoot(container);
   await i18n.changeLanguage(language);
   await act(async () => { root.render(createElement(MemoryRouter, null, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(ThreadContext.Provider, { value: CONTEXT }, createElement(HumanStepInputs, { payload }))))); await Promise.resolve(); });
-  const found = [...container.querySelectorAll("summary")];
+  const controls = [...container.querySelectorAll<HTMLElement>("summary, a[href], button")];
+  const found: Rendered = {
+    summaries: [...container.querySelectorAll("summary")],
+    links: [...container.querySelectorAll("a[href]")].filter((link): link is HTMLAnchorElement => link instanceof HTMLAnchorElement),
+    tabOrder: controls
+      .filter((control) => control.tagName === "SUMMARY" || control.closest("details:not([open])") === null)
+      .map((control) => [control.tagName, control.textContent]),
+  };
   await act(async () => { root.unmount(); await Promise.resolve(); });
   await i18n.changeLanguage("en");
   return found;
 }
 
+async function headings(language: string, payload: HumanStepRequestedPayload): Promise<HTMLElement[]> {
+  return (await rendered(language, payload)).summaries;
+}
+
+// Spec: Sol on P2-3 (S2) and the orchestrator, 16:34, for b89: the source link sits beside the fold's heading, not
+// inside its summary, which is the fold's toggle: a link inside it is a control inside a control. The toggle is named
+// by its input and result alone; Tab goes from an input's toggle to its source link, then to the next input.
 it.each([
-  ["de", "aus Eintrag 10", "aus Eintrag 84"],
-  ["en", "from entry 10", "from entry 84"],
-])("says in words which entry an input comes from, linked to it with the up cue (%s)", async (language, fromCheck, fromNotes) => {
-  const [check, notes] = await headings(language, request({ status: "pass", results: [checkResult("pass", 0)] }));
-  for (const [heading, words, entry] of [[check, fromCheck, 10], [notes, fromNotes, 84]] as const) {
-    expect(heading?.textContent).not.toContain("#");
-    const link = heading?.querySelector("a");
-    expect(link?.textContent).toBe(words);
-    expect(link?.getAttribute("href")).toBe(appPaths.thread("fictional-thread", entry));
-    expect(link?.classList.contains("app-link-cue-up")).toBe(true);
-  }
+  ["de", "Prüfung der Annotationen Bestanden", "aus Eintrag 10", "aus Eintrag 84"],
+  ["en", "Check of the annotations Pass", "from entry 10", "from entry 84"],
+])("names an input's source entry in words, as a link beside its fold's toggle (%s)", async (language, checkName, fromCheck, fromNotes) => {
+  const { summaries, links, tabOrder } = await rendered(language, request({ status: "pass", results: [checkResult("pass", 0)] }));
+  // Neither the toggle nor the link takes a name from an attribute, so each is named by its content (accname 1.2).
+  expect([...summaries, ...links].filter((control) => control.hasAttribute("aria-label") || control.hasAttribute("aria-labelledby"))).toEqual([]);
+  expect(summaries.map((summary) => summary.textContent)).toEqual([checkName, "Notes"]);
+  expect(summaries.map((summary) => summary.querySelector("a"))).toEqual([null, null]);
+  expect(tabOrder).toEqual([["SUMMARY", checkName], ["A", fromCheck], ["SUMMARY", "Notes"], ["A", fromNotes]]);
+  expect(links.map((link) => [link.textContent, link.getAttribute("href"), link.classList.contains("app-link-cue-up")])).toEqual([
+    [fromCheck, appPaths.thread("fictional-thread", 10), true],
+    [fromNotes, appPaths.thread("fictional-thread", 84), true],
+  ]);
 });
 
 // The verdict always shows, and the findings beside it: a passing check may hold warnings (Sol r1 S1).

@@ -13,6 +13,7 @@ import SourceView from "../../../ui/content/source/SourceView";
 import Field from "../../../ui/forms/Field";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
+import { classNames } from "../../../ui/styles/classNames";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { answerProblems, NO_ANSWER_PROBLEMS, sameAnnotations } from "../../annotation/annotationEditing";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
@@ -106,21 +107,24 @@ export function HumanStepInputs({ payload, edited, opened }: { payload: HumanSte
   return inputs.map((input) => {
     const name = inputName(input, translation, t);
     const report = inputCheckReport(input);
-    // Its heading says what a folded check found and, in words, which entry of this Run it comes from (P2-3).
+    const from = input.from_entry;
+    // Its heading says what a folded check found (P2-3); beside it, at the line's end and after it for Tab, a link
+    // says which entry of this Run the input comes from: never inside the summary, the fold's toggle (S2).
     return (
-      <details key={input.slot} open={inputs.length === 1 || input.slot === reviewed || input.slot === edited?.slot || opened?.(input) === true}>
-        <summary className="app-text-muted cursor-pointer text-xs">
-          {name}
-          {report === null ? null : <> <CheckReportChip report={report} /></>}
-          {input.from_entry === null ? null : (
-            <>
-              {" · "}
-              <EntryLink entry={input.from_entry}>{t("threads.humanStep.inputFrom", { entry: input.from_entry })}</EntryLink>
-            </>
-          )}
-        </summary>
-        {input.slot === edited?.slot ? edited.view : <HumanStepInputView input={input} name={name} report={report} />}
-      </details>
+      <div key={input.slot} className="relative">
+        <details open={inputs.length === 1 || input.slot === reviewed || input.slot === edited?.slot || opened?.(input) === true}>
+          <summary className={classNames("app-text-muted cursor-pointer text-xs", from === null ? null : "mr-32")}>
+            {name}
+            {report === null ? null : <> <CheckReportChip report={report} /></>}
+          </summary>
+          {input.slot === edited?.slot ? edited.view : <HumanStepInputView input={input} name={name} report={report} />}
+        </details>
+        {from === null ? null : (
+          <span className="absolute right-0 top-0 text-xs">
+            <EntryLink entry={from}>{t("threads.humanStep.inputFrom", { entry: from })}</EntryLink>
+          </span>
+        )}
+      </div>
     );
   });
 }
