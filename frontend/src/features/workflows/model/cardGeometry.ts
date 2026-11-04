@@ -111,6 +111,8 @@ export interface PortTab {
 export interface BottomDot {
   readonly port: GraphPort;
   readonly x: number;
+  /** Its words' width under it, for an output the vertical layout moved there; else `null`. */
+  readonly width: number | null;
 }
 
 export interface CardGeometry {
@@ -173,17 +175,31 @@ const BODY_TOP = CARD.border + CARD.paddingTop;
 /** Where `then` arrows meet a card's or a frame's sides: its header's middle. */
 export const THEN_Y = BODY_TOP + CARD.header / 2;
 
+/**
+ * The edge a port of `node` is drawn on. A port's side is the horizontal layout's; in the
+ * vertical layout a pipeline card's outputs go to its bottom edge, so the card holds only its
+ * inputs' column and is narrower (Johannes, 4 Nov 23:23). Inputs stay left, feeds on top.
+ */
+export function drawnSide(node: GraphNode, side: GraphPort["side"], orientation: GraphOrientation = "horizontal"): GraphPort["side"] {
+  return orientation === "vertical" && node.band === "main" && side === "right" ? "bottom" : side;
+}
+
 /** The geometry of a card: any node drawn as a card, open or closed (not an open frame). */
 export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometry {
   const base = factLines(node, options.density);
-  const left = node.ports.filter((port) => port.side === "left");
-  const right = node.ports.filter((port) => port.side === "right");
-  const top = node.ports.filter((port) => port.side === "top");
-  const bottom = node.ports.filter((port) => port.side === "bottom");
+  const on = (side: GraphPort["side"]) => node.ports.filter((port) => drawnSide(node, port.side, options.orientation) === side);
+  const left = on("left");
+  const right = on("right");
+  const top = on("top");
+  const bottom = on("bottom");
   const baseWidth = options.open ? CARD.openWidth : node.band === "main" ? CARD.mainWidth : CARD.inputWidth;
   const needs = options.words === undefined ? { width: baseWidth, headerLines: 1 as const } : wordsNeed(options.words, left, right, baseWidth + CARD.words.maxWiden);
   const tabWidths = top.map((port) => tabWidth(options.words?.ports.get(port.id) ?? port.name.length));
-  const width = Math.max(baseWidth, needs.width, tabWidths.reduce((sum, tab) => sum + tab, 0) + CARD.tab.gap * (top.length + 1));
+  // Outputs moved to the bottom carry their words under it, spread like the tabs, so they never overlap.
+  const moved = drawnSide(node, "right", options.orientation) === "bottom";
+  const dotWidths = moved ? bottom.map((port) => tabWidth(options.words?.ports.get(port.id) ?? port.name.length)) : null;
+  const spread = (widths: readonly number[]) => widths.reduce((sum, tab) => sum + tab, 0) + CARD.tab.gap * (widths.length + 1);
+  const width = Math.max(baseWidth, needs.width, spread(tabWidths), spread(dotWidths ?? []));
   // On the run graph a card's line takes a third line when two can't hold it at the card's width (taste r2 T1-1): the
   // card grows down, never wider, so a narrow pane beside the Run still frames it (taste r3 T3-1).
   const perLine = Math.floor((width - 2 * CARD.paddingX) / CARD.words.characterWidth);
@@ -214,7 +230,10 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   for (const tab of tabs) {
     anchors.set(tab.port.id, { x: tab.x, y: -CARD.tab.rise });
   }
-  const dots = bottom.map((port, index): BottomDot => ({ port, x: (width * (index + 1)) / (bottom.length + 1) }));
+  const dots =
+    dotWidths === null
+      ? bottom.map((port, index): BottomDot => ({ port, x: (width * (index + 1)) / (bottom.length + 1), width: null }))
+      : spreadTabs(bottom, dotWidths, width).map((tab): BottomDot => tab);
   for (const dot of dots) {
     anchors.set(dot.port.id, { x: dot.x, y: height });
   }
