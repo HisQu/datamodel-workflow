@@ -156,11 +156,12 @@ class Replies(Protocol):
 
 
 def answer_request(connection: Replies, line: bytes, token: str, ended: threading.Event) -> None:
-    """One request to end the hold: a line naming the job (`token`) is answered ENDING and sets
-    `ended`; any other gets no answer."""
+    """One request to end the hold: a line naming the job (`token`) sets `ended`, then is
+    answered ENDING, so ENDING means the hold's end is set; the end stands even if the answer
+    can't be sent. Any other line gets no answer."""
     if line.strip() == token.encode():
-        connection.sendall(ENDING)
         ended.set()
+        connection.sendall(ENDING)
 
 
 @contextlib.contextmanager
