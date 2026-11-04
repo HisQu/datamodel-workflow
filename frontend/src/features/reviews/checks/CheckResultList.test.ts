@@ -31,7 +31,8 @@ describe("the one list of check results", () => {
   it("shows one warning when several focus nodes carry the same message, retaining the count", () => {
     const warning = "QP-4: no two current terms share a label in the same language.";
     const markup = text([{ ...question("fail", "Quality", "Label checks"), kind: "shapes", findingMessages: [warning, warning], findingCount: 2 }]);
-    expect(markup.split(warning)).toHaveLength(2);
+    // Shown without its shape's code (usability round 6, P1).
+    expect(markup.split("no two current terms share a label in the same language.")).toHaveLength(2);
     expect(markup).toContain("1 shown · 2 listed · 2 in total");
   });
   // Spec: Sol round 2 on Demo 1 (P3): a consolidation row relates a question to the data model's questions; its
@@ -65,6 +66,30 @@ describe("the one list of check results", () => {
     expect(markup).toContain("Question Which fictional benefices fell vacant?");
     expect(markup).not.toContain("PCQ-9");
     expect(markup).not.toContain("CQ-12a");
+  });
+
+  // Spec: usability round 6 on the b88 sandbox, P1 (4 Nov 21:30 brief, item 1): rule codes ("cax-dw", "AL-5") and full
+  // IRIs showed on the check lines. A rule set reads by its name and count, its rules under "Technical details"; a
+  // finding reads by its terms' names, without its shape's code.
+  it("names a rule set's rules only under its technical details", () => {
+    const consistency: CheckResult = { ...question("pass", "", "No contradiction found."), kind: "consistency", title: null, ruleSet: { name: "OWL 2 RL subset", rules: ["cax-dw", "prp-irp"] } };
+    const markup = renderToStaticMarkup(createElement(CheckResultList, { results: [consistency] }));
+    const folded = /<details[^>]*>.*<\/details>/su.exec(markup)?.[0] ?? "";
+    const visible = markup.replace(folded, "");
+
+    expect(visible).toContain("OWL 2 RL subset");
+    expect(visible).not.toContain("cax-dw");
+    expect(folded).toContain(i18n.t("reviews.curation.technical"));
+    expect(folded).toContain("cax-dw, prp-irp");
+  });
+
+  it("shows a finding by its terms' names, without its shape's code or full IRIs", () => {
+    const finding = "AL-5: term https://example.org/fictional/model#BirthImpedimentState has an exact/close mapping to reference concept http://example.org/fictional/reference/Eheliche_Geburt_Mangel but lacks trigger forms: def. natalium.";
+    const markup = text([{ ...question("pass", "DMW term alignment shapes", "The checked graphs conform to the shapes."), kind: "shapes", findingMessages: [finding], findingCount: 1 }]);
+
+    expect(markup).toContain("term BirthImpedimentState has an exact/close mapping to reference concept Eheliche_Geburt_Mangel but lacks trigger forms: def. natalium.");
+    expect(markup).not.toContain("https://");
+    expect(markup).not.toContain("AL-5");
   });
 
   it("shows no question line for a run without questions", () => {

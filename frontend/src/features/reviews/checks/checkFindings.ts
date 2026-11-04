@@ -1,8 +1,25 @@
 import type { TFunction } from "i18next";
 import type { ItemChange, ShapeViolation } from "../../../api/content/reviewDecoders";
+import { iriLocalName } from "../../../shared/references/shortReferences";
 import { plainTriple, type PlainTerm } from "../diff/plainTriples";
 
 const ITEM_VERSION = /\/items\/([0-9a-f-]{36})\/versions\/([^/]+)$/;
+
+/** The code a shape's message starts with ("AL-5: ", "QP-7: "): it names the shape in its file, never on the screen. */
+const SHAPE_CODE = /^[A-Z]{2,}-\d+[a-z]?:\s+/u;
+const IRI_IN_TEXT = /<?(https?:\/\/[^\s<>"'(),]+)>?/gu;
+
+/**
+ * A finding's message as people read it (usability round 6, P1): without its shape's code, and each full IRI the
+ * message interpolates by its local name, as the data model names it ("BirthImpedimentState"). The raw message stays
+ * available where the finding shows.
+ */
+export function findingText(message: string): string {
+  return message.replace(SHAPE_CODE, "").replace(IRI_IN_TEXT, (_match, iri: string) => {
+    const trimmed = iri.replace(/[.;:]+$/u, "");
+    return iriLocalName(trimmed) + iri.slice(trimmed.length);
+  });
+}
 
 /** The item version a finding is about, as a version reference (`<item>@<version>`), if its focus is one. */
 export function itemVersionReference(focus: string | null): string | null {

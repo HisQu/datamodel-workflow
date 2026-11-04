@@ -27,12 +27,12 @@ export default function ForkPreviewList({ threadId, projectId, choice }: { threa
 
 /** The steps, named by the fork's own Workflow version, not the Thread's (R3-02). */
 function PreviewSteps({ preview, projectId }: { preview: ForkPreview; projectId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { state: process } = useThreadProcess(preview.workflow, projectId);
   if (process.status === "loading") {
     return <LoadStatus state={process} loadingLabel={t("threads.fork.preview.loading")} />;
   }
-  const names = process.status === "loaded" && process.value !== null ? stepNamesOf(process.value) : NO_STEP_NAMES;
+  const names = process.status === "loaded" && process.value !== null ? stepNamesOf(process.value, i18n.resolvedLanguage) : NO_STEP_NAMES;
   return (
     <section className="space-y-1 text-sm">
       <h3 className="app-title font-semibold">{t("threads.fork.preview.title")}</h3>
