@@ -855,9 +855,10 @@ repository, such as `embedding`, comes carried by a release (from 0.1.8), as the
 wheel whose sha256 the manifest pins (connector-release.md RE-2). A connector run from source
 finds it in `find_links`: `just tool-wheels` builds every package in `scripts/tool_wheels.toml`
 once, from its pinned commit, with the user's own SSH and outside every sandbox, into
-`.local/dmw/wheels`, and checks that the wheel has the version tools pin. A carried wheel and a
-different file of the same version in `find_links` count as two candidates, and the tool is
-refused until one goes; the same bytes count once. A tool that pins a package with no wheel
+`.local/dmw/wheels`, and checks that the wheel has the version tools pin. For a version the
+release carries, the carried wheel wins over a `find_links` file of that version (another build
+has other bytes); two different `find_links` files of a version nothing carries still count as
+ambiguous, and the tool is refused. A tool that pins a package with no wheel
 fails before it runs, with `tool_environment_failed` and a message that names the package
 and the fix, never a local path. The connector's own GTA environment (`gta-environments/`)
 is different: the connector installs it, not a tool, from `git+ssh` with the SSH variables,
