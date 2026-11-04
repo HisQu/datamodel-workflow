@@ -21,11 +21,20 @@ export function requestWaitText(step: ProjectedHumanStep, refusal: ViewerRefusal
  * its curators or the memory's owner decide, the viewer perhaps among them.
  */
 export function requestTurnText(step: ProjectedHumanStep, hostName: string | null, t: TFunction): string | null {
-  return ANSWERED_BY_WRITERS.has(step.audience) && hostName !== null ? t("threads.waits.hostTurn", { name: hostName }) : null;
+  return HOSTS_TURN[step.audience] && hostName !== null ? t("threads.waits.hostTurn", { name: hostName }) : null;
 }
 
-/** Module C's `RequestAudience.writes`: answered by whoever may write in the Run, not by an owner. */
-const ANSWERED_BY_WRITERS: ReadonlySet<RequestAudience> = new Set<RequestAudience>(["host", "participants"]);
+/**
+ * Whether the badge names the host for each audience module C sends: yes where the Run's writers answer, no where an
+ * owner decides. Every audience is worded here, so a new one fails the typecheck until it is.
+ */
+const HOSTS_TURN: Readonly<Record<RequestAudience, boolean>> = {
+  host: true,
+  participants: true,
+  change_set_curators: false,
+  result_curators: false,
+  memory_owner: false,
+};
 
 /** The open request after the Run left its Workflow: module C keeps it open (W22-D2, provisional), and no step shows it until the host resumes the Workflow. */
 export function workflowLeftText(hostName: string | null, t: TFunction): string {
