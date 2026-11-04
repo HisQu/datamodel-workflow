@@ -1,0 +1,6 @@
+/**
+ * Annotations and the evidence drawn on a text. Code outside the folder imports only what is
+ * exported here (DR-A-08).
+ */
+/** Pointing at and choosing what a text's words support, shared by the text and what stands beside it (O-1). */
+export type { EvidenceFocus } from "./textEvidence";
