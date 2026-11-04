@@ -75,7 +75,7 @@ const group = (groupId: string, name: string, projectId: string | null, membersM
   memberIds: [], peopleIds: [], manageable: true, membersManageable, removableMemberIds: [],
 });
 
-// Spec: Johannes, 4 Nov ("why can't i add people to the RG group?"; docs/sources/johannes-intent-2026-10-27-frontend.md):
+// Spec: Johannes, 4 Nov, on adding people to an included installation group (docs/sources/johannes-intent-2026-10-27-frontend.md):
 // "Add people" offers every group of the list the server says the viewer may put people into (`membersManageable`),
 // the included installation groups among them under their own heading; whatever the viewer may switch on here.
 it("offers in Add people the installation groups the viewer may put people into", async () => {

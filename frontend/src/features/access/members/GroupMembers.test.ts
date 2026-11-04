@@ -67,8 +67,9 @@ const show = (group: ListedGroup) =>
 const REGISTER: ListedGroup = { ...CONTRIBUTORS, groupId: "fictional-register", name: "Fictional register", projectId: null, system: null };
 
 // Spec: an included installation group's members change by the installation's rule, which the
-// server answers for this list (`membersManageable`; Johannes, 4 Nov: "why can't i add people to
-// the RG group?"): who may, changes them here too; anyone else is told where they are changed.
+// server answers for this list (`membersManageable`; Johannes, 4 Nov, on adding people to an included
+// installation group, docs/sources/johannes-intent-2026-10-27-frontend.md): who may, changes them here
+// too; anyone else is told where they are changed.
 it("changes an included installation group's members where the server says the viewer may", async () => {
   await show(REGISTER);
   expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toContain(i18n.t("access.add"));

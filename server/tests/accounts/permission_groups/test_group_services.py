@@ -242,6 +242,55 @@ async def test_a_projects_list_offers_an_included_groups_members_where_putting_s
     assert await may(accounts, pia, Action.READ_PROJECT, project)
 
 
+async def test_the_list_never_offers_to_take_out_whom_the_member_route_keeps(
+    accounts: AccountsModule,
+) -> None:
+    """A project's last active administrator stays (GS-3, F12): the list doesn't offer to take
+    Ada out of the project's Administrators, as the route refuses it."""
+    ada = await set_up_administrator(accounts)
+    admin = principal_of(ada)
+    project = await create_project(accounts, ada, "Fictional letters")
+    administrators = await project_group(
+        accounts, ada, project.id, SystemGroup.PROJECT_ADMINISTRATORS
+    )
+
+    view = await accounts.access_lists.project_list(admin, project.id)
+    listed = next(group for group in view.access.groups if group.group.id == administrators)
+    refused = await refusal_code(accounts.group_members.remove_member(admin, administrators, ada.id))
+
+    assert ada.id in listed.members
+    assert ada.id not in listed.removable_members
+    assert refused is ErrorCode.LAST_PROJECT_ADMINISTRATOR
+
+
+async def test_a_persons_card_offers_the_groups_the_member_route_puts_them_into(
+    accounts: AccountsModule,
+) -> None:
+    """The card offers Lea, who manages the project's people without making releases, only
+    groups putting Pia into gives nothing Lea may not give (GS-4): not Readers once it makes
+    releases, which the route refuses; Ada, an administrator, is offered it."""
+    ada = await set_up_administrator(accounts)
+    admin = principal_of(ada)
+    project = await create_project(accounts, ada, "Fictional letters")
+    lea = await invite_and_accept(accounts, ada, "lea.lead")
+    pia = await invite_and_accept(accounts, ada, "pia.person")
+    await leads(accounts, admin, project, lea)
+    readers = await project_group(accounts, ada, project.id, SystemGroup.READERS)
+    await accounts.groups.set_grants(
+        admin, readers, grants_of(Permission.VIEW, Permission.RELEASE), reason=None
+    )
+
+    by_lea = await accounts.access_lists.person_panel(principal_of(lea), project.id, pia.id)
+    by_ada = await accounts.access_lists.person_panel(admin, project.id, pia.id)
+    refused = await refusal_code(
+        accounts.group_members.add_member(principal_of(lea), readers, pia.id)
+    )
+
+    assert readers not in by_lea.panel.group_changes.addable
+    assert refused is ErrorCode.PERMISSION_DENIED
+    assert readers in by_ada.panel.group_changes.addable
+
+
 async def test_the_access_panel_names_the_group_that_gives_a_permission_and_those_that_would(
     accounts: AccountsModule,
 ) -> None:
