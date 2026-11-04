@@ -19,7 +19,7 @@ const STATUS_TONE: Readonly<Record<ThreadDisplayStatus, ChipTone>> = {
 
 interface ThreadStatusBadgeProps {
   status: ThreadDisplayStatus;
-  /** The person step that waits, from the same projection, and the host's name (`null` when the viewer hosts): Input then says whom it waits for, and names whose turn it is where that is the host's. */
+  /** The person step that waits, from the same projection, and the host's name (`null` when the viewer hosts): Input then says whom it waits for, and names the host where the turn is theirs. */
   request?: { readonly step: ProjectedHumanStep; readonly hostName: string | null } | null;
   compact?: boolean;
   className?: string;

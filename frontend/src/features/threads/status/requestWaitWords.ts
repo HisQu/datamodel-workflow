@@ -15,13 +15,17 @@ export function requestWaitText(step: ProjectedHumanStep, refusal: ViewerRefusal
 }
 
 /**
- * The Input badge's words where the turn is one other person's: a request only the host answers, on a Run someone else
- * hosts, says "Waiting for Hanna" (Johannes, 4 Nov 07:42). `null` otherwise: the viewer's own Run, or a request others may
- * answer, the viewer perhaps among them, keeps Input.
+ * The Input badge's words where the turn is another person's: on a Run someone else hosts, a request its writers answer
+ * (a saved Run's, its host alone; a live Run's) waits on the host who runs it, "Waiting for Hanna" (Johannes, 4 Nov
+ * 07:42; live Runs built provisionally). `null` otherwise, and the badge keeps Input: the viewer's own Run, or a review
+ * its curators or the memory's owner decide, the viewer perhaps among them.
  */
 export function requestTurnText(step: ProjectedHumanStep, hostName: string | null, t: TFunction): string | null {
-  return step.audience === "host" && hostName !== null ? t("threads.waits.hostTurn", { name: hostName }) : null;
+  return ANSWERED_BY_WRITERS.has(step.audience) && hostName !== null ? t("threads.waits.hostTurn", { name: hostName }) : null;
 }
+
+/** Module C's `RequestAudience.writes`: answered by whoever may write in the Run, not by an owner. */
+const ANSWERED_BY_WRITERS: ReadonlySet<RequestAudience> = new Set<RequestAudience>(["host", "participants"]);
 
 /** The open request after the Run left its Workflow: module C keeps it open (W22-D2, provisional), and no step shows it until the host resumes the Workflow. */
 export function workflowLeftText(hostName: string | null, t: TFunction): string {
