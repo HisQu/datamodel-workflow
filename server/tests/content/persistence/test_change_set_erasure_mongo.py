@@ -1,8 +1,9 @@
 """Spec (design note of 4 Nov 08:42, "What a scrapped change set owns"): over MongoDB, a change
 set's erasure marker is stored and read back; only a record that carries it is deleted; the
-review records of one change set go from every store that holds them (subjects, decisions,
-marks, requests, check runs, conflict checks, impact decisions, term candidates) and no other
-change set's do; the comments and issues written in its review are named and never removed."""
+review records of one change set go from every store that holds them (decisions, marks,
+requests, check runs, conflict checks, impact decisions, term candidates, and its review
+subject if the erased Runs claimed it) and no other change set's do; the comments and issues
+about it or written in its review are named and never removed (Sol r1 S2, S3)."""
 
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ import pytest
 
 from dmw.content.persistence.mongo import MongoContentRecords
 from dmw.content.public.versioning import ChangeSetErasure, ChangeSetRecord, ChangeSetState
-from dmw.kernel.ids import ChangeSetId, CollectionId, UserId
+from dmw.kernel.ids import ChangeSetId, CollectionId, ThreadId, UserId
 from dmw.kernel.refs import GitObjectId
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 
@@ -61,13 +62,19 @@ def _scrapped() -> ChangeSetRecord:
     )
 
 
-async def _seed(connection: DatabaseConnection, change_set_id: ChangeSetId) -> None:
+async def _seed(
+    connection: DatabaseConnection, change_set_id: ChangeSetId, claimed_by: ThreadId
+) -> None:
     for name in (*REVIEW_STORES_BY_CHANGE_SET, *DISCUSSION_STORES):
         await connection.document_collection(name).insert_one(
             {"_id": uuid.uuid4(), "change_set_id": change_set_id.value}
         )
+    for name in DISCUSSION_STORES:  # about the change set itself, outside a review (Sol r1 S2)
+        await connection.document_collection(name).insert_one(
+            {"_id": uuid.uuid4(), "subject_kind": "change_set", "subject": str(change_set_id)}
+        )
     await connection.document_collection("content_review_subjects").insert_one(
-        {"_id": change_set_id.value, "thread_id": uuid.uuid4()}
+        {"_id": change_set_id.value, "thread_id": claimed_by.value}
     )
 
 
@@ -102,12 +109,19 @@ async def test_a_change_sets_review_records_go_from_every_store_and_its_discussi
     async with mongo_test_connection(mongo_test_settings(tmp_path)) as connection:
         records = MongoContentRecords(connection)
         await records.ensure_ready()
-        erased, other = ChangeSetId.generate(), ChangeSetId.generate()
-        await _seed(connection, erased)
-        await _seed(connection, other)
+        run, elsewhere = ThreadId.generate(), ThreadId.generate()
+        erased, other, claimed = (
+            ChangeSetId.generate(),
+            ChangeSetId.generate(),
+            ChangeSetId.generate(),
+        )
+        await _seed(connection, erased, run)
+        await _seed(connection, other, run)
+        await _seed(connection, claimed, elsewhere)
 
-        assert len(await records.discussion_in(erased)) == len(DISCUSSION_STORES)
-        await records.remove_review_records(erased)
+        assert len(await records.discussion_in(erased)) == 2 * len(DISCUSSION_STORES)
+        await records.remove_review_records(erased, claimed_by=[run])
+        await records.remove_review_records(claimed, claimed_by=[run])
 
         stores = (*REVIEW_STORES_BY_CHANGE_SET, "content_review_subjects")
         assert {name: await _count(connection, name, erased) for name in stores} == dict.fromkeys(
@@ -116,7 +130,10 @@ async def test_a_change_sets_review_records_go_from_every_store_and_its_discussi
         assert {name: await _count(connection, name, other) for name in stores} == dict.fromkeys(
             stores, 1
         )
+        assert await _count(connection, "content_review_subjects", claimed) == 1, (
+            "another Thread's claim is that Thread's (Sol r1 S3)"
+        )
         for name in DISCUSSION_STORES:
             assert await _count(connection, name, erased) == 1
-        assert len(await records.discussion_in(erased)) == len(DISCUSSION_STORES)
+        assert len(await records.discussion_in(erased)) == 2 * len(DISCUSSION_STORES)
         assert await records.discussion_in(ChangeSetId.generate()) == ()

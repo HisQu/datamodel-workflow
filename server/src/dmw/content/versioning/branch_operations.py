@@ -349,15 +349,17 @@ _REMOVAL_ATTEMPTS: Final = 3
 
 def remove_change_set_references(store: VersionStore, *, change_set_id: ChangeSetId) -> None:
     """Remove every ref of the change set, its branch and its archives, in one update that
-    expects each at the value just read; a ref that moved meanwhile is read again. Removing
-    refs that are gone changes nothing. Only for a change set being erased."""
+    expects each at the value just read; a ref that moved meanwhile is read again. An absent
+    branch is locked as absent, so a reopen that creates it meanwhile conflicts (Sol r1 S1).
+    Removing refs that are gone changes nothing. Only for a change set being erased."""
     branch = change_set_branch_reference(change_set_id)
     for attempt in range(1, _REMOVAL_ATTEMPTS + 1):
-        found = dict(store.list_references(change_set_archive_prefix(change_set_id)))
-        if (head := store.read_reference(branch)) is not None:
-            found[branch] = head
-        if not found:
-            return
+        found: dict[ReferenceName, GitObjectId | None] = dict(
+            store.list_references(change_set_archive_prefix(change_set_id))
+        )
+        found[branch] = store.read_reference(branch)
+        if all(target is None for target in found.values()):
+            return  # no archive either: no reopen can create the branch
         try:
             store.update_references(
                 [

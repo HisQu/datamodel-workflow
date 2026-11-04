@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.discussions.model import SubjectKind
 from dmw.content.persistence.candidates_mongo import (
     TERM_CANDIDATES_COLLECTION_NAME,
     MongoTermCandidateRecords,
@@ -70,7 +71,10 @@ from dmw.content.persistence.review_subjects_mongo import (
 from dmw.kernel.persistence.documents import SortDirection
 
 if TYPE_CHECKING:
-    from dmw.kernel.ids import ChangeSetId
+    from collections.abc import Sequence
+
+    from dmw.kernel.ids import ChangeSetId, ThreadId
+    from dmw.kernel.persistence.documents import Document
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 ITEM_LOCATIONS_COLLECTION_NAME: Final = "content_item_locations"
@@ -172,19 +176,26 @@ class MongoContentRecords:
         self._ready_lock: Final = asyncio.Lock()
 
     async def discussion_in(self, change_set_id: ChangeSetId) -> tuple[str, ...]:
+        about: Document = {
+            "$or": [
+                {"change_set_id": change_set_id.value},
+                {"subject_kind": SubjectKind.CHANGE_SET.value, "subject": str(change_set_id)},
+            ]
+        }
         found: list[str] = []
         for collection in self._discussions:
             documents = await collection.find_many(
-                {"change_set_id": change_set_id.value},
-                sort=(("_id", SortDirection.ASCENDING),),
-                limit=None,
-                fields=("_id",),
+                about, sort=(("_id", SortDirection.ASCENDING),), limit=None, fields=("_id",)
             )
             found.extend(str(document["_id"]) for document in documents)
         return tuple(found)
 
-    async def remove_review_records(self, change_set_id: ChangeSetId) -> None:
-        await self._subjects.delete_many({"_id": change_set_id.value})
+    async def remove_review_records(
+        self, change_set_id: ChangeSetId, *, claimed_by: Sequence[ThreadId]
+    ) -> None:
+        await self._subjects.delete_many(
+            {"_id": change_set_id.value, "thread_id": {"$in": [t.value for t in claimed_by]}}
+        )
         for collection in self._review_records:
             await collection.delete_many({"change_set_id": change_set_id.value})
 

@@ -202,6 +202,7 @@ class ChangeSetService:
         cannot record a decision after the check (ADR-0026, option A)."""
         for _attempt in range(_FENCE_ATTEMPTS):
             record = await self.change_set(decision.change_set_id)
+            record.require_not_erasing()  # its outbox would go with it (Sol r1 S4)
             if fence is not None:
                 _require_fence(record, fence)
             repeated = await self._repeated(record, decision)

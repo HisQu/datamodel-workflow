@@ -375,12 +375,14 @@ class ContentRecords(Protocol):
         ...
 
     async def discussion_in(self, change_set_id: ChangeSetId) -> tuple[str, ...]:
-        """The IDs of the comments and issues written in the change set's review."""
+        """The IDs of the comments and issues about the change set or written in its review."""
         ...
 
-    async def remove_review_records(self, change_set_id: ChangeSetId) -> None:
-        """Remove what the change set's review recorded about it: its review subject,
-        decisions, marks, requests, check runs, conflict checks, impact decisions and term
-        candidates; never its comments or issues, nor its own record. Only for a change set
-        being erased; removing what is gone changes nothing."""
+    async def remove_review_records(
+        self, change_set_id: ChangeSetId, *, claimed_by: Sequence[ThreadId]
+    ) -> None:
+        """Remove what the change set's review recorded about it: its review subject, if one
+        of `claimed_by` claimed it, its decisions, marks, requests, check runs, conflict
+        checks, impact decisions and term candidates; never its comments or issues, nor its
+        own record. Only for a change set being erased; what is gone changes nothing."""
         ...
