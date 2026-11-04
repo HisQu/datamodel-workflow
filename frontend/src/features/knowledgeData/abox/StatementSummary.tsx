@@ -30,7 +30,7 @@ interface StatementSummaryProps {
  * statement itself only names things.
  */
 export default function StatementSummary({ layout, note, modelCommit, cards, number, shape }: StatementSummaryProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   // What it says, as one whole: each part under the value that names it (`nestSaid`).
   const [main, ...others] = nestSaid(layout.said);
   const card = statementCard(main, shape);
@@ -43,20 +43,20 @@ export default function StatementSummary({ layout, note, modelCommit, cards, num
   const noteText = note === "" ? null : <p className="app-text-muted text-xs">{note}</p>;
   // A note on what a statement says shows with it; on one that only names things, it is about the evidence.
   const noteWithEvidence = layout.evidence.length > 0 && layout.said.every((description) => description.rows.length === 0);
-  // A statement that is only evidence, such as the entry's structure, says what its evidence is.
-  const evidenceKinds = [...new Set(layout.evidence.flatMap((description) => kindsOf(description.individual, cards)))].map((iri) => termName(iri, cards, i18n.resolvedLanguage ?? "en"));
-  const summary = main === undefined && evidenceKinds.length > 0 ? t("data.abox.evidenceOf", { kinds: evidenceKinds.join(", ") }) : t("data.abox.evidence");
+  const evidence = <>{layout.evidence.map(separated)}{noteWithEvidence ? noteText : null}</>;
   return (
     <div className="space-y-1">
       {card !== null ? <Card card={card} number={numbered} cards={cards} commit={modelCommit} participation={shape?.participation?.property ?? null} />
         : main === undefined ? null : <Described description={main} cards={cards} commit={modelCommit} number={numbered} />}
       {others.map(separated)}
       {noteWithEvidence ? null : noteText}
-      {layout.evidence.length === 0 ? null : (
+      {layout.evidence.length === 0 ? null : main === undefined ? (
+        // A line that is only evidence sits in its part's one evidence fold (PartStatements): shown as it is, no label.
+        <div className="space-y-1 text-xs">{evidence}</div>
+      ) : (
         <details className="space-y-1 text-xs">
-          <summary className="app-text-muted w-fit cursor-pointer">{summary}</summary>
-          {layout.evidence.map(separated)}
-          {noteWithEvidence ? noteText : null}
+          <summary className="app-text-muted w-fit cursor-pointer">{t("data.abox.evidence")}</summary>
+          {evidence}
         </details>
       )}
     </div>
