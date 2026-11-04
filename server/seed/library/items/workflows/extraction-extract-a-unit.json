@@ -90,16 +90,18 @@
   ],
   "steps": [
     {
-      "input_bindings": {},
+      "key": "examples",
+      "role": "input",
+      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@da5f694f97ce7ca19fe5e301b8c485e6ef6ad120"
+    },
+    {
+      "input_bindings": {
+        "examples": {"from_step": "examples", "part": "examples"}
+      },
       "key": "context",
       "role": "input",
       "start": "automatic",
       "step": "01a17ef4-3ae3-7c47-ac33-36dbacf781b0@a0683d3b4eb5c861160f6d645f54fb9104d5959f"
-    },
-    {
-      "key": "examples",
-      "role": "input",
-      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@da5f694f97ce7ca19fe5e301b8c485e6ef6ad120"
     },
     {
       "input_bindings": {
