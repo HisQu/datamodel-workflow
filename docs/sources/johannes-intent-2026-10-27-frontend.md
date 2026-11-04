@@ -2398,6 +2398,14 @@ On the designer's screenshot of the regest viewer on the Documents page (RG VII 
 
 > I don'T see the spans here?
 
+On whether the six missing parts of Daniel's viewer (header; each text's date and archive; conclusions; cards for persons, places and benefices; three detail levels; dates and amounts) can be done by 21:00 for another review round, at 10:52:
+
+> Each of these, woudl it be realistic to get them done in by 21:00 for another review round just for me to be sure it is possible, whats the target there
+
+On the plan (build 12:00 to about 18:00 with the designer and a second coder in parallel, Sol and the gate to about 19:30, usability round 4 to about 20:30, a sandbox for his review round at 21:00; the risk that conclusions show only their frame if the Runs produce no inferred statements), at 10:59:
+
+> Yes for the after noon packages
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
