@@ -41,7 +41,7 @@ if TYPE_CHECKING:
     from dmw.seeding.saved_runs import ReplayedChangeSet
 
 _ITEM_FILES: Final = ":(glob)**/items/**"
-"""Where a seed's item files live in its folder, at any depth (`items/`, `rg-derived/items/`)."""
+"""Where a seed's item files live in its folder, at any depth (`items/`, `<folder>/items/`)."""
 
 
 @final
