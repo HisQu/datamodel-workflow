@@ -2370,6 +2370,10 @@ On the live 3/57 final review (screenshot: "Gliederung", "Review-Übersicht" and
 > Thread formatting is wrong too, pelase fix asap
 > The review ansicht thing i already explained multiple times has different rules for how its rendered where the two parts that are outside of the main thread go to its sides next to the thread element rendering that part
 
+At 09:37:
+
+> just take the existing regest viewers design and make sure to fit it on the agnostic DMW output how is that so hard?
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
