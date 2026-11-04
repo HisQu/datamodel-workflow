@@ -32,14 +32,13 @@ from dmw.threads.events import (
 )
 from dmw.threads.frozen_scopes.file_sets import FileSets
 from dmw.threads.frozen_scopes.service import SourceInputs
-from dmw.threads.import_retirements.persistence.records import ImportedRunRecords
-from dmw.threads.import_retirements.service import ImportRetirements
 from dmw.threads.knowledge_recording.wiring import build_knowledge_recording
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.memories import MEMORY_REPLY_TOOLS, build_thread_memories
 from dmw.threads.memories.services.memory_threads import MemoryThreads
 from dmw.threads.memories.services.step_answers import MemoryStepAnswers
 from dmw.threads.module.facade import ThreadsModule
+from dmw.threads.module.run_removals import build_run_removals
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.selector_reads import SelectorReader
@@ -47,10 +46,6 @@ from dmw.threads.preparation.selector_values import SelectorValueReader
 from dmw.threads.preparation.tool_turns import ToolPreparationPolicy, ToolTurnBuilder
 from dmw.threads.preparation.turn_builder import TurnBuilder
 from dmw.threads.preparation.turn_policy import PreparationPolicy
-from dmw.threads.run_erasure.persistence.records import ErasureRecords
-from dmw.threads.run_erasure.service import RunErasure
-from dmw.threads.run_removal.persistence.records import RunRecords
-from dmw.threads.run_removal.service import RunRemoval
 from dmw.threads.screening import SecretScreening
 from dmw.threads.services.dependencies import ServiceContext, ThreadsPolicy
 from dmw.threads.services.mcp_calls.annotation_proposals import ContentAnnotationProposals
@@ -414,7 +409,14 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     builtin_tools.connect_batches(batch_steps)
     recording.acceptances.connect_batches(batch_steps)
     batches.scheduler.connect_parent(builtin_tools)
-    run_removal = RunRemoval(context, records=RunRecords(connection), hosting=hosting)
+    removals = build_run_removals(
+        context,
+        connection,
+        hosting=hosting,
+        knowledge=knowledge,
+        run_results=run_results,
+        uploads=tool_uploads,
+    )
     return ThreadsModule(
         settings=settings,
         storage=storage,
@@ -461,22 +463,8 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         tool_upload_tokens=upload_tokens,
         workflow_saving=WorkflowSaving(context),
         imports=ThreadImports(context),
-        import_retirements=ImportRetirements(
-            context,
-            records=ImportedRunRecords(connection),
-            removal=run_removal,
-            knowledge=knowledge,
-        ),
-        run_erasure=None
-        if run_results is None
-        else RunErasure(
-            context,
-            records=ErasureRecords(connection),
-            hosting=hosting,
-            removal=run_removal,
-            results=run_results,
-            uploads=tool_uploads,
-        ),
+        import_retirements=removals.import_retirements,
+        run_erasure=removals.run_erasure,
         knowledge=recording,
         batches=batches,
         memories=memories,
