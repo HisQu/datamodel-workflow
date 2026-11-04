@@ -78,11 +78,19 @@ export interface OntologyModule {
   readonly library: { readonly projectId: string; readonly version: string } | null;
 }
 
+/** A namespace the model's modules declare (their `@prefix`), a namespace with no term yet too. */
+export interface DeclaredNamespace {
+  readonly prefix: string;
+  readonly namespace: string;
+}
+
 export interface OntologyTermListing {
   /** `CollectionVersionRef` of the model version read. */
   readonly version: string;
   readonly modules: readonly OntologyModule[];
   readonly terms: readonly TermCard[];
+  /** By prefix; none from a server that doesn't serve them. */
+  readonly namespaces: readonly DeclaredNamespace[];
 }
 
 /** One label or definition triple exactly as stored: what an edit replaces. */
@@ -143,32 +151,43 @@ export function listOntologyTerms(
     method: "GET",
     path: withQuery(ontologyPath(projectId, "terms"), { version: commit, module: moduleIds }),
     signal,
-    decodeResponse: (body) => {
-      const listing = readObject(body, "ontology term listing");
-      return {
-        version: readString(listing, "version"),
-        modules: readArray(listing["modules"], "modules", (item) => {
-          const module = readObject(item, "ontology module");
-          const library = module["library"];
-          return {
-            reference: readString(module, "reference"),
-            itemId: readString(module, "item_id"),
-            name: readString(module, "name"),
-            graph: readOneOf(module, "graph", MODULE_GRAPHS),
-            core: readBoolean(module, "core"),
-            library:
-              library === null || library === undefined
-                ? null
-                : (() => {
-                    const pinned = readObject(library, "module library");
-                    return { projectId: readString(pinned, "project_id"), version: readString(pinned, "version") };
-                  })(),
-          };
-        }),
-        terms: readArray(listing["terms"], "terms", readTermCard),
-      };
-    },
+    decodeResponse: readOntologyTermListing,
   });
+}
+
+/** The terms listing as module B serves it; `namespaces` is optional (b89), absent meaning none. */
+export function readOntologyTermListing(body: unknown): OntologyTermListing {
+  const listing = readObject(body, "ontology term listing");
+  const namespaces = listing["namespaces"];
+  return {
+    version: readString(listing, "version"),
+    modules: readArray(listing["modules"], "modules", (item) => {
+      const module = readObject(item, "ontology module");
+      const library = module["library"];
+      return {
+        reference: readString(module, "reference"),
+        itemId: readString(module, "item_id"),
+        name: readString(module, "name"),
+        graph: readOneOf(module, "graph", MODULE_GRAPHS),
+        core: readBoolean(module, "core"),
+        library:
+          library === null || library === undefined
+            ? null
+            : (() => {
+                const pinned = readObject(library, "module library");
+                return { projectId: readString(pinned, "project_id"), version: readString(pinned, "version") };
+              })(),
+      };
+    }),
+    terms: readArray(listing["terms"], "terms", readTermCard),
+    namespaces:
+      namespaces === undefined
+        ? []
+        : readArray(namespaces, "namespaces", (item) => {
+            const declared = readObject(item, "declared namespace");
+            return { prefix: readString(declared, "prefix"), namespace: readString(declared, "namespace") };
+          }),
+  };
 }
 
 /** Terms whose label or IRI contains `query`, best matches first. */
