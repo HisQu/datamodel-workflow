@@ -126,7 +126,9 @@ def parser() -> argparse.ArgumentParser:
     step = commands.add_parser("job")
     step.add_argument("--walk", nargs=2, action="append", required=True, metavar=("NAME", "TEXT"))
     for name in ("job-up", "job-hold"):
-        commands.add_parser(name).add_argument("--port", type=int, required=True)
+        held_step = commands.add_parser(name)
+        held_step.add_argument("--port", type=int, required=True)
+        held_step.add_argument("--control-port", type=int, required=True)
     for name in ("job", "job-up", "job-hold"):
         steps = commands.choices[name]
         steps.add_argument("--seed", required=True, type=seed_recipe)
@@ -162,7 +164,7 @@ def job_step(options: argparse.Namespace) -> int:
             walks = tuple(walk_of(name, text) for name, text in options.walk)
             walk_job = job_body.WalkJob(walks, seed, options.app_commit)
             return job_body.run_walk_job(walk_job, options.deadline)
-        held_job = held.HeldJob(seed, options.app_commit, options.port)
+        held_job = held.HeldJob(seed, options.app_commit, options.port, options.control_port)
         if options.command == "job-up":
             return held.run_up(held_job, options.deadline)
         return held.run_hold(held_job, options.deadline)
