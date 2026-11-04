@@ -10,17 +10,21 @@
 // "content version" (D21, DR-B-06), where only the data model is meant "the data model at
 // content version …".
 //
-// It reads the locale texts and the help articles. `model-wording-baseline.json` lists the
-// bare uses allowed today, each with its count and reason; it only shrinks
+// It reads the locale texts, the help articles and the seed items' screen texts (their names,
+// descriptions, instructions and input labels; `readSeedTexts`). `model-wording-baseline.json`
+// lists the bare uses allowed today, each with its count and reason; it only shrinks
 // (AGENTS.md, ratchet-baselines). A text with more bare uses than its entry fails, and so
 // does an entry whose text now has fewer: lower or remove it.
 //
-//   npm run check:model-wording            the check (part of `npm run check`)
-//   npm run check:model-wording -- --list  every bare use, with its text
+// It reads files only and needs no installed package, so it is a quick static leaf: a builder's
+// gate runs it on the PC before it submits anything.
+//
+//   just check-model-wording         the check (a leaf of `just check-leaves` and the gate)
+//   just check-model-wording --list  every bare use, with its text
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { readLocale } from "./localeTexts.mjs";
+import { readLocale, readSeedTexts } from "./localeTexts.mjs";
 
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
 const HELP = path.resolve(SCRIPTS, "..", "src", "features", "help", "content");
@@ -54,9 +58,9 @@ function bareModelUses(text) {
     .map((match) => wording.slice(Math.max(0, match.index - 50), match.index + match[0].length + 30).trim());
 }
 
-/** Every text people read, as `id -> text`: locale leaves by language and key, help articles by file. */
+/** Every text people read, as `id -> text`: locale leaves by language and key, help articles by file, seed items' screen texts by file and field. */
 function readTexts() {
-  const texts = new Map();
+  const texts = readSeedTexts();
   for (const language of LANGUAGES) {
     for (const [key, text] of readLocale(language)) texts.set(`${language} ${key}`, text);
     for (const file of fs.readdirSync(path.join(HELP, language)).filter((name) => name.endsWith(".md"))) {

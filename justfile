@@ -349,7 +349,7 @@ check: check-leaves
 
 # The static checks: the one list of `just check` checks. Without DMW_TEST_MONGO_URL the server tests skip MongoDB tests. A builder's `just gate` runs them all in its static lane; a full gate leaves the server-test leaf to its server shards; everything else runs them through `just check-leaves`. `check-generated` runs first: the web's and the connector's typechecks read what it generates, so a stale generated file is named first, with its patch, not hidden behind their errors. The leaves in `[group('quick')]` take seconds and need no installed packages: a builder's `just gate` runs them on this PC before it submits anything (scripts/gate_runner/cli.py).
 [private]
-_static-checks: check-generated check-core-boundary check-tool-sdk check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-production-host check-scripts-types check-one-owner check-process-model check-json-layout check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
+_static-checks: check-generated check-core-boundary check-tool-sdk check-agents-size check-file-size check-typing-escapes check-test-waits check-fleet-scripts check-production-host check-scripts-types check-one-owner check-process-model check-json-layout check-model-wording check-distribution check-server-static check-server-tests check-web check-connector check-tools check-code-map
 
 # Each static check once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed, or if the tree changed during the run (scripts/check_leaves.py, scripts/tree_guard.py). A check that passed for this exact tree is skipped (scripts/static_passes.py); `just check-leaves --no-reuse` runs them all.
 check-leaves *flags:
@@ -442,6 +442,7 @@ check-tool-sdk:
     python scripts/check_tool_sdk.py
 
 # Fail if the server, connector or web app name a feature-specific library or model (scripts/core_boundary.toml).
+[group('quick')]
 check-core-boundary:
     python scripts/check_core_boundary.py
 
@@ -491,7 +492,13 @@ check-process-model:
 check-json-layout *options:
     python scripts/check_json_layout.py {{options}}
 
+# Fail if a text people read says a bare "model" (rule.dmw-say-which-model): the web app's locale texts and help articles, and the seed items' names, descriptions, instructions and input labels (frontend/scripts/check-model-wording.mjs; today's in frontend/scripts/model-wording-baseline.json, which only shrinks). `--list` prints each. Plain Node, no installed packages.
+[group('quick')]
+check-model-wording *options:
+    node frontend/scripts/check-model-wording.mjs {{options}}
+
 # Check that the source release contains platform code and loadable library data only.
+[group('quick')]
 check-distribution:
     python scripts/package_platform.py --check
 
