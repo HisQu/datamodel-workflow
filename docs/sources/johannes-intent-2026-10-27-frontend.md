@@ -2226,6 +2226,18 @@ At 07:07:
 
 > If the github ci is out of credits on the hisqu org can we try set it up on my own github as a workaround under Krarilotus?
 
+On the Runs sidebar (a screenshot of RG's list with other people's Runs under "Geteilt"), at 07:20 and 07:23:
+
+> where is the removed old rubbish landing? i just reloaded the website and it seems to still be all there?
+
+> Why i see patrick stahls runs that wait for input?
+
+On RG's settings, Zugriff (screenshots of the groups list and the "Personen hinzufügen" form, whose group list lacks the installation group RG; then a person's card), at 07:26 and 07:27:
+
+> why can't i add people to the RG group?
+
+> and why can'T i administer groups in the users direct card, i would expect i can add their permissions here or groups
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
