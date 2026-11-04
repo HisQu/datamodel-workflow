@@ -1,39 +1,44 @@
 # Willkommen beim Datamodelworkflow (DMW)
 
-Der Datamodel-Workflow unterstützt bei der systematischen Extraktion von Informationen
+Der **Datamodel-Workflow** unterstützt bei der systematischen Extraktion von Informationen
 aus seriellen Quellen. 
-Auf Basis des Korpus erlaubt der DMW eine Ontologie zu bauen und Aussagen zu der vom
+Auf Basis des Korpus ermöglicht der DMW eine Ontologie zu bauen und Aussagen zu der vom
 Nutzenden definierten Domäne zu machen.
 
-Der Ablauf der Extraktionen wird über Prozessschemata definiert, die eine gespeicherte,
-versionierte Folge von Schritten für verschiedene Aufgaben darstellen.
+Der Ablauf der Extraktionen wird über **Prozessschemata** definiert, die eine gespeicherte,
+versionierte Folge von Arbeitschritten für verschiedene Aufgaben darstellen.
+Jeder dieser Schritte löst eine einzelne Teilaufgabe, wie zum Beispiel das Auflösen
+lateinischer Abkürzungen oder die Valiederung der Ergebnisse früherer Arbeitsschritte.
 
-Um Dokumente aus dem Korpus zu bearbeiten werden Prozessschemata werden als einzelne
-Durchläufe instanziert und dann Schritt-für-Schritt abgearbeitet. 
+Um Dokumente aus dem Korpus zu bearbeiten werden diese Prozessschemata als einzelne
+**Durchläufe** instanziert und dann Schritt-für-Schritt abgearbeitet. 
+
 Sollte sich innerhalb eines Durchlaufes die Notwendigkeit ergeben von den vom
 Prozessschemata vorgegebenen Schritten abzuweichen ist das jederzeit flexibel
 möglich.
-
-Diese abgeänderten Schrittfolgen können dann als neue Workflows abgespeichert werden
-und als Vorlage für zukünftige Durchläufe verwendet werden.
+Diese abgeänderten Schrittfolgen können dann als neues Prozessschema abgespeichert
+und als Vorlage für zukünftige Durchläufe verwendet werden. Der DMW speichert die
+Dokumentation aller Extraktionen zusammen mit den extrahierten Informationen, um
+-vergleichbar mit einem Labortagebuch- alle Vorgänge nachvollziehbar und
+reproduzierbar zu machen.
 
 ## Wichtigste Komponenten des DMW {#components}
 - **Projekte** beinhalten einen Datenkorpus und werden genutzt
-   um Workflows zu erstellen oder einzelne Threads durchzuführen.
-   Sie können Mitglieder Ihres Teams in Ihre Projekte einladen oder
-   hinzufügen.
-- **Prozessschemata** sind Schemata mit denen Daten innerhalb einzelner
-   Durchläufe abgearbeitet werden können. Sie beinhalten
-   Schritt-für-Schritt Anleitungen die abgearbeitet werden müssen. 
-- **Durchläufe** führen einen bestimmten Workflow auf ausgewählten
+   um Prozesschemata zu erstellen oder einzelne Durchläufe durchzuführen.
+   Mitgliedern eines Projektes können Rollen mit unterschiedlichen Berechtigunge
+   zugewiesen werden.
+- **Prozessschemata** sind Schritt-für-Schritt Anleitungen die abgearbeitet
+   werden müssen um eine Aufgabe zu erledigen. 
+- **Durchläufe** führen ein bestimmtes Prozesschema auf ausgewählten
    Daten durch. Dadurch entstehende Änderungen am Datenmodell und
    am Datenkorpus werden nur übernommen, wenn sie von Ihnen 
    explizit angenommen wurden.
 - Der **Datenkorpus** ist der Stapel von Dokumenten der von Ihnen zum
-   Projekt hinzugefügt wird. Er kann von Ihnen direkt oder mithilfe von
-   Durchläufen verändert werden.
-- **Datenmodell** das Datenmodell wächst aus den Änderungen, die Sie
-   annehmen und kann exportiert werden.
+   Projekt hinzugefügt wird. Aus ihm werden die Informationen extrahiert
+   mit denen Sie ein Datenmodell bauen.
+- Das **Datenmodell** wird von Ihnen über Durchläufe aufgebaut und verbessert.
+   Der DMW dokumentiert die Durchläufe sowie die zugrunde liegenden Prozessschemata
+   und fügt sie mit Ihren Änderungen ins Datenmodell ein.
 - **Agenten** helfen Ihnen dabei die Durchläufe auszuführen. Die
    Anfragen an die Agenten gehen nicht vom DMW Server, sondern von
    Ihrem eigenen PC ab. Deshalb benötigen Sie selbst ein Abonnement
@@ -57,12 +62,12 @@ und als Vorlage für zukünftige Durchläufe verwendet werden.
   Administrator.
 - Für den Agenten: den Connector von DMW auf Ihrem PC und ein Abonnement von Claude Code oder
   Codex, bei dem Sie angemeldet sind. Lesen, prüfen und übernehmen können Sie auch ohne.
-- Ein Projekt. Um DMW allein auszuprobieren, genügen ein leeres Projekt und einige
+- Ein Projekt. Um den DMW alleine auszuprobieren, genügen ein leeres Projekt und einige
   Textdateien.
 
 ## Diese Hilfe benutzen {#using-help}
 
-**?** in der oberen Leiste öffnet ein kurzes Menü: **Hilfe zu dieser Seite** öffnet den
+**?** rechts in der oberen Leiste öffnet ein kurzes Menü: **Hilfe zu dieser Seite** öffnet den
 Hilfsartikel zur aktuellen Seite, **Anleitung** öffnet die Startseite der Hilfe,
 **Glossar** erklärt die Begriffe des DMW.
 

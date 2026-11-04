@@ -122,7 +122,10 @@ Antworten bekommen.
 
 ## Schritt {#step}
 
-Eine Stufe eines Workflows.
+Ein Schritt in einem Workflow oder in einem Durchlauf ist ein klar definierter, eigenständiger
+Abschnitt oder eine einzelne Aktivität. Mehrere solcher Schritte hintereinander bilden einen
+Workflow. In einem Durchlauf werden diese Arbeitsschritte dann nacheinander auf ein oder
+mehrere Dokumente angewendet.
 
 ### Agentenschritt {#step-agent}
 

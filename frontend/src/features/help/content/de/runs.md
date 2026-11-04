@@ -1,24 +1,36 @@
 # Durchläufe
 
-In einem **Durchlauf** wird ein ausgewählter Workflow auf ein oder mehrere 
+Ein **Durchlauf** ist ein Arbeitsablauf, der Schritt-für-Schritt abgearbeitet wird.
+Hierfür wird zunächst ein Prozessschema ausgewählt, der die einzelnen Arbeitsschritte festlegt.
+Nach dem Start des Durchlaufes die Arbeitsschritte können bei Bedarf jederzeit
+(abweichend vom verwendeten Prozessschema) verwändert werden.
 
-Ein **Durchlauf** ist ein Stück Arbeit, gezeigt als Chat, der laufend gespeichert wird: ein Lauf
-eines Workflows oder ein freies Gespräch mit dem Agenten. Auch jede Bearbeitung, jedes Review
-und jede Erinnerung läuft in einem Durchlauf; die Durchlauf-Liste ist daher Ihr Eingang für alles,
-was auf Sie wartet.
+Einzelne Durchläufe werden im "Durchläufe" Menü als anChats gezeigt, die jeweils ihren
+Status anzeigen.
 
-## Einen Durchlauf starten {#start}
+## Einen neuen Durchlauf starten {#start}
 
-Starten Sie ihn von einem Dokument, von einem Workflow (**Diesen Workflow ausführen…**) oder
-unter **Durchläufe**. Die Durchlauf-Ansicht öffnet sich in Vorbereitung:
+Möglichkeiten einen Durchlauf zu starten:
+- In einem Dokument: **Durchlauf mit diesem Dokument starten**
+- Im Prozessschema Menü: Durchlauf starten, der ausgewählten Prozessschema nutzt (**Dieses Prozessschema ausführen…**)
+- Im Durchlauf Menü: (**Neuer Durchlauf**)
 
-1. Wählen Sie einen Workflow oder keinen für ein freies Gespräch.
-2. Prüfen Sie die Eingaben, etwa das Dokument oder die Labelliste.
-3. Wählen Sie **Starten**.
+Wählen Sie ein bestimmtes Prozessschema aus.
 
-Das Öffnen der Ansicht ruft kein LLM auf und legt nichts an. Das tut erst **Starten**.
+Sie haben auch die Option mit **Kein Prozessschema** ein freies Gespräch mit einem
+Agenten zu starten. Sie können diesem Durchlauf später noch ausführbare Schritte hinzufügen.
 
-## Live schalten {#go-live}
+Wählen Sie starten, um den Durchlauf zu beginnen.
+
+## Durchlaufoptionen {#options}
+
+- "Läuft auf: <pc-name>": Legt fest, auf welchem PC der Agent ausgeführt wird
+- "Graph des Durchlaufs": Öffnet Durchlauf in der Graphansicht
+- "Forken": Erstellt Kopie des Durchlaufes ab diesem Schritt. Sie hosten hosten die Kopie des Durchlaufes
+  ab diesem Schritt.
+- "Als Prozessschema speichern": Erstellt ein neues Prozessschema basierend auf diesem Durchlauf.
+- "Übergeben...": Bietet anderen Nutzenden an die Host Position für den Durchlauf zu übernehmen
+  oder einen Fork ab diesem Schritt zu hosten.
 
 Ein neuer Durchlauf ist **gespeichert**: Menschen können lesen und schreiben, aber kein Agent
 läuft. Ihr eigener Durchlauf geht von selbst live, auf dem Connector und mit dem Agenten, die
@@ -38,48 +50,32 @@ abzweigen.
 > Kuratoren prüfen ihn wie jede Änderung. Ein Durchlauf behält die Versionen, mit denen er
 > begann; ein neuer Durchlauf nutzt die Angabe.
 
-## Schritte und Ihre Prüfung {#steps}
+## Schritte in einem Durchlauf{#steps}
 
-Die [Schritte](/help/glossary#step) eines Workflows laufen der Reihe nach. Jedes Werkzeug,
-das der Agent nutzt, erscheint als Zeile, und sein Ergebnis listet, was es erzeugt hat.
+Mit der Auswahl des Prozessschemas vor dem Start eines Durchlaufes, wird eine erste Aufstellung
+der Arbeitsschritte erhoben, die abgearbeitet werden müssen um das Ziel des Durchlaufes zu erreichen.
 
-Lesen Sie bei jedem Personenschritt die Arbeit des Agenten, kommentieren Sie, wenn das Team
-etwas wissen sollte, und bestätigen Sie. Sie müssen dem Workflow nie folgen: Schreiben Sie
-frei, **überspringen** Sie einen Schritt, oder führen Sie ihn erneut aus.
+Wenn während dem Durchlauf der Bedarf auftritt, können die Schritte jederzeit flexibel angepasst
+werden.
 
-Was Sie bestätigen, wird ein Änderungssatz, ein Vorschlag, der [geprüft](/help/reviews) wird,
-bevor er zählt.
+Die Änderungen am Datenmodell, am Datenkorpus oder an Prozesschemata die Sie während eines Durchlaufes
+erarbeiten werden vom DMW gespeichert und in einem Reviewschritt von den Kuratorinnen und
+Kuratoren [geprüft](/help/reviews), bevor sie übernommen werden.
 
 ## Mit dem Agenten arbeiten {#messages}
 
-Das Nachrichtenfeld unten ist für den Agenten: Jede Nachricht ist eine Bitte an ihn. Tippen
-Sie **@**, um ein Dokument, ein Artefakt, ein Werkzeug oder eine Ihrer Erinnerungen
-einzufügen, und **/** für einen Skill oder Prompt. Personen wirken über die Personenschritte
-des Workflows mit, nicht im Chat.
-
-In einem Durchlauf, der auf dem PC einer anderen Person läuft, wartet Ihre Nachricht, bis Sie
-**Übernehmen**; dann läuft sie auf Ihrem eigenen Agenten.
-
+Sie können mithilfe des Nachrichtenfeldes unten in der Durchlaufansicht jederzeit mit dem Agenten
+kommunizieren. Tippen Sie **@**, um ein Dokument, ein Artefakt, ein Werkzeug oder eine Ihrer Erinnerungen
+einzufügen, und **/** für einen Skill oder Prompt oder nutzen Sie **Einfügen**. 
 Unter jeder Antwort zeigt **Details** das LLM, seinen Verbrauch und die Kosten, soweit der
 Anbieter sie meldet.
 
 ## Abzweigen und übergeben {#fork}
 
 - **Abzweigen** kopiert einen Durchlauf bis zu einem gewählten Eintrag, damit Sie allein
-  weitermachen: mit anderen Schritten oder auf den neuesten Inhalts- und Workflow-Versionen.
+  weitermachen: mit anderen Schritten oder auf den neuesten Inhalts- und Prozessschema-Versionen.
   Nichts läuft von selbst erneut; Sie wählen, welche Schritte noch einmal laufen. Das
   Original bleibt, wie es ist.
-- **Mehr → Übergeben …** gibt den Durchlauf an eine Kollegin oder einen Kollegen: Übergeben Sie
+- **Übergeben …** gibt den Durchlauf an eine Kollegin oder einen Kollegen: Übergeben Sie
   die Host-Rolle, dann läuft der Agent auf deren PC, oder bieten Sie eine eigene Abzweigung
   an.
-
-## Durchläufe wiederfinden {#find}
-
-**Durchläufe** listet die Durchläufe des Projekts mit ihrem Zustand: *Live*, *Gespeichert*,
-*Wartet auf Sie*. **Wartet auf Sie** enthält die Schritte, die Sie beantworten können,
-Reviews eingeschlossen. Durchläufe, die jemand anderes hostet, stehen unter **Geteilt**, Ihre
-Vorschläge, die noch auf andere warten, unter **Meine offenen Vorschläge**. Die Suche findet
-Titel und Einträge.
-
-Jeder Eintrag hat eine Nummer wie `#8`. **Referenz kopieren** gibt einen Link darauf, den Sie
-in einen anderen Durchlauf einfügen können.
