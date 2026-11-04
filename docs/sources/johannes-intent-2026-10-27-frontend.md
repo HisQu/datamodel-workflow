@@ -2922,6 +2922,10 @@ On the coder's mapping of Run statuses onto Input / Working / Done / Error (23:3
 
 > Thts not the T3 way of doing these labels please send a SOL agent for reviewing this and proposing a better one
 
+On vertical cards with many outputs getting wider, because the output labels sit side by side along the bottom (23:36):
+
+> Ok thats a problem :/ I didnt think of that, but are output labels not repeated on the next input? Like do we need all output labels on vertical, or can we jsut only put labels there for the ones that actually have no routing to a next input where it gets repeated being redundant?
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
