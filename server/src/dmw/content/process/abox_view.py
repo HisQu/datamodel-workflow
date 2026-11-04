@@ -22,6 +22,7 @@ from pydantic import Field, model_validator
 
 from dmw.content.process.definition_values import DefinitionModel
 from dmw.content.process.label_lists import AbsoluteIri
+from dmw.content.process.translations import LanguageTag
 
 ABOX_VIEW_SCHEMA: Final = "dmw-abox-view/1"
 MAXIMUM_EVIDENCE_TERMS: Final = 50
@@ -68,6 +69,52 @@ class StatementCard(DefinitionModel):
         return self
 
 
+MAXIMUM_ENTITY_GROUPS: Final = 20
+MAXIMUM_TITLE_LANGUAGES: Final = 10
+
+
+class GroupTitle(DefinitionModel):
+    language: LanguageTag
+    text: str = Field(min_length=1, max_length=80)
+
+
+class EntityGroup(DefinitionModel):
+    """A group of the cards of persons, places and the like after the texts (Daniel's viewer):
+    the individuals of `classes`, or of a class under one, under `title` in the reader's
+    language."""
+
+    classes: tuple[AbsoluteIri, ...] = Field(min_length=1, max_length=MAXIMUM_EVIDENCE_TERMS)
+    title: tuple[GroupTitle, ...] = Field(default=(), max_length=MAXIMUM_TITLE_LANGUAGES)
+
+    @model_validator(mode="after")
+    def _names_each_class_and_language_once(self) -> Self:
+        if len(set(self.classes)) != len(self.classes):
+            message = "an entity group names a class twice"
+            raise ValueError(message)
+        languages = [title.language for title in self.title]
+        if len(set(languages)) != len(languages):
+            message = "an entity group has two titles in one language"
+            raise ValueError(message)
+        return self
+
+
+class Conclusions(DefinitionModel):
+    """Statements concluded from others (Daniel's *erschlossen*): a row of `premises` names what
+    another statement says."""
+
+    premises: AbsoluteIri
+
+
 class AboxView(DefinitionModel):
     evidence: EvidenceLayer
     statements: StatementCard | None = None
+    entities: tuple[EntityGroup, ...] = Field(default=(), max_length=MAXIMUM_ENTITY_GROUPS)
+    conclusions: Conclusions | None = None
+
+    @model_validator(mode="after")
+    def _puts_each_class_in_one_group(self) -> Self:
+        grouped = [iri for group in self.entities for iri in group.classes]
+        if len(set(grouped)) != len(grouped):
+            message = "a class belongs to two entity groups"
+            raise ValueError(message)
+        return self

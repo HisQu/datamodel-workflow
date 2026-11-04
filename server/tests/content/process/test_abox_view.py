@@ -55,6 +55,26 @@ def test_a_profile_that_names_how_a_statement_reads_is_kept_as_written() -> None
     assert _artifact(written).content == written
 
 
+PERSON: Final = "http://example.invalid/fictional#Person"
+PLACE: Final = "http://example.invalid/fictional#Place"
+DERIVED: Final = "http://example.invalid/fictional#derivedFrom"
+
+
+def test_a_profile_that_groups_entities_and_names_conclusions_is_kept_as_written() -> None:
+    # Spec: Daniel's viewer (the bar, 4 Nov): cards of persons, places and the like after the
+    # texts, in titled groups; conclusions with the statements they rest on.
+    written: JsonValue = {
+        "evidence": {"classes": [MENTION]},
+        "entities": [
+            {"classes": [PERSON], "title": [{"language": "en", "text": "Persons"}]},
+            {"classes": [PLACE]},
+        ],
+        "conclusions": {"premises": DERIVED},
+    }
+
+    assert _artifact(written).content == written
+
+
 @pytest.mark.parametrize(
     "content",
     [
@@ -71,6 +91,25 @@ def test_a_profile_that_names_how_a_statement_reads_is_kept_as_written() -> None
             "evidence": {"classes": [MENTION]},
             "statements": {"content": [ASSERTS], "participation": {"property": TAKES_PART}},
         },
+        {"evidence": {"classes": [MENTION]}, "entities": [{"classes": []}]},
+        {
+            "evidence": {"classes": [MENTION]},
+            "entities": [{"classes": [PERSON]}, {"classes": [PERSON]}],
+        },
+        {
+            "evidence": {"classes": [MENTION]},
+            "entities": [
+                {
+                    "classes": [PERSON],
+                    "title": [{"language": "en", "text": "A"}, {"language": "en", "text": "B"}],
+                }
+            ],
+        },
+        {
+            "evidence": {"classes": [MENTION]},
+            "entities": [{"classes": [PERSON], "title": [{"language": "en", "text": ""}]}],
+        },
+        {"evidence": {"classes": [MENTION]}, "conclusions": {"premises": "derivedFrom"}},
     ],
 )
 def test_a_profile_that_does_not_fit_its_schema_is_refused(content: JsonValue) -> None:

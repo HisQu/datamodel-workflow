@@ -128,7 +128,7 @@ it("shows a line that is only evidence as it is, without a fold or a label of cl
   // line named by class names; such lines sit in their part's one evidence fold (PartStatements), shown as they are.
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
-  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null };
+  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null, entities: [], conclusions: null };
   const attestation: InstanceStatement = { ...factoid, triples: [line("att", TYPE, `<${FACTOIDS}Attestation>`), line("att", `${FACTOIDS}attests`, `<${ENTITY}ortwin>`)] };
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -147,7 +147,7 @@ it("shows what a statement says open and its evidence closed, with the note wher
   // (AB-5). A note on a statement that only names someone is about its evidence and folds with it; a note on
   // what a statement says stays beside it. Every note can still be read (F154).
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null };
+  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null, entities: [], conclusions: null };
   const named: InstanceStatement = {
     ...factoid,
     note: "Attested once in the head.",

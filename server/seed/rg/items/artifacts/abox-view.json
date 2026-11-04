@@ -10,6 +10,14 @@
       ],
       "properties": ["https://hisqu.de/fcx#hasStatus"]
     },
+    "conclusions": {"premises": "http://www.w3.org/ns/prov#wasDerivedFrom"},
+    "entities": [
+      {"classes": ["https://hisqu.de/fco#Person"], "title": [{"language": "en", "text": "Persons"}, {"language": "de", "text": "Personen"}]},
+      {"classes": ["https://hisqu.de/fco#Group"], "title": [{"language": "en", "text": "Groups"}, {"language": "de", "text": "Gruppen"}]},
+      {"classes": ["https://hisqu.de/rgo#Benefice"], "title": [{"language": "en", "text": "Benefices"}, {"language": "de", "text": "Pfründen"}]},
+      {"classes": ["https://hisqu.de/fco#Institution"], "title": [{"language": "en", "text": "Institutions"}, {"language": "de", "text": "Institutionen"}]},
+      {"classes": ["https://hisqu.de/rgo#Diocesis", "https://hisqu.de/fco#Place"], "title": [{"language": "en", "text": "Places"}, {"language": "de", "text": "Orte"}]}
+    ],
     "statements": {
       "content": ["https://hisqu.de/fco#assertsEvent", "https://hisqu.de/fco#assertsState"],
       "participation": {
