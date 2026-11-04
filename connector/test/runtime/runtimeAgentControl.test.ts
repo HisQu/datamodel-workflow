@@ -154,6 +154,13 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     expect(control.setProgramPath("claude-code", null)).toBe(true);
     expect(loadConfiguration(file).agents["claude-code"]?.env?.["CLAUDE_CODE_EXECUTABLE"]).toBeUndefined();
     expect(fs.readFileSync(file, "utf8")).toContain("# the owner's file");
+
+    // An env the owner wrote inline stays theirs: refused, and nothing of the choice is written.
+    const inline = `[agents.codex]\nenv = { CODEX_PATH = "/mine/codex" }\n`;
+    fs.writeFileSync(file, inline, "utf8");
+    configuration.agents["codex"] = loadConfiguration(file).agents["codex"];
+    expect(control.setProgramPath("codex", named(process.platform === "win32" ? "codex.exe" : "codex"))).toBe(false);
+    expect(fs.readFileSync(file, "utf8")).toBe(inline);
   });
 
   it("downloads a program two agents share once, and both see it arrive (batch-10 audit BA10-04)", async () => {

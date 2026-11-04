@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { installedProgramPath } from "../../src/agentPrograms/agentPrograms.js";
+import { chosenProgramPath, installedProgramPath } from "../../src/agentPrograms/agentPrograms.js";
 import { agentProgramOf, claudeAdapter, codexAdapter, type AgentProgram } from "../../src/config/agentCatalogue.js";
 import type { AgentConfiguration } from "../../src/config/generated/connectorConfiguration.js";
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
@@ -120,6 +120,13 @@ describe("the person's own Claude Code and Codex on Windows, wherever their inst
     expect(foundOnWindows(codex, home)).toBeNull();
   });
 
+  it("takes as the owner's choice only a program the adapter can start: an .exe, not a command script", () => {
+    const folder = temporaryDirectory("chosen-on-windows");
+    const exe = programAt(folder, "claude.exe");
+    expect(chosenProgramPath(programOf(claude), exe, "win32")).toBe(exe);
+    expect(chosenProgramPath(programOf(claude), programAt(folder, "claude.cmd"), "win32")).toBeNull();
+  });
+
   it("takes the PATH's program first, and the one the PC owner chose over both", () => {
     const home = temporaryDirectory("windows-home-path");
     programAt(home, ".local", "bin", "claude.exe");
@@ -141,8 +148,6 @@ describe("the person's own Claude Code and Codex on macOS and Linux, wherever th
     // Homebrew's cask links into its prefix (homebrew-cask claude-code.rb, codex.rb; docs.brew.sh/Installation).
     ["Homebrew on an Apple silicon Mac", claude, "darwin", "/", ["opt", "homebrew", "bin", "claude"]],
     ["Homebrew on Linux", codex, "linux", "/", ["home", "linuxbrew", ".linuxbrew", "bin", "codex"]],
-    // npm with Node from nvm, which npm's own docs recommend (docs.npmjs.com, downloading-and-installing-node-js-and-npm).
-    ["npm under nvm", codex, "linux", "~", [".nvm", "versions", "node", "v24.11.0", "bin", "codex"]],
     // The Claude app's Code tab downloads Claude Code (anthropics/claude-code#90748, #62720).
     ["the Claude app on macOS", claude, "darwin", "~", ["Library", "Application Support", "Claude", "claude-code", "2.1.295", "claude.app", "Contents", "MacOS", "claude"]],
     ["the Claude app on Linux", claude, "linux", "~", [".config", "Claude", "claude-code", "2.1.295", "claude"]],
@@ -154,6 +159,12 @@ describe("the person's own Claude Code and Codex on macOS and Linux, wherever th
     ["the ChatGPT app in the user's Applications", codex, "darwin", "~", ["Applications", "ChatGPT.app", "Contents", "Resources", "codex-cli", "bin", "codex"]],
     ["the ChatGPT app on Linux", codex, "linux", "/", ["usr", "lib", "chatgpt", "resources", "codex"]],
   ];
+
+  it("never takes a program that needs a Node its PATH may lack: npm's under nvm", () => {
+    const home = temporaryDirectory("posix-home-nvm");
+    programAt(home, ".nvm", "versions", "node", "v24.11.0", "bin", "codex");
+    expect(installedProgramPath(codex, programOf(codex), { PATH: temporaryDirectory("empty-path"), HOME: home }, "linux", temporaryDirectory("posix-root"))).toBeNull();
+  });
 
   it.each(layouts)("finds the install of %s", (_installer, agent, platform, under, relative) => {
     const home = temporaryDirectory("posix-home");
