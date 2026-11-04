@@ -1,6 +1,6 @@
 """The change sets of Runs being erased, and the erasure of their scrapped proposals (the
-orchestrator's brief of 4 Nov, after Johannes's go of 07:55 to 08:08 to purge four test Runs in
-RG; the design note of 4 Nov 08:42).
+orchestrator's brief of 4 Nov, after Johannes's go of 07:55 to 08:08 to purge four test Runs;
+the design note of 4 Nov 08:42).
 
 Module C erases Runs (F158 part 3) and asks here which change sets they proposed or reviewed,
 and what keeps each: a change set is someone's content. One that nothing keeps is scrapped,
