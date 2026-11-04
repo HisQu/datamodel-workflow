@@ -80,11 +80,20 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
   const [helpOpen, setHelpOpen] = useState(false);
   const [noteRequests, setNoteRequests] = useState(0);
   const [requested, setRequested] = useState<{ readonly action: DecisionAction; readonly count: number } | null>(null);
-  const [outlineOpen, setOutlineOpen] = useStoredOpen("dmw.columns.reviews.outline", true);
-  const [contextOpen, setContextOpen] = useStoredOpen("dmw.columns.reviews.context", true);
+  const [storedOutlineOpen, setStoredOutlineOpen] = useStoredOpen("dmw.columns.reviews.outline", true);
+  const [storedContextOpen, setStoredContextOpen] = useStoredOpen("dmw.columns.reviews.context", true);
   // In a Run, the outline and the context go to its page's margins where it has them; the review's own page keeps them.
   const runMargins = useRunMargins();
   const margins = place.kind === "step" ? runMargins : null;
+  // In a Run without room for margins, both start closed to their rails, so the review's middle has the column's
+  // width (usability round 3, 4 Nov: three panes in the column squeezed it to a strip); opening one is for this view only.
+  const narrowStep = place.kind === "step" && margins === null;
+  const [narrowOutlineOpen, setNarrowOutlineOpen] = useState(false);
+  const [narrowContextOpen, setNarrowContextOpen] = useState(false);
+  const outlineOpen = narrowStep ? narrowOutlineOpen : storedOutlineOpen;
+  const contextOpen = narrowStep ? narrowContextOpen : storedContextOpen;
+  const setOutlineOpen = narrowStep ? setNarrowOutlineOpen : setStoredOutlineOpen;
+  const setContextOpen = narrowStep ? setNarrowContextOpen : setStoredContextOpen;
   const filterInput = useRef<HTMLInputElement>(null);
   const noteInput = useRef<HTMLInputElement>(null);
   const marking = useSubmission();

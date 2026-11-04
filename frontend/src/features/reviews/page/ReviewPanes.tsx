@@ -22,27 +22,24 @@ interface ReviewPanesProps {
  * panes keep their state when they move: they stay the review's, only rendered elsewhere.
  */
 export default function ReviewPanes({ margins, outlineOpen, contextOpen, outline, focus, context }: ReviewPanesProps) {
-  if (margins === null) {
-    return (
-      <div
-        className="grid gap-4 pane-md:grid-cols-[var(--review-outline)_minmax(0,1fr)] pane-lg:grid-cols-[var(--review-outline)_minmax(0,1fr)_var(--review-context)]"
-        style={{ "--review-outline": outlineOpen ? "17rem" : RAIL_WIDTH, "--review-context": contextOpen ? "20rem" : RAIL_WIDTH } as CSSProperties}
-      >
-        {outline}
-        {focus}
-        {context}
-      </div>
-    );
-  }
+  // One tree in both places, the focus always the same child of the same element: a pane resized across the margins'
+  // cut-off keeps the focus mounted, with what the person is typing in it (Sol review R5, 4 Nov).
   return (
-    <>
+    <div
+      className={margins === null ? "grid gap-4 pane-md:grid-cols-[var(--review-outline)_minmax(0,1fr)] pane-lg:grid-cols-[var(--review-outline)_minmax(0,1fr)_var(--review-context)]" : undefined}
+      style={margins === null ? { "--review-outline": outlineOpen ? "17rem" : RAIL_WIDTH, "--review-context": contextOpen ? "20rem" : RAIL_WIDTH } as CSSProperties : undefined}
+    >
+      {margins === null ? outline : (
+        <RenderInSlot slot={margins.left}>
+          <div className="sticky top-2 self-start" style={{ width: outlineOpen ? "100%" : RAIL_WIDTH }}>{outline}</div>
+        </RenderInSlot>
+      )}
       {focus}
-      <RenderInSlot slot={margins.left}>
-        <div className="sticky top-2 self-start" style={{ width: outlineOpen ? "100%" : RAIL_WIDTH }}>{outline}</div>
-      </RenderInSlot>
-      <RenderInSlot slot={margins.right}>
-        <div className="sticky top-2 self-start" style={{ width: contextOpen ? "100%" : RAIL_WIDTH }}>{context}</div>
-      </RenderInSlot>
-    </>
+      {margins === null ? context : (
+        <RenderInSlot slot={margins.right}>
+          <div className="sticky top-2 self-start" style={{ width: contextOpen ? "100%" : RAIL_WIDTH }}>{context}</div>
+        </RenderInSlot>
+      )}
+    </div>
   );
 }

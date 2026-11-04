@@ -61,3 +61,34 @@ it("lays out a project's statements by its own profile, whichever project the me
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
+
+it("numbers only the statements a card reads, not a line that only names someone", async () => {
+  // Spec: usability round 3 (4 Nov), P2: "Number only statements. Show entities inside them"; Daniel's viewer numbers
+  // statements about events and states (render_vita). Where the profile shapes a card, a line that names no event or
+  // state by its content properties carries no number, in its card or in the text.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  Element.prototype.scrollIntoView = vi.fn();
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
+  const claim = statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}petition>`), triple("petition", TYPE, `<${MODEL}Petition>`)]);
+  const person = { ...named, number: 2 };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    chosen.project = "project-c";
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: source, project: "project-c", results: [{ source: "result-c", model: `model@${"c".repeat(40)}`, accepted: true, statements: [claim, person] }],
+        annotations: null, askInProject: "project-c", askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    const lines = [...container.querySelectorAll("li[data-statements]")].map((line) => line.textContent);
+    expect(lines.find((line) => line.includes("Petition"))).toContain("#1");
+    expect(lines.find((line) => line.includes("Ada Fictional"))).not.toContain("#");
+    expect([...container.querySelectorAll("[data-evidence-label]")].map((mark) => mark.getAttribute("data-evidence-label"))).toEqual(["#1"]);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});

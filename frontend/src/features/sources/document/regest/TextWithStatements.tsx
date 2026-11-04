@@ -4,8 +4,9 @@ import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { formatDocumentVersionRef } from "../../../../shared/references/contentReferences";
 import type { EvidenceMark } from "../../../annotation/textEvidence";
 import type { ChatReference } from "../../../chatReferences";
-import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, saidFirst, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
+import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, nestSaid, saidFirst, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
 import { useAboxViewProfile } from "../../../knowledgeData/abox/aboxViewProfile";
+import { statementCard } from "../../../knowledgeData/abox/statementCard";
 import { useTermCardsByCommit } from "../../../ontology";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
 import PartStatements from "./PartStatements";
@@ -67,10 +68,12 @@ export default function TextWithStatements({ document, project, results, annotat
   }, [placement, commits, individuals, cards, profile]);
   // Every statement key leads to all the keys of the line that shows it.
   const lineKeys = useMemo(() => new Map([...byPart.values(), unplaced].flat().flatMap((item) => itemKeys(item).map((key) => [key, itemKeys(item)] as const))), [byPart, unplaced]);
-  // Lines that say something are numbered in reading order, as in Daniel's viewer; their words in the text
-  // carry the number where they start. Only the number: several statements often start at the same words,
-  // and the kind is on the card beside them (4 Nov, the first render).
-  const lines = useMemo(() => [...byPart.values(), unplaced].flat().filter((item) => item.layout.said.length > 0), [byPart, unplaced]);
+  // Statements are numbered in reading order, as in Daniel's viewer; their words in the text carry the number
+  // where they start. Only the number: several statements often start at the same words, and the kind is on
+  // the card beside them (4 Nov, the first render). Where the profile shapes a card, only a line that reads as
+  // one is a statement; one that only names an entity is not numbered (usability round 3).
+  const lines = useMemo(() => [...byPart.values(), unplaced].flat().filter((item) => item.layout.said.length > 0
+    && (profile?.statements == null || statementCard(nestSaid(item.layout.said)[0], profile.statements) !== null)), [byPart, unplaced, profile]);
   const numbers = useMemo(() => new Map(lines.map((item, index) => [item.shown.key, index + 1])), [lines]);
   const marks = useMemo((): EvidenceMark[] => {
     const drawn = results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence

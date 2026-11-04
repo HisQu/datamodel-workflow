@@ -43,3 +43,26 @@ it("opens the evidence without keeping the line, which a click elsewhere on it k
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
+
+it("puts a part's lines that are only evidence under one fold, after the lines that say something", async () => {
+  // Spec: usability round 3 (4 Nov), P2: evidence-only lines at the end of each part, each its own line named by class
+  // names, "attach each to its statement or drop it; never use class names as labels". They follow under one fold.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const evidenceOnly = { ...item, shown: { ...item.shown, key: "result#2" }, layout: { said: [], evidence: item.layout.evidence } };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(PartStatements, { items: [evidenceOnly, item], cards: new Map(), askInProject: undefined, extra: undefined, numbers: new Map(), shape: null, focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() } }));
+      await Promise.resolve();
+    });
+    const top = [...container.querySelectorAll(":scope > ul > li")];
+    expect(top).toHaveLength(2);
+    expect(top[0]?.hasAttribute("data-statements")).toBe(true);
+    const fold = top[1]?.querySelector(":scope > details");
+    expect(fold?.querySelectorAll("li[data-statements]")).toHaveLength(1);
+    expect(fold?.querySelector("li[data-statements]")?.getAttribute("data-statements")).toContain("result#2");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});

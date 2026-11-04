@@ -31,13 +31,27 @@ export function statementCard(main: NestedDescription | undefined, shape: Statem
   const about = contentRow?.values.find((value) => value.kind === "nested");
   if (contentRow === undefined || about?.kind !== "nested") return null;
   const participation = shape.participation;
-  const takesPart = (row: Row) => participation !== null && row.property === participation.property;
-  const participants = about.description.rows.filter(takesPart).flatMap((row) => row.values.map((value): Participant => {
-    if (value.kind !== "nested" || participation === null) return { actor: value, role: null };
-    const valueOf = (property: string) => value.description.rows.find((inner) => inner.property === property)?.values[0] ?? null;
+  // A participation reads as one line only when it says no more than its actor and its role, each once and not
+  // described further; any other stays a row as written, so the card drops nothing the statement says (Sol R6).
+  const asLine = (value: Value): Participant | null => {
+    if (participation === null || value.kind !== "nested") return null;
+    const { rows } = value.description;
+    const plain = (inner: Row) => inner.values.length === 1 && (inner.values[0]?.kind !== "nested" || inner.values[0].description.rows.length === 0);
+    if (!rows.every((inner) => (inner.property === participation.actor || inner.property === participation.role) && plain(inner))) return null;
+    const valueOf = (property: string) => rows.find((inner) => inner.property === property)?.values[0] ?? null;
     return { actor: valueOf(participation.actor), role: valueOf(participation.role) };
-  }));
+  };
+  const participants: Participant[] = [];
+  const contentRows = about.description.rows.flatMap((row): Row[] => {
+    if (participation === null || row.property !== participation.property) return [row];
+    const kept = row.values.filter((value) => {
+      const line = asLine(value);
+      if (line !== null) participants.push(line);
+      return line === null;
+    });
+    return kept.length === 0 ? [] : [{ property: row.property, values: kept }];
+  });
   const restOfContent = contentRow.values.filter((value) => value !== about);
   const ownRows = main.rows.flatMap((row) => (row !== contentRow ? [row] : restOfContent.length === 0 ? [] : [{ property: row.property, values: restOfContent }]));
-  return { about: about.description, participants, rows: [...about.description.rows.filter((row) => !takesPart(row)), ...ownRows] };
+  return { about: about.description, participants, rows: [...contentRows, ...ownRows] };
 }

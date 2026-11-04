@@ -35,9 +35,10 @@ interface PartStatementsProps {
  */
 export default function PartStatements({ items, cards, focus, askInProject, extra, numbers, shape }: PartStatementsProps) {
   const { t } = useTranslation();
-  return (
-    <ul className="space-y-1 text-sm">
-      {items.map((item) => {
+  // Lines that are only evidence, such as the entry's structure, follow under one fold, after what is said (usability
+  // round 3, 4 Nov: no line of its own named by class names).
+  const evidenceOnly = items.filter((item) => item.layout.said.length === 0);
+  const lines = (shown: typeof items) => shown.map((item) => {
         const keys = itemKeys(item);
         const highlighted = keys.some((key) => focus.highlighted.has(key));
         const kept = keys.some((key) => focus.selected.has(key));
@@ -76,7 +77,18 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
             </IconButton>
           </li>
         );
-      })}
+      });
+  return (
+    <ul className="space-y-1 text-sm">
+      {lines(items.filter((item) => item.layout.said.length > 0))}
+      {evidenceOnly.length === 0 ? null : (
+        <li>
+          <details className="space-y-1">
+            <summary className="app-text-muted w-fit cursor-pointer px-2 text-xs">{t("data.abox.evidence")}</summary>
+            <ul className="space-y-1">{lines(evidenceOnly)}</ul>
+          </details>
+        </li>
+      )}
     </ul>
   );
 }

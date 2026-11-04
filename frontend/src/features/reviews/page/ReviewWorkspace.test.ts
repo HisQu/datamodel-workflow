@@ -10,10 +10,10 @@ import ReviewWorkspace, { type ReviewPlace } from "./ReviewWorkspace";
 
 interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState; refused: Partial<Record<ReviewActionName, ReviewRefusal>>; units: boolean; unitsHead: string }
 
-const { redirect, review, unit, pending } = vi.hoisted(() => {
+const { redirect, review, unit, pending, focusMounts } = vi.hoisted(() => {
   const shown: FictionalReview = { subject: null, state: "open", refused: {}, units: false, unitsHead: "h1" };
   const unit = { key: "item:core", kind: "item", digest: "d", items: [{ kind: "ontology_module", itemId: "core" }], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
-  return { redirect: vi.fn(), review: shown, unit, pending: () => new Promise<never>(() => undefined) };
+  return { redirect: vi.fn(), review: shown, unit, pending: () => new Promise<never>(() => undefined), focusMounts: { count: 0 } };
 });
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
@@ -37,9 +37,16 @@ vi.mock("./DecisionBar", () => ({ default: () => "decision" }));
 vi.mock("../context/PresenceBar", () => ({ default: () => null }));
 vi.mock("../decide/DownloadMenu", () => ({ default: () => null }));
 vi.mock("../outline/OutlinePane", () => ({ default: () => "outline" }));
-vi.mock("../focus/FocusPane", () => ({
-  default: ({ canEdit, canMarkInBulk }: { canEdit: boolean; canMarkInBulk: boolean }) => `${canEdit ? "focus:edit" : "focus:read"} ${canMarkInBulk ? "bulk:offered" : "bulk:withheld"}`,
-}));
+vi.mock("../focus/FocusPane", async () => {
+  const { useEffect } = await import("react");
+  return {
+    default: function FocusPane({ canEdit, canMarkInBulk }: { canEdit: boolean; canMarkInBulk: boolean }) {
+      // Counts its mounts: a remount would lose what the person is typing in it.
+      useEffect(() => { focusMounts.count += 1; }, []);
+      return `${canEdit ? "focus:edit" : "focus:read"} ${canMarkInBulk ? "bulk:offered" : "bulk:withheld"}`;
+    },
+  };
+});
 vi.mock("../context/ContextPane", () => ({ default: ({ canAsk }: { canAsk: boolean }) => (canAsk ? "context:ask" : "context:quiet") }));
 
 let container: HTMLDivElement;
@@ -153,4 +160,34 @@ it.each<[string, ReviewPlace, boolean]>([
   expect(container.textContent).toContain("context:");
   expect(margins.left.textContent).toBe("");
   expect(margins.right.textContent).toBe("");
+});
+
+// Spec: usability round 3, 4 Nov, P1: in a Run without room for margins, three panes in the column squeezed the review's
+// overview to a strip. There the outline and the context start closed to their rails; on the review's own page and
+// in a Run with margins they open as the viewer last left them (unchanged).
+it("in a Run's step without margins, starts with the outline and the context closed to their rails", async () => {
+  review.subject = null;
+  review.units = true;
+  await show({ kind: "step", threadId: "thread-1" });
+  review.units = false;
+  // A closed column shows its rail, the button that opens it, and hides its content.
+  const rails = [...container.querySelectorAll("button.app-column-rail")];
+  expect(rails).toHaveLength(2);
+  expect(rails.every((rail) => container.querySelector(`[id="${rail.getAttribute("aria-controls") ?? ""}"]`)?.hasAttribute("hidden") === true)).toBe(true);
+});
+
+// Spec: Sol review R5 (4 Nov): resizing the pane across the margins' cut-off, in either direction, keeps the review's
+// focus mounted, so a note being typed there stays (the panes "keep their state when they move").
+it("keeps the focus mounted when the Run's margins come and go", async () => {
+  review.subject = null;
+  review.units = true;
+  const margins = { left: document.createElement("div"), right: document.createElement("div") };
+  await show({ kind: "step", threadId: "thread-1" }, null);
+  const mounted = focusMounts.count;
+  await show({ kind: "step", threadId: "thread-1" }, margins);
+  expect(margins.left.textContent).toContain("outline");
+  await show({ kind: "step", threadId: "thread-1" }, null);
+  review.units = false;
+  expect(container.textContent).toContain("focus:");
+  expect(focusMounts.count).toBe(mounted);
 });
