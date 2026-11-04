@@ -335,22 +335,9 @@ def render(value, core, references, provenance, shortlist=False):
             quotes.append(quote)
     if len(quotes) > 40:
         fail("At most forty distinct quotes are supported; split the reviewed batch.")
-    details = (
-        ["A shortlist: read a candidate's whole definition, all trigger forms and named parents "
-         "on demand, read_term_cards for a data model term's IRI and read_reference_concept for a reference term's IRI."]
-        if shortlist else
-        ["All trigger forms, definitions and named parents are displayed in full; oversized batches fail instead of truncating them."]
-    )
-    lines = [
-        "# Term candidates", "",
-        "Lexical suggestions only; scores are not probabilities or semantic equivalence.",
-        "NFKC, case folding and collapsed whitespace; a whole trigger in the quote first (100), the quote as a trigger's start (95) or last words (90), then RapidFuzz WRatio from 80, only where a word of four or more letters is alike in both.",
-        "At most three data model and three reference terms per distinct exact quote, none rather than a weak one; each term links to its IRI, and a reference term is reference only, not in the model.",
-        "Labels and configured trigger literals only; notes and examples are not matching forms.",
-        *details,
-        "Labels and matched forms are limited to 500 characters; quotes to 1024.", "",
-        "## Reference vocabularies read", "",
-    ]
+    # How to read these tables is the ontology-lookup skill's, which every step that reads
+    # them loads; the output holds only what a person reviews.
+    lines = ["# Term candidates", "", "## Reference vocabularies read", ""]
     for vocabulary, version, digest in provenance:
         lines.append(
             f'- {cell(vocabulary["name"])} — artifact version: {cell(version)}; '
