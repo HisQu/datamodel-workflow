@@ -7,7 +7,7 @@ import i18n from "../../../i18n";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ThreadView from "./ThreadView";
 
-const answer = vi.hoisted(() => ({ details: {} as Record<string, unknown> }));
+const answer = vi.hoisted((): { details: Record<string, unknown> } => ({ details: {} }));
 vi.mock("../data/useThreadOverview", () => ({
   useThreadOverview: () => ({
     state: { status: "failed", error: { kind: "problem", problem: { type: "about:blank", title: "Not found", status: 404, detail: "No Thread has this ID.", code: "resource_not_found", details: { resource_kind: "thread", ...answer.details } } } },
