@@ -2305,6 +2305,10 @@ On the measured estimate that the purge is live at about 17:00 (18:30 at the lat
 
 > not the whole database only the agreed upon items ofc
 
+On (1) a one-time exception to "agents never touch the server database", for the purge by hand before 10:00 (a fresh backup first; then by hand only the two scrapped change sets' records, found by their IDs; then the four Runs through the app's normal erasure; recommended: yes, for exactly these four Runs and two change sets), and (2) deploying after 10:00 without asking each time, at 08:42:
+
+> I approve yes on the purge part all those old runs and old deprecated workflows gone/folded in into the versioning and workflow dependency
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
