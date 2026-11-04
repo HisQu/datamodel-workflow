@@ -41,6 +41,16 @@
       "run": "Run {{tool}}"
     }
   },
+  "connection": {
+    "live": {
+      "explanation": "The DMW Connector of the PC it runs on is online; the agent can answer.",
+      "label": "Connected"
+    },
+    "saved": {
+      "explanation": "No DMW Connector runs this Run now. Only the person on whose PC it runs can write; others can fork it.",
+      "label": "Not connected"
+    }
+  },
   "current": {
     "cancelEdit": "Cancel",
     "change": "Change step",
@@ -703,6 +713,10 @@
       "label": "Pending approval"
     },
     "closed": {"explanation": "Read-only. It can still be forked.", "label": "Closed"},
+    "done": {
+      "explanation": "Its process schema is done, or its agent answered; nothing waits.",
+      "label": "Completed"
+    },
     "failed": {
       "explanation": "The last turn or a step failed. Open the Run to see why.",
       "label": "Failed"
@@ -711,14 +725,11 @@
       "explanation": "A person step waits for an answer from a participant.",
       "label": "Input"
     },
-    "live": {
-      "explanation": "The DMW Connector of the PC it runs on is online; the agent can answer.",
-      "label": "Connected"
+    "offline": {
+      "explanation": "Its turn waits for the PC it runs on to connect again.",
+      "label": "Waiting"
     },
-    "saved": {
-      "explanation": "No DMW Connector runs this Run now. Only the person on whose PC it runs can write; others can fork it.",
-      "label": "Not connected"
-    },
+    "ready": {"explanation": "Nothing runs: it waits for a person to go on.", "label": "Input"},
     "waiting": {
       "explanation": "Its turn waits for free capacity on the PC it runs on and starts by itself once there is some.",
       "label": "Waiting"

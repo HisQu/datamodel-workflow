@@ -41,6 +41,16 @@
       "run": "{{tool}} ausführen"
     }
   },
+  "connection": {
+    "live": {
+      "explanation": "Der DMW Connector des PCs, auf dem er läuft, ist online; der Agent kann antworten.",
+      "label": "Verbunden"
+    },
+    "saved": {
+      "explanation": "Gerade führt kein DMW Connector diesen Durchlauf aus. Nur die Person, auf deren PC er läuft, kann schreiben; andere können ihn forken.",
+      "label": "Nicht verbunden"
+    }
+  },
   "current": {
     "cancelEdit": "Abbrechen",
     "change": "Schritt ändern",
@@ -703,6 +713,10 @@
       "label": "Freigabe ausstehend"
     },
     "closed": {"explanation": "Nur lesbar. Forken geht weiterhin.", "label": "Geschlossen"},
+    "done": {
+      "explanation": "Sein Prozessschema ist abgeschlossen oder sein Agent hat geantwortet; nichts wartet.",
+      "label": "Erledigt"
+    },
     "failed": {
       "explanation": "Der letzte Zug oder ein Schritt ist fehlgeschlagen. Öffnen Sie den Durchlauf, um zu sehen, warum.",
       "label": "Fehlgeschlagen"
@@ -711,13 +725,13 @@
       "explanation": "Ein Personenschritt wartet auf die Antwort einer beteiligten Person.",
       "label": "Eingabe"
     },
-    "live": {
-      "explanation": "Der DMW Connector des PCs, auf dem er läuft, ist online; der Agent kann antworten.",
-      "label": "Verbunden"
+    "offline": {
+      "explanation": "Sein Zug wartet, bis der PC, auf dem er läuft, wieder verbunden ist.",
+      "label": "Wartet"
     },
-    "saved": {
-      "explanation": "Gerade führt kein DMW Connector diesen Durchlauf aus. Nur die Person, auf deren PC er läuft, kann schreiben; andere können ihn forken.",
-      "label": "Nicht verbunden"
+    "ready": {
+      "explanation": "Nichts läuft: Er wartet darauf, dass jemand weitermacht.",
+      "label": "Eingabe"
     },
     "waiting": {
       "explanation": "Sein Zug wartet auf freie Kapazität auf dem PC, auf dem er läuft, und startet von selbst, sobald sie da ist.",

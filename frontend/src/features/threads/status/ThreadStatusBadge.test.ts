@@ -45,15 +45,8 @@ describe("the Input badge of a Run someone else hosts", () => {
 describe("the badge says a Run's progress, not its connection", () => {
   const badge = (status: ThreadDisplayStatus) => renderToStaticMarkup(createElement(ThreadStatusBadge, { status, compact: true }));
 
-  // Spec: Johannes, 4 Nov 09:28: "what means verbunden … i feel like some spillover has happened"; the orchestrator,
-  // 09:43: the connection becomes a small secondary sign, and a Run with nothing open or failed shows no badge for now.
-  it("shows nothing for a Run whose only status is its connection", async () => {
-    await i18n.changeLanguage("de");
-    expect(badge("live")).toBe("");
-    expect(badge("saved")).toBe("");
-  });
-
-  // Spec: Johannes, 4 Nov 09:28: "needs input (blue)".
+  // Spec: Johannes, 4 Nov 09:28: "needs input (blue)". That a Run's status is never its connection module C now
+  // decides (test_thread_status.py, test_a_run_says_its_progress_never_its_connection).
   it("is blue while a person step waits for its input", async () => {
     await i18n.changeLanguage("de");
     expect(badge("input")).toContain(chipToneClass("info"));

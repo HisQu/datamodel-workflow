@@ -47,7 +47,7 @@ const overview = {
   state: "live",
   projectId: "fictional-project",
   lastEntryNumber: 9,
-  projection: { revision: 9, through_entry: 9, display_status: "live", workflow: { reference: "workflow@1", active: true, completed: false } },
+  projection: { revision: 9, through_entry: 9, display_status: "ready", workflow: { reference: "workflow@1", active: true, completed: false } },
   detail: { run_skips: {} },
 } as unknown as ThreadOverview;
 const context = {

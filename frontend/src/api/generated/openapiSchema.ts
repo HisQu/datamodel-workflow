@@ -18165,10 +18165,12 @@ export interface components {
         };
         /**
          * ThreadDisplayStatus
-         * @description The one status of a Thread (FR-UI-3; F54's names where T3 Code has them).
+         * @description The one status of a Thread: its progress (FR-UI-3; F54's names where T3 Code has them).
+         *     Whether it is connected is its `ThreadState`, no status (Johannes, 4 Nov 09:28: "i feel
+         *     like some spillover has happened"; accepted 09:41 and 09:43).
          * @enum {string}
          */
-        ThreadDisplayStatus: "closed" | "approval" | "waiting" | "working" | "input" | "failed" | "live" | "saved";
+        ThreadDisplayStatus: "closed" | "approval" | "waiting" | "offline" | "working" | "input" | "ready" | "failed" | "done";
         /**
          * ThreadEntry
          * @description One entry of a Thread's log.

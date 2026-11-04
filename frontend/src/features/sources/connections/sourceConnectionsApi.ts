@@ -80,6 +80,7 @@ export async function listSourceConnections(projectId: string, signal: AbortSign
 function updateThreadOf(overview: ThreadOverview): UpdateThread {
   return {
     status: overview.projection.display_status,
+    threadState: overview.state,
     connectorOnline: overview.connectorOnline,
   };
 }

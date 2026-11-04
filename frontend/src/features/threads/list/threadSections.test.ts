@@ -17,7 +17,7 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
   lastEntryNumber: 3,
   lastEntryAt: "2026-10-01T09:00:00Z",
   attachedConnector: null,
-  projection: { revision: 1, through_entry: 1, display_status: "saved" },
+  projection: { revision: 1, through_entry: 1, display_status: "done" },
   canSettleOrSnooze: true,
   subject: null,
   ...facts,
@@ -167,5 +167,5 @@ function reviewsOf(...pairs: readonly (readonly [string, string])[]): InboxSubje
 /** A Run whose open person step, keyed `review` in every Workflow here, decides `changeSetId` (`null`: a text step). */
 function waitingAt(threadId: string, changeSetId: string | null, facts: Partial<ThreadSummary> = {}): ThreadSummary {
   const step = { request_entry: 7, step_key: "review", response_kind: changeSetId === null ? "text" : "review_change_set", audience: "change_set_curators" as const, change_set_id: changeSetId };
-  return thread(threadId, { projection: { revision: 1, through_entry: 7, display_status: "saved", open_human_step: step }, ...facts });
+  return thread(threadId, { projection: { revision: 1, through_entry: 7, display_status: "input", open_human_step: step }, ...facts });
 }

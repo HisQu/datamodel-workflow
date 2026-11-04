@@ -6,22 +6,17 @@ import type { ChipTone } from "../../../ui/styles/chipStyles";
 import { requestTurnText, requestWaitText } from "./requestWaitWords";
 import type { ThreadDisplayStatus } from "./threadStatus";
 
-/**
- * The statuses that say a Run's progress. `live` and `saved` say only its connection, which the Run's connection sign
- * shows (Johannes, 4 Nov 09:28: "i feel like some spillover has happened"), so they get no badge.
- */
-type ProgressStatus = Exclude<ThreadDisplayStatus, "live" | "saved">;
-
-const isProgress = (status: ThreadDisplayStatus): status is ProgressStatus => status !== "live" && status !== "saved";
-
 /** His colours (4 Nov 09:28): needs input blue, failed red; working and waiting stay blue, closed grey. */
-const STATUS_TONE: Readonly<Record<ProgressStatus, ChipTone>> = {
+const STATUS_TONE: Readonly<Record<ThreadDisplayStatus, ChipTone>> = {
   working: "info",
   waiting: "info",
+  offline: "info",
   approval: "warning",
   input: "info",
+  ready: "info",
   failed: "danger",
   closed: "neutral",
+  done: "neutral",
 };
 
 interface ThreadStatusBadgeProps {
@@ -32,10 +27,9 @@ interface ThreadStatusBadgeProps {
   className?: string;
 }
 
-/** One status per Thread, the same in the list and on the page; none while its only status is its connection. */
+/** One status per Thread, the same in the list and on the page: its progress, as module C decides it. */
 export default function ThreadStatusBadge({ status, request = null, compact = false, className }: ThreadStatusBadgeProps) {
   const { t } = useTranslation();
-  if (!isProgress(status)) return null;
   const turn = status === "input" && request !== null ? requestTurnText(request.step, request.hostName, t) : null;
   return (
     <Chip
