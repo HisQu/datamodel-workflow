@@ -161,6 +161,13 @@ class ChangeSetRecord:
             history=(*self.history, entry),
         )
 
+    def require_event(self, event: ChangeSetEvent) -> None:
+        """Refuse `event` before anything is written to Git: `ILLEGAL_STATE_TRANSITION` while
+        the change set is being erased, `IllegalStateTransitionError` where its state takes no
+        such event."""
+        self.require_not_erasing()
+        CHANGE_SET_STATE_MACHINE.apply(self.state, event)
+
     def require_not_erasing(self) -> None:
         """`ILLEGAL_STATE_TRANSITION` while the change set is being erased."""
         if self.erasing is not None:

@@ -429,16 +429,16 @@ class InMemoryContentRecords:
         impacts = self.impact_decisions
         impacts.decisions = [d for d in impacts.decisions if d.change_set_id != change_set_id]
         marks = self._review_marks.marks
-        for key in [key for key in marks if key[0] == change_set_id]:
-            del marks[key]
+        for mark_key in [mark_key for mark_key in marks if mark_key[0] == change_set_id]:
+            del marks[mark_key]
         requests = self._review_requests.requests
-        for key in [key for key, r in requests.items() if r.change_set_id == change_set_id]:
-            del requests[key]
+        for request_id in [i for i, r in requests.items() if r.change_set_id == change_set_id]:
+            del requests[request_id]
         self._check_runs.runs = [
             r for r in self._check_runs.runs if r.change_set_id != change_set_id
         ]
         conflicts = self._conflict_checks
         conflicts.runs = [r for r in conflicts.runs if r.change_set_id != change_set_id]
         candidates = self._term_candidates.candidates
-        for key in [key for key, c in candidates.items() if c.change_set_id == change_set_id]:
-            del candidates[key]
+        for candidate_id in [i for i, c in candidates.items() if c.change_set_id == change_set_id]:
+            del candidates[candidate_id]
