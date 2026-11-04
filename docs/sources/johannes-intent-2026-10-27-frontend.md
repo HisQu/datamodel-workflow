@@ -2772,6 +2772,10 @@ On the regest view's profile and its relation to the ontology (the profile point
 
 > Does that mean the viewer though is a tool that could be a result of a workflow or refinement within the DMW based on the ontology? If so we might be able to add that as a todo for after the workshop, it soudns a lot like there is a directional relationship between semantics, the ontology at its core and the outcome of that the view profile
 
+On the Run history cleanup (raw IDs behind technical details, the change set drawn once, step titles in German) (21:52):
+
+> Makes sense its good to hillclimb the run histroy with a sol loop to make sure information stays clear and visible for readability while being collapsed where it does not matter. So that for every single step thats done its clear, where a step started, where it ends, how the inputs and outputs are defined and what data is present at a given step so t hat forking from there is also clean and known what to expect from it, and the provenence thats tracked also matches this view
+
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
 
 > Yes that sounds very reasonable
