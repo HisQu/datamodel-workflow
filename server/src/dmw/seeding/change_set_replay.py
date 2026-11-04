@@ -63,6 +63,7 @@ def replay_change_set(  # noqa: PLR0913 - the change set, where, its pins, and w
         for existing in api.change_sets(project_id, state=state):
             if existing.title == change_set.replay_title:
                 own_id = existing.change_set_id
+                kept: tuple[str, ...] = ()
                 if state in {"open", "sent_back"}:
                     progress = _replay_progress(api, existing, keys)
                     if progress is None:
@@ -76,9 +77,9 @@ def replay_change_set(  # noqa: PLR0913 - the change set, where, its pins, and w
                     ) and not _resume_replay(
                         api, project_id, existing, remaining, progress, historical=historical
                     ):
-                        return ChangeSetReplay(change_set_id=own_id, made=0, edited=True)
+                        return ChangeSetReplay(change_set_id=own_id, made=0, edited=True, kept=kept)
                 _restore_reviews(api, own_id, change_set)
-                return ChangeSetReplay(change_set_id=own_id, made=0)
+                return ChangeSetReplay(change_set_id=own_id, made=0, kept=kept)
     if pins is not None and change_set.library_pins is not None:
         pins.restore(api, project_id, change_set.library_pins)
     checked, kept = _kept_items(api, project_id, change_set, keeps)

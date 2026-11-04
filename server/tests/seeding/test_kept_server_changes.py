@@ -449,8 +449,11 @@ def test_a_history_replay_resumed_after_a_stop_still_keeps_a_persons_edit(
                 loaded.api, loaded.project_id, change_set, historical=True, keeps=keeps
             )
 
-    replay_change_set(loaded.api, loaded.project_id, change_set, historical=True, keeps=keeps)
+    resumed = replay_change_set(
+        loaded.api, loaded.project_id, change_set, historical=True, keeps=keeps
+    )
 
+    assert resumed.kept == (str(edited.file.item_id),), "the resume names what it kept (Sol r6 S3)"
     assert BY_PERSON.encode() in loaded.stored(edited)
     assert b"History" not in loaded.stored(edited)
     assert b"History 1." in loaded.stored(untouched)
