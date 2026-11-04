@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dmw.kernel.refs import VersionRef
+
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
@@ -34,7 +36,7 @@ def retired_item_removals(
                     "operation": "remove",
                     "kind": retired.kind.value,
                     "item_id": retired.item_id,
-                    "based_on": reference.split("@", 1)[1],
+                    "based_on": str(VersionRef.parse(reference).version),
                 }
             )
             removed_kinds.add(retired.kind.value)
