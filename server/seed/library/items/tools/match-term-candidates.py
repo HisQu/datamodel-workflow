@@ -38,7 +38,7 @@
 # [parameters.shortlist]
 # type = "boolean"
 # default = false
-# description = "List IRI, label, matched form, score and reason only; definitions, trigger forms and parents are read on demand."
+# description = "List each term, matched form, score, reason and source only; definitions, trigger forms and parents are read on demand."
 #
 # [outputs.candidates]
 # kind = "text"
@@ -60,6 +60,7 @@
 import hashlib
 import re
 import unicodedata
+from urllib.parse import quote as percent_encoded
 from rapidfuzz.fuzz import WRatio
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import RDF, RDFS, OWL, SKOS
@@ -99,12 +100,22 @@ def normalise(value):
 
 
 def cell(value, maximum=500):
+    """Text that reads as itself in a GFM table cell. The colon is escaped too: a GFM renderer
+    links a bare URL as written and shows any escape in it, so no URL may stay bare."""
     value = " ".join(str(value).split())
     if maximum is not None:
         value = value[:maximum] + ("…" if len(value) > maximum else "")
-    for character in "&<>|\\" + chr(96) + "[]*_":
+    for character in "&<>|\\" + chr(96) + "[]*_:":
         value = value.replace(character, "&#" + str(ord(character)) + ";")
     return value
+
+
+def term_link(iri, label):
+    """A term as its label, linked to its exact IRI: in a link destination the IRI needs no
+    escapes but those that keep it one destination in one table cell."""
+    destination = re.sub(r"[\\<>&|]", lambda match: "\\" + match.group(), iri)
+    destination = re.sub(r"\s", lambda match: percent_encoded(match.group()), destination)
+    return f"[{cell(label)}](<{destination}>)"
 
 
 def roles_from(item):
@@ -297,7 +308,7 @@ def render(value, core, references, provenance, shortlist=False):
         fail("At most forty distinct quotes are supported; split the reviewed batch.")
     details = (
         ["A shortlist: read a candidate's whole definition, all trigger forms and named parents "
-         "on demand, read_term_cards for a core IRI and read_reference_concept for a reference IRI."]
+         "on demand, read_term_cards for a data model term's IRI and read_reference_concept for a reference term's IRI."]
         if shortlist else
         ["All trigger forms, definitions and named parents are displayed in full; oversized batches fail instead of truncating them."]
     )
@@ -305,10 +316,10 @@ def render(value, core, references, provenance, shortlist=False):
         "# Term candidates", "",
         "Lexical suggestions only; scores are not probabilities or semantic equivalence.",
         "NFKC, case folding and collapsed whitespace; a whole trigger in the quote first (100), the quote as a trigger's start (95) or last words (90), then RapidFuzz WRatio (0–100).",
-        "Top three core and top three reference terms per distinct exact quote.",
+        "Top three data model and top three reference terms per distinct exact quote; each term links to its IRI, and a reference term is reference only, not in the model.",
         "Labels and configured trigger literals only; notes and examples are not matching forms.",
         *details,
-        "Labels and matched forms are limited to 500 characters; IRIs and quotes to 2048 and 1024.", "",
+        "Labels and matched forms are limited to 500 characters; quotes to 1024.", "",
         "## Reference vocabularies read", "",
     ]
     for vocabulary, version, digest in provenance:
@@ -316,30 +327,29 @@ def render(value, core, references, provenance, shortlist=False):
             f'- {cell(vocabulary["name"])} — artifact version: {cell(version)}; '
             f'Turtle {digest}.'
         )
+    labels = {record["iri"]: record["label"] for record in core + references}
+    columns = (["Term", "Matched form", "Score", "Reason", "Source"] if shortlist
+               else ["Term", "Matched form", "All trigger forms", "Score", "Reason",
+                     "Superclass / superproperty / broader", "Whole definitions", "Source"])
     for quote in quotes:
-        lines.extend(["", f"## Quote: {cell(quote, 1024)}", ""])
-        for title, records in (
-            ("Core terms", core),
-            ("Reference terms — reference only, not in the model", references)
-        ):
-            columns = (["IRI", "Label", "Matched form", "Score", "Reason", "Reference"] if shortlist
-                       else ["IRI", "Label", "Matched form", "All trigger forms", "Score", "Reason",
-                             "Superclass / superproperty / broader", "Whole definitions", "Reference"])
-            lines.extend([f"### {title}", "", "| " + " | ".join(columns) + " |",
-                          "|" + "|".join("---:" if name == "Score" else "---" for name in columns) + "|"])
+        lines.extend(["", f"## Quote: {cell(quote, 1024)}", "", "| " + " | ".join(columns) + " |",
+                      "|" + "|".join("---:" if name == "Score" else "---" for name in columns) + "|"])
+        for source, records in (("data model", core), ("reference vocabularies", references)):
             rows = rank(quote, records)
             for score, iri, form, record, reason in rows:
-                values = {"IRI": cell(iri, 2048), "Label": cell(record["label"]),
+                parents = "; ".join(term_link(parent, labels.get(parent, parent))
+                                    for parent in record["parents"])
+                values = {"Term": term_link(iri, record["label"]),
                           "Matched form": cell(form),
                           "All trigger forms": cell("; ".join(record["triggers"]) or "—", None),
                           "Score": f"{score:.2f}", "Reason": reason,
-                          "Superclass / superproperty / broader": cell("; ".join(record["parents"]) or "—", None),
+                          "Superclass / superproperty / broader": parents or "—",
                           "Whole definitions": cell(record["definition"] or "—", None),
-                          "Reference": cell(record.get("reference", "core"))}
+                          "Source": cell(record.get("reference", source))}
                 lines.append("| " + " | ".join(values[name] for name in columns) + " |")
             if not rows:
                 empty = ["—"] * len(columns)
-                empty[1] = "No labelled or triggered terms available"
+                empty[0], empty[-1] = "No labelled or triggered terms", source
                 lines.append("| " + " | ".join(empty) + " |")
     result = "\n".join(lines) + "\n"
     if len(result.encode("utf-8")) > 192 * 1024:
