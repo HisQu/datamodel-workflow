@@ -182,8 +182,10 @@ def test_a_release_carries_a_git_package_as_its_reviewed_bytes(tmp_path: Path) -
         ({"dmw_fictional-0.9-py3-none-any.whl": REVIEWED}, "no wheel"),
         ({}, "no wheel"),
         ({WHEEL: REVIEWED, "dmw_fictional-1.0-py3-none-win_amd64.whl": REVIEWED}, "2 wheels"),
+        # Packaging carries only `*.whl` (package-sea.mjs): a `.WHL` it would drop without a word.
+        ({WHEEL.removesuffix(".whl") + ".WHL": REVIEWED}, "no wheel"),
     ],
-    ids=["other bytes", "other version", "missing", "two candidates"],
+    ids=["other bytes", "other version", "missing", "two candidates", "upper-case suffix"],
 )
 def test_a_release_refuses_anything_but_the_reviewed_bytes(
     tmp_path: Path, files: dict[str, bytes], refusal: str
