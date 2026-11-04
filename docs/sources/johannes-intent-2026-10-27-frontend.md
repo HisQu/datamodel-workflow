@@ -2830,6 +2830,8 @@ On round 2's Sol scores (5/10) and what the reviews should judge (22:51):
 > information that you can't really grasp the semantic meaning of is hard to actually use, like the run SPARQL queries for the cqs is hard to grasp if you don't understand what it means, that is kinda the jist of good ui/ux. If the reviewers don't look for the semantics, the meaning behind things and make sure its understandable more than just some random numbers or nomenclature, the scoring isn't really useful :/
 > But overall the scores are bad and we can improve probably pretty easy with a little bit of Opus work here so we shoudl use that chance b4 the workshop
 
+> and no meaning is not clear by adding lots of text that adds mroe noise :)
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
