@@ -156,7 +156,11 @@ def test_a_named_individual_is_a_candidate_and_says_it_is_one(
     the matcher listed classes, properties and concepts only. An individual is a candidate
     like them, and its row says it is an individual."""
     module, seen = tool
-    unit = {"unit": f"{UNIT}#part-0001", "text": INDIVIDUAL, "text_sha256": "sha256:" + "b" * 64}
+    unit: dict[str, object] = {
+        "unit": f"{UNIT}#part-0001",
+        "text": INDIVIDUAL,
+        "text_sha256": "sha256:" + "b" * 64,
+    }
     seen["request"] = _request({"name": "Taxonomy", "artifact": TAXONOMY_ID}, [unit])
     seen["request"]["inputs"]["annotations"] = {  # type: ignore[index]
         "annotations": [{"quote": "vacat.", "label": "State", "note": ""}]
@@ -192,7 +196,7 @@ def test_a_fuzzy_match_only_a_short_shared_word_supports_is_no_candidate(
     quote and one of the form are alike; otherwise the quote has no fuzzy candidate. The
     stand-in scores every pair as RapidFuzz scored that one."""
     module, _ = tool
-    module.WRatio = lambda *_: 85.5
+    module.WRatio = lambda *_: 85.5  # type: ignore[attr-defined]
     weekday, scriptor = _fuzzy("día de la semana"), _fuzzy("scriptor")
 
     assert module.rank("Ortwin de Sonstwo", [weekday]) == [], "only 'de' is shared"
