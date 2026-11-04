@@ -112,6 +112,17 @@ it("shows an assembled vita from its parts and accepts it with one answer", asyn
   expect(answerHumanStep).toHaveBeenCalledExactlyOnceWith(RUN, expect.objectContaining({ answersEntry: 22, choice: "accept", result: null }));
 });
 
+it("puts the decision above the statements, where the person sees it without reading to the end", async () => {
+  // Spec: usability round 1 (4 Nov), P1 on Demo 2's accept step: Merge, Reject and Talk sat only at the end of an
+  // 11,898 px card; a review's action bar comes first (Demo 1's review, O1).
+  vi.mocked(getExtraction).mockResolvedValue(part(true));
+  await render(request(true));
+  const statements = container.querySelector('[data-testid="abox"]');
+  const merge = button("data.lineage.merge");
+  expect(statements).not.toBeNull();
+  expect(merge?.compareDocumentPosition(statements as Node) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
 it("offers no accept for a vita assembled from only some of its parts", async () => {
   vi.mocked(getExtraction).mockResolvedValue(part(true));
   await render(request(false));

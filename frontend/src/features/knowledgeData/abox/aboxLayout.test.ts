@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
-import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, saidFirst, viewProfileOf, type AboxViewProfile, type StatementLayout } from "./aboxViewModel";
+import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, nestSaid, NO_VIEW_PROFILE, saidFirst, viewProfileOf, type AboxViewProfile, type NestedDescription, type StatementLayout } from "./aboxViewModel";
 
 // A fictional model in the shape of a factoid ontology with an evidence layer (mentions, attestations,
 // evidence sets, the entry's parts, a status on each claim); no real person, source or term.
@@ -82,6 +82,19 @@ it("reads a part's lines that say something first, and those that are only evide
   const all = groupIndividuals([structure, person, claim], "en");
   const shown = saidFirst(absorbNamedIndividuals(keyed, (item) => layOutStatement(describeStatement(item.statement, all, isTerm), PROFILE, parentsOf)));
   expect(shown.map((item) => item.shown.key)).toEqual(["1", "2", "3"]);
+});
+
+it("reads a claim as one whole: what a statement describes sits under the value that names it", () => {
+  // Spec: usability round 1 (4 Nov), P2: one fact spread over flat cards (factoid, event, participations) that the reader
+  // joins by matching long labels; "show one nested claim per event, with its actors and roles inside".
+  const { said } = layOutStatement(describeStatement(claim, individuals, isTerm), PROFILE, parentsOf);
+  const shape = (nested: readonly NestedDescription[]): unknown => nested.map((description) => [
+    description.individual.iri.split("/").at(-1)?.replace(">", ""),
+    description.rows.map((row) => [row.property.split("#")[1], row.values.map((value) => (value.kind === "nested" ? shape([value.description]) : value.kind))]),
+  ]);
+  expect(shape(nestSaid(said))).toEqual([
+    ["claim", [["asserts", [[["ordination", [["participant", ["individual"]]]]]]]]],
+  ]);
 });
 
 describe("absorption and layout agree (Sol review R1, 4 Nov)", () => {

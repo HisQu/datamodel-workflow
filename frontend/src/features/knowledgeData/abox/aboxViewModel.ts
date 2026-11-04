@@ -188,6 +188,40 @@ export function absorbNamedIndividuals<T extends { readonly statement: InstanceS
     .map(({ item, layout }) => ({ shown: item, layout, absorbed: items.filter((other) => absorber.get(other) === item) }));
 }
 
+/** A description with what the same statement says about its values drawn under them. */
+export interface NestedDescription {
+  readonly individual: Individual;
+  readonly rows: readonly { readonly property: string; readonly values: readonly (StatementValue | { readonly kind: "nested"; readonly description: NestedDescription })[] }[];
+}
+
+/**
+ * What a statement says, read as one whole (usability round 1, 4 Nov): each description that a
+ * value of another names (a claim's event, the event's participations) sits under that value,
+ * once; the rest are its roots, in order. Nothing is dropped: a description no root reaches,
+ * as in a cycle, is a root of its own.
+ */
+export function nestSaid(said: readonly StatementDescription[]): NestedDescription[] {
+  const byIri = new Map(said.map((description) => [description.individual.iri, description]));
+  const named = new Set(said.flatMap((description) => description.rows.flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" && value.individual.iri !== description.individual.iri ? [value.individual.iri] : [])))));
+  const placed = new Set<string>();
+  const nest = (description: StatementDescription): NestedDescription => {
+    placed.add(description.individual.iri);
+    return {
+      individual: description.individual,
+      rows: description.rows.map((row) => ({
+        property: row.property,
+        values: row.values.map((value) => {
+          const inner = value.kind === "individual" ? byIri.get(value.individual.iri) : undefined;
+          return inner === undefined || placed.has(inner.individual.iri) ? value : { kind: "nested" as const, description: nest(inner) };
+        }),
+      })),
+    };
+  };
+  const nested = said.filter((description) => !named.has(description.individual.iri)).map(nest);
+  for (const description of said) if (!placed.has(description.individual.iri)) nested.push(nest(description));
+  return nested;
+}
+
 /** A part's lines as they are read: those that say something first, in text order, then those that are only evidence (AB-5). */
 export function saidFirst<T>(items: readonly ShownStatement<T>[]): ShownStatement<T>[] {
   return [...items.filter((item) => item.layout.said.length > 0), ...items.filter((item) => item.layout.said.length === 0)];

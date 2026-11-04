@@ -78,6 +78,7 @@ const context = {
   openTurn: null,
   stepName: (stepKey: string | null) => `name of ${stepKey ?? ""}`,
   workflowName: "Fictional Workflow",
+  currentStep: { current: null },
 } as unknown as ThreadContextValue;
 
 /** The step list holds the draft (PC-3); here, as there, through `useRunDraft`. */
@@ -268,4 +269,26 @@ it("shows a waiting person step's instructions in place of its description", asy
   expect(container.textContent).toContain(instructions);
   expect(container.textContent).not.toContain("The person reviews what the step before proposed.");
   expect(container.textContent).toContain("the-waiting-view");
+});
+
+it("opens a step that waits for you at its top, once for each request, not at the log's end above it", async () => {
+  // Spec: usability round 1 (4 Nov), P1 on Demo 2's accept step: the first screen showed the log's tail and one line
+  // of the regest; Johannes, 06:51: "the viewport of everything for clarity and focus".
+  // The step's own section element is what comes into view.
+  const scrolled = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => undefined);
+  const nextFrame = () => act(async () => { await new Promise((resolve) => { requestAnimationFrame(() => { resolve(undefined); }); }); });
+  const value = { ...context, currentStep: { current: null } } as unknown as ThreadContextValue;
+  const request = (number: number) => ({ number, payload: { kind: "human_step_requested", step: "accept@1", step_key: "accept", instructions: "", inputs: [], translations: null, response: { kind: "text" } } }) as unknown as StepFocusView["waitingRequest"];
+  const accept = { start: "automatic", number: "4", reads: [], step: { kind: "human", description: "" } } as never;
+  const waiting = (number: number) => ({ current: { stepKey: "accept", position: 4, state: "waitingForYou" as const, shown: "input" as const }, steps: new Map([["accept", accept]]), waitingRequest: request(number) });
+  await show(waiting(63), value);
+  await nextFrame();
+  await show(waiting(63), value);
+  await nextFrame();
+  expect(scrolled).toHaveBeenCalledTimes(1);
+  expect(scrolled).toHaveBeenCalledWith({ block: "start" });
+  await show(waiting(70), value);
+  await nextFrame();
+  expect(scrolled).toHaveBeenCalledTimes(2);
+  scrolled.mockRestore();
 });

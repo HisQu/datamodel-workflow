@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import Chip from "../../../ui/feedback/Chip";
 import { classNames } from "../../../ui/styles/classNames";
 import { termName, type TermCards } from "../../ontology/terms/termNames";
-import { mostSpecificClasses, type Individual, type StatementDescription, type StatementLayout, type StatementValue } from "./aboxViewModel";
+import { mostSpecificClasses, nestSaid, type Individual, type NestedDescription, type StatementLayout, type StatementValue } from "./aboxViewModel";
 import TermLink from "./TermLink";
 
 interface StatementSummaryProps {
@@ -24,9 +24,10 @@ interface StatementSummaryProps {
  * statement itself only names things.
  */
 export default function StatementSummary({ layout, note, modelCommit, cards }: StatementSummaryProps) {
-  const { t } = useTranslation();
-  const [main, ...others] = layout.said;
-  const separated = (description: StatementDescription) => (
+  const { t, i18n } = useTranslation();
+  // What it says, as one whole: each part under the value that names it (`nestSaid`).
+  const [main, ...others] = nestSaid(layout.said);
+  const separated = (description: NestedDescription) => (
     <div key={description.individual.iri} className="border-t border-[var(--app-border)] pt-1">
       <Described description={description} cards={cards} commit={modelCommit} />
     </div>
@@ -34,6 +35,9 @@ export default function StatementSummary({ layout, note, modelCommit, cards }: S
   const noteText = note === "" ? null : <p className="app-text-muted text-xs">{note}</p>;
   // A note on what a statement says shows with it; on one that only names things, it is about the evidence.
   const noteWithEvidence = layout.evidence.length > 0 && layout.said.every((description) => description.rows.length === 0);
+  // A statement that is only evidence, such as the entry's structure, says what its evidence is.
+  const evidenceKinds = [...new Set(layout.evidence.flatMap((description) => kindsOf(description.individual, cards)))].map((iri) => termName(iri, cards, i18n.resolvedLanguage ?? "en"));
+  const summary = main === undefined && evidenceKinds.length > 0 ? t("data.abox.evidenceOf", { kinds: evidenceKinds.join(", ") }) : t("data.abox.evidence");
   return (
     <div className="space-y-1">
       {main === undefined ? null : <Described description={main} cards={cards} commit={modelCommit} />}
@@ -41,7 +45,7 @@ export default function StatementSummary({ layout, note, modelCommit, cards }: S
       {noteWithEvidence ? null : noteText}
       {layout.evidence.length === 0 ? null : (
         <details className="space-y-1 text-xs">
-          <summary className="app-text-muted w-fit cursor-pointer">{t("data.abox.evidence")}</summary>
+          <summary className="app-text-muted w-fit cursor-pointer">{summary}</summary>
           {layout.evidence.map(separated)}
           {noteWithEvidence ? noteText : null}
         </details>
@@ -70,7 +74,7 @@ function kindsOf(individual: Individual, cards: TermCards | null): string[] {
   return mostSpecificClasses(individual.classes, (iri) => cards?.get(iri)?.parents ?? []);
 }
 
-function Described({ description, cards, commit }: Named & { description: StatementDescription }) {
+function Described({ description, cards, commit }: Named & { description: NestedDescription }) {
   const { individual, rows } = description;
   // Something described by its properties is named only by a label: its words are the text beside it.
   const named = rows.length === 0 || individual.name !== null;
@@ -85,7 +89,14 @@ function Described({ description, cards, commit }: Named & { description: Statem
           {rows.map((row) => (
             <div key={row.property} className="contents">
               <dt className="app-text-muted"><TermLink iri={row.property} commit={commit} cards={cards} /></dt>
-              <dd>{row.values.map((value, index) => <span key={index}>{index === 0 ? null : ", "}<Value value={value} cards={cards} commit={commit} /></span>)}</dd>
+              <dd className="min-w-0">
+                {row.values.map((value, index) => (value.kind === "nested" ? (
+                  // A part this statement describes reads under the value that names it.
+                  <div key={index} className="border-l-2 border-[var(--app-border)] pl-2">
+                    <Described description={value.description} cards={cards} commit={commit} />
+                  </div>
+                ) : <span key={index}>{index === 0 ? null : ", "}<Value value={value} cards={cards} commit={commit} /></span>))}
+              </dd>
             </div>
           ))}
         </dl>

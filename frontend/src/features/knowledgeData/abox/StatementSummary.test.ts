@@ -109,11 +109,30 @@ it("names an individual without a label by the words that say it, on one line, w
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const container = document.createElement("div");
   const root = createRoot(container);
+  // A place typed, without a label, by another statement, whose words are its only name here.
+  const place: InstanceStatement = { ...factoid, number: 2, triples: [line("sonstwo", TYPE, `<${REGISTER}Event>`)], evidence: [{ ...factoid.evidence[0], quote: "in eccl. par. de Sonstwo Nirgend. dioc." } as InstanceStatement["evidence"][number]] };
+  const petition: InstanceStatement = { ...factoid, triples: [line("petition", TYPE, `<${REGISTER}Petition>`), line("petition", `${REGISTER}hasDate`, `<${ENTITY}sonstwo>`)] };
+  const layout = layOutStatement(describeStatement(petition, groupIndividuals([petition, place], "de"), () => false), NO_VIEW_PROFILE, () => []);
   try {
-    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(factoid, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS })); await Promise.resolve(); });
-    const named = [...container.querySelectorAll("dd span[title]")].find((span) => span.textContent === "supplicat Ortwinus");
-    expect(named?.getAttribute("title")).toBe("supplicat Ortwinus");
+    await act(async () => { root.render(createElement(StatementSummary, { layout, note: "", modelCommit: COMMIT, cards: TERMS })); await Promise.resolve(); });
+    const named = [...container.querySelectorAll("dd span[title]")].find((span) => span.textContent === "in eccl. par. de Sonstwo Nirgend. dioc.");
+    expect(named?.getAttribute("title")).toBe("in eccl. par. de Sonstwo Nirgend. dioc.");
     expect(named?.className).toContain("truncate");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("says what a line that is only evidence holds, instead of a bare fold", async () => {
+  // Spec: usability round 1 (4 Nov), P2: such a line showed only "Evidence" and the eye: "name what the card is".
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set() };
+  const attestation: InstanceStatement = { ...factoid, triples: [line("att", TYPE, `<${FACTOIDS}Attestation>`), line("att", `${FACTOIDS}attests`, `<${ENTITY}ortwin>`)] };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(attestation, profile), note: "", modelCommit: COMMIT, cards: TERMS })); await Promise.resolve(); });
+    expect(container.querySelector("summary")?.textContent).toBe("Evidence: Attestation");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
