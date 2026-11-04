@@ -233,7 +233,8 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   const dots =
     dotWidths === null
       ? bottom.map((port, index): BottomDot => ({ port, x: (width * (index + 1)) / (bottom.length + 1), width: null }))
-      : spreadTabs(bottom, dotWidths, width).map((tab): BottomDot => tab);
+      : // Each dot at its slot's left, its words beside it, as on a frame: its line drops clear of them.
+        spreadTabs(bottom, dotWidths, width).map((tab): BottomDot => ({ port: tab.port, x: tab.x - tab.width / 2 + CARD.dotRadius, width: tab.width - CARD.dotRadius }));
   for (const dot of dots) {
     anchors.set(dot.port.id, { x: dot.x, y: height });
   }

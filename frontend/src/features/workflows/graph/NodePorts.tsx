@@ -170,7 +170,7 @@ function TopTab({ node, port, x, width, connectable }: { node: GraphNode; port: 
   );
 }
 
-/** `width`: an output the vertical layout moved to the bottom, its words centred under it in that width; `null`: words beside the dot. */
+/** Its words beside the dot; `width`: an output the vertical layout moved to the bottom, its words kept within its slot. */
 function BottomDot({ node, port, at: point, width = null, connectable = false }: { node: GraphNode; port: GraphPort; at: Point; width?: number | null; connectable?: boolean }) {
   const { t } = useTranslation();
   // A source's one output needs no words: its card says its type (F61); a sub-workflow's exports need their names and types.
@@ -192,10 +192,7 @@ function BottomDot({ node, port, at: point, width = null, connectable = false }:
         <PortMark mark={portMarkOf(port, port.side === "bottom")} />
       </Handle>
       {words === null ? null : (
-        <span
-          className={classNames("app-flow-port-below", width === null ? "" : "justify-center overflow-hidden")}
-          style={width === null ? { left: point.x + 8, top: point.y + 2 } : { left: point.x - width / 2, top: point.y + 6, width }}
-        >
+        <span className={classNames("app-flow-port-below", width === null ? "" : "overflow-hidden")} style={{ left: point.x + 8, top: point.y + 2, ...(width === null ? {} : { width: width - 8 }) }}>
           {words}
         </span>
       )}
