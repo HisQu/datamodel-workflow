@@ -117,12 +117,52 @@ export interface InstallPlace {
 }
 
 const everyPlatform: readonly NodeJS.Platform[] = ["win32", "darwin", "linux"];
+const macOsAndLinux: readonly NodeJS.Platform[] = ["darwin", "linux"];
 /** npm's global folder on Windows, `%APPDATA%\npm` (npm's default `prefix` there). */
 const npmGlobalOnWindows: InstallPlace = { under: "appData", path: ["npm"], platforms: ["win32"] };
-/** Homebrew's folders on Apple silicon and Intel Macs. */
+/** npm's global folder under nvm, the Node install npm's docs recommend: the newest Node first. */
+const npmGlobalUnderNvm: InstallPlace = { under: "home", path: [".nvm", "versions", "node", "*", "bin"], platforms: macOsAndLinux };
+/** WinGet's links to the portable programs it installs for the user (winget-cli PortableInstaller.cpp). */
+const winget: InstallPlace = { under: "localAppData", path: ["Microsoft", "WinGet", "Links"], platforms: ["win32"] };
+/** Homebrew's folders on Apple silicon and Intel Macs, and on Linux (docs.brew.sh/Installation). */
 const homebrew: readonly InstallPlace[] = [
   { under: "root", path: ["opt", "homebrew", "bin"], platforms: ["darwin"] },
   { under: "root", path: ["usr", "local", "bin"], platforms: ["darwin"] },
+  { under: "root", path: ["home", "linuxbrew", ".linuxbrew", "bin"], platforms: ["linux"] },
+];
+
+/**
+ * Where the Claude app keeps the Claude Code it downloads for its Code tab, one folder per
+ * version and, on Windows, per build; the app's own Claude.exe is another program. From the
+ * Microsoft Store it writes its package's copy of %APPDATA% (seen 4 Nov:
+ * claude-code\2.1.295\d2e29494ec83\claude.exe), which newer versions move to Claude-Data
+ * (anthropics/claude-code#103068). Older versions had no build folder (#62690); on macOS and
+ * Linux as reported in #90748 and #62720.
+ */
+const claudeAppPlaces: readonly InstallPlace[] = [
+  { under: "localAppData", path: ["Claude-Data", "claude_*", "claude-code", "*", "*"], platforms: ["win32"] },
+  { under: "localAppData", path: ["Packages", "Claude_*", "LocalCache", "Roaming", "Claude", "claude-code", "*", "*"], platforms: ["win32"] },
+  { under: "appData", path: ["Claude", "claude-code", "*", "*"], platforms: ["win32"] },
+  { under: "appData", path: ["Claude", "claude-code", "*"], platforms: ["win32"] },
+  { under: "home", path: ["Library", "Application Support", "Claude", "claude-code", "*", "claude.app", "Contents", "MacOS"], platforms: ["darwin"] },
+  { under: "home", path: [".config", "Claude", "claude-code", "*"], platforms: ["linux"] },
+];
+
+/**
+ * Where the ChatGPT app, which carries Codex (help.openai.com/en/articles/20001276), and the
+ * Codex app before it keep `codex`. On Windows the Store package OpenAI.Codex copies it out,
+ * one folder per build (seen 4 Nov: OpenAI\Codex\bin\22cfb1d302613eae\codex.exe; older versions
+ * without one, openai/codex#43162). On macOS inside the app in /Applications or ~/Applications,
+ * newer versions under codex-cli (#48214, #49730); on Linux as reported in #48417.
+ */
+const chatGptAppPlaces: readonly InstallPlace[] = [
+  { under: "localAppData", path: ["OpenAI", "Codex", "bin", "*"], platforms: ["win32"] },
+  { under: "localAppData", path: ["OpenAI", "Codex", "bin"], platforms: ["win32"] },
+  ...(["root", "home"] as const).flatMap((under) => ["ChatGPT.app", "Codex.app"].flatMap((app): InstallPlace[] => [
+    { under, path: ["Applications", app, "Contents", "Resources", "codex-cli", "bin"], platforms: ["darwin"] },
+    { under, path: ["Applications", app, "Contents", "Resources"], platforms: ["darwin"] },
+  ])),
+  { under: "root", path: ["usr", "lib", "chatgpt", "resources"], platforms: ["linux"] },
 ];
 
 const claudeCode: AgentProgram = {
@@ -132,17 +172,9 @@ const claudeCode: AgentProgram = {
   pathVariable: "CLAUDE_CODE_EXECUTABLE",
   installUrl: "https://code.claude.com/docs/en/setup",
   bundledPackage: "@anthropic-ai/claude-agent-sdk",
-  installPlaces: [
-    // The native installer's `~/.local/bin` (installUrl), then npm and Homebrew.
-    { under: "home", path: [".local", "bin"], platforms: everyPlatform },
-    npmGlobalOnWindows,
-    ...homebrew,
-    // The Claude app downloads Claude Code for its Code tab into its own folder, one per version
-    // and build; the app's own Claude.exe is another program. From the Microsoft Store it writes
-    // its package's copy of %APPDATA% (seen 4 Nov: claude-code\2.1.295\d2e29494ec83\claude.exe).
-    { under: "appData", path: ["Claude", "claude-code", "*", "*"], platforms: ["win32"] },
-    { under: "localAppData", path: ["Packages", "Claude_*", "LocalCache", "Roaming", "Claude", "claude-code", "*", "*"], platforms: ["win32"] },
-  ],
+  // The installs its setup page names (installUrl): the native installer's `~/.local/bin`, npm,
+  // WinGet and Homebrew; then the Claude app's.
+  installPlaces: [{ under: "home", path: [".local", "bin"], platforms: everyPlatform }, npmGlobalOnWindows, winget, ...homebrew, npmGlobalUnderNvm, ...claudeAppPlaces],
 };
 
 const codex: AgentProgram = {
@@ -152,13 +184,17 @@ const codex: AgentProgram = {
   pathVariable: "CODEX_PATH",
   installUrl: "https://github.com/openai/codex#quickstart",
   bundledPackage: "@openai/codex",
+  // The installs its quickstart names (installUrl): npm, WinGet, Homebrew and its own installer
+  // (openai/codex scripts/install: %LOCALAPPDATA%\Programs\OpenAI\Codex\bin, `~/.local/bin`);
+  // then the ChatGPT app's.
   installPlaces: [
-    // npm and Homebrew, the installs its quickstart names (installUrl).
     npmGlobalOnWindows,
+    winget,
+    { under: "localAppData", path: ["Programs", "OpenAI", "Codex", "bin"], platforms: ["win32"] },
+    { under: "home", path: [".local", "bin"], platforms: macOsAndLinux },
     ...homebrew,
-    // The ChatGPT app (the Store package OpenAI.Codex) keeps the codex.exe it carries there,
-    // one folder per build (seen 4 Nov: OpenAI\Codex\bin\22cfb1d302613eae\codex.exe).
-    { under: "localAppData", path: ["OpenAI", "Codex", "bin", "*"], platforms: ["win32"] },
+    npmGlobalUnderNvm,
+    ...chatGptAppPlaces,
   ],
 };
 
