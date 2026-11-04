@@ -83,3 +83,20 @@ describe("the badge says a Run's progress in his colours", () => {
     expect(badge({ status: "ready" })).toContain(chipToneClass("info"));
   });
 });
+
+// Spec: Johannes, 4 Nov 23:06: a Run row's state is one of T3 Code's four, "Input / Eingabe", Working, Done, Error;
+// 23:17: "It could be waiting too if its in a tool call". The badge maps what module C decides onto those four; the
+// hover still says what exactly (details on hover).
+describe("the four states a Run row shows", () => {
+  it.each([
+    ["approval", "input"],
+    ["ready", "input"],
+    ["waiting", "working"],
+    ["offline", "working"],
+    ["closed", "done"],
+    ["failed", "failed"],
+  ] as const)("shows %s as %s", async (status, shown) => {
+    expect(await label("de", { status })).toBe(i18n.t(`threads.status.${shown}.label`));
+    expect(await label("en", { status })).toBe(i18n.t(`threads.status.${shown}.label`));
+  });
+});

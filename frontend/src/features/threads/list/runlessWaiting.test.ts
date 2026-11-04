@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { Inbox, InboxEntry, KnowledgeInboxEntry } from "../../../api/content/reviewCollaborationApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import { runlessWaiting } from "./runlessWaiting";
+import { runlessProposals, runlessWaiting } from "./runlessWaiting";
 
 // Spec: Johannes, 4 Nov 23:04 and 23:13: "the sidebar for all my concerns shoudl jsut be in sections for runs, one run is one
 // thread like in t3 code, we don't dublicate jobs"; IM-THREADS: "Reviews waiting for you show in the sidebar's Input group".
@@ -38,4 +38,11 @@ it("keeps a waiting item no listed Run belongs to, as a row that leads to it", (
     ["cs-3", appPaths.review("cs-3")],
     ["run-elsewhere#4", appPaths.extraction("run-elsewhere", 4)],
   ]);
+});
+
+// Spec: the orchestrator's decision, 4 Nov 23:17 and 23:27: the person's own open proposals with no Run behind them go in
+// a folded shelf, in the same row style, so nothing is lost; a proposal a listed Run made is that Run's row.
+it("keeps the person's own proposal no listed Run made, and leaves one a listed Run made to its row", () => {
+  const items = runlessProposals(inbox([], [], [review("cs-mine-by-hand", null), review("cs-mine-from-run", "run-1")]), new Set(["run-1"]));
+  expect(items.map((item) => [item.key, item.href])).toEqual([["cs-mine-by-hand", appPaths.review("cs-mine-by-hand")]]);
 });
