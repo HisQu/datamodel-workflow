@@ -17622,7 +17622,7 @@
               {"maxLength": 200, "minLength": 1, "type": "string"},
               {"type": "null"}
             ],
-            "description": "The database backup taken right before, kept in the erasure's record; a removal in the app names none, and the record says so.",
+            "description": "The database backup taken right before, kept in the erasure's record; a removal in the app names none, and the record says so. Optional until rollout; after rollout a named backup is required.",
             "title": "Backup"
           },
           "confirmed": {
@@ -17699,6 +17699,11 @@
             "title": "Kept",
             "type": "object"
           },
+          "proposals": {
+            "description": "The Runs' own scrapped change sets, which go with them.",
+            "title": "Proposals",
+            "type": "integer"
+          },
           "results": {"title": "Results", "type": "integer"},
           "runs": {
             "description": "The named Runs and the Runs their batches started.",
@@ -17706,7 +17711,7 @@
             "type": "integer"
           }
         },
-        "required": ["runs", "batches", "results", "kept"],
+        "required": ["runs", "batches", "results", "proposals", "kept"],
         "title": "RunErasureSummary",
         "type": "object"
       },

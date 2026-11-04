@@ -634,14 +634,16 @@
   },
   "remove": {
     "goes": {
+      "proposals_one": "{{count}} scrapped change set",
+      "proposals_other": "{{count}} scrapped change sets",
       "results_one": "{{count}} result",
       "results_other": "{{count}} results",
       "runs_one": "{{count}} Run",
       "runs_other": "{{count}} Runs"
     },
     "kept": {
-      "already_erased_one": "{{count}} result already removed",
-      "already_erased_other": "{{count}} results already removed",
+      "already_erased_one": "{{count}} already removed",
+      "already_erased_other": "{{count}} already removed",
       "change_sets_one": "{{count}} change set",
       "change_sets_other": "{{count}} change sets",
       "comments_one": "{{count}} comment or issue",

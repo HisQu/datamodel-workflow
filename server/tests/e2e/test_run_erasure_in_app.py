@@ -74,7 +74,13 @@ def test_an_administrator_removes_a_run_in_the_app_without_a_backup(
     [unit] = [str(run) for run in each(at(dry, "inventory", "sub_runs"))]
     results = len(each(at(dry, "inventory", "results")))
     assert results, "the accepted vita is listed"
-    assert at(dry, "summary") == {"runs": 2, "batches": 1, "results": results, "kept": {}}
+    assert at(dry, "summary") == {
+        "runs": 2,
+        "batches": 1,
+        "results": results,
+        "proposals": 0,
+        "kept": {},
+    }
 
     status, erased = _erasure(
         world, {"thread_ids": [root], "dry_run": False, "confirmed": str(at(dry, "digest"))}

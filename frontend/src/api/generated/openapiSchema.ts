@@ -16138,7 +16138,7 @@ export interface components {
         RunErasureBody: {
             /**
              * Backup
-             * @description The database backup taken right before, kept in the erasure's record; a removal in the app names none, and the record says so.
+             * @description The database backup taken right before, kept in the erasure's record; a removal in the app names none, and the record says so. Optional until rollout; after rollout a named backup is required.
              */
             backup?: string | null;
             /**
@@ -16200,6 +16200,11 @@ export interface components {
             kept: {
                 [key: string]: number;
             };
+            /**
+             * Proposals
+             * @description The Runs' own scrapped change sets, which go with them.
+             */
+            proposals: number;
             /** Results */
             results: number;
             /**

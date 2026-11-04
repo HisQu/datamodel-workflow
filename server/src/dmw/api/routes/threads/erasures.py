@@ -39,7 +39,8 @@ class RunErasureBody(_Body):
     backup: ShortText | None = Field(
         default=None,
         description="The database backup taken right before, kept in the erasure's record; "
-        "a removal in the app names none, and the record says so.",
+        "a removal in the app names none, and the record says so. Optional until rollout; "
+        "after rollout a named backup is required.",
     )
 
 
@@ -50,12 +51,17 @@ class RunErasureSummary(_Body):
     runs: int = Field(description="The named Runs and the Runs their batches started.")
     batches: int
     results: int
+    proposals: int = Field(description="The Runs' own scrapped change sets, which go with them.")
     kept: dict[ErasureKeptKind, int] = Field(description="What keeps the Runs, by kind.")
 
     @classmethod
     def of(cls, summary: ErasureSummary) -> Self:
         return cls(
-            runs=summary.runs, batches=summary.batches, results=summary.results, kept=summary.kept
+            runs=summary.runs,
+            batches=summary.batches,
+            results=summary.results,
+            proposals=summary.proposals,
+            kept=summary.kept,
         )
 
 
