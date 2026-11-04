@@ -2406,6 +2406,10 @@ On the plan (build 12:00 to about 18:00 with the designer and a second coder in 
 
 > Yes for the after noon packages
 
+On his screenshot of a Run's final review (a change set's review inside the Run: decision bar on top, then three panes side by side, "Gliederung" left, "Review-Übersicht" in the middle, "Kontext" right; he drew a red arrow from the Gliederung pane out to the page's left edge and one from the Kontext pane out to its right edge), at 11:11:
+
+> when is this view done?
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
