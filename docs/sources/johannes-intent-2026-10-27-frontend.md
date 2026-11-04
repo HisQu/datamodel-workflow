@@ -2444,6 +2444,10 @@ On a second workshop participant's password reset on the live server, at 13:17:
 > Clemens beck tried loggin in the password reset didnt work for some reason. the link sent an email but then the reset said the link was not valid
 > please fix that asap NOW and push the deployment
 
+On a screenshot of the connector's page "Agenten auf diesem PC" on a user's Windows PC (Claude Code and Codex "Nicht installiert … Ihre Installation (in Gebrauch) nicht gefunden", only the bundled programs offered), at 13:50:
+
+> my users report it does not find their local codex (ChatGPT app) or claude (Claude Code) and i need this to be robust, is this fixable and testable in the sandbox? For people who downlaoded the normal app?
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
