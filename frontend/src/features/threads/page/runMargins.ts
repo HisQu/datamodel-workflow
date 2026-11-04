@@ -6,9 +6,9 @@ import { createContext, useContext, useEffect, useState } from "react";
  * keeps its usual width (ThreadPage's 56rem) and the margins take up to their widest.
  */
 const GAP_REM = 1;
-const MARGIN_MIN_REM = 13;
+const MARGIN_MIN_REM = 12;
 const MARGIN_MAX_REM = 22;
-const COLUMN_MIN_REM = 34;
+const COLUMN_MIN_REM = 33;
 const COLUMN_MAX_REM = 56;
 /** The narrowest pane with room for both margins beside a narrowed column. */
 const PANE_MIN_REM = COLUMN_MIN_REM + 2 * (MARGIN_MIN_REM + GAP_REM);
