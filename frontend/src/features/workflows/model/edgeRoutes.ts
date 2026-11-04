@@ -1,5 +1,5 @@
 import type { Point } from "./cardGeometry";
-import { channelsDepth, COLUMN_LAYOUT } from "./columnLayout";
+import { channelsDepth, COLUMN_LAYOUT, FEED_DROP, feedKey, feedLines, type Feed, type FeedLine } from "./columnLayout";
 import type { GraphOrientation, NodeBox } from "./graphLayout";
 import { nodeAtLevel, SKIP_CHANNELS, skipPlan, type SkipPlan } from "./skipChannels";
 import type { GraphEdge, GraphNode, WorkflowGraph } from "./workflowGraph";
@@ -211,8 +211,6 @@ type ColumnChannel =
       readonly crossing: number;
     };
 
-/** How far an input's line drops below the input before it turns. */
-const FEED_DROP = 12;
 /** In the vertical layout, how far below a pipeline card its outputs' words reach (`NodePorts`): lines run under them. */
 const OUTPUT_WORDS = 24;
 
@@ -267,6 +265,23 @@ function columnChannels(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox
     const side = sides.get(level);
     return side === undefined ? null : side.right + channelsDepth(plan.lanes.get(level) ?? 0) + COLUMN_LAYOUT.sideGap / 2;
   };
+  /** A level's feeds, input card to pipeline step, as the layout reads them (`graphLevels`), and their lines. */
+  const linesByLevel = new Map<string | null, ReadonlyMap<string, FeedLine>>();
+  const rectOf = (id: string) => ({ ...(origin.get(id) ?? { x: 0, y: 0 }), width: boxes.get(id)?.width ?? 0, height: boxes.get(id)?.height ?? 0 });
+  const feedLinesAt = (level: string | null): ReadonlyMap<string, FeedLine> => {
+    const known = linesByLevel.get(level);
+    if (known !== undefined) return known;
+    const feeds = new Map<string, Feed>();
+    for (const edge of graph.edges) {
+      const input = nodeAtLevel(parentOf, edge.source, level);
+      const step = nodeAtLevel(parentOf, edge.target, level);
+      if (parentOf.get(input) === level && parentOf.get(step) === level && band.get(input) === "input" && band.get(step) === "main") feeds.set(feedKey([input, step]), [input, step]);
+    }
+    const column = graph.nodes.filter((node) => node.parentId === level && node.band === "main").map((node) => rectOf(node.id));
+    const lines = feedLines([...feeds.values()], rectOf, column);
+    linesByLevel.set(level, lines);
+    return lines;
+  };
   for (const edge of graph.edges) {
     const level = parentOf.get(edge.target) ?? null;
     const target = nodeAtLevel(parentOf, edge.target, level);
@@ -279,15 +294,15 @@ function columnChannels(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox
       const inputAt = origin.get(input);
       const inputBox = boxes.get(input);
       if (side === undefined || targetTop === undefined || band.get(target) !== "main" || inputAt === undefined || inputBox === undefined) continue;
-      const ownChannel = feedChannelOf(level);
-      if (ownChannel === null) continue;
+      // Its own lane and crossing, as the layout placed the input cards by them (`feedLines`).
+      const line = feedLinesAt(level).get(feedKey([input, target]));
+      if (line === undefined) continue;
       channels.set(edge.id, {
         kind: "feed",
         below: inputAt.y + inputBox.height + FEED_DROP,
         beside: input === edge.source ? null : feedChannelOf(parentOf.get(edge.source) ?? null),
-        channel: ownChannel,
-        // High in the gap, under the words of the outputs above and over where pipeline edges run; over the first step, just above its tab.
-        crossing: gapTop === undefined ? targetTop - 2 * COLUMN_LAYOUT.feedRise / 3 : gapTop + OUTPUT_WORDS,
+        channel: line.lane,
+        crossing: line.crossing,
       });
       continue;
     }
