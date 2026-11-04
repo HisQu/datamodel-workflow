@@ -83,17 +83,17 @@ rgs:StatedDateShape a sh:NodeShape ;
     sh:targetSubjectsOf fcx:statedDate .
 
 rgs:WrittenPartsShape a sh:NodeShape ;
-    rdfs:comment "Rule 2.9: only the parts the expression gives, never filled in, and none of them dropped. A four-digit year, a Latin month abbreviation, a day number before the month: each written part is required." ;
+    rdfs:comment "Rule 2.9: only the parts the expression gives, never filled in, and none of them dropped. A year (four digits, or one to four after the month, as in 21. nov. 69), a Latin month abbreviation, a day number before the month (with its alternative, as in 21 (26) iul.): each written part is required." ;
     sh:sparql [
         a sh:SPARQLConstraint ;
         sh:message "The date as written gives a day, so the date record gives it too (time:day)." ;
         sh:prefixes rgs:prefixes ;
-        sh:select "\n            SELECT $this ?value WHERE {\n                $this fcx:originalExpression ?value .\n                FILTER(REGEX(STR(?value), \"(^|[^0-9])[0-9][0-9]?[.]? +(ian|febr|mart|apr|mai|iun|iul|aug|sept|oct|nov|dec)[.]\", \"i\"))\n                FILTER NOT EXISTS { $this time:day ?day }\n            }\n        "
+        sh:select "\n            SELECT $this ?value WHERE {\n                $this fcx:originalExpression ?value .\n                FILTER(REGEX(STR(?value), \"(^|[^0-9])[0-9][0-9]?[.]?( +[(][0-9][0-9]?[)])? +(ian|febr|mart|apr|mai|iun|iul|aug|sept|oct|nov|dec)[.]\", \"i\"))\n                FILTER NOT EXISTS { $this time:day ?day }\n            }\n        "
     ] , [
         a sh:SPARQLConstraint ;
         sh:message "The date as written gives a year, so the date record gives it too (time:year)." ;
         sh:prefixes rgs:prefixes ;
-        sh:select "\n            SELECT $this ?value WHERE {\n                $this fcx:originalExpression ?value .\n                FILTER(REGEX(STR(?value), \"[0-9][0-9][0-9][0-9]\"))\n                FILTER NOT EXISTS { $this time:year ?year }\n            }\n        "
+        sh:select "\n            SELECT $this ?value WHERE {\n                $this fcx:originalExpression ?value .\n                FILTER(REGEX(STR(?value), \"[0-9][0-9][0-9][0-9]|(^|[^a-z])(ian|febr|mart|apr|mai|iun|iul|aug|sept|oct|nov|dec)[.][ ]+[0-9]\", \"i\"))\n                FILTER NOT EXISTS { $this time:year ?year }\n            }\n        "
     ] , [
         a sh:SPARQLConstraint ;
         sh:message "The date as written gives a month, so the date record gives it too (time:month)." ;

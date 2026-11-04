@@ -92,6 +92,16 @@ rgd:day-dropped-date fcx:originalExpression "3. mai. 1411" ; fcx:dateRole rgo:te
     time:hasTRS fcx:julianCalendar ;
     time:year "1411"^^time:generalYear ; time:month "--05"^^time:generalMonth .
 
+rgd:short-year-dropped a rgo:Regesta ; fcx:dateRecord rgd:short-year-dropped-date .
+rgd:short-year-dropped-date fcx:originalExpression "21. nov. 69" ;
+    fcx:dateRole rgo:expedition-date ; time:hasTRS fcx:julianCalendar ;
+    time:month "--11"^^time:generalMonth ; time:day "---21"^^time:generalDay .
+
+rgd:two-days-day-dropped a rgo:Regesta ; fcx:dateRecord rgd:two-days-day-dropped-date .
+rgd:two-days-day-dropped-date fcx:originalExpression "21 (26) iul. 1414" ;
+    fcx:dateRole rgo:terminal-date ; time:hasTRS fcx:julianCalendar ;
+    time:year "1414"^^time:generalYear ; time:month "--07"^^time:generalMonth .
+
 rgd:no-role a rgo:Regesta ; fcx:dateRecord rgd:no-role-date .
 rgd:no-role-date fcx:originalExpression "3 mai. 1411" ; time:hasTRS fcx:julianCalendar ;
     time:year "1411"^^time:generalYear ; time:month "--05"^^time:generalMonth ;
@@ -206,6 +216,8 @@ def test_a_date_written_without_its_parts_or_as_a_stated_date_fails(
         "year-dropped-date": {violation, warning},
         "month-dropped-date": {violation},
         "day-dropped-date": {violation},
+        "short-year-dropped-date": {violation, warning},
+        "two-days-day-dropped-date": {violation},
         "no-role-date": {violation},
         "undated": {warning},
     }
@@ -219,6 +231,10 @@ def test_a_part_the_date_gives_is_never_dropped(reports: dict[str, CheckReport])
     assert [m for m in violations["year-dropped-date"] if "year" in m] != []
     assert [m for m in violations["month-dropped-date"] if "month" in m] != []
     assert [m for m in violations["day-dropped-date"] if "day" in m] != []
+    # Sol r2: Daniel's RG IX 00185 writes "21. nov. 69", a year after the month in two digits;
+    # RG III 01482 writes "21 (26) iul. 1414", a day with its alternative.
+    assert [m for m in violations["short-year-dropped-date"] if "year" in m] != []
+    assert [m for m in violations["two-days-day-dropped-date"] if "day" in m] != []
     assert [m for m in violations["no-role-date"] if "fcx:dateRole" in m] != []
 
 
