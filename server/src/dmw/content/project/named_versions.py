@@ -87,6 +87,8 @@ def named_edits(
     def named(index: int, edit: ItemEdit) -> ItemEdit | DefinitionProblem:
         if not isinstance(edit, CreateItem) or not isinstance(edit.content, WorkflowContent):
             return edit
+        if edit.item_id is not None and edit.item_id in held:
+            return edit  # An ID the tree holds: `plan_item_edits` refuses it as one.
         content = edit.content
         key = workflow_name_key(content.name)
         holder = own.get(key)
