@@ -2212,6 +2212,10 @@ On two questions, (1) keep the login card files until the RG 3/57 Run has starte
 
 > Yes to both
 
+At 07:01, after that:
+
+> I ll tell you before deployment avoidance you can reign freely until 10
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
