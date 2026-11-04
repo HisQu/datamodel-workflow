@@ -2945,6 +2945,12 @@ With a screenshot of the vertical layout (23:43):
 
 > ah actualyl we still are at 6& coding tokens, we have enough we can fit that!
 
+(23:44, 23:51):
+
+> the rest of the fixes we discussed is possible with taht pretty sure :)
+
+> you can let sol Xhigh propose parts that might be bounded and very straight forward tasks  that don'T need optimal code and design expertise. If you think it woudn't fit otherwise
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
