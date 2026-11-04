@@ -10,7 +10,7 @@ export interface ToolCallLink {
 }
 
 /** Recorded item keys link generically, independent of the tool name (web-app.md WA-4). */
-export function toolCallLinks(payload: ToolCallPayload, threadId: string | undefined): readonly ToolCallLink[] {
+export function toolCallLinks(payload: ToolCallPayload, threadId: string | undefined, _shownThreadId?: string): readonly ToolCallLink[] {
   const links = new Map<string, ToolCallLink>();
   function visit(value: unknown): void {
     if (value === null || typeof value !== "object") return;

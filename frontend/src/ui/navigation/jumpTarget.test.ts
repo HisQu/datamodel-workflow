@@ -65,6 +65,20 @@ it("marks the target again when it is jumped to again", () => {
   expect(target.hasAttribute("data-jumped")).toBe(true);
 });
 
+it("shows and marks the target without taking focus when told so, leaving the person where they are", () => {
+  const field = document.createElement("textarea");
+  document.body.append(field);
+  field.focus();
+
+  jumpTo(target, "start", { takeFocus: false });
+  vi.advanceTimersToNextFrame();
+
+  expect(scrolled).toEqual([{ block: "start", behavior: "smooth" }]);
+  expect(document.activeElement).toBe(field);
+  expect(target.hasAttribute("data-jumped")).toBe(true);
+  field.remove();
+});
+
 it("scrolls at once for a person who asks for reduced motion", () => {
   reducedMotion(true);
 

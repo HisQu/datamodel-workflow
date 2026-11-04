@@ -17,7 +17,7 @@ function unmarkWhenShown(event: Event): void {
  * theme's mark then holds rather than fades. A data attribute, not a class: React keeps an element's `className`
  * and would drop an added class on its next change.
  */
-export function jumpTo(target: HTMLElement, block: ScrollLogicalPosition): void {
+export function jumpTo(target: HTMLElement, block: ScrollLogicalPosition, _options: { readonly takeFocus?: boolean } = {}): void {
   target.scrollIntoView({ block, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   // Focus reaches an element that isn't focusable only from code, never by Tab.
   if (!target.hasAttribute("tabindex")) target.tabIndex = -1;

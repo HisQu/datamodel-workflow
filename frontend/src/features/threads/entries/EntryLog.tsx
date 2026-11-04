@@ -23,6 +23,8 @@ interface EntryLogProps {
   live: LiveThreadSnapshot | undefined;
   /** The entry the address names, scrolled to once it is held. */
   highlightedEntry: number | null;
+  /** This navigation to the address, new each time a link is followed, also to the same address (F164). */
+  addressKey: string;
   /**
    * Whether new entries keep the view at the log's end; not while the current step below asks the
    * viewer something, which then keeps the view (usability round 2, 4 Nov).
