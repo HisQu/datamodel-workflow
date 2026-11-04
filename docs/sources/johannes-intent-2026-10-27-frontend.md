@@ -2681,3 +2681,15 @@ On tool time limits (A keep the limit as a guard, stop only on silence, tools th
 On the plan for the rest of the day and tomorrow (16:11):
 
 > Ok full workshop demo runs tmr at around 9 once for preview one more time thats the absolute last gate to hot all the rest of changes if that helpts to organize and slow down a bit and make sure its all done properly and in the amount of tokens we got left
+
+On the merged help's title ("Willkommen beim DMW" instead of Lotta's "Willkommen beim Datamodel Workflow (DMW)", because the wording check refuses "Workflow" with no exceptions) (16:18):
+
+> Sounds artificially limited this time workflow here is correct wording its a name
+
+On the batch help page (Lotta deleted it; the app still links to it, so the merge kept it beside her new short section) (16:19):
+
+> Ok the intent was, that we can do it later because for the workshop we won't do the batching archive it for now
+
+On the English help (16:19):
+
+> Make sure the english version is semantically identical with lottas german version, it was signed off by me
