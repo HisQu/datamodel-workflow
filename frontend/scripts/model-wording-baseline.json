@@ -1,1 +1,402 @@
-{}
+{
+  "server/seed/annual-reports/items/artifacts/modelling-conventions.md description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun."
+  },
+  "server/seed/annual-reports/items/artifacts/modelling-conventions.md name": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/annual-reports/items/prompts/draft-competency-questions.md description": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/annual-reports/items/prompts/propose-disclosure-model.md description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun."
+  },
+  "server/seed/annual-reports/items/prompts/propose-disclosure-model.md name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/annual-reports/items/prompts/propose-links.md description": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/annual-reports/items/prompts/propose-links.md name": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/annual-reports/items/steps/decide-links.json description": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/annual-reports/items/steps/draft-competency-questions.json description": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/annual-reports/items/steps/propose-disclosure-model.json description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun."
+  },
+  "server/seed/annual-reports/items/steps/propose-disclosure-model.json name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/annual-reports/items/steps/propose-links.json description": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/annual-reports/items/steps/propose-seed-model.json name": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/annual-reports/items/workflows/draft-competency-questions.json description": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/annual-reports/items/workflows/start-model.json description": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/library/items/artifacts/process-modelling-conventions.md name": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/prompts/annotate-an-entry-for-modelling.md description": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/prompts/annotate-an-entry-for-modelling.md name": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/prompts/assess-the-result.md description": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/library/items/prompts/plan-the-model-change.md description": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/library/items/prompts/plan-the-model-change.md name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/library/items/prompts/propose-the-model-change.md description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun."
+  },
+  "server/seed/library/items/prompts/propose-the-model-change.md name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/library/items/steps/annotate-the-entry-for-modelling.json description": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/steps/annotate-the-entry-for-modelling.json name": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/steps/annotate-the-entry-for-modelling.json translations.de.description": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/steps/annotate-the-entry-for-modelling.json translations.de.name": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/steps/annotate-the-entry-for-modelling.json translations.en.description": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/steps/annotate-the-entry-for-modelling.json translations.en.name": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/steps/assess-the-result.json description": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/library/items/steps/assess-the-result.json translations.de.description": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/library/items/steps/assess-the-result.json translations.en.description": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/library/items/steps/check-the-release.json description": {
+    "count": 1,
+    "reason": "\"Model version\" means the content version (D21); its owner says so."
+  },
+  "server/seed/library/items/steps/check-the-release.json translations.de.description": {
+    "count": 1,
+    "reason": "\"Model version\" means the content version (D21); its owner says so."
+  },
+  "server/seed/library/items/steps/choose-what-to-release.json description": {
+    "count": 1,
+    "reason": "\"Model version\" means the content version (D21); its owner says so."
+  },
+  "server/seed/library/items/steps/choose-what-to-release.json instructions": {
+    "count": 1,
+    "reason": "\"Model version\" means the content version (D21); its owner says so."
+  },
+  "server/seed/library/items/steps/choose-what-to-release.json translations.de.description": {
+    "count": 1,
+    "reason": "\"Model version\" means the content version (D21); its owner says so."
+  },
+  "server/seed/library/items/steps/choose-what-to-release.json translations.de.instructions": {
+    "count": 1,
+    "reason": "\"Model version\" means the content version (D21); its owner says so."
+  },
+  "server/seed/library/items/steps/describe-the-research-intent.json instructions": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/library/items/steps/describe-the-research-intent.json translations.de.instructions": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/library/items/steps/find-term-candidates.json description": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/steps/find-term-candidates.json translations.de.description": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/steps/find-term-candidates.json translations.en.description": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/steps/plan-the-model-change.json description": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/library/items/steps/plan-the-model-change.json name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/library/items/steps/plan-the-model-change.json translations.de.description": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/library/items/steps/plan-the-model-change.json translations.de.name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/library/items/steps/plan-the-model-change.json translations.en.description": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/library/items/steps/plan-the-model-change.json translations.en.name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/library/items/steps/propose-the-model-change.json description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun."
+  },
+  "server/seed/library/items/steps/propose-the-model-change.json name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/library/items/steps/propose-the-model-change.json translations.de.description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun."
+  },
+  "server/seed/library/items/steps/propose-the-model-change.json translations.de.name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/library/items/steps/propose-the-model-change.json translations.en.description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun."
+  },
+  "server/seed/library/items/steps/propose-the-model-change.json translations.en.name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/library/items/steps/read-the-pinned-ontology-files.json description": {
+    "count": 1,
+    "reason": "Means an LLM; its owner says so."
+  },
+  "server/seed/library/items/steps/read-the-pinned-ontology-files.json translations.en.description": {
+    "count": 1,
+    "reason": "Means an LLM; its owner says so."
+  },
+  "server/seed/library/items/steps/render-the-ontology-documentation.json description": {
+    "count": 1,
+    "reason": "\"Model version\" means the content version (D21); its owner says so."
+  },
+  "server/seed/library/items/steps/render-the-ontology-documentation.json translations.de.description": {
+    "count": 1,
+    "reason": "\"Model version\" means the content version (D21); its owner says so."
+  },
+  "server/seed/library/items/steps/review-the-instance-data.json instructions": {
+    "count": 2,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/library/items/steps/review-the-instance-data.json translations.de.instructions": {
+    "count": 2,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/library/items/steps/review-the-release.json instructions": {
+    "count": 2,
+    "reason": "\"Model version\" means the content version (D21); its owner says so. Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/library/items/steps/review-the-release.json translations.de.instructions": {
+    "count": 2,
+    "reason": "\"Model version\" means the content version (D21); its owner says so. Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/library/items/steps/select-the-eligible-examples.json description": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/steps/select-the-eligible-examples.json translations.de.description": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/steps/select-the-eligible-examples.json translations.de.input_labels.modelling_examples": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/steps/select-the-eligible-examples.json translations.en.description": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/steps/select-the-eligible-examples.json translations.en.input_labels.modelling_examples": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/library/items/steps/select-the-ontology-slice.json description": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/library/items/steps/select-the-ontology-slice.json translations.de.description": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/library/items/steps/select-the-ontology-slice.json translations.en.description": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/library/items/workflows/modelling-mode-annotate-and-model.json name": {
+    "count": 2,
+    "reason": "Modelling, the activity, not a model noun. The verb (to model), not a model noun."
+  },
+  "server/seed/library/items/workflows/modelling-mode-annotate-and-model.json translations.de.name": {
+    "count": 2,
+    "reason": "Modelling, the activity, not a model noun. The verb (to model), not a model noun."
+  },
+  "server/seed/library/items/workflows/modelling-mode-annotate-and-model.json translations.en.name": {
+    "count": 2,
+    "reason": "Modelling, the activity, not a model noun. The verb (to model), not a model noun."
+  },
+  "server/seed/processes/items/artifacts/modelling-conventions.md description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun."
+  },
+  "server/seed/processes/items/artifacts/modelling-conventions.md name": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/processes/items/prompts/annotate-entities.md description": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/processes/items/prompts/annotate-entities.md name": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/processes/items/prompts/draft-competency-questions.md description": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/processes/items/prompts/propose-model-change.md description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun."
+  },
+  "server/seed/processes/items/prompts/propose-model-change.md name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/processes/items/steps/annotate.json description": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/processes/items/steps/annotate.json name": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/processes/items/steps/draft-competency-questions.json description": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/processes/items/steps/propose-model-change.json description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun."
+  },
+  "server/seed/processes/items/steps/propose-model-change.json name": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/processes/items/steps/review-annotations.json description": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/processes/items/steps/review-annotations.json instructions": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/processes/items/workflows/annotate-and-model.json description": {
+    "count": 1,
+    "reason": "\"Model change\" means the change to the data model; its owner says \"data model change\"."
+  },
+  "server/seed/processes/items/workflows/annotate-and-model.json name": {
+    "count": 2,
+    "reason": "Modelling, the activity, not a model noun. The verb (to model), not a model noun."
+  },
+  "server/seed/processes/items/workflows/draft-competency-questions.json description": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/rg/items/artifacts/abox-view.json description": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/rg/items/artifacts/modelling-conventions.md description": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun."
+  },
+  "server/seed/rg/items/artifacts/modelling-conventions.md name": {
+    "count": 1,
+    "reason": "Modelling, the activity, not a model noun."
+  },
+  "server/seed/rg/rg-derived/items/capability-overrides/context-sizes-the-host-checked.json description": {
+    "count": 1,
+    "reason": "Means an LLM; its owner says so."
+  },
+  "server/seed/rg/rg-derived/rg-demo-examples/items/steps/review-the-change-demo.json instructions": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/rg/rg-derived/rg-demo-examples/items/steps/review-the-change-demo.json translations.de.instructions": {
+    "count": 1,
+    "reason": "Means the project's data model; its owner says \"data model\"."
+  },
+  "server/seed/rg/rg-derived/rg-demo-examples/items/workflows/model-a-new-regest-entry-demo.json name": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun."
+  },
+  "server/seed/rg/rg-derived/rg-demo-examples/items/workflows/model-a-new-regest-entry-demo.json translations.de.name": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun."
+  },
+  "server/seed/rg/rg-derived/rg-demo-examples/items/workflows/model-a-new-regest-entry-demo.json translations.en.name": {
+    "count": 1,
+    "reason": "The verb (to model), not a model noun."
+  }
+}
