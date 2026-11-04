@@ -135,8 +135,8 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
     () =>
       loaded === null || unitsValue === null
         ? null
-        : { review: loaded, units: unitsValue.units, marks: unitsValue.marks, candidates: listing?.candidates ?? [], viewer: people.currentUserId, viewerCanEdit: canEdit, language },
-    [loaded, unitsValue, listing, people.currentUserId, canEdit, language],
+        : { review: loaded, units: unitsValue.units, marks: unitsValue.marks, candidates: listing?.candidates ?? [], viewer: people.currentUserId, viewerCanEdit: canEdit, language, unnamedTerm: t("reviews.curation.outline.unnamed") },
+    [loaded, unitsValue, listing, people.currentUserId, canEdit, language, t],
   );
   const groups = useMemo(() => (inputs === null ? [] : reviewOutline(inputs, filter, text)), [inputs, filter, text]);
   const rows = useMemo(() => (inputs === null ? [] : outlineRows(inputs)), [inputs]);
@@ -453,7 +453,6 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
               marks={unitsValue?.marks ?? []}
               discussion={preloaded}
               canEdit={canEdit}
-              canMark={canMark}
               requests={requests.state.status === "loaded" ? requests.state.value : []}
               canAsk={allows(value, "request_review")}
               onEdit={setEditing}

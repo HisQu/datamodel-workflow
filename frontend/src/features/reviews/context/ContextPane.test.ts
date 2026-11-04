@@ -7,7 +7,7 @@ import type { ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
 import { fictionalReview } from "../state/reviewFixtures";
 import ContextPane from "./ContextPane";
 
-/** The Marks section hides from someone who can't mark while nobody has (P-B, W-09f). Fictional data only. */
+/** The context of the unit in focus: no empty sections, and who decides as the step says (usability round 4). Fictional data only. */
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ currentUserId: "reader-1", nameOf: (userId: string) => userId, members: [] }) }));
@@ -30,7 +30,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function show(marks: readonly ReviewMark[], canMark: boolean, unit: ReviewUnit = UNIT) {
+function show(marks: readonly ReviewMark[], unit: ReviewUnit = UNIT) {
   act(() => {
     root.render(createElement(MemoryRouter, null, createElement(ContextPane, {
       unit,
@@ -38,7 +38,6 @@ function show(marks: readonly ReviewMark[], canMark: boolean, unit: ReviewUnit =
       marks,
       discussion: null,
       canEdit: false,
-      canMark,
       requests: [],
       canAsk: false,
       onEdit: () => undefined,
@@ -49,29 +48,24 @@ function show(marks: readonly ReviewMark[], canMark: boolean, unit: ReviewUnit =
   });
 }
 
-it("hides the empty Marks section from someone who can't mark (P-B, W-09f)", () => {
-  show([], false);
+// Spec: P-B, W-09f, then F145 ("Empty sections go") and usability round 4 (P2): no Marks section with a filler
+// sentence, whoever reads it; marking is done on the unit itself.
+it("shows no empty Marks section", () => {
+  show([]);
   expect(host.textContent).not.toContain("reviews.curation.context.marks");
   expect(host.textContent).not.toContain("reviews.curation.context.noMarks");
 });
 
-it("still shows that reader the marks there are", () => {
-  show([MARK], false);
+it("shows the marks there are", () => {
+  show([MARK]);
   expect(host.textContent).toContain("reviews.curation.context.marks");
   expect(host.textContent).toContain("curator-1");
-});
-
-// Spec: F145 ("Empty sections go") and usability round 4 (P2): no Marks section with a filler sentence, for anyone.
-it("shows no empty Marks section, even to someone who may mark", () => {
-  show([], true);
-  expect(host.textContent).not.toContain("reviews.curation.context.marks");
-  expect(host.textContent).not.toContain("reviews.curation.context.noMarks");
 });
 
 // Spec: usability round 4 (P2): "Who decides: Anyone who may comment can mark this" contradicted the step's "A curator
 // of the changed items decides". The whole change set is decided by its changed items' curators, as the step says.
 it("names who decides the whole change set by its changed items' curators, never 'anyone'", () => {
-  show([], true, CONVERSATION);
+  show([], CONVERSATION);
   expect(host.textContent).toContain("reviews.curation.context.decides");
   expect(host.textContent).toContain("Fictional core");
   expect(host.textContent).toContain("reviews.curation.context.youCurate");

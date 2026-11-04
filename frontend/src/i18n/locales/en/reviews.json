@@ -121,7 +121,6 @@
       "decline": "Decline",
       "declineReason": "Why you decline",
       "nobody": "No other member is in this project.",
-      "none": "Nobody was asked to look at this.",
       "note": "What should they look at?",
       "scope": "What to look at",
       "send": "Ask",
@@ -187,12 +186,10 @@
       "target": "Existing: {{name}}"
     },
     "context": {
-      "anyone": "Anyone who may comment can mark this.",
       "decides": "Who decides",
       "discussion": "Discussion",
       "label": "Context of this section",
       "marks": "Marks",
-      "noMarks": "Nobody has marked this yet.",
       "othersCurate": "curated by others",
       "outdated": "earlier version",
       "youCurate": "you curate it"
@@ -312,7 +309,8 @@
       "label": "Review outline",
       "needsMe": "needs you",
       "search": "Filter sections",
-      "units": "Review sections"
+      "units": "Review sections",
+      "unnamed": "No label"
     },
     "rename": {
       "explain": "Writes the new IRI in every ontology module and in this change set's own examples, questions and label lists, as one new version.",

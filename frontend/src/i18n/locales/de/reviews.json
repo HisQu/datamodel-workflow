@@ -121,7 +121,6 @@
       "decline": "Ablehnen",
       "declineReason": "Warum Sie ablehnen",
       "nobody": "Kein anderes Mitglied ist in diesem Projekt.",
-      "none": "Niemand wurde gebeten, sich das anzusehen.",
       "note": "Worauf soll die Person achten?",
       "scope": "Was ansehen",
       "send": "Bitten",
@@ -192,12 +191,10 @@
       "target": "Vorhanden: {{name}}"
     },
     "context": {
-      "anyone": "Wer kommentieren darf, kann das markieren.",
       "decides": "Wer entscheidet",
       "discussion": "Diskussion",
       "label": "Kontext dieses Abschnitts",
       "marks": "Markierungen",
-      "noMarks": "Noch hat niemand das markiert.",
       "othersCurate": "von anderen kuratiert",
       "outdated": "früherer Stand",
       "youCurate": "Sie kuratieren es"
@@ -317,7 +314,8 @@
       "label": "Gliederung des Reviews",
       "needsMe": "braucht Sie",
       "search": "Abschnitte filtern",
-      "units": "Review-Abschnitte"
+      "units": "Review-Abschnitte",
+      "unnamed": "Ohne Label"
     },
     "rename": {
       "explain": "Schreibt die neue IRI in jedes Ontologiemodul und in die Beispiele, Fragen und Labellisten dieses Änderungssatzes, als eine neue Version.",

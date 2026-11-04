@@ -12,14 +12,15 @@ import { useMemberNames } from "../../threads/data/useMemberNames";
 import ReviewRequests from "./ReviewRequests";
 import { unitSubject } from "./unitSubject";
 import Chip from "../../../ui/feedback/Chip";
-import EmptyState from "../../../ui/feedback/EmptyState";
 import { itemKindText } from "../../workflows/inputCards/typeWords";
 
 /**
  * The context of the unit in focus (curation-ui.md CU-10): who decides it and who
  * approved it on this head, the others' marks, its items (a curator may edit an RDF item's
  * Turtle here, on someone else's change set too), who was asked to look at it, and its
- * discussion.
+ * discussion. A unit of no item of its own, such as the review overview, is decided as the
+ * change set is: by the curators of its changed items, as the review step says. A section
+ * with nothing in it is left out (F145, usability round 4).
  */
 export default function ContextPane({
   unit,
@@ -27,7 +28,6 @@ export default function ContextPane({
   marks,
   discussion,
   canEdit,
-  canMark,
   requests,
   canAsk,
   onEdit,
@@ -40,8 +40,6 @@ export default function ContextPane({
   marks: readonly ReviewMark[];
   discussion: Discussion | null;
   canEdit: boolean;
-  /** Whether the caller may mark this unit, as the review page decides; an empty Marks section hides otherwise (P-B, W-09f). */
-  canMark: boolean;
   requests: readonly ReviewRequest[];
   canAsk: boolean;
   onEdit: (itemId: string) => void;
@@ -58,54 +56,55 @@ export default function ContextPane({
   const name = (userId: string) => (userId === people.currentUserId ? t("reviews.you") : people.nameOf(userId));
   const covered = new Set(review.summary.callerCurates.map((item) => item.itemId));
   const unitItems = unit.kind === "item" ? [{ itemId: unit.key.slice(5) }] : unit.items;
-  const items = unitItems.flatMap((entry) => review.items.filter((item) => item.itemId === entry.itemId));
+  const ownItems = unitItems.flatMap((entry) => review.items.filter((item) => item.itemId === entry.itemId));
+  const items = ownItems.length === 0 ? review.items : ownItems;
   const others = marks.filter((mark) => mark.unitKey === unit.key);
   return (
     <aside className="space-y-4" aria-label={t("reviews.curation.context.label")}>
-      <section className="space-y-1" aria-labelledby={decidesHeadingId}>
-        <h4 id={decidesHeadingId} className="app-subsection-title text-sm">{t("reviews.curation.context.decides")}</h4>
-        {items.length === 0 ? <EmptyState>{t("reviews.curation.context.anyone")}</EmptyState> : null}
-        <ul className="space-y-2 text-sm">
-          {items.map((item) => {
-            const approvedBy = review.summary.coverage.find((coverage) => coverage.item.itemId === item.itemId)?.approvedBy ?? [];
-            return (
-              <li key={item.itemId} className="space-y-0.5">
-                <p>
-                  <Chip className="mr-1">{itemKindText(item.kind, t)}</Chip>
-                  <span className="font-medium">{item.name}</span>
-                </p>
-                <p className="app-text-muted text-xs">
-                  {covered.has(item.itemId) ? t("reviews.curation.context.youCurate") : t("reviews.curation.context.othersCurate")}
-                  {" · "}
-                  {approvedBy.length > 0 ? t("reviews.item.approvedBy", { names: approvedBy.map(name).join(", ") }) : t("reviews.item.notApproved")}
-                </p>
-                <p className="flex flex-wrap gap-2 text-xs">
-                  {item.newReference !== null ? (
-                    <Link to={appPaths.item(item.newReference)} className="app-link underline">
-                      {t("reviews.item.openNew")}
-                    </Link>
-                  ) : null}
-                  {canEdit && item.newReference !== null && (item.kind === "ontology_module" || item.kind === "shapes") ? (
-                    <AppButton
-                      size="xs"
-                      variant="ghost"
-                      onClick={() => {
-                        onEdit(item.itemId);
-                      }}
-                    >
-                      {t("reviews.curation.edit.open")}
-                    </AppButton>
-                  ) : null}
-                </p>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-      {others.length === 0 && !canMark ? null : (
+      {items.length === 0 ? null : (
+        <section className="space-y-1" aria-labelledby={decidesHeadingId}>
+          <h4 id={decidesHeadingId} className="app-subsection-title text-sm">{t("reviews.curation.context.decides")}</h4>
+          <ul className="space-y-2 text-sm">
+            {items.map((item) => {
+              const approvedBy = review.summary.coverage.find((coverage) => coverage.item.itemId === item.itemId)?.approvedBy ?? [];
+              return (
+                <li key={item.itemId} className="space-y-0.5">
+                  <p>
+                    <Chip className="mr-1">{itemKindText(item.kind, t)}</Chip>
+                    <span className="font-medium">{item.name}</span>
+                  </p>
+                  <p className="app-text-muted text-xs">
+                    {covered.has(item.itemId) ? t("reviews.curation.context.youCurate") : t("reviews.curation.context.othersCurate")}
+                    {" · "}
+                    {approvedBy.length > 0 ? t("reviews.item.approvedBy", { names: approvedBy.map(name).join(", ") }) : t("reviews.item.notApproved")}
+                  </p>
+                  <p className="flex flex-wrap gap-2 text-xs">
+                    {item.newReference !== null ? (
+                      <Link to={appPaths.item(item.newReference)} className="app-link underline">
+                        {t("reviews.item.openNew")}
+                      </Link>
+                    ) : null}
+                    {canEdit && item.newReference !== null && (item.kind === "ontology_module" || item.kind === "shapes") ? (
+                      <AppButton
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => {
+                          onEdit(item.itemId);
+                        }}
+                      >
+                        {t("reviews.curation.edit.open")}
+                      </AppButton>
+                    ) : null}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      {others.length === 0 ? null : (
         <section className="space-y-1" aria-labelledby={marksHeadingId}>
           <h4 id={marksHeadingId} className="app-subsection-title text-sm">{t("reviews.curation.context.marks")}</h4>
-          {others.length === 0 ? <EmptyState>{t("reviews.curation.context.noMarks")}</EmptyState> : null}
           <ul className="space-y-0.5 text-sm">
             {others.map((mark) => (
               <li key={mark.reviewer} className={mark.current ? "" : "app-text-muted line-through"}>

@@ -10,6 +10,14 @@ const SHOWN_FINDINGS = 5;
 
 const QUESTION_KIND = "competency_question";
 
+/** The stable ID a question's text starts with ("PCQ-9: ", "CQ-12a: "): it names the question in documents, never on the screen (P-F). */
+const QUESTION_ID = /^[A-Z]+-\d+[a-z]?:\s+/u;
+
+/** A result's title as people read it: a question by its sentence alone. */
+function shownTitle(result: CheckResult): string | null {
+  return result.title !== null && result.kind === QUESTION_KIND ? result.title.replace(QUESTION_ID, "") : result.title;
+}
+
 /**
  * The results of one check run (FR-MODEL-2 to 5): each check's status, kind, what it checked
  * (a question's text, a shapes item's or test data's name, H-01), its summary, the exact rule
@@ -34,13 +42,14 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
           // Several focus nodes can violate the same rule; the message-only list groups them.
           const messages = [...new Set(result.findingMessages)];
           const shown = Math.min(messages.length, SHOWN_FINDINGS);
+          const title = shownTitle(result);
           return (
           <li key={result.checkId} className="flex flex-wrap items-start gap-2">
             <Chip tone={CHECK_STATUS_TONE[result.status]}>{t(`reviews.checks.status.${result.status}`)}</Chip>
             <span className="min-w-0 flex-1">
               <span className="app-text-muted text-xs">{checkKindText(result.kind, t)}</span>{" "}
-              {result.title !== null ? <span className="font-medium">{result.title}</span> : null}
-              {result.title !== null ? <span className="app-text-muted block text-xs">{result.summary}</span> : result.summary}
+              {title !== null ? <span className="font-medium">{title}</span> : null}
+              {title !== null ? <span className="app-text-muted block text-xs">{result.summary}</span> : result.summary}
               {result.ruleSet !== null ? (
                 <span className="app-text-muted block text-xs">
                   {t("reviews.checks.ruleSet", { name: result.ruleSet.name, count: result.ruleSet.rules.length, rules: result.ruleSet.rules.join(", ") })}
