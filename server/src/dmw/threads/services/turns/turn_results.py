@@ -7,6 +7,11 @@ under the key `turn-finished:<turn id>`, and the record's final state with that 
 number in one write (`Finish`). A result delivered twice, after a reconnect or a restart, is
 acknowledged with the entry written the first time. A stop anywhere in between leaves a
 record `recover` completes, at startup and in each maintenance sweep.
+
+Writing a tool turn's entries runs its result's effects, such as a save's commit on its change
+set, so a turn is delivered by one caller at a time: another waits, then finds its entry, and
+the sweep passes over a delivery under way. The guard is in memory: the MVP runs one server
+process (kernel events).
 """
 
 from __future__ import annotations
@@ -19,6 +24,7 @@ from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
+from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.capabilities.route_status import route_label
 from dmw.threads.connector_ownership import require_connector_owner
@@ -106,6 +112,7 @@ class ToolTurnEntries(Protocol):
 @final
 class TurnResults:
     __slots__ = (
+        "_deliveries",
         "_events",
         "_log",
         "_now",
@@ -131,6 +138,7 @@ class TurnResults:
         self._now = now
         self._tool_entries: ToolTurnEntries | None = None
         self._waiting: dict[TurnId, asyncio.Event] = {}
+        self._deliveries = KeyedLocks()
 
     def connect_tool_entries(self, tool_entries: ToolTurnEntries) -> None:
         self._tool_entries = tool_entries
@@ -256,22 +264,24 @@ class TurnResults:
 
     async def deliver(self, turn: TurnRecord) -> int | None:
         """Write the turn's kept result as its entries, unless its entry is in the log already,
-        then make the final write: the entry's number. `None` if neither is there."""
+        then make the final write: the entry's number. `None` if neither is there. One caller
+        at a time per turn: one that waited finds the entry the other wrote."""
         if turn.finished_entry is not None:
             return turn.finished_entry
-        recorded = await self._recorded(turn)
-        if recorded is None:
-            match turn.completion:
-                case None:
-                    return None
-                case TurnFinishedPayload():
-                    recorded = await self._append(turn, turn.completion)
-                case ToolRunOutcome():
-                    recorded = await self._require_tool_entries().write_entries(
-                        turn, turn.completion
-                    )
-        await self.finish(turn, recorded)
-        return recorded.number
+        async with self._deliveries.held(turn.turn_id):
+            recorded = await self._recorded(turn)
+            if recorded is None:
+                match turn.completion:
+                    case None:
+                        return None
+                    case TurnFinishedPayload():
+                        recorded = await self._append(turn, turn.completion)
+                    case ToolRunOutcome():
+                        recorded = await self._require_tool_entries().write_entries(
+                            turn, turn.completion
+                        )
+            await self.finish(turn, recorded)
+            return recorded.number
 
     async def finish(self, turn: TurnRecord, recorded: RecordedResult) -> None:
         """The final write: the final state, the entry's number, nothing kept. Its result entry
@@ -289,10 +299,13 @@ class TurnResults:
         gets its final write, each kept result is delivered; the Threads whose turns it
         completed, to go on from them. At startup every unfinished record is read; a final
         one with neither an entry nor a kept result is left as it is and reported, never given
-        a result (Q-4). `kept_only`: the kept results alone, for each maintenance sweep."""
+        a result (Q-4). `kept_only`: the kept results alone, for each maintenance sweep. A
+        delivery under way is left to its caller, which goes on from it."""
         completed: list[ThreadId] = []
         unresolved: list[str] = []
         for turn in await self._storage.turns.unfinished(kept_only=kept_only):
+            if self._deliveries.in_use(turn.turn_id):
+                continue
             try:
                 delivered = await self.deliver(turn)
             except DmwError as error:

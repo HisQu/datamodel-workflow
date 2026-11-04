@@ -34,3 +34,7 @@ class KeyedLocks:
             if self._users[key] == 0:
                 del self._users[key]
                 del self._locks[key]
+
+    def in_use(self, key: Hashable) -> bool:
+        """Whether someone holds or waits for `key`'s lock now."""
+        return key in self._users
