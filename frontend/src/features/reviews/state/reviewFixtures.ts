@@ -44,6 +44,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       changeSetId: "cs",
       projectId: "p",
       title: "Rename monks",
+      description: "",
       state: "open",
       openedBy: "u",
       openedAt: "2026-10-19T10:00:00Z",

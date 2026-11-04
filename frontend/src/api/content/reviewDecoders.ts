@@ -79,6 +79,8 @@ export interface ChangeSetSummary {
   readonly changeSetId: string;
   readonly projectId: string;
   readonly title: string;
+  /** What it is for, in Markdown, as its author wrote it: a drafted question's evidence, for one. */
+  readonly description: string;
   readonly state: ChangeSetState;
   readonly openedBy: string;
   readonly openedAt: string;
@@ -251,6 +253,7 @@ export function readChangeSetSummary(value: unknown): ChangeSetSummary {
     changeSetId: readString(body, "change_set_id"),
     projectId: readString(body, "project_id"),
     title: readString(body, "title"),
+    description: readString(body, "description"),
     state: readOneOf(body, "state", CHANGE_SET_STATES),
     openedBy: readString(body, "opened_by"),
     openedAt: readString(body, "opened_at"),
