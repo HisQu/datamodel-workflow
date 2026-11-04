@@ -10138,6 +10138,24 @@ export interface components {
             /** Parent Id */
             parent_id: string | null;
         };
+        /** GroupChangesBody */
+        GroupChangesBody: {
+            /**
+             * Addable Group Ids
+             * @description The groups the viewer may put them into, first on top.
+             */
+            addable_group_ids: string[];
+            /**
+             * Kept
+             * @description The groups the viewer could take them out of but that keep them whoever asks.
+             */
+            kept: components["schemas"]["KeptGroupBody"][];
+            /**
+             * Removable Group Ids
+             * @description The groups the viewer may take them out of.
+             */
+            removable_group_ids: string[];
+        };
         /** GroupCreationBody */
         GroupCreationBody: {
             /**
@@ -11712,6 +11730,13 @@ export interface components {
             /** Origin */
             origin?: string | null;
         };
+        /** KeptGroupBody */
+        KeptGroupBody: {
+            /** Group Id */
+            group_id: string;
+            /** @description Why they stay in it whoever asks. */
+            reason: components["schemas"]["KeptMember"];
+        };
         /**
          * KeptInputChange
          * @description A step the fork keeps read an item that has another version at the fork's content
@@ -11736,6 +11761,12 @@ export interface components {
             /** Step Key */
             step_key: string;
         };
+        /**
+         * KeptMember
+         * @description Why a member stays in a group whoever asks (GS-3).
+         * @enum {string}
+         */
+        KeptMember: "installation_account" | "last_administrator" | "last_project_administrator";
         /** KeyBudgetBody */
         KeyBudgetBody: {
             /**
@@ -11978,7 +12009,7 @@ export interface components {
             group_id: string;
             /**
              * Manageable
-             * @description The viewer may change it, its set and its members.
+             * @description The viewer may change it and its set in this list.
              */
             manageable: boolean;
             /**
@@ -11986,6 +12017,11 @@ export interface components {
              * @description The people put into it themselves.
              */
             member_ids: string[];
+            /**
+             * Members Manageable
+             * @description The viewer may put people into it: by the group's own scope, so an installation group's members by the installation's rule, in a project's list too.
+             */
+            members_manageable: boolean;
             /** Name */
             name: string;
             /**
@@ -12008,6 +12044,11 @@ export interface components {
              * @description None for an installation group.
              */
             project_id: string | null;
+            /**
+             * Removable Member Ids
+             * @description Its members the viewer may take out.
+             */
+            removable_member_ids: string[];
             /** @description Which of DMW's own groups it is, if any. */
             system: components["schemas"]["SystemGroup"] | null;
         };
@@ -12023,11 +12064,6 @@ export interface components {
              * @description Items they curate on their own.
              */
             item_curations: components["schemas"]["ItemCurationBody"][];
-            /**
-             * Manageable
-             * @description The viewer may take them out of groups here.
-             */
-            manageable: boolean;
             /**
              * Paths
              * @description For each listed group that reaches them through a group inside it, the chain of group IDs from it down to their own group; named in `named_groups`.
@@ -13248,6 +13284,8 @@ export interface components {
         };
         /** PersonPanelBody */
         PersonPanelBody: {
+            /** @description What the viewer may change of their groups here, as the member routes decide it. */
+            group_changes: components["schemas"]["GroupChangesBody"];
             /** Lines */
             lines: components["schemas"]["PanelLineBody"][];
             /**

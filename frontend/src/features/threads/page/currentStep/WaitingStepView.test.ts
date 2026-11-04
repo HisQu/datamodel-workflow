@@ -10,7 +10,10 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock("../../../reviews/page/ReviewWorkspace", () => ({
   default: ({ changeSetId, place }: { changeSetId: string; place: { kind: string; threadId?: string } }) => `review of ${changeSetId} in ${place.kind} ${place.threadId ?? ""}`,
 }));
-vi.mock("../../entries/HumanStepEntries", () => ({ HumanStepAnswer: () => "answer form", HumanStepInputs: () => "inputs, to read " }));
+const { humanStepInputs } = vi.hoisted(() => ({
+  humanStepInputs: vi.fn((_: { payload: HumanStepRequestedPayload; opened?: (input: HumanStepRequestedPayload["inputs"][number]) => boolean }) => "inputs, to read "),
+}));
+vi.mock("../../entries/HumanStepEntries", () => ({ HumanStepAnswer: () => "answer form", HumanStepInputs: humanStepInputs }));
 vi.mock("../../../memories/steps/KeepMemoryStep", () => ({ default: () => "keep form" }));
 vi.mock("../../../memories/steps/ReviewMemoryStep", () => ({ default: () => "memory review" }));
 vi.mock("./EditStepView", () => ({ default: () => "edit form" }));
@@ -61,6 +64,19 @@ afterEach(async () => {
 it("shows a review step as the change set's review in this Thread, also to a curator who may not write (ADR-0031 D4)", async () => {
   await show(request({ kind: "review_change_set", input: "change_set" }, [changeSetInput]), null);
   expect(container.textContent).toBe("review of cs-fictional in step thread-1");
+});
+
+it("shows what a change set was made from before its review, its annotations open, never the change set twice", async () => {
+  // Spec: Johannes, 4 Nov 06:51, on the one final review of Demo 1: "for results the annotation view is a must with the
+  // spans, similar to the regest viewer". The step's other inputs read with the review: rendered at the end of a review
+  // some 20,000 px tall (sandbox, 4 Nov), three folded lines went unseen; so they come first, the annotations open.
+  const annotations = { slot: "annotations", from_entry: 3, text: "", value: { output_kind: "annotations", document: "d@v", label_list: "l@v", annotations: [] } } as unknown as HumanStepRequestedPayload["inputs"][number];
+  const check = { slot: "annotation_check", from_entry: 4, text: "", value: { output_kind: "value", value_kind: "check_report", value: {} } } as unknown as HumanStepRequestedPayload["inputs"][number];
+  await show(request({ kind: "review_change_set", input: "change_set" }, [changeSetInput, annotations, check]), null);
+  expect(container.textContent).toBe("inputs, to read review of cs-fictional in step thread-1");
+  const shown = humanStepInputs.mock.lastCall?.[0];
+  expect(shown?.payload.inputs.map((input) => input.slot)).toEqual(["annotations", "annotation_check"]);
+  expect([annotations, check].map((input) => shown?.opened?.(input))).toEqual([true, false]);
 });
 
 // E2 (2 Nov): every review of an agent's work offers Talk with the agent; the server decides whether the request offers it.

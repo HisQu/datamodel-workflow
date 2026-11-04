@@ -2,7 +2,11 @@
   "accounts": {
     "actions": "Actions",
     "addToGroup": "Add to group…",
+    "disable": "Disable",
+    "disableMessage": "{{name}} is signed out everywhere and can't sign in until the account is enabled again.",
+    "disableTitle": "Disable {{name}}?",
     "empty": "No accounts.",
+    "enable": "Enable",
     "filter": "Find an account",
     "filters": {
       "all": "All {{n}}",
