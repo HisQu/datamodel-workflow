@@ -140,31 +140,36 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     expect(loadConfiguration(file).agents["codex"]?.program).toBe("bundled");
   });
 
-  it("points an agent at the program its owner chose, in the agent's env table the adapter reads, and forgets it again (4 Nov)", () => {
-    const file = fileWith(`# my notes\n[agents.claude-code]\nprogram = "own" # mine\n`);
+  it("points an agent at the program its owner chose, in the agent's env table the adapter reads, as their own, and forgets it again (4 Nov)", () => {
+    const file = fileWith(`# my notes\n[agents.claude-code]\nprogram = "bundled" # mine\n`);
     const writer = new ConfigurationWriter(file);
     const chosen = "C:\\Users\\Fictional\\Tools\\claude.exe";
-    expect(writer.setAgentEnvironment("claude-code", "CLAUDE_CODE_EXECUTABLE", chosen)).toBe("changed");
-    expect(writer.setAgentEnvironment("claude-code", "CLAUDE_CODE_EXECUTABLE", chosen)).toBe("unchanged");
+    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", chosen)).toBe("changed");
+    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", chosen)).toBe("unchanged");
     expect(loadConfiguration(file).agents["claude-code"]).toMatchObject({ program: "own", env: { CLAUDE_CODE_EXECUTABLE: chosen } });
-    expect(writer.setAgentEnvironment("codex", "CODEX_PATH", "/opt/fictional/codex")).toBe("changed");
-    expect(loadConfiguration(file).agents["codex"]?.env).toEqual({ CODEX_PATH: "/opt/fictional/codex" });
+    expect(writer.setAgentProgramPath("codex", "CODEX_PATH", "/opt/fictional/codex")).toBe("changed");
+    expect(loadConfiguration(file).agents["codex"]).toMatchObject({ program: "own", env: { CODEX_PATH: "/opt/fictional/codex" } });
     // The agent it had no table for gets its own, so it can still be turned off and on there.
     expect(writer.setAgentEnabled("codex", false)).toBe("changed");
     expect(loadConfiguration(file).agents["codex"]).toBeUndefined();
     expect(writer.setAgentEnabled("codex", true)).toBe("changed");
     expect(loadConfiguration(file).agents["codex"]?.env).toEqual({ CODEX_PATH: "/opt/fictional/codex" });
-    expect(writer.setAgentEnvironment("claude-code", "CLAUDE_CODE_EXECUTABLE", null)).toBe("changed");
-    expect(writer.setAgentEnvironment("claude-code", "CLAUDE_CODE_EXECUTABLE", null)).toBe("unchanged");
+    // Forgetting it removes only the path: their own install is still the choice.
+    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", null)).toBe("changed");
+    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", null)).toBe("unchanged");
     expect(loadConfiguration(file).agents["claude-code"]?.env?.["CLAUDE_CODE_EXECUTABLE"]).toBeUndefined();
+    expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("own");
     const text = fs.readFileSync(file, "utf8");
     expect(text).toContain("# my notes");
-    expect(text).toContain('program = "own" # mine');
+    expect(text).toContain("# mine");
 
-    // An env written inline is the owner's to change: refused, the file as it was.
-    const inline = fileWith(`[agents.codex]\nenv = { CODEX_PATH = "/mine/codex" }\n`);
-    expect(() => new ConfigurationWriter(inline).setAgentEnvironment("codex", "CODEX_PATH", "/other/codex")).toThrow(/by hand/);
-    expect(fs.readFileSync(inline, "utf8")).toBe(`[agents.codex]\nenv = { CODEX_PATH = "/mine/codex" }\n`);
+    // An env written inline, or an env table without its agent's own: the owner's to change.
+    // Refused as a whole, the file as it was.
+    for (const owners of [`[agents.codex]\nenv = { CODEX_PATH = "/mine/codex" }\n`, `[agents.codex.env]\nCODEX_PATH = "/mine/codex"\n`]) {
+      const refused = fileWith(owners);
+      expect(() => new ConfigurationWriter(refused).setAgentProgramPath("codex", "CODEX_PATH", "/other/codex")).toThrow(/by hand/);
+      expect(fs.readFileSync(refused, "utf8")).toBe(owners);
+    }
   });
 
   it("chooses an agent's permission mode, which wins over one an older file names as its restrictive mode (TA-3)", () => {
