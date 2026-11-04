@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { parseContentAddress, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { segmentDisplayName } from "./documentNames";
-import { useDocumentLabel } from "./useSourceDocument";
+import { useDocumentLabel } from "./useDocumentLabel";
 
 /**
  * A document version as people read it (`useDocumentName`), linking to that exact version.

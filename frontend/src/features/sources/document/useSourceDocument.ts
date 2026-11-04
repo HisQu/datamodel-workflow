@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
-import { useTranslation } from "react-i18next";
 import type { SourceDocument } from "../../../api/content/sourcesApi";
 import { isAbortError } from "../../../api/http/httpClient";
 import { useLoad, type LoadHandle } from "../../../shared/loading/useLoad";
@@ -60,15 +59,6 @@ export function useDocumentName(reference: DocumentVersionRef | null): string | 
   const name = state.status === "loaded" ? state.value : null;
   useReadAgainWhenRead(documents, exact, state.status === "loaded" && name === null, reload);
   return name;
-}
-
-/**
- * A document version as people read it: its name, or "Document" until the name is read, if it can't be, or without a
- * reference. Never its ID (F77, F78, F94, F163): the one rule every place that names a document follows.
- */
-export function useDocumentLabel(reference: DocumentVersionRef | null): string {
-  const { t } = useTranslation();
-  return useDocumentName(reference) ?? t("sources.document.unnamed");
 }
 
 /** The reference as a value that stays the same while its ID and version do. */
