@@ -62,11 +62,14 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
   ) : null;
   if (definition.kind === "review_change_set") {
     const changeSetId = reviewedChangeSetOf(payload);
+    // What the change was made from, such as its annotations on the text, reads below its review (4 Nov 06:51).
+    const madeFrom = payload.inputs.filter((input) => input.slot !== definition.input);
     return changeSetId === null ? (
       <p className={FORM_HELP_TEXT_CLASS}>{t("reviews.inThread.noChangeSet")}</p>
     ) : (
       <>
         <ReviewWorkspace key={changeSetId} changeSetId={changeSetId} place={{ kind: "step", threadId }} />
+        {madeFrom.length === 0 ? null : <HumanStepInputs payload={{ ...payload, inputs: madeFrom }} />}
         {talk}
       </>
     );
