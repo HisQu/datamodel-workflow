@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { approveAccount, rejectAccount, type Account, type ListedAccount, type PendingAccount } from "../../../api/accountAdministrationApi";
+import { approveAccount, disableAccount, enableAccount, rejectAccount, type Account, type ListedAccount, type PendingAccount } from "../../../api/accountAdministrationApi";
 import { addGroupMember, removeGroupMember } from "../../../api/access/accessApi";
 import type { ListedGroup } from "../../../api/access/accessModel";
 import { revokeInvitation, type InvitationOffer } from "../../../api/invitationsApi";
@@ -13,6 +13,7 @@ import Chip from "../../../ui/feedback/Chip";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import Field from "../../../ui/forms/Field";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
+import ConfirmAction from "../../../ui/overlays/ConfirmAction";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { accountStatus } from "./accountStatus";
 import { offerLine } from "./offerWords";
@@ -29,6 +30,8 @@ interface AccountsTableProps {
   groups: readonly ListedGroup[];
   namer: GroupNamer;
   /** An account was approved, rejected or put into or out of a group. */
+  /** The signed-in administrator: their own account offers no Disable. */
+  viewerId: string | null;
   onChanged: () => void;
   onRevoked: () => void;
 }
@@ -38,9 +41,9 @@ interface AccountsTableProps {
  * redesign R3-3 `admin-accounts`), as GitHub's organisation people list: status filters with
  * their counts, and each row's own actions: approving or rejecting an account that waits for
  * that, revoking an invitation, putting an active account into a group or taking it out
- * (F133). Waiting accounts come first; the rest by name. History-only actors show as such.
+ * (F133), disabling an active account, asked first, and enabling a disabled one. Waiting accounts come first; the rest by name. History-only actors show as such.
  */
-export default function AccountsTable({ accounts, pending, invitations, groups, namer, onChanged, onRevoked }: AccountsTableProps) {
+export default function AccountsTable({ accounts, pending, invitations, groups, namer, viewerId, onChanged, onRevoked }: AccountsTableProps) {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState("");
   const [shown, setShown] = useState<Shown>("all");
@@ -81,11 +84,11 @@ export default function AccountsTable({ accounts, pending, invitations, groups, 
           </thead>
           <tbody className="app-divide-y">
             {rows.filter((account) => account.waitsFor === "approval").map((account) => (
-              <AccountRow key={account.userId} account={account} waiting={waiting.get(account.userId)} groups={groups} namer={namer} onChanged={onChanged} />
+              <AccountRow key={account.userId} account={account} waiting={waiting.get(account.userId)} groups={groups} namer={namer} viewerId={viewerId} onChanged={onChanged} />
             ))}
             {invited.map((invitation) => <InvitationRow key={invitation.invitationId} invitation={invitation} onRevoked={onRevoked} />)}
             {rows.filter((account) => account.waitsFor !== "approval").map((account) => (
-              <AccountRow key={account.userId} account={account} waiting={waiting.get(account.userId)} groups={groups} namer={namer} onChanged={onChanged} />
+              <AccountRow key={account.userId} account={account} waiting={waiting.get(account.userId)} groups={groups} namer={namer} viewerId={viewerId} onChanged={onChanged} />
             ))}
           </tbody>
         </table>
@@ -133,13 +136,16 @@ interface AccountRowProps {
   waiting: PendingAccount | undefined;
   groups: readonly ListedGroup[];
   namer: GroupNamer;
+  /** The signed-in administrator: their own account offers no Disable. */
+  viewerId: string | null;
   onChanged: () => void;
 }
 
-function AccountRow({ account, waiting, groups, namer, onChanged }: AccountRowProps) {
+function AccountRow({ account, waiting, groups, namer, viewerId, onChanged }: AccountRowProps) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
   const [adding, setAdding] = useState("");
+  const [disabling, setDisabling] = useState(false);
   const isIn = (group: ListedGroup) => group.memberIds.includes(account.userId);
   const pathName = (group: ListedGroup) => namer.path(pathOf(group, groups));
   const joined = groups.filter(isIn);
@@ -199,14 +205,28 @@ function AccountRow({ account, waiting, groups, namer, onChanged }: AccountRowPr
         {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
       </td>
       <td className="py-2 text-right">
-        {waiting === undefined ? null : (
-          <div className="flex justify-end gap-2">
-            {waiting.waitsFor === "approval" ? (
-              <AppButton size="sm" variant="primary" disabled={pendingWork} onClick={() => { decide(approveAccount); }}>{t("accountApprovals.approve")}</AppButton>
-            ) : null}
-            <AppButton size="sm" variant="danger" disabled={pendingWork} onClick={() => { decide(rejectAccount); }}>{t("accountApprovals.reject")}</AppButton>
-          </div>
-        )}
+        <div className="flex justify-end gap-2">
+          {waiting === undefined ? null : (
+            <>
+              {waiting.waitsFor === "approval" ? (
+                <AppButton size="sm" variant="primary" disabled={pendingWork} onClick={() => { decide(approveAccount); }}>{t("accountApprovals.approve")}</AppButton>
+              ) : null}
+              <AppButton size="sm" variant="danger" disabled={pendingWork} onClick={() => { decide(rejectAccount); }}>{t("accountApprovals.reject")}</AppButton>
+            </>
+          )}
+          {active && account.userId !== viewerId ? (
+            <AppButton size="sm" variant="secondary" disabled={pendingWork} onClick={() => { setDisabling(true); }}>{t("administration.accounts.disable")}</AppButton>
+          ) : null}
+          {account.state === "disabled" ? (
+            <AppButton size="sm" variant="secondary" disabled={pendingWork} onClick={() => { decide(enableAccount); }}>{t("administration.accounts.enable")}</AppButton>
+          ) : null}
+        </div>
+        {disabling ? (
+          <ConfirmAction title={t("administration.accounts.disableTitle", { name: account.displayName })} confirmLabel={t("administration.accounts.disable")} tone="danger"
+            onConfirm={async () => { await disableAccount(account.userId); onChanged(); }} onClose={() => { setDisabling(false); }}>
+            <p>{t("administration.accounts.disableMessage", { name: account.displayName })}</p>
+          </ConfirmAction>
+        ) : null}
       </td>
     </tr>
   );
