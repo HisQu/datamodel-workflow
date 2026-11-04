@@ -17,6 +17,8 @@
   "changes": {"added": "neu", "modified": "geändert", "removed": "entfernt"},
   "checks": {
     "findingCounts": "{{shown}} angezeigt · {{listed}} aufgeführt · {{total}} insgesamt",
+    "findings_one": "{{count}} Befund",
+    "findings_other": "{{count}} Befunde",
     "kinds": {
       "competency_question": "Frage",
       "consistency": "Konsistenz",

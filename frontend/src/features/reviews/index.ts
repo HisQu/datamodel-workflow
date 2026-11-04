@@ -5,3 +5,4 @@
 export { useReviewInbox } from "./inbox/useReviewInbox";
 export { default as ReviewedChangeSet } from "./page/ReviewedChangeSet";
 export { default as CheckResultList } from "./checks/CheckResultList";
+export { default as CheckReportChip } from "./checks/CheckReportChip";
