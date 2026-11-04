@@ -5,7 +5,7 @@ import type { Selector } from "../../../api/content/authoring/selectorDecoders";
 import type { HumanStepDefinition } from "../../../api/content/authoring/stepDecoders";
 import { isPlacementNode, type GraphNode, type GraphPort, type SelectionGraphNode, type SourceGraphNode, type StepGraphNode, type TermsGraphNode } from "../model/workflowGraph";
 import { inputCardMeta, sourceCardFacts } from "../inputCards/inputCardFacts";
-import { itemTypeText, kindsText, stepKindText } from "../inputCards/typeWords";
+import { itemTypeText, kindsText, spaced, stepKindText } from "../inputCards/typeWords";
 import i18next from "i18next";
 import { inputLabel } from "../../processAuthoring";
 
@@ -71,7 +71,10 @@ export function portLabel(node: GraphNode, port: GraphPort, t: TFunction, langua
       return t("workflows.node.results.choice");
     }
   }
-  return portType(port, t);
+  // Ports of one direction and type stay apart by their names until their interface declares labels (Sol round 1, S1).
+  const type = portType(port, t);
+  const twin = node.ports.some((other) => other.direction === port.direction && other.name !== port.name && portType(other, t) === type);
+  return twin ? spaced(port.name) : type;
 }
 
 /**

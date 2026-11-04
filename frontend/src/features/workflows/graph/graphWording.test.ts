@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { StepUse } from "../../../api/content/processDefinitions";
+import type { StepUse, WorkflowDefinition } from "../../../api/content/processDefinitions";
 import i18n from "../../../i18n";
 import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow } from "../model/processFixtures";
 import { workflowGraph, type GraphNode, type GraphPort } from "../model/workflowGraph";
@@ -86,7 +86,7 @@ describe("an unreadable step (sweep 3)", () => {
 describe("an input the start form fills (Johannes, 15:15)", () => {
   const unbound = { ...shown, steps: shown.steps.map((use) => (use.kind === "step" && use.key === "propose" ? { ...use, inputBindings: {} } : use)) };
   const declared = { ...unbound, startInputs: ["propose.annotations"] };
-  const propose = (workflow: typeof declared | typeof unbound) => {
+  const propose = (workflow: WorkflowDefinition) => {
     const found = workflowGraph(workflow, fixtureCatalogue(), new Set()).nodes.find((candidate) => candidate.id === "propose");
     if (found === undefined) throw new Error("propose is drawn");
     return found;
