@@ -50,4 +50,5 @@ class ShippedDmwLibrary:
             project_name=DMW_LIBRARY_NAME,
             user=api.signed_in_user(),
             project_id=project_id,
+            installation=True,
         )

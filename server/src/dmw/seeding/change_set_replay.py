@@ -67,22 +67,21 @@ def replay_change_set(  # noqa: PLR0913 - the change set, where, its pins, and w
                     progress = _replay_progress(api, existing, keys)
                     if progress is None:
                         return ChangeSetReplay(change_set_id=own_id, made=0, edited=True)
+                    # A resumed replay leaves out what a new one would, with its revisions'
+                    # keys as they were (Sol r5 S2).
+                    _checked, kept = _kept_items(api, project_id, change_set, keeps)
+                    remaining = without_items(change_set, kept)
                     if not _replayed_completely(
-                        existing, change_set, progress.written
+                        existing, remaining, progress.written
                     ) and not _resume_replay(
-                        api, project_id, existing, change_set, progress, historical=historical
+                        api, project_id, existing, remaining, progress, historical=historical
                     ):
                         return ChangeSetReplay(change_set_id=own_id, made=0, edited=True)
                 _restore_reviews(api, own_id, change_set)
                 return ChangeSetReplay(change_set_id=own_id, made=0)
     if pins is not None and change_set.library_pins is not None:
         pins.restore(api, project_id, change_set.library_pins)
-    checked = {
-        item_id: reference
-        for item_id in {item.item_id for item in recorded_items(change_set)}
-        if keeps is not None and (reference := api.item_reference(project_id, item_id))
-    }
-    kept = tuple(sorted(i for i, reference in checked.items() if keeps and keeps(reference)))
+    checked, kept = _kept_items(api, project_id, change_set, keeps)
     change_set = without_items(change_set, kept)
     revisions = _revisions(change_set)
     # A revision with no item (an export kept none of its items) writes nothing, as later
@@ -110,6 +109,24 @@ def replay_change_set(  # noqa: PLR0913 - the change set, where, its pins, and w
         return ChangeSetReplay(change_set_id=change_set_id, made=1, edited=True, kept=kept)
     _restore_reviews(api, change_set_id, change_set)
     return ChangeSetReplay(change_set_id=change_set_id, made=1, kept=kept)
+
+
+def _kept_items(
+    api: DmwApiClient,
+    project_id: str,
+    change_set: ReplayedChangeSet,
+    keeps: Callable[[str], bool] | None,
+) -> tuple[dict[str, str], tuple[str, ...]]:
+    """The project's version of each item the change set records, and the IDs of those
+    `keeps` keeps as they are."""
+    if keeps is None:
+        return {}, ()
+    checked = {
+        item_id: reference
+        for item_id in {item.item_id for item in recorded_items(change_set)}
+        if (reference := api.item_reference(project_id, item_id))
+    }
+    return checked, tuple(sorted(i for i, reference in checked.items() if keeps(reference)))
 
 
 def recorded_items(change_set: ReplayedChangeSet) -> list[ReplayedItem]:

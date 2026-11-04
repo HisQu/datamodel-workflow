@@ -143,9 +143,11 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     project_id: str | None = None,
     origin: str | None = None,
     move_corpus_source: bool = False,
+    installation: bool = False,
 ) -> SeedReport:
     """Seed the project named `project_name`, creating it if `user` sees none by that name;
-    or the project `project_id`, as the server loads the DMW library into its own project.
+    or the project `project_id`. `installation`: the server loads the DMW library into its own
+    project and replaces what it finds; every other load keeps a person's versions.
     `origin` is the server's, for the Git pushes of the hosted sources the seed carries.
     An existing corpus takes documents of another source commit than it records only with
     `move_corpus_source` (corpus_loading.py). `SeedingFailedError` if a step fails; what was
@@ -157,10 +159,10 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
         (project_id, False) if project_id is not None else _project(api, project_name)
     )
     targeted = any(layer.replaces is not None for layer in seed.layers)
-    # A project load, and a targeted one, keep what people changed on the server since the seed
-    # (F158 part 2c), in every writer but the core, which must match this server (M-4); the
-    # installation's own library load (`project_id`) replaces as before.
-    own = seed_versions(seed) if loads_by_name or targeted else None
+    # A load keeps what people changed on the server since the seed (F158 part 2c), in every
+    # writer but the core, which must match this server (M-4). Only the installation's own
+    # library load (`installation`) replaces as before; a project chosen by ID keeps too.
+    own = None if installation and not targeted else seed_versions(seed)
     if own is not None:
         require_replaced_versions(api, project_id, seed, own)  # a targeted seed, before writes
     curated_kinds_added = _make_curator(api, project_id, user, seed)
