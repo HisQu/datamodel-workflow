@@ -286,7 +286,8 @@ def test_the_demo_step_reads_rgs_conventions_which_say_how_a_date_is_written() -
     (rule 2.9), so the demo step reads them as its extraction guideline. On a sandbox at the live
     commit, Runs on RG III 01213 wrote time:year, time:month and time:day 2 of 2 times with
     them, 0 of 2 with the annotation guideline."""
-    step = json.loads(next((DEMO_ITEMS / "steps").glob("*.json")).read_text(encoding="utf-8"))
+    extraction = DEMO_ITEMS / "steps" / "extract-instance-data-with-daniels-worked-vitae-demo.json"
+    step = json.loads(extraction.read_text(encoding="utf-8"))
     role = step["placeholders"]["guideline"]["selector"]["item"]["role"]
     artifacts = SEEDS / "rg" / "items" / "artifacts"
     bindings = json.loads((artifacts / "rg-bindings.json").read_text(encoding="utf-8"))

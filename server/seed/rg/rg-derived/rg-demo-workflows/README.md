@@ -3,20 +3,25 @@
 Johannes, 3 Nov 2026, 21:41: "two demo workflows in the mornign that fully work and produce good
 outputs … for - tbox creation on a new regesta - abox creation … And including a review step"
 ([his words](../../../../../docs/sources/johannes-intent-2026-10-27-frontend.md)). This seed
-loads them into a server's RG project, and nothing else; it holds no file of its own. The items
-are in `../rg-demo-examples/items` (the Workflows) and `../../items` (RG's shapes).
+moves a server's RG project to these demo items, and nothing else; it holds no file of its own.
+Its `replaces` names the versions live RG holds before the load; the items are in
+`../rg-demo-examples/items` (the Workflows, steps, skill), `../items` and `../../items` (RG's
+corpus description, conventions, shapes and test data).
 
-- **"Model a new regest entry (demo)"** (TBox, added): from one entry, the agent proposes the
-  classes and properties RG's model lacks, checked, for a curator to review and merge.
-- **"Extract a regest's instance data (demo)"** (ABox): the next version of the demo Extraction
-  F163 added, replaced over exactly the version live RG holds since 3 Nov 21:30 (`b3bb1f22`,
-  loaded from `b6d4127d1`), ending in one decision: accept into the knowledge data in the
-  regest view.
+- **"Model a new regest entry (demo)"** (TBox): from one entry, the agent annotates it, drafts
+  questions, proposes the classes and properties RG's model lacks, and checks them, all in one
+  change set. Only the last step waits for a person (Johannes, 4 Nov 06:51: "only the very last
+  gate for the datamodel merge waits for a curator"): "Review the change (demo)" shows the
+  change set, the annotations, their check and the questions' flags, then merges.
+- **"Extract a regest's instance data (demo)"** (ABox): one decision, accepting into the
+  knowledge data in the regest view; the agent reads Daniel Motz's three worked vitae on demand.
+- RG's date shape and its test data, rule 2.9's two-digit-year sentence in the conventions, and
+  a corpus description that names no abbreviations table for the agents.
 
 ```
 just deploy-load https://<domain> seed-rg-demo-workflows <email> <RG project ID>
 ```
 
 It stops before writing anything if the project holds any of these items at another version
-than the one named in `seed.json`. The Workflows name library versions first shipped in batch
-73's library, so the project's library pin must be batch 73's or later.
+than the one named in `seed.json`. The Workflows name library history 25's versions, so the
+project's library pin must be history 25 or later (it moves at each deploy).
