@@ -2456,6 +2456,10 @@ On the help pages, at 14:06:
 
 > the v2-help branch is getting the help updated and i want you to check it after lotta pushed its final commits after around 15 and merge that to the deployed brnach and deploy that help
 
+On a screenshot of the Workflow graph's tool-step cards ("Eingebautes save_annotations, kein Embedding-Modell", "consolidate_competency_questions, kein Embedding-Modell", "Eingebautes run_checks, kein Embedding-Modell", with "kein Embedding-Modell" underlined in red), at 15:13:
+
+> Would be nice if that llm slop is removed like kein embedding modell, maybe a sol subagent can do a sweep over the descriptions here
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
