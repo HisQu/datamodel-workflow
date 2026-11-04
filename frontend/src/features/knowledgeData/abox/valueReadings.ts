@@ -75,20 +75,19 @@ const numberOf = (text: string | null): number | null => {
 /** A described date as one date, or `null` when it isn't one by the profile's reading; it then shows as written. */
 export function readDate(description: NestedDescription, shape: DateReadingShape | null, isOf: (classes: readonly string[]) => boolean, language: string): ReadDate | null {
   if (shape === null || !isOf(shape.classes)) return null;
-  const used = new Set([shape.year, shape.month, shape.day, shape.calendar, shape.expression].filter((property): property is string => property !== null));
   const year = numberOf(textOf(firstOf(description, shape.year)));
   if (year === null) return null;
   const month = numberOf(textOf(firstOf(description, shape.month)));
   const day = month === null ? null : numberOf(textOf(firstOf(description, shape.day)));
   const text = formatCalendarDate(year, month, day, language);
-  const calendar = firstOf(description, shape.calendar);
-  return {
-    text,
-    year,
-    calendar: calendar === undefined || calendar.kind === "nested" ? null : calendar,
-    original: textOf(firstOf(description, shape.expression)),
-    rest: description.rows.filter((row) => !used.has(row.property)),
-  };
+  const found = firstOf(description, shape.calendar);
+  const calendar = found === undefined || found.kind === "nested" ? null : found;
+  const original = textOf(firstOf(description, shape.expression));
+  // Only a row the reading shows counts as used, and only when it holds one value: a day without a month, a calendar
+  // described further or a second value stay as rows (Sol R9; Sol R6's rule).
+  const shows = (property: string | null, shown: boolean) => (property !== null && shown ? [property] : []);
+  const used = new Set([...shows(shape.year, true), ...shows(shape.month, month !== null), ...shows(shape.day, day !== null), ...shows(shape.calendar, calendar !== null), ...shows(shape.expression, original !== null)]);
+  return { text, year, calendar, original, rest: description.rows.filter((row) => !used.has(row.property) || row.values.length > 1) };
 }
 
 /** A described amount as one amount, its value and unit, with the rows the reading doesn't use; `null` when it isn't one. */

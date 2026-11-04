@@ -46,9 +46,10 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
   // A line chosen from its words in the text opens the fold that holds it, so the other side is in view (O-1; Sol R7).
   const evidenceFold = useRef<HTMLDetailsElement>(null);
   const chosenInFold = evidenceOnly.some((item) => itemKeys(item).some((key) => focus.selected.has(key)));
+  // Again whenever the fold comes back, as when the level returns from the essentials (Sol R11).
   useEffect(() => {
     if (chosenInFold && evidenceFold.current !== null) evidenceFold.current.open = true;
-  }, [chosenInFold]);
+  }, [chosenInFold, level]);
   const lines = (shown: typeof items) => shown.map((item) => {
         const keys = itemKeys(item);
         const highlighted = keys.some((key) => focus.highlighted.has(key));

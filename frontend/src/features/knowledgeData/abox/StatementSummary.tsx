@@ -181,7 +181,10 @@ function NestedValue({ description, cards, commit }: Named & { description: Nest
   const isOf = (shape: readonly string[]) => classes.some((iri) => shape.includes(iri));
   const date = readDate(description, readings.dates, isOf, i18n.resolvedLanguage ?? "en");
   const amount = date === null ? readAmount(description, readings.amounts, isOf) : null;
-  const rest = date?.rest ?? amount?.rest ?? null;
+  // At the technical level a read value also shows all its own rows, the structure under the reading (Sol R10).
+  const level = useContext(DetailLevelContext);
+  const read = date ?? amount;
+  const rest = read === null ? null : level === "technical" ? description.rows : read.rest;
   if (rest === null) {
     return (
       <div className="border-l-2 border-[var(--app-border)] pl-2">

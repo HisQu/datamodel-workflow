@@ -42,6 +42,15 @@ describe("dates and amounts read as one value (Daniel's viewer, the bar, 4 Nov; 
     expect(readDate(dateRecord, null, isOf(dateRecord), "en")).toBeNull();
   });
 
+  it("keeps a day the reading can't show, when there is no month to show it with", () => {
+    // Spec: Sol review R9 (4 Nov): year 1455 and day ---26 without a month read "1455", and the day stays as a row;
+    // the card drops nothing the data says (Sol R6's rule).
+    const dayWithoutMonth: NestedDescription = { individual: dateRecord.individual, rows: [{ property: `${M}year`, values: [text("1455")] }, { property: `${M}day`, values: [text("---26")] }] };
+    const read = readDate(dayWithoutMonth, DATES, isOf(dayWithoutMonth), "en");
+    expect(read?.text).toBe("1455");
+    expect(read?.rest.map((row) => row.property)).toEqual([`${M}day`]);
+  });
+
   it("reads an amount as its value and unit, keeping its other rows", () => {
     // Spec: usability round 3, P2: "Show 8 marks of silver".
     const silver = individual("urn:silver", [`${M}Currency`], "mark of silver");

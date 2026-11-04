@@ -284,3 +284,30 @@ it("shows the essentials, the details or the technical view, as Daniel's three l
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
+
+it("shows a date's raw rows under its reading at the technical level", async () => {
+  // Spec: Sol review R10 (4 Nov) and the design note: Technical shows the structure, here a date's own rows, under the
+  // one-line reading the other levels show (Daniel's level 3: raw dates).
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const readings = { dates: { classes: [`${FACTOIDS}DateRecord`], year: `${REGISTER}year`, month: `${REGISTER}month`, day: `${REGISTER}day`, calendar: null, expression: null }, amounts: null };
+  const dated: InstanceStatement = { ...factoid, triples: [...factoid.triples.filter((triple) => !triple.includes("inXSDDate")), line("d1", `${REGISTER}year`, '"1452"'), line("d1", `${REGISTER}month`, '"--03"'), line("d1", `${REGISTER}day`, '"---01"')] };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const show = async (level: DetailLevel) => {
+    await act(async () => {
+      root.render(createElement(DetailLevelContext.Provider, { value: level }, createElement(StatementSummary, { layout: laidOut(dated, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: null, shape: null, readings })));
+      await Promise.resolve();
+    });
+  };
+  try {
+    await show("details");
+    expect(container.textContent).toContain("Mar 1, 1452");
+    expect(container.textContent).not.toContain("---01");
+    await show("technical");
+    expect(container.textContent).toContain("Mar 1, 1452");
+    expect(container.textContent).toContain("---01");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
