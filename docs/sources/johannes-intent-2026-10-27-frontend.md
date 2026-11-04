@@ -2424,6 +2424,13 @@ On a screenshot of a Run's tool step "Den Ontologieausschnitt wählen" (#46, "On
 
 > Some parts like these would be better collapsable because they seem a buit convoluted
 
+On whether "Create Account" and its resend work as in v1, with a workshop participant trying it on the live server (no mail delivery configured there, so the confirmation link never goes out), at 12:01 and 12:07 (the participant's email address and an initial password he gave are left out here):
+
+> Create Account Resend works as in v1? Maximilian Behrens tries it out now
+
+> maximilian Behrens said he can't create the account right now, add that to the 21:00 gate that resend accounts work again, and the setup workflow is restored
+> can you create wone account quickly NOW you now that
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
