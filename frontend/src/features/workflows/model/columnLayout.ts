@@ -1,7 +1,7 @@
 import { CARD } from "./cardGeometry";
 import type { InputCluster, PlacedBox } from "./graphLayout";
 import { SKIP_CHANNELS } from "./skipChannels";
-import type { GraphNode } from "./workflowGraph";
+import { isExpandable, type GraphNode } from "./workflowGraph";
 
 /**
  * The vertical layout of one level (F59): for phones, narrow windows and the split view. The
@@ -143,7 +143,14 @@ export function placeColumn(main: readonly GraphNode[], clusters: readonly Input
     place(cluster, top);
     clustersBottom = top + cluster.size.height;
   }
-  placeBeside(stacked, main.map((node) => boxOf(node.id)), options.feeds, boxOf);
+  const column = main.map((node) => boxOf(node.id));
+  // A line leaving an open frame runs down inside its width to a later step: input cards stay clear of it below the frame too (Sol r1 S1).
+  const levelBottom = Math.max(0, ...column.map((box) => box.y + box.height));
+  const clear = main.map((node, index) => {
+    const box = column[index] ?? boxOf(node.id);
+    return isExpandable(node) && node.expanded ? { ...box, height: levelBottom - box.y } : box;
+  });
+  placeBeside(stacked, column, clear, options.feeds, boxOf);
   return { channelsRight };
 }
 
@@ -152,14 +159,15 @@ export function placeColumn(main: readonly GraphNode[], clusters: readonly Input
  * lanes beside it need (Johannes, 4 Nov 23:43: "does not position all those cards to far out"),
  * so the vertical layout stays narrow; a lane longer than its cluster may run right of it.
  */
-function placeBeside(clusters: readonly InputCluster[], column: readonly PlacedBox[], feeds: readonly Feed[], boxOf: (id: string) => PlacedBox): void {
+function placeBeside(clusters: readonly InputCluster[], column: readonly PlacedBox[], clear: readonly Rect[], feeds: readonly Feed[], boxOf: (id: string) => PlacedBox): void {
+  // The lanes read the column as the routes do; the cards keep clear of `clear`, the column with each open frame's exits.
   const lines = [...feedLines(feeds, boxOf, column).values()];
   for (const cluster of clusters) {
     const boxes = cluster.members.map((id) => boxOf(id));
     const top = Math.min(...boxes.map((box) => box.y));
     const bottom = Math.max(...boxes.map((box) => box.y + box.height));
     const beside = (otherTop: number, otherBottom: number) => otherTop < bottom && top < otherBottom;
-    const cards = column.filter((card) => beside(card.y, card.y + card.height)).map((card) => card.x + card.width + COLUMN_LAYOUT.sideGap);
+    const cards = clear.filter((card) => beside(card.y, card.y + card.height)).map((card) => card.x + card.width + COLUMN_LAYOUT.sideGap);
     const lanes = lines.filter((line) => beside(line.top, line.crossing)).map((line) => line.lane + COLUMN_LAYOUT.sideGap / 2);
     const left = Math.max(COLUMN_LAYOUT.sideGap, ...cards, ...lanes);
     for (const box of boxes) {
