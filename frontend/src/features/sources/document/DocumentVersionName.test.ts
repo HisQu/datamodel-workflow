@@ -16,6 +16,8 @@ const visibleText = (markup: string) => markup.replace(/<[^>]*>/g, "");
 it("names a part of a document by the document's name and the part's, linking to that part", () => {
   const markup = render(`01a18638-doc@${VERSION}#head`);
   expect(visibleText(markup)).toBe("10700441, Head");
+  // Not even on hover (Sol review P2): raw IDs only under technical details (F77, F78, F94).
+  expect(markup).not.toContain("title=");
   expect(markup).toContain(`href="${appPaths.sourceDocument({ documentId: "01a18638-doc", version: VERSION }, "head")}"`);
 });
 
