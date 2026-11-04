@@ -81,7 +81,9 @@ export default function CandidateBlock({
     };
   }, [draft, canEdit, isActive]);
 
-  const targetName = (view: CandidateView) => view.targetSummary?.label ?? labels[view.candidate.target] ?? view.candidate.target;
+  // As the rest of the review names a term (P-E): its names in the reader's language first, then the summary's label
+  // (English or untagged, from the server), then that it has none, never its IRI (P-F).
+  const targetName = (view: CandidateView) => labels[view.candidate.target] ?? view.targetSummary?.label ?? t("reviews.unnamedTerm");
   const apply = () => {
     if (draft === null) {
       return;
@@ -110,7 +112,7 @@ export default function CandidateBlock({
                     setDraft(withTarget(draft, view));
                   }}
                 />
-                <span className="font-semibold" title={view.candidate.target}>{targetName(view)}</span>
+                <span className="font-semibold">{targetName(view)}</span>
                 <Chip>{percent(view.candidate.scores.total)}</Chip>
                 <ScoreBreakdown view={view} />
                 {view.suggestsMerge ? <Chip tone="warning">{t("reviews.curation.candidates.suggestsMerge")}</Chip> : null}
