@@ -29,6 +29,7 @@ from dmw.content.services.change_sets.collection_versions import CollectionVersi
 from dmw.content.services.change_sets.instance_data import InstanceDataService
 from dmw.content.services.change_sets.merge_admissions import all_admissions
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
+from dmw.content.services.change_sets.run_proposal_erasure import RunProposalErasure
 from dmw.content.services.change_sets.workflow_name_admission import WorkflowNameAdmission
 from dmw.content.services.content_module import ContentModule
 from dmw.content.services.context import (
@@ -361,6 +362,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         review_marks=review_marks,
         review_requests=review_requests,
         review_subjects=ReviewSubjectService(context),
+        run_proposal_erasure=RunProposalErasure(context),
         review_inbox=ReviewInboxService(
             context,
             reviews=reviews,

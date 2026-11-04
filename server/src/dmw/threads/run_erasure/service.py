@@ -421,7 +421,7 @@ class RunErasure:
         }
         if discussed := await self._discussed(project_id, runs):
             kept[ErasureKeptKind.COMMENTS] = discussed
-        change_sets = await self._context.content.review_subjects.change_sets_of_runs(runs)
+        change_sets = await self._context.content.run_proposal_erasure.change_sets_of_runs(runs)
         if change_sets:
             kept[ErasureKeptKind.CHANGE_SETS] = tuple(
                 f"{found.change_set_id} ({found.via}, {found.state})" for found in change_sets

@@ -67,7 +67,12 @@ def change_set_branch_reference(change_set_id: ChangeSetId) -> ReferenceName:
     return ReferenceName(f"refs/heads/change-sets/{change_set_id}")
 
 
+def change_set_archive_prefix(change_set_id: ChangeSetId) -> str:
+    """Where every archive ref of the change set lives."""
+    return f"refs/dmw/change-sets/{change_set_id}/"
+
+
 def change_set_archive_reference(
     change_set_id: ChangeSetId, outcome: ChangeSetArchiveOutcome
 ) -> ReferenceName:
-    return ReferenceName(f"refs/dmw/change-sets/{change_set_id}/{outcome.value}")
+    return ReferenceName(f"{change_set_archive_prefix(change_set_id)}{outcome.value}")

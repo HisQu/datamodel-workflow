@@ -14,6 +14,7 @@ from dmw.content.corpus.import_input import ImportMode
 from dmw.content.corpus.seed_source import SeedSource
 from dmw.content.domain.change_sets import (
     STATES_THAT_TAKE_COMMITS,
+    ChangeSetErasure,
     ChangeSetEvent,
     ChangeSetHistoryEntry,
     ChangeSetMergeFacts,
@@ -92,6 +93,11 @@ class _CorpusImportDocument(StoredDocument):
     """Imports before M3-1 have none."""
 
 
+class _ErasingDocument(StoredDocument):
+    by: uuid.UUID
+    at: datetime
+
+
 class _ChangeSetDocument(StoredDocument):
     id: uuid.UUID = Field(alias="_id")
     collection_id: uuid.UUID
@@ -119,6 +125,8 @@ class _ChangeSetDocument(StoredDocument):
     pending_decisions: tuple[DecisionDocument, ...] = ()
     undelivered_outcomes: tuple[int, ...] = ()
     undelivered_answers: tuple[str, ...] = ()
+    erasing: _ErasingDocument | None = None
+    """Only while a scrapped change set is being erased; no record had it before."""
 
 
 _OUTBOX_QUERY: Final[Document] = {
@@ -286,6 +294,12 @@ class MongoChangeSetRecords:
             },
         )
 
+    async def delete_erasing(self, change_set_id: ChangeSetId) -> bool:
+        """Delete the record only while it is being erased; True if it was."""
+        return await self._collection.delete_one(
+            {"_id": change_set_id.value, "erasing": {"$type": "object"}}
+        )
+
     async def replace(self, record: ChangeSetRecord) -> None:
         document = _change_set_document(record).to_document()
         del document["_id"]
@@ -348,6 +362,11 @@ def _change_set_document(record: ChangeSetRecord) -> _ChangeSetDocument:
         pending_decisions=tuple(decision_document(d) for d in record.pending_decisions),
         undelivered_outcomes=record.undelivered_outcomes,
         undelivered_answers=record.undelivered_answers,
+        erasing=(
+            None
+            if record.erasing is None
+            else _ErasingDocument(by=record.erasing.by.value, at=record.erasing.at)
+        ),
     )
 
 
@@ -465,4 +484,9 @@ def _change_set_record(document: Document) -> ChangeSetRecord:
         pending_decisions=tuple(decision_of(d) for d in stored.pending_decisions),
         undelivered_outcomes=stored.undelivered_outcomes,
         undelivered_answers=stored.undelivered_answers,
+        erasing=(
+            None
+            if stored.erasing is None
+            else ChangeSetErasure(by=UserId(stored.erasing.by), at=stored.erasing.at)
+        ),
     )
