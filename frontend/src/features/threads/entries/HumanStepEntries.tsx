@@ -32,7 +32,7 @@ import { actionDecision } from "../page/viewerActions";
 import { requestWaitText, workflowLeftText } from "../status/requestWaitWords";
 import TalkAnswer from "../talk/TalkAnswer";
 import TalkWithAgent from "../talk/TalkWithAgent";
-import { requestTranslation, responseDefinition, reviewedInputOf, type HumanStepInput } from "./humanStepResponse";
+import { requestTranslation, responseDefinition, reviewedInputOf, type HumanStepInput, type RequestTranslation } from "./humanStepResponse";
 import { ProposedInstanceData } from "./InstanceDataOutput";
 
 /**
@@ -84,10 +84,13 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
 }
 
 /**
- * An input in words (P-F): what it holds where that is a kind of result, such as "Instance data", else its slot's
- * name spaced, never its key.
+ * An input in words (P-F): the label its step declared, in the reader's language where the request recorded one
+ * (W-22 T-1b), as the Workflow graph shows it; else what it holds where that is a kind of result, such as
+ * "Instance data", else its slot's name spaced, never its key.
  */
-function inputName(input: HumanStepInput, t: TFunction): string {
+function inputName(input: HumanStepInput, translation: RequestTranslation | null, t: TFunction): string {
+  const declared = translation?.input_labels?.[input.slot] ?? input.label;
+  if (declared != null && declared !== "") return declared;
   const kind = input.value?.output_kind;
   return kind === undefined || kind === "value" ? sentenceCase(spaced(input.slot)) : t(`threads.toolTurn.valueKinds.${kind}`);
 }
@@ -97,13 +100,14 @@ function inputName(input: HumanStepInput, t: TFunction): string {
  * reads first, and those `opened` asks for; `edited` draws one slot's input in its place.
  */
 export function HumanStepInputs({ payload, edited, opened }: { payload: HumanStepRequestedPayload; edited?: { slot: string; view: ReactNode }; opened?: (input: HumanStepInput) => boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { inputs } = payload;
   const reviewed = reviewedInputOf(payload)?.slot;
+  const translation = requestTranslation(payload, i18n.resolvedLanguage);
   return inputs.map((input) => (
     <details key={input.slot} open={inputs.length === 1 || input.slot === reviewed || input.slot === edited?.slot || opened?.(input) === true}>
       <summary className="app-text-muted cursor-pointer text-xs">
-        {inputName(input, t)}
+        {inputName(input, translation, t)}
         {input.from_entry === null ? null : ` · #${String(input.from_entry)}`}
       </summary>
       {input.slot === edited?.slot ? edited.view : <HumanStepInputView input={input} />}
