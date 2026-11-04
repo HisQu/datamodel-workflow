@@ -7,7 +7,7 @@ export interface EvidenceMark {
   readonly key: string;
   readonly start: number;
   readonly end: number;
-  /** What its words carry where they start, such as its statement's number and kind ("#3 Provision"). */
+  /** What its words carry where they start, such as its statement's number ("#3"). */
   readonly label?: string;
 }
 
@@ -34,6 +34,8 @@ export interface EvidenceLayer extends EvidenceFocus {
 /** What the element drawing a piece of the text takes to show and follow the evidence there. */
 export interface EvidenceSegmentProps {
   readonly "data-evidence-at"?: number;
+  /** The labels of the evidence starting here, which the stylesheet draws before its words. */
+  readonly "data-evidence-label"?: string;
   readonly className?: string;
   /** Where a piece of evidence starts: one keyboard stop for it, which previews on focus and chooses on Enter or Space. */
   readonly tabIndex?: number;
@@ -54,8 +56,6 @@ export interface TextEvidence {
   readonly followProps: { readonly onMouseOver?: (event: MouseEvent) => void; readonly onMouseLeave?: () => void };
   /** A click on `target` chooses the evidence there, if it is evidence. */
   readonly select: (target: EventTarget) => void;
-  /** The labels of the evidence starting at `start`, drawn before its words. */
-  readonly labelsAt: (start: number) => readonly string[];
 }
 
 const NO_MARKS: readonly EvidenceMark[] = [];
@@ -79,7 +79,12 @@ export function useTextEvidence(evidence: EvidenceLayer | undefined): TextEviden
       const keys = evidenceKeysAt(marks, start);
       if (keys.length === 0 || evidence === undefined) return {};
       const highlighted = keys.some((key) => evidence.highlighted.has(key));
-      const drawn = { "data-evidence-at": start, className: classNames("app-evidence cursor-pointer rounded-sm", highlighted && "app-evidence-highlighted") };
+      const labels = marks.flatMap((mark) => (mark.start === start && mark.label !== undefined ? [mark.label] : []));
+      const drawn = {
+        "data-evidence-at": start,
+        ...(labels.length === 0 ? {} : { "data-evidence-label": labels.join(" ") }),
+        className: classNames("app-evidence cursor-pointer rounded-sm", highlighted && "app-evidence-highlighted"),
+      };
       // A piece of evidence split by spans is one stop for the keyboard, at its start.
       if (!marks.some((mark) => mark.start === start)) return drawn;
       return {
@@ -104,6 +109,5 @@ export function useTextEvidence(evidence: EvidenceLayer | undefined): TextEviden
       const keys = under(target);
       if (keys !== null) evidence?.onSelect(keys);
     },
-    labelsAt: (start) => marks.flatMap((mark) => (mark.start === start && mark.label !== undefined ? [mark.label] : [])),
   };
 }

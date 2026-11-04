@@ -375,7 +375,7 @@ regests" pins (render_statement), not the issue's older tabs. A profile may add 
 {"content": [IRI…], "participation": {"property", "actor", "role"}}`: a statement that names an
 event or state by a `content` property reads as his card, "#n", a kind badge from that event's or
 state's most specific class, its participants one per line as "actor as role", then its other rows
-(`statementCard.ts`). The first words of each numbered statement in the text carry "#n kind". RG's
+(`statementCard.ts`). The first words of each numbered statement in the text carry "#n" (only the number: several statements often start at the same words, and the kind is on the card beside them). RG's
 profile names `fco:assertsEvent`, `fco:assertsState` and `fco:hasParticipation` with
 `fco:participatingActor` and `fco:inRole`. Not yet built from his viewer: the header (texts,
 statements, years dated, review status), each text's date and archive, conclusions with their

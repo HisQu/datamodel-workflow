@@ -4,10 +4,9 @@ import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { formatDocumentVersionRef } from "../../../../shared/references/contentReferences";
 import type { EvidenceMark } from "../../../annotation/textEvidence";
 import type { ChatReference } from "../../../chatReferences";
-import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, mostSpecificClasses, nestSaid, saidFirst, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
+import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, saidFirst, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
 import { useAboxViewProfile } from "../../../knowledgeData/abox/aboxViewProfile";
-import { statementCard } from "../../../knowledgeData/abox/statementCard";
-import { termName, useTermCardsByCommit } from "../../../ontology";
+import { useTermCardsByCommit } from "../../../ontology";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
 import PartStatements from "./PartStatements";
 import { itemKeys, regestParts, type PlacedStatement, type RegestResult } from "./regestParts";
@@ -68,7 +67,9 @@ export default function TextWithStatements({ document, project, results, annotat
   }, [placement, commits, individuals, cards, profile]);
   // Every statement key leads to all the keys of the line that shows it.
   const lineKeys = useMemo(() => new Map([...byPart.values(), unplaced].flat().flatMap((item) => itemKeys(item).map((key) => [key, itemKeys(item)] as const))), [byPart, unplaced]);
-  // Lines that say something are numbered in reading order, as in Daniel's viewer; their words in the text carry "#n kind".
+  // Lines that say something are numbered in reading order, as in Daniel's viewer; their words in the text
+  // carry the number where they start. Only the number: several statements often start at the same words,
+  // and the kind is on the card beside them (4 Nov, the first render).
   const lines = useMemo(() => [...byPart.values(), unplaced].flat().filter((item) => item.layout.said.length > 0), [byPart, unplaced]);
   const numbers = useMemo(() => new Map(lines.map((item, index) => [item.shown.key, index + 1])), [lines]);
   const marks = useMemo((): EvidenceMark[] => {
@@ -79,13 +80,10 @@ export default function TextWithStatements({ document, project, results, annotat
     lines.forEach((item, index) => {
       const keys = new Set(itemKeys(item));
       const first = drawn.filter((mark) => keys.has(mark.key)).sort((a, b) => a.start - b.start)[0];
-      const terms = cards.get(item.shown.modelCommit) ?? null;
-      const about = statementCard(nestSaid(item.layout.said)[0], profile?.statements ?? null)?.about.individual;
-      const kinds = about === undefined ? [] : mostSpecificClasses(about.classes, (iri) => terms?.get(iri)?.parents ?? []).map((iri) => termName(iri, terms, language));
-      if (first !== undefined && !labelled.has(first)) labelled.set(first, [`#${String(index + 1)}`, ...kinds].join(" "));
+      if (first !== undefined && !labelled.has(first)) labelled.set(first, `#${String(index + 1)}`);
     });
     return drawn.map((mark) => (labelled.has(mark) ? { ...mark, label: labelled.get(mark) } : mark));
-  }, [results, shown, lines, cards, profile, language]);
+  }, [results, shown, lines]);
 
   const linesOf = (keys: readonly string[]) => [...new Set(keys.flatMap((key) => lineKeys.get(key) ?? [key]))];
   const focus = {
