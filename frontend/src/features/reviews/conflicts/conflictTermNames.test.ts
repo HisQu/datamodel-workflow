@@ -8,9 +8,9 @@ function card(name: string, labels: TermCard["labels"]): TermCard {
   return { iri: `${EX}${name}`, kind: "individual", labels, definition: null, parents: [], domain: [], range: [], module: "core@a" };
 }
 
-// Spec: usability round 4 (P1, P-F) and the orchestrator's answer of 4 Nov: RG's `trigger_*` terms carry labels in
-// RG's core modules, not in the change set; the review asks the data model's term cards at the change set's model
-// version before any fallback. The conflict check's own labels stay first (R3-1).
+// Spec: usability round 4 (P1, P-F) and the orchestrator's answer of 4 Nov: a project's terms can carry their labels
+// in the project's pinned core modules, not in the change set; the review asks the data model's term cards at the
+// change set's model version before any fallback. The conflict check's own labels stay first (R3-1).
 describe("the review's term names", () => {
   const check = fictionalReview().conflictCheck;
   const cards: TermCards = new Map([

@@ -131,8 +131,8 @@ describe("a term without a label in the conflict check", () => {
   });
   const unchecked = { ...fictionalReview(), conflictCheck: null };
 
-  // The orchestrator, 4 Nov: RG's `trigger_*` terms carry labels in RG's core modules, not in the change set; the
-  // review's term names hold the data model's label at the change set's model version.
+  // The orchestrator, 4 Nov: a project's terms can carry their labels in its pinned core modules, not in the change
+  // set; the review's term names hold the data model's label at the change set's model version.
   it("is named by the data model's label the review's term names hold", () => {
     expect(unitName(removed([]), named(unchecked, "en", { [`${EX}trigger_bearer`]: "Holder trigger" }))).toBe("Holder trigger");
   });
