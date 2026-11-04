@@ -2845,6 +2845,10 @@ A bug report from live, with a screenshot of the error (23:01):
 > after removing a durchlauf i foudn an error, it still shows it in the left sidebar and when i click it i get this
 > If i then press ctrl + shift + r it is removed.
 
+With a screenshot of the left sidebar on live (sections "Eingabe" with a sent-back change set, "Wissensdaten" with "Review öffnen", "Meine offenen Vorschläge (1)", then the Runs, each with an "Eingabe" badge) (23:02):
+
+> Also i foud a problem where there is thigns redundantly doubled here, why is there a open vorschläge thing and an eignabe thing and a reivew öffnen and all the threads, is one of these redudnant? Why are they all there and have all different UI?
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
