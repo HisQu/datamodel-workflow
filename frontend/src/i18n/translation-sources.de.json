@@ -3774,6 +3774,7 @@
   "workflows.context.accessHelp.selection": "e6f62394addfc18e",
   "workflows.context.agentLimits": "fcb9199e5e7c302c",
   "workflows.context.card.agent": "3cbf63d210ba190e",
+  "workflows.context.card.tool": "33b79c263461b70f",
   "workflows.context.card.toolCount_one": "c2ce825c00366d50",
   "workflows.context.card.toolCount_other": "f1b9324764c0a9c0",
   "workflows.context.compaction.fit_to_budget_one": "b05e085c8b9716e9",

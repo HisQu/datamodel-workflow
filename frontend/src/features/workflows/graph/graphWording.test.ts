@@ -98,7 +98,7 @@ describe("an input the start form fills (Johannes, 15:15)", () => {
   // The sweep's finding 13 acceptance: a default-only input is not labelled Start; module B's check, where the editor
   // has one, says what fills an input before the declaration does.
   it("doesn't mark an input a default fills as Start", () => {
-    const filled = workflowGraph(declared, fixtureCatalogue(), new Set(), { inputFills: new Map([["propose", { annotations: "default" as const }]]) });
+    const filled = workflowGraph(declared, fixtureCatalogue(), new Set(), { allOutputs: false, inputFills: new Map([["propose", { annotations: "default" as const }]]) });
     const port = filled.nodes.find((candidate) => candidate.id === "propose")?.ports.find((candidate) => candidate.direction === "input" && candidate.name === "annotations");
     expect(port?.filledBy).toBe("default");
     expect(port === undefined ? "missing port" : portStart(port, english)).toBeNull();

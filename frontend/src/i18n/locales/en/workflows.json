@@ -48,15 +48,9 @@
     "agentLimits": "At most {{rounds}} and {{runs}}, {{seconds}} s.",
     "card": {
       "agent": "≈ {{tokens}} tokens known · {{tools}}",
-      "model": {
-        "embedding": "local embedding",
-        "none": "no embedding model",
-        "unknown": "embedding model use unknown"
-      },
-      "tool": "{{model}} · {{seconds}} s",
+      "tool": "Timeout {{seconds}} s",
       "toolCount_one": "{{count}} tool",
-      "toolCount_other": "{{count}} tools",
-      "toolNoTimeout": "{{model}}"
+      "toolCount_other": "{{count}} tools"
     },
     "compaction": {
       "fit_to_budget_one": "Fit to budget: at most {{count}} input token.",
