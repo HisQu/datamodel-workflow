@@ -65,8 +65,11 @@ it("still shows that reader the requests there are", () => {
   expect(host.textContent).toContain("Please look at the new term");
 });
 
-it("shows someone who may ask the empty section, with the way to ask", () => {
+// Spec: F145 ("Empty sections go") and usability round 4 (P2): with no requests, someone who may ask gets the way to
+// ask, not an empty section with a filler sentence.
+it("gives someone who may ask only the way to ask while there are no requests", () => {
   show([], true);
-  expect(host.textContent).toContain("reviews.collaboration.requests.none");
   expect(host.textContent).toContain("reviews.collaboration.requests.ask");
+  expect(host.textContent).not.toContain("reviews.collaboration.requests.none");
+  expect(host.textContent).not.toContain("reviews.collaboration.requests.title");
 });

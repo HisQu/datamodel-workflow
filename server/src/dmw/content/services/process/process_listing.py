@@ -27,6 +27,7 @@ from dmw.content.process.graph.item_terms import version_class
 from dmw.content.process.steps import StepContent, reads_source_version
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.translations import every_text
+from dmw.content.process.workflow_offers import ListedWorkflow, offered_workflows
 from dmw.content.process.workflows import SubWorkflowUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
@@ -36,7 +37,7 @@ from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Iterable, Iterator, Mapping
 
     from pydantic import JsonValue
 
@@ -222,28 +223,50 @@ def _matches_any(needle: str, texts: tuple[str, ...]) -> bool:
     return all(word in joined for word in needle.split())
 
 
-def workflow_entries(
-    context: ContentContext, searched: SearchedModules, scope: ListingScope, *, needle: str
-) -> list[WorkflowListingEntry]:
-    """The Workflows of every listed module that `needle` finds (`search_texts`), each with the
-    listed Workflows that run it, whether or not those match."""
-    listed = [
-        (module, reference, workflow)
-        for module in scope.modules
+def module_workflows(
+    context: ContentContext, modules: Iterable[ListedModule]
+) -> list[tuple[ListedWorkflow, WorkflowContent]]:
+    """Every Workflow of the modules, module by module in the order given, each in creation
+    order, with where it is listed."""
+    return [
+        (ListedWorkflow(reference, workflow.name, module.library), workflow)
+        for module in modules
         for reference, workflow in listed_definitions(context, module, ProjectItemKind.WORKFLOW)
         if isinstance(workflow, WorkflowContent)
     ]
-    parents = _parents([(reference, workflow) for _, reference, workflow in listed])
+
+
+def workflow_entries(
+    context: ContentContext,
+    searched: SearchedModules,
+    scope: ListingScope,
+    *,
+    needle: str,
+    offered_only: bool = True,
+) -> list[WorkflowListingEntry]:
+    """The Workflows the project offers (`offered_workflows`: one per name, its own before a
+    library's) that `needle` finds (`search_texts`), each with the listed Workflows that run
+    it, whether or not those match. Without `offered_only`, every Workflow it can use: what a
+    reference to an exact version, such as a Run's, is looked up in (WN-4, Sol r1 S3)."""
+    every = module_workflows(context, scope.modules)
+    offered = offered_workflows(named for named, _ in every) if offered_only else None
+    listed = [
+        (named, workflow)
+        for named, workflow in every
+        if offered is None or named.reference in offered
+    ]
+    parents = _parents([(named.reference, workflow) for named, workflow in listed])
     entries: list[WorkflowListingEntry] = []
-    for module, reference, workflow in listed:
+    for named, workflow in listed:
+        reference = named.reference
         entry = workflow_entry(
             context,
             searched,
             reference,
             workflow,
-            library=module.library,
+            library=named.library,
             runs_in_project=(
-                module.library is None or str(reference.item_id) in scope.named_workflows
+                named.library is None or str(reference.item_id) in scope.named_workflows
             ),
             part_of=parents.get(str(reference.item_id), ()),
         )

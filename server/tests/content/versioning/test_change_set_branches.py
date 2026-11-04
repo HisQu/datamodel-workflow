@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import threading
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -15,8 +15,19 @@ from dmw.content.versioning.branch_operations import (
     reopen_change_set_branch,
     start_change_set_branch,
 )
-from dmw.content.versioning.ports import CommitDescription, RemoveFile, RepositoryPath, WriteFile
-from dmw.content.versioning.repository_layout import branch_reference, change_set_branch_reference
+from dmw.content.versioning.ports import (
+    CommitDescription,
+    ReferenceUpdate,
+    RemoveFile,
+    RepositoryPath,
+    WriteFile,
+)
+from dmw.content.versioning.repository_layout import (
+    ChangeSetArchiveOutcome,
+    branch_reference,
+    change_set_archive_reference,
+    change_set_branch_reference,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from tests.content.support import (
@@ -195,6 +206,48 @@ def test_scrapped_change_set_can_be_reopened_with_its_commits(tmp_path: Path) ->
     assert store.read_reference(branch) is None
     assert reopen_change_set_branch(store, change_set_id=change_set_id) == head
     assert store.read_reference(branch) == head
+
+
+class _ErasedRightAfterTheReopenReadsTheArchive:
+    """The store as a reopen sees it while an erasure removes the change set's refs between
+    the reopen's read of its archive and its write of the branch (the design note's A3)."""
+
+    def __init__(self, store: VersionStore, change_set_id: ChangeSetId) -> None:
+        self._store = store
+        self._change_set_id = change_set_id
+
+    def read_reference(self, name: ReferenceName) -> GitObjectId | None:
+        read = self._store.read_reference(name)
+        archive = change_set_archive_reference(
+            self._change_set_id, ChangeSetArchiveOutcome.SCRAPPED
+        )
+        if name == archive and read is not None:
+            self._store.update_references([ReferenceUpdate(name=archive, expected=read, new=None)])
+        return read
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self._store, name)
+
+
+def test_a_reopen_whose_archive_went_after_it_read_it_recreates_no_branch(
+    tmp_path: Path,
+) -> None:
+    """Spec: an erasure and a reopen of one scrapped change set never leave its branch behind;
+    the reopen conflicts (design note of 4 Nov, A3)."""
+    store = _store_with_main(tmp_path)
+    change_set_id = ChangeSetId.generate()
+    start_change_set_branch(store, change_set_id=change_set_id, target_branch=MAIN)
+    branch = change_set_branch_reference(change_set_id)
+    head = _commit(store, branch, WriteFile(MODULE, b"v2\n"))
+    close_change_set_branch_as_scrapped(store, change_set_id=change_set_id, expected_head=head)
+    racing = cast("VersionStore", _ErasedRightAfterTheReopenReadsTheArchive(store, change_set_id))
+
+    with pytest.raises(DmwError) as raised:
+        reopen_change_set_branch(racing, change_set_id=change_set_id)
+
+    assert raised.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
+    assert store.read_reference(branch) is None
+    assert store.list_references(f"refs/dmw/change-sets/{change_set_id}/") == {}
 
 
 def test_racing_merges_exactly_one_wins_the_other_retries_and_nothing_is_lost(

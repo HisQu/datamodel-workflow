@@ -120,7 +120,11 @@ and Konrad when the seed made them, prints `READY <origin>`, and keeps them runn
 folder, `.local/sandbox.runs/<run>/`, has the layout the walk helpers read: `state.json`
 (`origin`, `worktree` for their browser packages, `connector_exe`, `phase`, `job`),
 `accounts.json`, `connectors/<role>/`, `logs/`. A stack is held at most 120 minutes; `down`, the
-job's end or the forward's makes the connectors forget it and cancels the job.
+job's end or the forward's makes the connectors forget it and asks the hold step to end itself
+through a second forward, its control port. The fleet then fetches the hold's outputs as its
+step lands, so `job/<id>/` holds `hold.json` and the server log through the hold's end. A hold
+that can't be asked, or doesn't end within three minutes, is cancelled, and a cancelled step's
+outputs are released unfetched.
 
 ## How it works
 

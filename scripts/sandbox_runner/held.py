@@ -7,7 +7,10 @@ through a fleet forward (session.py). The job holds its host between the steps.
   step ends; the databases, the data folder and the configuration stay for the next step, in
   the job's own directory beside its checkout.
 - `hold`: the app again, on those databases, its web origin on the port the session forwards,
-  until `fleet cancel` (SIGTERM) or the step's deadline. Then everything goes, the folder too.
+  until the session asks it to end (`end_requests`, on the control port it forwards too),
+  `fleet cancel` (SIGTERM) or the step's deadline. Then everything goes, the folder too. A hold
+  that ends itself has its outputs fetched by the fleet, its server log among them; a cancelled
+  step's are released unfetched.
 
 A step that fails removes what the job made. A job stopped between its steps leaves nothing
 either: the fleet removes the job's directory and sweeps its labelled containers once the job no
@@ -15,19 +18,25 @@ longer holds the host."""
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
+import socket
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from gate_runner.common import ROOT
 
-from . import SandboxError, seeds
-from .job_body import JobStopped, new_summary, prepared_app, run_step, seed_stack
+from . import ENDING, SandboxError, seeds
+from .job_body import JobStopped, ignore_stops, new_summary, prepared_app, run_step, seed_stack
 from .stack import Stack
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 # Beside the job's checkout, in the job's directory, which its later steps share and the fleet
 # removes once the job has ended.
@@ -35,15 +44,20 @@ HELD_FOLDER: Final = ROOT.parent / "held"
 STATE_FILE: Final = "held.json"
 UP_SUMMARY: Final = "up.json"
 HOLD_SUMMARY: Final = "hold.json"
+# How much of a request to end the hold step reads, and how long it waits for one.
+REQUEST_BYTES: Final = 256
+REQUEST_SECONDS: Final = 5
 
 
 @dataclass(frozen=True, slots=True)
 class HeldJob:
-    """What both steps were given: the seed, the app's commit, and the forwarded port."""
+    """What both steps were given: the seed, the app's commit, the forwarded web port, and the
+    forwarded port the session asks the hold to end on."""
 
     recipe: seeds.SeedRecipe
     app_commit: str
     port: int
+    control_port: int
 
 
 def labels() -> dict[str, str]:
@@ -110,16 +124,66 @@ def run_hold(job: HeldJob, deadline_minutes: int) -> int:
                 ) as stack,
             ):
                 stack.start_app()
-                print(f"HELD at {stack.origin} on this host", flush=True)
                 held_since = time.monotonic()
-                try:
-                    while True:
-                        time.sleep(60)  # a signal ends the sleep with JobStopped
-                except JobStopped as stopped:
-                    summary["held_seconds"] = round(time.monotonic() - held_since)
-                    summary["ended_by"] = str(stopped)
+                with end_requests(job.control_port, os.environ["FLEET_JOB"]) as ended:
+                    print(f"HELD at {stack.origin} on this host", flush=True)
+                    summary["ended_by"] = held_until(ended)
+                summary["held_seconds"] = round(time.monotonic() - held_since)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
         return "held"
 
     return run_step(results / HOLD_SUMMARY, summary, deadline_minutes, body)
+
+
+def held_until(ended: threading.Event) -> str:
+    """Hold until the session's request to end (`ended`), `fleet cancel` (SIGTERM) or the
+    deadline (SIGALRM); what ended it. Either way it is the step's first stop: from here no later
+    signal cuts the teardown, so the server log runs to its end (job_body.stop_job)."""
+    try:
+        while not ended.wait(60):  # a signal ends the wait with JobStopped
+            pass
+    except JobStopped as stopped:
+        return str(stopped)
+    ignore_stops()
+    return "down"
+
+
+@contextlib.contextmanager
+def end_requests(port: int, token: str) -> Iterator[threading.Event]:
+    """While the block runs, a listener on this host's 127.0.0.1:`port`, which the session's
+    control forward reaches: a connection that sends `token` (the job's id) and a newline is
+    answered ENDING and sets the event; any other is closed unanswered. A port that can't be bound
+    leaves the event unset: the hold then ends by `fleet cancel` or its deadline, as before."""
+    ended = threading.Event()
+    try:
+        listener = socket.create_server(("127.0.0.1", port))
+    except OSError as error:
+        print(f"No end requests on port {port} ({error}): `down` cancels this job.", flush=True)
+        yield ended
+        return
+
+    def serve() -> None:
+        while not ended.is_set():
+            try:
+                connection, _ = listener.accept()
+            except OSError:  # the listener closed: the hold has ended
+                return
+            with connection:
+                connection.settimeout(REQUEST_SECONDS)
+                try:
+                    line = connection.makefile("rb").readline(REQUEST_BYTES)
+                    if line.strip() == token.encode():
+                        connection.sendall(ENDING)
+                        ended.set()
+                except OSError:
+                    continue
+
+    threading.Thread(target=serve, name="end-requests", daemon=True).start()
+    try:
+        yield ended
+    finally:
+        # On Linux only a shutdown wakes the thread's `accept`; Windows refuses it on a listener.
+        with contextlib.suppress(OSError):
+            listener.shutdown(socket.SHUT_RDWR)
+        listener.close()

@@ -30,7 +30,8 @@ vi.mock("../../api/content/authoring/processAuthoringApi", () => ({
   }),
 }));
 vi.mock("../sources/document/DocumentVersionName", () => ({ default: () => "the document" }));
-vi.mock("../items/ItemReferenceName", () => ({ default: () => "the labels" }));
+// A pinned reference names its item and, unless told not to, its short version (AU-8).
+vi.mock("../items/ItemReferenceName", () => ({ default: ({ showVersion = true }: { showVersion?: boolean }) => (showVersion ? "the labels @a1b2c3" : "the labels") }));
 
 const reviewed: AnnotationSet = {
   output_kind: "annotations",
@@ -158,4 +159,28 @@ describe("reviewing an annotation set in the span editor", () => {
     expect(items.map((item) => item.querySelector("q")?.textContent)).toEqual(["Valdorien."]);
     expect(host.textContent).toContain("At most 50 annotations.");
   });
+});
+
+// Spec: usability round 4 (4 Nov), P1, IM-RULES readable versions ("semantic versioning, labels and useful names replace
+// hashes"): the annotations' line names the label list by its name, which carries its release, without a hash. Last in
+// this file: it loads the app's texts, which the tests above read as their keys.
+it("names the label list without a hash", async () => {
+  const { default: i18n } = await import("../../i18n");
+  await i18n.changeLanguage("en");
+  host = document.createElement("div");
+  root = createRoot(host);
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  try {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(AnnotationSetView, { output: reviewed })));
+      await Promise.resolve();
+    });
+    // The line itself; the raw references stay in its closed Details, on request (AB-1's technical details).
+    const line = host.querySelector("p")?.textContent ?? "";
+    expect(line).toContain("with labels from the labels");
+    expect(line).not.toContain("@a1b2c3");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+    vi.unstubAllGlobals();
+  }
 });

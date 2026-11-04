@@ -251,8 +251,8 @@ def test_the_open_turn_reads_slot_queued_or_running_by_its_record() -> None:
 def test_the_host_offline_comes_before_a_free_slot_and_an_approval_before_both() -> None:
     """WD-4 L-2a, taste r1 T1-2 (built provisionally): C states one cause for a waiting turn.
     The Run saved because the host's PC went offline, its turn can't start, a free slot or
-    not; the header says Saved, the step Offline. An approval still comes first, as a person has
-    to act."""
+    not; the Run and its step say Offline, its connection is no status (Johannes, 4 Nov 09:28,
+    accepted 09:41 and 09:43). An approval still comes first, as a person has to act."""
     log = LogBuilder().started(workflow=True)
     log.attached()
     turn = TurnId.generate()
@@ -269,9 +269,54 @@ def test_the_host_offline_comes_before_a_free_slot_and_an_approval_before_both()
     assert step(TurnState.QUEUED, (slot,)) is StepDisplayState.OFFLINE
     assert step(None, ()) is StepDisplayState.OFFLINE
     assert display_status(folded, open_turn_state=TurnState.QUEUED, waits=(slot,)) is (
-        ThreadDisplayStatus.SAVED
+        ThreadDisplayStatus.OFFLINE
     )
     assert step(TurnState.QUEUED, (_approval(turn, request),)) is StepDisplayState.APPROVAL
+
+
+def test_a_run_says_its_progress_never_its_connection() -> None:
+    """Johannes, 4 Nov 09:28: "what means verbunden ... i feel like some spillover has happened";
+    accepted 09:41 ("ok accepted true") and 09:43 ("Yes"): C decides when a Run is done, and a
+    Workflow that waits for a person to go on is no more "live" than "saved". Done: its Workflow
+    completed, or, outside one, nothing runs, waits or failed (T3 Code's Completed). Ready: its
+    Workflow's next step waits for a person to start it or give its inputs."""
+    free = LogBuilder().started(workflow=False)
+    turn = TurnId.generate()
+    free.finished(turn, free.requested(turn, step_key=None))
+    saved_free, _ = _status(free, outline=None)
+    free.attached()
+    live_free, _ = _status(free, outline=None)
+    flow = LogBuilder().started(workflow=True)
+    flow.attached()
+    going_on, _ = _status(flow)
+    flow.completed()
+    completed, _ = _status(flow)
+
+    def status(folded: FoldedStatus) -> ThreadDisplayStatus:
+        return display_status(folded, open_turn_state=None, waits=())
+
+    assert (status(saved_free), status(live_free)) == (ThreadDisplayStatus.DONE,) * 2
+    assert status(going_on) is ThreadDisplayStatus.READY
+    assert status(completed) is ThreadDisplayStatus.DONE
+
+
+def test_a_tool_run_its_agent_left_running_keeps_the_run_from_done() -> None:
+    """Sol high r1, finding 2: an agent's `run_tool` may outlive its turn (on a timeout the run
+    goes on, `mcp_calls/tool_runs.py`). While it runs the Run works, on a saved Run it waits
+    offline; it is not done (4 Nov, accepted 09:41 and 09:43)."""
+    log = LogBuilder().started(workflow=False)
+    log.attached()
+    agent, run = TurnId.generate(), TurnId.generate()
+    request = log.requested(agent, step_key=None)
+    log.appended(built_in_tool_request(run, step_key=None, based_on_entry=request, called_in=agent))
+    log.finished(agent, request)
+    live, _ = _status(log, outline=None)
+    log.went_offline()
+    saved, _ = _status(log, outline=None)
+
+    assert str(run) in live.open_runs, "the run outlived its agent's turn"
+    assert display_status(live, open_turn_state=None, waits=()) is ThreadDisplayStatus.WORKING
+    assert display_status(saved, open_turn_state=None, waits=()) is ThreadDisplayStatus.OFFLINE
 
 
 def test_one_rule_names_every_open_turn_a_step_its_run_and_an_agents_tool_run() -> None:

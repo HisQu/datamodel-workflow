@@ -1,4 +1,5 @@
 import { createContext, useContext, type RefObject } from "react";
+import type { WorkflowInputSummary } from "../../../api/content/workflowsApi";
 import type { StepDisplayState } from "../../../api/threads/liveMessages";
 import type { ThreadOverview, TurnExecutor, TurnState } from "../../../api/threads/threadDecoders";
 import type { ToolApproval } from "../entries/toolApproval";
@@ -63,6 +64,8 @@ export interface ThreadContextValue {
   readonly workflowName: string | null;
   /** A Workflow version's name among the Thread's content version's Workflows, by item; `null` while unknown (F126). */
   readonly workflowNameOf: (reference: string) => string | null;
+  /** A Workflow version's declared inputs, labels in the reader's language, by item; `null` while unknown. */
+  readonly workflowInputsOf: (reference: string) => readonly WorkflowInputSummary[] | null;
   /** A step's name by its key in one of the Workflows the Thread follows or followed (F126); `null` while unknown. */
   readonly stepNameIn: (workflow: string, stepKey: string) => string | null;
   /** The current step's section: what "Answer in the current step" brings into view (OW-08). */

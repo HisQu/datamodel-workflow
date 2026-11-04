@@ -54,6 +54,19 @@ describe("the one list of check results", () => {
     expect(markup).toContain("Not checked Question Which fictional benefices fell vacant? No query yet");
   });
 
+  // Spec: usability round 4 (P1, P-F): "PCQ-9" and "PCQ-10" in the Run's log are internal IDs; a question reads as
+  // its sentence. The ID stays in the question's own text (its item), never on the screen.
+  it("names a question by its sentence, without the ID its text starts with", () => {
+    const markup = text([
+      question("not_checked", "PCQ-9: Which fictional results came from a withdrawn item?", "Gave 0 results."),
+      question("not_checked", "CQ-12a: Which fictional benefices fell vacant?", "Gave 0 results."),
+    ]);
+    expect(markup).toContain("Question Which fictional results came from a withdrawn item? Gave 0 results.");
+    expect(markup).toContain("Question Which fictional benefices fell vacant?");
+    expect(markup).not.toContain("PCQ-9");
+    expect(markup).not.toContain("CQ-12a");
+  });
+
   it("shows no question line for a run without questions", () => {
     const consistency: CheckResult = { ...question("pass", "", "No rule fired."), kind: "consistency", title: null };
 

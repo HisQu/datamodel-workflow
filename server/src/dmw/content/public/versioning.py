@@ -5,6 +5,7 @@ from dmw.content.domain.canonical_json import canonical_json_bytes
 from dmw.content.domain.change_sets import (
     CHANGE_SET_STATE_MACHINE,
     STATES_THAT_TAKE_COMMITS,
+    ChangeSetErasure,
     ChangeSetEvent,
     ChangeSetHistoryEntry,
     ChangeSetMergeFacts,
@@ -18,6 +19,7 @@ from dmw.content.domain.collections import (
     CollectionVersion,
     CorpusImportResult,
 )
+from dmw.content.domain.run_change_sets import ChangeSetKeep, RunChangeSet
 from dmw.content.versioning.ports import (
     CommitDescription,
     FileChangeKind,
@@ -29,8 +31,10 @@ from dmw.content.versioning.ports import (
 __all__ = [
     "CHANGE_SET_STATE_MACHINE",
     "STATES_THAT_TAKE_COMMITS",
+    "ChangeSetErasure",
     "ChangeSetEvent",
     "ChangeSetHistoryEntry",
+    "ChangeSetKeep",
     "ChangeSetMergeFacts",
     "ChangeSetOrigin",
     "ChangeSetRecord",
@@ -43,6 +47,7 @@ __all__ = [
     "FileChangeKind",
     "RemoveFile",
     "RepositoryPath",
+    "RunChangeSet",
     "WriteFile",
     "canonical_json_bytes",
 ]

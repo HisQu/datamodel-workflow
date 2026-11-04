@@ -1,24 +1,30 @@
-import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import TopbarControl from "../ui/buttons/TopbarControl";
+import AppButton from "../ui/buttons/AppButton";
 import { onNewerBuild, servedBuildIsNewer } from "./appBuild";
 
-/** How often an open tab looks for a newer build while it has the focus. */
+/** How often an open tab looks for a newer build while it is shown. */
 const BUILD_CHECK_INTERVAL_MILLISECONDS = 5 * 60_000;
+/** The shortest time between two looks for focus or visibility (F164: no check more often than about once a minute). */
+const LOOK_AGAIN_AFTER_MILLISECONDS = 60_000;
 
 /**
- * "Reload to update" in the top bar, once a newer build of the app is served (F89), as web
- * apps offer "a new version is available": the tab looks when it gets the focus back and every
- * few minutes, and the API client tells it when an answer could not be read.
+ * One quiet line under the top bar once a newer build of the app is served (F89, F164 item 3): "DMW wurde
+ * aktualisiert" and "Neu laden". The tab looks when it is shown again, at most once a minute, and every few minutes;
+ * the API client tells it when an answer could not be read, and the live socket when it came back after a drop, as
+ * after a deploy (`ThreadLiveProvider`).
  */
-export default function NewerBuildNotice({ className }: { className?: string }) {
+export default function NewerBuildNotice() {
   const { t } = useTranslation();
   const [newer, setNewer] = useState(false);
 
   useEffect(() => {
+    let lastLook = Number.NEGATIVE_INFINITY;
     const look = () => {
       if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (now - lastLook < LOOK_AGAIN_AFTER_MILLISECONDS) return;
+      lastLook = now;
       void servedBuildIsNewer().then((found) => { if (found) setNewer(true); });
     };
     const stopListening = onNewerBuild(() => { setNewer(true); });
@@ -36,9 +42,9 @@ export default function NewerBuildNotice({ className }: { className?: string }) 
 
   if (!newer) return null;
   return (
-    <TopbarControl className={className} title={t("errors.appOutdated.title")} onClick={() => { window.location.reload(); }}>
-      <ArrowPathIcon className="h-4 w-4" aria-hidden="true" />
-      <span className="ml-1">{t("connection.reloadToUpdate")}</span>
-    </TopbarControl>
+    <div role="status" className="app-status-info flex shrink-0 items-center justify-center gap-3 px-4 py-1 text-sm">
+      <span>{t("errors.appOutdated.title")}</span>
+      <AppButton variant="secondary" size="xs" onClick={() => { window.location.reload(); }}>{t("connection.reload")}</AppButton>
+    </div>
   );
 }

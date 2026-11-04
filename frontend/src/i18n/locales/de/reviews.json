@@ -17,6 +17,8 @@
   "changes": {"added": "neu", "modified": "geändert", "removed": "entfernt"},
   "checks": {
     "findingCounts": "{{shown}} angezeigt · {{listed}} aufgeführt · {{total}} insgesamt",
+    "findings_one": "{{count}} Befund",
+    "findings_other": "{{count}} Befunde",
     "kinds": {
       "competency_question": "Frage",
       "consistency": "Konsistenz",
@@ -121,7 +123,6 @@
       "decline": "Ablehnen",
       "declineReason": "Warum Sie ablehnen",
       "nobody": "Kein anderes Mitglied ist in diesem Projekt.",
-      "none": "Niemand wurde gebeten, sich das anzusehen.",
       "note": "Worauf soll die Person achten?",
       "scope": "Was ansehen",
       "send": "Bitten",
@@ -192,12 +193,10 @@
       "target": "Vorhanden: {{name}}"
     },
     "context": {
-      "anyone": "Wer kommentieren darf, kann das markieren.",
       "decides": "Wer entscheidet",
       "discussion": "Diskussion",
       "label": "Kontext dieses Abschnitts",
       "marks": "Markierungen",
-      "noMarks": "Noch hat niemand das markiert.",
       "othersCurate": "von anderen kuratiert",
       "outdated": "früherer Stand",
       "youCurate": "Sie kuratieren es"
@@ -532,6 +531,8 @@
     "changes_other": "{{count}} geänderte Elemente",
     "copyHead": "Den Commit dieser Version kopieren",
     "discussion": "Diskussion des ganzen Änderungssatzes",
+    "mergedInto": "Übernommen in {{project}}",
+    "mergesInto": "Wird übernommen in {{project}}",
     "proposed": "Vorgeschlagen von {{name}} {{time}}",
     "proposedByYou": "Von Ihnen vorgeschlagen {{time}}",
     "savedFrom": "Gespeichert aus Durchlauf",
@@ -582,5 +583,6 @@
     "renamed": "umbenannt",
     "signature_changed": "Domäne, Wertebereich oder Einschränkung geändert"
   },
+  "unnamedTerm": "Ohne Label",
   "you": "Sie"
 }

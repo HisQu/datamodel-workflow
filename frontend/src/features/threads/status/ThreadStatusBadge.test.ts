@@ -9,11 +9,21 @@ import type { ThreadDisplayStatus } from "./threadStatus";
 
 const waiting = (audience: ProjectedHumanStep["audience"]): ProjectedHumanStep => ({ request_entry: 7, step_key: "review", response_kind: "text", audience });
 
-async function label(language: "en" | "de", step: ProjectedHumanStep, hostName: string | null): Promise<string> {
+interface Shown {
+  readonly status?: ThreadDisplayStatus;
+  readonly step?: ProjectedHumanStep | null;
+  readonly hostName?: string | null;
+  readonly seen?: boolean;
+}
+
+function badge({ status = "input", step = null, hostName = null, seen }: Shown): string {
+  return renderToStaticMarkup(createElement(ThreadStatusBadge, { status, waiting: step, hostName, seen, compact: true }));
+}
+
+async function label(language: "en" | "de", shown: Shown): Promise<string> {
   await i18n.changeLanguage(language);
-  const markup = renderToStaticMarkup(createElement(ThreadStatusBadge, { status: "input", request: { step, hostName }, compact: true }));
   // The words on the badge, without its hover text.
-  return markup.replace(/<[^>]*>/g, "");
+  return badge(shown).replace(/<[^>]*>/g, "");
 }
 
 describe("the Input badge of a Run someone else hosts", () => {
@@ -21,41 +31,55 @@ describe("the Input badge of a Run someone else hosts", () => {
   // act; its badge names whose turn it is, "Wartet auf Patrick". A request its writers answer, a saved Run's (its host
   // alone) or a live Run's (W-22), waits on the host who runs it.
   it("names the host when the Run's writers answer the request", async () => {
-    expect(await label("en", waiting("host"), "Hanna")).toBe("Waiting for Hanna");
-    expect(await label("de", waiting("host"), "Hanna")).toBe("Wartet auf Hanna");
-    expect(await label("de", waiting("participants"), "Hanna")).toBe("Wartet auf Hanna");
+    expect(await label("en", { step: waiting("host"), hostName: "Hanna" })).toBe("Waiting for Hanna");
+    expect(await label("de", { step: waiting("host"), hostName: "Hanna" })).toBe("Wartet auf Hanna");
+    expect(await label("de", { step: waiting("participants"), hostName: "Hanna" })).toBe("Wartet auf Hanna");
   });
 
   // Spec: the brief of 4 Nov: the viewer's own Runs keep "Eingabe" (F54).
   it("stays Input on the viewer's own Run", async () => {
-    expect(await label("en", waiting("host"), null)).toBe("Input");
-    expect(await label("de", waiting("host"), null)).toBe("Eingabe");
-    expect(await label("de", waiting("participants"), null)).toBe("Eingabe");
+    expect(await label("en", { step: waiting("host") })).toBe("Input");
+    expect(await label("de", { step: waiting("host") })).toBe("Eingabe");
+    expect(await label("de", { step: waiting("participants") })).toBe("Eingabe");
   });
 
   // Spec: W-22 slice 1: a review is the curators' or the memory owner's, whoever hosts; the host isn't whose turn it
   // is, and the viewer may be one of them.
   it("never names the host for a review its owners decide", async () => {
     for (const audience of ["change_set_curators", "result_curators", "memory_owner"] as const) {
-      expect(await label("de", waiting(audience), "Hanna")).toBe("Eingabe");
+      expect(await label("de", { step: waiting(audience), hostName: "Hanna" })).toBe("Eingabe");
     }
   });
 });
 
-describe("the badge says a Run's progress, not its connection", () => {
-  const badge = (status: ThreadDisplayStatus) => renderToStaticMarkup(createElement(ThreadStatusBadge, { status, compact: true }));
-
-  // Spec: Johannes, 4 Nov 09:28: "what means verbunden … i feel like some spillover has happened"; the orchestrator,
-  // 09:43: the connection becomes a small secondary sign, and a Run with nothing open or failed shows no badge for now.
-  it("shows nothing for a Run whose only status is its connection", async () => {
-    await i18n.changeLanguage("de");
-    expect(badge("live")).toBe("");
-    expect(badge("saved")).toBe("");
-  });
-
-  // Spec: Johannes, 4 Nov 09:28: "needs input (blue)".
+describe("the badge says a Run's progress in his colours", () => {
+  // Spec: Johannes, 4 Nov 09:28: "needs input (blue)". That a Run's status is never its connection module C now
+  // decides (test_thread_status.py, test_a_run_says_its_progress_never_its_connection).
   it("is blue while a person step waits for its input", async () => {
     await i18n.changeLanguage("de");
-    expect(badge("input")).toContain(chipToneClass("info"));
+    expect(badge({ step: waiting("host") })).toContain(chipToneClass("info"));
+  });
+
+  // Spec: Johannes, 4 Nov 09:28: "done (green) ... read (grey)"; accepted 09:41 ("ok accepted true"): read means done
+  // and opened, as T3 Code's Completed shows only until the thread is visited (`hasUnseenCompletion`).
+  it("says a done Run in green until its viewer opened it, then in grey", async () => {
+    expect(await label("de", { status: "done", seen: false })).toBe("Erledigt");
+    expect(await label("en", { status: "done", seen: false })).toBe("Completed");
+    expect(badge({ status: "done", seen: false })).toContain(chipToneClass("success"));
+    expect(badge({ status: "done", seen: true })).not.toContain(chipToneClass("success"));
+  });
+
+  // Spec: accepted 09:43 ("Yes"): "Freigabe ausstehend" goes blue with needs input, a person's to act.
+  it("says a pending approval in blue", async () => {
+    await i18n.changeLanguage("de");
+    expect(badge({ status: "approval" })).toContain(chipToneClass("info"));
+  });
+
+  // Spec: accepted 09:43: a Run idle mid-Workflow shows blue "Eingabe", and under Geteilt names the host, whose Run it
+  // is, as a waiting person step does.
+  it("says Input while a Workflow waits for a person to go on, naming another person's host", async () => {
+    expect(await label("de", { status: "ready" })).toBe("Eingabe");
+    expect(await label("de", { status: "ready", hostName: "Hanna" })).toBe("Wartet auf Hanna");
+    expect(badge({ status: "ready" })).toContain(chipToneClass("info"));
   });
 });

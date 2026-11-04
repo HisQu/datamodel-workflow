@@ -39,6 +39,8 @@ export interface RunRemovalPreview {
   readonly batches: number;
   /** Its results in the data model. */
   readonly results: number;
+  /** The scrapped change sets it proposed, which go with it. */
+  readonly proposals: number;
   readonly kept: Readonly<Partial<Record<KeptKind, number>>>;
 }
 
@@ -68,6 +70,7 @@ export function decodeRunRemovalPreview(value: unknown): RunRemovalPreview {
     runs: readInteger(summary, "runs"),
     batches: readInteger(summary, "batches"),
     results: readInteger(summary, "results"),
+    proposals: readInteger(summary, "proposals"),
     kept: Object.fromEntries(KEPT_KINDS.flatMap((kind) => (kept[kind] === undefined ? [] : [[kind, kept[kind]]]))),
   };
 }

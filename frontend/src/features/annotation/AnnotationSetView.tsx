@@ -59,7 +59,7 @@ function AnnotationSetView({ output, editing, problems = NO_ANSWER_PROBLEMS, ask
           count={output.annotations.length}
           components={{
             document: <DocumentVersionName reference={output.document} />,
-            labels: <ItemReferenceName reference={output.label_list} knownName={names?.listName ?? null} />,
+            labels: <ItemReferenceName reference={output.label_list} knownName={names?.listName ?? null} showVersion={false} />,
           }}
         />
       </p>

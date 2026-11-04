@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { usePaneQuery, usePaneRedirect, useWorkspace } from "../../../shell/workspace";
@@ -20,6 +20,7 @@ import PresenceBar from "../context/PresenceBar";
 import { othersAt } from "../context/presenceNames";
 import DownloadMenu from "../decide/DownloadMenu";
 import FocusPane from "../focus/FocusPane";
+import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import OutlinePane from "../outline/OutlinePane";
 import { adjacentUnit, nextUnresolved, openDecisionCount, outlineRows, reviewOutline, type OutlineFilter } from "../outline/reviewOutline";
 import { allows, type DecisionAction } from "../state/decisionRules";
@@ -47,6 +48,8 @@ export type ReviewPlace = { readonly kind: "step"; readonly threadId: string } |
 interface ReviewWorkspaceProps {
   readonly changeSetId: string;
   readonly place: ReviewPlace;
+  /** What the change was made from, folded under its decision as its evidence (P2-4); a Run's review step passes it. */
+  readonly evidence?: ReactNode;
 }
 
 /**
@@ -58,7 +61,7 @@ interface ReviewWorkspaceProps {
  * the decision is the step's answer. Every write reloads the review, the units with their
  * marks, and the proposals.
  */
-export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceProps) {
+export default function ReviewWorkspace({ changeSetId, place, evidence }: ReviewWorkspaceProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   const [search, setSearch] = usePaneQuery();
@@ -131,12 +134,13 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
   const changeSetOpen = loaded !== null && (loaded.changeSet.state === "open" || loaded.changeSet.state === "sent_back");
   // Decided by module B on the change set's own project, not on the one chosen above.
   const canEdit = loaded !== null && allows(loaded, "edit");
+  const termNames = useReviewTermNames(loaded);
   const inputs = useMemo(
     () =>
       loaded === null || unitsValue === null
         ? null
-        : { review: loaded, units: unitsValue.units, marks: unitsValue.marks, candidates: listing?.candidates ?? [], viewer: people.currentUserId, viewerCanEdit: canEdit, language },
-    [loaded, unitsValue, listing, people.currentUserId, canEdit, language],
+        : { review: loaded, units: unitsValue.units, marks: unitsValue.marks, candidates: listing?.candidates ?? [], viewer: people.currentUserId, viewerCanEdit: canEdit, language, termNames, unnamedTerm: t("reviews.unnamedTerm") },
+    [loaded, unitsValue, listing, people.currentUserId, canEdit, language, termNames, t],
   );
   const groups = useMemo(() => (inputs === null ? [] : reviewOutline(inputs, filter, text)), [inputs, filter, text]);
   const rows = useMemo(() => (inputs === null ? [] : outlineRows(inputs)), [inputs]);
@@ -290,12 +294,15 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
   if (review.state.status !== "loaded") return <LoadStatus state={review.state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={review.reload} />;
   const value = review.state.value;
   if (place.kind === "step" && subject !== null && subject.threadId !== place.threadId) {
-    // A fork shows the change set it inherited; only the owning Thread answers it (P3).
+    // A fork shows the change set it inherited; only the owning Thread answers it (P3). Its step's inputs stay, under the link.
     return (
-      <p className="text-sm">
-        {t("reviews.inThread.elsewhere")}{" "}
-        <Link to={appPaths.threadStep(subject.threadId, subject.stepKey)} className="app-link underline">{t("reviews.inThread.openOwner")}</Link>
-      </p>
+      <>
+        <p className="text-sm">
+          {t("reviews.inThread.elsewhere")}{" "}
+          <Link to={appPaths.threadStep(subject.threadId, subject.stepKey)} className="app-link underline">{t("reviews.inThread.openOwner")}</Link>
+        </p>
+        {evidence ?? null}
+      </>
     );
   }
   const preloaded = discussion.state.status === "loaded" ? discussion.state.value : null;
@@ -357,6 +364,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
           select(nextUnresolved(rows, row?.key ?? null, 1));
         }}
       />
+      {evidence ?? null}
       {presence.newHead ? (
         <div role="status">
           <StatusMessage tone="info" className="px-3 py-2 text-sm">
@@ -386,7 +394,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
             open={outlineOpen}
             onOpenChange={setOutlineOpen}
             className={margins === null ? "self-start pane-md:sticky pane-md:top-2" : undefined}
-            contentClassName="app-card pane-md:max-h-[calc(100vh-1rem)] pane-md:overflow-y-auto p-2"
+            contentClassName={margins === null ? "app-card pane-md:max-h-[calc(100vh-1rem)] pane-md:overflow-y-auto p-2" : "app-card app-run-margin-pane p-2"}
             railClassName="pane-md:min-h-[12rem] pane-md:flex-col pane-md:px-0 pane-md:py-3"
             railLabelClassName="pane-md:[writing-mode:vertical-rl]"
           >
@@ -443,7 +451,7 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
             open={contextOpen}
             onOpenChange={setContextOpen}
             className={margins === null ? "pane-md:col-span-2 pane-lg:col-span-1" : undefined}
-            contentClassName={margins === null ? "app-card p-3" : "app-card max-h-[calc(100vh-1rem)] overflow-y-auto p-3"}
+            contentClassName={margins === null ? "app-card p-3" : "app-card app-run-margin-pane p-3"}
             railClassName="pane-lg:sticky pane-lg:top-2 pane-lg:min-h-[12rem] pane-lg:flex-col pane-lg:px-0 pane-lg:py-3"
             railLabelClassName="pane-lg:[writing-mode:vertical-rl]"
           >
@@ -453,7 +461,6 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
               marks={unitsValue?.marks ?? []}
               discussion={preloaded}
               canEdit={canEdit}
-              canMark={canMark}
               requests={requests.state.status === "loaded" ? requests.state.value : []}
               canAsk={allows(value, "request_review")}
               onEdit={setEditing}

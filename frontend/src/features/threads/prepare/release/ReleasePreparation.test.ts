@@ -27,7 +27,7 @@ it("offers the Workflows module B would start that give a release or a kind of o
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const listing = { version: "content@c0ffee1", workflows: [
     listed("module-release@1", "Release a module", MODULE_RELEASE),
-    listed("corpus-release@1", "Release a corpus", processTerm("Release"), [{ label: "Corpus", accepts: [{ type: processTerm("Corpus") }], required: true }]),
+    listed("corpus-release@1", "Release a corpus", processTerm("Release"), [{ name: "corpus", destination: "release.corpus", label: "Corpus", accepts: [{ type: processTerm("Corpus") }], required: true }]),
   ] };
   const prepared: ApiSchema<"PreparationBody"> = { version: listing.version, workflows: [
     { reference: "module-release@1", name: "Release a module", description: "", library: null, ready: true, disabled_reasons: [], inputs: [], steps: [], asked: [], form_schema: {} },

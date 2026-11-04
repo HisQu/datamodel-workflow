@@ -41,7 +41,18 @@
       "run": "Run {{tool}}"
     }
   },
+  "connection": {
+    "live": {
+      "explanation": "The DMW Connector of the PC it runs on is online; the agent can answer.",
+      "label": "Connected"
+    },
+    "saved": {
+      "explanation": "No DMW Connector runs this Run now. Only the person on whose PC it runs can write; others can fork it.",
+      "label": "Not connected"
+    }
+  },
   "current": {
+    "answerThere": "Answer in the current step",
     "cancelEdit": "Cancel",
     "change": "Change step",
     "edit": "Edit this step…",
@@ -55,6 +66,7 @@
     "failed": "This attempt failed; its problem is in the log above. Nothing is tried again on its own.",
     "failedAgent": "This attempt failed; its problem is in the log above. A call that may have reached the provider is never repeated on its own, so check the log before you try again.",
     "filled": "Filled automatically ({{count}})",
+    "goTo": "To the current step",
     "inputs": {
       "changed": "Changed for this run",
       "choose": "Choose…",
@@ -335,7 +347,7 @@
     "confirm": "Confirm",
     "confirmedResult": "confirmed the reviewed result",
     "editedResult": "edited the reviewed result",
-    "inCurrentStep": "Its inputs are in the current step.",
+    "inputFrom": "from entry {{entry}}",
     "requested": "Asks a participant:",
     "reviewAnnotationsHint": "Select text to add an annotation, or choose an annotation in the text to change its label or remove it. To change a span, remove it and select the right text. Confirm the annotations as they are, or submit your changes.",
     "reviewHint": "Confirm it as it is, with a comment if needed.",
@@ -420,6 +432,7 @@
     "earlier_other": "Show earlier entries ({{count}} before these)",
     "label": "Entries",
     "loading": "Loading entries…",
+    "noConnection": "Entries can't load: no live connection to the server.",
     "orderBrokenBody_one": "The server sent an entry out of order or twice. It is shown in its right place; please report this.",
     "orderBrokenBody_other": "The server sent {{count}} entries out of order or twice. They are shown in their right place; please report this.",
     "orderBrokenTitle": "Entries arrived out of order",
@@ -439,7 +452,6 @@
     "annotations_one": "{{count}} annotation of <document/> with labels from <labels/>",
     "annotations_other": "{{count}} annotations of <document/> with labels from <labels/>",
     "changeSetProposed": "Proposed a change set.",
-    "inCurrentStep": "Shown in the current step",
     "instanceDataAbout": "About <document/> against the data model <model/>",
     "stepResult": "{{step}}: result",
     "title": "Step output"
@@ -624,14 +636,16 @@
   },
   "remove": {
     "goes": {
+      "proposals_one": "{{count}} scrapped change set",
+      "proposals_other": "{{count}} scrapped change sets",
       "results_one": "{{count}} result",
       "results_other": "{{count}} results",
       "runs_one": "{{count}} Run",
       "runs_other": "{{count}} Runs"
     },
     "kept": {
-      "already_erased_one": "{{count}} result already removed",
-      "already_erased_other": "{{count}} results already removed",
+      "already_erased_one": "{{count}} already removed",
+      "already_erased_other": "{{count}} already removed",
       "change_sets_one": "{{count}} change set",
       "change_sets_other": "{{count}} change sets",
       "comments_one": "{{count}} comment or issue",
@@ -703,6 +717,10 @@
       "label": "Pending approval"
     },
     "closed": {"explanation": "Read-only. It can still be forked.", "label": "Closed"},
+    "done": {
+      "explanation": "Its process schema is done, or its agent answered; nothing waits.",
+      "label": "Completed"
+    },
     "failed": {
       "explanation": "The last turn or a step failed. Open the Run to see why.",
       "label": "Failed"
@@ -711,14 +729,11 @@
       "explanation": "A person step waits for an answer from a participant.",
       "label": "Input"
     },
-    "live": {
-      "explanation": "The DMW Connector of the PC it runs on is online; the agent can answer.",
-      "label": "Connected"
+    "offline": {
+      "explanation": "Its turn waits for the PC it runs on to connect again.",
+      "label": "Waiting"
     },
-    "saved": {
-      "explanation": "No DMW Connector runs this Run now. Only the person on whose PC it runs can write; others can fork it.",
-      "label": "Not connected"
-    },
+    "ready": {"explanation": "Nothing runs: it waits for a person to go on.", "label": "Input"},
     "waiting": {
       "explanation": "Its turn waits for free capacity on the PC it runs on and starts by itself once there is some.",
       "label": "Waiting"

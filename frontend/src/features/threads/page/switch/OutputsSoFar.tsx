@@ -26,7 +26,7 @@ export default function OutputsSoFar({ made }: { made: readonly MadeOutput[] }) 
             <ul className="space-y-0.5 pl-3">
               {outputs.map((output) => (
                 <li key={`${String(output.entry)}:${output.part}`}>
-                  <Link className="app-link" to={appPaths.thread(threadId, output.entry)} title={valueText(output.value, t)}>{madeText(output, t)}</Link>
+                  <Link className="app-link app-link-cue-up" to={appPaths.thread(threadId, output.entry)} title={valueText(output.value, t)}>{madeText(output, t)}</Link>
                 </li>
               ))}
             </ul>

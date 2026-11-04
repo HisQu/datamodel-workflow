@@ -1,6 +1,6 @@
 {
   "derived_from": ["01a17d13-e087-7305-8655-076154dd7a86@d4d563f1b7619c9f77b85368f03f642bc66175f9"],
-  "description": "A curator reviews the whole proposed change with the annotations it rests on, their check and the question flags, and approves, sends back, scraps or merges it.",
+  "description": "A curator reads the whole proposed change to the data model, with the annotations it rests on and what the checks found, and decides on it.",
   "format": "dmw-step/2",
   "inputs": {
     "annotation_check": {
@@ -20,7 +20,7 @@
       "required": false
     }
   },
-  "instructions": "Check the diff and its checks, the annotations the model rests on with their check, and the questions with their flags. Then approve, send back with a comment, scrap, or merge. A curator of the changed items decides.",
+  "instructions": "Read the proposed changes to the data model, the annotations they rest on and what the checks found, then decide.",
   "item_id": "01a1a523-2a46-7736-a333-b5d58656ecf6",
   "kind": "human",
   "name": "Review the change (demo)",
@@ -31,18 +31,18 @@
   },
   "translations": {
     "de": {
-      "description": "Ein Kurator prüft die ganze vorgeschlagene Änderung mit den Annotationen, auf denen sie beruht, deren Prüfung und den Hinweisen zu den Fragen und genehmigt, gibt zurück, verwirft oder übernimmt sie.",
+      "description": "Ein Kurator liest die ganze vorgeschlagene Änderung am Datenmodell mit den Annotationen, auf denen sie beruht, und den Befunden der Prüfungen und entscheidet darüber.",
       "input_labels": {
         "annotation_check": "Prüfung der Annotationen",
         "annotations": "Annotationen",
         "change_set": "Vorgeschlagene Änderungen",
         "question_flags": "Hinweise zu den Fragen"
       },
-      "instructions": "Prüfen Sie den Vergleich und seine Prüfergebnisse, die Annotationen, auf denen das Modell beruht, mit ihrer Prüfung, und die Fragen mit ihren Hinweisen. Genehmigen Sie dann, geben Sie mit einem Kommentar zurück, verwerfen Sie oder übernehmen Sie. Ein Kurator der geänderten Elemente entscheidet.",
-      "name": "Die Änderung prüfen (Demo)"
+      "instructions": "Lesen Sie die vorgeschlagenen Änderungen am Datenmodell, die Annotationen, auf denen sie beruhen, und die Befunde der Prüfungen; entscheiden Sie dann.",
+      "name": "Review der Änderung (Demo)"
     },
     "en": {
-      "description": "A curator reviews the whole proposed change with the annotations it rests on, their check and the question flags, and approves, sends back, scraps or merges it.",
+      "description": "A curator reads the whole proposed change to the data model, with the annotations it rests on and what the checks found, and decides on it.",
       "input_labels": {
         "annotation_check": "Annotation check",
         "annotations": "Annotations",

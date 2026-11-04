@@ -29,7 +29,7 @@ from dmw.seeding.loader_change_sets import (
 from dmw.seeding.replay_titles import replayed_change_set_id
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
     from pydantic import JsonValue
 
@@ -67,6 +67,9 @@ class ProjectPins:
     item_id: str
     bindings: ArtifactContent
     """The seed's bindings, from which the artifact is made if a replay needs it first."""
+    made: Callable[[str], None] | None = None
+    """Told the reference of the artifact `write` made, which binds fewer roles than any
+    version the seed shipped: the load's own (`shipped_versions.SeedVersions.made`)."""
 
     def restore(self, api: DmwApiClient, project_id: str, pins: tuple[LibraryPin, ...]) -> None:
         """Pin the libraries as `pins` name them before a replay; a loader change set, so
@@ -111,9 +114,13 @@ class ProjectPins:
         }
         if reference is not None:
             edit["based_on"] = reference.split("@", 1)[1]
-        proposed = api.propose_change_set(project_id, title, [edit])
+        proposed = api.propose_change_set(project_id, title, [edit], exact_items=True)
         reason = f"{title}, by dmw-seed-processes."
         merge_loader_change_set(api, proposed.change_set.change_set_id, reason)
+        # The version this proposal wrote, never the project's head after it (Sol r5).
+        made = next((c.new for c in proposed.items if c.item_id == self.item_id), None)
+        if reference is None and made is not None and self.made is not None:
+            self.made(made)
         return True
 
 

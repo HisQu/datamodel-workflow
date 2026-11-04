@@ -215,7 +215,7 @@ rg_sample := "--per-volume " + rg_per_volume + " --include-example-sources ../..
 # Load the RG project: RG's data, processes and bindings pinning the DMW library the server installs, 40 entries from each of RG 1 to 9 and those its few-shot examples come from, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
 seed-rg email project="RG" *flags: (_seed-rg email project rg_sample "sample.jsonl" flags)
 
-# The same with every RG entry (72,696 in the current RG_data): about 37 minutes on a Windows PC.
+# The same with every RG entry (72,070 at the commit the seed pins): about 37 minutes on a Windows PC.
 seed-rg-full email project="RG" *flags: (_seed-rg email project "--all" "all.jsonl" flags)
 
 # Print the RG_data commit each corpus of the RG project records, and write nothing: the check before an RG load, which refuses documents of another commit unless given --move-corpus-source (F158). A deployed server: `just deploy-load https://<domain> seed-rg-source <email>`.
@@ -239,13 +239,17 @@ seed-rg-core-repin email project_id *flags:
 seed-rg-demo-update email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-demo-update {{flags}}
 
-# Add RG's view profile and bind it in one RG project's bindings, over exactly the bindings version RG shipped before, and nothing else (seed/rg/view-profile, abox-view.md AB-5): `just seed-rg-view-profile <email> <RG project ID>`; asks for the password.
+# Replace RG's view profile in one RG project, over exactly the version the deployed server holds, and nothing else (seed/rg/view-profile, abox-view.md AB-5): `just seed-rg-view-profile <email> <RG project ID>`; asks for the password.
 seed-rg-view-profile email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/view-profile {{flags}}
 
 # Load the two RG demo Workflows (seed/rg/rg-derived/rg-demo-workflows): add "Model a new regest entry (demo)" and move the demo Extraction from the version live RG holds to the one that ends in acceptance, and nothing else: `just seed-rg-demo-workflows <email> <RG project ID>`; asks for the password.
 seed-rg-demo-workflows email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-demo-workflows {{flags}}
+
+# Move one RG project's modelling conventions to the RG seed's (seed/rg/rg-derived/rg-conventions-update: F165, a register form that matches a taxonomy concept means reuse, and the mappings AL-3 accepts), and nothing else: `just seed-rg-conventions-update <email> <RG project ID>`. It stops before writing anything if the project holds the conventions at another version than the one it replaces; asks for the password.
+seed-rg-conventions-update email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-conventions-update {{flags}}
 
 # Move one RG project's "Render the regests" tool, step and Workflow to the RG seed's, over exactly the versions F63 first shipped (e3c404cbd, as the live server holds them), and nothing else (seed/rg/rg-derived/rg-render-update): `just seed-rg-render-update <email> <RG project ID>`. The tool change waits in Reviews for a second curator (reviews.md R-2); run it again after that approval to merge; asks for the password.
 seed-rg-render-update email project_id *flags:

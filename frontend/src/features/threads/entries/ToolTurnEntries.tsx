@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import SliceLink from "./SliceLink";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -20,6 +20,7 @@ import Chip from "../../../ui/feedback/Chip";
 import { TURN_OUTCOME_TONE } from "../status/turnOutcomeTone";
 import SourceView from "../../../ui/content/source/SourceView";
 import ReleaseMade from "../../knowledgeData/releases/ReleaseMade";
+import LongTextFold from "./LongTextFold";
 import DocumentVersionName from "../../sources/document/DocumentVersionName";
 import { segmentDisplayName } from "../../sources/document/documentNames";
 import { termName, useProjectTermCards } from "../../ontology/terms/termNames";
@@ -38,7 +39,7 @@ function ToolName({ tool, name }: { tool: string; name: string }) {
   if (builtIn !== null) {
     return <span className="font-mono">{t("workflows.node.builtInTool", { tool: builtIn })}</span>;
   }
-  return <Link to={appPaths.item(tool)} className="app-link font-mono underline">{name}</Link>;
+  return <Link to={appPaths.item(tool)} className="app-link app-link-cue-away font-mono underline">{name}</Link>;
 }
 
 export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedPayload }) {
@@ -98,7 +99,7 @@ export function ToolTurnFinishedBody({ payload }: { payload: ToolTurnFinishedPay
           {payload.output_entries.map((number, index) => (
             <span key={number}>
               {index === 0 ? "" : ", "}
-              <Link to={appPaths.thread(threadId, number)} className="app-link font-mono underline">#{number}</Link>
+              <Link to={appPaths.thread(threadId, number)} className="app-link app-link-cue-up font-mono underline">#{number}</Link>
             </span>
           ))}
         </p>
@@ -158,7 +159,7 @@ function RankedResultList({ results, more }: { results: readonly RankedResult[];
             {result.href === null ? (
               <span className="break-all">{name}</span>
             ) : (
-              <Link to={result.href} className="app-link break-all underline">{name}</Link>
+              <Link to={result.href} className="app-link app-link-cue-away break-all underline">{name}</Link>
             )}
             {result.snippet === null ? null : <p className="app-text-muted whitespace-pre-wrap">{result.snippet}</p>}
           </li>
@@ -238,7 +239,7 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
             t("threads.toolTurn.newItem", { kind: preview.itemKind ?? "" })
           ) : (
             <>
-              <Link to={appPaths.item(preview.reference)} className="app-link underline">{t("threads.toolTurn.openItem")}</Link>
+              <Link to={appPaths.item(preview.reference)} className="app-link app-link-cue-away underline">{t("threads.toolTurn.openItem")}</Link>
               <CopyReference value={preview.reference} className="ml-1 inline-flex align-middle" />
             </>
           )}
@@ -257,21 +258,6 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
         </div>
       ) : null}
     </>
-  );
-}
-
-/** A text output longer than this many lines folds to its first line (Johannes, 4 Nov 11:56: "better collapsable"). */
-const FOLD_AFTER_LINES = 3;
-
-/** A long text folds to its first line, the rest one click away, as the step's other details do; a short one shows whole. */
-function LongTextFold({ text, show }: { text: string; show: (text: string) => ReactNode }) {
-  const [first = "", ...rest] = text.trim().split("\n");
-  if (rest.length < FOLD_AFTER_LINES) return show(text);
-  return (
-    <details>
-      <summary className="cursor-pointer text-xs">{first.replace(/^#+\s*/u, "")}</summary>
-      {show(rest.join("\n"))}
-    </details>
   );
 }
 

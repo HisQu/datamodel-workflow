@@ -144,8 +144,9 @@ describe("port words (F40)", () => {
     throw new Error("the fixture has a step");
   }
 
-  it("shows a port's purpose and its declared type, a union as one choice, and never a guessed type", () => {
-    expect(portWords(step, port({}), english)).toEqual({ purpose: "candidate claims", type: "Annotations" });
+  // The graph wording sweep, 4 Nov (finding 2): a port with no declared label shows its type alone, not its slot id.
+  it("shows a port without a declared label by its type, a union as one choice, and never a guessed type", () => {
+    expect(portWords(step, port({}), english)).toEqual({ purpose: "Annotations", type: null });
     expect(portType(port({ kinds: ["text", "annotations"] }), english)).toBe("Text or Annotations");
     expect(portType(port({ kinds: [] }), english)).toBe("Type not declared");
   });
@@ -158,7 +159,8 @@ describe("port words (F40)", () => {
 
   // Spec: F102 CP-04: whether something fills an input is module B's to say, not the edges': a
   // Workflow input, a default or the fork point fills it with no edge drawn.
-  it.each([["workflow_input", "Required"], ["default", "Required"], ["fork_point", "Required"], ["missing", "Required; nothing fills it"]] as const)("reads an unbound input B says %s fills as %s", (fill, facts) => {
+  // Johannes, 4 Nov 15:15: a Workflow input says the start form fills it, so it no longer reads as unused.
+  it.each([["workflow_input", "Required; from the start form"], ["default", "Required"], ["fork_point", "Required"], ["missing", "Required; nothing fills it"]] as const)("reads an unbound input B says %s fills as %s", (fill, facts) => {
     const shown = fixtureWorkflow(ANNOTATE_AND_MODEL);
     const unbound = { ...shown, steps: shown.steps.map((use) => (use.kind === "step" && use.key === "propose" ? { ...use, inputBindings: {} } : use)) };
     const edited = workflowGraph(unbound, fixtureCatalogue(), new Set(), { allOutputs: true, inputFills: new Map([["propose", { annotations: fill }]]) });

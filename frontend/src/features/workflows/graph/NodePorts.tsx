@@ -5,7 +5,7 @@ import { classNames } from "../../../ui/styles/classNames";
 import { CARD, type CardGeometry, type Point, type PortRow } from "../model/cardGeometry";
 import { isPlacementNode, type GraphNode, type GraphPort, type PortNeed } from "../model/workflowGraph";
 import { THEN_HANDLES } from "./flowElements";
-import { portFacts, portTooltip, portWords } from "./nodeText";
+import { portFacts, portStart, portTooltip, portWords } from "./nodeText";
 
 /**
  * A card's named ports, each at the place its geometry gives (`cardGeometry`): inputs
@@ -95,12 +95,19 @@ export function PortType({ text }: { text: string }) {
   return <span className="app-flow-port-type">{text}</span>;
 }
 
-/** "Candidate claims · Annotations": the type whole, the purpose as far as it fits. */
+/** "Start" on an input the Workflow's start form fills: the input tab's pill, inline; on a card and in the legend. */
+export function StartMark({ text }: { text: string }) {
+  return <span className="app-flow-port-start">{text}</span>;
+}
+
+/** "Candidate claims · Annotations": the type whole, the purpose as far as it fits; "Start" first where the start form fills it. */
 function PortWords({ node, port }: { node: GraphNode; port: GraphPort }) {
   const { t } = useTranslation();
   const { purpose, type } = portWords(node, port, t);
+  const start = portStart(port, t);
   return (
     <>
+      {start === null ? null : <StartMark text={start} />}
       <span className="app-flow-port-name truncate">{purpose}</span>
       {type === null ? null : (
         <span className="app-flow-port-type-slot whitespace-nowrap">

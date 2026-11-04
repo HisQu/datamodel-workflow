@@ -897,11 +897,6 @@
         "reason": "import { useItemVersionPair } from \"../../items/changes/useItemVersionPair\"; export these bindings from features/items/index.ts."
       },
       {
-        "file": "features/reviews/outline/reviewOutline.ts",
-        "imports": "features/ontology",
-        "reason": "import { RDFS_LABEL } from \"../../ontology/proposals/termPatches\"; export these bindings from features/ontology/index.ts."
-      },
-      {
         "file": "features/reviews/page/DecisionForm.test.ts",
         "imports": "features/versions",
         "reason": "vi.mock(\"../../versions/merge/useVersionPlan\") mocks useVersionPlan; vi.mock(\"../../versions/merge/MergeVersionFields\") mocks MergeVersionFields; export useVersionPlan, MergeVersionFields from features/versions/index.ts and mock that public entry."

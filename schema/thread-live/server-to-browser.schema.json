@@ -868,6 +868,15 @@
           ],
           "title": "From Entry"
         },
+        "label": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The label the step authored for it (`declared_inputs`), in its source language; absent\nwhere it authored none, as in requests recorded before.",
+          "title": "Label"
+        },
         "part": {
           "anyOf": [
             {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
@@ -1919,6 +1928,18 @@
           "default": null,
           "title": "Choice Labels"
         },
+        "input_labels": {
+          "anyOf": [
+            {
+              "additionalProperties": {"type": "string"},
+              "type": "object"
+            },
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "Its inputs' labels in this language, by slot; absent without any, as before.",
+          "title": "Input Labels"
+        },
         "instructions": {
           "anyOf": [
             {"type": "string"},
@@ -2451,8 +2472,18 @@
       "type": "object"
     },
     "ThreadDisplayStatus": {
-      "description": "The one status of a Thread (FR-UI-3; F54's names where T3 Code has them).",
-      "enum": ["closed", "approval", "waiting", "working", "input", "failed", "live", "saved"],
+      "description": "The one status of a Thread: its progress (FR-UI-3; F54's names where T3 Code has them).\nWhether it is connected is its `ThreadState`, no status (Johannes, 4 Nov 09:28: \"i feel\nlike some spillover has happened\"; accepted 09:41 and 09:43).",
+      "enum": [
+        "closed",
+        "approval",
+        "waiting",
+        "offline",
+        "working",
+        "input",
+        "ready",
+        "failed",
+        "done"
+      ],
       "title": "ThreadDisplayStatus",
       "type": "string"
     },

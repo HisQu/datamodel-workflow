@@ -30,7 +30,7 @@ const STATE_TONE: Readonly<Record<ReviewRequest["state"], ChipTone>> = {
  * focus, answering them (decline with a reason, withdraw), and asking a project member to
  * look at the unit or the whole change set. The form says who curates which of the unit's
  * items, since a curator can hand their part to a co-curator; a request grants nothing.
- * Hidden from someone who can't ask while there is none (P-B, W-09e).
+ * Hidden from someone who can't ask while there is none (P-B, W-09e); only the way to ask while there is none.
  */
 export default function ReviewRequests({
   changeSetId,
@@ -56,23 +56,27 @@ export default function ReviewRequests({
   const [asking, setAsking] = useState(false);
   const shown = orderedRequests(requestsForUnit(requests, unit));
   if (shown.length === 0 && !canAsk) return null;
+  const ask = canAsk && !asking ? (
+    <AppButton
+      size="xs"
+      variant="ghost"
+      onClick={() => {
+        setAsking(true);
+      }}
+    >
+      {t("reviews.collaboration.requests.ask")}
+    </AppButton>
+  ) : null;
+  // Without requests, only the way to ask: no heading over an empty list (F145, usability round 4).
+  if (shown.length === 0 && !asking) return <div>{ask}</div>;
   return (
     <section className="space-y-2" aria-labelledby={headingId}>
-      <div className="flex items-center gap-2">
-        <h4 id={headingId} className="app-subsection-title flex-1 text-sm">
+      {/* Wraps, so in a narrow pane (a Run's margin) the button goes under the heading instead of squeezing it. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <h4 id={headingId} className="app-subsection-title min-w-[8rem] flex-1 text-sm">
           {t("reviews.collaboration.requests.title")}
         </h4>
-        {canAsk && !asking ? (
-          <AppButton
-            size="xs"
-            variant="ghost"
-            onClick={() => {
-              setAsking(true);
-            }}
-          >
-            {t("reviews.collaboration.requests.ask")}
-          </AppButton>
-        ) : null}
+        {ask}
       </div>
       {asking ? (
         <AskForm
@@ -89,7 +93,6 @@ export default function ReviewRequests({
           }}
         />
       ) : null}
-      {shown.length === 0 && !asking ? <p className="app-text-muted text-sm">{t("reviews.collaboration.requests.none")}</p> : null}
       <ul className="space-y-2">
         {shown.map((request) => (
           <RequestRow key={request.requestId} request={request} people={people} onChanged={onChanged} />

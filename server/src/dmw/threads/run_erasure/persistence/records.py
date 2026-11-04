@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Final, final
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import BatchId, ProjectId, ThreadId, UserId
+from dmw.kernel.ids import BatchId, ChangeSetId, ProjectId, ThreadId, UserId
 from dmw.kernel.persistence.documents import InsertOutcome, SortDirection
 from dmw.threads.batches.persistence.batches import BATCHES_COLLECTION_NAME
 from dmw.threads.batches.persistence.chunks import CHUNKS_COLLECTION_NAME
@@ -22,6 +22,7 @@ from dmw.threads.batches.persistence.items import ITEMS_COLLECTION_NAME
 from dmw.threads.memories.persistence.memories import MEMORIES_COLLECTION_NAME
 from dmw.threads.persistence.entries import ENTRIES_COLLECTION_NAME
 from dmw.threads.persistence.last_hosts import LAST_HOSTS_COLLECTION_NAME, LAST_PCS_COLLECTION_NAME
+from dmw.threads.persistence.maintained_rebuilds import MAINTAINED_REBUILDS_COLLECTION_NAME
 from dmw.threads.persistence.sessions_offers import OFFERS_COLLECTION_NAME, SESSIONS_COLLECTION_NAME
 from dmw.threads.persistence.threads import THREADS_COLLECTION_NAME
 from dmw.threads.persistence.turns import TURNS_COLLECTION_NAME
@@ -158,6 +159,57 @@ class ErasureRecords:
         }
         return {kind: ids for kind, ids in found.items() if ids}
 
+    async def naming_proposals(
+        self,
+        change_set_ids: Sequence[ChangeSetId],
+        thread_ids: Sequence[ThreadId],
+        batches: Sequence[BatchId],
+    ) -> list[str]:
+        """Module C's records that name these change sets and do not go with the Runs, as
+        `<collection>/<id>`: another Thread's entry (a tool call's arguments or result, a notice,
+        a reviewed input) or open review step, another batch's chunk,
+        or a maintained rebuild. Each keeps the change set, and with it the Runs."""
+        if not change_set_ids:
+            return []
+        uuids = [change_set_id.value for change_set_id in change_set_ids]
+        texts = [str(change_set_id) for change_set_id in change_set_ids]
+        runs = [thread_id.value for thread_id in thread_ids]
+        queries: list[tuple[str, Document]] = [
+            (
+                ENTRIES_COLLECTION_NAME,
+                {
+                    "thread_id": {"$nin": runs},
+                    "$or": [
+                        {path: {"$in": texts}}
+                        for path in (
+                            "payload.change_set_id",
+                            "payload.arguments.change_set_id",
+                            "payload.output.change_set_id",
+                            "payload.result.change_set_id",
+                            "payload.inputs.value.change_set_id",
+                        )
+                    ],
+                },
+            ),
+            (
+                THREADS_COLLECTION_NAME,
+                {"_id": {"$nin": runs}, "open_human_step_change_set": {"$in": texts}},
+            ),
+            (
+                CHUNKS_COLLECTION_NAME,
+                {
+                    "batch_id": {"$nin": [batch.value for batch in batches]},
+                    "change_set_id": {"$in": uuids},
+                },
+            ),
+            (MAINTAINED_REBUILDS_COLLECTION_NAME, {"change_set_id": {"$in": uuids}}),
+        ]
+        return [
+            f"{name}/{found_id}"
+            for name, query in queries
+            for found_id in await self._ids(name, query)
+        ]
+
     async def remove_live_records(self, thread_id: ThreadId) -> None:
         for name in LIVE_RECORDS:
             await self._collection(name).delete_many({"thread_id": thread_id.value})
@@ -271,6 +323,7 @@ class _StoredErasure(BaseModel):
     turns: tuple[str, ...]
     records: dict[str, int]
     boundary: dict[uuid.UUID, int]
+    proposals: tuple[str, ...] = ()
     closed: tuple[uuid.UUID, ...] = ()
     fenced: dict[uuid.UUID, int] = {}
     kept: dict[ErasureKeptKind, tuple[str, ...]] = {}
@@ -291,6 +344,7 @@ def _document(operation: ErasureOperation) -> Document:
         "turns": list(operation.turns),
         "records": dict(operation.records),
         "boundary": {str(run): number for run, number in operation.boundary.items()},
+        "proposals": list(operation.proposals),
         "closed": [run.value for run in operation.closed],
         "fenced": {str(run): number for run, number in operation.fenced.items()},
         "kept": {kind.value: list(ids) for kind, ids in operation.kept.items()},
@@ -313,6 +367,7 @@ def _operation(document: Document) -> ErasureOperation:
         turns=stored.turns,
         records=stored.records,
         boundary={ThreadId(run): number for run, number in stored.boundary.items()},
+        proposals=stored.proposals,
         closed=tuple(ThreadId(run) for run in stored.closed),
         fenced={ThreadId(run): number for run, number in stored.fenced.items()},
         kept=stored.kept,

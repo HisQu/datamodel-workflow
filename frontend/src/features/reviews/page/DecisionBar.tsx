@@ -66,9 +66,12 @@ export default function DecisionBar({
     mergeRefusal === "merge_blocked" ? t("reviews.mergeBlocks.explanation") : mergeRefusal === "approvals_missing" ? t("reviews.merge.waiting", { count: uncovered }) : undefined;
 
   return (
-    <section className="app-card sticky top-0 z-10 space-y-2 p-3 shadow-md" aria-label={t("reviews.decisions.barLabel")}>
+    // The bar is its own size container: the summary sits beside the buttons only where the bar itself is wide, and never
+    // narrower than a readable line, so the buttons wrap below it. By the window's width (`xl:`) it shared a row with
+    // them in a Run column narrowed for the margins and wrapped one word per line under them (Johannes, 4 Nov 14:31).
+    <section className="app-card sticky top-0 z-10 space-y-2 p-3 shadow-md [container-type:inline-size]" aria-label={t("reviews.decisions.barLabel")}>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 basis-full text-sm xl:basis-0 xl:flex-1" role="status">
+        <p className="min-w-0 basis-full text-sm pane-lg:min-w-[18rem] pane-lg:basis-0 pane-lg:flex-1" role="status">
           <span className={classNames("font-semibold", review.mergeBlocks.blocked || blocking > 0 ? "app-status-text-error" : "app-status-text-success")}>
             {review.mergeBlocks.blocked ? t("reviews.mergeBlocks.title") : blocking > 0 ? t("reviews.summary.blocking", { count: blocking }) : t("reviews.summary.nothingBlocking")}
           </span>

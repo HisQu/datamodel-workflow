@@ -100,7 +100,7 @@ def _line(thread_id: ThreadId, last_entry_number: int) -> ThreadListing:
         projection=ThreadProjection(
             revision=last_entry_number,
             through_entry=last_entry_number,
-            display_status=ThreadDisplayStatus.SAVED,
+            display_status=ThreadDisplayStatus.DONE,
         ),
         can_settle_or_snooze=True,
     )

@@ -176,6 +176,8 @@ def test_extract_a_unit_new_reads_the_raw_unit_and_its_examples_then_checks_and_
     assert ABBREVIATION[1] not in given, "no abbreviation written out reaches the agent"
     selected = str(at(step_outputs(demo, thread, "context")["slice"], "value"))
     assert selected in given, "the slice the context step selected"
+    sliced = at(requested(demo, thread, "tool_turn_requested", "context"), "run", "inputs")
+    assert "examples" in as_object(sliced), "the slice reads the ranked examples too (RT-3)"
     assert str(EXAMPLE.content["input_text"]) in given, "the ranked example, raw"
     assert recorded_kinds(step_outputs(demo, thread, "check")) == declared_outputs(UNIT, "check")
     assert at(report, "status") == CheckStatus.PASSED, "the checked unit"

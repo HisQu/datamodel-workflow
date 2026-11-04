@@ -3190,6 +3190,12 @@
             "title": "Edits",
             "type": "array"
           },
+          "exact_items": {
+            "default": false,
+            "description": "Keep every item as declared: a new Workflow under a name a current Workflow holds stays a new item instead of becoming that Workflow's next version, and no name rule refuses an edit. For loaders replaying recorded history; needs `manage_project_settings` in the project.",
+            "title": "Exact Items",
+            "type": "boolean"
+          },
           "expected_head": {
             "description": "The head the edits were made on.",
             "title": "Expected Head",
@@ -3290,6 +3296,12 @@
             "items": {"$ref": "#/components/schemas/ChangeSetEditBody"},
             "title": "Edits",
             "type": "array"
+          },
+          "exact_items": {
+            "default": false,
+            "description": "Keep every item as declared: a new Workflow under a name a current Workflow holds stays a new item instead of becoming that Workflow's next version, and no name rule refuses an edit. For loaders replaying recorded history; needs `manage_project_settings` in the project.",
+            "title": "Exact Items",
+            "type": "boolean"
           },
           "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
         },
@@ -8988,6 +9000,14 @@
               {"type": "null"}
             ],
             "title": "From Entry"
+          },
+          "label": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The label the step authored for it (`declared_inputs`), in its source language; absent\nwhere it authored none, as in requests recorded before.",
+            "title": "Label"
           },
           "part": {
             "anyOf": [
@@ -16429,6 +16449,17 @@
             ],
             "title": "Choice Labels"
           },
+          "input_labels": {
+            "anyOf": [
+              {
+                "additionalProperties": {"type": "string"},
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "description": "Its inputs' labels in this language, by slot; absent without any, as before.",
+            "title": "Input Labels"
+          },
           "instructions": {
             "anyOf": [
               {"type": "string"},
@@ -17610,7 +17641,7 @@
               {"maxLength": 200, "minLength": 1, "type": "string"},
               {"type": "null"}
             ],
-            "description": "The database backup taken right before, kept in the erasure's record; a removal in the app names none, and the record says so.",
+            "description": "The database backup taken right before, kept in the erasure's record; a removal in the app names none, and the record says so. Optional until rollout; after rollout a named backup is required.",
             "title": "Backup"
           },
           "confirmed": {
@@ -17687,6 +17718,11 @@
             "title": "Kept",
             "type": "object"
           },
+          "proposals": {
+            "description": "The Runs' own scrapped change sets, which go with them.",
+            "title": "Proposals",
+            "type": "integer"
+          },
           "results": {"title": "Results", "type": "integer"},
           "runs": {
             "description": "The named Runs and the Runs their batches started.",
@@ -17694,7 +17730,7 @@
             "type": "integer"
           }
         },
-        "required": ["runs", "batches", "results", "kept"],
+        "required": ["runs", "batches", "results", "proposals", "kept"],
         "title": "RunErasureSummary",
         "type": "object"
       },
@@ -21001,8 +21037,18 @@
         "type": "object"
       },
       "ThreadDisplayStatus": {
-        "description": "The one status of a Thread (FR-UI-3; F54's names where T3 Code has them).",
-        "enum": ["closed", "approval", "waiting", "working", "input", "failed", "live", "saved"],
+        "description": "The one status of a Thread: its progress (FR-UI-3; F54's names where T3 Code has them).\nWhether it is connected is its `ThreadState`, no status (Johannes, 4 Nov 09:28: \"i feel\nlike some spillover has happened\"; accepted 09:41 and 09:43).",
+        "enum": [
+          "closed",
+          "approval",
+          "waiting",
+          "offline",
+          "working",
+          "input",
+          "ready",
+          "failed",
+          "done"
+        ],
         "title": "ThreadDisplayStatus",
         "type": "string"
       },

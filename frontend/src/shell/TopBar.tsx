@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import ConnectionIndicator from "../serverStatus/ConnectionIndicator";
-import NewerBuildNotice from "../serverStatus/NewerBuildNotice";
 import { helpArticleOfMatches } from "../features/help/helpArticles";
 import HelpMenu from "../features/help/HelpMenu";
 import ProjectMenu from "../projects/menu/ProjectMenu";
@@ -37,7 +36,6 @@ export default function TopBar({ owner }: { owner: WorkspaceOwner }) {
         {owner.wide ? null : <TabSwitcher controller={owner.controller} />}
       </div>
       <div className="ml-auto flex shrink-0 items-center justify-end">
-        <NewerBuildNotice className="mr-1" />
         <ConnectionIndicator className="mr-1" />
         <HelpMenu className="mr-1" article={helpArticleOfMatches(owner.snapshot.activeMatches)} />
         <AccountMenu className="mr-3" />

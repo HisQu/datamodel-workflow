@@ -62,7 +62,7 @@ class ReviewOutcomes:
 
     async def note(self, change_set_id: ChangeSetId) -> None:
         """Write the change set's outcomes into its origin Threads and its review Thread,
-        each once, then confirm them to B's outbox."""
+        each once, refresh each Thread's list line, then confirm them to B's outbox."""
         content = self._context.content
         try:
             record, collection = await content.project_change_sets.project_change_set(change_set_id)
@@ -112,6 +112,9 @@ class ReviewOutcomes:
                     ),
                     expected_last=None,
                 )
+            # The runner writes the record the Thread list reads and tells the list (W-22 X02);
+            # it runs no work.
+            await self._context.runner.refresh(thread_id)
         await self._confirm(record)
 
     async def _confirm(self, record: ChangeSetRecord) -> None:

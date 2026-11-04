@@ -1,7 +1,8 @@
 """A targeted seed (`seed.json` `replaces`): only the items of its folders it names, each by
-the exact version the project must hold before it, or `null` for an item it adds. It moves a
-few items of a larger seed, such as a project's pinned ontology modules, on a server whose
-other items it must not touch; the load checks the versions before it writes anything."""
+the version it replaces, or `null` for an item it adds. It moves a few items of a larger seed,
+such as a project's pinned ontology modules, on a server whose other items it must not touch.
+Before it writes anything, the load checks that the project holds each at a version the seed
+wrote or replaces (`shipped_versions.SeedVersions`, the one rule every load follows)."""
 
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
 
     from dmw.seeding.api_client import DmwApiClient
     from dmw.seeding.process_seed import ProcessSeed, SeedItem, SeedLayer
+    from dmw.seeding.shipped_versions import SeedVersions
 
 ItemBlob = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{40}$")]
 """The Git blob ID of an item's stored file: the version an item reference names."""
@@ -36,34 +38,50 @@ def only_replaced(layer: SeedLayer, replaces: Mapping[str, str | None], seed: Pa
     return replace(layer, items=items, replaces=replaces)
 
 
-def require_replaced_versions(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> None:
+def require_replaced_versions(
+    api: DmwApiClient, project_id: str, seed: ProcessSeed, own: SeedVersions
+) -> None:
     """For a targeted seed, `SeedingFailedError` naming every item the project holds at a
-    version other than the one the seed replaces (`null`: none) or the seed's own (a load run
-    again), read through the API before the load writes anything. Nothing for other seeds."""
+    version that is not the seed's (`own`, which counts the versions it replaces), or at any
+    version where it adds the item (`null`: none), read through the API before the load writes
+    anything. A load run again finds the seed's own versions. Nothing for other seeds."""
     others = [
         other
         for layer in seed.layers
         if layer.replaces is not None
         for item in layer.items
-        if (other := _other_version(layer, item, api.item_reference(project_id, _id(item))))
+        if (
+            other := _other_version(
+                api, layer, item, api.item_reference(project_id, _id(item)), own
+            )
+        )
     ]
     _refuse(others)
 
 
-def require_replaced_version(layer: SeedLayer, item: SeedItem, reference: str | None) -> None:
+def require_replaced_version(
+    api: DmwApiClient, layer: SeedLayer, item: SeedItem, reference: str | None, own: SeedVersions
+) -> None:
     """The same, for the version `reference` the load's edit of `item` will be based on: an
     edit made after the first check is refused, never replaced."""
-    _refuse([other] if (other := _other_version(layer, item, reference)) else [])
+    _refuse([other] if (other := _other_version(api, layer, item, reference, own)) else [])
 
 
-def _other_version(layer: SeedLayer, item: SeedItem, reference: str | None) -> str | None:
+def _other_version(
+    api: DmwApiClient,
+    layer: SeedLayer,
+    item: SeedItem,
+    reference: str | None,
+    own: SeedVersions,
+) -> str | None:
     if layer.replaces is None:
         return None
     version = layer.replaces[_id(item)]
-    replaced = None if version is None else f"{_id(item)}@{version}"
-    if reference in {replaced, f"{_id(item)}@{item.blob}"}:
+    if reference is None:  # only an item the seed adds may be missing
+        return None if version is None else f"{item.path.name} is at no version"
+    if version is not None and reference == f"{_id(item)}@{version}":
         return None
-    return f"{item.path.name} is at {reference or 'no version'}"
+    return None if own.wrote(api, reference) else f"{item.path.name} is at {reference}"
 
 
 def _id(item: SeedItem) -> str:

@@ -243,5 +243,6 @@ export function definitionOfDraft(draft: WorkflowContent, reference: string): Wo
     description: draft.description,
     exports: Object.fromEntries(Object.entries(draft.exports).map(([name, binding]) => [name, { fromStep: binding.from_step, part: binding.part }])),
     steps: draft.steps.map(workflowStepView),
+    startInputs: (draft.declared_inputs ?? []).map((input) => input.destination),
   };
 }

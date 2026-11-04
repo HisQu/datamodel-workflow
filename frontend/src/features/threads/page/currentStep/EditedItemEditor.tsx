@@ -50,7 +50,7 @@ function ItemEditorOf({ reference, projectId, carry }: { reference: string; proj
     return (
       <p className="text-sm">
         {t("authoring.edit.withAgent")}{" "}
-        <Link to={appPaths.item(item.reference)} className="app-link underline">{t("authoring.edit.openItem")}</Link>
+        <Link to={appPaths.item(item.reference)} className="app-link app-link-cue-away underline">{t("authoring.edit.openItem")}</Link>
       </p>
     );
   }

@@ -796,6 +796,11 @@ export type Answer = string | null;
  */
 export type Request1 = string;
 export type FromEntry = number | null;
+/**
+ * The label the step authored for it (`declared_inputs`), in its source language; absent
+ * where it authored none, as in requests recorded before.
+ */
+export type Label1 = string | null;
 export type Part1 = string | null;
 export type Slot = string;
 /**
@@ -815,6 +820,12 @@ export type Translations = {
   [k: string]: RequestTranslation;
 } | null;
 export type ChoiceLabels = {
+  [k: string]: string;
+} | null;
+/**
+ * Its inputs' labels in this language, by slot; absent without any, as before.
+ */
+export type InputLabels = {
   [k: string]: string;
 } | null;
 export type Instructions1 = string | null;
@@ -1090,10 +1101,12 @@ export type KeptInputChanges1 = KeptInputChange[];
 export type MissingInputs1 = string[];
 export type StepKey10 = string;
 /**
- * The one status of a Thread (FR-UI-3; F54's names where T3 Code has them).
+ * The one status of a Thread: its progress (FR-UI-3; F54's names where T3 Code has them).
+ * Whether it is connected is its `ThreadState`, no status (Johannes, 4 Nov 09:28: "i feel
+ * like some spillover has happened"; accepted 09:41 and 09:43).
  */
 export type ThreadDisplayStatus =
-  "closed" | "approval" | "waiting" | "working" | "input" | "failed" | "live" | "saved";
+  "closed" | "approval" | "waiting" | "offline" | "working" | "input" | "ready" | "failed" | "done";
 /**
  * Who may answer it (W-22 slice 1).
  */
@@ -2314,6 +2327,7 @@ export interface AnsweredTalk {
  */
 export interface HumanStepInput {
   from_entry: FromEntry;
+  label?: Label1;
   part: Part1;
   slot: Slot;
   text: Text2;
@@ -2334,6 +2348,7 @@ export interface Response {
  */
 export interface RequestTranslation {
   choice_labels?: ChoiceLabels;
+  input_labels?: InputLabels;
   instructions?: Instructions1;
 }
 export interface HumanInputPayload {

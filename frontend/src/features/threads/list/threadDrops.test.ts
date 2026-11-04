@@ -20,7 +20,7 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
   lastEntryNumber: 3,
   lastEntryAt: "2026-10-01T09:00:00Z",
   attachedConnector: null,
-  projection: { revision: 1, through_entry: 1, display_status: "saved" },
+  projection: { revision: 1, through_entry: 1, display_status: "done" },
   canSettleOrSnooze: true,
   subject: null,
   ...facts,

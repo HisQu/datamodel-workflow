@@ -121,7 +121,8 @@ describe("Thread annotation entries", () => {
     await render(element);
     expect(vi.mocked(readSourceDocument).mock.calls.map(([version]) => version)).toEqual([{ documentId: "0d0c0000-0000-4000-8000-000000000001", version: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2" }]);
     const heading = host.querySelector("section > p")?.textContent;
-    expect(heading).toBe("2 annotations of V12/0003 with labels from Fictional labels @b2c3d4");
+    // By names, the label list's without a hash (usability round 4, P1; IM-RULES: "labels and useful names replace hashes").
+    expect(heading).toBe("2 annotations of V12/0003 with labels from Fictional labels");
     expect([...host.querySelectorAll("h4")].map((name) => name.textContent)).toEqual(["Head", "Petition 1"]);
     // Each span reads as "label: quote", with its note; the bars and tags are hidden from screen readers.
     expect([...host.querySelectorAll("ul[aria-label^='Annotations in'] li")].map((item) => item.textContent)).toEqual(["Person: Ada Curator Fictional petitioner", "Diözese: Valdorien."]);
@@ -139,7 +140,7 @@ describe("Thread annotation entries", () => {
     await render(createElement(HumanStepRequestedBody, { entry: { number: 5 } as ThreadEntry, payload }));
     expect(host.querySelectorAll("ul[aria-label^='Annotations in']")).toHaveLength(0);
     expect(readSourceDocument).not.toHaveBeenCalled();
-    expect(host.querySelector("button")?.textContent).toBe(i18n.t("threads.humanStep.inCurrentStep"));
+    expect(host.querySelector("button")?.textContent).toBe(i18n.t("threads.current.goTo"));
   });
 
   it("leaves a step's result to the current step that shows it, and points there (F104)", async () => {
@@ -149,7 +150,7 @@ describe("Thread annotation entries", () => {
     await render(createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output }, entry: 4 }));
     expect(host.querySelectorAll("ul[aria-label^='Annotations in']")).toHaveLength(0);
     expect(readSourceDocument).not.toHaveBeenCalled();
-    expect(host.querySelector("button")?.textContent).toBe(i18n.t("threads.output.inCurrentStep"));
+    expect(host.querySelector("button")?.textContent).toBe(i18n.t("threads.current.goTo"));
   });
 
   it("reads a document version once for a result and the review that shows it again", async () => {

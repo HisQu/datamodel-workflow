@@ -60,6 +60,7 @@
 import hashlib
 import re
 import unicodedata
+from difflib import SequenceMatcher
 from urllib.parse import quote as percent_encoded
 from rapidfuzz.fuzz import WRatio
 from rdflib import Graph, Literal, URIRef
@@ -67,6 +68,13 @@ from rdflib.namespace import RDF, RDFS, OWL, SKOS
 from dmw_tool_sdk import read_request, write_result
 
 MAX_TERMS = 20000
+FUZZY_FLOOR = 80
+"""The least WRatio a fuzzy match counts at."""
+SUPPORTING_WORD = 4
+"""The fewest letters a word needs to support a fuzzy match: a shared "de" or "la" supports none."""
+ALIKE = 0.8
+"""How alike two such words must be, as difflib's ratio: an inflected form ("scriptoris" for
+"scriptor") is."""
 
 
 def fail(message):
@@ -201,7 +209,12 @@ def read_references(request, roles):
         if len(graph) > 100000:
             fail("Reference vocabulary exceeds the triple limit.")
         term_types = (OWL.Class, RDFS.Class, RDF.Property, OWL.ObjectProperty,
-                      OWL.DatatypeProperty, OWL.AnnotationProperty, SKOS.Concept)
+                      OWL.DatatypeProperty, OWL.AnnotationProperty, SKOS.Concept,
+                      OWL.NamedIndividual)
+        individuals = {
+            subject for subject in graph.subjects(RDF.type, OWL.NamedIndividual)
+            if not any((subject, RDF.type, kind) in graph for kind in term_types[:-1])
+        }
         subjects = sorted({
             subject for kind in term_types
             for subject in graph.subjects(RDF.type, kind)
@@ -240,6 +253,7 @@ def read_references(request, roles):
                 "parents": parents,
                 "definition": "\n\n".join(definitions),
                 "reference": vocabulary["name"],
+                "individual": subject in individuals,
             })
         provenance.append((vocabulary, unit["unit"], unit["text_sha256"]))
     return records, provenance
@@ -261,6 +275,16 @@ def edge_match(text, form):
     return text.endswith(form) and (start == 0 or not is_word(text[start - 1]))
 
 
+def supports(query, form):
+    """Whether a word of the quote and one of the form, each of SUPPORTING_WORD letters or
+    more, are alike: partial token sets score a lone shared "de" 100, which is no evidence."""
+    words = [set(re.findall(rf"\w{{{SUPPORTING_WORD},}}", text)) for text in (query, form)]
+    return any(
+        mine == theirs or SequenceMatcher(None, mine, theirs).ratio() >= ALIKE
+        for mine in words[0] for theirs in words[1]
+    )
+
+
 def rank(quote, records):
     query, ranked = normalise(quote), []
     priorities = {"trigger": 0, "trigger prefix": 1, "part of a trigger": 1, "fuzzy": 2}
@@ -279,8 +303,13 @@ def rank(quote, records):
             elif edge_match(trigger, query):
                 matches.append((90, form, "part of a trigger"))
         if not matches:
-            matches = [(WRatio(query, normalise(form)), form, "fuzzy")
-                       for form in record["forms"]]
+            matches = [
+                (score, form, "fuzzy") for form in record["forms"]
+                if supports(query, normalise(form))
+                and (score := WRatio(query, normalise(form))) >= FUZZY_FLOOR
+            ]
+            if not matches:
+                continue  # no candidate rather than a weak one (RT-1)
         score, form, reason = sorted(
             matches, key=lambda value: (priorities[value[2]], -value[0], value[1])
         )[0]
@@ -326,7 +355,8 @@ def render(value, core, references, provenance, shortlist=False):
             for score, iri, form, record, reason in rows:
                 parents = "; ".join(term_link(parent, labels.get(parent, parent))
                                     for parent in record["parents"])
-                values = {"Term": term_link(iri, record["label"]),
+                kind = " (individual)" if record.get("individual") else ""
+                values = {"Term": term_link(iri, record["label"]) + kind,
                           "Matched form": cell(form),
                           "All trigger forms": cell("; ".join(record["triggers"]) or "—", None),
                           "Score": f"{score:.2f}", "Reason": reason,

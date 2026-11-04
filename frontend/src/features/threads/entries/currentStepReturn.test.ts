@@ -46,7 +46,7 @@ describe("bringing the current step into view from the log (OW-08, ADR-0039)", (
       section.scrollIntoView = () => { scrolled(section.getAttribute("data-step-of")); };
     }
     const answer = host.querySelector('[data-thread="thread-b"] button');
-    expect(answer?.textContent).toBe(i18n.t("threads.humanStep.answerInCurrentStep"));
+    expect(answer?.textContent).toBe(i18n.t("threads.current.answerThere"));
     await act(async () => { (answer as HTMLButtonElement).click(); await Promise.resolve(); });
     expect(scrolled.mock.calls).toEqual([["thread-b"]]);
   });

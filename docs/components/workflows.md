@@ -935,7 +935,9 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
   PC owner set it unlimited), capped by `[threads.batches] maximum_concurrency`. Waiting
   human steps hold no slot. Rounds for
   one batch never overlap in one process. Across processes the conditional writes keep
-  the records right, but the limit holds per process.
+  the records right, but the limit holds per process. Syncs of one item never overlap
+  either: an entry that lands while its item syncs makes that sync read the log once
+  more, so every entry is synced after it lands.
 - **Provider refusals.** A turn refused before any work (`provider_rate_limited`,
   `provider_insufficient_credits`, `provider_authentication_failed`) requeues its item as
   a new attempt, up to `maximum_automatic_attempts`. A rate limit holds new starts for

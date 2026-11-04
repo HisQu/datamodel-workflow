@@ -5,7 +5,7 @@ import { helpLanguageOf } from "../../help/content/helpLanguage";
 import { CARD } from "../model/cardGeometry";
 import type { GraphEdgeKind } from "../model/workflowGraph";
 import { EDGE_KIND_ORDER, EDGE_KINDS } from "./edgeKinds";
-import { InputTab, PortMark, PortType } from "./NodePorts";
+import { InputTab, PortMark, PortType, StartMark } from "./NodePorts";
 import { EdgeLine } from "./PortEdge";
 import StepKindMark, { PersonInputMark } from "./StepKindMark";
 import { kindAxesWords, type StepDefinitionKind } from "./stepKind";
@@ -27,7 +27,7 @@ import { kindAxesWords, type StepDefinitionKind } from "./stepKind";
  */
 
 /** `workflows.legend.samples.<key>` and `workflows.legend.meanings.<key>`; a step kind has a meaning only. */
-type SampleKey = "passesResult" | "readsSaved" | "then" | "waitsForRun" | "inputNeed" | "portLabel" | "unused";
+type SampleKey = "passesResult" | "readsSaved" | "then" | "waitsForRun" | "inputNeed" | "startInput" | "portLabel" | "unused";
 
 /** One entry: its mark with its name, and what it means; a secondary one waits for the opened list in a narrow view. */
 interface LegendEntry {
@@ -59,6 +59,7 @@ export default function GraphLegend() {
     ...EDGE_KIND_ORDER.map((kind) => sampled(EDGE_KINDS[kind].sample, <LineSample kind={kind} waitsForRun={false} />)),
     sampled("waitsForRun", <LineSample kind="then" waitsForRun={true} />),
     sampled("inputNeed", <><PortMark mark={{ direction: "input", need: "required" }} /><PortMark mark={{ direction: "input", need: "optional" }} /></>),
+    sampled("startInput", <StartMark text={t("workflows.node.port.start")} />),
     sampled("portLabel", <PortType text={t("workflows.legend.portSample")} />),
     sampled("unused", <PortMark mark={{ direction: "output", used: false, read: false }} />),
   ];

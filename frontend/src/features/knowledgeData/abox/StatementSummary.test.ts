@@ -6,6 +6,7 @@ import type { TermCard } from "../../../api/content/ontologyApi";
 import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import i18n from "../../../i18n";
 import { describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, type AboxViewProfile } from "./aboxViewModel";
+import { DetailLevelContext, type DetailLevel } from "./detailLevel";
 import StatementSummary from "./StatementSummary";
 
 // A fictional model in the shape of a factoid ontology and a register's (factoid, event, participation, date
@@ -128,7 +129,7 @@ it("shows a line that is only evidence as it is, without a fold or a label of cl
   // line named by class names; such lines sit in their part's one evidence fold (PartStatements), shown as they are.
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
-  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null };
+  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null, entities: [], entityLinks: new Set(), conclusions: null, texts: null, dates: null, amounts: null };
   const attestation: InstanceStatement = { ...factoid, triples: [line("att", TYPE, `<${FACTOIDS}Attestation>`), line("att", `${FACTOIDS}attests`, `<${ENTITY}ortwin>`)] };
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -142,12 +143,13 @@ it("shows a line that is only evidence as it is, without a fold or a label of cl
   }
 });
 
-it("shows what a statement says open and its evidence closed, with the note where it belongs", async () => {
+it("shows what a statement says open and its evidence closed, with the agent's note in the fold", async () => {
   // Spec: Johannes, 4 Nov 06:51, "clarity and focus"; the brief: the claims first, the evidence on demand
-  // (AB-5). A note on a statement that only names someone is about its evidence and folds with it; a note on
-  // what a statement says stays beside it. Every note can still be read (F154).
+  // (AB-5). The agent's note is its reasoning, not what the data says: it folds with the evidence, on a statement
+  // that only names someone and on one that says something alike (usability round 4, P2, replacing round 1's "a note
+  // on what a statement says stays beside it"). Every note can still be read (F154).
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null };
+  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null, entities: [], entityLinks: new Set(), conclusions: null, texts: null, dates: null, amounts: null };
   const named: InstanceStatement = {
     ...factoid,
     note: "Attested once in the head.",
@@ -170,7 +172,8 @@ it("shows what a statement says open and its evidence closed, with the note wher
     expect(container.querySelector("details")?.textContent).toContain("Attested once in the head.");
 
     await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(claimed, profile), note: claimed.note, modelCommit: COMMIT, cards: TERMS, number: null, shape: null })); await Promise.resolve(); });
-    expect(outsideFold()).toContain("The petition is granted.");
+    expect(outsideFold()).not.toContain("The petition is granted.");
+    expect(container.querySelector("details")?.textContent).toContain("The petition is granted.");
     expect(outsideFold()).not.toContain("usesAttestation");
     expect(container.querySelector("details")?.textContent).toContain("usesAttestation");
   } finally {
@@ -195,10 +198,18 @@ it("reads a statement as Daniel's card when the profile shapes one: number, kind
     expect(head?.textContent).toContain("#4");
     expect(head?.textContent).toContain("Petition");
     expect(head?.textContent).not.toContain("Factoid");
-    const participants = [...container.querySelectorAll("dt")].find((term) => term.textContent === "has participation")?.nextElementSibling;
+    // Usability round 5 (4 Nov), P2: "Nearly every card still opens with the row label 'has participation'"; who
+    // takes part reads "X as role" under no property label, which the technical level names, as it shows structure.
+    const labels = () => [...container.querySelectorAll("dt")].map((term) => term.textContent);
+    expect(labels()).not.toContain("has participation");
+    const participants = [...container.querySelectorAll("dd")].find((detail) => detail.textContent.includes(" as "));
     expect(participants?.textContent).toBe("Ortwin Fabelmann UnlistedClass as Petitioner");
     expect(container.textContent).not.toContain("Participation");
-    expect([...container.querySelectorAll("dt")].map((term) => term.textContent)).toContain("has date");
+    expect(labels()).toContain("has date");
+
+    await act(async () => { root.render(createElement(DetailLevelContext.Provider, { value: "technical" }, createElement(StatementSummary, { layout: laidOut(withActor, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 4, shape }))); await Promise.resolve(); });
+    const named = [...container.querySelectorAll("dt")].find((term) => term.textContent === "has participation")?.nextElementSibling;
+    expect(named?.textContent).toBe("Ortwin Fabelmann UnlistedClass as Petitioner");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
@@ -218,6 +229,174 @@ it("keeps a participation that says more than who and in which role as written, 
     expect(container.textContent).toContain("per procuratorem");
     expect(container.textContent).toContain("Ortwin Fabelmann");
     expect(container.textContent).toContain("Petitioner");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("reads a date as one date and an amount as one amount by the profile, keeping what the reading doesn't use", async () => {
+  // Spec: usability round 3 (4 Nov), P2: a date took 7 raw rows ("day ---26", "month --08", …) and an amount a nested
+  // box; "Show 26 Aug 1455 (Julian) … and 8 marks of silver, with the structure on request". Which classes and
+  // properties read so is the profile's (AB-5), never a constant in the web.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const readings = {
+    dates: { classes: [`${FACTOIDS}DateRecord`], year: `${REGISTER}year`, month: `${REGISTER}month`, day: `${REGISTER}day`, calendar: `${FACTOIDS}hasCalendar`, expression: null },
+    amounts: { classes: [`${REGISTER}Amount`], value: `${REGISTER}value`, unit: `${REGISTER}unit` },
+  };
+  const dated: InstanceStatement = {
+    ...factoid,
+    triples: [
+      ...factoid.triples.filter((triple) => !triple.includes("inXSDDate")),
+      line("d1", `${REGISTER}year`, '"1452"'), line("d1", `${REGISTER}month`, '"--03"'), line("d1", `${REGISTER}day`, '"---01"'),
+      line("petition", `${REGISTER}fee`, `<${ENTITY}fee1>`), line("fee1", TYPE, `<${REGISTER}Amount>`), line("fee1", `${REGISTER}value`, '"8"'), line("fee1", `${REGISTER}unit`, '"marks of silver"'),
+    ],
+  };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(dated, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: null, shape: null, readings })); await Promise.resolve(); });
+    expect(container.textContent).toContain("Mar 1, 1452 (Julian calendar)");
+    expect(container.textContent).toContain("8 marks of silver");
+    expect([...container.querySelectorAll("dt")].map((term) => term.textContent)).not.toContain("date (XSD)");
+    expect(container.textContent).not.toContain("---01");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("shows the essentials, the details or the technical view, as Daniel's three levels do", async () => {
+  // Spec: Daniel's viewer, the bar (4 Nov): "Three levels of detail, switched globally": the essentials (what each
+  // statement says), details (notes and the evidence), technical (the structure). Details is today's view.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const profile: AboxViewProfile = { ...NO_VIEW_PROFILE, evidenceClasses: new Set([`${FACTOIDS}Attestation`]) };
+  const claimed: InstanceStatement = { ...factoid, note: "The petition is granted.", triples: [...factoid.triples, line("f1", `${FACTOIDS}usesAttestation`, `<${ENTITY}att>`), line("att", TYPE, `<${FACTOIDS}Attestation>`)] };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const show = async (level: DetailLevel) => {
+    await act(async () => {
+      root.render(createElement(DetailLevelContext.Provider, { value: level }, createElement(StatementSummary, { layout: laidOut(claimed, profile), note: claimed.note, modelCommit: COMMIT, cards: TERMS, number: 1, shape: null })));
+      await Promise.resolve();
+    });
+  };
+  try {
+    await show("essentials");
+    expect(container.textContent).toContain("Petition");
+    expect(container.textContent).not.toContain("The petition is granted.");
+    expect(container.querySelector("details")).toBeNull();
+    await show("details");
+    expect(container.textContent).toContain("The petition is granted.");
+    expect(container.querySelector("details")?.open).toBe(false);
+    await show("technical");
+    expect(container.querySelector("details")?.open).toBe(true);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("shows a date's raw rows under its reading at the technical level", async () => {
+  // Spec: Sol review R10 (4 Nov) and the design note: Technical shows the structure, here a date's own rows, under the
+  // one-line reading the other levels show (Daniel's level 3: raw dates).
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const readings = { dates: { classes: [`${FACTOIDS}DateRecord`], year: `${REGISTER}year`, month: `${REGISTER}month`, day: `${REGISTER}day`, calendar: null, expression: null }, amounts: null };
+  const dated: InstanceStatement = { ...factoid, triples: [...factoid.triples.filter((triple) => !triple.includes("inXSDDate")), line("d1", `${REGISTER}year`, '"1452"'), line("d1", `${REGISTER}month`, '"--03"'), line("d1", `${REGISTER}day`, '"---01"')] };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const show = async (level: DetailLevel) => {
+    await act(async () => {
+      root.render(createElement(DetailLevelContext.Provider, { value: level }, createElement(StatementSummary, { layout: laidOut(dated, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: null, shape: null, readings })));
+      await Promise.resolve();
+    });
+  };
+  try {
+    await show("details");
+    expect(container.textContent).toContain("Mar 1, 1452");
+    expect(container.textContent).not.toContain("---01");
+    await show("technical");
+    expect(container.textContent).toContain("Mar 1, 1452");
+    expect(container.textContent).toContain("---01");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("reads a statement that is itself a date as one date, under its number and kind", async () => {
+  // Spec: round 4's render (4 Nov): a date record stated on its own line still showed its seven raw rows ("day ---29",
+  // "month --04", …); it reads as one date, as the dates inside statements do (usability round 3, P2).
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const readings = { dates: { classes: [`${FACTOIDS}DateRecord`], year: `${REGISTER}year`, month: `${REGISTER}month`, day: `${REGISTER}day`, calendar: null, expression: null }, amounts: null };
+  const dateOnly: InstanceStatement = { ...factoid, triples: [line("d9", TYPE, `<${FACTOIDS}DateRecord>`), line("d9", `${REGISTER}year`, '"1458"'), line("d9", `${REGISTER}month`, '"--04"'), line("d9", `${REGISTER}day`, '"---29"')] };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(dateOnly, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 7, shape: null, readings })); await Promise.resolve(); });
+    expect(container.querySelector("p")?.textContent).toContain("#7");
+    expect(container.textContent).toContain("Apr 29, 1458");
+    expect(container.textContent).not.toContain("---29");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("names a role the data describes by its class, not with 'as', so a person isn't read as a church", async () => {
+  // Spec: Daniel's viewer (participant): "A benefice is a role, but 'X as <benefice>' misreads as X being the church:
+  // name the class." A role from the data model (petitioner) still reads "as petitioner".
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const shape = { content: new Set([`${FACTOIDS}asserts`]), participation: { property: `${REGISTER}hasParticipation`, actor: `${REGISTER}participant`, role: `${REGISTER}hasRole` } };
+  const provided: InstanceStatement = {
+    ...factoid,
+    triples: [
+      ...factoid.triples.filter((triple) => !triple.includes(`${REGISTER}hasRole`)),
+      line("p1", `${REGISTER}participant`, `<${ENTITY}ortwin>`), line("p1", `${REGISTER}hasRole`, `<${ENTITY}chapel>`),
+      line("chapel", TYPE, `<${REGISTER}Benefice>`), line("chapel", LABEL, '"chapel of St Mary"'),
+    ],
+  };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(provided, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 1, shape })); await Promise.resolve(); });
+    // Who takes part stands under no property label (usability round 5), so the line is found by its participant.
+    const participants = [...container.querySelectorAll("dd")].find((detail) => detail.textContent.includes("Ortwin Fabelmann"));
+    expect(participants?.textContent).toContain("Ortwin Fabelmann");
+    expect(participants?.textContent).toContain("· Benefice: chapel of St Mary");
+    expect(participants?.textContent).not.toContain(" as ");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("names a value that another shown statement is about as that statement, '#4 Vacancy', and chooses it", async () => {
+  // Spec: usability round 5 (4 Nov), P2: "acknowledges" rows showed clipped source fragments plus "Vacancy" and didn't
+  // name the statement they point to: "Name the target as '#4 Vacancy' and link it to that card".
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const shape = { content: new Set([`${FACTOIDS}asserts`]), participation: { property: `${REGISTER}hasParticipation`, actor: `${REGISTER}participant`, role: `${REGISTER}hasRole` } };
+  const acknowledging: InstanceStatement = {
+    ...factoid,
+    triples: [
+      ...factoid.triples,
+      line("petition", `${REGISTER}acknowledges`, `<${ENTITY}vacancy>`),
+      line("vacancy", TYPE, `<${REGISTER}Vacancy>`), line("vacancy", LABEL, '"vac. p. o. Johannis"'),
+    ],
+  };
+  const chosen = vi.fn();
+  const references = { labelOf: new Map([[`<${ENTITY}vacancy>`, "#4 Vacancy"]]), onChoose: chosen };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(acknowledging, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 3, shape })); await Promise.resolve(); });
+    expect(container.textContent).toContain("vac. p. o. Johannis");
+
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(acknowledging, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 3, shape, references })); await Promise.resolve(); });
+    const reference = [...container.querySelectorAll("button")].find((button) => button.textContent === "#4 Vacancy");
+    expect(reference).toBeDefined();
+    expect(container.textContent).not.toContain("vac. p. o. Johannis");
+    await act(async () => { reference?.click(); await Promise.resolve(); });
+    expect(chosen).toHaveBeenCalledWith(`<${ENTITY}vacancy>`);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }

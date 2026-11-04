@@ -6,6 +6,7 @@ import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeData
 import type { InstanceDataSet } from "../../../api/threads/liveMessages";
 import { readableTriple } from "../../../shared/formatting/triples";
 import { parseNTriple, RDF_TYPE } from "../../../shared/rdf/nTriples";
+import { amountReadingOf, dateReadingOf, textFactsOf, type AmountReadingShape, type DateReadingShape, type TextFactsShape } from "./valueReadings";
 import { orderedLabels } from "../../ontology/viewer/ontologyModel";
 
 /** Predicates that name an individual: its name, not a row. */
@@ -113,6 +114,24 @@ export interface AboxViewProfile {
   readonly evidenceProperties: ReadonlySet<string>;
   /** How one statement reads (Daniel's statement card); `null` shows what it says as written. */
   readonly statements: StatementCardShape | null;
+  /** The groups of the cards of persons, places and the like after the texts, in order; `[]` for none. */
+  readonly entities: readonly EntityGroupShape[];
+  /** The properties by which an evidence individual stands for one entity (a mention's way to its entity); empty for none. */
+  readonly entityLinks: ReadonlySet<string>;
+  /** Statements concluded from others: a row of `premises` names what another statement says; `null` for none. */
+  readonly conclusions: { readonly premises: string } | null;
+  /** What heads each text: its date and archive reference (`valueReadings`); `null` for none. */
+  readonly texts: TextFactsShape | null;
+  /** How a date reads as one date; `null` shows dates as written. */
+  readonly dates: DateReadingShape | null;
+  /** How an amount reads as one amount; `null` shows amounts as written. */
+  readonly amounts: AmountReadingShape | null;
+}
+
+/** One group of entity cards (Daniel's viewer): the individuals of `classes`, or of a class under one, under `title`. */
+export interface EntityGroupShape {
+  readonly classes: readonly string[];
+  readonly title: readonly TermLabel[];
 }
 
 /**
@@ -126,7 +145,7 @@ export interface StatementCardShape {
 }
 
 /** A project without a profile: nothing is evidence, every row shows (AB-5's neutral fallback). */
-export const NO_VIEW_PROFILE: AboxViewProfile = { evidenceClasses: new Set(), evidenceProperties: new Set(), statements: null };
+export const NO_VIEW_PROFILE: AboxViewProfile = { evidenceClasses: new Set(), evidenceProperties: new Set(), statements: null, entities: [], entityLinks: new Set(), conclusions: null, texts: null, dates: null, amounts: null };
 
 /** A view profile from the definition of the artifact a project binds to `abox_view`; any other artifact lays nothing out. */
 export function viewProfileOf(definition: JsonObject | null): AboxViewProfile {
@@ -137,6 +156,9 @@ export function viewProfileOf(definition: JsonObject | null): AboxViewProfile {
   const card = content["statements"];
   const participation = isJsonObject(card) ? card["participation"] : null;
   const { property, actor, role } = isJsonObject(participation) ? participation : {};
+  const groups = content["entities"];
+  const conclusions = content["conclusions"];
+  const premises = isJsonObject(conclusions) ? conclusions["premises"] : null;
   return {
     evidenceClasses: iris(evidence["classes"]),
     evidenceProperties: iris(evidence["properties"]),
@@ -144,6 +166,18 @@ export function viewProfileOf(definition: JsonObject | null): AboxViewProfile {
       content: iris(card["content"]),
       participation: typeof property === "string" && typeof actor === "string" && typeof role === "string" ? { property, actor, role } : null,
     } : null,
+    entities: Array.isArray(groups) ? groups.filter(isJsonObject).map((group) => ({
+      classes: [...iris(group["classes"])],
+      title: (Array.isArray(group["title"]) ? group["title"] : []).filter(isJsonObject).flatMap((title) => {
+        const { language, text } = title;
+        return typeof language === "string" && typeof text === "string" ? [{ language, text }] : [];
+      }),
+    })) : [],
+    entityLinks: iris(content["entity_links"]),
+    conclusions: typeof premises === "string" ? { premises } : null,
+    texts: textFactsOf(content["texts"]),
+    dates: dateReadingOf(content["dates"]),
+    amounts: amountReadingOf(content["amounts"]),
   };
 }
 
@@ -160,8 +194,13 @@ export interface StatementLayout {
  * evidence, which go with the evidence under its name. The data stays as written; only where it
  * shows changes.
  */
+/** Whether an individual is of an evidence class, or of a class under one by the data model's parents (AB-5). */
+export function isEvidenceIndividual(individual: Individual, profile: AboxViewProfile, parentsOf: (iri: string) => readonly string[]): boolean {
+  return [...individual.classes, ...classesAbove(individual.classes, parentsOf)].some((iri) => profile.evidenceClasses.has(iri));
+}
+
 export function layOutStatement(descriptions: readonly StatementDescription[], profile: AboxViewProfile, parentsOf: (iri: string) => readonly string[]): StatementLayout {
-  const isEvidence = (individual: Individual) => [...individual.classes, ...classesAbove(individual.classes, parentsOf)].some((iri) => profile.evidenceClasses.has(iri));
+  const isEvidence = (individual: Individual) => isEvidenceIndividual(individual, profile, parentsOf);
   const isEvidenceRow = (row: StatementDescription["rows"][number]) => profile.evidenceProperties.has(row.property)
     || (row.values.length > 0 && row.values.every((value) => value.kind === "individual" && isEvidence(value.individual)));
   const said: StatementDescription[] = [];
@@ -256,7 +295,7 @@ export function mostSpecificClasses(classes: readonly string[], parentsOf: (iri:
 }
 
 /** Every class above one of `classes` by the data model's parents. */
-function classesAbove(classes: readonly string[], parentsOf: (iri: string) => readonly string[]): Set<string> {
+export function classesAbove(classes: readonly string[], parentsOf: (iri: string) => readonly string[]): Set<string> {
   const above = new Set<string>();
   const todo = classes.flatMap(parentsOf);
   for (let next = todo.pop(); next !== undefined; next = todo.pop()) {

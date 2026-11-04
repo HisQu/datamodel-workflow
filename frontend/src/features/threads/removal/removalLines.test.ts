@@ -8,6 +8,7 @@ const preview = (over: Partial<RunRemovalPreview>): RunRemovalPreview => ({
   runs: 1,
   batches: 0,
   results: 0,
+  proposals: 0,
   kept: {},
   ...over,
 });
@@ -20,6 +21,13 @@ describe("what the Remove dialog lists", () => {
       { kind: "results", count: 14 },
     ]);
     expect(removalLines(preview({ runs: 1 })).goes).toEqual([{ kind: "runs", count: 1 }]);
+  });
+
+  it("counts the scrapped change sets the Run proposed among what goes", () => {
+    expect(removalLines(preview({ runs: 1, proposals: 2 })).goes).toEqual([
+      { kind: "runs", count: 1 },
+      { kind: "proposals", count: 2 },
+    ]);
   });
 
   it("names what keeps the Run, in one order, and nothing when nothing keeps it", () => {

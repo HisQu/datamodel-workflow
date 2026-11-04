@@ -19,7 +19,6 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import (
-    CHANGE_SET_STATE_MACHINE,
     ChangeSetEvent,
     ChangeSetHistoryEntry,
     ChangeSetMergeFacts,
@@ -203,6 +202,7 @@ class ChangeSetService:
         cannot record a decision after the check (ADR-0026, option A)."""
         for _attempt in range(_FENCE_ATTEMPTS):
             record = await self.change_set(decision.change_set_id)
+            record.require_not_erasing()  # its outbox would go with it (Sol r1 S4)
             if fence is not None:
                 _require_fence(record, fence)
             repeated = await self._repeated(record, decision)
@@ -314,7 +314,7 @@ class ChangeSetService:
         record = await self.change_set(change_set_id)
         if record.state is ChangeSetState.MERGED:
             return record
-        CHANGE_SET_STATE_MACHINE.apply(record.state, ChangeSetEvent.MERGE)
+        record.require_event(ChangeSetEvent.MERGE)
         if fence is not None:
             _require_fence(record, fence)
         admitted_at = await require_admitted_merge(self._context, record, reviewed_head)
@@ -388,7 +388,7 @@ class ChangeSetService:
         `reviewed_head`, only that head: a commit on the branch since conflicts. `decision`
         is written in the same write as the transition."""
         record = await self.change_set(change_set_id)
-        CHANGE_SET_STATE_MACHINE.apply(record.state, ChangeSetEvent.SCRAP)
+        record.require_event(ChangeSetEvent.SCRAP)
 
         def scrap_in_git() -> None:
             store = self._context.open_store(record.collection_id)
@@ -404,7 +404,7 @@ class ChangeSetService:
         self, change_set_id: ChangeSetId, *, actor: UserId, reason: str
     ) -> ChangeSetRecord:
         record = await self.change_set(change_set_id)
-        CHANGE_SET_STATE_MACHINE.apply(record.state, ChangeSetEvent.REOPEN)
+        record.require_event(ChangeSetEvent.REOPEN)
 
         def reopen_in_git() -> None:
             store = self._context.open_store(record.collection_id)

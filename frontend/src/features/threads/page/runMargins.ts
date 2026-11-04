@@ -61,3 +61,48 @@ export function useRunMarginsRoom(measure: HTMLElement | null): boolean {
   }, [measure]);
   return room;
 }
+
+/** An element's height in pixels, as it changes; 0 until it is there. */
+export function useElementHeight(element: HTMLElement | null): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (element === null || typeof ResizeObserver === "undefined") return undefined;
+    // The observer reports the element's first size when it starts observing, then each change.
+    const observer = new ResizeObserver(() => { setHeight(element.offsetHeight); });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [element]);
+  return height;
+}
+
+/** The nearest ancestor of `element` that scrolls vertically, which a sticky pane inside it stays in view in. */
+export function scrollPaneOf(element: HTMLElement): HTMLElement | null {
+  let node = element.parentElement;
+  while (node !== null) {
+    const overflow = getComputedStyle(node).overflowY;
+    if (overflow === "auto" || overflow === "scroll") return node;
+    node = node.parentElement;
+  }
+  return null;
+}
+
+/**
+ * The height of the scroll pane `element` sits in, as it changes; `null` until it is known. A margin's pane is as tall
+ * as that pane leaves above the message box: the window's height overstates it by the top bar and the tabs (Sol R13).
+ */
+export function useScrollPaneHeight(element: HTMLElement | null): number | null {
+  const [height, setHeight] = useState<number | null>(null);
+  useEffect(() => {
+    const pane = element === null ? null : scrollPaneOf(element);
+    if (pane === null || typeof ResizeObserver === "undefined") return undefined;
+    // The observer reports the pane's first size when it starts observing, then each change.
+    const observer = new ResizeObserver(() => { setHeight(pane.clientHeight); });
+    observer.observe(pane);
+    return () => {
+      observer.disconnect();
+    };
+  }, [element]);
+  return height;
+}

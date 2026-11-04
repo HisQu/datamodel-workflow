@@ -75,6 +75,22 @@ reason = "real: the staging world polls the Thread projection over TestClient un
 
 [[entries]]
 language = "python"
+path = "server/tests/e2e/tool_run_world.py"
+symbol = "_beating_until_answered"
+kind = "time.sleep"
+count = 1
+reason = "real: the staging world's fake connector heartbeats every 10 s while run_tool waits for its run (run_tool_wait_seconds, 50 s), as a PC's connector does; the hub closes a connector silent for 3 x 15 s, and the call's future gives no other event; bounded by ANSWER_WAIT_SECONDS."
+
+[[entries]]
+language = "python"
+path = "server/tests/e2e/tool_run_world.py"
+symbol = "_tool_run_outlives_its_turn"
+kind = "time.sleep"
+count = 1
+reason = "real: gives run_tool 2 s to be refused before staging blocks on its run's turn.start, which a refused call never sends and the test socket's receive has no timeout for; one wait per staging."
+
+[[entries]]
+language = "python"
 path = "server/tests/e2e/visible_text_world.py"
 symbol = "_wait_for"
 kind = "time.sleep"

@@ -41,7 +41,18 @@
       "run": "{{tool}} ausführen"
     }
   },
+  "connection": {
+    "live": {
+      "explanation": "Der DMW Connector des PCs, auf dem er läuft, ist online; der Agent kann antworten.",
+      "label": "Verbunden"
+    },
+    "saved": {
+      "explanation": "Gerade führt kein DMW Connector diesen Durchlauf aus. Nur die Person, auf deren PC er läuft, kann schreiben; andere können ihn forken.",
+      "label": "Nicht verbunden"
+    }
+  },
   "current": {
+    "answerThere": "Im aktuellen Schritt beantworten",
     "cancelEdit": "Abbrechen",
     "change": "Schritt ändern",
     "edit": "Diesen Schritt bearbeiten…",
@@ -55,6 +66,7 @@
     "failed": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Nichts wird von selbst wiederholt.",
     "failedAgent": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Ein Aufruf, der den Anbieter erreicht haben kann, wird nie von selbst wiederholt. Prüfen Sie also den Verlauf, bevor Sie es erneut versuchen.",
     "filled": "Automatisch ausgefüllt ({{count}})",
+    "goTo": "Zum aktuellen Schritt",
     "inputs": {
       "changed": "Für diesen Durchlauf geändert",
       "choose": "Auswählen…",
@@ -335,7 +347,7 @@
     "confirm": "Bestätigen",
     "confirmedResult": "hat das gesichtete Ergebnis bestätigt",
     "editedResult": "hat das gesichtete Ergebnis bearbeitet",
-    "inCurrentStep": "Die Eingaben stehen im aktuellen Schritt.",
+    "inputFrom": "aus Eintrag {{entry}}",
     "requested": "Fragt eine beteiligte Person:",
     "reviewAnnotationsHint": "Markieren Sie Text, um eine Annotation hinzuzufügen, oder wählen Sie eine Annotation im Text, um ihr Label zu ändern oder sie zu entfernen. Um eine Spanne zu ändern, entfernen Sie sie und markieren Sie den richtigen Text. Bestätigen Sie die Annotationen unverändert oder senden Sie Ihre Änderungen.",
     "reviewHint": "Bestätigen Sie es so, wie es ist, bei Bedarf mit Kommentar.",
@@ -420,6 +432,7 @@
     "earlier_other": "Frühere Einträge zeigen ({{count}} davor)",
     "label": "Einträge",
     "loading": "Einträge werden geladen …",
+    "noConnection": "Einträge können nicht geladen werden: keine Live-Verbindung zum Server.",
     "orderBrokenBody_one": "Der Server hat einen Eintrag in falscher Reihenfolge oder doppelt geschickt. Er steht an seinem richtigen Platz; bitte melden Sie das.",
     "orderBrokenBody_other": "Der Server hat {{count}} Einträge in falscher Reihenfolge oder doppelt geschickt. Sie stehen an ihrem richtigen Platz; bitte melden Sie das.",
     "orderBrokenTitle": "Einträge kamen in falscher Reihenfolge",
@@ -439,7 +452,6 @@
     "annotations_one": "{{count}} Annotation von <document/> mit Labels aus <labels/>",
     "annotations_other": "{{count}} Annotationen von <document/> mit Labels aus <labels/>",
     "changeSetProposed": "Hat einen Änderungssatz vorgeschlagen.",
-    "inCurrentStep": "Im aktuellen Schritt gezeigt",
     "instanceDataAbout": "Zu <document/> nach dem Datenmodell <model/>",
     "stepResult": "{{step}}: Ergebnis",
     "title": "Ergebnis des Schritts"
@@ -624,14 +636,16 @@
   },
   "remove": {
     "goes": {
+      "proposals_one": "{{count}} verworfener Änderungssatz",
+      "proposals_other": "{{count}} verworfene Änderungssätze",
       "results_one": "{{count}} Ergebnis",
       "results_other": "{{count}} Ergebnisse",
       "runs_one": "{{count}} Durchlauf",
       "runs_other": "{{count}} Durchläufe"
     },
     "kept": {
-      "already_erased_one": "{{count}} Ergebnis bereits entfernt",
-      "already_erased_other": "{{count}} Ergebnisse bereits entfernt",
+      "already_erased_one": "{{count}} bereits entfernt",
+      "already_erased_other": "{{count}} bereits entfernt",
       "change_sets_one": "{{count}} Änderungssatz",
       "change_sets_other": "{{count}} Änderungssätze",
       "comments_one": "{{count}} Kommentar oder Issue",
@@ -703,6 +717,10 @@
       "label": "Freigabe ausstehend"
     },
     "closed": {"explanation": "Nur lesbar. Forken geht weiterhin.", "label": "Geschlossen"},
+    "done": {
+      "explanation": "Sein Prozessschema ist abgeschlossen oder sein Agent hat geantwortet; nichts wartet.",
+      "label": "Erledigt"
+    },
     "failed": {
       "explanation": "Der letzte Zug oder ein Schritt ist fehlgeschlagen. Öffnen Sie den Durchlauf, um zu sehen, warum.",
       "label": "Fehlgeschlagen"
@@ -711,13 +729,13 @@
       "explanation": "Ein Personenschritt wartet auf die Antwort einer beteiligten Person.",
       "label": "Eingabe"
     },
-    "live": {
-      "explanation": "Der DMW Connector des PCs, auf dem er läuft, ist online; der Agent kann antworten.",
-      "label": "Verbunden"
+    "offline": {
+      "explanation": "Sein Zug wartet, bis der PC, auf dem er läuft, wieder verbunden ist.",
+      "label": "Wartet"
     },
-    "saved": {
-      "explanation": "Gerade führt kein DMW Connector diesen Durchlauf aus. Nur die Person, auf deren PC er läuft, kann schreiben; andere können ihn forken.",
-      "label": "Nicht verbunden"
+    "ready": {
+      "explanation": "Nichts läuft: Er wartet darauf, dass jemand weitermacht.",
+      "label": "Eingabe"
     },
     "waiting": {
       "explanation": "Sein Zug wartet auf freie Kapazität auf dem PC, auf dem er läuft, und startet von selbst, sobald sie da ist.",

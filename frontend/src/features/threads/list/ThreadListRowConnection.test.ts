@@ -6,7 +6,7 @@ import { expect, it, vi } from "vitest";
 import i18n from "../../../i18n";
 import ThreadListRow from "./ThreadListRow";
 
-vi.mock("../data/useThreadRowFacts", () => ({ useThreadRowFacts: () => ({ status: "saved", unread: false, lastActivityAt: "2026-10-20T12:00:00Z" }) }));
+vi.mock("../data/useThreadRowFacts", () => ({ useThreadRowFacts: () => ({ status: "done", unread: false, lastActivityAt: "2026-10-20T12:00:00Z" }) }));
 
 /** The classes that hide a part of the row while its actions take the host's and time's place (F44, F68). */
 const HIDDEN_FOR_ACTIONS = ["group-hover:invisible", "group-focus-within:invisible"];
@@ -20,7 +20,7 @@ it("keeps the connection's words while the row's actions replace its host and ti
   document.body.innerHTML = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ThreadListRow, {
     summary: {
       threadId: "thread", projectId: "project", title: "Review", attachedConnector: null, parent: null, state: "saved", host: "host",
-      lastEntryNumber: 1, lastEntryAt: "2026-10-20T12:00:00Z", projection: { revision: 1, through_entry: 1, display_status: "saved" },
+      lastEntryNumber: 1, lastEntryAt: "2026-10-20T12:00:00Z", projection: { revision: 1, through_entry: 1, display_status: "done" },
       canSettleOrSnooze: true, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null, subject: null,
     },
     hostName: "Ada", selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined,

@@ -150,11 +150,18 @@ async def test_tbox_shapes_pass_on_the_model_as_written() -> None:
     assert result.status is CheckStatus.PASSED
 
 
-async def test_a_string_value_names_the_asserted_literal_on_every_engine() -> None:
-    """Oxigraph writes `"a"^^xsd:string` where rdflib keeps `"a"`: findings name the latter."""
+@pytest.mark.parametrize(
+    "written",
+    ['"gerold"', '"gerold"^^<http://www.w3.org/2001/XMLSchema#string>'],
+    ids=["plain", "typed"],
+)
+async def test_a_string_value_names_the_asserted_literal_on_every_engine(written: str) -> None:
+    """RDF 1.1 makes `"a"` and `"a"^^xsd:string` one term; rdflib keeps the form it read,
+    rudof writes the typed one, pySHACL on Oxigraph the plain one: findings name the form the
+    data holds."""
     named = RdfGraphSource(
         name="named",
-        turtle=f'@prefix ex: <{FICTIONAL_NAMESPACE}> .\nex:gerold ex:name "gerold" .'.encode(),
+        turtle=f"@prefix ex: <{FICTIONAL_NAMESPACE}> .\nex:gerold ex:name {written} .".encode(),
     )
     shapes = f"""@prefix ex: <{FICTIONAL_NAMESPACE}> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -174,7 +181,7 @@ ex:NameShape a sh:NodeShape ; sh:targetSubjectsOf ex:name ;
     (involved,) = by_rule["sh:PatternConstraintComponent"].involved_triples
     assert (
         involved.n_triples
-        == f'<{FICTIONAL_NAMESPACE}gerold> <{FICTIONAL_NAMESPACE}name> "gerold" .'
+        == f"<{FICTIONAL_NAMESPACE}gerold> <{FICTIONAL_NAMESPACE}name> {written} ."
     )
     assert involved.asserted
     assert by_rule["sh:SPARQLConstraintComponent"].message == "Lower case: gerold."

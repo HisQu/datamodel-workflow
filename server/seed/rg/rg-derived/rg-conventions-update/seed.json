@@ -1,0 +1,5 @@
+{
+  "format": "dmw-seed/2",
+  "items": ["../../items"],
+  "replaces": {"01a15806-d722-75c5-a78e-28c8d9a4f8ba": "139e2a674792614b34e3cc4fbd9f1ab797ad8b97"}
+}

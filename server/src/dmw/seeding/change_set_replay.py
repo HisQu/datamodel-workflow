@@ -18,6 +18,8 @@ from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.review_reads import WITHOUT_BLOCKS, nested_value, review_path
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Collection, Mapping
+
     from pydantic import JsonValue
 
     from dmw.seeding.api_client import ChangeSetHead, ChangeSetSummary, DmwApiClient, ReviewState
@@ -36,53 +38,65 @@ class ChangeSetReplay:
     """1 if this call proposed the replay."""
     edited: bool = False
     """An open replay whose head is not the replay's last write; it was left as it is."""
+    kept: tuple[str, ...] = ()
+    """IDs of the items `keeps` kept out of the replay."""
 
 
-def replay_change_set(
+def replay_change_set(  # noqa: PLR0913 - the change set, where, its pins, and what it keeps
     api: DmwApiClient,
     project_id: str,
     change_set: ReplayedChangeSet,
     pins: ProjectPins | None = None,
     *,
     historical: bool = False,
+    keeps: Callable[[str], bool] | None = None,
 ) -> ChangeSetReplay:
     """The change set that replays `change_set` in the project. Each revision is a keyed
     write, so the replay's own record says how far it got: an unfinished replay resumes
     from its next revision; one someone else committed to since is never touched.
     `historical`: it records a past state of the project's items (a change set history),
-    not a run on its current items (a saved run)."""
+    not a run on its current items (a saved run). `keeps`: whether the project's version of
+    an item, by reference, is to stay as it is; a new replay leaves those items out, and
+    bases its first write of the others on the versions it checked (F158 part 2c)."""
     keys = _revision_keys(change_set)
     for state in _REPLAYED_STATES:
         for existing in api.change_sets(project_id, state=state):
             if existing.title == change_set.replay_title:
                 own_id = existing.change_set_id
+                kept: tuple[str, ...] = ()
                 if state in {"open", "sent_back"}:
                     progress = _replay_progress(api, existing, keys)
                     if progress is None:
                         return ChangeSetReplay(change_set_id=own_id, made=0, edited=True)
+                    # A resumed replay leaves out what a new one would, with its revisions'
+                    # keys as they were (Sol r5 S2).
+                    _checked, kept = _kept_items(api, project_id, change_set, keeps)
+                    remaining = without_items(change_set, kept)
                     if not _replayed_completely(
-                        existing, change_set, progress.written
+                        existing, remaining, progress.written
                     ) and not _resume_replay(
-                        api, project_id, existing, change_set, progress, historical=historical
+                        api, project_id, existing, remaining, progress, historical=historical
                     ):
-                        return ChangeSetReplay(change_set_id=own_id, made=0, edited=True)
+                        return ChangeSetReplay(change_set_id=own_id, made=0, edited=True, kept=kept)
                 _restore_reviews(api, own_id, change_set)
-                return ChangeSetReplay(change_set_id=own_id, made=0)
+                return ChangeSetReplay(change_set_id=own_id, made=0, kept=kept)
     if pins is not None and change_set.library_pins is not None:
         pins.restore(api, project_id, change_set.library_pins)
+    checked, kept = _kept_items(api, project_id, change_set, keeps)
+    change_set = without_items(change_set, kept)
     revisions = _revisions(change_set)
     # A revision with no item (an export kept none of its items) writes nothing, as later
     # ones do: the replay opens with the first that writes, which no empty change set does.
     first = next((index for index, items in enumerate(revisions) if items), 0)
     if historical:
-        opened = _first_change(api, project_id, change_set, revisions, first)
+        opened = _first_change(api, project_id, change_set, revisions, first, checked=checked)
         if opened is None:
-            return ChangeSetReplay(change_set_id=None, made=0)
+            return ChangeSetReplay(change_set_id=None, made=0, kept=kept)
         first, proposed = opened
     else:
-        edits = [_edit(api, project_id, item) for item in revisions[first]]
+        edits = [_edit(api, project_id, item, checked) for item in revisions[first]]
         proposed = api.propose_change_set(
-            project_id, change_set.replay_title, edits, client_key=keys[first]
+            project_id, change_set.replay_title, edits, client_key=keys[first], exact_items=True
         )
     change_set_id = proposed.change_set.change_set_id
     head = _own_head(proposed, keys[first])
@@ -93,17 +107,67 @@ def replay_change_set(
     if head is None or not _finish_replay(
         api, change_set_id, change_set, "open", head, historical=historical
     ):
-        return ChangeSetReplay(change_set_id=change_set_id, made=1, edited=True)
+        return ChangeSetReplay(change_set_id=change_set_id, made=1, edited=True, kept=kept)
     _restore_reviews(api, change_set_id, change_set)
-    return ChangeSetReplay(change_set_id=change_set_id, made=1)
+    return ChangeSetReplay(change_set_id=change_set_id, made=1, kept=kept)
 
 
-def _first_change(
+def _kept_items(
+    api: DmwApiClient,
+    project_id: str,
+    change_set: ReplayedChangeSet,
+    keeps: Callable[[str], bool] | None,
+) -> tuple[dict[str, str], tuple[str, ...]]:
+    """The project's version of each item the change set records, and the IDs of those
+    `keeps` keeps as they are."""
+    if keeps is None:
+        return {}, ()
+    checked = {
+        item_id: reference
+        for item_id in {item.item_id for item in recorded_items(change_set)}
+        if (reference := api.item_reference(project_id, item_id))
+    }
+    return checked, tuple(sorted(i for i, reference in checked.items() if keeps(reference)))
+
+
+def recorded_items(change_set: ReplayedChangeSet) -> list[ReplayedItem]:
+    """Every item the change set records, in every revision."""
+    return [
+        item
+        for items in (change_set.items, *(revision.items for revision in change_set.revisions))
+        for item in items
+    ]
+
+
+def without_items(change_set: ReplayedChangeSet, left_out: Collection[str]) -> ReplayedChangeSet:
+    """The change set without any of its items `left_out`, in every revision."""
+    if not left_out:
+        return change_set
+    return change_set.model_copy(
+        update={
+            "items": tuple(item for item in change_set.items if item.item_id not in left_out),
+            "revisions": tuple(
+                revision.model_copy(
+                    update={
+                        "items": tuple(
+                            item for item in revision.items if item.item_id not in left_out
+                        )
+                    }
+                )
+                for revision in change_set.revisions
+            ),
+        }
+    )
+
+
+def _first_change(  # noqa: PLR0913 - the change set, its revisions, and the checked versions
     api: DmwApiClient,
     project_id: str,
     change_set: ReplayedChangeSet,
     revisions: list[tuple[ReplayedItem, ...]],
     first: int,
+    *,
+    checked: Mapping[str, str],
 ) -> tuple[int, ChangeSetHead] | None:
     """The first revision of a history's change set, from `first`, that changes the project,
     with the replay it opened; `None` if its head holds every version they record. The head
@@ -114,9 +178,9 @@ def _first_change(
     for index in range(first, len(revisions)):
         if not revisions[index]:
             continue
-        edits = [_edit(api, project_id, item) for item in revisions[index]]
+        edits = [_edit(api, project_id, item, checked) for item in revisions[index]]
         proposed = api.propose_unless_unchanged(
-            project_id, change_set.replay_title, edits, client_key=keys[index]
+            project_id, change_set.replay_title, edits, client_key=keys[index], exact_items=True
         )
         if proposed is not None:
             return index, proposed
@@ -192,7 +256,9 @@ def _write_revisions(
     for key, items in list(zip(keys, _revisions(change_set), strict=True))[progress.written :]:
         edits = _edits_at(api, project_id, head, items)
         if edits:
-            written = api.commit_item_edits(change_set_id, head, edits, client_key=key)
+            written = api.commit_item_edits(
+                change_set_id, head, edits, client_key=key, exact_items=True
+            )
             own = _own_head(written, key)
             if own is None:
                 return None
@@ -292,8 +358,12 @@ def _scrap(api: DmwApiClient, change_set_id: str, change_set: ReplayedChangeSet,
     api.json("POST", f"/content/change-sets/{change_set_id}/decisions", json_body=body)
 
 
-def _edit(api: DmwApiClient, project_id: str, item: ReplayedItem) -> JsonValue:
-    current = api.item_reference(project_id, item.item_id)
+def _edit(
+    api: DmwApiClient, project_id: str, item: ReplayedItem, checked: Mapping[str, str]
+) -> JsonValue:
+    """The edit replaying `item`, based on the version `checked` names for it if any: the
+    one its caller found the seed's, so a version someone made since fails the write."""
+    current = checked.get(item.item_id) or api.item_reference(project_id, item.item_id)
     based_on = current.split("@", 1)[1] if current is not None else None
     if item.operation == "remove":
         return {

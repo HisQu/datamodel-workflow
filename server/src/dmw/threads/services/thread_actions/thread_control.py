@@ -446,9 +446,9 @@ class Hosting:
                 expected_last=loaded.view.last_number,
             )
         except DmwError as error:
-            if error.code is not ErrorCode.THREAD_LOG_CONFLICT:
+            if error.code is not ErrorCode.THREAD_LOG_CONFLICT:  # else the next sweep looks again
                 raise
-            # Someone wrote meanwhile; the next sweep or reconnect looks again.
+        await self._context.runner.refresh(loaded.thread.thread_id)  # the list's record (W-22)
 
     async def _after(self, thread_id: ThreadId) -> LoadedThread:
         await self._context.runner.advance(thread_id)

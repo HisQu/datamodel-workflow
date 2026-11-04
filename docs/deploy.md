@@ -199,8 +199,8 @@ A loader writes only to a DMW on this PC, unless `deploy-load` names the server 
 through `fleet forward` is on this PC, so `just origin=https://localhost:18443 seed-rg …` loads
 it directly.
 
-`seed-rg-full` loads all 72,696 RG entries (F92): it needs the RG data as in the root README's
-RG step (`RG_DATA_DIRECTORY`, default `../components/RG_data`). It took about 37 minutes against
+`seed-rg-full` loads all 72,070 RG entries of the pinned commit (F92): it needs the RG data
+as in the root README's RG step (`RG_DATA_DIRECTORY`, default `../components/RG_data`). It took about 37 minutes against
 a local server; over the internet expect longer. `seed-rg` loads the 40-per-volume sample
 instead. Other projects load the same way (`seed-text-corpus`, `seed-dmw-process-ontology`, or
 `just load-project` from a source package).
@@ -216,7 +216,10 @@ differs from `server/seed/rg/corpus/source.json`, the load refuses, naming both;
 decided passes `--move-corpus-source` to the loader (`… seed-rg-full admin@example.org RG
 --move-corpus-source`). A loaded project's items: a seed with a history replaces each item whose
 content differs from the seed's (`REPLACE_CHANGED`), so the load also brings changed items, such
-as a repinned ontology module, as its own reviewed change set.
+as a repinned ontology module, as its own reviewed change set. It writes only over versions the
+seed shipped: an item a person changed on the server since is kept, by the layers, the bindings
+(but for their library pins), the history's replay and the removal of retired items alike, and
+the output names each in a `Kept …` line. Read those lines before accepting the load.
 
 After RG is loaded, give it its provenance mapping (docs/distribution.md, "Load RG
 separately"): copy `server/seed/rg/provenance-mapping.toml` to the installation's
@@ -305,7 +308,7 @@ own CA on `https://localhost:18443`, at commit `3e5172743`:
 | `deploy-up` | all five containers healthy after 41 s (images cached; a first build takes minutes) |
 | `deploy-check` | passes, the server's loader inside the image included |
 | First administrator, `/setup` | created over https |
-| `seed-rg-full` | the RG library (since F63, RG's own items), all of RG (72,696 prepared lines) and the saved runs; the last, clean run took 14 minutes, the corpus import about 12 more |
+| `seed-rg-full` | the RG library (since F63, RG's own items), all of RG (72,070 prepared lines at the pinned commit) and the saved runs; the last, clean run took 14 minutes, the corpus import about 12 more |
 | First search after the load | 41 s while mongot builds its index; then 0.1 s per search |
 | Connector | paired over https, `ready` over wss, project workspaces fetched over `/git/` |
 | One Codex turn in a new Thread | answered in 6 s |

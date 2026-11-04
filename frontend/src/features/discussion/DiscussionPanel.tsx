@@ -98,12 +98,11 @@ function DiscussionEntries({
   discussion: Discussion;
   onChanged: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const nameOf = useDiscussionNames(projectId, discussion);
   const loose = discussion.comments.filter((comment) => comment.issueId === null);
-  if (discussion.comments.length === 0 && discussion.issues.length === 0) {
-    return <p className="app-text-muted text-xs">{t("discussion.empty")}</p>;
-  }
+  // No comments: the form below is the way in, without a filler sentence (F145, usability round 4).
+  if (discussion.comments.length === 0 && discussion.issues.length === 0) return null;
   return (
     <div className="space-y-2">
       {discussion.issues.map((issue) => (
@@ -236,9 +235,10 @@ function CommentForm({
           setText(event.target.value);
         }}
       />
-      <div className="flex items-center gap-2">
+      {/* Wraps, so in a narrow pane (a Run's margin) the button goes under the option instead of squeezing it. */}
+      <div className="flex flex-wrap items-center gap-2">
         {issueId === null ? (
-          <OptionLabel size="small" className="app-text-muted gap-1">
+          <OptionLabel size="small" className="app-text-muted min-w-0 flex-[1_1_12rem] gap-1">
             <input
               type="checkbox"
               checked={asIssue}

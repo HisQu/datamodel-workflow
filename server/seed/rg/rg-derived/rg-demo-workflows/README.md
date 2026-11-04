@@ -15,13 +15,14 @@ corpus description, conventions, shapes and test data).
   change set, the annotations, their check and the questions' flags, then merges.
 - **"Extract a regest's instance data (demo)"** (ABox): one decision, accepting into the
   knowledge data in the regest view; the agent reads Daniel Motz's three worked vitae on demand.
-- RG's date shape and its test data, rule 2.9's two-digit-year sentence in the conventions, and
-  a corpus description that names no abbreviations table for the agents.
+- RG's date shape and its test data, and a corpus description that names no abbreviations table
+  for the agents. RG's conventions, rule 2.9's two-digit-year sentence among them, moved with this
+  seed until 4 Nov; since then they move on their own (`../rg-conventions-update`).
 
 ```
 just deploy-load https://<domain> seed-rg-demo-workflows <email> <RG project ID>
 ```
 
 It stops before writing anything if the project holds any of these items at another version
-than the one named in `seed.json`. The Workflows name library history 25's versions, so the
-project's library pin must be history 25 or later (it moves at each deploy).
+than the one named in `seed.json`. The Workflows name library history 28's versions, so the
+project's library pin must be history 28 or later (it moves at each deploy).

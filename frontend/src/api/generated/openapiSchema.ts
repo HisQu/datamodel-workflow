@@ -6998,6 +6998,12 @@ export interface components {
             /** Edits */
             edits: components["schemas"]["ChangeSetEditBody"][];
             /**
+             * Exact Items
+             * @description Keep every item as declared: a new Workflow under a name a current Workflow holds stays a new item instead of becoming that Workflow's next version, and no name rule refuses an edit. For loaders replaying recorded history; needs `manage_project_settings` in the project.
+             * @default false
+             */
+            exact_items: boolean;
+            /**
              * Expected Head
              * @description The head the edits were made on.
              */
@@ -7056,6 +7062,12 @@ export interface components {
              * @description Item edits of the first commit; edits that change nothing open no change set.
              */
             edits: components["schemas"]["ChangeSetEditBody"][];
+            /**
+             * Exact Items
+             * @description Keep every item as declared: a new Workflow under a name a current Workflow holds stays a new item instead of becoming that Workflow's next version, and no name rule refuses an edit. For loaders replaying recorded history; needs `manage_project_settings` in the project.
+             * @default false
+             */
+            exact_items: boolean;
             /** Title */
             title: string;
         };
@@ -10638,6 +10650,12 @@ export interface components {
         HumanStepInput: {
             /** From Entry */
             from_entry: number | null;
+            /**
+             * Label
+             * @description The label the step authored for it (`declared_inputs`), in its source language; absent
+             *     where it authored none, as in requests recorded before.
+             */
+            label?: string | null;
             /** Part */
             part: string | null;
             /** Slot */
@@ -15472,6 +15490,13 @@ export interface components {
             choice_labels?: {
                 [key: string]: string;
             } | null;
+            /**
+             * Input Labels
+             * @description Its inputs' labels in this language, by slot; absent without any, as before.
+             */
+            input_labels?: {
+                [key: string]: string;
+            } | null;
             /** Instructions */
             instructions?: string | null;
         };
@@ -16126,7 +16151,7 @@ export interface components {
         RunErasureBody: {
             /**
              * Backup
-             * @description The database backup taken right before, kept in the erasure's record; a removal in the app names none, and the record says so.
+             * @description The database backup taken right before, kept in the erasure's record; a removal in the app names none, and the record says so. Optional until rollout; after rollout a named backup is required.
              */
             backup?: string | null;
             /**
@@ -16188,6 +16213,11 @@ export interface components {
             kept: {
                 [key: string]: number;
             };
+            /**
+             * Proposals
+             * @description The Runs' own scrapped change sets, which go with them.
+             */
+            proposals: number;
             /** Results */
             results: number;
             /**
@@ -18187,10 +18217,12 @@ export interface components {
         };
         /**
          * ThreadDisplayStatus
-         * @description The one status of a Thread (FR-UI-3; F54's names where T3 Code has them).
+         * @description The one status of a Thread: its progress (FR-UI-3; F54's names where T3 Code has them).
+         *     Whether it is connected is its `ThreadState`, no status (Johannes, 4 Nov 09:28: "i feel
+         *     like some spillover has happened"; accepted 09:41 and 09:43).
          * @enum {string}
          */
-        ThreadDisplayStatus: "closed" | "approval" | "waiting" | "working" | "input" | "failed" | "live" | "saved";
+        ThreadDisplayStatus: "closed" | "approval" | "waiting" | "offline" | "working" | "input" | "ready" | "failed" | "done";
         /**
          * ThreadEntry
          * @description One entry of a Thread's log.

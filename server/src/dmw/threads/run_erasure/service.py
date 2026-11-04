@@ -23,17 +23,16 @@ cut short is finished by the same call; the operation is the one audit record.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from functools import partial
 from typing import TYPE_CHECKING, final
 
 from dmw.content.public.reviews import DiscussionSubject, SubjectKind
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import BatchId, ThreadId, TurnId
-from dmw.kernel.json_forms.rfc8785 import jcs_digest
+from dmw.kernel.ids import BatchId, ChangeSetId, ThreadId, TurnId
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.events import ThreadListingChanged
+from dmw.threads.run_erasure.inventory import ErasureInventory, ErasureReport
 from dmw.threads.run_erasure.operation import (
     ErasureKeptKind,
     ErasureOperation,
@@ -42,9 +41,7 @@ from dmw.threads.run_erasure.operation import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
-    from pydantic import JsonValue
+    from collections.abc import Collection, Sequence
 
     from dmw.data import RunResults
     from dmw.kernel.ids import ProjectId, UserId
@@ -54,72 +51,6 @@ if TYPE_CHECKING:
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.thread_control import Hosting
     from dmw.threads.services.tool_turns.tool_uploads import ToolUploads
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ErasureSummary:
-    """What an erasure would take, and what keeps it, counted by kind: what the screen shows
-    before a person confirms (Johannes, 3 Nov 23:45: a Run is removed in the app)."""
-
-    runs: int
-    """The named Runs and the Runs their batches started."""
-    batches: int
-    results: int
-    kept: dict[ErasureKeptKind, int]
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ErasureInventory:
-    project_id: str
-    roots: tuple[str, ...]
-    sub_runs: tuple[str, ...]
-    missing: tuple[str, ...]
-    """Named Runs the project does not hold."""
-    batches: tuple[str, ...]
-    records: dict[str, int]
-    """How many records of each kind go with the Runs, by collection."""
-    results: tuple[str, ...]
-    """Their knowledge data, by result key."""
-    kept: Kept = field(default_factory=dict)
-    """What keeps the Runs, by kind, each by ID."""
-
-    @property
-    def erasable(self) -> bool:
-        return not self.missing and not self.kept
-
-    def as_json(self) -> dict[str, JsonValue]:
-        return {
-            "project_id": self.project_id,
-            "roots": list(self.roots),
-            "sub_runs": list(self.sub_runs),
-            "missing": list(self.missing),
-            "batches": list(self.batches),
-            "records": dict(self.records),
-            "results": list(self.results),
-            "kept": {kind.value: list(ids) for kind, ids in self.kept.items()},
-        }
-
-    @property
-    def digest(self) -> str:
-        return jcs_digest(self.as_json())
-
-    @property
-    def summary(self) -> ErasureSummary:
-        """Counted from what the digest holds, and not part of it."""
-        return ErasureSummary(
-            runs=len(self.roots) + len(self.sub_runs),
-            batches=len(self.batches),
-            results=len(self.results),
-            kept={kind: len(ids) for kind, ids in self.kept.items()},
-        )
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ErasureReport:
-    digest: str
-    runs: int
-    results: int
-    batches: int
 
 
 @final
@@ -149,6 +80,7 @@ class RunErasure:
         batches, sub_runs = await records.started_by(held)
         runs = [*held, *sub_runs]
         results = await self._results.results_of_runs(project_id, runs)
+        proposals = await self._erasable_proposals(runs)
         return ErasureInventory(
             project_id=str(project_id),
             roots=tuple(str(root) for root in held),
@@ -157,7 +89,8 @@ class RunErasure:
             batches=tuple(str(batch) for batch in batches),
             records=await records.counts(runs, batches),
             results=results.results,
-            kept=await self._kept(project_id, runs, batches, results),
+            proposals=tuple(str(proposal) for proposal in proposals),
+            kept=await self._kept(project_id, runs, batches, results, own=proposals),
         )
 
     async def erase(
@@ -236,6 +169,7 @@ class RunErasure:
                 turns=tuple(await self._records.turn_ids(runs)),
                 records=dict(inventory.records),
                 boundary=boundary,
+                proposals=inventory.proposals,
             )
         )
 
@@ -320,33 +254,56 @@ class RunErasure:
         results = await self._results.results_of_runs(operation.project_id, operation.runs)
         if new := sorted(set(results.results) - set(operation.results)):
             kept[ErasureKeptKind.RECORDED_SINCE] = tuple(new)
+        own = await self._erasable_proposals(operation.runs)
         kept.update(
-            await self._kept(operation.project_id, operation.runs, operation.batches, results)
+            await self._kept(
+                operation.project_id,
+                operation.runs,
+                operation.batches,
+                results,
+                own=[proposal for proposal in own if str(proposal) in operation.proposals],
+            )
         )
-        if kept and (erased := sorted(set(operation.results) - set(results.results))):
-            kept[ErasureKeptKind.ALREADY_ERASED] = tuple(erased)
+        if kept:  # what an earlier call of the same erasure already took (Sol r1 S2)
+            gone = set(operation.proposals) - await self._listed_proposals(operation.runs)
+            erased = (*sorted(set(operation.results) - set(results.results)), *sorted(gone))
+            if erased:
+                kept[ErasureKeptKind.ALREADY_ERASED] = erased
         return kept
 
     async def _erase_results(self, operation: ErasureOperation) -> ErasureOperation:
         if kept := await self._check(operation):
             return await self._refuse(operation, kept)
+        try:  # module B checks each again under its own conditional write
+            await self._context.content.run_proposal_erasure.erase(
+                [ChangeSetId.parse(proposal) for proposal in operation.proposals],
+                of_runs=operation.runs,
+                actor=operation.by,
+            )
+        except DmwError as error:
+            if error.code not in {
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                ErrorCode.CONTENT_VERSION_CONFLICT,
+            }:
+                raise
+            return await self._refuse(operation, await self._proposal_refusal(operation, error))
         try:
             await self._results.erase(operation.project_id, operation.results)
         except DmwError as error:  # a release or lineage result made since: none erased
             if error.code is not ErrorCode.ILLEGAL_STATE_TRANSITION:
                 raise
             details = error.details or {}
-            return await self._refuse(
-                operation,
-                {
-                    kind: tuple(str(value) for value in values)
-                    for detail, kind in (
-                        ("releases", ErasureKeptKind.RELEASES),
-                        ("built_on", ErasureKeptKind.LINEAGE),
-                    )
-                    if isinstance(values := details.get(detail), list) and values
-                },
-            )
+            kept = {
+                kind: tuple(str(value) for value in values)
+                for detail, kind in (
+                    ("releases", ErasureKeptKind.RELEASES),
+                    ("built_on", ErasureKeptKind.LINEAGE),
+                )
+                if isinstance(values := details.get(detail), list) and values
+            }
+            if operation.proposals:  # module B erased them all just before
+                kept[ErasureKeptKind.ALREADY_ERASED] = operation.proposals
+            return await self._refuse(operation, kept)
         return await self._records.move(operation, ErasureState.REMOVING_RUNS)
 
     async def _remove_runs(self, operation: ErasureOperation, actor: UserId) -> ErasureOperation:
@@ -392,8 +349,10 @@ class RunErasure:
         runs: Sequence[ThreadId],
         batches: Sequence[BatchId],
         results: RunResults,
+        *,
+        own: Collection[ChangeSetId],
     ) -> Kept:
-        kept = await self._kept_by_people_of(project_id, runs, batches)
+        kept = await self._kept_by_people_of(project_id, runs, batches, own=own)
         running = [str(run) for run in runs if await self._running(run)]
         if running:
             kept[ErasureKeptKind.RUNNING] = tuple(running)
@@ -405,28 +364,70 @@ class RunErasure:
 
     async def _kept_at_removal(self, operation: ErasureOperation, run: ThreadId) -> Kept:
         kept = await self._kept_by_people_of(
-            operation.project_id, operation.runs, operation.batches
+            operation.project_id,
+            operation.runs,
+            operation.batches,
+            own=[ChangeSetId.parse(proposal) for proposal in operation.proposals],
         )
         if await self._run_moved(operation, run):
             kept[ErasureKeptKind.MOVED] = (str(run),)
         return kept
 
     async def _kept_by_people_of(
-        self, project_id: ProjectId, runs: Sequence[ThreadId], batches: Sequence[BatchId]
+        self,
+        project_id: ProjectId,
+        runs: Sequence[ThreadId],
+        batches: Sequence[BatchId],
+        *,
+        own: Collection[ChangeSetId],
     ) -> Kept:
         """What people or agents built on the Runs from outside them: what keeps a Run at
-        its removal, too."""
+        its removal, too. The Runs' `own` scrapped proposals go with them, so keep nothing."""
         kept: Kept = {
             kind: tuple(ids) for kind, ids in (await self._records.built_on(runs, batches)).items()
         }
         if discussed := await self._discussed(project_id, runs):
             kept[ErasureKeptKind.COMMENTS] = discussed
-        change_sets = await self._context.content.review_subjects.change_sets_of_runs(runs)
+        going = {str(proposal) for proposal in own}
+        change_sets = [
+            found
+            for found in await self._context.content.run_proposal_erasure.change_sets_of_runs(runs)
+            if found.change_set_id not in going
+        ]
+        if named := await self._records.naming_proposals(list(own), runs, batches):
+            kept[ErasureKeptKind.NAMED_ELSEWHERE] = (
+                *kept.get(ErasureKeptKind.NAMED_ELSEWHERE, ()),
+                *named,
+            )
         if change_sets:
             kept[ErasureKeptKind.CHANGE_SETS] = tuple(
-                f"{found.change_set_id} ({found.via}, {found.state})" for found in change_sets
+                f"{found.change_set_id} ({', '.join(found.keeps) or found.state})"
+                for found in change_sets
             )
         return kept
+
+    async def _proposal_refusal(self, operation: ErasureOperation, error: DmwError) -> Kept:
+        """What module B's refusal names: the change set that keeps the Runs now, and those of
+        the frozen list it erased before it (no longer listed)."""
+        refused = (error.details or {}).get("change_set_id")
+        kept: Kept = {
+            ErasureKeptKind.CHANGE_SETS: (str(refused),) if refused else operation.proposals
+        }
+        left = await self._listed_proposals(operation.runs)
+        if erased := tuple(proposal for proposal in operation.proposals if proposal not in left):
+            kept[ErasureKeptKind.ALREADY_ERASED] = erased
+        return kept
+
+    async def _listed_proposals(self, runs: Sequence[ThreadId]) -> set[str]:
+        """Every change set module B still lists for the Runs, kept or not: a frozen proposal
+        missing here is gone."""
+        found = await self._context.content.run_proposal_erasure.change_sets_of_runs(runs)
+        return {each.change_set_id for each in found}
+
+    async def _erasable_proposals(self, runs: Sequence[ThreadId]) -> tuple[ChangeSetId, ...]:
+        """The change sets module B erases with the Runs: those it names no keeper for."""
+        found = await self._context.content.run_proposal_erasure.change_sets_of_runs(runs)
+        return tuple(ChangeSetId.parse(each.change_set_id) for each in found if not each.keeps)
 
     async def _running(self, run: ThreadId) -> bool:
         if await self._context.storage.threads.find(run) is None:
@@ -455,7 +456,7 @@ def _refusal(operation: ErasureOperation) -> DmwError:
     return DmwError(
         ErrorCode.ILLEGAL_STATE_TRANSITION,
         "Something keeps these Runs; "
-        + ("only the results named were erased" if erased else "nothing was erased")
+        + ("only what is named as already erased went" if erased else "nothing was erased")
         + ". The Runs this erasure closed stay closed: reopen those that should go on.",
         details={
             "digest": operation.digest,

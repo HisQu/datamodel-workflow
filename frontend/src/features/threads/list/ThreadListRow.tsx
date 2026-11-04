@@ -118,7 +118,7 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
           {woke ? (
             <Chip tone="warning" size="compact" title={t("threads.list.placement.wokeTitle")}>{t("threads.list.placement.woke")}</Chip>
           ) : null}
-          <ThreadStatusBadge status={facts.status} request={waiting == null ? null : { step: waiting, hostName }} compact={true} />
+          <ThreadStatusBadge status={facts.status} waiting={waiting ?? null} hostName={hostName} seen={!unread} compact={true} />
           {place === "snoozed" && snoozedUntil !== null ? (
             <span className="app-text-muted text-xs">{t("threads.list.placement.snoozedUntil", { time: formatDateTime(snoozedUntil, i18n.resolvedLanguage) })}</span>
           ) : null}

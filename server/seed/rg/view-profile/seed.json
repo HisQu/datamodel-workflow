@@ -1,8 +1,5 @@
 {
   "format": "dmw-seed/2",
   "items": ["../items"],
-  "replaces": {
-    "01a159cd-064d-702c-94da-f28cd0a4cc88": "3ffb34717be2a774795e14fe53af862b6bd584b6",
-    "01a1a52c-5cd0-79f9-abe8-a30d5fd8a645": null
-  }
+  "replaces": {"01a1a52c-5cd0-79f9-abe8-a30d5fd8a645": "379ca08115df495f9d540ff9b1946b5b3d39b75c"}
 }

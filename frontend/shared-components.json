@@ -397,11 +397,6 @@
     },
     {
       "check": "empty-state",
-      "file": "features/discussion/DiscussionPanel.tsx",
-      "reason": "The discussion is empty only when both its comments and issues are empty, then returns an extra-small discussion.empty paragraph. EmptyState size=small in ui/feedback replaces that combined-empty branch; issue and comment rendering stays here."
-    },
-    {
-      "check": "empty-state",
       "file": "features/memories/MemoryCatalogue.tsx",
       "reason": "The loaded memory catalogue renders memories.empty in its own paragraph before the nonempty list. EmptyState in ui/feedback replaces that loaded-empty presentation while the catalogue keeps its memory controls and refresh lifecycle."
     },
@@ -434,11 +429,6 @@
       "check": "empty-state",
       "file": "features/reviews/conflicts/ConflictsPanel.tsx",
       "reason": "A completed conflict check with no findings renders a private conflicts.none paragraph, separate from the not-run message. EmptyState in ui/feedback replaces the no-findings branch while conflict reruns and level grouping stay here."
-    },
-    {
-      "check": "empty-state",
-      "file": "features/reviews/context/ReviewRequests.tsx",
-      "reason": "The review-request list renders requests.none when the shown list is empty and the request form is closed. EmptyState in ui/feedback replaces that paragraph under the same guard; opening the form must still suppress it."
     },
     {
       "check": "empty-state",

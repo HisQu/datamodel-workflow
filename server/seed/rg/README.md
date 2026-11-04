@@ -42,7 +42,9 @@ whose queries wait for examples on FCO and RGO, the reviewed annotation sets, th
 v1 `main@1390cd8`, reference only), the host's checked context sizes, and Daniel's mockup vitae
 as few-shot examples for instance data (F158, `rg-derived/items/few-shot-examples/rg-*.json`, tag
 `abox`). Each names its RG document as its source; `document-records.json` lets a load name the
-loaded document by key and text digest, which a full load has and the sample does not. The corpus is RG
+loaded document by key and text digest, which a full load has and the sample does not; it also
+records the documents the four retired annotation sets name, so a load retires the sets as an
+earlier load wrote them. The corpus is RG
 1 to RG 10 from `HisQu/RG_data`, one document per Petentenvita, `head` and `subentry`
 segments (`corpus/segmentation.json`); a sample by default.
 

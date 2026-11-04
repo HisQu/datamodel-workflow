@@ -44,6 +44,9 @@ export interface ThreadLiveClientOptions {
   readonly readEntries: (threadId: string, after: number, limit: number) => Promise<EntriesPage>;
   /** The server closed the socket because the session ended (4401). */
   readonly onSessionEnded: () => void;
+  /** Once per drop of the open socket, at the next open, also after nothing was watched: the server may have restarted,
+   * as for a deploy (F164). Never for the first open, nor a close and reopen on purpose with no drop between. */
+  readonly onReopened?: () => void;
   readonly createSocket?: (url: string) => WebSocket;
 }
 
@@ -78,6 +81,8 @@ export class ThreadLiveClient {
   private connection: LiveConnectionState = INITIAL_LIVE_CONNECTION_STATE;
   private socket: WebSocket | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The open socket dropped and none has opened since (`onReopened`). */
+  private droppedWhileOpen = false;
   /** Earlier entries a watcher wants, read into its Thread's log (WD-4). */
   private readonly earlier = new EarlierReads({
     baseOf: (threadId) => this.threads.get(threadId)?.snapshot.log.base ?? null,
@@ -380,6 +385,8 @@ export class ThreadLiveClient {
     if (previous === this.connection) {
       return;
     }
+    if (event.type === "closed" && previous.status === "open") this.droppedWhileOpen = true;
+    if (this.connection.status === "open" && this.droppedWhileOpen) { this.droppedWhileOpen = false; this.options.onReopened?.(); }
     this.clearRetryTimer();
     if (this.connection.status === "connecting" && previous.status !== "connecting") {
       this.openSocket();

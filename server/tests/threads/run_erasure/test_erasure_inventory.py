@@ -8,8 +8,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Final
 
+from dmw.threads.run_erasure.inventory import ErasureInventory, ErasureSummary
 from dmw.threads.run_erasure.operation import ErasureKeptKind
-from dmw.threads.run_erasure.service import ErasureInventory, ErasureSummary
 
 FIXED: Final = ErasureInventory(
     project_id="01920000-0000-7000-8000-000000000001",
@@ -47,6 +47,7 @@ def test_the_summary_counts_by_kind_and_stays_out_of_the_digest() -> None:
         runs=3,
         batches=1,
         results=3,
+        proposals=0,
         kept={ErasureKeptKind.FORKS: 1, ErasureKeptKind.NAMED_ELSEWHERE: 2},
     )
     assert FIXED.summary.kept == {}
@@ -56,3 +57,14 @@ def test_the_summary_counts_by_kind_and_stays_out_of_the_digest() -> None:
         "named_elsewhere": ["threads_items/fictional-1", "threads_items/fictional-2"],
     }
     assert not kept.erasable
+
+
+def test_the_runs_own_scrapped_proposals_are_confirmed_with_the_list() -> None:
+    """Assignment of 4 Nov 08:06: a Run's own scrapped change sets go with it, so a person
+    confirms them by the digest, and the summary counts them."""
+    with_proposal = replace(FIXED, proposals=("01920000-0000-7000-8000-0000000000e1",))
+
+    assert with_proposal.as_json()["proposals"] == ["01920000-0000-7000-8000-0000000000e1"]
+    assert with_proposal.digest != FIXED.digest
+    assert with_proposal.summary.proposals == 1
+    assert with_proposal.erasable

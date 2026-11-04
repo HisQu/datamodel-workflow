@@ -14,8 +14,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, cast
 
 import pyoxigraph
 import pytest
@@ -33,19 +34,24 @@ from dmw.content.process.label_lists import LabelListContent
 from dmw.content.project.item_contents import FewShotExampleContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.public.process import ANNOTATION_SET_SCHEMA, BINDINGS_SCHEMA, ArtifactContent
+from dmw.content.public.project import read_item_file, stored_item_bytes
 from dmw.content.term_alignment.upstream_modules import (
     UPSTREAM_MODULES_ROLE,
     UPSTREAM_MODULES_SCHEMA,
     UpstreamModules,
 )
+from dmw.kernel.ids import ItemId
 from dmw.seeding import read_process_seed
+from dmw.seeding.document_versions import file_with_loaded_documents
+from dmw.seeding.process_seed import git_blob_id
+from dmw.seeding.shipped_versions import SeedVersions
 from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.seed.annual_reports_files import definitions_of, loaded_items
 from tests.seed.seed_files import content_defaults
 
 if TYPE_CHECKING:
     from dmw.kernel.refs import VersionRef
-    from dmw.seeding import ProcessSeed
+    from dmw.seeding import DmwApiClient, ProcessSeed
 
 SEED_DIRECTORY: Final = Path(__file__).resolve().parents[2] / "seed" / "rg"
 LIBRARY_DIRECTORY: Final = SEED_DIRECTORY.parent / "library"
@@ -259,6 +265,26 @@ def test_the_targeted_seeds_move_the_model_and_the_rendering_each_alone(
     assert set(layer.replaces) == {str(item.file.item_id) for item in layer.items}
 
 
+def test_the_view_profile_seed_moves_the_profile_alone(seed: ProcessSeed) -> None:
+    """`view-profile` brings a deployed RG project's view profile to this seed's, over the
+    version the server holds, and leaves its bindings: they bind the role `abox_view` to the
+    profile by its ID, so a newer profile needs no new bindings (orchestrator, 4 Nov 15:33:
+    replace only the profile, from live's version)."""
+    (profile,) = (item for item in seed.items if item.path.name == "abox-view.json")
+    (bindings,) = (
+        item.file.content
+        for item in seed.items
+        if isinstance(item.file.content, ArtifactContent)
+        and item.file.content.schema_name == BINDINGS_SCHEMA
+    )
+    assert bindings.content["roles"]["abox_view"] == str(profile.file.item_id)  # type: ignore[index, call-overload]
+
+    (layer,) = read_process_seed(SEED_DIRECTORY / "view-profile").layers
+    assert [item.path.resolve() for item in layer.items] == [profile.path.resolve()]
+    assert layer.replaces is not None
+    assert layer.replaces[str(profile.file.item_id)] is not None, "over the server's version"
+
+
 def test_the_historians_taxonomy_is_read_only_as_a_reference_vocabulary() -> None:
     naming = {
         path.name
@@ -296,6 +322,46 @@ def test_the_seed_ships_no_saved_run_and_retires_the_annotation_sets_its_history
     )
     assert len(made_by_history) == 4
     assert {item.item_id: item.kind.value for item in seed.retired} == made_by_history
+
+
+def test_a_load_knows_the_annotation_sets_it_wrote_on_its_documents_as_the_seeds(
+    seed: ProcessSeed,
+) -> None:
+    """F158 part 2c (the orchestrator, 3 Nov 13:40): a project still holds the four annotation
+    sets as an earlier load wrote them, on the loaded documents. The seed records each document
+    they name (`document-records.json`, as the retired saved runs recorded it), so the next
+    load maps them the same way, knows those versions as its own and retires them; without a
+    record it keeps them as a person's (shipped_versions.py)."""
+    recorded = {document.version for document in seed.recorded_documents}
+    made = [
+        item.file.encode()
+        for history in seed.history
+        for change_set in history.change_sets
+        for items in (change_set.items, *(revision.items for revision in change_set.revisions))
+        for item in items
+        if item.file and ANNOTATION_SET_SCHEMA in item.file
+    ]
+    loaded = {version: f"{ItemId.generate()}@{'b' * 40}" for version in recorded}
+    own = SeedVersions(made).including(file_with_loaded_documents(f, loaded) for f in made)
+    retired = {item.item_id for item in seed.retired}
+
+    on_loaded_documents = {
+        str(read_item_file(mapped).item_id): git_blob_id(stored_item_bytes(mapped))
+        for mapped in (file_with_loaded_documents(file, loaded) for file in made)
+        if mapped not in made
+    }
+
+    assert set(on_loaded_documents) == retired, "each retired set names a recorded document"
+    no_api = cast("DmwApiClient", _NoApi())
+    assert all(own.wrote(no_api, f"{id_}@{blob}") for id_, blob in on_loaded_documents.items())
+
+
+class _NoApi:
+    """A load's API that no question about a stored blob of the seed's reaches."""
+
+    def item_file(self, reference: str) -> bytes:
+        message = f"read {reference}"
+        raise AssertionError(message)
 
 
 def test_the_seed_retires_every_recording_it_shipped_as_a_saved_run(seed: ProcessSeed) -> None:
@@ -351,3 +417,25 @@ def test_rg_writes_its_entry_keys_short_as_volume_and_entry() -> None:
     )
     assert keys_written("3/58", configuration.key_forms) == ("3/58", "10300058")
     assert keys_written("10/1", configuration.key_forms) == ("10/1", "11000001")
+
+
+def test_rgs_conventions_name_the_mappings_term_alignment_accepts() -> None:
+    """F165 (Johannes, 4 Nov 15:57: "Yes i take that recommendation and get it in the 21:00
+    version"): RG's conventions for new terms say what AL-3 accepts. A new term that shares a
+    reference concept's register form maps to it with one of the SKOS matches AL-3 counts, never
+    with `skos:relatedMatch`; in the RG III 57 Run an agent's relatedMatch was refused."""
+    shapes = (LIBRARY_DIRECTORY / "items" / "shapes" / "dmw-term-alignment-shapes.ttl").read_text(
+        encoding="utf-8"
+    )
+    al3 = shapes[shapes.index("dmwas:AL-3 ") : shapes.index("dmwas:AL-4 ")]
+    accepted = set(re.findall(r"skos:(\w+Match)", al3))
+    conventions = (ITEMS / "artifacts" / "modelling-conventions.md").read_text(encoding="utf-8")
+    start = conventions.index("## New terms")
+    new_terms = conventions[start : conventions.index("\n## ", start)]
+
+    assert accepted, "AL-3 names the mappings it accepts"
+    for mapping in accepted:
+        assert f"`skos:{mapping}`" in new_terms, mapping
+    for named in set(re.findall(r"skos:(\w+Match)", new_terms)) - accepted:
+        assert f"never `skos:{named}`" in new_terms, named
+    assert "never `skos:relatedMatch`" in new_terms

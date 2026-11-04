@@ -1,5 +1,4 @@
 import type { TFunction } from "i18next";
-import { builtInToolName } from "../../../api/content/processDefinitions";
 import type { StepDisplayState } from "../../../api/threads/liveMessages";
 import { stepStateText } from "../../threads/status/stepStateWords";
 import type { Selector } from "../../../api/content/authoring/selectorDecoders";
@@ -52,9 +51,10 @@ export function nodeText(node: GraphNode, state: StepDisplayState | null, t: TFu
 
 /**
  * A port's name wherever a port shows (cards, lists, context, change lists): an input by its declared label in the
- * reader's language (vocabulary row 16), a step's result by what it is, else the slot as the step names it.
- * `language` defaults to the app's current one, which `t` translates into: i18next's own instance, read without
- * the app's i18n setup module, so this stays a text module without side effects.
+ * reader's language (vocabulary row 16), a step's result by what it is, else its type in the reader's language: a
+ * slot's id is never shown (graph wording sweep, 4 Nov). `language` defaults to the app's current one, which `t`
+ * translates into: i18next's own instance, read without the app's i18n setup module, so this stays a text module
+ * without side effects.
  */
 export function portLabel(node: GraphNode, port: GraphPort, t: TFunction, language: string | undefined = i18next.resolvedLanguage): string {
   if (port.direction === "input" && node.kind === "step" && node.step !== null) {
@@ -65,13 +65,16 @@ export function portLabel(node: GraphNode, port: GraphPort, t: TFunction, langua
     if (port.name === "result") {
       const definition = node.step.definition;
       const word = definition.kind === "human" && definition.response.kind === "review_output" ? "reviewed" : (port.kinds[0] ?? "result");
-      return t(`workflows.node.results.${word}`, { defaultValue: spaced(port.name) });
+      return t(`workflows.node.results.${word}`, { defaultValue: portType(port, t) });
     }
     if (port.name === "choice") {
       return t("workflows.node.results.choice");
     }
   }
-  return spaced(port.name);
+  // Ports of one direction and type stay apart by their names until their interface declares labels (Sol round 1, S1).
+  const type = portType(port, t);
+  const twin = node.ports.some((other) => other.direction === port.direction && other.name !== port.name && portType(other, t) === type);
+  return twin ? spaced(port.name) : type;
 }
 
 /**
@@ -107,17 +110,26 @@ function portSpoken(node: GraphNode, port: GraphPort, t: TFunction): string {
 }
 
 /**
- * What a port's words do not show: whether the step needs an input and whether nothing
- * fills it, as module B's check says (F102 CP-04: a binding, the fork point, a Workflow input
- * or a default fills it; unsaid where no check is at hand), or whether a later step uses an
- * output. In a Thread, a port's connection state ("Missing", "Waiting for step 2") is a
- * further fact the Thread view adds.
+ * What a port's words do not show: whether the step needs an input, whether the Workflow's
+ * start form fills it, and whether nothing fills it, as module B's check or the Workflow's
+ * declaration says (F102 CP-04: a binding, the fork point, a Workflow input or a default fills
+ * it; unsaid where neither says), or whether a later step uses an output. In a Thread, a port's
+ * connection state ("Missing", "Waiting for step 2") is a further fact the Thread view adds.
  */
 export function portFacts(port: GraphPort, t: TFunction): string {
   if (port.direction === "input") {
-    return [portNeed(port, t), port.filledBy === "missing" ? t("workflows.node.port.unfilled") : null].filter((part) => part !== null).join("; ");
+    return [
+      portNeed(port, t),
+      port.filledBy === "workflow_input" ? t("workflows.node.port.fromStartForm") : null,
+      port.filledBy === "missing" ? t("workflows.node.port.unfilled") : null,
+    ].filter((part) => part !== null).join("; ");
   }
   return t(port.connected ? "workflows.node.port.used" : "workflows.node.port.unused");
+}
+
+/** "Start" on an input the Workflow's start form fills (Johannes, 4 Nov 15:15); `null` on any other port. */
+export function portStart(port: GraphPort, t: TFunction): string | null {
+  return port.direction === "input" && port.filledBy === "workflow_input" ? t("workflows.node.port.start") : null;
 }
 
 /** A port's tooltip: its purpose and type, then its facts. */
@@ -126,22 +138,23 @@ export function portTooltip(node: GraphNode, port: GraphPort, t: TFunction): str
   return `${type === null ? purpose : `${purpose} · ${type}`}; ${portFacts(port, t)}`;
 }
 
-/** How many characters a port's words take on its card, for the card's width (`cardWords`). */
+/** How many characters a port's words take on its card, with its Start mark, for the card's width (`cardWords`). */
 export function portWordsLength(node: GraphNode, port: GraphPort, t: TFunction): number {
   const { purpose, type } = portWords(node, port, t);
-  return type === null ? purpose.length : purpose.length + 3 + type.length;
+  const start = portStart(port, t);
+  return (type === null ? purpose.length : purpose.length + 3 + type.length) + (start === null ? 0 : start.length + 3);
 }
 
 function parts(node: GraphNode, t: TFunction): Pick<NodeText, "title" | "kind" | "fact" | "does"> {
   switch (node.kind) {
     case "step":
       if (node.step === null) {
-        return { title: node.stepKey, kind: t("workflows.node.kinds.unreadable"), fact: node.reference, does: null };
+        return unavailable(t);
       }
       return { title: node.step.name, kind: stepKindText(node.step.kind, t), fact: stepFact(node, t), does: node.step.description === "" ? null : node.step.description };
     case "sub_workflow":
       if (node.workflow === null) {
-        return { title: node.stepKey, kind: t("workflows.node.kinds.unreadable"), fact: node.reference, does: null };
+        return unavailable(t);
       }
       return {
         title: node.workflow.name,
@@ -163,6 +176,11 @@ function parts(node: GraphNode, t: TFunction): Pick<NodeText, "title" | "kind" |
   }
 }
 
+/** A step or sub-Workflow whose definition can't be read: unavailable, without its key or reference (sweep finding 3). */
+function unavailable(t: TFunction): Pick<NodeText, "title" | "kind" | "fact" | "does"> {
+  return { title: t("workflows.node.unavailable"), kind: t("workflows.node.kinds.unreadable"), fact: null, does: null };
+}
+
 /** An input card (F61): its type as its kind, then its version and origin before what it holds. */
 function sourceParts(node: SourceGraphNode, title: string, holds: string | null, t: TFunction): Pick<NodeText, "title" | "kind" | "fact" | "does"> {
   const facts = sourceCardFacts(node, title, t);
@@ -170,7 +188,11 @@ function sourceParts(node: SourceGraphNode, title: string, holds: string | null,
   return { title, kind: facts.type, fact: fact === "" ? null : fact, does: null };
 }
 
-/** What a step writes and where it goes, how a person answers, or which tool runs. */
+/**
+ * What a step writes and where it goes, or how a person answers. A tool step states none: its
+ * title and description say what it does, and which tool runs is the editor's (Johannes,
+ * 4 Nov: "llm slop ... like kein embedding modell").
+ */
 function stepFact(node: StepGraphNode, t: TFunction): string | null {
   const definition = node.step?.definition;
   switch (definition?.kind) {
@@ -187,7 +209,6 @@ function stepFact(node: StepGraphNode, t: TFunction): string | null {
     case "human":
       return humanResponseFact(definition.response, t, node.step?.choiceLabels);
     case "tool":
-      return toolFact(definition.tool, node, t);
     case "talk": // offered by a review step, never placed in a Workflow (F105)
     case undefined:
       return null;
@@ -218,13 +239,6 @@ export function humanResponseFact(response: HumanStepDefinition["response"], t: 
     case "review_memory":
       return t("workflows.node.facts.reviewMemory");
   }
-}
-
-/** "Built-in run_checks, no model" or "render_annotation_guideline, no model". */
-export function toolFact(reference: string, node: StepGraphNode, t: TFunction): string {
-  const model = t(`workflows.context.card.model.${node.tool?.modelUse ?? "unknown"}`);
-  const builtIn = builtInToolName(reference);
-  return builtIn === null ? t("workflows.node.facts.tool", { tool: node.tool?.name ?? t("workflows.node.projectTool"), model }) : t("workflows.node.facts.builtInTool", { tool: builtIn, model });
 }
 
 function selectionTitle(node: SelectionGraphNode, t: TFunction): string {

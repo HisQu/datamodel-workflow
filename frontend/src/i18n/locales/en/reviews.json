@@ -17,6 +17,8 @@
   "changes": {"added": "new", "modified": "changed", "removed": "removed"},
   "checks": {
     "findingCounts": "{{shown}} shown · {{listed}} listed · {{total}} in total",
+    "findings_one": "{{count}} finding",
+    "findings_other": "{{count}} findings",
     "kinds": {
       "competency_question": "Question",
       "consistency": "Consistency",
@@ -121,7 +123,6 @@
       "decline": "Decline",
       "declineReason": "Why you decline",
       "nobody": "No other member is in this project.",
-      "none": "Nobody was asked to look at this.",
       "note": "What should they look at?",
       "scope": "What to look at",
       "send": "Ask",
@@ -187,12 +188,10 @@
       "target": "Existing: {{name}}"
     },
     "context": {
-      "anyone": "Anyone who may comment can mark this.",
       "decides": "Who decides",
       "discussion": "Discussion",
       "label": "Context of this section",
       "marks": "Marks",
-      "noMarks": "Nobody has marked this yet.",
       "othersCurate": "curated by others",
       "outdated": "earlier version",
       "youCurate": "you curate it"
@@ -523,6 +522,8 @@
     "changes_other": "{{count}} changed items",
     "copyHead": "Copy the commit of this version",
     "discussion": "Discussion of the whole change set",
+    "mergedInto": "Merged into {{project}}",
+    "mergesInto": "Merges into {{project}}",
     "proposed": "Proposed by {{name}} {{time}}",
     "proposedByYou": "Proposed by you {{time}}",
     "savedFrom": "Saved from Run",
@@ -573,5 +574,6 @@
     "renamed": "renamed",
     "signature_changed": "domain, range or restriction changed"
   },
+  "unnamedTerm": "No label",
   "you": "you"
 }

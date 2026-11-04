@@ -1,5 +1,5 @@
 import { actionDecision, allows } from "./viewerActions";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import { RunsWithOpenerContext, useRunsWithOpenerSlot } from "../llmChoice/runsWithOpener";
 import { useTranslation } from "react-i18next";
@@ -15,6 +15,7 @@ import { nameOfStep, NO_STEP_NAMES, stepNamesOf, withEarlierNames } from "../dat
 import { useThreadOverview } from "../data/useThreadOverview";
 import { useEarlierProcesses, useThreadProcess } from "../data/useThreadProcess";
 import EntryLog from "../entries/EntryLog";
+import { startInputsDeclared } from "../entries/startInputs";
 import { awaitedToolApproval } from "../entries/toolApproval";
 import { useThreadLiveClient, useLiveThread } from "../live/threadLiveContext";
 import { useThreadPreparation } from "../prepare";
@@ -27,7 +28,7 @@ import ThreadActions from "./ThreadActions";
 import ThreadHeader from "./ThreadHeader";
 import { ThreadContext, type OpenTurnView, type RunApprovals, type ThreadContextValue } from "./threadPageContext";
 import { useStepRunner } from "./useStepRunner";
-import { RUN_MARGINS_COLUMNS, RUN_MARGINS_GAP, RunMarginsContext, RunMarginsRequestContext, useRunMarginsRoom } from "./runMargins";
+import { RUN_MARGINS_COLUMNS, RUN_MARGINS_GAP, RunMarginsContext, RunMarginsRequestContext, useElementHeight, useRunMarginsRoom, useScrollPaneHeight } from "./runMargins";
 import WorkflowSteps from "./steps/WorkflowSteps";
 import WorkflowAttach from "./switch/WorkflowAttach";
 import { useThreadWorkflows } from "./switch/useWorkflowSwitch";
@@ -42,6 +43,8 @@ const INITIAL_ENTRIES = 100;
 export interface ThreadViewProps {
   threadId: string;
   highlightedEntry: number | null;
+  /** This navigation to the address, new each time a link is followed, also to the same address (F164). */
+  addressKey: string;
   /** A host offer to answer, from the offer link. */
   hostOfferId: string | null;
 }
@@ -63,7 +66,7 @@ export default function ThreadView(props: ThreadViewProps) {
   return <LoadedThreadView {...props} overview={overview.value} live={live} />;
 }
 
-function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, live }: ThreadViewProps & { overview: ThreadOverview; live: LiveThreadSnapshot | undefined }) {
+function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId, overview, live }: ThreadViewProps & { overview: ThreadOverview; live: LiveThreadSnapshot | undefined }) {
   // The project menu names the Thread's project, not "Choose a project…".
   useOpenedProject(overview.projectId);
   const client = useThreadLiveClient();
@@ -83,6 +86,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     },
     [listing],
   );
+  // Its declared inputs with their labels, as the start form showed them: the start's text inputs in the log (15:36).
+  const workflowInputsOf = useCallback((reference: string) => startInputsDeclared(listing?.workflows ?? null, reference), [listing]);
   const loadedProcess = process.state.status === "loaded" ? process.state.value : null;
   const earlierWorkflows = useMemo(() => [...new Set(overview.departures.map((departure) => departure.workflow))], [overview.departures]);
   const earlierProcesses = useEarlierProcesses(earlierWorkflows, overview.projectId, commit);
@@ -186,6 +191,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     stepName: (stepKey, step = null) => nameOfStep(stepNames, stepKey, step),
     workflowName: loadedProcess?.workflow.name ?? null,
     workflowNameOf,
+    workflowInputsOf,
     stepNameIn,
     currentStep,
   };
@@ -207,27 +213,33 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const margins = useMemo(() => (withMargins && leftMargin !== null && rightMargin !== null ? { left: leftMargin, right: rightMargin } : null), [withMargins, leftMargin, rightMargin]);
   // The pane's width, centred on the column: what the steps span with margins.
   const paneWide = { width: "100cqw", marginLeft: "calc(50% - 50cqw)" };
+  // Margin, column, margin: the steps and the message box both take the middle column, so the box never covers a
+  // margin's pane (usability round 5: at full width it covered the outline's and the context's ends at 1,277 px).
+  const marginsGrid = withMargins ? { ...paneWide, gridTemplateColumns: RUN_MARGINS_COLUMNS, columnGap: RUN_MARGINS_GAP } : undefined;
+  // The message box's height, so a margin's pane ends above it (usability round 4: it covered the panes' ends).
+  const [composer, setComposer] = useState<HTMLDivElement | null>(null);
+  const composerHeight = useElementHeight(composer);
+  // The height of the scroll pane the Run page sits in, which a margin's pane fits within, not the window's (Sol R13).
+  const [page, setPage] = useState<HTMLDivElement | null>(null);
+  const paneHeight = useScrollPaneHeight(page);
   return (
     <ThreadContext.Provider value={context}>
       <RunsWithOpenerContext.Provider value={runsWithOpener}>
-      <div className="flex min-h-full flex-col gap-4 pb-4">
+      <div ref={setPage} className="flex min-h-full flex-col gap-4 pb-4" style={{ "--run-composer-height": `${String(composerHeight)}px`, ...(paneHeight === null ? {} : { "--run-pane-height": `${String(paneHeight)}px` }) } as CSSProperties}>
         <ThreadHeader
           status={projection.display_status}
           lastEntryNumber={lastEntryNumber}
           actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} runner={runner} />}
         />
         <div ref={log} className="flex-1">
-          <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} followEnd={requestInStep === null} />
+          <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} addressKey={addressKey} followEnd={requestInStep === null} />
         </div>
         {/* The steps with the Run page's margins beside them, where the step in view puts its side panes (Johannes, 4 Nov). */}
         <RunMarginsRequestContext.Provider value={requestMargins}>
         <RunMarginsContext.Provider value={margins}>
           <div ref={setPane} aria-hidden="true" className="h-0" style={paneWide} />
           {/* One tree with or without margins, so the steps stay mounted when they come and go (Sol R5). */}
-          <div
-            className={withMargins ? "grid justify-center" : undefined}
-            style={withMargins ? { ...paneWide, gridTemplateColumns: RUN_MARGINS_COLUMNS, columnGap: RUN_MARGINS_GAP } : undefined}
-          >
+          <div className={withMargins ? "grid justify-center" : undefined} style={marginsGrid}>
             <div ref={setLeftMargin} className={withMargins ? "flex min-w-0 justify-end" : "hidden"} />
             <div className="min-w-0">
               {followsWorkflow ? (
@@ -242,8 +254,10 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
         </RunMarginsRequestContext.Provider>
         <ThreadMemories projectId={overview.projectId} threadId={threadId} revision={memorySaves} reviewedHere={memoryUnderReview(entries, openHumanStepEntry, state === "closed")} />
         <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} log={log} />
-        {/* Opaque, so the steps scrolled under the message box don't show around it (TR-B1-04). */}
-        <div className="sticky bottom-0 z-10 bg-[var(--app-bg)] pt-2 pb-2">
+        {/* Opaque, so the steps scrolled under the message box don't show around it (TR-B1-04); with margins, only
+            the middle column is, and the margins' panes beside it stay visible and clickable. */}
+        <div ref={setComposer} className={withMargins ? "pointer-events-none sticky bottom-0 z-10 grid justify-center" : "sticky bottom-0 z-10"} style={marginsGrid}>
+          <div className={withMargins ? "pointer-events-auto col-start-2 min-w-0 bg-[var(--app-bg)] pt-2 pb-2" : "bg-[var(--app-bg)] pt-2 pb-2"}>
           <Composer
             facts={{
               threadState: state,
@@ -259,6 +273,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
             }}
             onFork={() => { forkAt(lastEntryNumber); }}
           />
+          </div>
         </div>
       </div>
       </RunsWithOpenerContext.Provider>

@@ -115,15 +115,25 @@ def spec(
     return job
 
 
-def held_spec(
-    seed: str, sources: Sources, port: int, minutes: int, decides: str | None = None
+def held_spec(  # noqa: PLR0913 - each is one of the held job's own facts
+    seed: str,
+    sources: Sources,
+    port: int,
+    control_port: int,
+    *,
+    minutes: int,
+    decides: str | None = None,
 ) -> dict[str, object]:
-    """A held stack's job (held.py): `up`, then `hold` for `minutes` on the forwarded `port`;
-    a deploy check when it `decides` something, as a walk is (common). The job keeps its host
-    between the two, so nothing takes the slot its databases hold. It declares no containers:
-    the fleet removes a declared job's own containers when a step ends, and this one keeps its
-    databases from `up` to `hold` (asked of the fleet owner, 31 Oct)."""
-    shared = ["--seed", seed, "--app-commit", sources.app_commit, "--port", str(port)]
+    """A held stack's job (held.py): `up`, then `hold` for `minutes` on the forwarded `port`,
+    ended early by a request on the forwarded `control_port`; a deploy check when it `decides`
+    something, as a walk is (common). The job keeps its host between the two, so nothing takes
+    the slot its databases hold. It declares no containers: the fleet removes a declared job's
+    own containers when a step ends, and this one keeps its databases from `up` to `hold` (asked
+    of the fleet owner, 31 Oct)."""
+    shared = [
+        "--seed", seed, "--app-commit", sources.app_commit,
+        "--port", str(port), "--control-port", str(control_port),
+    ]  # fmt: skip
     up = ["scripts/sandbox.py", "job-up", *shared, "--deadline", str(JOB_DEADLINE_MINUTES)]
     hold = ["scripts/sandbox.py", "job-hold", *shared, "--deadline", str(minutes)]
     return {

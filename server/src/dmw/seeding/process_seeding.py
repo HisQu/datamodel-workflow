@@ -13,7 +13,7 @@ version, as a new version of the same item, so steps that name the item read it 
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.corpus import CORPUS_CURATION_KIND
@@ -21,7 +21,7 @@ from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ModuleK
 from dmw.content.public.project import read_item_file
 from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.corpus_loading import CorpusSeedReport, import_corpus, record_seed_source
-from dmw.seeding.document_versions import loaded_seed
+from dmw.seeding.document_versions import file_with_loaded_documents, loaded_seed
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.hosted_sources import HostedSourceReport, seed_hosted_sources
 from dmw.seeding.item_replacement import bindings_keeping_pins, replaces, written_reference
@@ -33,8 +33,10 @@ from dmw.seeding.loader_change_sets import (
 )
 from dmw.seeding.process_seed import ExistingItemPolicy, SeedLayer, read_process_seed
 from dmw.seeding.project_curators import curate_seeded_kinds
+from dmw.seeding.retired_items import retired_item_removals
 from dmw.seeding.retired_runs import RunsRetiredReport, retire_runs
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs
+from dmw.seeding.shipped_versions import SeedVersions, layer_versions, seed_versions
 from dmw.seeding.targeted_seed import require_replaced_version, require_replaced_versions
 
 if TYPE_CHECKING:
@@ -58,6 +60,8 @@ class LayerReport:
     items_present: int
     """Items left as they are: already at this version, or kept by the layer's policy."""
     merged_change_set_ids: tuple[str, ...]
+    items_kept_changed: tuple[str, ...] = ()
+    """Of those, items changed on the server since the seed: kept, never overwritten."""
     items_retired: int = 0
     """Items the seed retired, removed in this layer's change set."""
 
@@ -84,6 +88,8 @@ class SeedReport:
     runs_retired: RunsRetiredReport | None = None
     """What the project did with the Runs imported from recordings the seed retired; `None`
     when it retired none."""
+    retired_kept_changed: tuple[str, ...] = ()
+    """Items the seed retired that a person changed on the server since: kept, not removed."""
 
     @property
     def items_added(self) -> int:
@@ -100,13 +106,15 @@ class SeedReport:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class _LayerEdits:
     edits: list[JsonValue]
     written: list[SeedItem]
     """Items the change set creates or replaces, whose bytes must land as written."""
     added: int
     replaced: int
+    kept_changed: list[str] = field(default_factory=list)
+    """Items the project holds at a version the seed never shipped, kept as they are."""
 
 
 def seed_libraries(
@@ -135,9 +143,11 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     project_id: str | None = None,
     origin: str | None = None,
     move_corpus_source: bool = False,
+    installation: bool = False,
 ) -> SeedReport:
     """Seed the project named `project_name`, creating it if `user` sees none by that name;
-    or the project `project_id`, as the server loads the DMW library into its own project.
+    or the project `project_id`. `installation`: the server loads the DMW library into its own
+    project and replaces what it finds; every other load keeps a person's versions.
     `origin` is the server's, for the Git pushes of the hosted sources the seed carries.
     An existing corpus takes documents of another source commit than it records only with
     `move_corpus_source` (corpus_loading.py). `SeedingFailedError` if a step fails; what was
@@ -148,7 +158,13 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     project_id, project_created = (
         (project_id, False) if project_id is not None else _project(api, project_name)
     )
-    require_replaced_versions(api, project_id, seed)  # a targeted seed, before any write
+    targeted = any(layer.replaces is not None for layer in seed.layers)
+    # A load keeps what people changed on the server since the seed (F158 part 2c), in every
+    # writer but the core, which must match this server (M-4). Only the installation's own
+    # library load (`installation`) replaces as before; a project chosen by ID keeps too.
+    own = None if installation and not targeted else seed_versions(seed)
+    if own is not None:
+        require_replaced_versions(api, project_id, seed, own)  # a targeted seed, before writes
     curated_kinds_added = _make_curator(api, project_id, user, seed)
     corpus = (
         None
@@ -156,19 +172,27 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
         else import_corpus(api, project_id, seed.corpus, move_source=move_corpus_source)
     )
     seed, loaded = loaded_seed(api, seed, None if corpus is None else corpus.corpus_version)
+    if own is not None:  # every version as the load maps it, earlier ones too (Sol r4 S9)
+        versions = {} if loaded is None else loaded.by_recorded_version
+        own = own.including(file_with_loaded_documents(file, versions) for file in own.files)
     core = _update_core(api, project_id, seed)
     _declare_library(api, project_id, seed)
-    pins = _project_pins(seed)
+    pins = _project_pins(seed, own)
     retired = frozenset(item.item_id for item in seed.retired)
-    history = tuple(replay_history(api, project_id, past, pins, retired) for past in seed.history)
+    history = tuple(
+        replay_history(api, project_id, past, pins, retired=retired, own=own)
+        for past in seed.history
+    )
     # The items the seed retired go in its first layer's change set, so that layer's checks
     # read the head the load leaves, without them (PS-2 on a retired root, 3 Nov). They are read
     # once that layer's pending change sets are merged: a load stopped after its proposal has
-    # removed them by then (Sol r1 S1).
+    # removed them by then (Sol r1 S1). One a person changed on the server since is kept (2c).
     curated_by_retiring: list[str] = []
+    retired_kept: list[str] = []
 
     def retirements() -> list[JsonValue]:
-        removals, removed_kinds = _retirements(api, project_id, seed)
+        removals, removed_kinds, kept = retired_item_removals(api, project_id, seed, own)
+        retired_kept.extend(kept)
         if removals:
             curated_by_retiring.extend(curate_seeded_kinds(api, project_id, user, removed_kinds))
         return removals
@@ -176,7 +200,14 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     layers = (
         *(() if core is None else (core,)),
         *(
-            _seed_layer(api, project_id, seed.name, layer, retirements if index == 0 else None)
+            _seed_layer(
+                api,
+                project_id,
+                seed.name,
+                layer,
+                own=own,
+                retirements=retirements if index == 0 else None,
+            )
             for index, layer in enumerate(seed.layers)
         ),
     )
@@ -204,6 +235,7 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
         started_at=started_at,
         hosted_sources=hosted_sources,
         runs_retired=runs_retired,
+        retired_kept_changed=tuple(retired_kept),
     )
 
 
@@ -220,11 +252,13 @@ def _hosted_sources(
     )
 
 
-def _seed_layer(
+def _seed_layer(  # noqa: PLR0913 - where, which layer, and what the load keeps and removes
     api: DmwApiClient,
     project_id: str,
     seed_name: str,
     layer: SeedLayer,
+    *,
+    own: SeedVersions | None = None,
     retirements: Callable[[], Sequence[JsonValue]] | None = None,
 ) -> LayerReport:
     """The layer as one merged change set, with the removals `retirements` reads (the items
@@ -237,13 +271,16 @@ def _seed_layer(
         for change_set in api.change_sets(project_id, state=_OPEN_STATE)
         if change_set.title == title
     ]
-    planned = _layer_edits(api, project_id, layer)
+    planned = _layer_edits(api, project_id, layer, own)
+    kept = tuple(planned.kept_changed)
     removals = () if retirements is None else retirements()
     edits = [*planned.edits, *removals]
     # An RDF item is compared as written, but stored canonically: edits the server finds
     # change nothing open no change set, and the layer is unchanged.
     proposed = (
-        api.propose_unless_unchanged(project_id, title, edits, client_key=None) if edits else None
+        api.propose_unless_unchanged(project_id, title, edits, client_key=None, exact_items=True)
+        if edits
+        else None
     )
     if proposed is None:
         return LayerReport(
@@ -252,6 +289,7 @@ def _seed_layer(
             items_replaced=0,
             items_present=len(layer.items),
             merged_change_set_ids=tuple(merged),
+            items_kept_changed=kept,
         )
     _require_stored_as_written(proposed, planned.written, seed_name)
     merged.append(merge_loader_change_set(api, proposed.change_set.change_set_id, reason))
@@ -261,32 +299,41 @@ def _seed_layer(
         items_replaced=planned.replaced,
         items_present=len(layer.items) - planned.added - planned.replaced,
         merged_change_set_ids=tuple(merged),
+        items_kept_changed=kept,
         items_retired=len(removals),
     )
 
 
-def _layer_edits(api: DmwApiClient, project_id: str, layer: SeedLayer) -> _LayerEdits:
-    edits: list[JsonValue] = []
-    written: list[SeedItem] = []
-    added = replaced = 0
+def _layer_edits(
+    api: DmwApiClient, project_id: str, layer: SeedLayer, own: SeedVersions | None = None
+) -> _LayerEdits:
+    """The layer's edits. With `own`, an item the project holds at a version the seed did
+    not write is kept: a person changed it on the server since (F158 part 2c). The bindings'
+    merge keeps the project's pins, the loader's own writes."""
+    planned = _LayerEdits(edits=[], written=[], added=0, replaced=0)
     for item in layer.items:
         reference = api.item_reference(project_id, str(item.file.item_id))
-        require_replaced_version(layer, item, reference)  # the edit's base, as checked
+        # the edit's base, as checked
+        require_replaced_version(api, layer, item, reference, own or layer_versions(layer))
         if reference is None:
-            edits.append(_edit(item, "create"))
-            written.append(item)
-            added += 1
+            planned.edits.append(_edit(item, "create"))
+            planned.written.append(item)
+            planned.added += 1
         elif replaces(api, layer.existing_items, reference, item):
             based_on = reference.split("@", 1)[1]
+            if own is not None and not own.wrote(api, reference):
+                planned.kept_changed.append(f"{item.path.name} ({item.file.item_id})")
+                continue
             bindings = bindings_keeping_pins(api, reference, item)
             if bindings is None:
-                edits.append(_edit(item, "replace", based_on=based_on))
-                written.append(item)
-                replaced += 1
+                planned.edits.append(_edit(item, "replace", based_on=based_on))
+                planned.written.append(item)
+                planned.replaced += 1
             elif bindings.wanted != bindings.stored:
-                edits.append(_edit(item, "replace", based_on=based_on, content=bindings.wanted))
-                replaced += 1
-    return _LayerEdits(edits=edits, written=written, added=added, replaced=replaced)
+                edit = _edit(item, "replace", based_on=based_on, content=bindings.wanted)
+                planned.edits.append(edit)
+                planned.replaced += 1
+    return planned
 
 
 def _project(api: DmwApiClient, name: str) -> tuple[str, bool]:
@@ -352,13 +399,16 @@ def _require_stored_as_written(
         raise SeedingFailedError(message)
 
 
-def _project_pins(seed: ProcessSeed) -> ProjectPins | None:
+def _project_pins(seed: ProcessSeed, own: SeedVersions | None = None) -> ProjectPins | None:
     """Where a project seed that pins libraries restores their recorded states (PG-5)."""
     item = seed_bindings(seed)
     if not seed.libraries or item is None or not isinstance(item.file.content, ArtifactContent):
         return None
     return ProjectPins(
-        seed_name=seed.name, item_id=str(item.file.item_id), bindings=item.file.content
+        seed_name=seed.name,
+        item_id=str(item.file.item_id),
+        bindings=item.file.content,
+        made=None if own is None else own.made,
     )
 
 
@@ -400,35 +450,15 @@ def _declare_library(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> N
     declared = [item, *(other for other in seed.items if str(other.file.item_id) in starter_ids)]
     title = change_set_title(seed.name, "module")
     proposed = api.propose_change_set(
-        project_id, title, [_edit(declared_item, "create") for declared_item in declared]
+        project_id,
+        title,
+        [_edit(declared_item, "create") for declared_item in declared],
+        exact_items=True,
     )
     _require_stored_as_written(proposed, declared, seed.name)
     merge_loader_change_set(
         api, proposed.change_set.change_set_id, f"{title}: declare the library first."
     )
-
-
-def _retirements(
-    api: DmwApiClient, project_id: str, seed: ProcessSeed
-) -> tuple[list[JsonValue], set[str]]:
-    """The removals of the items the seed retired that the project still holds, and their
-    kinds: a library's next version no longer has them; its earlier versions keep them. The
-    loader's user must curate those kinds, which `items/` may no longer hold."""
-    edits: list[JsonValue] = []
-    removed_kinds: set[str] = set()
-    for retired in seed.retired:
-        reference = api.item_reference(project_id, retired.item_id)
-        if reference is not None:
-            edits.append(
-                {
-                    "operation": "remove",
-                    "kind": retired.kind.value,
-                    "item_id": retired.item_id,
-                    "based_on": reference.split("@", 1)[1],
-                }
-            )
-            removed_kinds.add(retired.kind.value)
-    return edits, removed_kinds
 
 
 def pin_libraries(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> tuple[str, ...]:

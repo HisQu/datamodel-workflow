@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from dmw.content.public.reviews import DiscussionSubject, SubjectKind
 from dmw.content.public.versioning import STATES_THAT_TAKE_COMMITS, CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.content.in_memory_derived_records import InMemoryDerivedRecordRecords
@@ -29,7 +30,6 @@ if TYPE_CHECKING:
         CandidateId,
         Comment,
         ConflictCheckRun,
-        DiscussionSubject,
         Issue,
         IssueId,
         IssueState,
@@ -181,6 +181,13 @@ class InMemoryChangeSetRecords:
         if stored is None or stored.revision != record.revision - 1:
             raise DmwError(ErrorCode.CONTENT_VERSION_CONFLICT, "Moved.")
         self.records[record.change_set_id] = record
+
+    async def delete_erasing(self, change_set_id: ChangeSetId) -> bool:
+        stored = self.records.get(change_set_id)
+        if stored is None or stored.erasing is None:
+            return False
+        del self.records[change_set_id]
+        return True
 
     async def list_with_outbox(self, limit: int) -> list[ChangeSetRecord]:
         matching = [
@@ -400,3 +407,43 @@ class InMemoryContentRecords:
 
     async def ensure_ready(self) -> None:
         return None
+
+    async def discussion_in(self, change_set_id: ChangeSetId) -> tuple[str, ...]:
+        about = DiscussionSubject(kind=SubjectKind.CHANGE_SET, value=str(change_set_id))
+        return (
+            *(
+                str(c.comment_id)
+                for c in self._comments.comments
+                if c.change_set_id == change_set_id or c.subject == about
+            ),
+            *(
+                str(i.issue_id)
+                for i in self._issues.issues.values()
+                if i.change_set_id == change_set_id or i.subject == about
+            ),
+        )
+
+    async def remove_review_records(
+        self, change_set_id: ChangeSetId, *, claimed_by: Sequence[ThreadId]
+    ) -> None:
+        subjects = self._review_subjects.subjects
+        if (subject := subjects.get(change_set_id)) and subject.thread_id in claimed_by:
+            del subjects[change_set_id]
+        decisions = self._review_decisions
+        decisions.decisions = [d for d in decisions.decisions if d.change_set_id != change_set_id]
+        impacts = self.impact_decisions
+        impacts.decisions = [d for d in impacts.decisions if d.change_set_id != change_set_id]
+        marks = self._review_marks.marks
+        for mark_key in [mark_key for mark_key in marks if mark_key[0] == change_set_id]:
+            del marks[mark_key]
+        requests = self._review_requests.requests
+        for request_id in [i for i, r in requests.items() if r.change_set_id == change_set_id]:
+            del requests[request_id]
+        self._check_runs.runs = [
+            r for r in self._check_runs.runs if r.change_set_id != change_set_id
+        ]
+        conflicts = self._conflict_checks
+        conflicts.runs = [r for r in conflicts.runs if r.change_set_id != change_set_id]
+        candidates = self._term_candidates.candidates
+        for candidate_id in [i for i, c in candidates.items() if c.change_set_id == change_set_id]:
+            del candidates[candidate_id]
