@@ -58,6 +58,8 @@ it.each([
   ["a non-ASCII address", "https://example.invalid/unregistered-extension#Gründung", "Gründung"],
   ["a www address", "www.example.invalid/unregistered-extension#Proposed", "www.example.invalid"],
   ["a mail address", "nobody@example.invalid", "nobody@example.invalid"],
+  // Sol round 3: both rewrites at once.
+  ["a www address with a non-ASCII name", "www.example.invalid/unregistered-extension#Gründung", "Gründung"],
 ])("shows %s written bare as plain text", (_, address, shown) => {
   const markup = render(`Proposed: ${address}`);
   expect(markup).toContain(shown);
