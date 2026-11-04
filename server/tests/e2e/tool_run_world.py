@@ -25,7 +25,8 @@ from typing import TYPE_CHECKING, Final
 from dmw.accounts import ProjectRole
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import DmwApiClient
-from dmw.threads.protocol.tool_turns import TOOL_RUNS_IN_TURN_FEATURE, TOOL_RUNS_V2_FEATURE
+from dmw.threads.protocol.tool_runs import TOOL_RUNS_V2_FEATURE
+from dmw.threads.protocol.tool_turns import TOOL_RUNS_IN_TURN_FEATURE
 from tests.api.library_extraction import connected_connector
 from tests.api.routes.threads.test_threads_routes import _tool
 from tests.api.threads_setup import _new, _ok, accept_turn, build_api_world, message
