@@ -2849,6 +2849,10 @@ With a screenshot of the left sidebar on live (sections "Eingabe" with a sent-ba
 
 > Also i foud a problem where there is thigns redundantly doubled here, why is there a open vorschläge thing and an eignabe thing and a reivew öffnen and all the threads, is one of these redudnant? Why are they all there and have all different UI?
 
+On the proposal to unify the sidebar into one entry per piece of work, after the workshop or tonight (23:03):
+
+> are these thigns we can still fix tonight?
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
