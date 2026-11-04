@@ -2729,3 +2729,9 @@ On two optional points (18:57): (1) whether the interim role words "grantee of /
 > Can be done
 >
 > And rhe first one sounds like vocab specifica what is the context there?
+
+On the review's possible duplicates, with a screenshot of a change set's review (Plenarablassgewährung, "mögliche Dublette" of "grant of indulgence"; the "Änderungssatz übernehmen" confirmation open above the duplicate section, 12 open decisions) (19:21–19:22):
+
+> Can you explain the dubletten thing how to use it?
+
+> Ok daniel found it said the field above was big and he didn't get guided clearly
