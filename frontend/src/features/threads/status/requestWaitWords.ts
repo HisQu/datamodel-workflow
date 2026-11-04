@@ -14,6 +14,15 @@ export function requestWaitText(step: ProjectedHumanStep, refusal: ViewerRefusal
   return t(WAITS_FOR[step.audience]);
 }
 
+/**
+ * The Input badge's words where the turn is one other person's: a request only the host answers, on a Run someone else
+ * hosts, says "Waiting for Hanna" (Johannes, 4 Nov 07:42). `null` otherwise: the viewer's own Run, or a request others may
+ * answer, the viewer perhaps among them, keeps Input.
+ */
+export function requestTurnText(step: ProjectedHumanStep, hostName: string | null, t: TFunction): string | null {
+  return step.audience === "host" && hostName !== null ? t("threads.waits.hostTurn", { name: hostName }) : null;
+}
+
 /** The open request after the Run left its Workflow: module C keeps it open (W22-D2, provisional), and no step shows it until the host resumes the Workflow. */
 export function workflowLeftText(hostName: string | null, t: TFunction): string {
   return hostName === null ? t("threads.waits.workflowLeftHost") : t("threads.waits.workflowLeft", { name: hostName });
