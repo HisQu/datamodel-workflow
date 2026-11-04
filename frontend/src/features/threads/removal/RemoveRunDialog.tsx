@@ -7,6 +7,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ConfirmAction from "../../../ui/overlays/ConfirmAction";
 import { notifyThreadListChanged } from "../data/threadListEvents";
+import { useThreadLiveClient } from "../live/threadLiveContext";
 import { removalLines } from "./removalLines";
 
 interface RemoveRunDialogProps {
@@ -24,6 +25,7 @@ interface RemoveRunDialogProps {
 export default function RemoveRunDialog({ projectId, threadId, title, onClose }: RemoveRunDialogProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const live = useThreadLiveClient();
   const load = useCallback((signal: AbortSignal) => previewRunRemoval(projectId, threadId, signal), [projectId, threadId]);
   const { state, reload } = useLoad(load);
   const keptId = useId();
@@ -43,6 +45,8 @@ export default function RemoveRunDialog({ projectId, threadId, title, onClose }:
       onConfirm={async () => {
         if (preview === null) return;
         await removeRun(projectId, threadId, preview.digest);
+        // The followed list drops it now, whether or not the server's feed brings it (23:01 on live).
+        live.threadRemoved(projectId, threadId);
         notifyThreadListChanged();
         void navigate(appPaths.threads());
       }}

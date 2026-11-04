@@ -154,6 +154,13 @@ export class ThreadLiveClient {
     return this.projects.get(projectId)?.list;
   }
 
+  /** A Run this tab removed (F158 part 3): its line leaves the followed list at once, as the server's
+   * `thread_unlisted` takes it; that message, when it comes, changes nothing more. */
+  threadRemoved(projectId: string, threadId: string): void {
+    const watched = this.projects.get(projectId);
+    if (watched !== undefined) this.updateProject(projectId, receivedThreadUnlisted(watched.list, threadId));
+  }
+
   connectionState(): LiveConnectionState {
     return this.connection;
   }

@@ -3,7 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import { RunsWithOpenerContext, useRunsWithOpenerSlot } from "../llmChoice/runsWithOpener";
 import { useTranslation } from "react-i18next";
+import { Navigate } from "react-router";
 import { stepProgressOf, type ThreadOverview } from "../../../api/threads/threadDecoders";
+import { isProblemWithCode } from "../../../errors/uiError";
 import { useOpenedProject } from "../../../projects/useOpenedProject";
 import Composer from "../composer/Composer";
 import KeepAsMemory from "../../memories/keep/KeepAsMemory";
@@ -65,6 +67,8 @@ export default function ThreadView(props: ThreadViewProps) {
     setStartAfter(props.highlightedEntry === null ? recent : Math.min(recent, Math.max(0, props.highlightedEntry - 10)));
   }
 
+  // A Run that is gone, removed here or in another tab, has no page: the Runs list (Johannes, 4 Nov 23:01).
+  if (overview.status === "failed" && isProblemWithCode(overview.error, "resource_not_found")) return <Navigate to={appPaths.threads()} replace />;
   if (overview.status !== "loaded") return <LoadStatus state={overview} loadingLabel={t("threads.page.loading")} loadingClassName="py-10" onRetry={reload} failedClassName="p-4" />;
   return <LoadedThreadView {...props} overview={overview.value} live={live} />;
 }
