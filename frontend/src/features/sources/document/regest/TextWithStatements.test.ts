@@ -301,3 +301,40 @@ it("names a statement another one points to by its number and kind, and chooses 
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
+
+it("names a statement a conclusion points to by its number and kind too, and chooses its line", async () => {
+  // Spec: Sol review round 7 (4 Nov), P2: a conclusion's card reads as any statement's (ConclusionsSection), so its
+  // value naming another shown statement reads "#1 Vacancy" and chooses that line, as beside the text.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  Element.prototype.scrollIntoView = vi.fn();
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] }, conclusions: { premises: `${MODEL}derivedFrom` } } } }));
+  const vacancy = statement(1, [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}vacancy>`), triple("vacancy", TYPE, `<${MODEL}Vacancy>`)]);
+  const concluded = statement(2, [
+    triple("f2", TYPE, `<${MODEL}Factoid>`), triple("f2", `${MODEL}asserts`, `<${ENTITY}provision>`), triple("f2", `${MODEL}derivedFrom`, `<${ENTITY}f1>`),
+    triple("provision", TYPE, `<${MODEL}Provision>`), triple("provision", `${MODEL}acknowledges`, `<${ENTITY}vacancy>`),
+  ]);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: source, project: "project-concluded", results: [{ source: "result-concluded", model: `model@${"f".repeat(40)}`, accepted: true, statements: [vacancy, concluded] }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    const section = container.querySelector("#regest-conclusions");
+    expect(section?.textContent).toContain("Provision");
+    // In the card's row, not the "Based on" chip, which names the same premise.
+    const acknowledges = [...(section?.querySelectorAll("dt") ?? [])].find((term) => term.textContent === "acknowledges")?.nextElementSibling;
+    const reference = [...(acknowledges?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "#1 Vacancy");
+    expect(reference).toBeDefined();
+    const pointedAt = [...container.querySelectorAll<HTMLElement>("li[data-statements]")].find((line) => line.textContent.includes("#1") && !line.textContent.includes("Provision"));
+    await act(async () => { reference?.click(); await Promise.resolve(); });
+    expect(pointedAt?.classList.contains("app-evidence-focused")).toBe(true);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});

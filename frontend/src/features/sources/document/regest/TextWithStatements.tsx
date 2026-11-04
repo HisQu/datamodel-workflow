@@ -193,6 +193,7 @@ export default function TextWithStatements({ document, project, results, annotat
           individuals={individuals}
           placement={placement}
           askInProject={askInProject}
+          references={references}
           extra={statementExtra}
           readings={readings}
         />
