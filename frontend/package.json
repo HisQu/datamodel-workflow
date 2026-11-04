@@ -11,7 +11,7 @@
     "build": "npm run live:validators:check && vite build",
     "preview": "vite preview",
     "typecheck": "node node_modules/@typescript/native/bin/tsc --build --noEmit",
-    "lint": "eslint --max-warnings 0 .",
+    "lint": "node --max-old-space-size=3072 node_modules/eslint/bin/eslint.js --max-warnings 0 .",
     "test": "vitest run",
     "check:duplicate-patterns": "node scripts/check-duplicate-patterns.cjs",
     "check:maintainability": "npm run check:duplicate-patterns && npm run check:screen-wording && npm run check:permission-gates",
