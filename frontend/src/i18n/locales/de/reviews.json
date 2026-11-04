@@ -532,6 +532,8 @@
     "changes_other": "{{count}} geänderte Elemente",
     "copyHead": "Den Commit dieser Version kopieren",
     "discussion": "Diskussion des ganzen Änderungssatzes",
+    "mergedInto": "Übernommen in {{project}}",
+    "mergesInto": "Wird übernommen in {{project}}",
     "proposed": "Vorgeschlagen von {{name}} {{time}}",
     "proposedByYou": "Von Ihnen vorgeschlagen {{time}}",
     "savedFrom": "Gespeichert aus Durchlauf",
