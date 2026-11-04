@@ -128,7 +128,7 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - settling replaces Close;
   - a snoozed Run shows a "Woke" badge when it wakes;
   - the auto-settle time is a user setting.
-- **State names** as in T3 Code: Input (Eingabe), Working, Done, Error ([F54](decisions-frontend.md#f54--thread-states-named-as-in-t3-code); his four, 4 Nov 23:06).
+- **State names and when they show** as in T3 Code's sidebar ([F54](decisions-frontend.md#f54--thread-states-named-as-in-t3-code); 4 Nov 23:33 "Thts not the T3 way"): Freigabe (Approval), Eingabe (Input), Arbeitet (Working), Fehlgeschlagen (Failed), Aufgewacht (Woke), and Fertig (Done) only until the Run is seen. A quiet, seen Run shows no label, only its age. Checked against T3's source (upstream a21d7887, `SidebarThreadRow.tsx`, `Sidebar.logic.ts`).
 - **One row per piece of work** (4 Nov 23:04): "the sidebar for all my concerns shoudl jsut be in sections for runs,
   one run is one thread like in t3 code, we don't dublicate jobs". A review, knowledge data or proposal that belongs
   to a Run is that Run's row, never a second card. Something no Run belongs to is a row of its own in the same style.
