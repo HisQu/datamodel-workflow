@@ -2567,3 +2567,19 @@ On 6 (A "Ergebnisse des Prozessschemas"; B "Gibt zurück"), 7 (A describe it, "n
 > 6. A is fine then
 > 7. I think the current wording suffices no?
 > And yes for the reasoning level pass on
+
+## Daniel's feedback on the full Run page, relayed by Johannes (4 Nov, 11:44)
+
+Daniel Motz's notes, pasted by Johannes as a quote:
+
+> Nur für Demo
+>
+> Review öffnen rausnehmen erstmal.
+>
+> Triples die modelliert wurden sollten angezeigt werden.
+>
+> die Ideas nach "belegt in" rausnehmen "bac. in decr.@la belegt in 01a18638-f395-7703-9b03-ac99df39280b@0de5a51a701a649e587a11ee21d88f1050c6fe10#head, 01a18639-2029-743b-a9a9-5eb2b3ad3b4b@9195ed78690394310eb7825613ccd03c1e04c536#head"
+
+Johannes's own line with it:
+
+> dANIELS FEEDBACK FOR THE FULL RUN PAGE THAT WE GET LOOKS WEIRD

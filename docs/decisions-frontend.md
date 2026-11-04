@@ -3936,6 +3936,21 @@ page didnt udpate after recieving the signal, can we fix that too?"
   state ("Bereit", or why not) as soon as the connector reports it, with no reload, through the existing refresh
   (the 3-second waiting poll while a sign-in is open) or a live push, whichever owner fits.
 
+### F163 · Daniel's demo feedback on the full Run page (4 Nov)
+
+Daniel Motz's notes, relayed by Johannes at 11:44 with "dANIELS FEEDBACK FOR THE FULL RUN PAGE THAT WE GET LOOKS WEIRD"
+(verbatim in the sources file, "Daniel's feedback on the full Run page"). "Nur für Demo": for the workshop demo.
+1. **"Review öffnen" out for now.** The link on a step's output that opens a change set's separate review page
+   (`threads/entries/TurnEntries.tsx:201`, `ToolTurnEntries.tsx:294`, `HumanStepEntries.tsx:161`). The review is a
+   step of its Run (ADR-0031 D4, F143), so the Run's own review step is the way in.
+2. **Show the modelled triples.** The Run shows that a change set was proposed, not what it models. Show the proposed
+   triples in the Run, readable (labels, not IRIs), the ABox in the regest view (F154) and the TBox as term cards.
+3. **No IDs after "belegt in".** The term-alignment panel prints each trigger's attestations as raw segment addresses
+   (`reviews/alignment/TermAlignmentsPanel.tsx:79`, `reviews.attestedIn`): "bac. in decr.@la belegt in
+   01a18638-…@0de5a51a…#head, …". Show the document's name and the part ("RG 3/1482, Kopf"), linked; the address only
+   in technical details (F77, F78, F94).
+*Decided by Johannes's relay; passed on 4 Nov for the demo.*
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
