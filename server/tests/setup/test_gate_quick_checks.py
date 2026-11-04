@@ -28,14 +28,25 @@ def cli() -> ModuleType:
 # and need no installed packages, at least check-file-size, the code map and the one-owner check;
 # each is a leaf of `_static-checks`, in its order. The orchestrator, 2 Nov 2026 (tooling
 # follow-ups, item 2): check-json-layout joins them, so a locale edit out of the layout fails
-# before anything is submitted (two leads lost a gate run to it that day).
+# before anything is submitted (two leads lost a gate run to it that day). The orchestrator,
+# 4 Nov 2026: the bare-"model" check covers the seed items' screen texts as a static check; it
+# reads files on plain Node, so it is quick and a seed item's bare "model" fails before a gate.
+# The orchestrator, 4 Nov 2026: check-core-boundary and check-distribution join them (bare Python,
+# about 11 s each), so a project name in platform source fails on the PC, not after a full
+# submit (dmw-gate-static-e3d0c70a-fc80 and the designer's earlier gate, the same day).
 def test_the_quick_leaves_are_marked_static_leaves_in_their_order(cli: ModuleType) -> None:
     leaves = cli.check_recipes(REPOSITORY)
     quick = cli.check_recipes(REPOSITORY, group=cli.QUICK_GROUP)
 
-    assert {"check-file-size", "check-code-map", "check-one-owner", "check-json-layout"} <= set(
-        quick
-    )
+    assert {
+        "check-file-size",
+        "check-code-map",
+        "check-one-owner",
+        "check-json-layout",
+        "check-model-wording",
+        "check-core-boundary",
+        "check-distribution",
+    } <= set(quick)
     assert quick == [leaf for leaf in leaves if leaf in quick]
     # They need no installed packages: these read the frontend's or the server's.
     assert not {"check-typing-escapes", "check-process-model"} & set(quick)
