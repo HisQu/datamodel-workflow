@@ -222,9 +222,12 @@ it("colours a statement's bars by its kind's class, the same in every language, 
     const english = await show("en");
     expect(english.first).toHaveLength(0);
     expect(english.second).toHaveLength(2);
+    // Read now: the German render updates these same elements (Sol review 5, P3: the comparison was with itself).
+    const englishColour = english.second[0]?.style.backgroundColor;
+    expect(englishColour).toBeTruthy();
     const german = await show("de");
     expect(german.second).toHaveLength(2);
-    expect(german.second[0]?.style.backgroundColor).toBe(english.second[0]?.style.backgroundColor);
+    expect(german.second[0]?.style.backgroundColor).toBe(englishColour);
   } finally {
     termsShown.list = [];
     await act(async () => { root.unmount(); await Promise.resolve(); });
