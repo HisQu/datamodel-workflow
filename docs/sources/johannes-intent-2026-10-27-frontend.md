@@ -2756,3 +2756,9 @@ On the after-workshop list (labels for "Head"/"Subentry"; the duplicate choices 
 > Also just give me the jist whats left to include for over night, how is the regest viewer integrated in the ontolgoy review step, because i would have thought the regest viewer is used there too for the full modelled petentenvitae, but what actually do you mean by choice for these terms
 >
 > That soudns like a project specific thing, is that in a project specific tool? How are thigns set up that this is a question i should answer, where the ontology should be the soruce of truth? no? maybe i missunderstand thigns
+
+On a colleague's report about agent accounts on the connector (21:06):
+
+> Patrick said, its not possible to 'disconnect' an account in the DMW, is that possible to fix? Like being able to disconnect an accoiunt or does that already work?
+
+> i mean for ChatGFPT or ClaudeCode
