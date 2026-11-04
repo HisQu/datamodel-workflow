@@ -126,9 +126,9 @@ def parser() -> argparse.ArgumentParser:
     step = commands.add_parser("job")
     step.add_argument("--walk", nargs=2, action="append", required=True, metavar=("NAME", "TEXT"))
     for name in ("job-up", "job-hold"):
-        parser = commands.add_parser(name)
-        parser.add_argument("--port", type=int, required=True)
-        parser.add_argument("--control-port", type=int, required=True)
+        held_step = commands.add_parser(name)
+        held_step.add_argument("--port", type=int, required=True)
+        held_step.add_argument("--control-port", type=int, required=True)
     for name in ("job", "job-up", "job-hold"):
         steps = commands.choices[name]
         steps.add_argument("--seed", required=True, type=seed_recipe)

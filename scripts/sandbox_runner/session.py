@@ -45,7 +45,13 @@ RUNS_FOLDER: Final = "sandbox.runs"
 RELEASES_FOLDER: Final = "connector-releases"
 STEP_POLL_SECONDS: Final = 15
 READY_SECONDS: Final = 300
+# An asked hold's own end: its stack's teardown, the fleet's next look, and its outputs' fetch.
+END_SECONDS: Final = 180
+# A cancelled job's end.
 DOWN_SECONDS: Final = 300
+# How long `down` waits for a session's teardown: both waits, with the connectors' forgetting and
+# the results' copy around them.
+TEARDOWN_SECONDS: Final = END_SECONDS + DOWN_SECONDS + 120
 # A connector that stopped is started again, at most this often.
 RESTART_SECONDS: Final = 15
 
@@ -256,12 +262,12 @@ def forwarded(cli: str, job_id: str, port: int, session: Session, log: str) -> S
 def held_ended(cli: str, job_id: str, started: Started) -> str:
     """The job's end state: the hold step asked to end itself, so the fleet fetches its outputs
     as its step lands, then waited for; cancelled (ended_job) when it can't be asked or hasn't
-    ended within DOWN_SECONDS."""
+    ended within END_SECONDS."""
     control, port = started.control, started.control_port
     reachable = control is not None and control.running()
     if reachable and port is not None and asked_to_end(port, job_id):
         try:
-            return fleet.wait(cli, job_id, time.monotonic() + DOWN_SECONDS)["state"]
+            return fleet.wait(cli, job_id, time.monotonic() + END_SECONDS)["state"]
         except GateError as error:
             print(f"{job_id} was asked to end but has not ({error}); cancelling it", flush=True)
     return ended_job(cli, job_id)
@@ -364,10 +370,10 @@ def down(cli: str, run: Run) -> int:
                 print(f"No session holds {run.folder.name}; its job: {ended_job(cli, job_id)}")
             return 0
     run.stop_file.write_text("stop", encoding="utf-8")
-    deadline = time.monotonic() + DOWN_SECONDS
+    deadline = time.monotonic() + TEARDOWN_SECONDS
     while run.state().get("phase") != "down":
         if time.monotonic() > deadline:
-            message = f"the session did not end within {DOWN_SECONDS} s; see {run.folder}"
+            message = f"the session did not end within {TEARDOWN_SECONDS} s; see {run.folder}"
             raise SandboxError(message)
         time.sleep(2)
     print(f"Down: {run.state().get('job_state')}; the job's logs are in {run.folder / 'job'}")

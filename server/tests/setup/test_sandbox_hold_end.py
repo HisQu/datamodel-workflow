@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from types import ModuleType
 
 held: ModuleType = importlib.import_module("sandbox_runner.held")
@@ -41,12 +42,12 @@ class FakeService:
         self.stopped = True
 
 
-def started_with(port: int) -> object:
+def started_with(port: int, control: FakeService | None = None) -> object:
     return session.Started(
         origin="http://127.0.0.1:1",
         job_id=JOB,
         forward=FakeService(),
-        control=FakeService(),
+        control=control or FakeService(),
         control_port=port,
     )
 
@@ -78,14 +79,14 @@ def test_down_asks_the_hold_step_to_end_itself_and_fetches_its_results(
             return {"state": "done"}
 
         calls = fleet_calls(monkeypatch, wait)
-        started = started_with(port)
-        session.ended("fleet", run, started)
+        control = FakeService()
+        session.ended("fleet", run, started_with(port, control))
 
     assert ended.is_set()
     assert ["fleet", "cancel", JOB] not in calls
     assert calls[-1][:3] == ["fleet", "results", JOB]
     assert run.state()["job_state"] == "done"
-    assert started.control.stopped
+    assert control.stopped
 
 
 # Spec: the same brief; the job never outlives the session's teardown. A hold step that doesn't
@@ -110,7 +111,8 @@ def test_a_hold_step_that_does_not_end_in_time_is_cancelled(
 ) -> None:
     run = session.Run(tmp_path)
     port = stack.free_port()
-    answers = iter([common.GateError("did not end before the deadline"), {"state": "cancelled"}])
+    timed_out: Exception = common.GateError("did not end before the deadline")
+    answers: Iterator[Exception | dict[str, str]] = iter([timed_out, {"state": "cancelled"}])
 
     def wait(*_: object) -> dict[str, str]:
         answer = next(answers)
@@ -147,7 +149,7 @@ def test_only_a_request_naming_the_job_ends_the_hold() -> None:
 def test_the_cli_takes_down_and_the_held_steps_it_submits() -> None:
     assert cli.parser().parse_args(["down", "--run", "r1"]).run == "r1"
     sources = job.Sources(Path(), "a" * 40, "a" * 40, None)
-    spec = job.held_spec("empty", sources, 18080, 18081, minutes=30)
+    spec = job.held_spec("rg-texts", sources, 18080, 18081, minutes=30)
     for step in spec["steps"]:
         options = cli.parser().parse_args(step[step.index("scripts/sandbox.py") + 1 :])
         assert (options.port, options.control_port) == (18080, 18081)

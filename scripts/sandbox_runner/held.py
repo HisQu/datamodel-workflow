@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Final
 from gate_runner.common import ROOT
 
 from . import ENDING, SandboxError, seeds
-from .job_body import JobStopped, new_summary, prepared_app, run_step, seed_stack
+from .job_body import JobStopped, ignore_stops, new_summary, prepared_app, run_step, seed_stack
 from .stack import Stack
 
 if TYPE_CHECKING:
@@ -127,18 +127,26 @@ def run_hold(job: HeldJob, deadline_minutes: int) -> int:
                 held_since = time.monotonic()
                 with end_requests(job.control_port, os.environ["FLEET_JOB"]) as ended:
                     print(f"HELD at {stack.origin} on this host", flush=True)
-                    try:
-                        while not ended.wait(60):  # a signal ends the wait with JobStopped
-                            pass
-                        summary["ended_by"] = "down"
-                    except JobStopped as stopped:
-                        summary["ended_by"] = str(stopped)
+                    summary["ended_by"] = held_until(ended)
                 summary["held_seconds"] = round(time.monotonic() - held_since)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
         return "held"
 
     return run_step(results / HOLD_SUMMARY, summary, deadline_minutes, body)
+
+
+def held_until(ended: threading.Event) -> str:
+    """Hold until the session's request to end (`ended`), `fleet cancel` (SIGTERM) or the
+    deadline (SIGALRM); what ended it. Either way it is the step's first stop: from here no later
+    signal cuts the teardown, so the server log runs to its end (job_body.stop_job)."""
+    try:
+        while not ended.wait(60):  # a signal ends the wait with JobStopped
+            pass
+    except JobStopped as stopped:
+        return str(stopped)
+    ignore_stops()
+    return "down"
 
 
 @contextlib.contextmanager

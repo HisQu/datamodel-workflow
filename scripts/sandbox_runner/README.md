@@ -123,7 +123,7 @@ folder, `.local/sandbox.runs/<run>/`, has the layout the walk helpers read: `sta
 job's end or the forward's makes the connectors forget it and asks the hold step to end itself
 through a second forward, its control port. The fleet then fetches the hold's outputs as its
 step lands, so `job/<id>/` holds `hold.json` and the server log through the hold's end. A hold
-that can't be asked, or doesn't end within five minutes, is cancelled, and a cancelled step's
+that can't be asked, or doesn't end within three minutes, is cancelled, and a cancelled step's
 outputs are released unfetched.
 
 ## How it works
