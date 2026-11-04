@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import type { KnowledgeInboxEntry } from "../../../api/content/reviewCollaborationApi";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
-import { useDocumentName } from "../../sources";
+import { useDocumentLabel } from "../../sources";
 import { proposalPath } from "../../knowledgeData/extractions/proposalPath";
 import OpenReview from "../../knowledgeData/results/OpenReview";
 import { namedPerson } from "../../threads/data/namedPerson";
@@ -25,6 +25,5 @@ export default function KnowledgeDataSection({ projectId, entries }: { projectId
 
 /** The result's document as the app names a document; "Document" until its name is read. */
 function DocumentName({ reference }: { reference: string }) {
-  const { t } = useTranslation();
-  return <>{useDocumentName(parseDocumentVersionRef(reference)) ?? t("sources.document.unnamed")}</>;
+  return <>{useDocumentLabel(parseDocumentVersionRef(reference))}</>;
 }
