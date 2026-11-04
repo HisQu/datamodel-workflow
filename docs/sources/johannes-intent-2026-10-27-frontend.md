@@ -2661,3 +2661,7 @@ On the RG III 57 Run's failed alignment check (the agent proposed `rgx:PlenaryRe
 On the graph wording change (the context lens shows "Zeitlimit 30 s"; A keep it in the detail view, B remove it) (15:55):
 
 > What is  the 30s zeitlimit, is it enforced and sure let it stay for detailed view if it does but i would expect no such enforced limit, but maybe i have just missed something. Because i would have thought its implemented as in t3 code or other mcp implementations that are flexible and waiting for longer tools
+
+On the companion's account of the plenary remission (reuse `rgo:IndulgenceEvent`; one `rgx:` subclass with "rem. plen.", `skos:exactMatch` to "Plenarablass" and `dmwt:parentDifference`; a new rule in the RG conventions; the RG IX 00109 example once the corpus is embedded) (15:57):
+
+> Yes i take that recommendation and get it in the 21:00 version

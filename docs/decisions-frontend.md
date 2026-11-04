@@ -3968,6 +3968,32 @@ tested".
   and offers to reload; and a journey check (Terra, a fictional account) walks the demo Run from start to merge and
   reports where the reader lost their place.* **Decided (14:30): "Pass on for the 21:00".**
 
+### F165 · A register form that matches a taxonomy concept means reuse, in the new structure
+
+His words (15:54): "I would have expected that grabt but the modelling to be reflective of the new structure so the
+term stays as expected but the modelling is updated compared to the reference". **Decided (15:57):** "Yes i take that
+recommendation and get it in the 21:00 version".
+- **The case:** in the RG III 57 Run, the modelling agent proposed `rgx:PlenaryRemissionMatterEvent` with
+  `skos:relatedMatch` to the taxonomy's "Plenarablass". AL-3 (`library/items/shapes/dmw-term-alignment-shapes.ttl`)
+  refused it: a new term whose register form equals a reference concept's needs `exactMatch`, `closeMatch`,
+  `broadMatch` or `narrowMatch`. `rgo:IndulgenceEvent` ("Ablassgewährung") already covers plenary indulgences; its own
+  usage example is a Plenarablass.
+- **For future Runs:** RG's modelling conventions (`seed/rg/items/artifacts/modelling-conventions.md`, "New terms")
+  gain one rule, through review by RG's curators: a register form that matches a taxonomy concept means reuse. Find
+  the RGO term whose definition covers it and model the concept in FCO/RGO's structure; map with exact, close, broad
+  or narrow match (never `relatedMatch`); state `dmwt:parentDifference` where the parents differ; no extra classes to
+  express doubt (the factoid's candidate status carries it). This also closes the gap between the conventions'
+  "a SKOS mapping … or noReferenceMatch" and AL-3.
+- **The current Run:** he tells the agent at the review (Talk or chat): drop the new class; model "rem. plen." as a
+  factoid asserting `rgo:IndulgenceEvent` with participations; if annotators need the form, one
+  `rgx:PlenaryIndulgenceEvent ⊑ rgo:IndulgenceEvent` with `skos:altLabel "rem. plen."` (attested), `skos:exactMatch`
+  Plenarablass and `dmwt:parentDifference`; check again.
+- **Examples:** Daniel's RG IX 00109 example models a Plenarablass as `rgo:IndulgenceEvent`; modelling Runs see it
+  once "Korpus einbetten" has run.
+- **Also:** `rgx:`'s namespace `https://w3id.org/hisqu/rg-extension#` has no registered w3id redirect, so agents' answers
+  show it as a dead link. Either register the redirect (an outward action, his) or don't render non-resolving IRIs as
+  links. *Open: his word.*
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
