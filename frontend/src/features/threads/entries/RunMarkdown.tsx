@@ -24,7 +24,7 @@ function RunLink({ href = "", children, node: _node, ...anchorProps }: AnchorHTM
   // An address written bare, autolinked: its words are the address itself, as the parser rewrites it (Sol round 2, S5).
   const words = Children.toArray(children);
   const text = words.length === 1 && typeof words[0] === "string" ? words[0] : null;
-  const bare = text !== null && (text === href || text === address || href === `http://${text}` || href === `mailto:${text}`);
+  const bare = text !== null && [text, `http://${text}`, `mailto:${text}`].some((written) => written === href || written === address);
   switch (commit === null ? "web" : runLinkKind(address, cards, bare)) {
     case "term":
       return <TermLink iri={address} commit={commit} cards={cards}>{bare ? undefined : children}</TermLink>;
