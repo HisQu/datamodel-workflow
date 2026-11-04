@@ -16,10 +16,12 @@ async function label(language: "en" | "de", step: ProjectedHumanStep, hostName: 
 
 describe("the Input badge of a Run someone else hosts", () => {
   // Spec: Johannes, 4 Nov 07:23 and 07:42: another person's waiting Run under "Geteilt" must not read as if he had to
-  // act; its badge names whose turn it is, "Wartet auf Patrick". A saved Run's request is its host's alone (W-22).
-  it("names the host when the request is the host's to answer", async () => {
+  // act; its badge names whose turn it is, "Wartet auf Patrick". A request its writers answer, a saved Run's (its host
+  // alone) or a live Run's (W-22), waits on the host who runs it.
+  it("names the host when the Run's writers answer the request", async () => {
     expect(await label("en", waiting("host"), "Hanna")).toBe("Waiting for Hanna");
     expect(await label("de", waiting("host"), "Hanna")).toBe("Wartet auf Hanna");
+    expect(await label("de", waiting("participants"), "Hanna")).toBe("Wartet auf Hanna");
   });
 
   // Spec: the brief of 4 Nov: the viewer's own Runs keep "Eingabe" (F54).
@@ -28,10 +30,10 @@ describe("the Input badge of a Run someone else hosts", () => {
     expect(await label("de", waiting("host"), null)).toBe("Eingabe");
   });
 
-  // Spec: W-22 slice 1: a review is the curators' or the memory owner's, a live Run's request anyone's who may write;
-  // the host isn't whose turn it is, and the viewer may be one of them.
-  it("never names the host for a request others may answer", async () => {
-    for (const audience of ["participants", "change_set_curators", "result_curators", "memory_owner"] as const) {
+  // Spec: W-22 slice 1: a review is the curators' or the memory owner's, whoever hosts; the host isn't whose turn it
+  // is, and the viewer may be one of them.
+  it("never names the host for a review its owners decide", async () => {
+    for (const audience of ["change_set_curators", "result_curators", "memory_owner"] as const) {
       expect(await label("de", waiting(audience), "Hanna")).toBe("Eingabe");
     }
   });
