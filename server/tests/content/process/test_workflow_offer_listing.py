@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content.public.project import CreateItem, ProjectItemKind
+from dmw.content.public.services import PrepareIntent
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import new_reference
 from tests.content.process.library_derivation_support import merged
@@ -66,3 +67,33 @@ async def test_the_projects_own_version_of_a_library_workflow_is_offered_in_its_
         changed.new
     ]
     assert await _found(content_module, version) == [changed.new]
+
+
+async def test_a_run_pinned_to_the_workflow_the_project_carries_on_still_prepares_it(
+    content_module: ContentModule,
+) -> None:
+    """Spec: WN-4, "Runs: each keeps the exact version it started with"; WN-5 decides only what
+    is offered. A Run started on the library's "Annotate and model" before the project saved its
+    own version still names that exact version, which the project can still use (PG-5): asked
+    for by reference, as a Run's next step asks (`start_values`, thread_control.py), it is
+    prepared, not "not found"."""
+    library, library_version, _step, flow = await fictional_library(content_module)
+    project, _labels = await pinning_project(content_module, library, library_version)
+    library_flow = await content_module.process_items.open_workflow(VersionRef.parse(flow))
+    await merged(content_module, project, [CreateItem(library_flow)])
+    version = await content_module.project_content.latest_version(project)
+    assert VersionRef.parse(flow) not in {
+        reference for _, reference in await _offered(content_module, version)
+    }
+
+    prepared = await content_module.process_contracts.prepare(
+        PrepareIntent(
+            version=version,
+            available=(),
+            wanted_output=None,
+            workflow=VersionRef.parse(flow),
+            values={},
+        )
+    )
+
+    assert [workflow.entry.reference for workflow in prepared.workflows] == [VersionRef.parse(flow)]
