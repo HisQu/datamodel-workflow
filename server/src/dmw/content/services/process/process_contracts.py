@@ -58,6 +58,7 @@ from dmw.content.process.workflows import StepUse, WorkflowContent
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import version_types
 from dmw.content.services.process.process_listing import (
+    PLACED_STEP_KINDS,
     ListedModule,
     ListingScope,
     StepListing,
@@ -92,6 +93,7 @@ if TYPE_CHECKING:
     from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
     from dmw.content.process.declarations.fitting import Offered
     from dmw.content.process.declarations.model import WorkflowInputDeclaration
+    from dmw.content.process.declarations.step_axes import StepKind
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.flattening import DefinitionReader
     from dmw.content.services.context import ContentContext
@@ -148,16 +150,22 @@ class ProcessContractService:
         return await in_worker_thread(read_listing)
 
     async def list_steps(
-        self, version: CollectionVersionRef, *, text_filter: str | None
+        self,
+        version: CollectionVersionRef,
+        *,
+        text_filter: str | None,
+        kind: StepKind | None = None,
     ) -> StepListing:
         """The steps a project can use at a model version, its own and its libraries',
-        whose name or description contains the filter, ignoring case (F36)."""
+        whose name or description contains the filter, ignoring case (F36): those of `kind`,
+        or without it those a Workflow places. Talk steps are listed only when asked (F105)."""
         scope = await self._scope(version)
         needle = _needle(text_filter)
+        kinds = PLACED_STEP_KINDS if kind is None else frozenset({kind})
 
         def read_listing() -> StepListing:
             searched = searched_modules(self._context, version)
-            entries = step_entries(self._context, searched, scope, needle=needle)
+            entries = step_entries(self._context, searched, scope, needle=needle, kinds=kinds)
             return StepListing(version=version, steps=tuple(entries))
 
         return await in_worker_thread(read_listing)

@@ -1,7 +1,9 @@
 {
   "abox": {
+    "asRole": "as",
     "counts": "{{statements}} · {{individuals}}",
     "download": "Download N-Quads",
+    "evidence": "Evidence",
     "overview": "Overview",
     "provenance": "Provenance",
     "sourceUnavailable": "This document reference is unavailable.",

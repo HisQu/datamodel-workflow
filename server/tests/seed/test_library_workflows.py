@@ -71,11 +71,11 @@ UNPLACED: Final = {
 """Steps no current library Workflow places, and why."""
 UNREVIEWABLE: Final = {
     "Annotation mode: annotate the entry: review": (
-        "the curator's review reads the change set save made of the reviewed set, so a "
-        "send-back reruns save on that same set; real changes happen in review_annotations "
-        "(edit, Talk with the agent) before it (D1 corrected, 3 Nov; accepted as temporary "
-        "by Johannes, 3 Nov 12:14). Removed when D6 lands: E2's common review class folds both "
-        "reviews into one"
+        "the curator's review reads the change set save made, so a send-back reruns save on "
+        "that same set; the curator changes the annotations through Talk, which reaches "
+        "annotate through save (talk_turns.reviewed_agent_turn; D6 (b), Johannes 4 Nov 06:51). "
+        "Removed when a send-back follows Talk's trace (`_producing_step`, the review part's "
+        "owner)"
     ),
 }
 """Reviews whose change set no send-back can make anew, with why and when that ends."""

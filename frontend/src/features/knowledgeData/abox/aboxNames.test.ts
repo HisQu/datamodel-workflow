@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { readableTriple } from "../../../shared/formatting/triples";
-import { absorbNamedIndividuals, describeStatement, groupIndividuals, mostSpecificClasses } from "./aboxViewModel";
+import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, mostSpecificClasses, NO_VIEW_PROFILE, type Individual } from "./aboxViewModel";
 
 // A fictional entry and model; no real person or source.
 const EX = "http://fictional.example.invalid/model#";
@@ -12,6 +12,8 @@ const line = (subject: string, predicate: string, object: string) => `<${subject
 const statement = (number: number, triples: string[], quote: string): InstanceStatement => ({
   number, iri: "", note: "", triples, evidence: [{ segment: "d1@aaa#head", segmentIri: "", start: number * 10, end: number * 10 + quote.length, quote }],
 });
+// Laid out without a view profile: every row shows, as for a project that binds none (AB-5).
+const laidOutBy = (individuals: readonly Individual[]) => (item: { readonly statement: InstanceStatement }) => layOutStatement(describeStatement(item.statement, individuals, () => false), NO_VIEW_PROFILE, () => []);
 const statements = [
   statement(1, [line(`${ENTITY}ortwin`, TYPE, `<${EX}Person>`), line(`${ENTITY}ortwin`, LABEL, '"Ortwin Fabelmann"@de')], "Ortwin Fabelmann"),
   statement(2, [
@@ -59,10 +61,10 @@ describe("instance data named by labels, not IDs (F94)", () => {
     // the Petition's petitioner and "benefice in": shown there, with their classes, not on lines of their own.
     const individuals = groupIndividuals(statements, "en");
     const items = statements.map((each) => ({ key: String(each.number), statement: each }));
-    const shown = absorbNamedIndividuals(items, individuals, () => false);
+    const shown = absorbNamedIndividuals(items, laidOutBy(individuals));
     expect(shown.map((item) => [item.shown.key, item.absorbed.map((absorbed) => absorbed.key)])).toEqual([["2", ["1", "3"]]]);
     // A statement that only names someone nobody here gives as a value keeps its own line.
-    expect(absorbNamedIndividuals([items[0], items[2]].filter((item) => item !== undefined), individuals, () => false).map((item) => item.shown.key)).toEqual(["1", "3"]);
+    expect(absorbNamedIndividuals([items[0], items[2]].filter((item) => item !== undefined), laidOutBy(individuals)).map((item) => item.shown.key)).toEqual(["1", "3"]);
   });
 
   it("keeps a statement with a note on its own line, so the note is shown", () => {
@@ -70,7 +72,7 @@ describe("instance data named by labels, not IDs (F94)", () => {
     // statement shows only by a value, and its note ("identity uncertain") would be lost.
     const noted = statements.map((each) => (each.number === 1 ? { ...each, note: "identity uncertain" } : each));
     const individuals = groupIndividuals(noted, "en");
-    const shown = absorbNamedIndividuals(noted.map((each) => ({ key: String(each.number), statement: each })), individuals, () => false);
+    const shown = absorbNamedIndividuals(noted.map((each) => ({ key: String(each.number), statement: each })), laidOutBy(individuals));
     expect(shown.map((item) => [item.shown.key, item.absorbed.map((absorbed) => absorbed.key)])).toEqual([["1", []], ["2", ["3"]]]);
   });
 

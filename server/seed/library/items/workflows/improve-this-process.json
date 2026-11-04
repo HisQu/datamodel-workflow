@@ -24,7 +24,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a18c14-ba5a-7514-9211-fac9a8e62621@e9849d8533c42cda019a6a7d850af1b689a87335"
+      "step": "01a18c14-ba5a-7514-9211-fac9a8e62621@bf7be3f5262c0e5ed9b9c525ec044d410abefd13"
     },
     {
       "input_bindings": {
@@ -42,7 +42,7 @@
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-076154dd7a86@0271e63a5dd6f151ef171e7b3b91bf8f34f8383e"
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@d4d563f1b7619c9f77b85368f03f642bc66175f9"
     },
     {
       "input_bindings": {

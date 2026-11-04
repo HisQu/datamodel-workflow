@@ -1,0 +1,68 @@
+// @vitest-environment happy-dom
+import { act, createElement, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { expect, it, vi } from "vitest";
+import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
+import PartStatements from "./PartStatements";
+
+vi.mock("../../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
+vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }) }));
+vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
+
+// A fictional person and their attestation, laid out with the attestation as evidence; no real person or term.
+const MODEL = "http://fictional.example.invalid/factoids#";
+const statement: InstanceStatement = { number: 1, iri: "", note: "", triples: [], evidence: [] };
+const ortwin = { iri: "<urn:fictional:ortwin>", name: "Ortwin Fabelmann", words: null, classes: [`${MODEL}Person`], lines: [] };
+const attestation = { iri: "<urn:fictional:att>", name: null, words: null, classes: [`${MODEL}Attestation`], lines: [] };
+const item = {
+  shown: { key: "r#1", source: "r", modelCommit: "c", accepted: true, statement },
+  layout: {
+    said: [{ individual: ortwin, rows: [] }],
+    evidence: [{ individual: attestation, rows: [{ property: `${MODEL}attests`, values: [{ kind: "individual" as const, individual: ortwin }] }] }],
+  },
+  absorbed: [],
+};
+
+it("opens the evidence without keeping the line, which a click elsewhere on it keeps", async () => {
+  // Spec: PartStatements' contract: a click on the line keeps it, one on a term, an action or, now, the evidence's
+  // fold inside it does only that (the brief, 4 Nov: the evidence on demand).
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const onSelect = vi.fn();
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(PartStatements, { items: [item], cards: new Map(), askInProject: undefined, extra: undefined, numbers: new Map(), shape: null, focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect } }));
+      await Promise.resolve();
+    });
+    await act(async () => { container.querySelector("summary")?.click(); await Promise.resolve(); });
+    expect(onSelect).not.toHaveBeenCalled();
+    await act(async () => { container.querySelector("p")?.click(); await Promise.resolve(); });
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(["r#1"]);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("puts a part's lines that are only evidence under one fold, after the lines that say something", async () => {
+  // Spec: usability round 3 (4 Nov), P2: evidence-only lines at the end of each part, each its own line named by class
+  // names, "attach each to its statement or drop it; never use class names as labels". They follow under one fold.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const evidenceOnly = { ...item, shown: { ...item.shown, key: "result#2" }, layout: { said: [], evidence: item.layout.evidence } };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(PartStatements, { items: [evidenceOnly, item], cards: new Map(), askInProject: undefined, extra: undefined, numbers: new Map(), shape: null, focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() } }));
+      await Promise.resolve();
+    });
+    const top = [...container.querySelectorAll(":scope > ul > li")];
+    expect(top).toHaveLength(2);
+    expect(top[0]?.hasAttribute("data-statements")).toBe(true);
+    const fold = top[1]?.querySelector(":scope > details");
+    expect(fold?.querySelectorAll("li[data-statements]")).toHaveLength(1);
+    expect(fold?.querySelector("li[data-statements]")?.getAttribute("data-statements")).toContain("result#2");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
