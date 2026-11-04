@@ -2420,6 +2420,10 @@ With Daniel's notes again ("Nur für Demo …", recorded above as F163), on the 
 > We'll go take lunch at 12:15 so if it runs online fully deployed and tested and all is in by 12:40 that should be enough; I signed off on that last date and got the team to relax while you got the freedom to finish all the open stuff that needs inclusion and have the cleaned full run thread page be ready for the presentation
 > and regest veiwer needs to work!
 
+On a screenshot of a Run's tool step "Den Ontologieausschnitt wählen" (#46, "Ontologie-Ausschnitt gewählt → abgeschlossen"), whose output is one long text: "Ontology slice: 53 terms, about 3197 tokens …", then "Anchors: what the entry names", "Structure: their parents and classes" and "Relations: properties between and around them", each term with its why, also, def, domain and range, at 11:56:
+
+> Some parts like these would be better collapsable because they seem a buit convoluted
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
