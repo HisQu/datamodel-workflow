@@ -199,8 +199,8 @@ A loader writes only to a DMW on this PC, unless `deploy-load` names the server 
 through `fleet forward` is on this PC, so `just origin=https://localhost:18443 seed-rg …` loads
 it directly.
 
-`seed-rg-full` loads all 72,696 RG entries (F92): it needs the RG data as in the root README's
-RG step (`RG_DATA_DIRECTORY`, default `../components/RG_data`). It took about 37 minutes against
+`seed-rg-full` loads all 72,070 RG entries of the pinned commit (F92): it needs the RG data
+as in the root README's RG step (`RG_DATA_DIRECTORY`, default `../components/RG_data`). It took about 37 minutes against
 a local server; over the internet expect longer. `seed-rg` loads the 40-per-volume sample
 instead. Other projects load the same way (`seed-text-corpus`, `seed-dmw-process-ontology`, or
 `just load-project` from a source package).
@@ -308,7 +308,7 @@ own CA on `https://localhost:18443`, at commit `3e5172743`:
 | `deploy-up` | all five containers healthy after 41 s (images cached; a first build takes minutes) |
 | `deploy-check` | passes, the server's loader inside the image included |
 | First administrator, `/setup` | created over https |
-| `seed-rg-full` | the RG library (since F63, RG's own items), all of RG (72,696 prepared lines) and the saved runs; the last, clean run took 14 minutes, the corpus import about 12 more |
+| `seed-rg-full` | the RG library (since F63, RG's own items), all of RG (72,070 prepared lines at the pinned commit) and the saved runs; the last, clean run took 14 minutes, the corpus import about 12 more |
 | First search after the load | 41 s while mongot builds its index; then 0.1 s per search |
 | Connector | paired over https, `ready` over wss, project workspaces fetched over `/git/` |
 | One Codex turn in a new Thread | answered in 6 s |

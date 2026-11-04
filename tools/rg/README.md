@@ -85,8 +85,8 @@ names a local TOML file if yours changes them). Use the same chunk limits as the
 
 ## Sample for a seed
 
-The RG project seed (`server/seed/rg`) imports a sample, not all 72,696 entries: the full
-import takes about 37 minutes on a Windows PC, because the server syncs every stored
+The RG project seed (`server/seed/rg`) imports a sample, not all 72,070 entries of the pinned
+commit: the full import takes about 37 minutes on a Windows PC, because the server syncs every stored
 document to disk ([docs/demo/rg/README.md](../../docs/demo/rg/README.md)). The sample is
 deterministic: from each of RG 1 to RG 9 it takes 40 entries spread evenly over the volume.
 The seed ships no saved example runs (decision 4A, 2 Nov), so the sample adds no keys of
