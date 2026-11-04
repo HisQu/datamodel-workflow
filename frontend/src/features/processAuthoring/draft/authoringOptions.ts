@@ -1,16 +1,19 @@
 import { useCallback } from "react";
 import { listProjectItems, type ListedProjectItem } from "../../../api/content/authoring/processAuthoringApi";
 import { readStepCatalogue, type StepCatalogue } from "../../../api/content/authoring/stepCatalogueApi";
+import { listTalkSteps, type ListedTalkStep } from "../../../api/content/workflowsApi";
 import { isAbortError } from "../../../api/http/httpClient";
 import { toUiError, type UiError } from "../../../errors/uiError";
 import type { ItemKind } from "../../../api/content/reviewDecoders";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
 
+/** An offer the form can do without: one the server cannot give does not block the form, which says why. */
+export type OptionalOffer<Value> = { readonly status: "loaded"; readonly value: Value } | { readonly status: "failed"; readonly error: UiError };
+
 /**
  * What the forms offer (AU-3): the project's items at `main` (tools, prompts, skills, label
- * lists, artifacts, steps, Workflows), and the step catalogue from the server. A catalogue
- * the server cannot give does not block the form: the form then offers only what the
- * draft already names, and says why.
+ * lists, artifacts, steps, Workflows), the step catalogue from the server, and the talk steps a
+ * review may offer. Without the catalogue the form offers only what the draft already names.
  */
 export interface AuthoringOptions {
   /** The project the items belong to, which a form's library picker searches. */
@@ -18,23 +21,29 @@ export interface AuthoringOptions {
   readonly items: readonly ListedProjectItem[];
   /** The commit of `main` the items were listed at. */
   readonly mainVersion: string | null;
-  readonly catalogue: { readonly status: "loaded"; readonly value: StepCatalogue } | { readonly status: "failed"; readonly error: UiError };
+  readonly catalogue: OptionalOffer<StepCatalogue>;
+  /** The talk steps the project can use at `main`, its pinned libraries' included (F105). */
+  readonly talkSteps: OptionalOffer<readonly ListedTalkStep[]>;
+}
+
+async function optional<Value>(read: Promise<Value>): Promise<OptionalOffer<Value>> {
+  try {
+    return { status: "loaded", value: await read };
+  } catch (caught: unknown) {
+    if (isAbortError(caught)) {
+      throw caught;
+    }
+    return { status: "failed", error: toUiError(caught) };
+  }
 }
 
 async function loadOptions(projectId: string, signal: AbortSignal): Promise<AuthoringOptions> {
-  const [listing, catalogue] = await Promise.all([
+  const [listing, catalogue, talkSteps] = await Promise.all([
     listProjectItems(projectId, null, signal),
-    readStepCatalogue(projectId, signal).then(
-      (value) => ({ status: "loaded" as const, value }),
-      (caught: unknown) => {
-        if (isAbortError(caught)) {
-          throw caught;
-        }
-        return { status: "failed" as const, error: toUiError(caught) };
-      },
-    ),
+    optional(readStepCatalogue(projectId, signal)),
+    optional(listTalkSteps(projectId, null, signal)),
   ]);
-  return { projectId, items: listing.items, mainVersion: listing.version, catalogue };
+  return { projectId, items: listing.items, mainVersion: listing.version, catalogue, talkSteps };
 }
 
 export function useAuthoringOptions(projectId: string): { readonly state: LoadState<AuthoringOptions>; readonly reload: () => void } {

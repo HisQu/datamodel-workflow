@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { usePaneQuery, usePaneRedirect, useWorkspace } from "../../../shell/workspace";
@@ -14,6 +14,7 @@ import CollapsibleColumn from "../../../ui/layout/CollapsibleColumn";
 import { useStoredOpen } from "../../../ui/layout/useStoredOpen";
 import AppButton from "../../../ui/buttons/AppButton";
 import { useMemberNames } from "../../threads/data/useMemberNames";
+import { useRunMargins } from "../../threads";
 import ContextPane from "../context/ContextPane";
 import PresenceBar from "../context/PresenceBar";
 import { othersAt } from "../context/presenceNames";
@@ -27,15 +28,13 @@ import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "../state/reviewPag
 import { useReviewPresence } from "../state/useReviewPresence";
 import DecisionBar from "./DecisionBar";
 import MergeBlocksNotice from "./MergeBlocksNotice";
+import ReviewPanes from "./ReviewPanes";
 import ReviewHeader from "./ReviewHeader";
 import { chipClassName } from "../../../ui/styles/chipStyles";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { waitingReviewStep } from "../inbox/reviewAddress";
-
-/** The width of a closed column's rail; the focus pane takes the rest (web-app.md WA-1). */
-const RAIL_WIDTH = "2.25rem";
 
 /**
  * Where the review shows (ADR-0031 D4). `step`: in the current-step area of the Thread whose
@@ -83,6 +82,9 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
   const [requested, setRequested] = useState<{ readonly action: DecisionAction; readonly count: number } | null>(null);
   const [outlineOpen, setOutlineOpen] = useStoredOpen("dmw.columns.reviews.outline", true);
   const [contextOpen, setContextOpen] = useStoredOpen("dmw.columns.reviews.context", true);
+  // In a Run, the outline and the context go to its page's margins where it has them; the review's own page keeps them.
+  const runMargins = useRunMargins();
+  const margins = place.kind === "step" ? runMargins : null;
   const filterInput = useRef<HTMLInputElement>(null);
   const noteInput = useRef<HTMLInputElement>(null);
   const marking = useSubmission();
@@ -364,16 +366,17 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
       {row === undefined ? (
         <LoadingIndicator label={t("common.loading")} className="py-6" />
       ) : (
-        <div
-          className="grid gap-4 pane-md:grid-cols-[var(--review-outline)_minmax(0,1fr)] pane-lg:grid-cols-[var(--review-outline)_minmax(0,1fr)_var(--review-context)]"
-          style={{ "--review-outline": outlineOpen ? "17rem" : RAIL_WIDTH, "--review-context": contextOpen ? "20rem" : RAIL_WIDTH } as CSSProperties}
-        >
+        <ReviewPanes
+          margins={margins}
+          outlineOpen={outlineOpen}
+          contextOpen={contextOpen}
+          outline={
           <CollapsibleColumn
             label={t("reviews.curation.columns.outline")}
             side="left"
             open={outlineOpen}
             onOpenChange={setOutlineOpen}
-            className="self-start pane-md:sticky pane-md:top-2"
+            className={margins === null ? "self-start pane-md:sticky pane-md:top-2" : undefined}
             contentClassName="app-card pane-md:max-h-[calc(100vh-1rem)] pane-md:overflow-y-auto p-2"
             railClassName="pane-md:min-h-[12rem] pane-md:flex-col pane-md:px-0 pane-md:py-3"
             railLabelClassName="pane-md:[writing-mode:vertical-rl]"
@@ -391,6 +394,8 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
               presentAt={presentAt}
             />
           </CollapsibleColumn>
+          }
+          focus={
           <div className="app-card min-w-0 p-3" role="region" aria-label={t("reviews.curation.focusLabel")}>
             <FocusPane
               key={`${row.key}:${value.head}`}
@@ -421,13 +426,15 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
               onChanged={reloadAll}
             />
           </div>
+          }
+          context={
           <CollapsibleColumn
             label={t("reviews.curation.columns.context")}
             side="right"
             open={contextOpen}
             onOpenChange={setContextOpen}
-            className="pane-md:col-span-2 pane-lg:col-span-1"
-            contentClassName="app-card p-3"
+            className={margins === null ? "pane-md:col-span-2 pane-lg:col-span-1" : undefined}
+            contentClassName={margins === null ? "app-card p-3" : "app-card max-h-[calc(100vh-1rem)] overflow-y-auto p-3"}
             railClassName="pane-lg:sticky pane-lg:top-2 pane-lg:min-h-[12rem] pane-lg:flex-col pane-lg:px-0 pane-lg:py-3"
             railLabelClassName="pane-lg:[writing-mode:vertical-rl]"
           >
@@ -446,7 +453,8 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
               discussionRef={discussionSection}
             />
           </CollapsibleColumn>
-        </div>
+          }
+        />
       )}
     </div>
   );

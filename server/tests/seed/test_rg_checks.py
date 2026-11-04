@@ -66,4 +66,7 @@ def test_rgs_test_data_conforms_or_trips_exactly_its_shape(report: CheckReport) 
     assert test_data == {
         "Two fictional petitions (test data)": CheckStatus.PASSED,
         "A fictional claim without its source (test data that must fail)": CheckStatus.PASSED,
+        "A fictional regest date without its parts (test data that must fail)": (
+            CheckStatus.PASSED
+        ),
     }

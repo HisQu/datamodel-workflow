@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.declarations.fitting import workflow_defaults_by_destination
 from dmw.content.process.declarations.step_declarations import (
@@ -25,7 +25,6 @@ from dmw.content.process.flattening import tool_interface
 from dmw.content.process.graph.item_classes import WORK_AREAS
 from dmw.content.process.graph.item_terms import version_class
 from dmw.content.process.steps import StepContent, reads_source_version
-from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.translations import every_text
 from dmw.content.process.workflow_offers import ListedWorkflow, offered_workflows
@@ -43,6 +42,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
+    from dmw.content.process.declarations.step_axes import StepKind
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.process.steps import StepDefinition
@@ -368,17 +368,25 @@ def _general_item(kind_of: str | None, read: DefinitionReader) -> GeneralItem | 
     )
 
 
+PLACED_STEP_KINDS: Final[frozenset[StepKind]] = frozenset({"agent", "human", "tool"})
+"""The step kinds a Workflow places. A talk step is offered by a review step instead (F105)."""
+
+
 def step_entries(
-    context: ContentContext, searched: SearchedModules, scope: ListingScope, *, needle: str
+    context: ContentContext,
+    searched: SearchedModules,
+    scope: ListingScope,
+    *,
+    needle: str,
+    kinds: frozenset[StepKind],
 ) -> list[StepListingEntry]:
-    """The steps of every listed module whose name or description holds `needle`, with
-    their declarations; a tool step's tool resolves as a run at the version resolves it.
-    A talk step is left out: a review step offers it, a Workflow never places it (F105)."""
+    """The steps of `kinds` in every listed module whose name or description holds `needle`,
+    with their declarations; a tool step's tool resolves as a run at the version resolves it."""
     read = definition_reader(searched, context.item_files)
     entries: list[StepListingEntry] = []
     for module in scope.modules:
         for reference, step in listed_definitions(context, module, ProjectItemKind.STEP):
-            if not isinstance(step, StepContent) or isinstance(step.definition, TalkStepDefinition):
+            if not isinstance(step, StepContent) or step.definition.kind not in kinds:
                 continue
             definition = step.definition
             entries.append(

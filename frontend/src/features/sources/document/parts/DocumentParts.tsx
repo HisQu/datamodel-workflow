@@ -69,9 +69,10 @@ export default function DocumentParts({ document, annotations, evidence, asides 
             key={part.segmentPath}
             id={part.segmentPath === "" ? undefined : `segment-${part.segmentPath}`}
             aria-label={name ?? undefined}
-            className={classNames("py-3", beside && "pane-lg:grid pane-lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] pane-lg:gap-8")}
+            className={classNames("py-3", beside && "pane-lg:grid pane-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] pane-lg:gap-8")}
           >
-            <div className="min-w-0">
+            {/* Beside a long list, the part's text stays in view while it is read. */}
+            <div className={classNames("min-w-0", beside && "pane-lg:sticky pane-lg:top-2 pane-lg:self-start")}>
               {name === null ? null : (
                 <p className="flex flex-wrap items-baseline gap-x-3 text-xs">
                   <Link to={appPaths.sourceDocument(document.ref, part.segmentPath)} className="app-link font-semibold">{name}</Link>

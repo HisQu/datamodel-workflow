@@ -55,6 +55,7 @@ from dmw.accounts.domain.credentials import (
     csrf_token_for,
     csrf_token_matches,
 )
+from dmw.accounts.domain.group_management import KeptMember
 from dmw.accounts.domain.groups import Group, GroupName
 from dmw.accounts.domain.identifiers import (
     AccessRequestId,
@@ -296,6 +297,7 @@ __all__ = [
     "IssuedScopedToken",
     "ItemKindName",
     "ItemResource",
+    "KeptMember",
     "ListedGroup",
     "MembershipGrant",
     "MergeRule",

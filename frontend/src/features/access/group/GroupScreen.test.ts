@@ -16,7 +16,7 @@ vi.mock("../../../api/invitationsApi", async (importOriginal) => ({ ...(await im
 
 const group = (groupId: string, system: SystemGroup | null): ListedGroup => ({
   groupId, name: groupId, parentId: null, projectId: "fictional-project", system,
-  grants: [], overrides: [], effective: [], fixed: [], memberIds: [], peopleIds: [], manageable: true,
+  grants: [], overrides: [], effective: [], fixed: [], memberIds: [], peopleIds: [], manageable: true, membersManageable: true, removableMemberIds: [],
 });
 const GROUPS = [group("administrators", "project_administrators"), group("curators", "curators"), group("contributors", "contributors")];
 const LIST: AccessList = {

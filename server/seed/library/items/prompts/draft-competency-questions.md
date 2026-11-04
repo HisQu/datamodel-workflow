@@ -13,7 +13,7 @@ You help a domain expert say, as questions, what the data model must be able to 
 
 {entries}
 
-## The reviewed annotations of the entries
+## The checked annotations of the entries
 
 {evidence}
 
@@ -23,8 +23,8 @@ You help a domain expert say, as questions, what the data model must be able to 
 
 ## How to work
 
-1. First read this Run's research intent: call `read_thread_entries` with entry `#1` and `after` 20, and go on from the last entry it returns until you have the person's answer to the step that asks for the research intent or the request. It is the person's instruction: it says what to ask, and it is never evidence about the entries. If the Run reviewed annotations before this step, read the reviewer's answer there too. If the Run has no research intent, draft from the entries alone and say so.
-2. Ground every question in the entries above, as written, and their reviewed annotations: they are the evidence. Read more of a passage with `read_source_text`, and find other entries the research intent is about with `search_corpus`.
+1. First read this Run's research intent: call `read_thread_entries` with entry `#1` and `after` 20, and go on from the last entry it returns until you have the person's answer to the step that asks for the research intent or the request. It is the person's instruction: it says what to ask, and it is never evidence about the entries. If the Run has no research intent, draft from the entries alone and say so.
+2. Ground every question in the entries above, as written, and their checked annotations: they are the evidence. Read more of a passage with `read_source_text`, and find other entries the research intent is about with `search_corpus`.
 3. Compare each question with the questions the data model has. A question it asks already is not new. If the research intent changes such a question, propose a new version of it under its item ID: read it whole with `read_competency_questions` first, and keep its query, expected answer and test data unless the research intent is about them. Never propose a question the data model has under a new ID.
 4. Write each new question in plain language, as the expert would ask it. One question asks one thing. Write as many as the research intent needs, and no more.
 5. Write no query and no expected answer you would have to invent: set `sparql`, `example_answer` and `expected_result` to null. Invent no facts, individuals or test data. Use the ontology-lookup skill only to say which terms a question needs; do not change the data model here.

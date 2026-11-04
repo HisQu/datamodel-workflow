@@ -197,6 +197,20 @@ def waiting_step(demo: Demo, thread_id: str) -> dict[str, JsonValue]:
     return step
 
 
+def renewed_step(demo: Demo, thread_id: str, request_entry: object) -> dict[str, JsonValue]:
+    """The person step the Run waits for once it asks again after request `request_entry`: a
+    review renewed after a talk, once the steps the talk reran have run."""
+
+    def renewed() -> list[dict[str, JsonValue]]:
+        step = at(demo.get(f"/threads/{thread_id}"), "facts", "projection", "open_human_step")
+        if step is None or at(step, "request_entry") == request_entry:
+            return []
+        return [as_object(step)]
+
+    (step,) = eventually(renewed, demo, thread_id)
+    return step
+
+
 def person_request(demo: Demo, thread_id: str, step_key: str) -> dict[str, JsonValue]:
     """The request of the person step `step_key` the Run waits for: what it shows the person."""
     step = waiting_step(demo, thread_id)
@@ -321,6 +335,22 @@ def requested(demo: Demo, thread_id: str, kind: str, step_key: str) -> dict[str,
     """The last request of one kind (`turn_requested`, `tool_turn_requested`,
     `human_step_requested`) for step `step_key`."""
     return [p for p in payloads(demo, thread_id, kind) if p.get("step_key") == step_key][-1]
+
+
+def person_stops(demo: Demo, thread_id: str) -> set[str]:
+    """The steps at which the Run asked a person."""
+    return {str(at(p, "step_key")) for p in payloads(demo, thread_id, "human_step_requested")}
+
+
+def shown_inputs(demo: Demo, thread_id: str, step_key: str) -> set[str]:
+    """The inputs the last request of person step `step_key` showed with an output: a request
+    lists every slot the step declares, an unbound one without the entry it read."""
+    request = requested(demo, thread_id, "human_step_requested", step_key)
+    return {
+        str(at(shown, "slot"))
+        for shown in each(request, "inputs")
+        if as_object(shown).get("from_entry") is not None
+    }
 
 
 def input_text(request: dict[str, JsonValue]) -> str:

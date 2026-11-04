@@ -15,6 +15,7 @@ import { choiceKeyFree, KEY_NAME_PATTERN, withChoiceRenamed, withHumanInput } fr
 import { NESTED_OPTIONS_CLASS, WIDE_CONTROL_ROW_CLASS } from "../shared/authoringStyles";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import Field from "../../../ui/forms/Field";
+import ReviewTalkChoice from "./ReviewTalkChoice";
 
 const INSTRUCTIONS = { field: "instructions" } as const;
 
@@ -193,6 +194,14 @@ export default function HumanStepFields({ step, options, check, onChange }: Huma
                 {t(`authoring.step.human.comment.${rule}`)}
               </OptionLabel>
             ))}
+            <ReviewTalkChoice
+              talk={response.talk ?? undefined}
+              offered={options.talkSteps}
+              onChange={(talk) => {
+                const { talk: _offered, ...withoutTalk } = response;
+                onChange({ ...step, response: talk === undefined ? withoutTalk : { ...withoutTalk, talk } });
+              }}
+            />
           </div>
         ) : null}
         <FieldProblems check={check} path="response" />

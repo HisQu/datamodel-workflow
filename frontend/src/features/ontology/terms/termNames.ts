@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listOntologyTerms, type TermCard } from "../../../api/content/ontologyApi";
 import { useProjects } from "../../../projects/projectContext";
@@ -50,6 +50,35 @@ export function useProjectTermCards(projectId: string | null, commit: string | n
   }, [projectId, commit]);
   return loaded !== null && loaded.key === key ? loaded.cards : null;
 }
+
+/**
+ * The terms of `projectId` at each of its model versions `commits`, by commit, for a view that
+ * shows statements written against several, bound to their project as `useProjectTermCards` is:
+ * `null` for a version whose terms could not be read, as without a project (the neutral fallback);
+ * one still loading is missing.
+ */
+export function useTermCardsByCommit(projectId: string | null, commits: readonly string[]): ReadonlyMap<string, TermCards | null> {
+  const versions = [...new Set(commits)].join(" ");
+  const key = `${projectId ?? ""} ${versions}`;
+  const [loaded, setLoaded] = useState<{ readonly key: string; readonly cards: ReadonlyMap<string, TermCards | null> }>({ key: "", cards: new Map() });
+  useEffect(() => {
+    const [project = "", ...wanted] = key.split(" ");
+    if (project === "") return;
+    let current = true;
+    const found = new Map<string, TermCards | null>();
+    const settle = (commit: string, cards: TermCards | null) => {
+      found.set(commit, cards);
+      if (current) setLoaded({ key, cards: new Map(found) });
+    };
+    for (const commit of wanted.filter((each) => each !== "")) termCardsAt(project, commit).then((cards) => { settle(commit, cards); }, () => { settle(commit, null); });
+    return () => { current = false; };
+  }, [key]);
+  const unreadable = useMemo(() => new Map(versions.split(" ").filter((each) => each !== "").map((commit) => [commit, null] as const)), [versions]);
+  if (projectId === null) return unreadable;
+  return loaded.key === key ? loaded.cards : NO_TERM_CARDS;
+}
+
+const NO_TERM_CARDS: ReadonlyMap<string, TermCards | null> = new Map();
 
 /** A term's name: its label in the reader's language from the data model, else the end of its IRI. */
 export function termName(iri: string, cards: TermCards | null, language: string): string {

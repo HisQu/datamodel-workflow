@@ -1,0 +1,55 @@
+{
+  "derived_from": ["01a17d13-e087-7305-8655-076154dd7a86@d4d563f1b7619c9f77b85368f03f642bc66175f9"],
+  "description": "A curator reviews the whole proposed change with the annotations it rests on, their check and the question flags, and approves, sends back, scraps or merges it.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "annotation_check": {
+      "accepts": ["check_report"],
+      "required": false
+    },
+    "annotations": {
+      "accepts": ["annotations"],
+      "required": false
+    },
+    "change_set": {
+      "accepts": ["change_set"],
+      "required": true
+    },
+    "question_flags": {
+      "accepts": ["check_report"],
+      "required": false
+    }
+  },
+  "instructions": "Check the diff and its checks, the annotations the model rests on with their check, and the questions with their flags. Then approve, send back with a comment, scrap, or merge. A curator of the changed items decides.",
+  "item_id": "01a1a523-2a46-7736-a333-b5d58656ecf6",
+  "kind": "human",
+  "name": "Review the change (demo)",
+  "response": {
+    "input": "change_set",
+    "kind": "review_change_set",
+    "talk": "01a18355-eba4-7251-b462-ae2d5b3ba29b@7e9b636fbc79ed6976680512a64c74d243cc3e6f"
+  },
+  "translations": {
+    "de": {
+      "description": "Ein Kurator prüft die ganze vorgeschlagene Änderung mit den Annotationen, auf denen sie beruht, deren Prüfung und den Hinweisen zu den Fragen und genehmigt, gibt zurück, verwirft oder übernimmt sie.",
+      "input_labels": {
+        "annotation_check": "Prüfung der Annotationen",
+        "annotations": "Annotationen",
+        "change_set": "Vorgeschlagene Änderungen",
+        "question_flags": "Hinweise zu den Fragen"
+      },
+      "instructions": "Prüfen Sie den Vergleich und seine Prüfergebnisse, die Annotationen, auf denen das Modell beruht, mit ihrer Prüfung, und die Fragen mit ihren Hinweisen. Genehmigen Sie dann, geben Sie mit einem Kommentar zurück, verwerfen Sie oder übernehmen Sie. Ein Kurator der geänderten Elemente entscheidet.",
+      "name": "Die Änderung prüfen (Demo)"
+    },
+    "en": {
+      "description": "A curator reviews the whole proposed change with the annotations it rests on, their check and the question flags, and approves, sends back, scraps or merges it.",
+      "input_labels": {
+        "annotation_check": "Annotation check",
+        "annotations": "Annotations",
+        "change_set": "Proposed changes",
+        "question_flags": "Question flags"
+      },
+      "name": "Review the change (demo)"
+    }
+  }
+}

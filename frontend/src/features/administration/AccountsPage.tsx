@@ -4,6 +4,7 @@ import { listAccounts, listPendingAccounts } from "../../api/accountAdministrati
 import { readAccessList } from "../../api/access/accessApi";
 import { listInvitations } from "../../api/invitationsApi";
 import { groupNamer, RequestsToDecide } from "../access";
+import { useSession } from "../../session/sessionContext";
 import { useLoad } from "../../shared/loading/useLoad";
 import AppButton from "../../ui/buttons/AppButton";
 import LoadStatus from "../../ui/feedback/LoadStatus";
@@ -17,6 +18,7 @@ import InvitePeopleDialog from "./accounts/InvitePeopleDialog";
  */
 export default function AccountsPage() {
   const { t } = useTranslation();
+  const { session } = useSession();
   const [inviting, setInviting] = useState(false);
   const loadPending = useCallback((signal: AbortSignal) => listPendingAccounts(signal), []);
   const { state: pending, reload: reloadPending, refresh: refreshPending } = useLoad(loadPending);
@@ -47,6 +49,7 @@ export default function AccountsPage() {
           invitations={invitations.value.filter((invitation) => invitation.state === "pending")}
           groups={groups.value.groups.filter((group) => group.system !== "everyone")}
           namer={groupNamer(t, groups.value)}
+          viewerId={session.status === "signedIn" ? session.session.account.userId : null}
           onChanged={changed}
           onRevoked={refreshInvitations}
         />

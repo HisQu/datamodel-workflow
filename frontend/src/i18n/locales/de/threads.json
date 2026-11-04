@@ -439,6 +439,7 @@
     "annotations_one": "{{count}} Annotation von <document/> mit Labels aus <labels/>",
     "annotations_other": "{{count}} Annotationen von <document/> mit Labels aus <labels/>",
     "changeSetProposed": "Hat einen Änderungssatz vorgeschlagen.",
+    "inCurrentStep": "Im aktuellen Schritt gezeigt",
     "instanceDataAbout": "Zu <document/> nach dem Datenmodell <model/>",
     "openReview": "Review öffnen",
     "stepResult": "{{step}}: Ergebnis",
@@ -1047,6 +1048,7 @@
   "waits": {
     "changeSetCurators": "Wartet auf die Kuration der Änderung.",
     "host": "Wartet auf die Antwort von {{name}}.",
+    "hostTurn": "Wartet auf {{name}}",
     "memoryOwner": "Wartet auf die Person, der die Erinnerung gehört.",
     "participants": "Wartet auf eine Antwort von jemandem, der in diesem Durchlauf schreiben darf.",
     "resultCurators": "Wartet auf die Kuration des Ergebnisses.",

@@ -24,7 +24,7 @@ vi.mock("../draft/AddToChangeSet", () => ({ default: () => null }));
 vi.mock("./AgentStepBehaviour", () => ({ default: () => null }));
 vi.mock("./ToolStepFields", () => ({ default: () => null }));
 
-const OPTIONS: AuthoringOptions = { projectId: "fictional-project", items: [], mainVersion: null, catalogue: { status: "failed", error: { kind: "serverUnreachable" } } };
+const OPTIONS: AuthoringOptions = { projectId: "fictional-project", items: [], mainVersion: null, catalogue: { status: "failed", error: { kind: "serverUnreachable" } }, talkSteps: { status: "loaded", value: [] } };
 const served = (name: ProcessTerm, en: string, de: string) => ({
   iri: processTerm(name),
   labels: [{ text: en, language: "en" }, { text: de, language: "de" }],

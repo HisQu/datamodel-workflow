@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ReviewActionName, ReviewRefusal } from "../../../api/content/reviewActions";
 import type { ChangeSetState, ReviewSubject } from "../../../api/content/reviewDecoders";
+import { RunMarginsContext, type RunMargins } from "../../threads";
 import ReviewWorkspace, { type ReviewPlace } from "./ReviewWorkspace";
 
 interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState; refused: Partial<Record<ReviewActionName, ReviewRefusal>>; units: boolean; unitsHead: string }
@@ -35,7 +36,7 @@ vi.mock("./ReviewHeader", () => ({ default: () => "header" }));
 vi.mock("./DecisionBar", () => ({ default: () => "decision" }));
 vi.mock("../context/PresenceBar", () => ({ default: () => null }));
 vi.mock("../decide/DownloadMenu", () => ({ default: () => null }));
-vi.mock("../outline/OutlinePane", () => ({ default: () => null }));
+vi.mock("../outline/OutlinePane", () => ({ default: () => "outline" }));
 vi.mock("../focus/FocusPane", () => ({
   default: ({ canEdit, canMarkInBulk }: { canEdit: boolean; canMarkInBulk: boolean }) => `${canEdit ? "focus:edit" : "focus:read"} ${canMarkInBulk ? "bulk:offered" : "bulk:withheld"}`,
 }));
@@ -44,9 +45,9 @@ vi.mock("../context/ContextPane", () => ({ default: ({ canAsk }: { canAsk: boole
 let container: HTMLDivElement;
 let root: Root;
 
-async function show(place: ReviewPlace): Promise<void> {
+async function show(place: ReviewPlace, margins: RunMargins | null = null): Promise<void> {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(ReviewWorkspace, { changeSetId: "cs", place })));
+    root.render(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: margins }, createElement(ReviewWorkspace, { changeSetId: "cs", place }))));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });
@@ -118,4 +119,38 @@ it("withholds the bulk offer while the units and the review name different heads
   review.units = false;
   review.unitsHead = "h1";
   expect(container.textContent).toContain("bulk:withheld");
+});
+
+// Spec: Johannes, 4 Nov: in a Run, "the two parts that are outside of the main thread go to its sides next to the thread
+// element rendering that part": the outline into the Run page's left margin, the context into its right one; the
+// decision and the overview stay in the Run's column.
+it("in a Run's step, puts the outline and the context in the Run page's margins", async () => {
+  review.subject = null;
+  review.units = true;
+  const margins = { left: document.createElement("div"), right: document.createElement("div") };
+  await show({ kind: "step", threadId: "thread-1" }, margins);
+  review.units = false;
+  expect(margins.left.textContent).toContain("outline");
+  expect(margins.right.textContent).toContain("context:");
+  expect(container.textContent).toContain("decision");
+  expect(container.textContent).toContain("focus:");
+  expect(container.textContent).not.toContain("outline");
+  expect(container.textContent).not.toContain("context:");
+});
+
+// Spec: brief of 4 Nov: where the pane has no room for margins, and on the standalone review page, the outline and the
+// context stay beside the overview as today.
+it.each<[string, ReviewPlace, boolean]>([
+  ["a Run's step without margins", { kind: "step", threadId: "thread-1" }, false],
+  ["the review's own page", { kind: "address" }, true],
+])("in %s, keeps the outline and the context beside the overview", async (_name, place, marginsOffered) => {
+  review.subject = null;
+  review.units = true;
+  const margins = { left: document.createElement("div"), right: document.createElement("div") };
+  await show(place, marginsOffered ? margins : null);
+  review.units = false;
+  expect(container.textContent).toContain("outline");
+  expect(container.textContent).toContain("context:");
+  expect(margins.left.textContent).toBe("");
+  expect(margins.right.textContent).toBe("");
 });

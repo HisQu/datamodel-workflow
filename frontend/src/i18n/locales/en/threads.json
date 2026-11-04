@@ -439,6 +439,7 @@
     "annotations_one": "{{count}} annotation of <document/> with labels from <labels/>",
     "annotations_other": "{{count}} annotations of <document/> with labels from <labels/>",
     "changeSetProposed": "Proposed a change set.",
+    "inCurrentStep": "Shown in the current step",
     "instanceDataAbout": "About <document/> against the data model <model/>",
     "openReview": "Open review",
     "stepResult": "{{step}}: result",
@@ -1043,6 +1044,7 @@
   "waits": {
     "changeSetCurators": "Waits for a curator of the change.",
     "host": "Waits for {{name}}'s answer.",
+    "hostTurn": "Waiting for {{name}}",
     "memoryOwner": "Waits for the memory's owner.",
     "participants": "Waits for an answer from someone who may write in this Run.",
     "resultCurators": "Waits for a curator of the result.",

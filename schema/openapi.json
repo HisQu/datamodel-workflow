@@ -8182,6 +8182,32 @@
         "title": "GroupChangeBody",
         "type": "object"
       },
+      "GroupChangesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "addable_group_ids": {
+            "description": "The groups the viewer may put them into, first on top.",
+            "items": {"type": "string"},
+            "title": "Addable Group Ids",
+            "type": "array"
+          },
+          "kept": {
+            "description": "The groups the viewer could take them out of but that keep them whoever asks.",
+            "items": {"$ref": "#/components/schemas/KeptGroupBody"},
+            "title": "Kept",
+            "type": "array"
+          },
+          "removable_group_ids": {
+            "description": "The groups the viewer may take them out of.",
+            "items": {"type": "string"},
+            "title": "Removable Group Ids",
+            "type": "array"
+          }
+        },
+        "required": ["addable_group_ids", "removable_group_ids", "kept"],
+        "title": "GroupChangesBody",
+        "type": "object"
+      },
       "GroupCreationBody": {
         "additionalProperties": false,
         "properties": {
@@ -10738,6 +10764,19 @@
         "title": "KeepMemoryResponse",
         "type": "object"
       },
+      "KeptGroupBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {"title": "Group Id", "type": "string"},
+          "reason": {
+            "$ref": "#/components/schemas/KeptMember",
+            "description": "Why they stay in it whoever asks."
+          }
+        },
+        "required": ["group_id", "reason"],
+        "title": "KeptGroupBody",
+        "type": "object"
+      },
       "KeptInputChange": {
         "additionalProperties": false,
         "description": "A step the fork keeps read an item that has another version at the fork's content\nversion (`threads.fork_notes`): a quiet note, never a reason to run the step again.",
@@ -10767,6 +10806,12 @@
         "required": ["step_key", "input", "read", "now"],
         "title": "KeptInputChange",
         "type": "object"
+      },
+      "KeptMember": {
+        "description": "Why a member stays in a group whoever asks (GS-3).",
+        "enum": ["installation_account", "last_administrator", "last_project_administrator"],
+        "title": "KeptMember",
+        "type": "string"
       },
       "KeyBudgetBody": {
         "additionalProperties": false,
@@ -11125,7 +11170,7 @@
           },
           "group_id": {"title": "Group Id", "type": "string"},
           "manageable": {
-            "description": "The viewer may change it, its set and its members.",
+            "description": "The viewer may change it and its set in this list.",
             "title": "Manageable",
             "type": "boolean"
           },
@@ -11134,6 +11179,11 @@
             "items": {"type": "string"},
             "title": "Member Ids",
             "type": "array"
+          },
+          "members_manageable": {
+            "description": "The viewer may put people into it: by the group's own scope, so an installation group's members by the installation's rule, in a project's list too.",
+            "title": "Members Manageable",
+            "type": "boolean"
           },
           "name": {"title": "Name", "type": "string"},
           "overrides": {
@@ -11164,6 +11214,12 @@
             "description": "None for an installation group.",
             "title": "Project Id"
           },
+          "removable_member_ids": {
+            "description": "Its members the viewer may take out.",
+            "items": {"type": "string"},
+            "title": "Removable Member Ids",
+            "type": "array"
+          },
           "system": {
             "anyOf": [
               {"$ref": "#/components/schemas/SystemGroup"},
@@ -11184,7 +11240,9 @@
           "fixed",
           "member_ids",
           "people_ids",
-          "manageable"
+          "manageable",
+          "members_manageable",
+          "removable_member_ids"
         ],
         "title": "ListedGroupBody",
         "type": "object"
@@ -11204,11 +11262,6 @@
             "title": "Item Curations",
             "type": "array"
           },
-          "manageable": {
-            "description": "The viewer may take them out of groups here.",
-            "title": "Manageable",
-            "type": "boolean"
-          },
           "paths": {
             "description": "For each listed group that reaches them through a group inside it, the chain of group IDs from it down to their own group; named in `named_groups`.",
             "items": {
@@ -11220,7 +11273,7 @@
           },
           "user_id": {"title": "User Id", "type": "string"}
         },
-        "required": ["user_id", "group_ids", "item_curations", "manageable", "paths"],
+        "required": ["user_id", "group_ids", "item_curations", "paths"],
         "title": "ListedPersonBody",
         "type": "object"
       },
@@ -13113,6 +13166,10 @@
       "PersonPanelBody": {
         "additionalProperties": false,
         "properties": {
+          "group_changes": {
+            "$ref": "#/components/schemas/GroupChangesBody",
+            "description": "What the viewer may change of their groups here, as the member routes decide it."
+          },
           "lines": {
             "items": {"$ref": "#/components/schemas/PanelLineBody"},
             "title": "Lines",
@@ -13137,7 +13194,14 @@
           },
           "person": {"$ref": "#/components/schemas/AccessPersonBody"}
         },
-        "required": ["person", "lines", "manager_group_ids", "managers", "named_groups"],
+        "required": [
+          "person",
+          "lines",
+          "group_changes",
+          "manager_group_ids",
+          "managers",
+          "named_groups"
+        ],
         "title": "PersonPanelBody",
         "type": "object"
       },
@@ -41631,6 +41695,117 @@
         "tags": ["ontology"]
       }
     },
+    "/api/projects/{project_id}/content/roles/{role}": {
+      "get": {
+        "description": "Resolves a role selector (`{role: <name>}`) through the project's bindings the way a\nThread would (PG-5), for a screen that reads what a project binds, such as its view\nprofile (abox-view.md AB-5).",
+        "operationId": "open_role_item_api_projects__project_id__content_roles__role__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "role",
+            "required": true,
+            "schema": {"title": "Role", "type": "string"}
+          },
+          {
+            "description": "Commit ID of the model version.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Commit ID of the model version.",
+              "title": "Version"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ItemVersionBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The item the project binds to a role at a model version (the latest if none is named); a role it doesn't bind is not found",
+        "tags": ["project content"]
+      }
+    },
     "/api/projects/{project_id}/content/step-catalogue": {
       "get": {
         "operationId": "read_step_catalogue_api_projects__project_id__content_step_catalogue_get",
@@ -41745,6 +41920,20 @@
               ],
               "description": "Text in the name or description.",
               "title": "Query"
+            }
+          },
+          {
+            "description": "Only the steps of this kind; without it, the kinds a Workflow places. Talk steps, which a review offers (F105), are listed only so.",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"$ref": "#/components/schemas/StepKind"},
+                {"type": "null"}
+              ],
+              "description": "Only the steps of this kind; without it, the kinds a Workflow places. Talk steps, which a review offers (F105), are listed only so.",
+              "title": "Kind"
             }
           },
           {
