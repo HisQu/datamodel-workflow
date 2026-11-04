@@ -2853,6 +2853,10 @@ On the proposal to unify the sidebar into one entry per piece of work, after the
 
 > are these thigns we can still fix tonight?
 
+(23:04):
+
+> the sidebar for all my concerns shoudl jsut be in sections for runs, one run is one thread like in t3 code, we don't dublicate jobs, we just make sureits tidy and neatly organized, and i would like to have geteilt threads to be hidden by default, so they are collapsed and you can focus on your own threads (runs) by default
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
