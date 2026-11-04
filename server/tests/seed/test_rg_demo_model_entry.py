@@ -21,7 +21,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Final
 
-from dmw.content.process.steps import HumanStepDefinition, StepContent
+from dmw.content.process.selectors import FewShotExamplesSelector
+from dmw.content.process.step_inputs import InputSource, SelectorSource
+from dmw.content.process.steps import (
+    AgentStepDefinition,
+    HumanStepDefinition,
+    SkillUseMode,
+    StepContent,
+)
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.workflows import InputBinding, StepUse, SubWorkflowUse, WorkflowContent
 from tests.seed.annual_reports_files import definitions_of, loaded_items
@@ -38,6 +45,13 @@ QUESTIONS_PART: Final = "01a19d9d-f145-73fd-a634-177c6cf5f293"
 """The library's "Draft and consolidate the questions", which it nests."""
 DEMO_REVIEW: Final = "01a1a523-2a46-7736-a333-b5d58656ecf6"
 """RG's "Review the change (demo)", derived from the library's "Review the change"."""
+DEMO_PROPOSE: Final = "01a1a5c4-51fd-7235-90de-df0dd6bf33a2"
+"""RG's "Propose the model change (demo)", derived from the library's propose step."""
+RG_STEPS: Final = {"propose": DEMO_PROPOSE, "review": DEMO_REVIEW}
+"""Demo 1's placements that run RG steps derived from the library's, by key."""
+LIBRARY_EXTRACT_STEP: Final = "01a15e6f-347c-74c0-bd8c-5e88ab740cb7"
+"""The library's "Extract instance data from the entry", which Demo 2's step derives from."""
+LOOKUP_TOOLS: Final = {"find_process_items", "read_process_item"}
 MERGE_TOOL: Final = "builtin:merge_change_set@1"
 LEFT_OUT: Final = {"equivalent_terms", "examples"}
 """DS-2 rows 5 and 7: "Match equivalent terms" and "Select similar examples"."""
@@ -107,13 +121,59 @@ def test_demo_1_runs_the_library_modelling_steps_in_their_order() -> None:
             expected[key] = pin
     pins = _pins(demo)
     assert list(pins) == list(expected), "the library's order, nothing new"
-    assert {key: pin for key, pin in pins.items() if key != "review"} == {
-        key: pin for key, pin in expected.items() if key != "review"
-    }, "every step but the final review at the library's version, no RG copy"
-    review = _definitions()[pins["review"]].definition
-    assert pins["review"].startswith(DEMO_REVIEW)
-    assert [str(source) for source in review.derived_from or ()] == [root_pins["review"]], (
-        "the final review derives from the library's at the version its Modelling mode runs"
+    assert {key: pin for key, pin in pins.items() if key not in RG_STEPS} == {
+        key: pin for key, pin in expected.items() if key not in RG_STEPS
+    }, "every step but the final review and propose at the library's version, no RG copy"
+    definitions = _definitions()
+    for key, item_id in RG_STEPS.items():
+        assert pins[key].startswith(item_id), key
+        derived = definitions[pins[key]].definition.derived_from or ()
+        assert [str(source) for source in derived] == [root_pins[key]], (
+            f"RG's {key} derives from the library's at the version its Modelling mode runs"
+        )
+
+
+def test_propose_reads_daniels_three_vitae_on_demand_through_rgs_skill() -> None:
+    """Johannes, 3 Nov 13:53: "For the demo workflows, use always these three examples". Since
+    the 4 Nov RG III 57 Run got "(No examples.)" (RG's modelling pool is empty), Demo 1's propose
+    reads Daniel's worked vitae as Demo 2's extraction does: no ranked examples in the prompt,
+    the two process lookup tools, and RG's skill that names the three, requested beside the
+    library's own skills. Otherwise it is the library's step."""
+    definitions = _definitions()
+    demo = definitions[_uses(_workflow(DEMO_ITEMS, DEMO_1))["propose"].step].definition
+    library = definitions[_pins(_workflow(LIBRARY_ITEMS, MODELLING))["propose"]].definition
+    assert isinstance(demo, AgentStepDefinition)
+    assert isinstance(library, AgentStepDefinition)
+    assert set(demo.tools.dmw) == set(library.tools.dmw) | LOOKUP_TOOLS
+    extraction = next(
+        definition
+        for content in definitions.values()
+        if isinstance(definition := content.definition, AgentStepDefinition)
+        and [str(source).split("@")[0] for source in definition.derived_from or ()]
+        == [LIBRARY_EXTRACT_STEP]
+    )
+    [vitae] = [use.skill for use in extraction.skills]
+    assert [(str(u.skill), u.use) for u in demo.skills] == [
+        *((str(u.skill), u.use) for u in library.skills),
+        (str(vitae), SkillUseMode.REQUESTED),
+    ], "the library's three skills, then RG's worked vitae, the same version Demo 2 reads"
+    ranked = [
+        source
+        for source in demo.placeholders.values()
+        if isinstance(source, SelectorSource)
+        and isinstance(source.selector, FewShotExamplesSelector)
+    ]
+    assert ranked == [], "no example ranked into the prompt"
+    examples = demo.placeholders["examples"]
+    assert isinstance(examples, InputSource)
+    assert examples.input == "examples"
+    assert not demo.inputs["examples"].required
+    assert "similar" not in demo.inputs
+    assert (demo.prompt, demo.output, demo.limits, demo.session) == (
+        library.prompt,
+        library.output,
+        library.limits,
+        library.session,
     )
 
 
