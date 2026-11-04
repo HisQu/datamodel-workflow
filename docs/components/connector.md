@@ -781,7 +781,10 @@ the ChatGPT app carries, newest version first), which a connector started outsid
 which is written as the agent's `env` path its adapter reads (`CLAUDE_CODE_EXECUTABLE`, `CODEX_PATH`) and wins over
 every other place. npm's `claude.cmd` only forwards to the native `bin/claude.exe` its package names, which the
 connector runs instead, since the Claude adapter starts its program without a shell (`AgentProgram.npmPackage`); npm's
-`codex.cmd` runs as it is, through its Node script. On Windows an npm
+`codex.cmd` runs as it is, through its Node script. On Windows, "Check again" on the PC's page first takes in the
+folders of the PATH Windows now gives a new program (the machine's, then the user's, from the registry) that the
+connector's own lacks, appended, so a program, or the Node it needs, installed while the connector ran is found
+(`childProcess/systemPath.ts`). On Windows an npm
 `.cmd` program is started through `cmd.exe /d /s /c` with each argument quoted, and arguments `cmd.exe` would expand are
 refused. `install_hint` and `login_hint` are what `status` says next.
 
