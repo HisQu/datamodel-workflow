@@ -292,12 +292,15 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   if (review.state.status !== "loaded") return <LoadStatus state={review.state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={review.reload} />;
   const value = review.state.value;
   if (place.kind === "step" && subject !== null && subject.threadId !== place.threadId) {
-    // A fork shows the change set it inherited; only the owning Thread answers it (P3).
+    // A fork shows the change set it inherited; only the owning Thread answers it (P3). Its step's inputs stay, under the link.
     return (
-      <p className="text-sm">
-        {t("reviews.inThread.elsewhere")}{" "}
-        <Link to={appPaths.threadStep(subject.threadId, subject.stepKey)} className="app-link underline">{t("reviews.inThread.openOwner")}</Link>
-      </p>
+      <>
+        <p className="text-sm">
+          {t("reviews.inThread.elsewhere")}{" "}
+          <Link to={appPaths.threadStep(subject.threadId, subject.stepKey)} className="app-link underline">{t("reviews.inThread.openOwner")}</Link>
+        </p>
+        {evidence ?? null}
+      </>
     );
   }
   const preloaded = discussion.state.status === "loaded" ? discussion.state.value : null;
