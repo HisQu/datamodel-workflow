@@ -188,6 +188,11 @@ export function absorbNamedIndividuals<T extends { readonly statement: InstanceS
     .map(({ item, layout }) => ({ shown: item, layout, absorbed: items.filter((other) => absorber.get(other) === item) }));
 }
 
+/** A part's lines as they are read: those that say something first, in text order, then those that are only evidence (AB-5). */
+export function saidFirst<T>(items: readonly ShownStatement<T>[]): ShownStatement<T>[] {
+  return [...items.filter((item) => item.layout.said.length > 0), ...items.filter((item) => item.layout.said.length === 0)];
+}
+
 /** Its classes without those above another of them (`Petition`, not also `Event`), by the data model's parents. */
 export function mostSpecificClasses(classes: readonly string[], parentsOf: (iri: string) => readonly string[]): string[] {
   const general = classesAbove(classes, parentsOf);

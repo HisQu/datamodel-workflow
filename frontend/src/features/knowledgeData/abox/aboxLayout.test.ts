@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
-import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, viewProfileOf, type AboxViewProfile, type StatementLayout } from "./aboxViewModel";
+import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, saidFirst, viewProfileOf, type AboxViewProfile, type StatementLayout } from "./aboxViewModel";
 
 // A fictional model in the shape of a factoid ontology with an evidence layer (mentions, attestations,
 // evidence sets, the entry's parts, a status on each claim); no real person, source or term.
@@ -72,6 +72,16 @@ describe("a statement's evidence folds by its project's view profile (AB-5)", ()
     expect(layout.evidence).toEqual([]);
     expect(layout.said.flatMap((description) => description.rows)).toHaveLength(6);
   });
+});
+
+it("reads a part's lines that say something first, and those that are only evidence after them", () => {
+  // Spec: the brief, 4 Nov: "the claims first, the evidence on demand"; a line that only holds evidence (the entry's
+  // structure, its extraction run) showed as a bare fold above the claims on Demo 2's accept step.
+  const structure = statement(3, [line("regest1", TYPE, `<${MODEL}Regest>`)]);
+  const keyed = [structure, person, claim].map((each) => ({ key: String(each.number), statement: each }));
+  const all = groupIndividuals([structure, person, claim], "en");
+  const shown = saidFirst(absorbNamedIndividuals(keyed, (item) => layOutStatement(describeStatement(item.statement, all, isTerm), PROFILE, parentsOf)));
+  expect(shown.map((item) => item.shown.key)).toEqual(["1", "2", "3"]);
 });
 
 describe("absorption and layout agree (Sol review R1, 4 Nov)", () => {

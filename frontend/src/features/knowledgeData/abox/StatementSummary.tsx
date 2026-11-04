@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import Chip from "../../../ui/feedback/Chip";
+import { classNames } from "../../../ui/styles/classNames";
 import { termName, type TermCards } from "../../ontology/terms/termNames";
 import { mostSpecificClasses, type Individual, type StatementDescription, type StatementLayout, type StatementValue } from "./aboxViewModel";
 import TermLink from "./TermLink";
@@ -54,9 +55,14 @@ interface Named {
   readonly commit: string;
 }
 
-/** What the text calls it: its label, else the words that say it (Daniel's surface form). */
-function nameOf(individual: Individual): string | null {
-  return individual.name ?? individual.words;
+/**
+ * What the text calls it: its label, else the words that say it (Daniel's surface form). Those
+ * words are often the whole passage beside it, so they take one line, the rest on hover.
+ */
+function NameOf({ individual, className }: { individual: Individual; className?: string }) {
+  if (individual.name !== null) return <span className={className}>{individual.name}</span>;
+  if (individual.words === null) return null;
+  return <span className={classNames("inline-block max-w-full truncate align-bottom", className)} title={individual.words}>{individual.words}</span>;
 }
 
 /** Its most specific classes, by the data model's parents; all of them until those load. */
@@ -67,12 +73,12 @@ function kindsOf(individual: Individual, cards: TermCards | null): string[] {
 function Described({ description, cards, commit }: Named & { description: StatementDescription }) {
   const { individual, rows } = description;
   // Something described by its properties is named only by a label: its words are the text beside it.
-  const name = rows.length === 0 ? nameOf(individual) : individual.name;
+  const named = rows.length === 0 || individual.name !== null;
   return (
     <>
-      <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
         {kindsOf(individual, cards).map((iri) => <Chip key={iri}><TermLink iri={iri} commit={commit} cards={cards} /></Chip>)}
-        {name === null ? null : <span className="app-title font-semibold">{name}</span>}
+        {named ? <NameOf individual={individual} className="app-title font-semibold" /> : null}
       </p>
       {rows.length === 0 ? null : (
         <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5">
@@ -97,9 +103,8 @@ function Value({ value, cards, commit }: Named & { value: StatementValue }) {
       return <TermLink iri={value.iri} commit={commit} cards={cards} />;
     case "individual": {
       const kind = kindsOf(value.individual, cards).map((iri) => termName(iri, cards, i18n.resolvedLanguage ?? "en")).join(", ");
-      const name = nameOf(value.individual);
-      if (name === null) return <>{kind === "" ? t("sources.document.regest.unnamed") : kind}</>;
-      return <>{name}{kind === "" ? null : <span className="app-text-muted text-xs"> {kind}</span>}</>;
+      if (value.individual.name === null && value.individual.words === null) return <>{kind === "" ? t("sources.document.regest.unnamed") : kind}</>;
+      return <><NameOf individual={value.individual} />{kind === "" ? null : <span className="app-text-muted text-xs"> {kind}</span>}</>;
     }
   }
 }

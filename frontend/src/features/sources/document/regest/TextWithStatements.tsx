@@ -4,7 +4,7 @@ import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { formatDocumentVersionRef } from "../../../../shared/references/contentReferences";
 import type { EvidenceMark } from "../../../annotation/textEvidence";
 import type { ChatReference } from "../../../chatReferences";
-import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
+import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, saidFirst, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
 import { useAboxViewProfile } from "../../../knowledgeData/abox/aboxViewProfile";
 import { useTermCardsByCommit } from "../../../ontology";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
@@ -61,8 +61,8 @@ export default function TextWithStatements({ document, project, results, annotat
       return layOutStatement(descriptions, profile, (iri) => terms?.get(iri)?.parents ?? []);
     };
     return {
-      byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, absorbNamedIndividuals(statements, layOut)])),
-      unplaced: absorbNamedIndividuals(placement.unplaced, layOut),
+      byPart: new Map([...placement.parts].map(([segmentPath, statements]) => [segmentPath, saidFirst(absorbNamedIndividuals(statements, layOut))])),
+      unplaced: saidFirst(absorbNamedIndividuals(placement.unplaced, layOut)),
     };
   }, [placement, commits, individuals, cards, profile]);
   // Every statement key leads to all the keys of the line that shows it.

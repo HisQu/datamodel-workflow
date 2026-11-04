@@ -103,6 +103,22 @@ it("draws any statement of the pinned model with the model's labels in the reade
   }
 });
 
+it("names an individual without a label by the words that say it, on one line, whole on hover", async () => {
+  // Spec: the brief, 4 Nov, "no repeated text": on Demo 2's accept step each participation and state was named by its
+  // claim's whole passage, again and again beside that passage. The words stay findable, in full, on hover.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(factoid, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS })); await Promise.resolve(); });
+    const named = [...container.querySelectorAll("dd span[title]")].find((span) => span.textContent === "supplicat Ortwinus");
+    expect(named?.getAttribute("title")).toBe("supplicat Ortwinus");
+    expect(named?.className).toContain("truncate");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
 it("shows what a statement says open and its evidence closed, with the note where it belongs", async () => {
   // Spec: Johannes, 4 Nov 06:51, "clarity and focus"; the brief: the claims first, the evidence on demand
   // (AB-5). A note on a statement that only names someone is about its evidence and folds with it; a note on
