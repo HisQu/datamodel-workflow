@@ -99,25 +99,16 @@ class DmwSettings(BaseSettings):
         return (env_settings, init_settings)
 
 
-def shipped_content_settings() -> ContentSettings:
-    """The `[content]` settings `configuration_defaults.toml` ships, for code that writes
-    item files as the server does without its configuration, such as a seed load."""
-    return ContentSettings.model_validate(_shipped_default_values().get("content"))
-
-
-def _shipped_default_values() -> ConfigurationValues:
-    return _parse_toml(
+def shipped_capability_vocabulary() -> CapabilityVocabulary:
+    """The vocabulary `configuration_defaults.toml` ships (CAP-5), for compositions built
+    without settings, such as tests and seed checks."""
+    default_values = _parse_toml(
         resources.files(_DEFAULTS_FILE_PACKAGE)
         .joinpath(DEFAULTS_FILE_NAME)
         .read_text(encoding="utf-8"),
         source_name=DEFAULTS_FILE_NAME,
     )
-
-
-def shipped_capability_vocabulary() -> CapabilityVocabulary:
-    """The vocabulary `configuration_defaults.toml` ships (CAP-5), for compositions built
-    without settings, such as tests and seed checks."""
-    content = _shipped_default_values().get("content")
+    content = default_values.get("content")
     entries = content.get("capability_vocabulary", {}) if isinstance(content, dict) else {}
     return CapabilityVocabulary(
         definitions={

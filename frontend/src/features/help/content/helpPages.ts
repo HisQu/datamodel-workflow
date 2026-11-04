@@ -5,7 +5,7 @@
 export const HELP_GROUPS = [
   { id: "start", pages: ["start", "projects", "connectors", "agents"] },
   { id: "documents", pages: ["documents", "import"] },
-  { id: "work", pages: ["threads", "reviews", "memories", "workflows", "batches"] },
+  { id: "work", pages: ["threads", "reviews", "memories", "workflows"] },
   { id: "dataModel", pages: ["data-model", "data"] },
   { id: "settings", pages: ["profile", "github", "project-settings", "administration", "server-keys"] },
   { id: "reference", pages: ["glossary"] },

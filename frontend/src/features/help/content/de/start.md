@@ -1,6 +1,6 @@
-# Willkommen beim DMW
+# Willkommen beim Datamodel Workflow (DMW)
 
-Der **DMW** unterstützt bei der systematischen Extraktion von Informationen
+Der **Datamodel Workflow** unterstützt bei der systematischen Extraktion von Informationen
 aus seriellen Quellen.
 Auf Basis des Korpus ermöglicht der DMW, eine Ontologie zu bauen und Aussagen über die vom
 Nutzenden definierte Domäne zu machen.
@@ -52,8 +52,7 @@ Mengen an Dokumenten zeitgleich und effizient bearbeiten zu können.
    Ihrem eigenen PC ab. Deshalb benötigen Sie selbst ein Abonnement
    bei zum Beispiel Claude Code oder Codex und müssen Ihren PC mithilfe
    des DMW Connectors verbinden, bevor Sie die Agentenfunktionen nutzen
-   können. Alternativ kann Ihnen ein Administrator oder eine Administratorin die
-   Berechtigung geben, einen [Serverschlüssel](/help/server-keys) zu nutzen.
+   können.
 
 ## Ihre ersten Schritte {#first-steps}
 
