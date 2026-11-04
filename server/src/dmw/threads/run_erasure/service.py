@@ -283,7 +283,7 @@ class RunErasure:
                 ErrorCode.CONTENT_VERSION_CONFLICT,
             }:
                 raise
-            return await self._refuse(operation, _proposal_refusal(operation, error))
+            return await self._refuse(operation, await self._proposal_refusal(operation, error))
         try:
             await self._results.erase(operation.project_id, operation.results)
         except DmwError as error:  # a release or lineage result made since: none erased
@@ -403,6 +403,21 @@ class RunErasure:
             )
         return kept
 
+    async def _proposal_refusal(self, operation: ErasureOperation, error: DmwError) -> Kept:
+        """What module B's refusal names: the change set that keeps the Runs now, and those of
+        the frozen list it erased before it (no longer listed)."""
+        refused = (error.details or {}).get("change_set_id")
+        kept: Kept = {
+            ErasureKeptKind.CHANGE_SETS: (str(refused),) if refused else operation.proposals
+        }
+        listed = await self._context.content.run_proposal_erasure.change_sets_of_runs(
+            operation.runs
+        )
+        left = {found.change_set_id for found in listed}
+        if erased := tuple(proposal for proposal in operation.proposals if proposal not in left):
+            kept[ErasureKeptKind.ALREADY_ERASED] = erased
+        return kept
+
     async def _erasable_proposals(self, runs: Sequence[ThreadId]) -> tuple[ChangeSetId, ...]:
         """The change sets module B erases with the Runs: those it names no keeper for."""
         found = await self._context.content.run_proposal_erasure.change_sets_of_runs(runs)
@@ -428,18 +443,6 @@ class RunErasure:
             *(str(comment.comment_id) for comment in discussion.comments),
             *(str(issue.issue_id) for issue in discussion.issues),
         )
-
-
-def _proposal_refusal(operation: ErasureOperation, error: DmwError) -> Kept:
-    """What module B's refusal names: the change set that keeps the Runs now, and those its
-    call erased before it."""
-    details = error.details or {}
-    refused = details.get("change_set_id")
-    kept: Kept = {ErasureKeptKind.CHANGE_SETS: (str(refused),) if refused else operation.proposals}
-    erased = details.get("erased")
-    if isinstance(erased, list) and erased:
-        kept[ErasureKeptKind.ALREADY_ERASED] = tuple(str(each) for each in erased)
-    return kept
 
 
 def _refusal(operation: ErasureOperation) -> DmwError:
