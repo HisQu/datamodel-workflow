@@ -14,7 +14,12 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.seeding.change_set_history import ChangeSetHistory
-from dmw.seeding.change_set_replay import ChangeSetReplay, replay_change_set
+from dmw.seeding.change_set_replay import (
+    ChangeSetReplay,
+    recorded_items,
+    replay_change_set,
+    without_items,
+)
 from dmw.seeding.document_versions import documents_of
 from dmw.seeding.failures import SeedingFailedError
 
@@ -25,6 +30,7 @@ if TYPE_CHECKING:
     from dmw.seeding.document_versions import LoadedDocuments
     from dmw.seeding.library_pins import ProjectPins
     from dmw.seeding.saved_runs import ReplayedChangeSet, SavedRun
+    from dmw.seeding.shipped_versions import SeedVersions
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +44,9 @@ class SavedRunReport:
     edited_replays_left: tuple[str, ...] = ()
     """Titles of open replays someone committed to after the replay's last write, or that
     no keyed replay wrote: left as they are, unresumed or unfinished."""
+    items_kept_changed: tuple[str, ...] = ()
+    """A history's items a person changed on the server since the seed, left out of the
+    change set that would replace them, as `<replay title>: <item ID>`."""
 
 
 def seed_saved_runs(
@@ -60,16 +69,21 @@ def seed_saved_runs(
     )
 
 
-def replay_history(
+def replay_history(  # noqa: PLR0913 - the history, where, its pins, and what it leaves out
     api: DmwApiClient,
     project_id: str,
     history: ChangeSetHistory,
     pins: ProjectPins | None = None,
+    *,
     retired: frozenset[str] = frozenset(),
+    own: SeedVersions | None = None,
 ) -> SavedRunReport:
     """Replay a history's change sets in order, as their curators merged them. A recorded
     replace of an item the seed retires (`retired`) that the project no longer holds is left
-    out: the project removed it, and a removed item comes back only as draft or active."""
+    out: the project removed it, and a removed item comes back only as draft or active. With
+    `own`, a new replay also leaves out an item the project holds at a version the seed did
+    not write: a person changed it on the server since, and it is kept and named (F158 2c)."""
+    keeps = None if own is None else (lambda reference: not own.wrote(api, reference))
     replays = [
         replay_change_set(
             api,
@@ -77,6 +91,7 @@ def replay_history(
             _without_removed(api, project_id, change_set, retired),
             pins,
             historical=True,
+            keeps=keeps,
         )
         for change_set in history.change_sets
     ]
@@ -86,6 +101,11 @@ def replay_history(
         thread_id=None,
         change_sets_replayed=sum(replay.made for replay in replays),
         edited_replays_left=_edited_titles(history.change_sets, replays),
+        items_kept_changed=tuple(
+            f"{change_set.replay_title}: {item_id}"
+            for change_set, replay in zip(history.change_sets, replays, strict=True)
+            for item_id in replay.kept
+        ),
     )
 
 
@@ -94,11 +114,7 @@ def _without_removed(
 ) -> ReplayedChangeSet:
     """The change set without its replaces of retired items the project no longer holds; an
     item it creates itself stays, with every revision of it."""
-    recorded = [
-        item
-        for items in (change_set.items, *(revision.items for revision in change_set.revisions))
-        for item in items
-    ]
+    recorded = recorded_items(change_set)
     created = {item.item_id for item in recorded if item.operation == "create"}
     replaced = {
         item.item_id
@@ -106,23 +122,7 @@ def _without_removed(
         if item.operation == "replace" and item.item_id in retired - created
     }
     removed = {item_id for item_id in replaced if api.item_reference(project_id, item_id) is None}
-    if not removed:
-        return change_set
-    return change_set.model_copy(
-        update={
-            "items": tuple(item for item in change_set.items if item.item_id not in removed),
-            "revisions": tuple(
-                revision.model_copy(
-                    update={
-                        "items": tuple(
-                            item for item in revision.items if item.item_id not in removed
-                        )
-                    }
-                )
-                for revision in change_set.revisions
-            ),
-        }
-    )
+    return without_items(change_set, removed)
 
 
 def _seed_saved_run(

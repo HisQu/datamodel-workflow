@@ -189,6 +189,21 @@ def _report_text(project_name: str, report: SeedReport) -> str:
             f"replaced, {layer.items_present} already there"
             for layer in report.layers
         ),
+        *(
+            f"Kept in {layer.name}/, changed on the server since the seed: "
+            + ", ".join(layer.items_kept_changed)
+            for layer in report.layers
+            if layer.items_kept_changed
+        ),
+        *(
+            f"Kept from the history, changed on the server since the seed: {kept}"
+            for history in report.history
+            for kept in history.items_kept_changed
+        ),
+        *(
+            f"Kept though the seed retired it, changed on the server since: {kept}"
+            for kept in report.retired_kept_changed
+        ),
         "Merged change sets: " + (", ".join(report.merged_change_set_ids) or "none needed"),
         *(
             f"History {past.title!r}: {past.change_sets_replayed} change sets replayed"
