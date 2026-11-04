@@ -124,7 +124,28 @@ export function installedProgramPath(agent: AgentConfiguration, program: AgentPr
   const configured = program.pathVariable === null ? undefined : environmentValue(agent.env ?? {}, program.pathVariable);
   if (configured !== undefined) return configured;
   const agentEnvironment = environment ?? childEnvironment({ kind: "agent", alsoPassed: [] });
-  return findExecutable(program.command, agentEnvironment, platform) ?? inInstallPlaces(program, agentEnvironment, platform, root);
+  const found = findExecutable(program.command, agentEnvironment, platform) ?? inInstallPlaces(program, agentEnvironment, platform, root);
+  return found === null ? null : npmNativeProgram(found, program, platform);
+}
+
+/**
+ * The program npm's Windows command script (`claude.cmd`) only forwards to: the native `.exe` its
+ * package names as its `bin` (`"claude": "bin/claude.exe"`). The adapter starts its program
+ * without a shell, which a `.cmd` needs (Node refuses it: spawn EINVAL), so that `.exe` is what
+ * runs. Any other program, or a `bin` that is a script, is taken as found.
+ */
+function npmNativeProgram(found: string, program: AgentProgram, platform: NodeJS.Platform): string {
+  if (platform !== "win32" || program.npmPackage === null || !/\.cmd$/i.test(found)) return found;
+  const packageFolder = path.join(path.dirname(found), "node_modules", ...program.npmPackage.split("/"));
+  let bin: unknown;
+  try {
+    bin = (JSON.parse(fs.readFileSync(path.join(packageFolder, "package.json"), "utf8")) as { bin?: Record<string, unknown> }).bin?.[program.command];
+  } catch {
+    return found;
+  }
+  if (typeof bin !== "string" || !/\.exe$/i.test(bin)) return found;
+  const native = path.join(packageFolder, bin);
+  return isInside(native, packageFolder) && fs.statSync(native, { throwIfNoEntry: false })?.isFile() === true ? native : found;
 }
 
 /**

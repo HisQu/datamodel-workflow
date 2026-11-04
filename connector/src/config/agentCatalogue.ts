@@ -99,6 +99,12 @@ export interface AgentProgram {
   /** The package the carried adapter takes its pinned program from; `null` when nothing is bundled. */
   readonly bundledPackage: string | null;
   /**
+   * The npm package whose native `bin` npm's Windows command script only forwards to, which the
+   * connector then runs itself: its adapter starts its program without a shell, which a `.cmd`
+   * needs. `null` where the command script runs as it is.
+   */
+  readonly npmPackage: string | null;
+  /**
    * Folders the agent's own installers put its command in, as they document them or as their
    * apps keep it, in the order they are looked in. The connector looks there after the PATH an
    * agent gets, which a program started outside a shell may lack (F117: Claude Code's native
@@ -170,6 +176,7 @@ const claudeCode: AgentProgram = {
   pathVariable: "CLAUDE_CODE_EXECUTABLE",
   installUrl: "https://code.claude.com/docs/en/setup",
   bundledPackage: "@anthropic-ai/claude-agent-sdk",
+  npmPackage: "@anthropic-ai/claude-code",
   // The installs its setup page names (installUrl): the native installer's `~/.local/bin`, npm,
   // WinGet and Homebrew; then the Claude app's.
   installPlaces: [{ under: "home", path: [".local", "bin"], platforms: everyPlatform }, npmGlobalOnWindows, winget, ...homebrew, ...claudeAppPlaces],
@@ -182,6 +189,9 @@ const codex: AgentProgram = {
   pathVariable: "CODEX_PATH",
   installUrl: "https://github.com/openai/codex#quickstart",
   bundledPackage: "@openai/codex",
+  // Its npm `bin` is a Node script (bin/codex.js): its command script runs it, and the Codex
+  // adapter starts a .cmd through cmd.exe (cross-spawn).
+  npmPackage: null,
   // The installs its quickstart names (installUrl): npm, WinGet, Homebrew and its own installer
   // (openai/codex scripts/install: %LOCALAPPDATA%\Programs\OpenAI\Codex\bin, `~/.local/bin`);
   // then the ChatGPT app's.
@@ -202,6 +212,7 @@ const openCode: AgentProgram = {
   pathVariable: null,
   installUrl: "https://opencode.ai/download",
   bundledPackage: null,
+  npmPackage: null,
   // None: its command itself runs, found on PATH; no variable could point it at another folder.
   installPlaces: [],
 };
