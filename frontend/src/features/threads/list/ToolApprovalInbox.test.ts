@@ -62,7 +62,8 @@ it.each([true, false])("renders listing approvals without reading the Thread (pa
       root.render(createElement(MemoryRouter, null, createElement(ThreadListRow, { summary, hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined })));
     });
     expect(host.textContent).toContain("Tool approval · Run expand_entry on Desk PC");
-    expect(host.textContent).toContain("Pending approval");
+    // T3 Code's labels (the orchestrator, 23:36): a pending approval is its own label, Approval.
+    expect(host.textContent).toContain("Approval");
     expect(useApprovalTarget).toHaveBeenCalledWith("pc");
     expect(host.textContent).not.toContain("Expires");
     await act(async () => {

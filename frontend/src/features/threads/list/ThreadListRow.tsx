@@ -8,6 +8,7 @@ import Chip from "../../../ui/feedback/Chip";
 import { classNames } from "../../../ui/styles/classNames";
 import { useThreadRowFacts } from "../data/useThreadRowFacts";
 import ThreadConnectionSign from "../status/ThreadConnectionSign";
+import { outranksWoke } from "../status/runStateLabels";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import type { InboxPlace } from "./inboxPlacement";
 import ThreadFiledUnder from "./ThreadFiledUnder";
@@ -54,7 +55,8 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
   const { t, i18n } = useTranslation();
   const facts = useThreadRowFacts(summary);
   const unread = facts.unread && !selected;
-  const woke = place === "woke";
+  // T3 Code's precedence (23:36): Approval, Input, Working and Failed show over "Woke"; "Woke" shows over Done.
+  const woke = place === "woke" && !outranksWoke(facts.status);
   // The requests the line's waits carry, as the host's PC reports them (W-22).
   const approvals = (summary.projection.waits ?? []).flatMap((wait) => (wait.approval == null ? [] : [wait.approval]));
   const waiting = summary.projection.open_human_step;
@@ -100,25 +102,20 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
         aria-current={selected ? "page" : undefined}
         aria-keyshortcuts={drag?.onMove === undefined ? undefined : "Alt+ArrowUp Alt+ArrowDown"}
       >
-        <span className="flex items-start gap-1.5">
-          <span
-            className={classNames("mt-1.5 h-2 w-2 shrink-0 rounded-full", unread ? "bg-[var(--app-accent)]" : "bg-transparent")}
-            aria-hidden="true"
-          />
-          {unread ? <span className="sr-only">{t("threads.list.unread")}</span> : null}
-          <span className={classNames("line-clamp-2 min-w-0 flex-1 break-words leading-snug", unread ? "font-semibold" : "font-medium")} title={summary.title}>
-            {summary.title}
-          </span>
+        {/* His row (4 Nov 23:17): the name over two lines, then the meta line; no column kept for a dot. Unread reads bold. */}
+        {unread ? <span className="sr-only">{t("threads.list.unread")}</span> : null}
+        <span className={classNames("line-clamp-2 block break-words leading-snug", unread ? "font-semibold" : "font-medium")} title={summary.title}>
+          {summary.title}
         </span>
         {/* The subject gives way down to a few characters; where even that does not fit, the
             time and host move below, still at the right. */}
-        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 pl-3.5">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
           {/* First, so it stays while the actions take the host's and time's place. */}
           <ThreadConnectionSign state={summary.state} />
           {woke ? (
             <Chip tone="warning" size="compact" title={t("threads.list.placement.wokeTitle")}>{t("threads.list.placement.woke")}</Chip>
           ) : null}
-          <ThreadStatusBadge status={facts.status} waiting={waiting ?? null} hostName={hostName} seen={!unread} compact={true} />
+          {woke ? null : <ThreadStatusBadge status={facts.status} waiting={waiting ?? null} hostName={hostName} seen={!unread} compact={true} />}
           {place === "snoozed" && snoozedUntil !== null ? (
             <span className="app-text-muted text-xs">{t("threads.list.placement.snoozedUntil", { time: formatDateTime(snoozedUntil, i18n.resolvedLanguage) })}</span>
           ) : null}

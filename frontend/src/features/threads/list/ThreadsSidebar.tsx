@@ -12,9 +12,9 @@ import { useThreadPlacements } from "../data/useThreadPlacements";
 import HostOfferInbox from "../hosting/HostOfferInbox";
 import { useNewThread } from "../prepare";
 import NewThreadBlocked, { CoreReadOnlyReason } from "./NewThreadBlocked";
-import { useReviewInbox } from "../../reviews";
-import { inboxSubjects } from "./inboxRuns";
-import ProjectInbox from "./ProjectInbox";
+import { revalidateReviewInbox, useReviewInbox } from "../../reviews";
+import { presenting, runlessProposals, runlessWaiting, runsWaitingForMe } from "./runlessWaiting";
+import WaitingItemRow from "./WaitingItemRow";
 import SidebarShelf from "./SidebarShelf";
 import ThreadListRow from "./ThreadListRow";
 import ThreadSearchResults from "./ThreadSearchResults";
@@ -89,7 +89,6 @@ export default function ThreadsSidebar() {
         )}
       </Field>
       <HostOfferInbox />
-      <ProjectInbox projectId={projectId} />
       {searching ? (
         <ThreadSearchResults query={query} nameOf={people.nameOf} />
       ) : (
@@ -112,16 +111,30 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
   const selectedThreadId = threadMatch?.params.threadId ?? offerMatch?.params.threadId ?? null;
   const { state, reload } = useProjectThreads(projectId);
   const placements = useThreadPlacements(projectId);
-  // The Runs the inbox above leads into, listed there once (run-frame P3).
+  // One Run is one row (Johannes, 4 Nov 23:04); what waits for the person and belongs to no listed Run is a row too.
   const inbox = useReviewInbox(projectId);
-  const inInbox = inbox?.status === "loaded" ? inboxSubjects(inbox.value) : undefined;
+  useEffect(() => { revalidateReviewInbox(projectId); }, [projectId]);
   const [dragged, setDragged] = useState<string | null>(null);
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
+  const read = inbox?.status === "loaded" ? inbox.value : null;
+  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, read === null ? undefined : runsWaitingForMe(read));
+  // What waits for the person is always in view: a row of its own unless a Run row in view presents it (Sol r1 S1, S2).
+  const inView = [...sections.pinned, ...sections.active].flatMap(({ summary }) => {
+    const changeSet = summary.projection.open_human_step?.change_set_id;
+    return changeSet == null ? [] : [presenting(summary.threadId, changeSet)];
+  });
+  const runless = read === null ? [] : runlessWaiting(read, new Set(inView));
+  const waiting = runless.length === 0 ? null : <ul className="space-y-0.5">{runless.map((item) => <WaitingItemRow key={item.key} item={item} />)}</ul>;
+  const proposals = read === null ? [] : runlessProposals(read, new Set(state.value.map((run) => run.threadId)));
+  const mine = proposals.length === 0 ? null : (
+    <SidebarShelf storageKey="dmw.threads.shelf.myOpenProposals" title={t("reviews.collaboration.inbox.sections.myOpenProposals.shelf", { count: proposals.length })}>
+      {(open) => (open ? <ul className="space-y-0.5">{proposals.map((item) => <WaitingItemRow key={item.key} item={item} waitsForMe={false} />)}</ul> : null)}
+    </SidebarShelf>
+  );
   if (state.value.length === 0) {
-    return <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p>;
+    return waiting === null && mine === null ? <p className="app-text-muted px-2 py-3 text-xs">{t("threads.list.empty")}</p> : <>{waiting}{mine}</>;
   }
-  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, inInbox);
   const pins = sections.pinned.map((pin) => pin.summary.threadId);
   const dropOn = (target: DropTarget) => {
     if (dragged !== null) placements.drop(planThreadDrop(sections, dragged, target));
@@ -176,8 +189,10 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
         </section>
       )}
       <div {...dropZone("active")} className={dragged === null ? undefined : "min-h-6 rounded outline-dashed outline-1"}>
+        {waiting}
         {rows(sections.active, "active")}
       </div>
+      {mine}
       {SHELVES.map((shelf) => (
         <Shelf
           key={shelf}

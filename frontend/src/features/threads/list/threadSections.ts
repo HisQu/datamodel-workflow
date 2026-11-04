@@ -1,7 +1,6 @@
 import type { ThreadPlacement } from "../../../api/threads/placementsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { inboxPlace, type InboxPlace } from "./inboxPlacement";
-import { waitsOnTheInbox, type InboxSubjects } from "./inboxRuns";
 
 /**
  * The person's Thread list in sections, as T3 Code's sidebar has them (F44; Johannes, 27 Oct:
@@ -13,8 +12,7 @@ import { waitsOnTheInbox, type InboxSubjects } from "./inboxRuns";
  * F109, "Just because a thread was shared to us does not mean we can't do that through showing
  * it in a category on the left. Just like settled is one."), working, else active (Woke Threads
  * among them). Done, Ready and Closed are statuses, not sections: they show as the row's badge
- * in whichever section it is. A Run the inbox's Waiting for you leads into (`inInbox`) is reached there: it isn't
- * listed again in Active or Shared (run-frame P3), while a pin, a snooze or a settle keeps its own place.
+ * in whichever section it is. One Run is one row, its review too (Johannes, 4 Nov 23:04).
  */
 export type ThreadSection = "pinned" | "active" | "working" | "shared" | "snoozed" | "settled";
 
@@ -27,8 +25,6 @@ export interface PlacedThread {
 }
 
 export type ThreadSections = Readonly<Record<ThreadSection, readonly PlacedThread[]>>;
-
-const NONE: InboxSubjects = new Map();
 
 function sectionOf(thread: PlacedThread, currentUserId: string | null): ThreadSection {
   if (thread.place === "snoozed" || thread.place === "settled") return thread.place;
@@ -93,16 +89,15 @@ export function threadSections(
   placements: ReadonlyMap<string, ThreadPlacement>,
   now: number,
   currentUserId: string | null,
-  inInbox: InboxSubjects = NONE,
+  waitingForMe: ReadonlySet<string> = new Set(),
 ): ThreadSections {
   const sections: Record<ThreadSection, PlacedThread[]> = { pinned: [], active: [], working: [], shared: [], snoozed: [], settled: [] };
   for (const summary of threads) {
     const placement = placements.get(summary.threadId);
     const thread = { summary, placement, place: inboxPlace(placement, now) };
     const section = sectionOf(thread, currentUserId);
-    // One entrance per task (run-frame P3): the inbox's row leads into the review this Run waits on.
-    if ((section === "active" || section === "shared") && waitsOnTheInbox(summary, inInbox)) continue;
-    sections[section].push(thread);
+    // What waits for this person's input is never folded away under Shared (23:23, on Johannes's 23:04 words).
+    sections[section === "shared" && waitingForMe.has(summary.threadId) ? "active" : section].push(thread);
   }
   for (const section of THREAD_SECTIONS) sections[section].sort(ORDER[section](now));
   return sections;
