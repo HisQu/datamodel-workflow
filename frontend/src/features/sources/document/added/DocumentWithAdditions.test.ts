@@ -114,6 +114,8 @@ it("shows the text once, and each statement once, beside its part, without its q
   expect(lines.map((line) => line.getAttribute("data-statements"))).toEqual(["thread#4#1 thread#4#2"]);
   expect(lines[0]?.textContent).toContain("beneficeIn");
   expect(host.querySelector("q, blockquote")).toBeNull();
+  // Usability round 5 (4 Nov), P3: "'Statements · Open' doesn't say where it leads"; a link says where it leads (IM-THREAD).
+  expect([...host.querySelectorAll("a")].map((link) => link.textContent)).toContain("Open their result");
 });
 
 // Spec: O-1, "two blocks linked both ways" (AB-6): pointing at a statement highlights its words; clicking
