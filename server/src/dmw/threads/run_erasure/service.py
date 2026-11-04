@@ -264,8 +264,11 @@ class RunErasure:
                 own=[proposal for proposal in own if str(proposal) in operation.proposals],
             )
         )
-        if kept and (erased := sorted(set(operation.results) - set(results.results))):
-            kept[ErasureKeptKind.ALREADY_ERASED] = tuple(erased)
+        if kept:  # what an earlier call of the same erasure already took (Sol r1 S2)
+            gone = set(operation.proposals) - await self._listed_proposals(operation.runs)
+            erased = (*sorted(set(operation.results) - set(results.results)), *sorted(gone))
+            if erased:
+                kept[ErasureKeptKind.ALREADY_ERASED] = erased
         return kept
 
     async def _erase_results(self, operation: ErasureOperation) -> ErasureOperation:
@@ -410,13 +413,16 @@ class RunErasure:
         kept: Kept = {
             ErasureKeptKind.CHANGE_SETS: (str(refused),) if refused else operation.proposals
         }
-        listed = await self._context.content.run_proposal_erasure.change_sets_of_runs(
-            operation.runs
-        )
-        left = {found.change_set_id for found in listed}
+        left = await self._listed_proposals(operation.runs)
         if erased := tuple(proposal for proposal in operation.proposals if proposal not in left):
             kept[ErasureKeptKind.ALREADY_ERASED] = erased
         return kept
+
+    async def _listed_proposals(self, runs: Sequence[ThreadId]) -> set[str]:
+        """Every change set module B still lists for the Runs, kept or not: a frozen proposal
+        missing here is gone."""
+        found = await self._context.content.run_proposal_erasure.change_sets_of_runs(runs)
+        return {each.change_set_id for each in found}
 
     async def _erasable_proposals(self, runs: Sequence[ThreadId]) -> tuple[ChangeSetId, ...]:
         """The change sets module B erases with the Runs: those it names no keeper for."""

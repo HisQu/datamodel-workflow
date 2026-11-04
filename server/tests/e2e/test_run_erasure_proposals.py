@@ -11,6 +11,7 @@ proposal records it.
 
 from __future__ import annotations
 
+import uuid
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -18,16 +19,21 @@ import pytest
 from dmw.api.resources import ApplicationResources
 from dmw.content.public.project import CreateItem, OntologyModuleContent
 from dmw.content.public.versioning import ChangeSetOrigin
-from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
+from dmw.data import RunResults
+from dmw.data.knowledge.services.result_erasure import ResultErasure
+from dmw.kernel.ids import ChangeSetId, ProjectId, ThreadId, UserId
 from dmw.kernel.refs import ThreadEntryRef
+from dmw.threads.persistence.entries import ENTRIES_COLLECTION_NAME
 from tests.e2e.test_library_redesign_knowledge_runs import (
     test_extraction_new_plans_runs_its_unit_and_accepts_the_vita_in_one_decision as extract_a_vita,
 )
-from tests.e2e.test_run_erasure import _confirmed, _erasure, _root
+from tests.e2e.test_run_erasure import RELEASE, _confirmed, _erasure, _root
 from tests.fictional_ontologies import CORE_TURTLE
 from tests.support import admit_any_pins, at, each
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from tests.api.companion_captures_setup import SeededLibrary
     from tests.api.threads_setup import ApiWorld
 
@@ -187,3 +193,75 @@ def test_a_proposal_reopened_after_the_dry_run_refuses_and_stays(
     assert _change_set_status(library_world, change_set) == 200, "the reopened one stays"
     stays = library_world.client.get(f"/api/threads/{root}", headers=library_world.headers)
     assert stays.status_code == 200, stays.text
+
+
+def test_another_runs_tool_call_that_read_the_proposal_keeps_it(
+    library_world: ApiWorld, seeded_library: SeededLibrary
+) -> None:
+    """Sol r1 S1 (hookup): another Run's `read_change_set` call records the change set in its
+    arguments without claiming its review; that reference stays, so it keeps the Runs."""
+    extract_a_vita(library_world, seeded_library)
+    root = _root(library_world)
+    change_set = _proposed(library_world, _unit_entry(library_world, root))
+    _scrapped(library_world, change_set)
+    connection = _resources(library_world).database_connection
+
+    async def read_elsewhere() -> None:
+        await connection.document_collection(ENTRIES_COLLECTION_NAME).insert_one(
+            {
+                "_id": uuid.uuid4(),
+                "thread_id": uuid.uuid4(),
+                "payload": {"kind": "tool_call", "arguments": {"change_set_id": change_set}},
+            }
+        )
+
+    assert library_world.client.portal is not None
+    library_world.client.portal.call(read_elsewhere)
+
+    status, dry = _erasure(library_world, {"thread_ids": [root], "dry_run": True})
+
+    assert status == 200, dry
+    assert at(dry, "erasable") is False
+    [named] = each(at(dry, "inventory", "kept", "named_elsewhere"))
+    assert str(named).startswith(f"{ENTRIES_COLLECTION_NAME}/"), named
+
+
+def test_a_resume_refused_after_the_proposals_went_names_them_as_erased(
+    library_world: ApiWorld, seeded_library: SeededLibrary, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol r1 S2 (hookup): a call stops after module B erased the proposals; before it is
+    repeated, a release comes to hold one of the Runs' results. The refusal names the proposals
+    as already erased, never "nothing was erased"."""
+    extract_a_vita(library_world, seeded_library)
+    root = _root(library_world)
+    change_set = _proposed(library_world, _unit_entry(library_world, root))
+    _scrapped(library_world, change_set)
+    _dry, confirmed = _confirmed(library_world, root)
+    results_of_runs = ResultErasure.results_of_runs
+    stopped: list[bool] = []
+
+    async def stops(*_arguments: object) -> int:
+        stopped.append(True)
+        message = "The server stopped."
+        raise RuntimeError(message)
+
+    async def released(
+        erasure: ResultErasure, project_id: ProjectId, runs: Sequence[ThreadId]
+    ) -> RunResults:
+        found = await results_of_runs(erasure, project_id, runs)
+        if not stopped:
+            return found
+        return RunResults(results=found.results, released=(RELEASE,), built_on=())
+
+    with monkeypatch.context() as patched:
+        patched.setattr(ResultErasure, "erase", stops)
+        status, _stopped = _erasure(library_world, confirmed)
+        assert status == 500, "the app answers an unexpected stop with a 500"
+    assert _change_set_status(library_world, change_set) == 404, "module B erased it first"
+    monkeypatch.setattr(ResultErasure, "results_of_runs", released)
+
+    status, refused = _erasure(library_world, confirmed)
+
+    assert (status, at(refused, "code")) == (409, "illegal_state_transition"), refused
+    assert at(refused, "details", "kept", "releases") == [RELEASE]
+    assert change_set in each(at(refused, "details", "kept", "already_erased"))

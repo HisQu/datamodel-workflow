@@ -166,7 +166,8 @@ class ErasureRecords:
         batches: Sequence[BatchId],
     ) -> list[str]:
         """Module C's records that name these change sets and do not go with the Runs, as
-        `<collection>/<id>`: another Thread's entry or open review step, another batch's chunk,
+        `<collection>/<id>`: another Thread's entry (a tool call's arguments or result, a notice,
+        a reviewed input) or open review step, another batch's chunk,
         or a maintained rebuild. Each keeps the change set, and with it the Runs."""
         if not change_set_ids:
             return []
@@ -182,6 +183,7 @@ class ErasureRecords:
                         {path: {"$in": texts}}
                         for path in (
                             "payload.change_set_id",
+                            "payload.arguments.change_set_id",
                             "payload.output.change_set_id",
                             "payload.result.change_set_id",
                             "payload.inputs.value.change_set_id",
