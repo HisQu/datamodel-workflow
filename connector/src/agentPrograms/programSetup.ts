@@ -58,6 +58,8 @@ export async function programSetupOffer(
   options: {
     readonly fetch?: typeof fetch;
     readonly environment?: NodeJS.ProcessEnv;
+    /** The file system's root that install places are under: `/` by default, a fictional one in tests. */
+    readonly root?: string;
     /** The bundled program for this PC; the connector's lockfile's by default, a packaged one in tests. */
     readonly bundledProgram?: (program: AgentProgram) => BundledProgram | null;
     /** The tray's words by default. */
@@ -72,7 +74,7 @@ export async function programSetupOffer(
       const pinned = bundledProgramFor(program);
       const bundled = pinned === null ? null : bundledOfferOf(pinned, dataDirectory);
       if (pinned === null || bundled === null || !bundled.downloadable || bundled.present) return null;
-      const ownPath = installedProgramPath(agent, program, options.environment);
+      const ownPath = installedProgramPath(agent, program, options.environment, process.platform, options.root);
       const sizeBytes = await pinnedDownloadSize(pinnedDownloadOf(pinned), options.fetch).catch(() => null);
       return {
         agent_id: agentId,

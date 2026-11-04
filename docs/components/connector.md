@@ -774,8 +774,17 @@ merges that with the user's file, and Codex runs them without asking. Only `prof
 keeps them out; the local template should default to it ([roadmap inputs](../roadmap-inputs.md)).
 
 **Agent commands** are found on `PATH`. Claude Code's and Codex's own installs are also found in the folders their
-installers document (`AgentProgram.installPlaces`: Claude Code's native `~/.local/bin`, npm's global folder on
-Windows, Homebrew), which a connector started outside a shell may not have on `PATH` (F117). On Windows an npm
+installers document and their apps keep them in (`AgentProgram.installPlaces`: Claude Code's native `~/.local/bin`,
+npm's global folder on Windows, Homebrew; the Claude Code the Claude app downloads for its Code tab, and the `codex`
+the ChatGPT app carries, newest version first), which a connector started outside a shell may not have on `PATH`
+(F117, 4 Nov). Where none is found, the PC owner points at the program once on the PC's page ("Choose the program…"),
+which is written as the agent's `env` path its adapter reads (`CLAUDE_CODE_EXECUTABLE`, `CODEX_PATH`) and wins over
+every other place. npm's `claude.cmd` only forwards to the native `bin/claude.exe` its package names, which the
+connector runs instead, since the Claude adapter starts its program without a shell (`AgentProgram.npmPackage`); npm's
+`codex.cmd` runs as it is, through its Node script. On Windows, "Check again" on the PC's page first takes in the
+folders of the PATH Windows now gives a new program (the machine's, then the user's, from the registry) that the
+connector's own lacks, appended, so a program, or the Node it needs, installed while the connector ran is found
+(`childProcess/systemPath.ts`). On Windows an npm
 `.cmd` program is started through `cmd.exe /d /s /c` with each argument quoted, and arguments `cmd.exe` would expand are
 refused. `install_hint` and `login_hint` are what `status` says next.
 

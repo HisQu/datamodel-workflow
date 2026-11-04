@@ -80,6 +80,8 @@ export interface AgentControl {
   checkAgain(): void;
   /** Writes the agent's program choice to connector.toml; whether that agent has the choice. */
   setProgram(agentId: string, program: "bundled" | "own"): boolean;
+  /** Points the agent at the program the PC owner chose, or finds it again with `null`; whether it was taken. */
+  setProgramPath(agentId: string, programPath: string | null): boolean;
   /** Starts downloading the agent's bundled program, as the PC owner asked; whether it started. */
   downloadProgram(agentId: string): boolean;
   /** Writes the agent's permission mode to connector.toml; whether the agent offers that mode. */
@@ -98,6 +100,7 @@ export type AgentPageAction =
   | { readonly kind: "agent_sign_in"; readonly agent_id: string }
   | { readonly kind: "agent_enabled"; readonly agent_id: string; readonly enabled: boolean }
   | { readonly kind: "agent_program"; readonly agent_id: string; readonly program: "bundled" | "own" }
+  | { readonly kind: "agent_program_path"; readonly agent_id: string; readonly path: string | null }
   | { readonly kind: "agent_download"; readonly agent_id: string }
   | { readonly kind: "agent_permission_mode"; readonly agent_id: string; readonly mode: string }
   | { readonly kind: "agents_at_once"; readonly value: AgentsAtOnce };
@@ -117,6 +120,11 @@ export function agentPageActionOf(path: string, body: unknown): AgentPageAction 
   if (path === "/api/agents/enabled" && typeof fields["enabled"] === "boolean") return { kind: "agent_enabled", agent_id: agentId, enabled: fields["enabled"] };
   const program = fields["program"];
   if (path === "/api/agents/program" && (program === "bundled" || program === "own")) return { kind: "agent_program", agent_id: agentId, program };
+  // "Choose the program…": the path as the owner gave it; an empty one finds the program again.
+  const programPath = fields["path"];
+  if (path === "/api/agents/program-path" && typeof programPath === "string" && programPath.length <= 4096) {
+    return { kind: "agent_program_path", agent_id: agentId, path: programPath.trim() === "" ? null : programPath };
+  }
   if (path === "/api/agents/download") return { kind: "agent_download", agent_id: agentId };
   const mode = fields["mode"];
   if (path === "/api/agents/permission-mode" && typeof mode === "string" && mode.length > 0 && mode.length <= 200) return { kind: "agent_permission_mode", agent_id: agentId, mode };
@@ -134,6 +142,8 @@ export function applyAgentPageAction(control: AgentControl, action: AgentPageAct
       return control.setEnabled(action.agent_id, action.enabled);
     case "agent_program":
       return control.setProgram(action.agent_id, action.program);
+    case "agent_program_path":
+      return control.setProgramPath(action.agent_id, action.path);
     case "agent_download":
       return control.downloadProgram(action.agent_id);
     case "agent_permission_mode":

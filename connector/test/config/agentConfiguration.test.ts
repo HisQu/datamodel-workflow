@@ -140,6 +140,38 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     expect(loadConfiguration(file).agents["codex"]?.program).toBe("bundled");
   });
 
+  it("points an agent at the program its owner chose, in the agent's env table the adapter reads, as their own, and forgets it again (4 Nov)", () => {
+    const file = fileWith(`# my notes\n[agents.claude-code]\nprofile = "dedicated" # mine\nprogram = "bundled"\n`);
+    const writer = new ConfigurationWriter(file);
+    const chosen = "C:\\Users\\Fictional\\Tools\\claude.exe";
+    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", chosen)).toBe("changed");
+    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", chosen)).toBe("unchanged");
+    expect(loadConfiguration(file).agents["claude-code"]).toMatchObject({ program: "own", env: { CLAUDE_CODE_EXECUTABLE: chosen } });
+    expect(writer.setAgentProgramPath("codex", "CODEX_PATH", "/opt/fictional/codex")).toBe("changed");
+    expect(loadConfiguration(file).agents["codex"]).toMatchObject({ program: "own", env: { CODEX_PATH: "/opt/fictional/codex" } });
+    // The agent it had no table for gets its own, so it can still be turned off and on there.
+    expect(writer.setAgentEnabled("codex", false)).toBe("changed");
+    expect(loadConfiguration(file).agents["codex"]).toBeUndefined();
+    expect(writer.setAgentEnabled("codex", true)).toBe("changed");
+    expect(loadConfiguration(file).agents["codex"]?.env).toEqual({ CODEX_PATH: "/opt/fictional/codex" });
+    // Forgetting it removes only the path: their own install is still the choice.
+    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", null)).toBe("changed");
+    expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", null)).toBe("unchanged");
+    expect(loadConfiguration(file).agents["claude-code"]?.env?.["CLAUDE_CODE_EXECUTABLE"]).toBeUndefined();
+    expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("own");
+    const text = fs.readFileSync(file, "utf8");
+    expect(text).toContain("# my notes");
+    expect(text).toContain("# mine");
+
+    // An env written inline, or an env table without its agent's own: the owner's to change.
+    // Refused as a whole, the file as it was.
+    for (const owners of [`[agents.codex]\nenv = { CODEX_PATH = "/mine/codex" }\n`, `[agents.codex.env]\nCODEX_PATH = "/mine/codex"\n`]) {
+      const refused = fileWith(owners);
+      expect(() => new ConfigurationWriter(refused).setAgentProgramPath("codex", "CODEX_PATH", "/other/codex")).toThrow(/by hand/);
+      expect(fs.readFileSync(refused, "utf8")).toBe(owners);
+    }
+  });
+
   it("chooses an agent's permission mode, which wins over one an older file names as its restrictive mode (TA-3)", () => {
     const file = fileWith(`[agents.codex]\nrestrictive_mode = "read-only"\n`);
     expect(new ConfigurationWriter(file).setAgentPermissionMode("codex", "agent-full-access")).toBe("changed");

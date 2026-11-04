@@ -45,6 +45,7 @@ describe("the connector's setup offers the bundled agents, as an opt-out (Johann
     const offer = await programSetupOffer(loadConfiguration(connectorFile("")), dataDirectory, {
       fetch: registry,
       environment: { PATH: path.dirname(ownCodex), PATHEXT: ".exe" },
+      root: temporaryDirectory("fictional-root"),
       bundledProgram: packagedIn(dataDirectory),
     });
     expect(offer.format).toBe("dmw-connector-agent-offer/1");
@@ -63,6 +64,8 @@ describe("the connector's setup offers the bundled agents, as an opt-out (Johann
     const offer = await programSetupOffer(loadConfiguration(connectorFile("")), dataDirectory, {
       fetch: registry,
       environment: { PATH: temporaryDirectory("empty-path"), PATHEXT: ".exe", [process.platform === "win32" ? "USERPROFILE" : "HOME"]: home },
+      // Not the test host's own root, whose Homebrew or ChatGPT app may hold a real Codex.
+      root: temporaryDirectory("fictional-root"),
       bundledProgram: packagedIn(dataDirectory),
     });
     expect(offer.agents.map((agent) => [agent.agent_id, agent.proposed])).toEqual([["claude-code", "own"], ["codex", "bundled"]]);
@@ -86,6 +89,7 @@ describe("the connector's setup offers the bundled agents, as an opt-out (Johann
     const offer = await programSetupOffer(loadConfiguration(connectorFile("")), dataDirectory, {
       fetch: registry,
       environment: { PATH: path.dirname(ownCodex), PATHEXT: ".exe" },
+      root: temporaryDirectory("fictional-root"),
       bundledProgram: packagedIn(dataDirectory),
       presentation: "terminal",
     });

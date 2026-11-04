@@ -1,7 +1,8 @@
-import { downloadsByItself, offersInstallPage, programMissingOf, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
+import { chosenProgramPath, downloadsByItself, offersInstallPage, programMissingOf, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import { bundledProgramOf, pinnedDownloadOf } from "../agentPrograms/bundledPrograms.js";
 import type { AgentControl, AgentPageEntry, AgentProgramChoiceEntry, AgentsAtOnce } from "../approvalPage/agentControl.js";
 import type { AgentCompatibility } from "../capabilities/agentCompatibility.js";
+import { takeInSystemPath } from "../childProcess/systemPath.js";
 import type { CapabilityReporter } from "../capabilities/capabilityReporter.js";
 import { agentProgramOf, builtInAgents, isBuiltInAgent, neverAskingModeOf } from "../config/agentCatalogue.js";
 import { ConfigurationWriter } from "../config/configurationWriter.js";
@@ -20,6 +21,8 @@ export interface RuntimeAgentControlInput {
   /** The running connector's one owner of pinned downloads, which the runtime stops. */
   readonly downloads: PinnedDownloads;
   readonly logger: Logger;
+  /** Takes in the PATH Windows now gives a new program (`takeInSystemPath`); a fake one in tests. */
+  readonly takeInSystemPath?: () => Promise<readonly string[]>;
 }
 
 /**
@@ -169,6 +172,27 @@ export class RuntimeAgentControl implements AgentControl {
     }
   }
 
+  /**
+   * Points the agent at the program the PC owner chose ("Choose the program…", 4 Nov), which
+   * then runs as their own install; `null` lets the connector find it again. Only a file named
+   * as the program is written (`chosenProgramPath`), under the variable its adapter reads.
+   */
+  setProgramPath(agentId: string, given: string | null): boolean {
+    const agent = this.input.configuration.agents[agentId];
+    const program = agent === undefined ? null : agentProgramOf(agent);
+    if (program === null || program.pathVariable === null) return false;
+    const chosen = given === null ? null : chosenProgramPath(program, given);
+    if (given !== null && chosen === null) return false;
+    try {
+      if (new ConfigurationWriter(this.input.configurationFile).setAgentProgramPath(agentId, program.pathVariable, chosen) === "changed") this.apply(agentId);
+      return true;
+    } catch (error) {
+      if (!(error instanceof ConfigurationError)) throw error;
+      this.input.logger.log("warn", "agent_program_path_refused", { agent_id: agentId, problem: error.message });
+      return false;
+    }
+  }
+
   downloadProgram(agentId: string): boolean {
     const agent = this.input.configuration.agents[agentId];
     const check = this.reporter?.agentProgram(agentId) ?? null;
@@ -227,11 +251,21 @@ export class RuntimeAgentControl implements AgentControl {
     }
   }
 
+  /**
+   * "Check again" (O-3): first takes in the PATH Windows now gives a new program, so a program
+   * installed while the connector ran is found (4 Nov), then looks for every agent's program
+   * again. A PATH that can't be read leaves the connector's as it was; a connector that stopped
+   * meanwhile looks for nothing more.
+   */
   checkAgain(): void {
     const reporter = this.reporter;
     if (this.stopping || reporter === null) return;
-    this.input.logger.log("info", "agents_check_again");
-    void reporter.recheckAgents().catch(() => { this.input.logger.log("error", "agents_check_again_failed"); });
+    const logger = this.input.logger;
+    logger.log("info", "agents_check_again");
+    void (this.input.takeInSystemPath ?? takeInSystemPath)()
+      .then((added) => { if (added.length > 0) logger.log("info", "path_taken_in", { folders_added: added.length }); }, () => { logger.log("warn", "path_not_taken_in"); })
+      .then(() => (this.stopping ? undefined : reporter.recheckAgents()))
+      .catch(() => { logger.log("error", "agents_check_again_failed"); });
   }
 
   /** Ends every login still open and waits until they are gone; the connector stops. The runtime stops the downloads. */

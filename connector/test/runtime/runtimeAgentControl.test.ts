@@ -111,6 +111,90 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     }
   });
 
+  it("takes in Windows' PATH on Check again, then looks for every agent's program again, also when Windows can't be asked (4 Nov)", async () => {
+    const file = path.join(temporaryDirectory("agent-control-check-again"), "connector.toml");
+    fs.writeFileSync(file, "", "utf8");
+    const steps: string[] = [];
+    const reporter = { onChange: () => undefined, recheckAgents: () => { steps.push("agents checked again"); return Promise.resolve(); } } as unknown as CapabilityReporter;
+    const controlWith = (takeInSystemPath: () => Promise<readonly string[]>) => {
+      const control = new RuntimeAgentControl({
+        configuration: loadConfiguration(file),
+        configurationFile: file,
+        signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
+        downloads: new PinnedDownloads({ logger: silentLogger }),
+        logger: silentLogger,
+        takeInSystemPath,
+      });
+      control.attach(reporter);
+      return control;
+    };
+    controlWith(() => { steps.push("PATH taken in"); return Promise.resolve(["C:\\Fictional\\npm"]); }).checkAgain();
+    await vi.waitFor(() => { expect(steps).toEqual(["PATH taken in", "agents checked again"]); });
+    controlWith(() => Promise.reject(new Error("no registry"))).checkAgain();
+    await vi.waitFor(() => { expect(steps).toEqual(["PATH taken in", "agents checked again", "agents checked again"]); });
+
+    // A connector that stops while Windows is still being asked looks for no program again.
+    let answer = (): void => undefined;
+    const stopping = controlWith(() => new Promise((resolve) => { answer = () => { resolve([]); }; }));
+    stopping.checkAgain();
+    await stopping.stop();
+    answer();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(steps).toEqual(["PATH taken in", "agents checked again", "agents checked again"]);
+  });
+
+  it("points an agent at the program its owner chose on the page, only a file named as that program, and runs it as their own (4 Nov)", () => {
+    const file = path.join(temporaryDirectory("agent-control-program-path"), "connector.toml");
+    fs.writeFileSync(file, "# the owner's file\n", "utf8");
+    const configuration = loadConfiguration(file);
+    const rechecked: string[] = [];
+    const reporter = {
+      agentStatus: () => ({ status: "not_installed", detail: null, title: null }),
+      agentProgram: () => null,
+      agentCompatibility: () => null,
+      agentAdapter: () => null,
+      agentPermissionModes: () => [],
+      onChange: () => undefined,
+      recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
+    } as unknown as CapabilityReporter;
+    const control = new RuntimeAgentControl({
+      configuration,
+      configurationFile: file,
+      signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
+      downloads: new PinnedDownloads({ logger: silentLogger }),
+      logger: silentLogger,
+    });
+    control.attach(reporter);
+    const folder = temporaryDirectory("chosen-program");
+    const named = (name: string) => { const program = path.join(folder, name); fs.writeFileSync(program, "a fictional program"); return program; };
+    const claude = named(process.platform === "win32" ? "claude.exe" : "claude");
+
+    // Pasted as Explorer's "Copy as path" gives it, in quotes.
+    expect(control.setProgramPath("claude-code", `"${claude}"`)).toBe(true);
+    expect(configuration.agents["claude-code"]).toMatchObject({ program: "own", env: { CLAUDE_CODE_EXECUTABLE: claude } });
+    expect(loadConfiguration(file).agents["claude-code"]).toMatchObject({ program: "own", env: { CLAUDE_CODE_EXECUTABLE: claude } });
+    expect(rechecked).toContain("claude-code");
+
+    // Nothing else is written: a missing file, another program, a relative path, an agent without a program path.
+    for (const refused of [path.join(folder, "missing", "claude.exe"), named(process.platform === "win32" ? "notepad.exe" : "notepad"), "claude.exe", folder]) {
+      expect(control.setProgramPath("claude-code", refused)).toBe(false);
+    }
+    expect(control.setProgramPath("opencode", claude)).toBe(false);
+    expect(loadConfiguration(file).agents["claude-code"]?.env).toEqual({ CLAUDE_CODE_EXECUTABLE: claude });
+
+    // Nothing chosen: the connector finds the program again by itself.
+    expect(control.setProgramPath("claude-code", null)).toBe(true);
+    expect(loadConfiguration(file).agents["claude-code"]?.env?.["CLAUDE_CODE_EXECUTABLE"]).toBeUndefined();
+    expect(fs.readFileSync(file, "utf8")).toContain("# the owner's file");
+
+    // An env the owner wrote inline stays theirs: refused, and nothing of the choice is written.
+    const inline = `[agents.codex]\nenv = { CODEX_PATH = "/mine/codex" }\n`;
+    fs.writeFileSync(file, inline, "utf8");
+    configuration.agents["codex"] = loadConfiguration(file).agents["codex"];
+    expect(control.setProgramPath("codex", named(process.platform === "win32" ? "codex.exe" : "codex"))).toBe(false);
+    expect(fs.readFileSync(file, "utf8")).toBe(inline);
+  });
+
   it("downloads a program two agents share once, and both see it arrive (batch-10 audit BA10-04)", async () => {
     const file = path.join(temporaryDirectory("agent-control-alias"), "connector.toml");
     // A second agent of the Claude adapter, an alias the configuration allows (agentConfiguration.test.ts).
