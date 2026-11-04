@@ -2706,3 +2706,15 @@ On the three facts the help review (3396351ca) changed in Lotta's German after h
 On the orchestrator's recommendation that F166 (tool time limits) and "start inputs readable by any step" wait until after the workshop (16:36):
 
 > Ok agreed
+
+On how the regest view should say a person's role in a benefice (the designer's options: words per event in the view profile; role terms in RG's data model; keep "· Benefice: …"), after he asked to generalise it (16:37):
+
+> The question is overly specific can you generalize and recommend a solution to the generalized problem
+
+On the generalised answer (views put labels together; words live in the data model as labels of role terms, as PROV-O `prov:hadRole` and CIDOC CRM P14.1 do) (16:38):
+
+> Participants role is not datamodel independent is it
+
+On the split (where to look is the view profile's per-data-model job; what the role is called is the data model's labels) (16:38):
+
+> Yes the words live in the datamodel, so please just go with proper industry standard design principles and correct ownership
