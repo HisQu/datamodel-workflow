@@ -4,7 +4,7 @@ import path from "node:path";
 import { boundedOutput } from "../childProcess/boundedOutput.js";
 import { findExecutable, resolveCommand } from "../childProcess/commandResolution.js";
 import { childEnvironment, environmentValue } from "../childProcess/environment.js";
-import { agentProgramOf, type AgentProgram } from "../config/agentCatalogue.js";
+import { agentProgramOf, type AgentProgram, type InstallPlace } from "../config/agentCatalogue.js";
 import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
 import { bundledProgramOf, bundledProgramPath, managedProgramsFolder, type BundledProgram } from "./bundledPrograms.js";
 
@@ -114,31 +114,95 @@ export function agentProgramPath(agent: AgentConfiguration, dataDirectory: strin
 }
 
 /**
- * The person's own install: the path the owner set in the agent's `env`, else the command
- * found on the `PATH` an agent gets (or `environment`'s, in tests), else in the folders its own
- * installers use (F117).
+ * The person's own install: the path the owner set in the agent's `env` (chosen on the PC's
+ * page, `chosenProgramPath`), else the command found on the `PATH` an agent gets (or
+ * `environment`'s, in tests), else in the folders its own installers and apps use (F117, 4 Nov).
+ * Only stats and folder listings: cheap enough to watch (`programFingerprint`). `platform` and
+ * `root` stand for another system in tests.
  */
-export function installedProgramPath(agent: AgentConfiguration, program: AgentProgram, environment?: NodeJS.ProcessEnv, platform: NodeJS.Platform = process.platform): string | null {
+export function installedProgramPath(agent: AgentConfiguration, program: AgentProgram, environment?: NodeJS.ProcessEnv, platform: NodeJS.Platform = process.platform, root = "/"): string | null {
   const configured = program.pathVariable === null ? undefined : environmentValue(agent.env ?? {}, program.pathVariable);
   if (configured !== undefined) return configured;
   const agentEnvironment = environment ?? childEnvironment({ kind: "agent", alsoPassed: [] });
-  return findExecutable(program.command, agentEnvironment, platform) ?? inInstallPlaces(program, agentEnvironment, platform);
+  return findExecutable(program.command, agentEnvironment, platform) ?? inInstallPlaces(program, agentEnvironment, platform, root);
 }
 
-/** The command in the folders its installers use on this platform, looked up as on PATH. */
-function inInstallPlaces(program: AgentProgram, environment: NodeJS.ProcessEnv, platform: NodeJS.Platform): string | null {
+/**
+ * The program the PC owner points at on the PC's page ("Choose the program…", 4 Nov), as the
+ * agent's `env` keeps it: an absolute path to a file named as the program's command, with one
+ * of Windows' program extensions there (`claude.exe`, `codex.cmd`). Quotes around it, as
+ * Explorer's "Copy as path" adds them, are dropped. `null` for anything else.
+ */
+export function chosenProgramPath(program: AgentProgram, given: string, platform: NodeJS.Platform = process.platform): string | null {
+  const chosen = given.trim().replace(/^"(.*)"$/, "$1").trim();
   const pathOf = platform === "win32" ? path.win32 : path.posix;
-  const folders = program.installPlaces
-    .filter((place) => place.platforms.includes(platform))
-    .flatMap((place) => {
-      const base = place.under === "root" ? pathOf.sep
-        : place.under === "appData" ? environmentValue(environment, "APPDATA")
-        : platform === "win32" ? environmentValue(environment, "USERPROFILE") : environmentValue(environment, "HOME");
-      return base === undefined ? [] : [pathOf.join(base, ...place.path)];
-    });
-  if (folders.length === 0) return null;
-  const pathExtension = environmentValue(environment, "PATHEXT");
-  return findExecutable(program.command, { PATH: folders.join(pathOf.delimiter), ...(pathExtension === undefined ? {} : { PATHEXT: pathExtension }) }, platform);
+  const name = pathOf.basename(chosen);
+  const named = platform === "win32" ? new RegExp(`^${program.command}\\.(exe|cmd|bat|com)$`, "i").test(name) : name === program.command;
+  return named && pathOf.isAbsolute(chosen) && fs.statSync(chosen, { throwIfNoEntry: false })?.isFile() === true ? chosen : null;
+}
+
+/** The command in the first of its install places on this platform that has it, with this platform's extensions. */
+function inInstallPlaces(program: AgentProgram, environment: NodeJS.ProcessEnv, platform: NodeJS.Platform, root: string): string | null {
+  for (const place of program.installPlaces) {
+    const base = place.platforms.includes(platform) ? baseFolderOf(place, environment, platform, root) : undefined;
+    if (base === undefined) continue;
+    for (const folder of matchingFolders(base, place.path, platform)) {
+      const found = findExecutable(path.join(folder, program.command), environment, platform);
+      if (found !== null) return found;
+    }
+  }
+  return null;
+}
+
+function baseFolderOf(place: InstallPlace, environment: NodeJS.ProcessEnv, platform: NodeJS.Platform, root: string): string | undefined {
+  switch (place.under) {
+    case "root":
+      return root;
+    case "home":
+      return environmentValue(environment, platform === "win32" ? "USERPROFILE" : "HOME");
+    case "appData":
+      return environmentValue(environment, "APPDATA");
+    case "localAppData":
+      return environmentValue(environment, "LOCALAPPDATA");
+  }
+}
+
+/**
+ * The folders `names` lead to under `base`. A name with `*` matches any folder there, as an
+ * app's version folders: the one changed last first, so the version the app fetched last wins.
+ */
+function matchingFolders(base: string, names: readonly string[], platform: NodeJS.Platform): string[] {
+  let folders = [base];
+  for (const name of names) {
+    if (!name.includes("*")) {
+      folders = folders.map((folder) => path.join(folder, name));
+      continue;
+    }
+    const pattern = wildcardPattern(name, platform);
+    folders = folders.flatMap((folder) => subfoldersNewestFirst(folder).filter((subfolder) => pattern.test(path.basename(subfolder))));
+  }
+  return folders;
+}
+
+/** A folder name with `*` for any characters, matched as the platform compares names: without case except on Linux. */
+function wildcardPattern(name: string, platform: NodeJS.Platform): RegExp {
+  const literal = (part: string) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^${name.split("*").map(literal).join(".*")}$`, platform === "linux" ? "" : "i");
+}
+
+function subfoldersNewestFirst(folder: string): string[] {
+  try {
+    return fs.readdirSync(folder, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => {
+        const subfolder = path.join(folder, entry.name);
+        return { subfolder, changed: fs.statSync(subfolder).mtimeMs };
+      })
+      .sort((a, b) => b.changed - a.changed || b.subfolder.localeCompare(a.subfolder))
+      .map((entry) => entry.subfolder);
+  } catch {
+    return [];
+  }
 }
 
 /** The identity of the file at `programPath`, or `null` when it can't be read. Only a stat: cheap enough to watch. */

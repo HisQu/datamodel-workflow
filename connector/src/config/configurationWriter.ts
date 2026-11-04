@@ -64,6 +64,32 @@ export class ConfigurationWriter {
     return this.setAgentKey(agentId, "program", program, (table) => table?.["program"]);
   }
 
+  /**
+   * Sets one variable of the agent's environment (`[agents.<id>.env]`), or removes it with
+   * `null`: the program the PC owner chose on the PC's page, under the variable its adapter
+   * reads. An `env` the owner wrote inline stays theirs to change.
+   */
+  setAgentEnvironment(agentId: string, name: string, value: string | null): ConfigurationChange {
+    const text = this.read();
+    const ownTable = agentTableOf(text, this.configurationFile, agentId);
+    if (ownTable === undefined && !isBuiltInAgent(agentId)) {
+      throw new ConfigurationError(this.configurationFile, [`no agent named ${agentId}`]);
+    }
+    const current = (table: Record<string, unknown> | undefined): unknown => (table?.["env"] as Record<string, unknown> | undefined)?.[name] ?? null;
+    if (current(ownTable) === value) return "unchanged";
+    const table = agentEnvironmentTable(agentId);
+    const setting = `${name} = ${stringifyToml({ value }).replace(/^value = /, "").trim()}`;
+    const edited = value === null ? withoutTableLine(text, table, name)
+      // An agent without a table gets its own beside the env one, where its other keys are set.
+      : ownTable === undefined ? appendBlock(text, [agentTable(agentId).header, "", table.header, setting])
+      : withTableLine(text, this.configurationFile, table, setting, ownTable["env"] !== undefined);
+    if (edited === null || current(agentTableOf(edited, this.configurationFile, agentId)) !== value) {
+      throw new ConfigurationError(this.configurationFile, [`agents.${agentId}.env is written in a way DMW cannot change safely; set ${name} there by hand`]);
+    }
+    this.write(edited);
+    return "changed";
+  }
+
   /** Chooses the agent's permission mode (`[agents.<id>] permission_mode`, TA-3): one of the modes the agent offers. */
   setAgentPermissionMode(agentId: string, mode: string): ConfigurationChange {
     return this.setAgentKey(agentId, "permission_mode", mode, (table) => table?.["permission_mode"]);
@@ -152,17 +178,29 @@ interface TableHeader {
   readonly matches: (line: string) => boolean;
 }
 
+/** `[agents.<id>]` or `[agents.<id>.env]`, its id bare or quoted. */
+const agentHeader = /^\s*\[\s*agents\s*\.\s*(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+))\s*(\.\s*env\s*)?\]\s*(?:#.*)?$/;
+
 function agentTable(agentId: string): TableHeader {
+  return agentHeaderOf(agentId, false);
+}
+
+/** The agent's `env` table, its own table below the agent's. */
+function agentEnvironmentTable(agentId: string): TableHeader {
+  return agentHeaderOf(agentId, true);
+}
+
+function agentHeaderOf(agentId: string, environment: boolean): TableHeader {
   return {
-    header: `[agents.${agentId}]`,
+    header: environment ? `[agents.${agentId}.env]` : `[agents.${agentId}]`,
     matches: (line) => {
-      const match = /^\s*\[\s*agents\s*\.\s*(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+))\s*\]\s*(?:#.*)?$/.exec(line);
-      return match !== null && (match[1] ?? match[2] ?? match[3]) === agentId;
+      const match = agentHeader.exec(line);
+      return match !== null && (match[1] ?? match[2] ?? match[3]) === agentId && (match[4] !== undefined) === environment;
     },
   };
 }
 
-const limitsTable: TableHeader = { header: "[limits]", matches: (line) => /^\s*\[\s*limits\s*\]\s*(?:#.*)?$/.test(line) };
+const limitsTable: TableHeader ={ header: "[limits]", matches: (line) => /^\s*\[\s*limits\s*\]\s*(?:#.*)?$/.test(line) };
 
 /** The limits `agents_at_once` replaced (CN-14), read into it while the file names them. */
 const retiredLimitKeys = ["maximum_agent_processes", "maximum_concurrent_turns"] as const;
@@ -219,6 +257,19 @@ function withoutServerTable(text: string, origin: string): string | null {
 function isBlankOrComment(line: string): boolean {
   const trimmed = line.trim();
   return trimmed === "" || trimmed.startsWith("#");
+}
+
+/** The text without the `key = …` line in the table; `null` when the table isn't written on its own lines. */
+function withoutTableLine(text: string, table: TableHeader, key: string): string | null {
+  const lines = text.split(/\r?\n/);
+  const header = lines.findIndex((line) => table.matches(line));
+  if (header === -1) return null;
+  let end = lines.findIndex((line, index) => index > header && tableHeader.test(line));
+  if (end === -1) end = lines.length;
+  const existing = lines.findIndex((line, index) => index > header && index < end && new RegExp(`^\\s*${key}\\s*=`).test(line));
+  if (existing === -1) return null;
+  lines.splice(existing, 1);
+  return lines.join(lineBreakOf(text));
 }
 
 /** Sets `setting` (`key = value`) in the table, adding the table at the end if the file has none. */

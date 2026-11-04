@@ -73,11 +73,11 @@ async function refresh(force) {
   if (force || shown !== lastShown || (notice && Date.now() > notice.until)) render(data);
 }
 
-/** back: where the notice leads afterwards, such as the step that asked (TR-B1b-03). */
-async function act(path, body, done, back) {
+/** back: where the notice leads afterwards, such as the step that asked (TR-B1b-03); refused: the page's own words when it is refused. */
+async function act(path, body, done, back, refused) {
   const { status, data } = await call("POST", path, body);
   if (status === 401) { localStorage.removeItem(sessionKey); return renderLocked(); }
-  notice = status === 200 ? { text: done, back: back || null, until: Date.now() + noticeMilliseconds } : { problem: true, text: data.problem || t("notWorked"), until: Date.now() + noticeMilliseconds };
+  notice = status === 200 ? { text: done, back: back || null, until: Date.now() + noticeMilliseconds } : { problem: true, text: refused || data.problem || t("notWorked"), until: Date.now() + noticeMilliseconds };
   if (status === 200) render(data); else refresh(true);
 }
 
@@ -220,8 +220,20 @@ function programChoice(agent) {
   return [
     option("bundled", t("bundled"), bundled ? (program.choice !== "bundled" && bundled.downloadable && !bundled.present && bundled.size_bytes ? t("downloadSize", { version: bundled.version, size: megabytes(bundled.size_bytes) }) : [bundled.version, program.choice === "bundled" ? agent.program_path : null].filter(Boolean).join(", ")) : t("noneForSystem"), bundled !== null),
     option("own", t("ownInstall"), program.own ? [program.own.version, program.own.path].filter(Boolean).join(", ") : t("notFound"), program.own !== null),
+    chooseProgram(agent),
     download,
   ];
+}
+
+/** "Choose the program…" (4 Nov): the person points at their own install once; an empty field lets the connector find it again. */
+function chooseProgram(agent) {
+  const name = agent.title || agent.agent_id;
+  const field = el("input", { type: "text", autocomplete: "off", spellcheck: "false", "aria-label": t("programPathFor", { agent: name }) });
+  const save = el("button", { class: "approve", type: "button", onclick: () => {
+    const chosen = field.value.trim();
+    act("/api/agents/program-path", { agent_id: agent.agent_id, path: chosen }, chosen === "" ? t("programFoundAgain", { agent: name }) : t("programChosen", { agent: name, path: chosen }), null, t("notTheProgram", { agent: name }));
+  } }, t("save"));
+  return el("details", { class: "note" }, el("summary", {}, t("chooseProgram")), el("div", { class: "actions" }, field, save));
 }
 
 /**

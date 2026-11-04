@@ -774,8 +774,12 @@ merges that with the user's file, and Codex runs them without asking. Only `prof
 keeps them out; the local template should default to it ([roadmap inputs](../roadmap-inputs.md)).
 
 **Agent commands** are found on `PATH`. Claude Code's and Codex's own installs are also found in the folders their
-installers document (`AgentProgram.installPlaces`: Claude Code's native `~/.local/bin`, npm's global folder on
-Windows, Homebrew), which a connector started outside a shell may not have on `PATH` (F117). On Windows an npm
+installers document and their apps keep them in (`AgentProgram.installPlaces`: Claude Code's native `~/.local/bin`,
+npm's global folder on Windows, Homebrew; the Claude Code the Claude app downloads for its Code tab, and the `codex`
+the ChatGPT app carries, newest version first), which a connector started outside a shell may not have on `PATH`
+(F117, 4 Nov). Where none is found, the PC owner points at the program once on the PC's page ("Choose the program…"),
+which is written as the agent's `env` path its adapter reads (`CLAUDE_CODE_EXECUTABLE`, `CODEX_PATH`) and wins over
+every other place. On Windows an npm
 `.cmd` program is started through `cmd.exe /d /s /c` with each argument quoted, and arguments `cmd.exe` would expand are
 refused. `install_hint` and `login_hint` are what `status` says next.
 

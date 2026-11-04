@@ -149,6 +149,11 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     expect(loadConfiguration(file).agents["claude-code"]).toMatchObject({ program: "own", env: { CLAUDE_CODE_EXECUTABLE: chosen } });
     expect(writer.setAgentEnvironment("codex", "CODEX_PATH", "/opt/fictional/codex")).toBe("changed");
     expect(loadConfiguration(file).agents["codex"]?.env).toEqual({ CODEX_PATH: "/opt/fictional/codex" });
+    // The agent it had no table for gets its own, so it can still be turned off and on there.
+    expect(writer.setAgentEnabled("codex", false)).toBe("changed");
+    expect(loadConfiguration(file).agents["codex"]).toBeUndefined();
+    expect(writer.setAgentEnabled("codex", true)).toBe("changed");
+    expect(loadConfiguration(file).agents["codex"]?.env).toEqual({ CODEX_PATH: "/opt/fictional/codex" });
     expect(writer.setAgentEnvironment("claude-code", "CLAUDE_CODE_EXECUTABLE", null)).toBe("changed");
     expect(writer.setAgentEnvironment("claude-code", "CLAUDE_CODE_EXECUTABLE", null)).toBe("unchanged");
     expect(loadConfiguration(file).agents["claude-code"]?.env?.["CLAUDE_CODE_EXECUTABLE"]).toBeUndefined();

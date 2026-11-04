@@ -1,4 +1,4 @@
-import { downloadsByItself, offersInstallPage, programMissingOf, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
+import { chosenProgramPath, downloadsByItself, offersInstallPage, programMissingOf, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import { bundledProgramOf, pinnedDownloadOf } from "../agentPrograms/bundledPrograms.js";
 import type { AgentControl, AgentPageEntry, AgentProgramChoiceEntry, AgentsAtOnce } from "../approvalPage/agentControl.js";
 import type { AgentCompatibility } from "../capabilities/agentCompatibility.js";
@@ -165,6 +165,29 @@ export class RuntimeAgentControl implements AgentControl {
     } catch (error) {
       if (!(error instanceof ConfigurationError)) throw error;
       this.input.logger.log("warn", "agent_program_refused", { agent_id: agentId, problem: error.message });
+      return false;
+    }
+  }
+
+  /**
+   * Points the agent at the program the PC owner chose ("Choose the program…", 4 Nov), which
+   * then runs as their own install; `null` lets the connector find it again. Only a file named
+   * as the program is written (`chosenProgramPath`), under the variable its adapter reads.
+   */
+  setProgramPath(agentId: string, given: string | null): boolean {
+    const agent = this.input.configuration.agents[agentId];
+    const program = agent === undefined ? null : agentProgramOf(agent);
+    if (program === null || program.pathVariable === null) return false;
+    const chosen = given === null ? null : chosenProgramPath(program, given);
+    if (given !== null && chosen === null) return false;
+    try {
+      const writer = new ConfigurationWriter(this.input.configurationFile);
+      const changes = [chosen === null ? "unchanged" : writer.setAgentProgram(agentId, "own"), writer.setAgentEnvironment(agentId, program.pathVariable, chosen)];
+      if (changes.includes("changed")) this.apply(agentId);
+      return true;
+    } catch (error) {
+      if (!(error instanceof ConfigurationError)) throw error;
+      this.input.logger.log("warn", "agent_program_path_refused", { agent_id: agentId, problem: error.message });
       return false;
     }
   }

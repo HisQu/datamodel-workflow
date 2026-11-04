@@ -99,17 +99,19 @@ export interface AgentProgram {
   /** The package the carried adapter takes its pinned program from; `null` when nothing is bundled. */
   readonly bundledPackage: string | null;
   /**
-   * Folders the agent's own installers put its command in, as they document them. The connector
-   * looks there after the PATH an agent gets, which a program started outside a shell may lack
-   * (F117: Claude Code's native installer adds its folder only for shells).
+   * Folders the agent's own installers put its command in, as they document them or as their
+   * apps keep it, in the order they are looked in. The connector looks there after the PATH an
+   * agent gets, which a program started outside a shell may lack (F117: Claude Code's native
+   * installer adds its folder only for shells), and which no app adds its own copy to (4 Nov).
    */
   readonly installPlaces: readonly InstallPlace[];
 }
 
 /** A folder under one of this PC's own folders, on the platforms an installer uses it. */
 export interface InstallPlace {
-  /** `home` is the user's folder; `appData` Windows' roaming one; `root` the file system's root. */
-  readonly under: "home" | "appData" | "root";
+  /** `home` is the user's folder; `appData` and `localAppData` Windows' roaming and local ones; `root` the file system's root. */
+  readonly under: "home" | "appData" | "localAppData" | "root";
+  /** The folders below it. A `*` in a name matches any folder, as an app's version folders: the one changed last first. */
   readonly path: readonly string[];
   readonly platforms: readonly NodeJS.Platform[];
 }
@@ -130,8 +132,17 @@ const claudeCode: AgentProgram = {
   pathVariable: "CLAUDE_CODE_EXECUTABLE",
   installUrl: "https://code.claude.com/docs/en/setup",
   bundledPackage: "@anthropic-ai/claude-agent-sdk",
-  // The native installer's `~/.local/bin` (installUrl), then npm and Homebrew.
-  installPlaces: [{ under: "home", path: [".local", "bin"], platforms: everyPlatform }, npmGlobalOnWindows, ...homebrew],
+  installPlaces: [
+    // The native installer's `~/.local/bin` (installUrl), then npm and Homebrew.
+    { under: "home", path: [".local", "bin"], platforms: everyPlatform },
+    npmGlobalOnWindows,
+    ...homebrew,
+    // The Claude app downloads Claude Code for its Code tab into its own folder, one per version
+    // and build; the app's own Claude.exe is another program. From the Microsoft Store it writes
+    // its package's copy of %APPDATA% (seen 4 Nov: claude-code\2.1.295\d2e29494ec83\claude.exe).
+    { under: "appData", path: ["Claude", "claude-code", "*", "*"], platforms: ["win32"] },
+    { under: "localAppData", path: ["Packages", "Claude_*", "LocalCache", "Roaming", "Claude", "claude-code", "*", "*"], platforms: ["win32"] },
+  ],
 };
 
 const codex: AgentProgram = {
@@ -141,8 +152,14 @@ const codex: AgentProgram = {
   pathVariable: "CODEX_PATH",
   installUrl: "https://github.com/openai/codex#quickstart",
   bundledPackage: "@openai/codex",
-  // npm and Homebrew, the installs its quickstart names (installUrl).
-  installPlaces: [npmGlobalOnWindows, ...homebrew],
+  installPlaces: [
+    // npm and Homebrew, the installs its quickstart names (installUrl).
+    npmGlobalOnWindows,
+    ...homebrew,
+    // The ChatGPT app (the Store package OpenAI.Codex) keeps the codex.exe it carries there,
+    // one folder per build (seen 4 Nov: OpenAI\Codex\bin\22cfb1d302613eae\codex.exe).
+    { under: "localAppData", path: ["OpenAI", "Codex", "bin", "*"], platforms: ["win32"] },
+  ],
 };
 
 const openCode: AgentProgram = {
