@@ -24,6 +24,7 @@ vi.mock("../page/threadPageContext", () => ({
     turnProgress: context.turnProgress,
     viewerIsHost: true,
     onForkAt: null,
+    outputsInStep: new Set<number>(),
     stepName: (stepKey: string | null) => (stepKey === null ? "" : (STEP_NAMES[stepKey] ?? stepKey)),
   }),
 }));

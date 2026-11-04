@@ -50,10 +50,10 @@ function AcceptResultForm({ threadId, entry, extraction, commentRequired }: { th
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const people = useMemberNames(extraction.projectId);
+  // The decision comes first, above the result it decides on (usability round 1, 4 Nov).
   return (
     <div className="space-y-3">
       <LineageNotice extraction={extraction} />
-      <ResultView extraction={extraction} />
       <section className="app-card space-y-2 p-3" aria-labelledby={headingId}>
         <h3 id={headingId} className="app-title text-base font-semibold">{t("data.curation.title")}</h3>
         <ul className="space-y-1 text-sm">
@@ -76,6 +76,7 @@ function AcceptResultForm({ threadId, entry, extraction, commentRequired }: { th
           commentRequired={commentRequired}
         />
       </section>
+      <ResultView extraction={extraction} />
     </div>
   );
 }

@@ -9,6 +9,7 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 from typing import Annotated, Final
 
 from fastapi import APIRouter, Query, Request, Response
+from pydantic import ValidationError
 
 from dmw.accounts import Action
 from dmw.api.resources import application_resources
@@ -31,10 +32,10 @@ from dmw.api.routes.content.project_content.project_bodies import (
     ProjectItemListingBody,
     StepPortsBody,
 )
-from dmw.content.public.process import StepContent
+from dmw.content.public.process import RoleItemSelector, StepContent
 from dmw.content.public.project import ProcessItemVersion, ProjectItemKind
 from dmw.content.public.versioning import ChangeSetRecord
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import GitObjectId, VersionRef
 
@@ -176,6 +177,35 @@ async def open_item_by_id(  # noqa: PLR0913, PLR0917 - the route, its version an
     await caller.require(Action.READ_PROJECT, project)
     model_version = await caller.model_version(project, version)
     reference = await caller.content.process_items.find_item(model_version, ItemId.parse(item_id))
+    return await _item_version_body(reference, caller, request, language)
+
+
+@project_content_router.get(
+    "/projects/{project_id}/content/roles/{role}",
+    summary="The item the project binds to a role at a model version (the latest if none is "
+    "named); a role it doesn't bind is not found",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def open_role_item(  # noqa: PLR0913, PLR0917 - the route, its version and language
+    project_id: str,
+    role: str,
+    caller: Caller,
+    request: Request,
+    language: RequestLanguage,
+    version: Annotated[str | None, Query(description="Commit ID of the model version.")] = None,
+) -> ItemVersionBody:
+    """Resolves a role selector (`{role: <name>}`) through the project's bindings the way a
+    Thread would (PG-5), for a screen that reads what a project binds, such as its view
+    profile (abox-view.md AB-5)."""
+    try:
+        selector = RoleItemSelector(role=role)
+    except ValidationError as refused:
+        message = "A role is a key name: lowercase letters, digits and underscores."
+        raise DmwError(ErrorCode.INVALID_VALUE, message, details={"role": role}) from refused
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    model_version = await caller.model_version(project, version)
+    reference = await caller.content.process_items.item_reference(model_version, selector)
     return await _item_version_body(reference, caller, request, language)
 
 

@@ -27,6 +27,7 @@ import ThreadActions from "./ThreadActions";
 import ThreadHeader from "./ThreadHeader";
 import { ThreadContext, type OpenTurnView, type RunApprovals, type ThreadContextValue } from "./threadPageContext";
 import { useStepRunner } from "./useStepRunner";
+import { RUN_MARGIN_GAP, RUN_MARGIN_WIDTH, RunMarginsContext, useMarginRoom } from "./runMargins";
 import WorkflowSteps from "./steps/WorkflowSteps";
 import WorkflowAttach from "./switch/WorkflowAttach";
 import { useThreadWorkflows } from "./switch/useWorkflowSwitch";
@@ -163,6 +164,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const order = useMemo(() => Object.keys(workflowProgress), [workflowProgress]);
   // Module C names the step the Run is at, and none once its Workflow was left or completed (W-22).
   const focus = useStepFocus({ threadId, process: loadedProcess, order, current: projection.current_step ?? null, entries, openHumanStepEntry, plans });
+  const requestInStep = followsWorkflow && focus.current?.state === "waitingForYou" ? focus.waitingRequest : null;
+  const outputsInStep = useMemo(() => new Set(requestInStep?.payload.kind === "human_step_requested" ? requestInStep.payload.inputs.flatMap((input) => input.from_entry ?? []) : []), [requestInStep]);
   const context: ThreadContextValue = {
     threadId,
     overview,
@@ -173,7 +176,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     addressedHostOffer: hostOfferId,
     onForkAt: mayFork ? forkAt : null,
     openHumanStepEntry,
-    requestInStep: followsWorkflow && focus.current?.state === "waitingForYou" ? (focus.waitingRequest?.number ?? null) : null,
+    requestInStep: requestInStep?.number ?? null,
+    outputsInStep,
     supersededRequests: superseded,
     openTurn,
     openRuns,
@@ -188,6 +192,11 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
 
   // The header's Runs-with row opens from the composer and problem entries of this view only (S12).
   const runsWithOpener = useRunsWithOpenerSlot();
+  // Margins beside the steps, in the pane's space left and right of the column; used once they are wide enough.
+  const [leftMargin, setLeftMargin] = useState<HTMLDivElement | null>(null);
+  const [rightMargin, setRightMargin] = useState<HTMLDivElement | null>(null);
+  const marginRoom = useMarginRoom(leftMargin);
+  const margins = useMemo(() => (marginRoom && leftMargin !== null && rightMargin !== null ? { left: leftMargin, right: rightMargin } : null), [marginRoom, leftMargin, rightMargin]);
   return (
     <ThreadContext.Provider value={context}>
       <RunsWithOpenerContext.Provider value={runsWithOpener}>
@@ -198,13 +207,20 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
           actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} runner={runner} />}
         />
         <div ref={log} className="flex-1">
-          <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} />
+          <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} followEnd={requestInStep === null} />
         </div>
-        {followsWorkflow ? (
-          <WorkflowSteps focus={focus} progress={workflowProgress} runTo={detail.run_to ?? null} runner={runner} listing={listing} lastEntryNumber={lastEntryNumber} />
-        ) : (
-          <WorkflowAttach listing={listing} lastEntryNumber={lastEntryNumber} />
-        )}
+        {/* The steps with the Run page's margins beside them, where the step in view puts its side panes (Johannes, 4 Nov). */}
+        <RunMarginsContext.Provider value={margins}>
+          <div className="relative">
+            <div ref={setLeftMargin} className="absolute inset-y-0 right-full flex justify-end" style={{ width: RUN_MARGIN_WIDTH, marginRight: RUN_MARGIN_GAP }} />
+            {followsWorkflow ? (
+              <WorkflowSteps focus={focus} progress={workflowProgress} runTo={detail.run_to ?? null} runner={runner} listing={listing} lastEntryNumber={lastEntryNumber} />
+            ) : (
+              <WorkflowAttach listing={listing} lastEntryNumber={lastEntryNumber} />
+            )}
+            <div ref={setRightMargin} className="absolute inset-y-0 left-full flex justify-start" style={{ width: RUN_MARGIN_WIDTH, marginLeft: RUN_MARGIN_GAP }} />
+          </div>
+        </RunMarginsContext.Provider>
         <ThreadMemories projectId={overview.projectId} threadId={threadId} revision={memorySaves} reviewedHere={memoryUnderReview(entries, openHumanStepEntry, state === "closed")} />
         <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} log={log} />
         {/* Opaque, so the steps scrolled under the message box don't show around it (TR-B1-04). */}

@@ -19,9 +19,12 @@ vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ se
 vi.mock("../../../annotation/useLabelListNames", () => ({ useLabelListNames: () => null }));
 vi.mock("../../../ontology/terms/termNames", () => ({
   useTermCards: () => null,
+  useTermCardsByCommit: (_project: string | null, commits: readonly string[]) => new Map(commits.map((commit) => [commit, null])),
   useTermName: (iri: string) => iri.split("#").at(-1),
   termName: (iri: string) => iri.split("#").at(-1),
 }));
+// The project binds no view profile (AB-5): every row shows.
+vi.mock("../../../../api/content/itemsApi", async (original) => ({ ...await original(), getRoleItem: vi.fn().mockRejectedValue(new Error("no role bound")) }));
 vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children) }));
 vi.mock("./AnnotationSetEdit", () => ({ default: ({ reference, onClose }: { reference: string; onClose: () => void }) => createElement("button", { type: "button", onClick: onClose }, `span editor on ${reference}`) }));
 // What the project's live Threads say about the document: a change makes the page read again.
