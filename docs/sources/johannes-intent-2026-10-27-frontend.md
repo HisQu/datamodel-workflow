@@ -2248,6 +2248,10 @@ On two questions, (1) remove Patrick Stahl's four RG Runs if they were tries of 
 >
 > Yes
 
+At 07:55:
+
+> patrick just gave his go for purging his 4 runs as well
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
