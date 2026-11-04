@@ -107,7 +107,8 @@ export default function TextWithStatements({ document, project, results, annotat
       });
     },
   };
-  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} />;
+  const readings = useMemo(() => ({ dates: profile?.dates ?? null, amounts: profile?.amounts ?? null }), [profile]);
+  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} />;
   return (
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
       <DocumentParts

@@ -128,7 +128,7 @@ it("shows a line that is only evidence as it is, without a fold or a label of cl
   // line named by class names; such lines sit in their part's one evidence fold (PartStatements), shown as they are.
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await i18n.changeLanguage("en");
-  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null, entities: [], entityLinks: new Set(), conclusions: null };
+  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null, entities: [], entityLinks: new Set(), conclusions: null, texts: null, dates: null, amounts: null };
   const attestation: InstanceStatement = { ...factoid, triples: [line("att", TYPE, `<${FACTOIDS}Attestation>`), line("att", `${FACTOIDS}attests`, `<${ENTITY}ortwin>`)] };
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -147,7 +147,7 @@ it("shows what a statement says open and its evidence closed, with the note wher
   // (AB-5). A note on a statement that only names someone is about its evidence and folds with it; a note on
   // what a statement says stays beside it. Every note can still be read (F154).
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null, entities: [], entityLinks: new Set(), conclusions: null };
+  const profile: AboxViewProfile = { evidenceClasses: new Set([`${FACTOIDS}Attestation`]), evidenceProperties: new Set(), statements: null, entities: [], entityLinks: new Set(), conclusions: null, texts: null, dates: null, amounts: null };
   const named: InstanceStatement = {
     ...factoid,
     note: "Attested once in the head.",
@@ -218,6 +218,37 @@ it("keeps a participation that says more than who and in which role as written, 
     expect(container.textContent).toContain("per procuratorem");
     expect(container.textContent).toContain("Ortwin Fabelmann");
     expect(container.textContent).toContain("Petitioner");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("reads a date as one date and an amount as one amount by the profile, keeping what the reading doesn't use", async () => {
+  // Spec: usability round 3 (4 Nov), P2: a date took 7 raw rows ("day ---26", "month --08", …) and an amount a nested
+  // box; "Show 26 Aug 1455 (Julian) … and 8 marks of silver, with the structure on request". Which classes and
+  // properties read so is the profile's (AB-5), never a constant in the web.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const readings = {
+    dates: { classes: [`${FACTOIDS}DateRecord`], year: `${REGISTER}year`, month: `${REGISTER}month`, day: `${REGISTER}day`, calendar: `${FACTOIDS}hasCalendar`, expression: null },
+    amounts: { classes: [`${REGISTER}Amount`], value: `${REGISTER}value`, unit: `${REGISTER}unit` },
+  };
+  const dated: InstanceStatement = {
+    ...factoid,
+    triples: [
+      ...factoid.triples.filter((triple) => !triple.includes("inXSDDate")),
+      line("d1", `${REGISTER}year`, '"1452"'), line("d1", `${REGISTER}month`, '"--03"'), line("d1", `${REGISTER}day`, '"---01"'),
+      line("petition", `${REGISTER}fee`, `<${ENTITY}fee1>`), line("fee1", TYPE, `<${REGISTER}Amount>`), line("fee1", `${REGISTER}value`, '"8"'), line("fee1", `${REGISTER}unit`, '"marks of silver"'),
+    ],
+  };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(dated, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: null, shape: null, readings })); await Promise.resolve(); });
+    expect(container.textContent).toContain("Mar 1, 1452 (Julian calendar)");
+    expect(container.textContent).toContain("8 marks of silver");
+    expect([...container.querySelectorAll("dt")].map((term) => term.textContent)).not.toContain("date (XSD)");
+    expect(container.textContent).not.toContain("---01");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }

@@ -119,3 +119,33 @@ def test_a_profile_that_groups_entities_and_names_conclusions_is_kept_as_written
 def test_a_profile_that_does_not_fit_its_schema_is_refused(content: JsonValue) -> None:
     with pytest.raises(ValidationError):
         _artifact(content)
+
+
+YEAR: Final = "http://example.invalid/fictional#year"
+AMOUNT: Final = "http://example.invalid/fictional#Amount"
+
+
+def test_a_profile_that_names_text_facts_dates_and_amounts_is_kept_as_written() -> None:
+    # Spec: Daniel's viewer, the bar (4 Nov): each text's date and archive reference in its head,
+    # dates and amounts read as one value ("26 Aug 1455", "8 marks of silver").
+    written: JsonValue = {
+        "evidence": {"classes": [MENTION]},
+        "texts": {"classes": [PLACE], "date": [DERIVED], "archive": [ATTESTS]},
+        "dates": {"classes": [PLACE], "year": YEAR},
+        "amounts": {"classes": [AMOUNT], "value": YEAR, "unit": ATTESTS},
+    }
+
+    assert _artifact(written).content == written
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        {"evidence": {"classes": [MENTION]}, "texts": {"classes": []}},
+        {"evidence": {"classes": [MENTION]}, "dates": {"classes": [PLACE]}},
+        {"evidence": {"classes": [MENTION]}, "amounts": {"classes": [AMOUNT], "value": YEAR}},
+    ],
+)
+def test_text_facts_dates_and_amounts_that_do_not_fit_are_refused(content: JsonValue) -> None:
+    with pytest.raises(ValidationError):
+        _artifact(content)

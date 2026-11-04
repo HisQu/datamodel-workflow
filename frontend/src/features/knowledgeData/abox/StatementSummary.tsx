@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import Chip from "../../../ui/feedback/Chip";
 import { classNames } from "../../../ui/styles/classNames";
 import { termName, type TermCards } from "../../ontology/terms/termNames";
-import { mostSpecificClasses, nestSaid, type Individual, type NestedDescription, type StatementCardShape, type StatementLayout, type StatementValue } from "./aboxViewModel";
+import { classesAbove, mostSpecificClasses, nestSaid, type Individual, type NestedDescription, type StatementCardShape, type StatementLayout, type StatementValue } from "./aboxViewModel";
 import { statementCard, type StatementCard } from "./statementCard";
+import { readAmount, readDate, type AmountReadingShape, type DateReadingShape } from "./valueReadings";
 import TermLink from "./TermLink";
 
 interface StatementSummaryProps {
@@ -20,7 +21,18 @@ interface StatementSummaryProps {
   readonly number: number | null;
   /** How the project's profile reads one statement (Daniel's card); `null` shows it as written. */
   readonly shape: StatementCardShape | null;
+  /** How its dates and amounts read as one value (the profile's `dates` and `amounts`); without, as written. */
+  readonly readings?: ValueReadings;
 }
+
+/** The profile's readings of dates and amounts, for every value of one statement. */
+export interface ValueReadings {
+  readonly dates: DateReadingShape | null;
+  readonly amounts: AmountReadingShape | null;
+}
+
+const NO_READINGS: ValueReadings = { dates: null, amounts: null };
+const ReadingsContext = createContext<ValueReadings>(NO_READINGS);
 
 /**
  * One statement as a historian reads it (F94, O-1): the class of what it is about and its name,
@@ -29,7 +41,11 @@ interface StatementSummaryProps {
  * the text, such as its mentions and attestations, follows closed (AB-5), with the note when the
  * statement itself only names things.
  */
-export default function StatementSummary({ layout, note, modelCommit, cards, number, shape }: StatementSummaryProps) {
+export default function StatementSummary({ readings = NO_READINGS, ...props }: StatementSummaryProps) {
+  return <ReadingsContext.Provider value={readings}><Summary {...props} /></ReadingsContext.Provider>;
+}
+
+function Summary({ layout, note, modelCommit, cards, number, shape }: Omit<StatementSummaryProps, "readings">) {
   const { t } = useTranslation();
   // What it says, as one whole: each part under the value that names it (`nestSaid`).
   const [main, ...others] = nestSaid(layout.said);
@@ -142,14 +158,49 @@ function Rows({ rows, cards, commit }: Named & { rows: NestedDescription["rows"]
       <dt className="app-text-muted"><TermLink iri={row.property} commit={commit} cards={cards} /></dt>
       <dd className="min-w-0">
         {row.values.map((value, index) => (value.kind === "nested" ? (
-          // A part this statement describes reads under the value that names it.
-          <div key={index} className="border-l-2 border-[var(--app-border)] pl-2">
-            <Described description={value.description} cards={cards} commit={commit} />
-          </div>
+          <NestedValue key={index} description={value.description} cards={cards} commit={commit} />
         ) : <span key={index}>{index === 0 ? null : ", "}<Value value={value} cards={cards} commit={commit} /></span>))}
       </dd>
     </div>
   ));
+}
+
+/**
+ * A part this statement describes, under the value that names it. A date or an amount reads as one value by the
+ * profile ("Aug 26, 1455 (Julian calendar)", "8 mark of silver"), with the source's words on hover and any row the
+ * reading doesn't use beneath it; anything else as written.
+ */
+function NestedValue({ description, cards, commit }: Named & { description: NestedDescription }) {
+  const { i18n } = useTranslation();
+  const readings = useContext(ReadingsContext);
+  const classes = [...description.individual.classes, ...classesAbove(description.individual.classes, (iri) => cards?.get(iri)?.parents ?? [])];
+  const isOf = (shape: readonly string[]) => classes.some((iri) => shape.includes(iri));
+  const date = readDate(description, readings.dates, isOf, i18n.resolvedLanguage ?? "en");
+  const amount = date === null ? readAmount(description, readings.amounts, isOf) : null;
+  const rest = date?.rest ?? amount?.rest ?? null;
+  if (rest === null) {
+    return (
+      <div className="border-l-2 border-[var(--app-border)] pl-2">
+        <Described description={description} cards={cards} commit={commit} />
+      </div>
+    );
+  }
+  return (
+    <div>
+      {date === null ? null : (
+        <span title={date.original ?? undefined}>
+          {date.text}
+          {date.calendar === null ? null : <span className="app-text-muted"> (<Value value={date.calendar} cards={cards} commit={commit} />)</span>}
+        </span>
+      )}
+      {amount === null ? null : <span>{amount.value} <Value value={amount.unit} cards={cards} commit={commit} /></span>}
+      {rest.length === 0 ? null : (
+        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs">
+          <Rows rows={rest} cards={cards} commit={commit} />
+        </dl>
+      )}
+    </div>
+  );
 }
 
 function Value({ value, cards, commit }: Named & { value: StatementValue | { readonly kind: "nested"; readonly description: NestedDescription } }) {

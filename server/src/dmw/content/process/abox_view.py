@@ -105,9 +105,42 @@ class Conclusions(DefinitionModel):
     premises: AbsoluteIri
 
 
+class TextFacts(DefinitionModel):
+    """What heads each text of a document (Daniel's viewer): an individual of `classes` described
+    in a part's statements is that part's text; its `date` and `archive` rows are its date and
+    its archive reference."""
+
+    classes: tuple[AbsoluteIri, ...] = Field(min_length=1, max_length=MAXIMUM_EVIDENCE_TERMS)
+    date: tuple[AbsoluteIri, ...] = Field(default=(), max_length=MAXIMUM_EVIDENCE_TERMS)
+    archive: tuple[AbsoluteIri, ...] = Field(default=(), max_length=MAXIMUM_EVIDENCE_TERMS)
+
+
+class DateReading(DefinitionModel):
+    """A value of one of `classes` reads as one date from its year, month and day rows, with its
+    calendar's name and its original words."""
+
+    classes: tuple[AbsoluteIri, ...] = Field(min_length=1, max_length=MAXIMUM_EVIDENCE_TERMS)
+    year: AbsoluteIri
+    month: AbsoluteIri | None = None
+    day: AbsoluteIri | None = None
+    calendar: AbsoluteIri | None = None
+    expression: AbsoluteIri | None = None
+
+
+class AmountReading(DefinitionModel):
+    """A value of one of `classes` reads as one amount: its `value` row and its `unit`'s name."""
+
+    classes: tuple[AbsoluteIri, ...] = Field(min_length=1, max_length=MAXIMUM_EVIDENCE_TERMS)
+    value: AbsoluteIri
+    unit: AbsoluteIri
+
+
 class AboxView(DefinitionModel):
     evidence: EvidenceLayer
     statements: StatementCard | None = None
+    texts: TextFacts | None = None
+    dates: DateReading | None = None
+    amounts: AmountReading | None = None
     entities: tuple[EntityGroup, ...] = Field(default=(), max_length=MAXIMUM_ENTITY_GROUPS)
     entity_links: tuple[AbsoluteIri, ...] = Field(default=(), max_length=MAXIMUM_ENTITY_GROUPS)
     """The properties by which an evidence individual (an attestation, an evidence set) stands

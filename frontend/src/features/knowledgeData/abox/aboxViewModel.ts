@@ -6,6 +6,7 @@ import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeData
 import type { InstanceDataSet } from "../../../api/threads/liveMessages";
 import { readableTriple } from "../../../shared/formatting/triples";
 import { parseNTriple, RDF_TYPE } from "../../../shared/rdf/nTriples";
+import { amountReadingOf, dateReadingOf, textFactsOf, type AmountReadingShape, type DateReadingShape, type TextFactsShape } from "./valueReadings";
 import { orderedLabels } from "../../ontology/viewer/ontologyModel";
 
 /** Predicates that name an individual: its name, not a row. */
@@ -119,6 +120,12 @@ export interface AboxViewProfile {
   readonly entityLinks: ReadonlySet<string>;
   /** Statements concluded from others: a row of `premises` names what another statement says; `null` for none. */
   readonly conclusions: { readonly premises: string } | null;
+  /** What heads each text: its date and archive reference (`valueReadings`); `null` for none. */
+  readonly texts: TextFactsShape | null;
+  /** How a date reads as one date; `null` shows dates as written. */
+  readonly dates: DateReadingShape | null;
+  /** How an amount reads as one amount; `null` shows amounts as written. */
+  readonly amounts: AmountReadingShape | null;
 }
 
 /** One group of entity cards (Daniel's viewer): the individuals of `classes`, or of a class under one, under `title`. */
@@ -138,7 +145,7 @@ export interface StatementCardShape {
 }
 
 /** A project without a profile: nothing is evidence, every row shows (AB-5's neutral fallback). */
-export const NO_VIEW_PROFILE: AboxViewProfile = { evidenceClasses: new Set(), evidenceProperties: new Set(), statements: null, entities: [], entityLinks: new Set(), conclusions: null };
+export const NO_VIEW_PROFILE: AboxViewProfile = { evidenceClasses: new Set(), evidenceProperties: new Set(), statements: null, entities: [], entityLinks: new Set(), conclusions: null, texts: null, dates: null, amounts: null };
 
 /** A view profile from the definition of the artifact a project binds to `abox_view`; any other artifact lays nothing out. */
 export function viewProfileOf(definition: JsonObject | null): AboxViewProfile {
@@ -168,6 +175,9 @@ export function viewProfileOf(definition: JsonObject | null): AboxViewProfile {
     })) : [],
     entityLinks: iris(content["entity_links"]),
     conclusions: typeof premises === "string" ? { premises } : null,
+    texts: textFactsOf(content["texts"]),
+    dates: dateReadingOf(content["dates"]),
+    amounts: amountReadingOf(content["amounts"]),
   };
 }
 

@@ -5,7 +5,7 @@ import type { EvidenceFocus } from "../../../annotation/textEvidence";
 import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
 import type { ShownStatement, StatementCardShape } from "../../../knowledgeData/abox/aboxViewModel";
 import type { TermCards } from "../../../ontology";
-import StatementSummary from "../../../knowledgeData/abox/StatementSummary";
+import StatementSummary, { type ValueReadings } from "../../../knowledgeData/abox/StatementSummary";
 import IconButton from "../../../../ui/buttons/IconButton";
 import { classNames } from "../../../../ui/styles/classNames";
 import { itemKeys, type PlacedStatement } from "./regestParts";
@@ -24,6 +24,8 @@ interface PartStatementsProps {
   readonly numbers: ReadonlyMap<string, number>;
   /** How the project's profile reads one statement (Daniel's card); `null` shows it as written. */
   readonly shape: StatementCardShape | null;
+  /** How its dates and amounts read as one value; without, as written. */
+  readonly readings?: ValueReadings;
 }
 
 /**
@@ -33,7 +35,7 @@ interface PartStatementsProps {
  * keeps them highlighted, and a kept statement offers to ask about its result (F96).
  * `data-statements` lets a click on the words find it again.
  */
-export default function PartStatements({ items, cards, focus, askInProject, extra, numbers, shape }: PartStatementsProps) {
+export default function PartStatements({ items, cards, focus, askInProject, extra, numbers, shape, readings }: PartStatementsProps) {
   const { t } = useTranslation();
   // Lines that are only evidence, such as the entry's structure, follow under one fold, after what is said (usability
   // round 3, 4 Nov: no line of its own named by class names).
@@ -48,7 +50,7 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
         const keys = itemKeys(item);
         const highlighted = keys.some((key) => focus.highlighted.has(key));
         const kept = keys.some((key) => focus.selected.has(key));
-        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={numbers.get(item.shown.key) ?? null} shape={shape} />;
+        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={numbers.get(item.shown.key) ?? null} shape={shape} readings={readings} />;
         const subject = { reference: item.shown.source, name: t("chatReferences.statements") };
         // A click on the line keeps it; one on a term, an action or the evidence's fold inside it does only that.
         const keepOnClick = (event: MouseEvent) => {
