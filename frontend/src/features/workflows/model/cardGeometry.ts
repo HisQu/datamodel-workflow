@@ -1,4 +1,5 @@
 import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
+import type { GraphOrientation } from "./graphLayout";
 import type { GraphNode, GraphPort } from "./workflowGraph";
 
 /**
@@ -138,6 +139,8 @@ export interface CardGeometry {
 export interface CardOptions {
   readonly density: GraphDensity;
   readonly open: boolean;
+  /** The layout the card is drawn in, which places its outputs (`drawnSide`). Horizontal by default. */
+  readonly orientation?: GraphOrientation;
   /** The card's words, in characters, so that it is wide enough for them (`CARD.words`). */
   readonly words?: CardWords;
 }
