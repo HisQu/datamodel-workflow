@@ -82,7 +82,7 @@ def replay_change_set(
     else:
         edits = [_edit(api, project_id, item) for item in revisions[first]]
         proposed = api.propose_change_set(
-            project_id, change_set.replay_title, edits, client_key=keys[first]
+            project_id, change_set.replay_title, edits, client_key=keys[first], exact_items=True
         )
     change_set_id = proposed.change_set.change_set_id
     head = _own_head(proposed, keys[first])
@@ -116,7 +116,7 @@ def _first_change(
             continue
         edits = [_edit(api, project_id, item) for item in revisions[index]]
         proposed = api.propose_unless_unchanged(
-            project_id, change_set.replay_title, edits, client_key=keys[index]
+            project_id, change_set.replay_title, edits, client_key=keys[index], exact_items=True
         )
         if proposed is not None:
             return index, proposed
@@ -192,7 +192,9 @@ def _write_revisions(
     for key, items in list(zip(keys, _revisions(change_set), strict=True))[progress.written :]:
         edits = _edits_at(api, project_id, head, items)
         if edits:
-            written = api.commit_item_edits(change_set_id, head, edits, client_key=key)
+            written = api.commit_item_edits(
+                change_set_id, head, edits, client_key=key, exact_items=True
+            )
             own = _own_head(written, key)
             if own is None:
                 return None

@@ -328,23 +328,36 @@ class DmwApiClient:
         edits: Sequence[JsonValue],
         *,
         client_key: str | None = None,
+        exact_items: bool = False,
     ) -> ChangeSetHead:
         """With `client_key`, a retried proposal returns the same change set, which keeps
-        the key with its initial head. Edits that change nothing are refused here."""
-        proposed = self.propose_unless_unchanged(project_id, title, edits, client_key=client_key)
+        the key with its initial head. Edits that change nothing are refused here.
+        `exact_items`: as `propose_unless_unchanged` takes it."""
+        proposed = self.propose_unless_unchanged(
+            project_id, title, edits, client_key=client_key, exact_items=exact_items
+        )
         if proposed is None:
             message = f"The change set {title!r} would change nothing."
             raise SeedingFailedError(message)
         return proposed
 
     def propose_unless_unchanged(
-        self, project_id: str, title: str, edits: Sequence[JsonValue], *, client_key: str | None
+        self,
+        project_id: str,
+        title: str,
+        edits: Sequence[JsonValue],
+        *,
+        client_key: str | None,
+        exact_items: bool = False,
     ) -> ChangeSetHead | None:
         """The proposed change set; `None` when every edit would store what the project
-        holds, so the server opened none (`nothing_to_change`). Its items stay as declared
-        (`exact_items`, as on every write of a seed): a seed's pins and recorded history name
-        them, and a replay reproduces the past exactly (workflow-names WN-3f)."""
-        body: dict[str, JsonValue] = {"title": title, "edits": list(edits), "exact_items": True}
+        holds, so the server opened none (`nothing_to_change`). `exact_items` keeps its items
+        as declared, as every write of a seed's load does: its pins and recorded history name
+        them, and a replay reproduces the past exactly (workflow-names WN-3f). The project's
+        administrators may ask it."""
+        body: dict[str, JsonValue] = {"title": title, "edits": list(edits)}
+        if exact_items:
+            body["exact_items"] = True
         if client_key is not None:
             body["client_key"] = client_key
         path = f"/projects/{project_id}/content/change-sets"
@@ -360,15 +373,14 @@ class DmwApiClient:
         edits: Sequence[JsonValue],
         *,
         client_key: str | None = None,
+        exact_items: bool = False,
     ) -> ChangeSetHead:
         """A further commit on an open change set, on the head the caller saw. The change
-        set keeps a `client_key` with the head this commit left. Its items stay as declared,
-        as a proposal's (`propose_unless_unchanged`)."""
-        body: dict[str, JsonValue] = {
-            "expected_head": expected_head,
-            "edits": list(edits),
-            "exact_items": True,
-        }
+        set keeps a `client_key` with the head this commit left. `exact_items`: as
+        `propose_unless_unchanged` takes it."""
+        body: dict[str, JsonValue] = {"expected_head": expected_head, "edits": list(edits)}
+        if exact_items:
+            body["exact_items"] = True
         if client_key is not None:
             body["client_key"] = client_key
         path = f"/content/change-sets/{change_set_id}/commits"
