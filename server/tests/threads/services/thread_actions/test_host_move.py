@@ -13,12 +13,14 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ConnectorId
+from dmw.threads import AgentRoute
 from dmw.threads.domain.entries import HostingChange, HostingChangedPayload, HostingReason
 from dmw.threads.domain.lifecycles import AgentSessionState, ThreadState
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
 from dmw.threads.persistence.sessions_offers import StoredAgentSession
 from dmw.threads.services.thread_actions.thread_control import Hosting
 from dmw.threads.services.turns.runner import Runner
+from tests.threads.fictional_threads import AGENT_ID
 from tests.threads.hub_support import connected
 from tests.threads.services.turns.test_run_to_runs import _started
 from tests.threads.waiting import wait_until
@@ -367,7 +369,9 @@ async def test_a_wake_pending_from_a_run_to_runs_after_the_move_with_its_choice(
     world = processes_world
     thread_id = await _started(world)
     laptop = _second_pc(world)
-    chosen = world.settings().model_copy(update={"permission_profile": "chosen-profile"})
+    # A choice its new PC can run: the LLM it reports (a profile it lacks would start no turn).
+    route = AgentRoute(kind="agent", agent_id=AGENT_ID, model_id="fake-model-a")
+    chosen = world.settings().model_copy(update={"route": route})
     advance, hosting_entry = Runner.advance, Hosting._hosting_entry  # noqa: SLF001
     go, advanced = asyncio.Event(), asyncio.Event()
 
@@ -410,7 +414,4 @@ async def test_a_wake_pending_from_a_run_to_runs_after_the_move_with_its_choice(
         await moved_to.wait_for("turn.start")
         assert not desk.of_type("turn.start"), "no turn on the PC the Thread left"
 
-    assert (moved.view.attached_connector, moved.view.settings.permission_profile) == (
-        str(laptop),
-        "chosen-profile",
-    )
+    assert (moved.view.attached_connector, moved.view.settings.route) == (str(laptop), route)
