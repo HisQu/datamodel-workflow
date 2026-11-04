@@ -56,6 +56,8 @@ let listed: User[];
 let pending: Pending[];
 let invitations: Offer[];
 let failed: boolean;
+/** The server refuses state changes: the account's highest group isn't below the viewer's (GS-3). */
+let outranked: boolean;
 let requests: string[];
 let sent: unknown[];
 
@@ -66,6 +68,7 @@ beforeEach(async () => {
   pending = [];
   invitations = [];
   failed = false;
+  outranked = false;
   requests = [];
   sent = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
@@ -80,6 +83,10 @@ beforeEach(async () => {
       return Response.json(approved);
     }
     const stateChange = /\/accounts\/users\/([^/]+)\/(disable|enable)$/.exec(path);
+    if (stateChange !== null && init?.method === "POST" && outranked) {
+      const problem = { type: "about:blank", title: "Forbidden", status: 403, detail: "Only groups and people below your highest group can be managed.", instance: path, code: "permission_denied", request_id: "fictional-request", details: { action: "manage_members", reason: "rank" } };
+      return new Response(JSON.stringify(problem), { status: 403, headers: { "Content-Type": "application/problem+json" } });
+    }
     if (stateChange !== null && init?.method === "POST") {
       const state = stateChange[2] === "disable" ? "disabled" as const : "active" as const;
       listed = listed.map((candidate) => candidate.id === stateChange[1] ? { ...candidate, state } : candidate);
@@ -247,6 +254,25 @@ it("disables an account after asking, naming the person, and enables it again", 
   await act(async () => { button(i18n.t("administration.accounts.enable"), eva())?.click(); await Promise.resolve(); });
   await settle();
   expect(requests).toContain("POST /api/accounts/users/fictional-e/enable");
+  expect(eva()?.textContent).toContain(i18n.t("administration.accounts.states.active"));
+});
+
+// Spec: an account manager manages only people below their highest group (GS-3); the server refuses
+// the rest with `reason: "rank"`, and the refusal says so instead of a project's advice (Sol r3 B1).
+it("says why when the server refuses to disable someone who ranks at or above the viewer", async () => {
+  listed = listed.map((candidate) => candidate.id === "fictional-e" ? { ...candidate, state: "active" } : candidate);
+  outranked = true;
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await render();
+  const eva = () => accountRows().find((row) => row.textContent.includes("eva@example.org"));
+
+  await act(async () => { button(i18n.t("administration.accounts.disable"), eva())?.click(); await Promise.resolve(); });
+  const dialog = document.querySelector("[role=dialog]");
+  await act(async () => { button(i18n.t("administration.accounts.disable"), dialog ?? document)?.click(); await Promise.resolve(); });
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+
+  expect(document.querySelector("[role=dialog]")?.textContent).toContain(i18n.t("errors.problem.permission_denied.reasons.rank.title"));
+  expect(document.body.textContent).not.toContain(i18n.t("errors.problem.permission_denied.message"));
   expect(eva()?.textContent).toContain(i18n.t("administration.accounts.states.active"));
 });
 
