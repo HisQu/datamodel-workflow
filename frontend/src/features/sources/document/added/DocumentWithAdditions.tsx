@@ -141,7 +141,8 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
               </>
             )}
             {waiting === 0 ? null : (
-              <AppButton size="xs" variant="ghost" aria-pressed={showAll} onClick={() => { setShowAll(!showAll); }}>
+              // Bordered, so the way to the proposals reads as the button it is, not as bold text (usability round 6).
+              <AppButton size="xs" variant="secondary" aria-pressed={showAll} onClick={() => { setShowAll(!showAll); }}>
                 {t(showAll ? "sources.document.added.hideOthers" : "sources.document.added.showOthers", { count: waiting })}
               </AppButton>
             )}

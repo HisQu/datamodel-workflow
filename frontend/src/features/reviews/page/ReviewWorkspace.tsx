@@ -86,7 +86,8 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
   const [storedOutlineOpen, setStoredOutlineOpen] = useStoredOpen("dmw.columns.reviews.outline", true);
   const [storedContextOpen, setStoredContextOpen] = useStoredOpen("dmw.columns.reviews.context", true);
   // In a Run, the outline and the context go to its page's margins where it has them; the review's own page keeps them.
-  const runMargins = useRunMargins();
+  // It asks for them once the review has loaded, when its panes exist: before, the Run's column keeps its full width.
+  const runMargins = useRunMargins(place.kind === "step" && review.state.status === "loaded");
   const margins = place.kind === "step" ? runMargins : null;
   // In a Run without room for margins, both start closed to their rails, so the review's middle has the column's
   // width (usability round 3, 4 Nov: three panes in the column squeezed it to a strip); opening one is for this view only.

@@ -36,10 +36,13 @@ export const RunMarginsContext = createContext<RunMargins | null>(null);
 /** How a step asks the Run page for margins while it is shown: the call returns its release. */
 export const RunMarginsRequestContext = createContext<(() => () => void) | null>(null);
 
-/** The margins of the Run page this view is in, or `null`; asking for them, while mounted, makes the page give them room. */
-export function useRunMargins(): RunMargins | null {
+/**
+ * The margins of the Run page this view is in, or `null`. While `wanted`, it asks for them, and the page gives them room:
+ * a view asks once it has panes to put there, so a page still loading keeps the column's full width (usability round 6).
+ */
+export function useRunMargins(wanted: boolean): RunMargins | null {
   const request = useContext(RunMarginsRequestContext);
-  useEffect(() => request?.(), [request]);
+  useEffect(() => (wanted ? request?.() : undefined), [request, wanted]);
   return useContext(RunMarginsContext);
 }
 
