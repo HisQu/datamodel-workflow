@@ -47,8 +47,11 @@ from tests.threads.waiting import wait_until
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.kernel.ids import UserId
     from dmw.threads.batches import BatchRecord, ChangeSetGrouping
     from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.workflow_event_entries import StepAction
+    from dmw.threads.services.thread_actions.thread_control import Hosting
     from tests.threads.support import FakeConnectorSocket, World
 
 SCOPES: Final[TypeAdapter[SourceScope]] = TypeAdapter(SourceScope)
@@ -262,13 +265,59 @@ async def _until_running(world: World, turn_id: str, within: float = 5) -> None:
 
 
 async def settle(world: World, socket: FakeConnectorSocket | None = None) -> None:
-    """Wait until the hub has handled what the fake connector sent, and the work a batch
-    round left in the background has finished."""
+    """Wait until the hub has handled what the fake connector sent, and nothing is left in
+    the background: neither the work a batch round left there nor a runner advance woken
+    meanwhile, such as the one a batch's step skip wakes (F162). Each can start the other."""
     if socket is not None:
         await socket.until_handled()
+    threads = world.threads
     async with asyncio.timeout(5):
-        await world.threads.batches.background.wait()
+        while not (threads.batches.background.idle and threads.wakes.idle):
+            await threads.batches.background.wait()
+            await threads.wakes.settled()
 
 
 def turn_requests(path: list[ThreadEntry]) -> list[TurnRequestedPayload]:
     return [entry.payload for entry in path if isinstance(entry.payload, TurnRequestedPayload)]
+
+
+class HeldSkips:
+    """The batch's hosting port, holding each step skip until the test lets it go."""
+
+    def __init__(self, hosting: Hosting) -> None:
+        self._hosting = hosting
+        self.reached = asyncio.Event()
+        self.release = asyncio.Event()
+        self.skipped: list[str | None] = []
+
+    async def workflow_action(
+        self,
+        thread_id: ThreadId,
+        *,
+        event: StepAction,
+        step_key: str | None,
+        expected_last_entry: int,
+        actor: UserId,
+    ) -> ThreadEntry:
+        self.reached.set()
+        await self.release.wait()
+        entry = await self._hosting.workflow_action(
+            thread_id,
+            event=event,
+            step_key=step_key,
+            expected_last_entry=expected_last_entry,
+            actor=actor,
+        )
+        self.skipped.append(step_key)
+        return entry
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self._hosting, name)
+
+
+def held_skips(world: World) -> HeldSkips:
+    """From now on the batch's step skips wait for the test's `release`."""
+    items = world.threads.batches.scheduler._items  # noqa: SLF001 - the round's hosting port
+    held = HeldSkips(items._hosting)  # noqa: SLF001
+    items._hosting = held  # type: ignore[assignment]  # noqa: SLF001
+    return held
