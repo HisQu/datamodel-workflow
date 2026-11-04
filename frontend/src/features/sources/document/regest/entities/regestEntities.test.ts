@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { DocumentSegment } from "../../../../../api/content/sourcesApi";
 import type { InstanceStatement } from "../../../../../api/knowledgeData/knowledgeDataDecoders";
-import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, type Individual } from "../../../../knowledgeData/abox/aboxViewModel";
+import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, type Individual } from "../../../../knowledgeData";
 import { regestParts } from "../regestParts";
 import { entityGroups, type EntitySource } from "./regestEntities";
 
