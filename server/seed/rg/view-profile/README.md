@@ -1,10 +1,12 @@
 # RG view profile: a targeted seed
 
 Replaces RG's view profile (`../items/artifacts/abox-view.json`, `dmw-abox-view/1`, abox-view.md
-AB-5) over exactly the version the deployed server holds (`379ca081`: the statement cards), and
-nothing else. The new version adds each text's date and archive, dates and amounts read as one
-value, the entity groups with their links, and the conclusions. RG's bindings already bind the
-role `abox_view` to this item by its ID, so they stay as they are.
+AB-5) over exactly the version the deployed server holds once batch b88's data step has run
+(`13145229`: dates and amounts, each text's date and archive, entity groups and conclusions), and
+nothing else. The new version adds the interim role words (`statements.participation.role_words`:
+"as previous holder of" a benefice in a vacancy, "as grantee of" one in a provision), built
+provisionally until RG's data model labels its role terms. RG's bindings already bind the role
+`abox_view` to this item by its ID, so they stay as they are.
 
 `just seed-rg-view-profile <email> <RG project ID>`; on a deployed server
 `just deploy-load https://<domain> seed-rg-view-profile <email> <RG project ID> --password-stdin`,

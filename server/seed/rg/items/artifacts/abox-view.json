@@ -67,7 +67,28 @@
       "participation": {
         "actor": "https://hisqu.de/fco#participatingActor",
         "property": "https://hisqu.de/fco#hasParticipation",
-        "role": "https://hisqu.de/fco#inRole"
+        "role": "https://hisqu.de/fco#inRole",
+        "role_words": {
+          "interim": "built provisionally, removed once RG's data model has labelled role terms",
+          "words": [
+            {
+              "event": "https://hisqu.de/rgo#ProvisionEvent",
+              "role_class": "https://hisqu.de/rgo#Benefice",
+              "words": [
+                {"language": "en", "text": "grantee of"},
+                {"language": "de", "text": "Empfänger von"}
+              ]
+            },
+            {
+              "event": "https://hisqu.de/rgo#VacancyEvent",
+              "role_class": "https://hisqu.de/rgo#Benefice",
+              "words": [
+                {"language": "en", "text": "previous holder of"},
+                {"language": "de", "text": "früherer Inhaber von"}
+              ]
+            }
+          ]
+        }
       }
     },
     "texts": {

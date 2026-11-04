@@ -45,12 +45,58 @@ class EvidenceLayer(DefinitionModel):
         return self
 
 
+MAXIMUM_ENTITY_GROUPS: Final = 20
+MAXIMUM_TITLE_LANGUAGES: Final = 10
+
+
+class GroupTitle(DefinitionModel):
+    language: LanguageTag
+    text: str = Field(min_length=1, max_length=80)
+
+
+class RoleWord(DefinitionModel):
+    """The words for a role the data gives as an individual rather than a role term, in an event
+    of class `event`: "as <words> <the role's name>", such as "as previous holder of" a benefice
+    in a vacancy. One text per language."""
+
+    event: AbsoluteIri
+    role_class: AbsoluteIri
+    words: tuple[GroupTitle, ...] = Field(min_length=1, max_length=MAXIMUM_TITLE_LANGUAGES)
+
+    @model_validator(mode="after")
+    def _words_each_language_once(self) -> Self:
+        languages = [word.language for word in self.words]
+        if len(set(languages)) != len(languages):
+            message = "a role word has two texts in one language"
+            raise ValueError(message)
+        return self
+
+
+class RoleWords(DefinitionModel):
+    """Built provisionally, awaiting acceptance (Johannes, 4 Nov 16:37-16:39): the words belong
+    to the data model, as labels of its role terms; until it has them, a project's profile words
+    a role the data gives as an individual, and `interim` says so in the profile itself."""
+
+    interim: str = Field(min_length=1, max_length=200)
+    words: tuple[RoleWord, ...] = Field(min_length=1, max_length=MAXIMUM_ENTITY_GROUPS)
+
+    @model_validator(mode="after")
+    def _words_each_event_and_role_class_once(self) -> Self:
+        pairs = [(word.event, word.role_class) for word in self.words]
+        if len(set(pairs)) != len(pairs):
+            message = "role words name an event and role class twice"
+            raise ValueError(message)
+        return self
+
+
 class Participation(DefinitionModel):
-    """Who takes part in what a statement says, in which role: read as one line, "actor as role"."""
+    """Who takes part in what a statement says, in which role: read as one line, "actor as role".
+    `role_words` words a role given as an individual, for now (`RoleWords`)."""
 
     property: AbsoluteIri
     actor: AbsoluteIri
     role: AbsoluteIri
+    role_words: RoleWords | None = None
 
 
 class StatementCard(DefinitionModel):
@@ -67,15 +113,6 @@ class StatementCard(DefinitionModel):
             message = "the statement card names a content property twice"
             raise ValueError(message)
         return self
-
-
-MAXIMUM_ENTITY_GROUPS: Final = 20
-MAXIMUM_TITLE_LANGUAGES: Final = 10
-
-
-class GroupTitle(DefinitionModel):
-    language: LanguageTag
-    text: str = Field(min_length=1, max_length=80)
 
 
 class EntityGroup(DefinitionModel):

@@ -55,6 +55,77 @@ def test_a_profile_that_names_how_a_statement_reads_is_kept_as_written() -> None
     assert _artifact(written).content == written
 
 
+VACANCY: Final = "http://example.invalid/fictional#Vacancy"
+CHAPEL: Final = "http://example.invalid/fictional#Chapel"
+INTERIM: Final = "built provisionally, removed once the data model has labelled role terms"
+
+
+def _with_role_words(role_words: JsonValue) -> JsonValue:
+    participation = {"property": TAKES_PART, "actor": ACTOR, "role": ROLE, "role_words": role_words}
+    return {
+        "evidence": {"classes": [MENTION]},
+        "statements": {"content": [ASSERTS], "participation": participation},
+    }
+
+
+def test_a_profile_that_words_a_role_the_data_gives_as_an_individual_is_kept_as_written() -> None:
+    # Spec: Johannes, 4 Nov 16:37-16:39 (orchestrator 17:00): until the data model labels its
+    # role terms, an interim list in the project's profile words a role the data gives as an
+    # individual, by the event's class and the role's class, and says in the profile that it
+    # is interim. No words in the web.
+    written = _with_role_words(
+        {
+            "interim": INTERIM,
+            "words": [
+                {
+                    "event": VACANCY,
+                    "role_class": CHAPEL,
+                    "words": [
+                        {"language": "en", "text": "previous holder of"},
+                        {"language": "de", "text": "früherer Inhaber von"},
+                    ],
+                }
+            ],
+        }
+    )
+
+    assert _artifact(written).content == written
+
+
+ONE_WORD: Final = {
+    "event": VACANCY,
+    "role_class": CHAPEL,
+    "words": [{"language": "en", "text": "of"}],
+}
+
+
+@pytest.mark.parametrize(
+    "role_words",
+    [
+        {"words": [ONE_WORD]},
+        {"interim": "", "words": [ONE_WORD]},
+        {"interim": INTERIM, "words": []},
+        {"interim": INTERIM, "words": [ONE_WORD, ONE_WORD]},
+        {"interim": INTERIM, "words": [{**ONE_WORD, "words": []}]},
+        {
+            "interim": INTERIM,
+            "words": [
+                {
+                    **ONE_WORD,
+                    "words": [{"language": "en", "text": "a"}, {"language": "en", "text": "b"}],
+                }
+            ],
+        },
+        {"interim": INTERIM, "words": [{**ONE_WORD, "event": "Vacancy"}]},
+    ],
+)
+def test_role_words_that_are_not_marked_interim_or_do_not_fit_are_refused(
+    role_words: JsonValue,
+) -> None:
+    with pytest.raises(ValidationError):
+        _artifact(_with_role_words(role_words))
+
+
 PERSON: Final = "http://example.invalid/fictional#Person"
 PLACE: Final = "http://example.invalid/fictional#Place"
 DERIVED: Final = "http://example.invalid/fictional#derivedFrom"
