@@ -85,8 +85,9 @@ MERGE_GATE_CLASS: Final = "merge-gate"
 # Ranks with merge gates for a job that decides a deploy: a sandbox, a rehearsal (fleet's class).
 DEPLOY_CHECK_CLASS: Final = "deploy-check"
 # The fleet's job spec that reads a job's declared containers (fleet F61), and the kind of a
-# dmw.gate-docker job whose containers are all declared: the one a host the fleet keeps under an
-# envelope (office-pc) takes, so an undeclared Docker job never meets that host's rule.
+# Docker job whose containers are all declared: the one a host the fleet keeps under an envelope
+# takes. The fleet refuses an undeclared Docker job such a host could take (since its 08655db,
+# whichever kind), so every lane that can declares (plan.declared_containers).
 DECLARED_CONTAINERS_SPEC: Final = 9
 DECLARED_KIND: Final = "dmw.gate-db"
 

@@ -148,12 +148,16 @@ LANES: Final = {
         stages=frozenset({Stage.PACKAGED}),
         ships_gta=True,
     ),
-    # The main pages headless on a fictional world, their own disposable MongoDB and the pinned
-    # browser. Unmeasured as a lane: 50.5 s inside dmw-gate-5d6aadc9 (30 Oct 2026); first guess.
+    # The main pages headless on a fictional world, their own disposable MongoDB (the recipe's
+    # `mongo_search.py run`, its default profile, which the lane declares) and the pinned browser.
+    # ram_gb: the step's own cgroup peak, 1.6 to 2.0 GB in four runs (dmw-gate-visible-ids-
+    # fae790cb-9457, -e653a91c-a24c, -fe91d922-9cfd, -faedd3be-fe09, 2-4 Nov 2026), times 1.5; the
+    # declared containers come on top (fleet.holding). est_min: 50.5 s inside dmw-gate-5d6aadc9.
     "visible-ids": Lane(
         needs=frozenset({Need.DOCKER, Need.CHROMIUM}),
-        ask=Ask(cores=2, ram_gb=4, est_min=6),
+        ask=Ask(cores=2, ram_gb=3, est_min=6),
         stages=frozenset({Stage.VISIBLE_IDS}),
+        profile=mongo_search.DEFAULT_PROFILE,
         ships_gta=True,
         node=True,
     ),
@@ -172,33 +176,46 @@ LANES: Final = {
 # their lane can: a full gate runs those its change selects, a builder's gate those its paths
 # select at the tip, and `just gate --stages` those it names (QL-R9b-3 (a), 1 Nov 2026).
 STAGE_LANES: Final = ("exchange", "visible-ids", "packaged", "tray")
-# The server suite's shards: declared folders under server/, balanced by measured test-seconds
+# The server suite's shards: declared paths under server/, balanced by measured test-seconds
 # (dmw-gate-server-87826d43-0df8, 31 Oct 2026: 4,496 in all). `rest` holds every test outside
-# the others' folders, so a new folder runs there and none goes unrun; test_gate_plan.py checks
-# that each folder exists and none holds another. Four, from measurements at 4 workers each (31
+# the others' paths, so a new folder runs there and none goes unrun; test_gate_plan.py checks
+# that each path exists and none holds another. Four, from measurements at 4 workers each (31
 # Oct 2026): as two, the longest ran 9.3 min and rose 4.2 GB, past the ask; as three, 6.0 min;
 # as four, 4.7 min, the jobs' summed time alike (15.3, 15.8 and 16.3 min).
+# Server tests that start containers of their own beside the MongoDB stack, with limits no
+# declaration names (deploy_setup's one-shot archive containers have none): a unit whose selection
+# reaches them declares none (fleet F61). The rest shard's runs list them in gate-phases.json's
+# container events (dmw-gate-server-rest-fae790cb-b2c2, 4 Nov 2026: the F144 proof's mongod and
+# the backup proof's five one-shot containers), and a declared job that starts another is stopped.
+OWN_CONTAINER_TESTS: Final = (
+    "tests/setup/test_deploy_setup.py",
+    "tests/setup/test_disposable_mongo.py",
+)
 SHARDS: Final[Mapping[str, tuple[str, ...]]] = {
     "api": ("tests/api",),  # 1,400 s
     "seeding": ("tests/seeding", "tests/seed"),  # 1,229 s
     "threads": ("tests/threads",),  # 838 s
+    # Its own shard, the one that declares no containers, so the rest declares its stack (fleet
+    # 08655db refuses an undeclared Docker job a host under an envelope could take).
+    "containers": OWN_CONTAINER_TESTS,
     "rest": (),  # 1,030 s: content, data, setup, accounts, source_control, kernel, the top level
 }
-# Server tests that start containers of their own beside the MongoDB stack (deploy, local setup,
-# gate tooling): a unit whose selection reaches into them declares none (fleet F61).
-OWN_CONTAINER_TESTS: Final = ("tests/setup",)
 
 
 def declared_containers(unit: GateUnit) -> list[dict[str, str | float]] | None:
     """The containers a unit's job declares to the fleet (its F61), only where all of them are
-    known: its lane needs Docker alone, it runs the server tests without the exchange stack, and
-    its selection reaches no folder whose tests start containers of their own. Then its MongoDB
-    stack's two, capped as the lane's profile says (mongo_search). Elsewhere none, and the fleet's
-    rule for launches it can read stands. Ported from the fleet's F61 coder (4aec883c8..4f90b017d).
+    known: the visible-ids check, whose recipe starts one MongoDB stack; or a lane that needs
+    Docker alone and runs the server tests without the exchange stack, whose selection reaches no
+    test that starts containers of its own. Then its MongoDB stack's two, capped as the lane's
+    profile says (mongo_search), the same values its `docker run` passes. Elsewhere none, and the
+    fleet's rule for launches it can read stands. Ported from the fleet's F61 coder
+    (4aec883c8..4f90b017d).
 
     A unit's selection is its named tests, or, naming none, the whole suite less its ignores: the
-    rest shard reaches tests/setup, so it declares none."""
+    rest shard ignores every other shard's paths, the own-container tests' too."""
     lane = LANES[unit.lane]
+    if unit.stages == {Stage.VISIBLE_IDS}:
+        return mongo_search.PROFILES[lane.profile].declared()
     if lane.needs != {Need.DOCKER} or unit.stages != {Stage.SERVER_TESTS}:
         return None
     if unit.tests:

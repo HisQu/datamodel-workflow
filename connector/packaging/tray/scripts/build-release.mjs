@@ -10,10 +10,12 @@
 // Runs on several systems add to one version folder: copy each one's files together, and the
 // last run's manifests name them all.
 //
-// Usage: node build-release.mjs <release folder> [--tauri-config <file>]
+// Usage: node build-release.mjs <release folder> [--tauri-config <file>] [--carry-wheels <folder>]
 // It writes <release folder>/<version>/ and <release folder>/current. CARGO_BUILD_JOBS caps the
 // tray's build. --tauri-config merges a test identity's configuration (plan CI-7.1: its own name,
-// identifier, link scheme and updater key) over the product's.
+// identifier, link scheme and updater key) over the product's. --carry-wheels names the folder of
+// the reviewed wheels from other Git repositories, such as `embedding`, that the connector then
+// carries, each refused unless it has the digest scripts/tool_wheels.toml pins (RE-2).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -21,9 +23,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-const { values: options, positionals } = parseArgs({ allowPositionals: true, options: { "tauri-config": { type: "string" } } });
+const { values: options, positionals } = parseArgs({ allowPositionals: true, options: { "tauri-config": { type: "string" }, "carry-wheels": { type: "string" } } });
 const [releaseFolder] = positionals;
-if (releaseFolder === undefined) throw new Error("Usage: node build-release.mjs <release folder> [--tauri-config <file>]");
+if (releaseFolder === undefined) throw new Error("Usage: node build-release.mjs <release folder> [--tauri-config <file>] [--carry-wheels <folder>]");
 // An interrupted build exits through its exit handlers, so its temporary folder goes too.
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(130));
 
@@ -38,6 +40,9 @@ const tauriConfigFile = options["tauri-config"] === undefined ? null : path.reso
 if (tauriConfigFile?.includes('"')) throw new Error("The --tauri-config path may not hold a double quote.");
 if (tauriConfigFile !== null) refuseInsecureProductUpdates(JSON.parse(fs.readFileSync(tauriConfigFile, "utf8")));
 const tauriConfig = tauriConfigFile === null ? "" : ` --config "${tauriConfigFile}"`;
+const reviewedWheels = options["carry-wheels"] === undefined ? null : path.resolve(options["carry-wheels"]);
+if (reviewedWheels?.includes('"')) throw new Error("The --carry-wheels path may not hold a double quote.");
+const carryWheels = reviewedWheels === null ? "" : ` -- --carry-wheels "${reviewedWheels}"`;
 
 /**
  * A test identity's proof may fetch its updates from a disposable server over plain HTTP; the
@@ -59,7 +64,7 @@ function run(directory, command) {
 }
 
 run(connector, "npm ci --no-audit --no-fund");
-run(connector, "npm run package");
+run(connector, `npm run package${carryWheels}`);
 fs.mkdirSync(out, { recursive: true });
 if (process.platform === "win32") {
   const target = "x86_64-pc-windows-msvc";

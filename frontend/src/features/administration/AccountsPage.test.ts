@@ -13,6 +13,11 @@ import type { ApiSchema } from "../../api/apiSchema";
 import i18n from "../../i18n";
 import AccountsPage from "./AccountsPage";
 
+// The viewer is Zoe, an administrator (`manage_accounts`, which the page itself needs).
+vi.mock("../../session/sessionContext", () => ({
+  useSession: () => ({ session: { status: "signedIn", session: { account: { userId: "fictional-z", displayName: "Zoe" } } } }),
+}));
+
 type User = ApiSchema<"AccountBody">;
 type Pending = ApiSchema<"PendingAccountBody">;
 type Offer = ApiSchema<"InvitationOfferBody">;
@@ -32,7 +37,7 @@ const accounts: User[] = [
 ];
 const historians: ApiSchema<"ListedGroupBody"> = {
   group_id: "fictional-g", name: "Historians", project_id: null, parent_id: null, system: null, grants: [], overrides: [], effective: [], fixed: [],
-  member_ids: ["fictional-z"], people_ids: ["fictional-z"], manageable: true,
+  member_ids: ["fictional-z"], people_ids: ["fictional-z"], manageable: true, members_manageable: true, removable_member_ids: ["fictional-z"],
 };
 const installationGroups: ApiSchema<"AccessListBody"> = {
   project_id: null, revision: 1, groups: [historians], people: [], includable_group_ids: [], givable: [], item_kinds: [],
@@ -51,6 +56,8 @@ let listed: User[];
 let pending: Pending[];
 let invitations: Offer[];
 let failed: boolean;
+/** The server refuses state changes: the account's highest group isn't below the viewer's (GS-3). */
+let outranked: boolean;
 let requests: string[];
 let sent: unknown[];
 
@@ -61,6 +68,7 @@ beforeEach(async () => {
   pending = [];
   invitations = [];
   failed = false;
+  outranked = false;
   requests = [];
   sent = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
@@ -73,6 +81,16 @@ beforeEach(async () => {
       listed = listed.map((account) => account.id === approved.id ? approved : account);
       pending = [];
       return Response.json(approved);
+    }
+    const stateChange = /\/accounts\/users\/([^/]+)\/(disable|enable)$/.exec(path);
+    if (stateChange !== null && init?.method === "POST" && outranked) {
+      const problem = { type: "about:blank", title: "Forbidden", status: 403, detail: "Only groups and people below your highest group can be managed.", instance: path, code: "permission_denied", request_id: "fictional-request", details: { action: "manage_members", reason: "rank" } };
+      return new Response(JSON.stringify(problem), { status: 403, headers: { "Content-Type": "application/problem+json" } });
+    }
+    if (stateChange !== null && init?.method === "POST") {
+      const state = stateChange[2] === "disable" ? "disabled" as const : "active" as const;
+      listed = listed.map((candidate) => candidate.id === stateChange[1] ? { ...candidate, state } : candidate);
+      return Response.json(listed.find((candidate) => candidate.id === stateChange[1]));
     }
     if (path.endsWith("/accounts/users")) {
       if (failed) throw new TypeError("Fictional network failure");
@@ -152,7 +170,8 @@ it("shows each account's groups, and only active accounts can be put into one", 
   expect(zoe?.textContent).toContain("Historians");
   expect(zoe?.querySelector("select")).toBeNull();
   expect(ada?.querySelector("select, button")).toBeNull();
-  expect(ben?.querySelector("select, button")).toBeNull();
+  // A disabled account's row offers Enable (4 Nov), and still nothing in its groups.
+  expect(ben?.querySelector("td:nth-child(3)")?.querySelector("select, button")).toBeNull();
   const select = eva?.querySelector("select");
   expect(select).not.toBeNull();
   await act(async () => {
@@ -211,6 +230,59 @@ it("approves in the account's row where the approval is the administrator's", as
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
   expect(dan()?.textContent).toContain("Active");
   expect(button("Approve")).toBeUndefined();
+});
+
+// Spec: Johannes, 4 Nov, on administering accounts as the platform's head administrator
+// (docs/sources, recorded in 96a41cfa4), through DMW's orchestrator: an active account's row
+// offers Disable, asked first, naming the person, since their sessions end; a disabled one's
+// offers Enable; each calls its route, and the row shows the account as the server answers.
+it("disables an account after asking, naming the person, and enables it again", async () => {
+  listed = listed.map((candidate) => candidate.id === "fictional-e" ? { ...candidate, state: "active" } : candidate);
+  await render();
+  const eva = () => accountRows().find((row) => row.textContent.includes("eva@example.org"));
+  const settle = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+
+  await act(async () => { button(i18n.t("administration.accounts.disable"), eva())?.click(); await Promise.resolve(); });
+  expect(requests).not.toContain("POST /api/accounts/users/fictional-e/disable");
+  const dialog = document.querySelector("[role=dialog]");
+  expect(dialog?.textContent).toContain(i18n.t("administration.accounts.disableTitle", { name: "Eva" }));
+  await act(async () => { button(i18n.t("administration.accounts.disable"), dialog ?? document)?.click(); await Promise.resolve(); });
+  await settle();
+  expect(requests).toContain("POST /api/accounts/users/fictional-e/disable");
+  expect(eva()?.textContent).toContain(i18n.t("administration.accounts.states.disabled"));
+
+  await act(async () => { button(i18n.t("administration.accounts.enable"), eva())?.click(); await Promise.resolve(); });
+  await settle();
+  expect(requests).toContain("POST /api/accounts/users/fictional-e/enable");
+  expect(eva()?.textContent).toContain(i18n.t("administration.accounts.states.active"));
+});
+
+// Spec: an account manager manages only people below their highest group (GS-3); the server refuses
+// the rest with `reason: "rank"`, and the refusal says so instead of a project's advice (Sol r3 B1).
+it("says why when the server refuses to disable someone who ranks at or above the viewer", async () => {
+  listed = listed.map((candidate) => candidate.id === "fictional-e" ? { ...candidate, state: "active" } : candidate);
+  outranked = true;
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await render();
+  const eva = () => accountRows().find((row) => row.textContent.includes("eva@example.org"));
+
+  await act(async () => { button(i18n.t("administration.accounts.disable"), eva())?.click(); await Promise.resolve(); });
+  const dialog = document.querySelector("[role=dialog]");
+  await act(async () => { button(i18n.t("administration.accounts.disable"), dialog ?? document)?.click(); await Promise.resolve(); });
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+
+  expect(document.querySelector("[role=dialog]")?.textContent).toContain(i18n.t("errors.problem.permission_denied.reasons.rank.title"));
+  expect(document.body.textContent).not.toContain(i18n.t("errors.problem.permission_denied.message"));
+  expect(eva()?.textContent).toContain(i18n.t("administration.accounts.states.active"));
+});
+
+it("offers no Disable on the viewer's own account, and Enable only on a disabled one", async () => {
+  await render();
+  const row = (email: string) => accountRows().find((candidate) => candidate.textContent.includes(email));
+
+  expect(button(i18n.t("administration.accounts.disable"), row("zoe@example.org"))).toBeUndefined();
+  expect(button(i18n.t("administration.accounts.enable"), row("ben@example.org"))).toBeDefined();
+  expect(button(i18n.t("administration.accounts.enable"), row("eva@example.org"))).toBeUndefined();
 });
 
 it("says in a waiting account's row who invited it, without an approval that isn't due", async () => {
