@@ -132,6 +132,15 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     await vi.waitFor(() => { expect(steps).toEqual(["PATH taken in", "agents checked again"]); });
     controlWith(() => Promise.reject(new Error("no registry"))).checkAgain();
     await vi.waitFor(() => { expect(steps).toEqual(["PATH taken in", "agents checked again", "agents checked again"]); });
+
+    // A connector that stops while Windows is still being asked looks for no program again.
+    let answer = (): void => undefined;
+    const stopping = controlWith(() => new Promise((resolve) => { answer = () => { resolve([]); }; }));
+    stopping.checkAgain();
+    await stopping.stop();
+    answer();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(steps).toEqual(["PATH taken in", "agents checked again", "agents checked again"]);
   });
 
   it("points an agent at the program its owner chose on the page, only a file named as that program, and runs it as their own (4 Nov)", () => {
