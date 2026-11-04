@@ -2298,6 +2298,13 @@ On the report that the step editor's "Talk with the agent" choice waits until th
 
 > why it waits for the coders package why can'T it just get done?
 
+On the measured estimate that the purge is live at about 17:00 (18:30 at the latest), at 08:37 and 08:38:
+
+> ok then the purge doesnt hit i guess, anythign thats not live by 10 today is most likely not going to happen ://///
+> I would have hoped for this to be just someone going in the database and doing the manual purge
+
+> not the whole database only the agreed upon items ofc
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
