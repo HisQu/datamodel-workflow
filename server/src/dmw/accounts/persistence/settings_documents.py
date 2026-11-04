@@ -131,9 +131,12 @@ class InstallationSettingsDocument(StoredDocument):
     """Absent from records made before the setting existed: no group (F133)."""
     access_requests: bool = True
     """Absent from records made before the setting existed: on (GS-8, PV3-5)."""
-    reasoning_levels: list[ReasoningLevelDocument] | None = None
-    """Absent from records made before the setting existed: `None`, read as the
-    configuration file's levels (`InstalledSettings`)."""
+    reasoning_levels: list[ReasoningLevelDocument] | None = Field(
+        default=None, exclude_if=lambda levels: levels is None
+    )
+    """Absent until an administrator changes the levels, and from records made before the
+    setting existed: `None`, read as the configuration file's levels (`InstalledSettings`).
+    Left out when absent, so such a record stays readable by an older server (rollback)."""
     # Retired (ADR-0037 D2): the libraries new projects pinned before the DMW library was
     # built in. Records from then hold them; they are read and ignored, never written.
     new_project_libraries: list[uuid.UUID] = Field(default_factory=list)

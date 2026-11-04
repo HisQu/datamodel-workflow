@@ -46,21 +46,26 @@ class InstalledSettings:
         self._first_start = first_start
 
     async def current(self) -> InstallationSettings:
-        records = await self._events.installation_settings_records(limit=1)
-        return self.completed(records[-1].settings) if records else self._first_start
+        recorded = await self._recorded()
+        return self._first_start if recorded is None else self.completed(recorded)
 
     def completed(self, settings: InstallationSettings) -> InstallationSettings:
-        """`settings` with a setting its record predates read as the configuration file's."""
+        """`settings` with the reasoning levels, where its record holds none, read as the
+        configuration file's."""
         if settings.reasoning_levels is not None:
             return settings
         return replace(settings, reasoning_levels=self._first_start.reasoning_levels)
 
     async def record_first_start(self) -> None:
-        """Once: the configuration file's settings become the first record."""
-        if await self._events.installation_settings_records(limit=1):
+        """Once: the configuration file's settings become the first record, its reasoning
+        levels read from the file until an administrator changes them."""
+        if await self._recorded() is not None:
             return
         await self.record(
-            self._first_start, changed=frozenset(InstallationSettingName), reason="", actor=None
+            replace(self._first_start, reasoning_levels=None),
+            changed=frozenset(InstallationSettingName),
+            reason="",
+            actor=None,
         )
 
     async def record(
@@ -71,11 +76,21 @@ class InstalledSettings:
         reason: str,
         actor: UserId | None,
     ) -> None:
+        if InstallationSettingName.REASONING_LEVELS not in changed:
+            # Recorded only once changed: until then a record holds no levels, so a server
+            # from before the setting still reads it (a rollback).
+            recorded = await self._recorded()
+            levels = None if recorded is None else recorded.reasoning_levels
+            settings = replace(settings, reasoning_levels=levels)
         await self._events.insert_installation_settings(
             InstallationSettingsRecord(
                 settings=settings, changed=changed, reason=reason, actor=actor, at=self._clock.now()
             )
         )
+
+    async def _recorded(self) -> InstallationSettings | None:
+        records = await self._events.installation_settings_records(limit=1)
+        return records[-1].settings if records else None
 
 
 @final

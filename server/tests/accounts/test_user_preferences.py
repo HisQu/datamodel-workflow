@@ -27,6 +27,7 @@ from dmw.accounts.persistence.permission_events import PERMISSION_EVENTS_COLLECT
 from dmw.accounts.persistence.storage import MongoAccountRecords
 from dmw.accounts.persistence.users import USERS_COLLECTION_NAME
 from dmw.kernel.ids import ItemId
+from dmw.kernel.persistence.documents import SortDirection
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.support import invite_and_accept, principal_of, set_up_administrator
 
@@ -175,6 +176,40 @@ async def test_an_installation_record_from_before_the_levels_reads_them_as_confi
     [changed] = await accounts.installation_settings.history(admin, limit=1)
     assert changed.changed == frozenset({InstallationSettingName.REASONING_LEVELS})
     assert await accounts.preferences.installation_reasoning_levels() == medium
+
+
+async def test_nothing_stores_a_reasoning_level_until_someone_sets_one(
+    accounts: AccountsModule, mongo_accounts_settings: DmwSettings
+) -> None:
+    """A rollback to a server from before the setting still reads every record (DMW's
+    orchestrator, 4 Nov 01:24): a new account, the first start's installation record and an
+    administrator's change of another setting store no reasoning level."""
+    administrator = await set_up_administrator(accounts)
+    admin = principal_of(administrator)
+    [first] = await accounts.installation_settings.history(admin, limit=1)
+    flipped = replace(first.settings, creator_curates=not first.settings.creator_curates)
+    await accounts.installation_settings.change(admin, flipped, reason="Fictional reason.")
+    async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
+        users = connection.document_collection(USERS_COLLECTION_NAME)
+        user = await users.find_one({"_id": administrator.id.value})
+        events = connection.document_collection(PERMISSION_EVENTS_COLLECTION_NAME)
+        records = await events.find_many(
+            {"change": "installation_settings_changed"},
+            sort=(("at", SortDirection.ASCENDING),),
+            limit=None,
+        )
+    assert user is not None
+    preferences = user["preferences"]
+    assert isinstance(preferences, dict)
+    assert "reasoning_levels" not in preferences
+    stored = [record["settings"] for record in records]
+    assert len(stored) == 2
+    assert all(
+        isinstance(settings, dict) and "reasoning_levels" not in settings for settings in stored
+    )
+    assert (await accounts.preferences.installation_reasoning_levels()) == (
+        first.settings.reasoning_levels
+    )
 
 
 async def test_changing_one_setting_keeps_the_others(accounts: AccountsModule) -> None:

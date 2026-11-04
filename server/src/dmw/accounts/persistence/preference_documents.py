@@ -46,8 +46,11 @@ class PreferencesDocument(StoredDocument):
     auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
     favourite_workflows: list[str] = Field(default_factory=list)
     starred_llms: list[_StarredLlmDocument] = Field(default_factory=list)
-    reasoning_levels: dict[str, str] = Field(default_factory=dict)
-    """Level by agent, under `reasoning_level_field`'s key."""
+    reasoning_levels: dict[str, str] = Field(
+        default_factory=dict, exclude_if=lambda levels: not levels
+    )
+    """Level by agent, under `reasoning_level_field`'s key. Stored only once a person sets one,
+    so a new account's record stays readable by a server from before the setting (rollback)."""
 
     def domain(self) -> UserPreferences:
         levels = {key.replace("~", "."): effort for key, effort in self.reasoning_levels.items()}
