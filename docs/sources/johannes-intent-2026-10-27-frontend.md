@@ -2374,6 +2374,10 @@ At 09:37:
 
 > just take the existing regest viewers design and make sure to fit it on the agnostic DMW output how is that so hard?
 
+On the badge decisions taken for him (module C decides "done"; "read" = done and opened, green until opened then grey; a Run idle mid-Workflow shows blue "Eingabe"; "Freigabe ausstehend" blue; the connection a small dot), at 09:41:
+
+> ok accepted true but just make sure the intent is not lost again, because many thigns we have now fixed multiple times, and it seems like the coders and implementers are not actually accessing the intent files, the intent documentations and my verbtim words, so there is a clear missmatch on how it is sorted and organized and accessed to what i expected
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
