@@ -277,7 +277,13 @@ def _embed(
     thread = project.start(EMBED, title)
     expand = attach(demo, thread, connector)
     assert at(expand, "step_key") == "expand"
-    units = at(input_value(expand, "units"), "unit_count")
+    scope = input_value(expand, "units")
+    assert at(scope, "scope") == {
+        "kind": "corpus_documents",
+        "segments": ["head", "subentry"],
+        "without_records": VECTORS,
+    }, "the library step asks for the documents without vectors, as heads and subentries"
+    units = at(scope, "unit_count")
     assert isinstance(units, int)
     manifest: dict[str, JsonValue] = {"format": "expanded-units/1", "unit_count": units}
     expanded: dict[str, JsonValue] = {
