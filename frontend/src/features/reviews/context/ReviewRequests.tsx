@@ -58,8 +58,9 @@ export default function ReviewRequests({
   if (shown.length === 0 && !canAsk) return null;
   return (
     <section className="space-y-2" aria-labelledby={headingId}>
-      <div className="flex items-center gap-2">
-        <h4 id={headingId} className="app-subsection-title flex-1 text-sm">
+      {/* Wraps, so in a narrow pane (a Run's margin) the button goes under the heading instead of squeezing it. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <h4 id={headingId} className="app-subsection-title min-w-[8rem] flex-1 text-sm">
           {t("reviews.collaboration.requests.title")}
         </h4>
         {canAsk && !asking ? (
