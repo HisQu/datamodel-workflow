@@ -9,6 +9,7 @@ from dmw.threads.persistence.entries import EntryRepository
 from dmw.threads.persistence.html_pages import HtmlPageRepository
 from dmw.threads.persistence.imports import ImportRepository
 from dmw.threads.persistence.last_hosts import LastHostRepository
+from dmw.threads.persistence.maintained_rebuilds import MaintainedRebuildRepository
 from dmw.threads.persistence.placements import PinOrderRepository, PlacementRepository
 from dmw.threads.persistence.sessions_offers import (
     AgentSessionRepository,
@@ -32,6 +33,7 @@ class ThreadsStorage:
         "html_pages",
         "imports",
         "last_hosts",
+        "maintained_rebuilds",
         "offers",
         "pin_orders",
         "placements",
@@ -53,6 +55,7 @@ class ThreadsStorage:
         self.placements = PlacementRepository(connection)
         self.pin_orders = PinOrderRepository(connection)
         self.last_hosts = LastHostRepository(connection)
+        self.maintained_rebuilds = MaintainedRebuildRepository(connection)
         # Retired with the automatic re-render (PC-2): records left from before are cleared.
         self._presentations_due = connection.document_collection("threads_presentations_due")
         self._ready = False
@@ -74,5 +77,6 @@ class ThreadsStorage:
             await self.placements.ensure_indexes()
             await self.pin_orders.ensure_indexes()
             await self.last_hosts.ensure_indexes()
+            await self.maintained_rebuilds.ensure_indexes()
             await self._presentations_due.delete_many({})
             self._ready = True

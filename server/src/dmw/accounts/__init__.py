@@ -101,9 +101,12 @@ from dmw.accounts.domain.permissions import (
     Resource,
 )
 from dmw.accounts.domain.preferences import (
+    AGENT_ID_PATTERN,
     AutoSettleAfter,
     FavouriteWorkflowChange,
     PersonalMemoryPolicy,
+    PreferredReasoningLevel,
+    ReasoningLevelChange,
     StarredLlm,
     StarredLlmChange,
     StarredRouteKind,
@@ -203,6 +206,7 @@ from dmw.accounts.services.sessions import (
 from dmw.accounts.services.v1_accounts_import import V1ImportCounts
 
 __all__ = [
+    "AGENT_ID_PATTERN",
     "AVATAR_LIMIT_TEXT",
     "AVATAR_MAXIMUM_BYTES",
     "DELETED_PROJECT_RESTORE_DAYS_RANGE",
@@ -312,6 +316,7 @@ __all__ = [
     "PermissionEventId",
     "PersonPanelView",
     "PersonalMemoryPolicy",
+    "PreferredReasoningLevel",
     "Principal",
     "Project",
     "ProjectDataPurger",
@@ -328,6 +333,7 @@ __all__ = [
     "ProviderOff",
     "ProviderStatus",
     "PullRequestDraft",
+    "ReasoningLevelChange",
     "RecordingEmailSender",
     "Registration",
     "RegistrationStatus",

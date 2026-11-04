@@ -3,6 +3,7 @@ step proposed."""
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Final, final
@@ -35,7 +36,7 @@ from dmw.content.persistence.review_decisions_mongo import (
 from dmw.content.reviews.history import ReviewHistory
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.fencing import FencingToken
-from dmw.kernel.ids import ChangeSetId, CollectionId, UserId
+from dmw.kernel.ids import ChangeSetId, CollectionId, ThreadId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.kernel.refs import GitObjectId, ThreadEntryRef
@@ -172,6 +173,10 @@ class MongoChangeSetRecords:
             name="pending_decisions",
             keys=(("pending_decisions._id", SortDirection.ASCENDING),),
         ),
+        IndexDefinition(
+            name="state_opened_at",
+            keys=(("state", SortDirection.ASCENDING), ("opened_at", SortDirection.ASCENDING)),
+        ),
     )
 
     def __init__(self, collection: DocumentCollection) -> None:
@@ -184,6 +189,21 @@ class MongoChangeSetRecords:
     async def find(self, change_set_id: ChangeSetId) -> ChangeSetRecord | None:
         document = await self._collection.find_one({"_id": change_set_id.value})
         return None if document is None else _change_set_record(document)
+
+    async def list_from_threads(self, thread_ids: Sequence[ThreadId]) -> list[ChangeSetRecord]:
+        if not thread_ids:
+            return []
+        documents = await self._collection.find_many(
+            {
+                "$or": [
+                    {"origin_thread_entries": {"$regex": f"^{re.escape(str(thread_id))}#"}}
+                    for thread_id in thread_ids
+                ]
+            },
+            sort=[("_id", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [_change_set_record(document) for document in documents]
 
     async def find_by_client_key(
         self, collection_id: CollectionId, actor: UserId, client_key: str
@@ -234,6 +254,14 @@ class MongoChangeSetRecords:
     async def list_with_outbox(self, limit: int) -> list[ChangeSetRecord]:
         documents = await self._collection.find_many(
             _OUTBOX_QUERY, sort=[("opened_at", SortDirection.ASCENDING)], limit=limit
+        )
+        return [_change_set_record(document) for document in documents]
+
+    async def list_open(self, limit: int) -> list[ChangeSetRecord]:
+        documents = await self._collection.find_many(
+            {"state": {"$in": sorted(state.value for state in STATES_THAT_TAKE_COMMITS)}},
+            sort=[("opened_at", SortDirection.ASCENDING)],
+            limit=limit,
         )
         return [_change_set_record(document) for document in documents]
 

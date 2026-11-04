@@ -6,6 +6,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import type { ConflictRow } from "./conflictRows";
 import Chip from "../../../ui/feedback/Chip";
+import { regressedText } from "./regressedText";
 import { itemKindText } from "../../workflows/inputCards/typeWords";
 
 type TermLabels = Readonly<Record<string, string>>;
@@ -66,15 +67,17 @@ export default function ConflictRowView({
   let text: string | null | undefined;
   if (finding.kind === "possible_duplicate") {
     text = finding.message;
+  } else if (finding.kind === "derived_source_changed") {
+    text = t("reviews.conflicts.derivedSourceChanged");
   } else if (finding.kind === "check_regressed") {
-    text = t("reviews.conflicts.regressed", { check: finding.checkId });
+    text = regressedText({ checkId: finding.checkId ?? "", hasItem: finding.item !== null }, t);
   } else if (finding.kind === "unused_term_changed") {
     text = t("reviews.conflicts.unused", { term, changes: changes(finding.termChangeKinds) });
   } else {
     text = `${term}: ${changes(finding.termChangeKinds)}`;
   }
   return (
-    <li className="app-surface rounded border px-3 py-2 text-sm">
+    <li className="app-surface rounded border px-3 py-2 text-sm" title={finding.kind === "check_regressed" ? (finding.checkId ?? undefined) : undefined}>
       {finding.item !== null ? <span className="mr-1.5">{itemName(finding.item)}</span> : null}
       {text}
       {finding.renamedTo !== null && finding.term !== null ? (

@@ -1053,6 +1053,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/change-sets/{change_set_id}/maintained-rebuild/host": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rebuild on my PC: the caller's PC rebuilds the change set's kept-up-to-date items
+         * @description A rebuild step its host's PC was not sent yet is cancelled there; one it was sent may have run and is not moved (`thread_busy`). Of two callers at once the first wins; the other's answer names the winner as host.
+         */
+        post: operations["rebuild_here_api_change_sets__change_set_id__maintained_rebuild_host_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/change-sets/{change_set_id}/maintained-rebuild/update-from-main": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Update from main: take what landed on main into the change set, item by item; its kept-up-to-date items are rebuilt at the new head */
+        post: operations["update_from_main_api_change_sets__change_set_id__maintained_rebuild_update_from_main_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companion-apps/{app_id}/captures": {
         parameters: {
             query?: never;
@@ -3999,6 +4036,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/threads/erasures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** List, then erase, Runs with everything they produced (a confirmed list) */
+        post: operations["erase_runs_api_projects__project_id__threads_erasures_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/threads/imports": {
         parameters: {
             query?: never;
@@ -5923,6 +5977,7 @@ export interface components {
         };
         /** ArtifactContent */
         ArtifactContent: {
+            built?: components["schemas"]["BuiltRecord"] | null;
             content: components["schemas"]["JsonValue"];
             /** Derived From */
             derived_from: string[];
@@ -6416,6 +6471,17 @@ export interface components {
              * @description The artifact version holding the vocabulary; null if it could not be read.
              */
             version: string | null;
+        };
+        /**
+         * BuiltRecord
+         * @description What built a maintained item (ADR-0044): the declared step version, and the digest of
+         *     the declaration and every item version it read (`maintained_items.build_digest`).
+         */
+        BuiltRecord: {
+            /** Digest */
+            digest: string;
+            /** Step */
+            step: string;
         };
         /** BuiltinToolBody */
         BuiltinToolBody: {
@@ -7994,6 +8060,31 @@ export interface components {
             /** Segments */
             segments: number;
         };
+        /**
+         * CorpusDocumentsSelector
+         * @description The Thread's bound corpus version as one input for a tool that takes the whole corpus:
+         *     its document files, one `corpus_document` unit each, sent by reference as their stored
+         *     files, without the documents that already hold a record of `without_records` (F162;
+         *     Johannes, 3 Nov: "a step that takes the whole corpus so i would expect a corpus fetch
+         *     thats fast and simple"). The tool's SDK reads each file's `segments` types as text units
+         *     (`<document>#<segment path>`), or each whole document when `segments` is `None`.
+         */
+        CorpusDocumentsSelector: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "corpus_documents";
+            /** Segments */
+            segments?: string[] | null;
+            /**
+             * Version
+             * @constant
+             */
+            version: 1;
+            /** Without Records */
+            without_records?: string | null;
+        };
         /** CorpusImportBody */
         CorpusImportBody: {
             /** Documents */
@@ -9236,6 +9327,13 @@ export interface components {
             equals: boolean | number | string;
         };
         /**
+         * ErasureKeptKind
+         * @description What keeps Runs from their erasure: the dry run's, a refusal's and the record's one
+         *     vocabulary, which the screen names (Johannes, 3 Nov 23:45: a Run is removed in the app).
+         * @enum {string}
+         */
+        ErasureKeptKind: "running" | "forks" | "memories" | "named_elsewhere" | "comments" | "change_sets" | "releases" | "lineage" | "written_since" | "moved" | "started_since" | "recorded_since" | "already_erased";
+        /**
          * EvidenceKind
          * @enum {string}
          */
@@ -9723,7 +9821,7 @@ export interface components {
          * FindingKind
          * @enum {string}
          */
-        FindingKind: "possible_duplicate" | "term_used" | "unused_term_changed" | "check_regressed";
+        FindingKind: "possible_duplicate" | "term_used" | "unused_term_changed" | "check_regressed" | "derived_source_changed";
         /**
          * FindingSeverity
          * @enum {string}
@@ -10930,7 +11028,7 @@ export interface components {
          * InstallationSettingName
          * @enum {string}
          */
-        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "server_key_groups" | "deleted_project_restore_days" | "new_account_groups" | "access_requests";
+        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "server_key_groups" | "deleted_project_restore_days" | "new_account_groups" | "access_requests" | "reasoning_levels";
         /** InstallationSettingsChangeBody */
         InstallationSettingsChangeBody: {
             /** Reason */
@@ -10977,6 +11075,11 @@ export interface components {
              */
             new_account_groups: string[];
             new_projects: components["schemas"]["ProjectRulesBody"];
+            /**
+             * Reasoning Levels
+             * @description The reasoning level per agent for Runs and people that leave it at Standard; one per agent. Applied only where the agent offers it.
+             */
+            reasoning_levels: components["schemas"]["ReasoningLevelBody"][];
         };
         /**
          * InstanceDataFacts
@@ -12016,6 +12119,65 @@ export interface components {
              */
             workflow: string;
         };
+        /**
+         * MaintainedBlockBody
+         * @description An item the change keeps up to date that the merge would land out of date (ADR-0044).
+         */
+        MaintainedBlockBody: {
+            /**
+             * Fix
+             * @enum {string}
+             */
+            fix: "rebuild" | "update_from_main" | "change_declaration";
+            /** Item Id */
+            item_id: string;
+            /**
+             * Name
+             * @description The item's name; null where the item is missing.
+             */
+            name: string | null;
+            /**
+             * Problem
+             * @description Why the item cannot be built, if it cannot.
+             */
+            problem: string | null;
+            /** Role */
+            role: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "stale" | "unbuildable";
+            /**
+             * Step
+             * @description The declared step version that builds the item.
+             */
+            step: string;
+        };
+        /** MaintainedRebuildBody */
+        MaintainedRebuildBody: {
+            /** Change Set Id */
+            change_set_id: string;
+            /**
+             * Head
+             * @description The change set's head the rebuild builds at.
+             */
+            head: string;
+            /**
+             * Host
+             * @description Whose PC runs it.
+             */
+            host: string | null;
+            /** @description Why it failed: the host PC's own reason, or the output's. */
+            problem?: components["schemas"]["RebuildProblemBody"] | null;
+            /** @description null: nothing at this head waits for a rebuild. */
+            state: components["schemas"]["RebuildState"] | null;
+            /**
+             * Thread Id
+             * @description The Run it runs in; null until it starts on its host's PC.
+             */
+            thread_id: string | null;
+        };
         /** MarkRequestBody */
         MarkRequestBody: {
             /**
@@ -12226,7 +12388,8 @@ export interface components {
         };
         /**
          * MergeBlocksBody
-         * @description What no acknowledgement merges (R-3): send the change set back to be revised.
+         * @description What no acknowledgement merges (R-3): send the change set back to be revised, or, for
+         *     items it keeps up to date, wait for their rebuild or update it from `main`.
          */
         MergeBlocksBody: {
             /** Blocked */
@@ -12236,6 +12399,18 @@ export interface components {
              * @description Failing consistency checks of the model at the head.
              */
             inconsistency_check_ids: string[];
+            /**
+             * Maintained Cycle
+             * @description Kept-up-to-date items that are built from each other.
+             */
+            maintained_cycle?: string[];
+            /**
+             * Maintained Items
+             * @description Items kept up to date that the merge would land out of date (ADR-0044).
+             */
+            maintained_items?: components["schemas"]["MaintainedBlockBody"][];
+            /** @description Module C's rebuild of those items at the reviewed head: its state, its Run and why it failed. null where no item waits for one. */
+            maintained_rebuild?: components["schemas"]["MaintainedRebuildBody"] | null;
             shape_violations: components["schemas"]["ShapeViolationsBody"];
         };
         /** MergeFactsBody */
@@ -13464,7 +13639,7 @@ export interface components {
         PresenceBody: {
             /**
              * Activity
-             * @description Changes with every decision, mark, candidate proposal or review request.
+             * @description Changes with every decision, mark, candidate proposal or review request, and with the rebuild of the items it keeps up to date at this head.
              */
             activity: string;
             /**
@@ -13552,7 +13727,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "last_administrator" | "group_order_conflict" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_model_unavailable" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "acceptance_blocked_by_checks" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "capture_conflict" | "companion_edit_unsupported" | "companion_publication_unknown" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "last_administrator" | "group_order_conflict" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "email_link_conflict" | "project_creation_not_allowed" | "project_limit_reached" | "project_restore_period_running" | "project_purge_unavailable" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "merge_blocked_by_shape_violations" | "merge_blocked_by_maintained_items" | "maintained_item_edited" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_model_unavailable" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "acceptance_blocked_by_checks" | "dataset_version_conflict" | "dataset_member_invalid" | "dataset_checks_failed" | "ontology_release_checks_failed" | "dataset_version_unchecked" | "export_target_failed" | "correction_base_stale" | "export_target_changed" | "export_interrupted" | "stored_data_invalid" | "researchspace_not_configured" | "researchspace_not_enabled" | "researchspace_projects_conflict" | "researchspace_configuration_failed" | "researchspace_unavailable" | "researchspace_interrupted";
             /** Detail */
             detail: string;
             /** Details */
@@ -14543,6 +14718,44 @@ export interface components {
              */
             status: "ready";
         };
+        /** ReasoningLevelBody */
+        ReasoningLevelBody: {
+            /**
+             * Agent Id
+             * @description The agent's ID, as its PCs report it.
+             */
+            agent_id: string;
+            /**
+             * Effort Id
+             * @description One of the levels the agent reports.
+             */
+            effort_id: string;
+        };
+        /** ReasoningLevelChangeBody */
+        ReasoningLevelChangeBody: {
+            /**
+             * Agent Id
+             * @description The agent's ID, as its PCs report it.
+             */
+            agent_id: string;
+            /**
+             * Effort Id
+             * @description One of the levels the agent reports; `null` goes back to the installation's.
+             */
+            effort_id: string | null;
+        };
+        /** RebuildProblemBody */
+        RebuildProblemBody: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /**
+         * RebuildState
+         * @enum {string}
+         */
+        RebuildState: "running" | "waiting_for_host" | "committed" | "failed" | "superseded";
         /** RecentWorkflowsBody */
         RecentWorkflowsBody: {
             /**
@@ -15778,6 +15991,8 @@ export interface components {
             route_identity: string | null;
             /** Runs Every Turn */
             runs_every_turn: boolean;
+            /** Standard Reasoning Effort */
+            standard_reasoning_effort: string | null;
             unavailable_reason: components["schemas"]["RouteUnavailability"] | null;
         };
         /** RouteOptionsBody */
@@ -15846,6 +16061,80 @@ export interface components {
              * @description Every rule the check ran, such as `cax-dw`.
              */
             rules: string[];
+        };
+        /** RunErasureBody */
+        RunErasureBody: {
+            /**
+             * Backup
+             * @description The database backup taken right before, kept in the erasure's record; a removal in the app names none, and the record says so.
+             */
+            backup?: string | null;
+            /**
+             * Confirmed
+             * @description The digest of the dry run a person confirmed; required to erase.
+             */
+            confirmed?: string | null;
+            /**
+             * Dry Run
+             * @description Only list what would go and what keeps them.
+             */
+            dry_run: boolean;
+            /**
+             * Thread Ids
+             * @description The Runs to erase; the Runs their batches started go with them.
+             */
+            thread_ids: string[];
+        };
+        /** RunErasureResultBody */
+        RunErasureResultBody: {
+            /**
+             * Digest
+             * @description Of the inventory: what a person confirms.
+             */
+            digest: string;
+            /**
+             * Erasable
+             * @description Nothing keeps the Runs and the project holds them all.
+             */
+            erasable: boolean;
+            /**
+             * Erased
+             * @description What went, by kind; `null` for a dry run.
+             */
+            erased: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Inventory
+             * @description What the Runs hold and what keeps them: kinds, counts and IDs, no content.
+             */
+            inventory: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            summary: components["schemas"]["RunErasureSummary"];
+        };
+        /**
+         * RunErasureSummary
+         * @description What would go and what keeps it, counted by kind: what the screen shows before a
+         *     person confirms; not part of the digest.
+         */
+        RunErasureSummary: {
+            /** Batches */
+            batches: number;
+            /**
+             * Kept
+             * @description What keeps the Runs, by kind.
+             */
+            kept: {
+                [key: string]: number;
+            };
+            /** Results */
+            results: number;
+            /**
+             * Runs
+             * @description The named Runs and the Runs their batches started.
+             */
+            runs: number;
         };
         /**
          * RunValues
@@ -16145,12 +16434,12 @@ export interface components {
              */
             selection: "bound";
         };
-        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"] | components["schemas"]["ReferenceVocabulariesSelector"] | components["schemas"]["DerivedRecordsSelector"];
+        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"] | components["schemas"]["AcceptedInstanceDataSelector"] | components["schemas"]["ReferenceVocabulariesSelector"] | components["schemas"]["DerivedRecordsSelector"] | components["schemas"]["CorpusDocumentsSelector"];
         /**
          * SelectorKind
          * @enum {string}
          */
-        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "source_version" | "earlier_results" | "accepted_instance_data" | "reference_vocabularies" | "derived_records";
+        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "source_version" | "earlier_results" | "accepted_instance_data" | "reference_vocabularies" | "derived_records" | "corpus_documents";
         /** SelectorKindBody */
         SelectorKindBody: {
             /**
@@ -19287,6 +19576,14 @@ export interface components {
             /** Units */
             units: components["schemas"]["ReviewUnitBody"][];
         };
+        /** UpdateFromMainBody */
+        UpdateFromMainBody: {
+            /**
+             * Expected Head
+             * @description The change set's head the caller saw.
+             */
+            expected_head: string;
+        };
         /**
          * UpdatePolicy
          * @enum {string}
@@ -19458,10 +19755,20 @@ export interface components {
              * @description The Workflows you starred, by item ID: every version of each (F97).
              */
             favourite_workflows: string[];
+            /**
+             * Installation Reasoning Levels
+             * @description The installation's level per agent, read-only here: Standard's level for an agent you set none for.
+             */
+            installation_reasoning_levels: components["schemas"]["ReasoningLevelBody"][];
             /** Open Help In New Tab */
             open_help_in_new_tab: boolean;
             /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
             personal_memory_policy: components["schemas"]["PersonalMemoryPolicy"];
+            /**
+             * Reasoning Levels
+             * @description Your reasoning level per agent, for Runs left at Standard; one per agent.
+             */
+            reasoning_levels: components["schemas"]["ReasoningLevelBody"][];
             /**
              * Starred Llms
              * @description The LLMs you starred in the LLM picker, in the order starred (F106).
@@ -19481,6 +19788,8 @@ export interface components {
             /** Open Help In New Tab */
             open_help_in_new_tab?: boolean | null;
             personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;
+            /** @description Set one agent's level; the others stay as they are. */
+            reasoning_level?: components["schemas"]["ReasoningLevelChangeBody"] | null;
             /** @description Star or unstar one LLM; the others stay as they are. */
             starred_llm?: components["schemas"]["StarredLlmChangeBody"] | null;
             workflow_graph_density?: components["schemas"]["WorkflowGraphDensity"] | null;
@@ -19676,7 +19985,7 @@ export interface components {
          * ViewerActionName
          * @enum {string}
          */
-        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to" | "reopen" | "offer_hosting" | "request_hosting" | "attach" | "move_hosting" | "accept_hosting" | "approve_hosting" | "rename" | "change_settings" | "leave_workflow" | "resume_workflow" | "switch_workflow" | "run_on_many" | "fork" | "save_as_workflow";
+        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to" | "reopen" | "offer_hosting" | "request_hosting" | "attach" | "move_hosting" | "accept_hosting" | "approve_hosting" | "rename" | "change_settings" | "leave_workflow" | "resume_workflow" | "switch_workflow" | "run_on_many" | "fork" | "save_as_workflow" | "remove";
         /**
          * WaitKind
          * @enum {string}
@@ -24890,6 +25199,194 @@ export interface operations {
                 };
             };
             /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    rebuild_here_api_change_sets__change_set_id__maintained_rebuild_host_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintainedRebuildBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`; `thread_busy` while its host's PC runs a rebuild step; `content_version_conflict` (the change set moved) or `change_set_merge_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    update_from_main_api_change_sets__change_set_id__maintained_rebuild_update_from_main_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFromMainBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintainedRebuildBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`; `thread_busy` while its host's PC runs a rebuild step; `content_version_conflict` (the change set moved) or `change_set_merge_conflict`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -40721,6 +41218,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    erase_runs_api_projects__project_id__threads_erasures_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunErasureBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunErasureResultBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

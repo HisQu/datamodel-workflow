@@ -30,6 +30,7 @@ describe("review merge blocks", () => {
         unlistedIntroduced: 3,
         uncomparedCheckIds: ["shapes@1"],
       },
+      maintainedItems: [], maintainedCycle: [], maintainedRebuild: null,
     });
   });
 

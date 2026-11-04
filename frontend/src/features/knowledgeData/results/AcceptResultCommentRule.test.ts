@@ -94,6 +94,14 @@ it("takes no decision without the comment its review asks for, and says it is re
   expect(api.answerHumanStep).toHaveBeenCalledWith("thread-1", expect.objectContaining({ choice: "accept", comment: "Checked against the fictional entry." }));
 });
 
+// Spec: the orchestrator's brief of 4 Nov (rule.mem-less-is-more-ui): an undecided result says nothing about having
+// no decision; the step itself is the decision, so Curation shows only what was decided and the form.
+it("says nothing about a decision that has not been made", async () => {
+  await show(request(null));
+  expect(container.textContent).toContain(i18n.t("data.curation.title"));
+  expect(container.textContent).not.toContain("No decision yet");
+});
+
 it("accepts without a comment where the review names no rule", async () => {
   await show(request(null));
   expect(container.querySelector("textarea")?.getAttribute("placeholder")).toBe(i18n.t("data.curation.comment"));

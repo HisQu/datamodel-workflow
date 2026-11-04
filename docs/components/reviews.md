@@ -589,3 +589,41 @@ The rules here stay module B's: decisions on exact heads (R-1), coverage and fou
   before it records the decision and before the Git merge. The record's write,
   conditional on its revision, refuses it after. Merges a person asks for through the
   routes carry no token.
+
+## As built: a merge waits for the items it keeps up to date (ADR-0044, 2026-11-03)
+
+Johannes, 3 Nov 09:42: "The update all the parts that depend on ontology together would make
+most sense"; shape A and ADR-0044 accepted at 12:14
+([his words](../sources/johannes-intent-2026-10-27-frontend.md)).
+
+- **The rule.** A merge that changes a maintained item, its declaration or what its step reads
+  must leave the item fresh: `merge_blocked_by_maintained_items` (409), and no acknowledgement
+  overrides it. An item already out of date on the target, which the merge leaves alone, does not
+  block it.
+- **Judged on what lands.** The rule is asked on the tree the merge makes, at the target head the
+  merge then moves from (`MaintainedItemService.require_mergeable`, through the one merge admission,
+  `merge_admissions.py`). So every merge path is under it: a person's, a Run's merge step, a system
+  change, a seed's replay.
+- **The details** name each item: its role, item, step, state (`stale` or `unbuildable`), the
+  problem where it cannot be built, and the `fix`: `rebuild` (the change set's rebuild has not run,
+  or failed), `update_from_main` (fresh at the reviewed head, out of date only on top of `main`) or
+  `change_declaration` (its step, a source or its item cannot be built).
+- **Only the rebuild writes a maintained item** (`maintained_item_edited`, 409, for any other edit;
+  `built` is left out of every other write).
+- **The review shows it before anyone merges.** The review's merge blocks carry the same
+  evaluation against `main` as it is (`maintained_items`, `maintained_cycle`;
+  `MaintainedItemService.blocks_now`), and the web app lists each item with its state and fix.
+- **The rebuild runs by itself** in module C, on the PC of the change set's host
+  ([threads.md, As built](threads.md#as-built-maintained-items-rebuild-by-themselves-adr-0044-2026-11-03)).
+- **Update from main** (module B, `ProjectChangeSetService.update_from_main`): merges `main` into
+  the change set's branch item by item, at the head the caller saw. Where both changed a
+  maintained item, `main`'s side is taken and the runner rebuilds it; any other conflict refuses
+  as a merge does today.
+- **Unkept artifacts** get a finding, not a block: the conflict check names each artifact no
+  bindings maintain whose `derived_from` names an item the change set changes
+  (`derived_source_changed`, level `check`).
+- **The person's actions** sit with the fix that names them on the review: "Rebuild on my PC"
+  and "Update from main". Both are actions of the rebuild's Run in module C
+  (`POST /api/change-sets/{id}/maintained-rebuild/host` and `…/update-from-main`), not content
+  write routes (ADR-0026-D6). They need `propose_change`, as committing does (built
+  provisionally, awaiting acceptance).

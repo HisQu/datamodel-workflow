@@ -17,6 +17,7 @@ from fastapi import APIRouter, Query, Request
 
 from dmw.accounts import Action, InstallationResource, ProjectResource
 from dmw.api.content_ports import AccountsHistoricalActors
+from dmw.api.maintained_rebuild_bodies import MaintainedRebuildBody
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
 from dmw.api.routes.content.dependencies import (
@@ -40,6 +41,7 @@ from dmw.content.public.reviews import (
     ReviewView,
     review_actions,
 )
+from dmw.content.public.services import NO_MAINTAINED_BLOCKS
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
@@ -271,18 +273,35 @@ async def _review_body(
     names = await caller.accounts.users.display_names([proposer])
     project = ProjectResource(view.change_set.project_id)
     may = caller.accounts.access.can
-    step = application_resources(request).threads.change_set_reviews
+    threads = application_resources(request).threads
+    step = threads.change_set_reviews
     actions = review_actions(
         view,
         may_propose=await may(caller.principal, Action.PROPOSE_CHANGE, project),
         may_comment=await may(caller.principal, Action.COMMENT, project),
         answering=await step.subject_refusal(view.change_set.record.change_set_id),
     )
+    change_set = view.change_set.record.change_set_id
+    maintained = (
+        await caller.content.maintained_items.blocks_now(change_set)
+        if view.merge_blocks is not None
+        else NO_MAINTAINED_BLOCKS
+    )
+    head = view.change_set.diff.head
+    rebuild = (
+        MaintainedRebuildBody.of(
+            change_set, head, await threads.maintained_rebuilds.at_head(change_set, head)
+        )
+        if maintained.items
+        else None
+    )
     return ReviewViewBody.of(
         view,
         actions=actions,
         proposer_name=names.get(proposer),
         historical_review=historical_review,
+        maintained=maintained,
+        rebuild=rebuild,
     )
 
 

@@ -8,6 +8,7 @@ import { personName } from "../../projects/settings/settingsTexts";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
 import { StarterGroups } from "../access";
+import InstallationReasoningLevels from "./InstallationReasoningLevels";
 import EmptyState from "../../ui/feedback/EmptyState";
 import HoverHint from "../../ui/feedback/HoverHint";
 import LoadStatus from "../../ui/feedback/LoadStatus";
@@ -90,6 +91,7 @@ function InstallationFields({ settings, onChange }: { settings: InstallationSett
         none={t("administration.installation.noGroups")} groupIds={settings.newAccountGroups}
         groups={installationGroups}
         onChange={readOnly ? undefined : (newAccountGroups) => { onChange({ ...settings, newAccountGroups }); }} />
+      <InstallationReasoningLevels levels={settings.reasoningLevels} onChange={readOnly ? undefined : (reasoningLevels) => { onChange({ ...settings, reasoningLevels }); }} />
       <Field id={restoreDaysId} label={t("administration.installation.deletedProjectRestoreDays")} hint={t("administration.installation.deletedProjectRestoreDaysHint")} layout="inline">
         {(control) => (
           <DaysInput control={control} days={settings.deletedProjectRestoreDays} disabled={readOnly}

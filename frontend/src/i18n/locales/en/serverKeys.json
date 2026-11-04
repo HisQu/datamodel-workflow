@@ -11,6 +11,10 @@
   "budgetCalls": "Calls",
   "budgetHelp": "Per calendar month (UTC), counted by DMW. Leave a field empty for no limit. The provider's own limits apply as well.",
   "budgetTokens": "Tokens",
+  "callsOfLimit_one": "{{used}} of {{count}} call",
+  "callsOfLimit_other": "{{used}} of {{count}} calls",
+  "callsUsed_one": "{{count}} call",
+  "callsUsed_other": "{{count}} calls",
   "changeBudget": "Change budget",
   "geminiBilledOnly": "Use a key of a Cloud project with billing. Free-tier keys may not serve other people; they belong in a person's own DMW Connector.",
   "hostOffline": "DMW server offline",
@@ -25,7 +29,6 @@
   "llmCount_other": "{{count}} LLMs",
   "noHosts": "No one may use the server's keys yet.",
   "noKeys": "No keys yet.",
-  "noLimit": "no limit",
   "offBody": "Server keys are off: {{reason}}. An operator sets the key-encryption key file and the GTA command in the server's configuration.",
   "offTitle": "Server keys are off",
   "pairedAt": "since {{time}}",
@@ -52,5 +55,9 @@
     "title": "Spend at the providers"
   },
   "title": "Server keys",
-  "usage": "{{period}}: {{calls}} of {{callLimit}} calls, {{tokens}} of {{tokenLimit}} tokens"
+  "tokensOfLimit_one": "{{used}} of {{count}} token",
+  "tokensOfLimit_other": "{{used}} of {{count}} tokens",
+  "tokensUsed_one": "{{count}} token",
+  "tokensUsed_other": "{{count}} tokens",
+  "usage": "{{period}}: {{calls}}, {{tokens}}"
 }

@@ -15,7 +15,7 @@ from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, UserId
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.lifecycles import ThreadState
-from dmw.threads.domain.placements import ThreadActivity
+from dmw.threads.domain.placements import thread_activity
 from dmw.threads.persistence.thread_projection import (
     StoredStep,
     StoredWorkflowResult,
@@ -25,6 +25,7 @@ from dmw.threads.persistence.thread_projection import (
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from dmw.threads.domain.placements import ThreadActivity
     from dmw.threads.domain.thread_status import FoldedStatus, FoldedStep
 
 
@@ -123,9 +124,11 @@ class ThreadRecord:
 
     def activity(self, *, turn_awaits_approval: bool) -> ThreadActivity:
         """What it does now, as its projection has it: settling and snoozing ask (F44)."""
-        return ThreadActivity(
-            working=self.open_turn_id is not None and not turn_awaits_approval,
-            asks_for_input=self.open_human_step_entry is not None,
+        return thread_activity(
+            state=self.state,
+            turn_open=self.open_turn_id is not None,
+            turn_awaits_approval=turn_awaits_approval,
+            request_open=self.open_human_step_entry is not None,
         )
 
     @classmethod

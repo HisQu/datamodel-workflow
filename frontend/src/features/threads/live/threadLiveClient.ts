@@ -18,6 +18,7 @@ import {
   receivedThreadLine,
   receivedPlacementsChange,
   receivedThreadList,
+  receivedThreadUnlisted,
   subscribingProjectList,
   type ProjectThreadList,
 } from "../list/projectThreads";
@@ -53,7 +54,7 @@ interface WatchedThread {
   snapshot: LiveThreadSnapshot;
 }
 
-type ProjectMessage = Extract<ServerToBrowserMessage, { type: "thread_list" | "thread_listed" | "thread_placements_changed" | "error" }>;
+type ProjectMessage = Extract<ServerToBrowserMessage, { type: "thread_list" | "thread_listed" | "thread_unlisted" | "thread_placements_changed" | "error" }>;
 
 interface WatchedProject {
   watchers: number;
@@ -247,6 +248,7 @@ export class ThreadLiveClient {
     if (
       message.type === "thread_list" ||
       message.type === "thread_listed" ||
+      message.type === "thread_unlisted" ||
       message.type === "thread_placements_changed" ||
       (message.type === "error" && typeof message.project_id === "string")
     ) {
@@ -308,6 +310,9 @@ export class ThreadLiveClient {
         return;
       case "thread_listed":
         this.updateProject(projectId, receivedThreadLine(watched.list, threadSummaryOf(message.thread)));
+        return;
+      case "thread_unlisted":
+        this.updateProject(projectId, receivedThreadUnlisted(watched.list, message.thread_id));
         return;
       case "thread_placements_changed":
         this.updateProject(projectId, receivedPlacementsChange(watched.list));

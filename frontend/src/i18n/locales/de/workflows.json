@@ -45,7 +45,7 @@
       "step_input": "Die Ausgabe eines früheren Schritts, so groß, wie sie in jenem Durchlauf entstand.",
       "whole": "Wird vollständig in den Kontext eingefügt."
     },
-    "agentLimits": "Höchstens {{rounds}} Werkzeugrunden und {{runs}} Werkzeugläufe, {{seconds}} s.",
+    "agentLimits": "Höchstens {{rounds}} und {{runs}}, {{seconds}} s.",
     "card": {
       "agent": "≈ {{tokens}} Tokens bekannt · {{tools}}",
       "model": {
@@ -105,6 +105,7 @@
     "names": {
       "accepted_instance_data": "Die angenommenen Aussagen des Projekts",
       "competency_questions": "Kompetenzfragen",
+      "corpus_documents": "Die Dokumente der Korpusversion",
       "derived_records": "Gespeicherte Vektoren der Korpusversion",
       "few_shot_examples": "Few-shot-Beispiele",
       "ontology_terms": "Ontologiebegriffe",
@@ -184,6 +185,10 @@
       },
       "unknownLimit": "?"
     },
+    "toolRounds_one": "{{count}} Werkzeugrunde",
+    "toolRounds_other": "{{count}} Werkzeugrunden",
+    "toolRuns_one": "{{count}} Werkzeuglauf",
+    "toolRuns_other": "{{count}} Werkzeugläufe",
     "tools": "Angebotene MCP-Werkzeuge, bei Bedarf gelesen",
     "unbound": "in diesem Prozessschema nicht verbunden",
     "unreadable": "Die Definition dieses Schritts konnte nicht gelesen werden.",

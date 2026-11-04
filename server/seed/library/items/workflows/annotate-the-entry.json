@@ -124,7 +124,12 @@
   "translations": {
     "de": {
       "description": "Annotieren Sie die Einträge im Originaltext mit ähnlichen Beispielen und dem Forschungsanliegen und lassen Sie sie prüfen; das umgebende Prozessschema speichert sie.",
-      "input_labels": {"subject": "Dokument oder Auswahl"},
+      "input_labels": {
+        "example_count": "Anzahl der Beispiele",
+        "example_pool": "Beispielbestand",
+        "ranking_policy": "Rangfolge",
+        "subject": "Dokument oder Auswahl"
+      },
       "name": "Den Eintrag annotieren"
     },
     "en": {

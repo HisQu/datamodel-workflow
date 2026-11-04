@@ -3,8 +3,9 @@ interfaces). Module C never imports module A; the composition root adapts A to t
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta  # noqa: TC003 - used in runtime dataclass annotations
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, Protocol
 
 if TYPE_CHECKING:
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
         DecidedExtraction,
         ExtractionRecord,
         ResultReference,
+        RunResults,
     )
     from dmw.kernel.action_decisions import AccessRemedy
     from dmw.kernel.checks import ReasoningProfile
@@ -55,6 +57,24 @@ class MemoryPermissions(Protocol):
     async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:
         """What becomes of a memory the person's agent saves for them."""
         ...
+
+
+@dataclass(frozen=True, slots=True)
+class PreferredReasoningLevels:
+    """Module A's preferred levels, by agent ID: the person's, then the installation's."""
+
+    personal: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
+    installation: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
+
+
+NO_PREFERRED_LEVELS = PreferredReasoningLevels()
+
+
+class ReasoningLevelPreferences(Protocol):
+    """Module A's preferred reasoning levels for one person, by agent: their own, and the
+    installation's (Johannes, 3 Nov 16:51). Module C decides which applies."""
+
+    async def preferred_levels(self, user: UserId) -> PreferredReasoningLevels: ...
 
 
 class ReleasePermission(Protocol):
@@ -110,6 +130,21 @@ class ChangeSetCuration(Protocol):
         decision: ReviewDecisionKind,
     ) -> CuratorStanding:
         """For an active `actor`; `PERMISSION_DENIED` if they curate none of `touched`."""
+        ...
+
+
+class RunResultErasure(Protocol):
+    """Module D's results a set of Runs recorded, for their erasure (F158 part 3)."""
+
+    async def results_of_runs(
+        self, project_id: ProjectId, thread_ids: Sequence[ThreadId]
+    ) -> RunResults:
+        """Their results, and what keeps them: a release that holds one, or a result of
+        another Run in their lineages."""
+        ...
+
+    async def erase(self, project_id: ProjectId, results: Sequence[str]) -> int:
+        """Exactly these results, with their graphs; how many went."""
         ...
 
 
@@ -204,6 +239,13 @@ class PeoplePermissions(Protocol):
         self, project_id: ProjectId, people: Collection[UserId]
     ) -> frozenset[UserId]:
         """The active ones among `people` who may propose changes in the project."""
+        ...
+
+    async def may_remove(
+        self, project_id: ProjectId, people: Collection[UserId]
+    ) -> frozenset[UserId]:
+        """The active ones among `people` who may erase the project's Runs with everything
+        they wrote, as the erasure route admits them (F158 part 3)."""
         ...
 
     async def missing_remedies(

@@ -86,7 +86,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       needsAcknowledgement: true,
     },
     maximumCommentCharacters: 10000,
-    mergeBlocks: { blocked: false, inconsistencyCheckIds: [], shapeViolations: { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: [] } },
+    mergeBlocks: { blocked: false, inconsistencyCheckIds: [], shapeViolations: { introduced: [], preExisting: [], unlistedIntroduced: 0, uncomparedCheckIds: [] }, maintainedItems: [], maintainedCycle: [], maintainedRebuild: null },
     actions: servedActions(),
     ...overrides,
   };
@@ -106,5 +106,8 @@ export function fictionalBlockedReview(): Review {
       unlistedIntroduced: 2,
       uncomparedCheckIds: [],
     },
+    maintainedItems: [],
+    maintainedCycle: [],
+    maintainedRebuild: null,
   } });
 }

@@ -63,6 +63,7 @@
       "members_create_projects": "Mitglieder legen Projekte an",
       "new_account_groups": "Gruppen für neue Konten",
       "new_projects": "Regeln für neue Projekte",
+      "reasoning_levels": "Denkaufwand je Agent",
       "server_key_groups": "Gruppen für die Schlüssel des Servers"
     },
     "newAccountGroups": "Gruppen, in die neue Konten kommen",
@@ -71,6 +72,8 @@
     "newProjectsHint": "Jedes Projekt kann seine Regeln danach selbst ändern. Eine Änderung hier lässt bestehende Projekte, wie sie sind.",
     "noGroups": "Noch keine Gruppen der Installation. Legen Sie zuerst unter Gruppen eine an.",
     "none": "Die Installation hat noch keine Einstellungen.",
+    "reasoningLevels": "Denkaufwand je Agent",
+    "reasoningLevelsHint": "Für Durchläufe und Personen, die ihn auf Standard lassen, wo der Agent ihn anbietet.",
     "title": "Einstellungen der Installation"
   },
   "invitations": {

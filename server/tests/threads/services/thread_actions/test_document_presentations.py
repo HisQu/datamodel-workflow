@@ -180,6 +180,7 @@ async def test_an_acceptance_starts_no_presentation(world: World, tmp_path: Path
     async with connected(world, features=[TOOL_RUNS]):
         await _answer(world, step, request, choice="accept", actor=curator, key="accept")
     await world.threads.recover()
+    await world.threads.wakes.settled()  # what recovery woke has advanced
 
     listed = await world.threads.reads.list_threads(world.project_id, limit=50)
     runs = [

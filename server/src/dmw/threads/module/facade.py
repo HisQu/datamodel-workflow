@@ -27,11 +27,13 @@ if TYPE_CHECKING:
     from dmw.threads.memories.services.memory_threads import MemoryThreads
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.ports import ToolUploadTokens
+    from dmw.threads.run_erasure.service import RunErasure
     from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolSupport
     from dmw.threads.services.mcp_calls.tool_runs import AgentToolRuns
     from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
     from dmw.threads.services.thread_actions.conversation import Conversation
     from dmw.threads.services.thread_actions.imports import ThreadImports
+    from dmw.threads.services.thread_actions.maintained_rebuilds import MaintainedRebuilds
     from dmw.threads.services.thread_actions.offers import Offers
     from dmw.threads.services.thread_actions.placements import ThreadPlacements
     from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
@@ -46,9 +48,13 @@ if TYPE_CHECKING:
     from dmw.threads.services.turns.presence import ConnectorPresence
     from dmw.threads.services.turns.runner import Runner
     from dmw.threads.services.turns.turn_results import TurnResults
+    from dmw.threads.services.turns.wakes import RunnerWakes
     from dmw.threads.workflow_saving.service import WorkflowSaving
 
 _logger: Final = logging.getLogger(__name__)
+SHUTDOWN_ADVANCE_SECONDS: Final = 30.0
+"""How long shutdown lets woken advances finish before it cancels them; what they left due
+stays in the log for the next start's recovery."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -81,6 +87,8 @@ class ThreadsModule:
     presence: ConnectorPresence
     maintenance: HubMaintenance
     runner: Runner
+    wakes: RunnerWakes
+    """When the runner advances a Thread: in the background, after the append (F162)."""
     results: TurnResults
     tool_uploads: ToolUploads
     source_inputs: SourceInputs
@@ -93,6 +101,9 @@ class ThreadsModule:
     """Recorded Threads imported as saved example runs."""
     import_retirements: ImportRetirements
     """Imported example Runs a seed retired, removed unless people built on them."""
+    run_erasure: RunErasure | None
+    """Runs erased with everything they produced, on a confirmed list (F158 part 3);
+    `None` where the module was built without module D's results."""
     knowledge: KnowledgeRecording
     """Thread outputs that are data, to module D, and each result's acceptance step
     (knowledge-data.md K-2; ADR-0026 slice 3a)."""
@@ -108,6 +119,8 @@ class ThreadsModule:
     """What became of the change sets Threads proposed or review (ADR-0026-D4)."""
     source_updates: SourceUpdates
     """Corpora that follow hosted sources are updated by Workflows (M3-1)."""
+    maintained_rebuilds: MaintainedRebuilds
+    """Maintained items rebuild by themselves on their host's PC (ADR-0044)."""
 
     async def ensure_storage_ready(self) -> None:
         await self.storage.ensure_ready()
@@ -118,8 +131,9 @@ class ThreadsModule:
         then again the Thread records an older shape projected (`PROJECTION_VERSION`), open
         Threads first; complete turn records whose result entry exists or whose result is
         kept, finish the built-in turns whose lease ran out (the rest once it runs out, at a
-        later sweep), then let the runner decide for every open Thread: a step due before a
-        stop is requested once (T-11)."""
+        later sweep), then wake the runner for every open Thread: a step due before a stop is
+        requested once (T-11), in the background, so one Thread's long preparation holds up
+        no other's recovery (F162)."""
         storage = self.storage
         await storage.ensure_ready()
         upgraded = await storage.turns.upgrade()
@@ -147,13 +161,18 @@ class ThreadsModule:
         await self.review_outcomes.sweep()
         for thread in await storage.threads.list_not_closed():
             await self.review_outcomes.reconcile(thread.thread_id)
-            await self.runner.advance(thread.thread_id)
+            self.wakes.wake(thread.thread_id)
         await self.batches.scheduler.sweep()
 
     async def shut_down(self) -> None:
         """Close the connector connections, then let the built-in turns being taken over and
         the work batch rounds left in the background finish, so that none of it meets a
-        closed database."""
+        closed database. What they wake still advances; then the runner takes no more wakes,
+        its woken advances get `SHUTDOWN_ADVANCE_SECONDS`, and the batch work they started
+        finishes too. A wake dropped here stays due in the log for the next start (F162)."""
         await self.connector_hub.shut_down()
         await self.runner.recoveries.wait()
+        await self.batches.background.wait()
+        self.wakes.close()
+        await self.wakes.settled(SHUTDOWN_ADVANCE_SECONDS)
         await self.batches.background.wait()

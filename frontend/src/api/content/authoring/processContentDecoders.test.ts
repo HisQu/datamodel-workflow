@@ -135,6 +135,12 @@ describe("stored process content", () => {
     expect(decodeProcessItemContent(stored.kind, withNulls)?.definition).toEqual(withNulls);
   });
 
+  // Spec: ADR-0044: a maintained artifact records the step that built it; its page names that step.
+  it("keeps the built record of a maintained artifact", () => {
+    const built = { step: "0192f0e2-aaaa-7000-8000-000000000002@1", digest: `sha256-jcs:${"a".repeat(64)}` };
+    expect(decodeProcessItemContent("artifact", { ...STORED_CONTENTS[0], built })?.definition).toEqual({ ...STORED_CONTENTS[0], built });
+  });
+
   // Spec: jsonDecoding rejects malformed API members instead of silently discarding them.
   it.each([
     { description: 42 }, { lifecycle: [] }, { lifecycle: { state: "unknown" } },

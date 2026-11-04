@@ -15,13 +15,8 @@ from dmw.accounts.domain.connector_setup_guide import (
 from dmw.accounts.domain.credentials import PasswordHash
 from dmw.accounts.domain.preferences import (
     AutoSettleAfter,
-    PersonalMemoryPolicy,
-    StarredLlm,
-    StarredRouteKind,
     UserPreferences,
     UserPreferencesChange,
-    WorkflowGraphDensity,
-    WorkflowGraphLayout,
 )
 from dmw.accounts.domain.users import (
     INITIAL_CREDENTIAL_GENERATION,
@@ -34,6 +29,10 @@ from dmw.accounts.domain.users import (
 )
 from dmw.accounts.domain.values import DisplayName, EmailAddress
 from dmw.accounts.persistence.ports.identity import AccountInsert
+from dmw.accounts.persistence.preference_documents import (
+    PreferencesDocument,
+    reasoning_level_field,
+)
 from dmw.kernel.ids import UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
@@ -66,38 +65,6 @@ USER_INDEXES: Final = (
 )
 
 
-class _StarredLlmDocument(StoredDocument):
-    route_kind: StarredRouteKind
-    route: str
-    model_id: str
-
-
-class _PreferencesDocument(StoredDocument):
-    """The user's own view settings; each one added later reads as its default."""
-
-    workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
-    personal_memory_policy: PersonalMemoryPolicy = PersonalMemoryPolicy.OFF
-    workflow_graph_layout: WorkflowGraphLayout = WorkflowGraphLayout.HORIZONTAL
-    open_help_in_new_tab: bool = True
-    auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
-    favourite_workflows: list[str] = Field(default_factory=list)
-    starred_llms: list[_StarredLlmDocument] = Field(default_factory=list)
-
-    def domain(self) -> UserPreferences:
-        return UserPreferences(
-            workflow_graph_density=self.workflow_graph_density,
-            personal_memory_policy=self.personal_memory_policy,
-            workflow_graph_layout=self.workflow_graph_layout,
-            open_help_in_new_tab=self.open_help_in_new_tab,
-            auto_settle_after=self.auto_settle_after,
-            favourite_workflows=frozenset(self.favourite_workflows),
-            starred_llms=tuple(
-                StarredLlm(route_kind=star.route_kind, route=star.route, model_id=star.model_id)
-                for star in self.starred_llms
-            ),
-        )
-
-
 class _ConnectorSetupGuideDocument(StoredDocument):
     """The guided connector setup's stored state (onboarding.md OB-2)."""
 
@@ -124,7 +91,7 @@ class _UserDocument(StoredDocument):
     invited: bool = False
     credential_generation: int = INITIAL_CREDENTIAL_GENERATION
     # Added with the Workflow graph's density; older records have none and read as defaults.
-    preferences: _PreferencesDocument = _PreferencesDocument()
+    preferences: PreferencesDocument = PreferencesDocument()
     # PK-10: new accounts and later explicit choices must not be reset on restart.
     personal_memory_policy_reset: bool = True
     # Added with the guided connector setup; older records have not met it.
@@ -439,9 +406,18 @@ class UserRepository:
                 "route": star.route,
                 "model_id": star.model_id,
             }
+        cleared: dict[str, object] = {}
+        if (level := change.reasoning_level) is not None:
+            levels = cleared if level.effort_id is None else fields
+            levels[reasoning_level_field(level.agent_id)] = level.effort_id or ""
         update: dict[str, object] = {
             operator: changed
-            for operator, changed in (("$set", fields), ("$addToSet", added), ("$pull", pulled))
+            for operator, changed in (
+                ("$set", fields),
+                ("$unset", cleared),
+                ("$addToSet", added),
+                ("$pull", pulled),
+            )
             if changed
         }
         if not update:

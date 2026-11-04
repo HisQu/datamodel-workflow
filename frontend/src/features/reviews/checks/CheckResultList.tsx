@@ -3,6 +3,7 @@ import type { CheckResult } from "../../../api/content/reviewDecoders";
 import Chip from "../../../ui/feedback/Chip";
 import { CHECK_STATUS_TONE } from "./checkStatusTone";
 import CheckFindingView from "./CheckFindingView";
+import { checkKindText } from "./checkKinds";
 
 /** At most this many findings are listed per check; the review's diff shows where they are. */
 const SHOWN_FINDINGS = 5;
@@ -37,7 +38,7 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
           <li key={result.checkId} className="flex flex-wrap items-start gap-2">
             <Chip tone={CHECK_STATUS_TONE[result.status]}>{t(`reviews.checks.status.${result.status}`)}</Chip>
             <span className="min-w-0 flex-1">
-              <span className="app-text-muted text-xs">{t(`reviews.checks.kinds.${result.kind}`, { defaultValue: result.kind })}</span>{" "}
+              <span className="app-text-muted text-xs">{checkKindText(result.kind, t)}</span>{" "}
               {result.title !== null ? <span className="font-medium">{result.title}</span> : null}
               {result.title !== null ? <span className="app-text-muted block text-xs">{result.summary}</span> : result.summary}
               {result.ruleSet !== null ? (

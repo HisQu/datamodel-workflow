@@ -24,10 +24,27 @@ export interface ShapeViolations {
   readonly uncomparedCheckIds: readonly string[];
 }
 /** The server's R-3 verdict; the web never infers it from the listed findings. */
+/** An item the change keeps up to date that the merge would land out of date (ADR-0044). */
+export interface MaintainedBlock {
+  readonly itemId: string;
+  readonly name: string | null;
+  readonly fix: "rebuild" | "update_from_main" | "change_declaration";
+  readonly problem: string | null;
+}
+/** Module C's rebuild of those items at the reviewed head: its state, its Run, and why it failed. */
+export interface MaintainedRebuildStatus {
+  readonly state: ApiSchema<"RebuildState"> | null;
+  readonly threadId: string | null;
+  readonly problem: string | null;
+}
 export interface MergeBlocks {
   readonly blocked: boolean;
   readonly inconsistencyCheckIds: readonly string[];
   readonly shapeViolations: ShapeViolations;
+  readonly maintainedItems: readonly MaintainedBlock[];
+  /** Kept-up-to-date items built from each other. */
+  readonly maintainedCycle: readonly string[];
+  readonly maintainedRebuild: MaintainedRebuildStatus | null;
 }
 
 export const readFindingMessage = (value: unknown): string => readString(readObject(value, "finding"), "message");
@@ -51,10 +68,34 @@ export function readShapeViolations(value: unknown): ShapeViolations {
     uncomparedCheckIds: readStringList(shapes, "uncompared_check_ids"),
   };
 }
+const MAINTAINED_FIXES = ["rebuild", "update_from_main", "change_declaration"] as const;
+function readMaintainedBlock(value: unknown): MaintainedBlock {
+  const block = readObject(value, "maintained item block");
+  return {
+    itemId: readString(block, "item_id"), name: readNullableString(block, "name"),
+    fix: readOneOf(block, "fix", MAINTAINED_FIXES), problem: readNullableString(block, "problem"),
+  };
+}
+
+const REBUILD_STATES = enumMembers<ApiSchema<"RebuildState">>({ running: true, waiting_for_host: true, committed: true, failed: true, superseded: true });
+function readMaintainedRebuild(value: unknown): MaintainedRebuildStatus | null {
+  if (value === undefined || value === null) return null;
+  const rebuild = readObject(value, "maintained rebuild");
+  const problem = rebuild["problem"] === undefined || rebuild["problem"] === null ? null : readString(readObject(rebuild["problem"], "rebuild problem"), "message");
+  return {
+    state: rebuild["state"] === null ? null : readOneOf(rebuild, "state", REBUILD_STATES),
+    threadId: readNullableString(rebuild, "thread_id"),
+    problem,
+  };
+}
+
 export function readMergeBlocks(value: unknown): MergeBlocks {
   const blocks = readObject(value, "merge blocks");
   return {
     blocked: readBoolean(blocks, "blocked"), inconsistencyCheckIds: readStringList(blocks, "inconsistency_check_ids"),
     shapeViolations: readShapeViolations(blocks["shape_violations"]),
+    maintainedItems: blocks["maintained_items"] === undefined ? [] : readArray(blocks["maintained_items"], "maintained items", readMaintainedBlock),
+    maintainedCycle: blocks["maintained_cycle"] === undefined ? [] : readStringList(blocks, "maintained_cycle"),
+    maintainedRebuild: readMaintainedRebuild(blocks["maintained_rebuild"]),
   };
 }

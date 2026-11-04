@@ -74,6 +74,7 @@ from dmw.threads.domain.lifecycles import (
     ThreadState,
     TurnState,
 )
+from dmw.threads.domain.maintained_rebuilds import MaintainedRebuild, RebuildState
 from dmw.threads.domain.message_entries import EntryMention, Mention
 from dmw.threads.domain.path_types import TurnExecutor
 from dmw.threads.domain.placements import (
@@ -147,6 +148,7 @@ from dmw.threads.ports import (
     MemoryRights,
     ParticipantDirectory,
     PersonalMemoryPolicyName,
+    PreferredReasoningLevels,
     ReleasePullRequest,
     RemovedProjects,
     SessionTokens,
@@ -190,6 +192,8 @@ from dmw.threads.protocol.workspace_messages import (
     WorkspaceMount,
     WorkspaceSourceMoved,
 )
+from dmw.threads.run_erasure.operation import ErasureKeptKind
+from dmw.threads.run_erasure.service import ErasureInventory, ErasureSummary
 from dmw.threads.server_keys import (
     ApiKind,
     KeyState,
@@ -294,6 +298,9 @@ __all__ = [
     "CorrectionBase",
     "CuratorStanding",
     "EntryMention",
+    "ErasureInventory",
+    "ErasureKeptKind",
+    "ErasureSummary",
     "EvidenceDraft",
     "FileContentsPage",
     "FileContentsRead",
@@ -323,6 +330,7 @@ __all__ = [
     "LiveErrorMessage",
     "LoadedThread",
     "LocalName",
+    "MaintainedRebuild",
     "Memory",
     "MemoryAttachment",
     "MemoryDraft",
@@ -350,10 +358,12 @@ __all__ = [
     "PlaceholderUse",
     "PlacementEvent",
     "PlacementState",
+    "PreferredReasoningLevels",
     "ProjectedValue",
     "PromptPart",
     "PromptParts",
     "ProviderSpend",
+    "RebuildState",
     "ReceivedFrame",
     "RecordedProblem",
     "RecordedThread",

@@ -280,3 +280,19 @@ def test_every_shipped_workflow_has_its_german_name() -> None:
         and "de" not in (version.content.translations or {})
     }
     assert untranslated == set()
+
+
+def test_every_input_a_shipped_workflow_declares_has_its_german_label() -> None:
+    """The product lead, 31 Oct (I1): every input's label shows in the person's language. A
+    step input's German label stands in only for a Workflow input that took the step's label
+    unchanged, so a library Workflow labels each input it declares in German itself (3 Nov:
+    "Example pool" showed in English on a German start form)."""
+    unlabelled = {
+        f"{version.content.name}: {declared.name}"
+        for version in library_versions()
+        if isinstance(version.content, WorkflowContent)
+        and (german := (version.content.translations or {}).get("de")) is not None
+        for declared in version.content.declared_inputs or ()
+        if declared.name not in (german.input_labels or {})
+    }
+    assert unlabelled == set()

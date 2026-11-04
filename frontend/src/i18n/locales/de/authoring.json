@@ -84,6 +84,7 @@
     "hideDiff": "Änderungen ausblenden",
     "items_one": "{{count}} Punkt",
     "items_other": "{{count}} Punkte",
+    "keptUpToDateBy": "Aktuell gehalten von",
     "loading": "Versionen und Leser des Artefakts werden gelesen…",
     "madeBy": "Gemacht von",
     "madeFrom": "Gemacht aus",
@@ -291,6 +292,7 @@
     "kinds": {
       "accepted_instance_data": "Angenommene Aussagen",
       "competency_questions": "Kompetenzfragen",
+      "corpus_documents": "Dokumente des Korpus",
       "derived_records": "Abgeleitete Datensätze",
       "earlier_results": "Frühere Teile (Referenzkontext)",
       "few_shot_examples": "Few-Shot-Beispiele",

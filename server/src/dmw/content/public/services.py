@@ -36,6 +36,16 @@ from dmw.content.services.corpus.impact import (
     ImpactReport,
     ImpactReportService,
 )
+from dmw.content.services.process.maintained_items import MaintainedItemService
+from dmw.content.services.process.maintained_verdicts import (
+    NO_MAINTAINED_BLOCKS,
+    MaintainedBlock,
+    MaintainedBlocks,
+    MaintainedFix,
+    MaintainedState,
+    MaintainedVerdict,
+    RebuildDue,
+)
 from dmw.content.services.process.model_closure import ClosureView
 from dmw.content.services.process.process_contracts import (
     CompatibleProcesses,
@@ -55,6 +65,7 @@ from dmw.content.services.process.process_listing import (
     WorkflowListingEntry,
     search_texts,
 )
+from dmw.content.services.process.term_card_reads import TermCardReads, term_card_reads
 from dmw.content.services.process.type_contracts import (
     TypeContract,
     TypeStatus,
@@ -120,6 +131,7 @@ from dmw.content.services.reviews.system_changes import SystemMergeStanding
 
 __all__ = [
     "NO_LIBRARY_PINS",
+    "NO_MAINTAINED_BLOCKS",
     "AnnotationSetState",
     "BoundVocabularies",
     "BoundVocabularySummary",
@@ -166,6 +178,12 @@ __all__ = [
     "KindAdmission",
     "LatestDocumentVersion",
     "MadeOutput",
+    "MaintainedBlock",
+    "MaintainedBlocks",
+    "MaintainedFix",
+    "MaintainedItemService",
+    "MaintainedState",
+    "MaintainedVerdict",
     "ModelCores",
     "ModuleOrigin",
     "ModuleSummary",
@@ -184,6 +202,7 @@ __all__ = [
     "ProjectChangeSetService",
     "ProjectContentService",
     "ProjectCurators",
+    "RebuildDue",
     "ReferenceConceptResult",
     "ReferenceSearchResult",
     "ReferenceVocabularyService",
@@ -198,6 +217,7 @@ __all__ = [
     "StoredCapabilityOverrides",
     "SystemMergeStanding",
     "TermAlignmentService",
+    "TermCardReads",
     "TermSearchResult",
     "TermSummary",
     "TypeContract",
@@ -209,4 +229,5 @@ __all__ = [
     "WorkflowListingEntry",
     "review_subjects",
     "search_texts",
+    "term_card_reads",
 ]

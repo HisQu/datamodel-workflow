@@ -24,13 +24,6 @@
         },
         {
           "click": "Merge into the project's knowledge data",
-          "exact": true,
-          "nth": 0,
-          "role": "button",
-          "wait": 1500
-        },
-        {
-          "click": "Merge into the project's knowledge data",
           "dump": true,
           "exact": true,
           "full": true,

@@ -13,18 +13,10 @@
         {"dump": true, "full": true, "goto": "@vita", "shot": "de-01-vita-review", "wait": 6000},
         {
           "click": "In die Wissensdaten des Projekts übernehmen",
-          "exact": true,
-          "nth": 0,
-          "role": "button",
-          "wait": 1500
-        },
-        {
-          "click": "In die Wissensdaten des Projekts übernehmen",
           "dump": true,
           "exact": true,
           "full": true,
           "nth": 0,
-          "optional": true,
           "role": "button",
           "shot": "de-02-vita-accepted",
           "wait": 5000

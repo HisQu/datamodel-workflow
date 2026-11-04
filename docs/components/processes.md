@@ -504,6 +504,16 @@ sequenceDiagram
   their own Threads, and produce reviewed artifacts. The main pipeline reads them through
   selectors. The link back is recorded: the artifact version's change set has an origin
   entry (R-8), which names the Workflow version that made it.
+- **Kept up to date** (ADR-0044, 3 Nov; Johannes: "The update all the parts that depend on
+  ontology together would make most sense"). Where a project's bindings declare a role
+  `maintained` by a tool step whose output is a function of project content alone, that item is
+  rebuilt in the change set that moves what the step reads, and the merge waits for it
+  ([reviews.md, As built](reviews.md#as-built-a-merge-waits-for-the-items-it-keeps-up-to-date-adr-0044-2026-11-03)).
+  The item records its `built` digest; module B decides freshness from what the step reads now
+  (`content/services/process/maintained_items.py`). Module C's runner rebuilds it by itself
+  ([threads.md, As built](threads.md#as-built-maintained-items-rebuild-by-themselves-adr-0044-2026-11-03)).
+  A version a step pins orders no rebuild, so a step may read an earlier version of its own
+  item.
 
 **As built: abstract steps ([ADR-0043](../adr/0043-abstract-steps-bound-by-the-nesting-workflow.md)
 E1; accepted by Johannes, 3 Nov 2026).** A `WorkflowStep` is one of three placements, told

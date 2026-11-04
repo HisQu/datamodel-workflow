@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -31,7 +30,9 @@ from dmw.content.search.mongo_corpus_search import (
 from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.change_sets.collection_versions import CollectionVersionService
 from dmw.content.services.change_sets.instance_data import InstanceDataService
+from dmw.content.services.change_sets.merge_admissions import all_admissions
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
+from dmw.content.services.content_module import ContentModule
 from dmw.content.services.context import (
     NO_RECORDED_RESULTS,
     NO_REQUIRED_LIBRARIES,
@@ -46,6 +47,7 @@ from dmw.content.services.corpus.impact import FewShotDependents, ImpactReportSe
 from dmw.content.services.corpus.seed_sources import SeedSourceService
 from dmw.content.services.corpus.source_scopes import SourceScopeService
 from dmw.content.services.process.library_updates import LibraryUpdates
+from dmw.content.services.process.maintained_items import MaintainedItemService
 from dmw.content.services.process.model_closure import ModelClosureService
 from dmw.content.services.process.process_contracts import ProcessContractService
 from dmw.content.services.process.process_discovery import ProcessDiscoveryService
@@ -97,100 +99,12 @@ if TYPE_CHECKING:
         RequiredLibraries,
     )
     from dmw.content.versioning.ports import VersionStoreProvider
-    from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.config import ContentSettings
     from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 _MONGO_DATETIME_MICROSECONDS_PER_MILLISECOND = 1000
-
-
-@dataclass(frozen=True, slots=True)
-class ContentModule:
-    """The services of project content. Build it with `build_content_module`."""
-
-    corpora: CorpusService
-    corpus_search: CorpusSearchService
-    """DMW's one full-text search over corpus versions (D-16)."""
-    source_scopes: SourceScopeService
-    """Which documents or segments of a corpus version a source scope names (V-1)."""
-    seed_sources: SeedSourceService
-    """Checked seed source evidence on a corpus's merges (ADR-0027 provisional)."""
-    collection_versions: CollectionVersionService
-    change_sets: ChangeSetService
-    corpus_change_sets: CorpusChangeSetService
-    project_content: ProjectContentService
-    project_change_sets: ProjectChangeSetService
-    process_items: ProcessItemService
-    process_contracts: ProcessContractService
-    """What steps and Workflows take and give, and which fit (ADR-0032 D7)."""
-    type_contracts: TypeContractService
-    """One data type as a pinned closure has it (ADR-0032 D9)."""
-    model_closures: ModelClosureService
-    """A content version's data model: its one pinned closure (AR-04)."""
-    process_ontology: ProcessOntologyUpgrade
-    """The move to the DMW process ontology 1.0.0, and the projects it holds (V21)."""
-    process_discovery: ProcessDiscoveryService
-    process_graphs: ProcessGraphService
-    process_lifecycles: ProcessLifecycleService
-    project_libraries: ProjectLibraryService
-    """A project's bindings and the library versions it pins (PG-5)."""
-    project_starts: ProjectStartService
-    """A new project's first content: the libraries it pins and their starters (F16)."""
-    library_updates: LibraryUpdates
-    """A project's pin of the DMW library, kept at the version a release ships (ADR-0037 D3)."""
-    item_usage: ItemUsageService
-    document_annotations: DocumentAnnotationSets
-    document_attachments: DocumentAttachmentsService
-    """What is attached to documents, for the search's and the lists' filters (F88)."""
-    ontology: OntologyService
-    ontology_releases: OntologyReleaseService
-    """An ontology module's release at a merged version: its files and their checks (V14)."""
-    examples: ExampleEligibility
-    """Which accepted examples still count at a version (vector-search.md V-7)."""
-    instance_data: InstanceDataService
-    """The gate of an extraction's instance data: model terms and shapes (K-9)."""
-    term_alignments: TermAlignmentService
-    reference_vocabularies: ReferenceVocabularyService
-    """Search and concept reads of the vocabularies bound by role (checks.md TA-1)."""
-    reviews: ReviewService
-    review_history: ReviewHistoryService
-    version_labels: VersionLabelService
-    """Semantic version labels and the bumps DMW proposes (ADR-0033, provisional)."""
-    """Seeds' historical review evidence, apart from local decisions (ADR-0027)."""
-    discussions: DiscussionService
-    candidates: CandidateService
-    """Possible duplicates of new terms, and their resolutions (curation-ui.md CU-6)."""
-    review_marks: ReviewMarkService
-    """Review units and per-unit marks (curation-ui.md CU-2, CU-5)."""
-    review_requests: ReviewRequestService
-    """Asking a named person to look at a change set (curation-ui.md CU-10)."""
-    review_subjects: ReviewSubjectService
-    """Which Thread step decides each change set (ADR-0026-D3)."""
-    review_inbox: ReviewInboxService
-    """What waits for a person in review (curation-ui.md CU-10, Q-124)."""
-    review_presence: ReviewPresenceService
-    """Who has a review open; in memory, never stored (curation-ui.md CU-10)."""
-    bulk_decisions: BulkDecisionService
-    """Bulk decisions, only where safe (curation-ui.md CU-9)."""
-    capability_vocabulary: CapabilityVocabulary
-    """The capability keys steps may require and overrides may assert (CAP-5)."""
-    impact: ImpactReportService
-    """What rests on the documents a corpus change set changes (M3-3, Q-115 (b))."""
-    source_connections: SourceConnectionService
-    """Corpora following hosted sources, and the update requests (M3-1, provisional)."""
-    source_imports: SourceImports
-    """Cloud and local imports: a source with its mirror and connection, all or none (D-18)."""
-    source_versions: SourceVersionReads
-    """Exact reads of a hosted source at one commit, for `source_version` tool inputs."""
-    workspaces: WorkspaceService
-    """The project workspace and the sources mounted in it (M3-11, provisional)."""
-    hosting: GitRepositoryHost
-    """DMW's Git host: sources, workspaces, pushes, mirrors and `ref_updated` events
-    (ADR-0022, built provisionally, awaiting acceptance)."""
-    checkpoints: ProjectCheckpoints
-    """The project's own Git as one Git bundle to download (F6; ADR-0042, provisional)."""
 
 
 def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
@@ -349,6 +263,13 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     )
     discussions = DiscussionService(context)
     process_items = ProcessItemService(context, project_content, project_libraries)
+    maintained_items = MaintainedItemService(
+        context,
+        process_items=process_items,
+        ontology=ontology,
+        libraries=project_libraries,
+        change_sets=project_change_sets,
+    )
     review_requests = ReviewRequestService(context, change_sets=change_sets)
     version_labels = VersionLabelService(context, process_items)
     reviews = ReviewService(
@@ -402,7 +323,9 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         change_sets=change_sets,
         system_changes=system_changes,
     )
-    change_sets.admit_merges_with(process_ontology.require_mergeable)
+    change_sets.admit_merges_with(
+        all_admissions(process_ontology.require_mergeable, maintained_items.require_mergeable)
+    )
     if events is not None:
         events.subscribe(ChangeSetOutcomeRecorded, process_ontology.after_outcome)
     return ContentModule(
@@ -419,6 +342,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_content=project_content,
         project_change_sets=project_change_sets,
         process_items=process_items,
+        maintained_items=maintained_items,
         process_contracts=process_contracts,
         type_contracts=TypeContractService(context, process_contracts),
         model_closures=ModelClosureService(context),

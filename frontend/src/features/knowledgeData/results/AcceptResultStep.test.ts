@@ -106,11 +106,8 @@ it("shows an assembled vita from its parts and accepts it with one answer", asyn
 
   expect(getExtraction).toHaveBeenCalledExactlyOnceWith(PART, expect.anything());
   expect(container.querySelector('[data-testid="abox"]')?.textContent).toBe("statements:1");
-  // Its parts are instance data: accepting merges them, after confirming, as for one result.
-  act(() => { button("data.lineage.merge")?.click(); });
-  const confirm = container.querySelector('[role="group"] button');
-  expect(confirm?.textContent).toBe("data.lineage.merge");
-  await act(async () => { (confirm as HTMLButtonElement | null)?.click(); await Promise.resolve(); });
+  // Its parts are instance data: accepting merges them, as for one result; with no newer proposal, at once.
+  await act(async () => { button("data.lineage.merge")?.click(); await Promise.resolve(); });
 
   expect(answerHumanStep).toHaveBeenCalledExactlyOnceWith(RUN, expect.objectContaining({ answersEntry: 22, choice: "accept", result: null }));
 });
