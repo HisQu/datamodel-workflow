@@ -25,6 +25,6 @@ export const RUN_STATE_LABELS: Readonly<Record<ThreadDisplayStatus, RunStateLabe
   waiting: { word: "working", tone: "info" },
   offline: { word: "working", tone: "info" },
   done: { word: "done", tone: "neutral", unseenTone: "success" },
-  closed: { word: "done", tone: "neutral", unseenTone: "success" },
+  closed: { word: "done", tone: "neutral" },
   failed: { word: "failed", tone: "danger" },
 };
