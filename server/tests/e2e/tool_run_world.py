@@ -18,16 +18,17 @@ walk sees it working only in its first minute. Fictional people and texts only.
 from __future__ import annotations
 
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Final
 
 from dmw.accounts import ProjectRole
 from dmw.kernel.json_forms import compact_json_text
 from dmw.seeding import DmwApiClient
-from dmw.threads.protocol.features import SERVER_FEATURES
+from dmw.threads.protocol.tool_turns import TOOL_RUNS_IN_TURN_FEATURE, TOOL_RUNS_V2_FEATURE
 from tests.api.library_extraction import connected_connector
 from tests.api.routes.threads.test_threads_routes import _tool
-from tests.api.threads_setup import _new, _ok, accept_turn, build_api_world, message, receive_until
+from tests.api.threads_setup import _new, _ok, accept_turn, build_api_world, message
 from tests.e2e.run_graph_world import _commit, _started, _step, _workflow
 from tests.e2e.sandbox_seed import (
     KONRAD,
@@ -47,11 +48,33 @@ from tests.threads.services.mcp_calls.run_tool_support import _agent_step
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
+    from starlette.testclient import WebSocketTestSession
 
     from tests.api.threads_setup import ApiWorld
 
 ANSWER_WAIT_SECONDS: Final = 180
 """How long staging waits for `run_tool` to answer; the server answers after its own wait."""
+CALL_SETTLES_SECONDS: Final = 2.0
+"""How long the call gets to be refused before staging waits for its run."""
+FEATURES: Final = (TOOL_RUNS_V2_FEATURE, TOOL_RUNS_IN_TURN_FEATURE)
+"""What the fake connector speaks: tool runs, also inside an agent turn, as the `run_tool`
+tests' connectors do (`tests/threads/services/mcp_calls/test_run_tool.py`)."""
+
+
+def _receive_until(
+    connector: WebSocketTestSession, message_type: str, seen: list[str]
+) -> dict[str, JsonValue]:
+    """The next `message_type` from the server; each message it skips is named in `seen`, which
+    the stage's log prints if the server ends the socket first."""
+    while True:
+        try:
+            received: dict[str, JsonValue] = connector.receive_json()
+        except Exception:
+            print(f"The connector's socket ended; it had received {seen}.")  # noqa: T201
+            raise
+        seen.append(str(received["type"]))
+        if received["type"] == message_type:
+            return received
 
 
 def _publish(client: TestClient, world: ApiWorld) -> tuple[str, str, str]:
@@ -108,7 +131,8 @@ def _units(world: ApiWorld) -> JsonValue:
 
 def _tool_run_outlives_its_turn(client: TestClient, world: ApiWorld) -> str:
     workflow, version, tool = _publish(client, world)
-    with connected_connector(world, sorted(SERVER_FEATURES)) as connector:
+    seen: list[str] = []
+    with connected_connector(world, FEATURES) as connector:
         run = _started(
             client,
             world,
@@ -117,7 +141,7 @@ def _tool_run_outlives_its_turn(client: TestClient, world: ApiWorld) -> str:
             workflow=workflow,
             version=version,
         )
-        agent = receive_until(connector, "turn.start")["payload"]
+        agent = _receive_until(connector, "turn.start", seen)["payload"]
         assert isinstance(agent, dict)
         accept_turn(connector, agent)
         token = str(at(agent, "mcp", "token"))
@@ -129,7 +153,11 @@ def _tool_run_outlives_its_turn(client: TestClient, world: ApiWorld) -> str:
         # The agent's call waits for the run's result, so it goes on beside the connector's socket.
         with ThreadPoolExecutor(max_workers=1) as pool:
             call = pool.submit(_tool, world, token, "run_tool", arguments)
-            started = receive_until(connector, "turn.start")["payload"]
+            time.sleep(CALL_SETTLES_SECONDS)
+            if call.done():  # it answered at once: say why, rather than wait for a run never sent
+                refused = f"run_tool answered before its run started: {call.result()}"
+                raise AssertionError(refused)
+            started = _receive_until(connector, "turn.start", seen)["payload"]
             assert isinstance(started, dict)
             accept_turn(connector, started)
             answer = call.result(timeout=ANSWER_WAIT_SECONDS)
@@ -139,7 +167,7 @@ def _tool_run_outlives_its_turn(client: TestClient, world: ApiWorld) -> str:
                 "turn.finished", finished_payload(str(agent["turn_id"]), answer="The tool runs on.")
             )
         )
-        receive_until(connector, "turn.finished.ack")
+        _receive_until(connector, "turn.finished.ack", seen)
         _check_working(client, world, run)
     return run
 
