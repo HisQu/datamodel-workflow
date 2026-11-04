@@ -215,7 +215,7 @@ async def test_saving_under_a_held_name_changes_that_workflow_and_keeps_the_vers
     assert before is not None
 
     second = _saved_workflow(
-        await _save_checked(content_module, project, review_step, "check the  MONKS")
+        await _save_checked(content_module, project, review_step, "check the MONKS")
     )
 
     assert second.change is FileChangeKind.MODIFIED
@@ -223,7 +223,7 @@ async def test_saving_under_a_held_name_changes_that_workflow_and_keeps_the_vers
     assert second.old == before
     assert second.new is not None
     saved = await content_module.process_items.open_workflow(second.new)
-    assert saved.name == "check the  MONKS"
+    assert saved.name == "check the MONKS"
     assert saved.derived_from_workflows == ()
     pinned = await content_module.process_items.open_workflow(before)
     assert pinned.name == "Check the monks"

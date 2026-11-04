@@ -173,6 +173,19 @@ def test_a_held_name_whose_new_workflow_another_edit_pins_is_refused_naming_the_
     ]
 
 
+def test_a_creation_under_a_workflows_own_id_is_left_to_the_planners_id_refusal() -> None:
+    """Spec: a created item needs a new item ID, which `plan_item_edits` refuses with
+    INVALID_VALUE before any write (Sol R3-1: a derivation never overwrites an unrelated item).
+    A creation that names a held Workflow's own ID is that ID's problem, not a name's: it is
+    neither turned into a next version nor refused as a name."""
+    held = _held("Other process")
+    reused = CreateItem(_workflow("Other process"), held.reference.item_id)
+    parent = CreateItem(_workflow("Annotate and review", steps=[str(STEP), str(held.reference)]))
+
+    assert named_edits([reused], _tree(own=[held])) == (reused,)
+    assert named_edits([reused, parent], _tree(own=[held])) == (reused, parent)
+
+
 def test_a_new_workflow_the_bindings_name_under_a_held_name_is_refused() -> None:
     """Spec: WN-3b, read from what the edits say, not a text's shape (C1-01): the bindings
     artifact's `workflows` pin the new item by its ID."""
