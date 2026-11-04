@@ -5,6 +5,10 @@
     "change_set": {
       "accepts": ["change_set"],
       "required": true
+    },
+    "report": {
+      "accepts": ["check_report"],
+      "required": false
     }
   },
   "instructions": "Read each question with its evidence, the checks and the flags for repeats and possible duplicates. Confirm the questions as they stand, or tell the agent what to change. The process schema merges them later.",
@@ -20,13 +24,19 @@
   "translations": {
     "de": {
       "description": "Eine beteiligte Person liest die entworfenen Kompetenzfragen mit ihren Prüfergebnissen und Hinweisen und bestätigt sie oder spricht mit dem Agenten; übernommen werden sie später.",
-      "input_labels": {"change_set": "Entworfene Fragen"},
+      "input_labels": {
+        "change_set": "Entworfene Fragen",
+        "report": "Hinweise auf Wiederholungen und Dubletten"
+      },
       "instructions": "Lesen Sie jede Frage mit ihren Belegen, die Prüfergebnisse und die Hinweise auf Wiederholungen und mögliche Dubletten. Bestätigen Sie die Fragen, wie sie sind, oder sagen Sie dem Agenten, was er ändern soll. Das Prozessschema übernimmt sie später.",
       "name": "Die Fragen durchsehen"
     },
     "en": {
       "description": "A participant reads the drafted competency questions with their checks and flags, and confirms them or talks with the agent; the questions are merged later.",
-      "input_labels": {"change_set": "Drafted questions"},
+      "input_labels": {
+        "change_set": "Drafted questions",
+        "report": "Repeats and possible duplicates"
+      },
       "name": "Review the questions"
     }
   }
