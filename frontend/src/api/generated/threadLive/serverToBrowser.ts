@@ -796,6 +796,11 @@ export type Answer = string | null;
  */
 export type Request1 = string;
 export type FromEntry = number | null;
+/**
+ * The label the step authored for it (`declared_inputs`), in its source language; absent
+ * where it authored none, as in requests recorded before.
+ */
+export type Label1 = string | null;
 export type Part1 = string | null;
 export type Slot = string;
 /**
@@ -815,6 +820,12 @@ export type Translations = {
   [k: string]: RequestTranslation;
 } | null;
 export type ChoiceLabels = {
+  [k: string]: string;
+} | null;
+/**
+ * Its inputs' labels in this language, by slot; absent without any, as before.
+ */
+export type InputLabels = {
   [k: string]: string;
 } | null;
 export type Instructions1 = string | null;
@@ -2314,6 +2325,7 @@ export interface AnsweredTalk {
  */
 export interface HumanStepInput {
   from_entry: FromEntry;
+  label?: Label1;
   part: Part1;
   slot: Slot;
   text: Text2;
@@ -2334,6 +2346,7 @@ export interface Response {
  */
 export interface RequestTranslation {
   choice_labels?: ChoiceLabels;
+  input_labels?: InputLabels;
   instructions?: Instructions1;
 }
 export interface HumanInputPayload {

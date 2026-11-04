@@ -870,6 +870,15 @@ export const serverToBrowserSchema: object = {
           ],
           "title": "From Entry"
         },
+        "label": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The label the step authored for it (`declared_inputs`), in its source language; absent\nwhere it authored none, as in requests recorded before.",
+          "title": "Label"
+        },
         "part": {
           "anyOf": [
             {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
@@ -1920,6 +1929,18 @@ export const serverToBrowserSchema: object = {
           ],
           "default": null,
           "title": "Choice Labels"
+        },
+        "input_labels": {
+          "anyOf": [
+            {
+              "additionalProperties": {"type": "string"},
+              "type": "object"
+            },
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "Its inputs' labels in this language, by slot; absent without any, as before.",
+          "title": "Input Labels"
         },
         "instructions": {
           "anyOf": [
