@@ -345,5 +345,4 @@ async def test_a_connector_of_tool_runs_1_gets_no_tool_turn_and_is_told_to_updat
 
 def _assert_check_line(payload: ToolTurnFinishedPayload) -> None:
     assert payload.summary is not None
-    assert payload.summary.en.startswith("Ran the checks → ")
-    assert payload.summary.de.startswith("Prüfungen ausgeführt → ")
+    assert (payload.summary.en, payload.summary.de) == ("Passed", "Bestanden")
