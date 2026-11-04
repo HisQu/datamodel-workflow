@@ -81,12 +81,12 @@
     {
       "key": "annotation",
       "role": "main",
-      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@8bf0bebbe9c666e5507a0e1565293727fd28acad"
+      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@811689e1eebcce4df2517ccf9a970e830c6bc9a1"
     },
     {
       "key": "questions",
       "role": "main",
-      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@90e9ef2ea7a06f9287d77aa0cfa23a9c4bd7a34a"
+      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@c9932c4fdf052201305addad137c4bf1c9150e39"
     },
     {
       "input_bindings": {
@@ -122,15 +122,14 @@
         "candidates": {"from_step": "term_candidates", "part": "candidates"},
         "equivalents": {"from_step": "equivalent_terms", "part": "candidates"},
         "intent": {"from_step": "annotation", "part": "intent"},
-        "review_comment": {"from_step": "annotation", "part": "comment"},
-        "reviewed_questions": {"from_step": "questions", "part": "questions"},
+        "reviewed_questions": {"from_step": "questions", "part": "consolidated"},
         "similar": {"from_step": "examples", "part": "examples"},
         "slice": {"from_step": "slice", "part": "slice"}
       },
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@3d88958bd207766a2e178c5daa839bef66598bf4"
+      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@ed703aeb58106ea185ccb622c4c36f49dc4979ec"
     },
     {
       "input_bindings": {
@@ -162,12 +161,15 @@
     },
     {
       "input_bindings": {
-        "change_set": {"from_step": "propose", "part": "result"}
+        "annotation_check": {"from_step": "annotation", "part": "check"},
+        "annotations": {"from_step": "annotation", "part": "annotations"},
+        "change_set": {"from_step": "propose", "part": "result"},
+        "question_flags": {"from_step": "coverage", "part": "report"}
       },
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-076154dd7a86@0271e63a5dd6f151ef171e7b3b91bf8f34f8383e"
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@d4d563f1b7619c9f77b85368f03f642bc66175f9"
     },
     {
       "input_bindings": {

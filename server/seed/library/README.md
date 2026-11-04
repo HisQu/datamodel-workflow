@@ -43,10 +43,9 @@ checks in code: the runner needs them, so a commit is refused without them.
   consolidate the questions** ([proposal](../../../docs/workflow-design-proposal.md) 0.4,
   built provisionally): the root asks the research intent; the part drafts plain-language
   candidates with their evidence and no invented answers (they stay "not checked", H-01),
-  consolidates them, runs the checks on the consolidated head, and a person confirms the
-  questions or talks with the agent ("Review the questions", `review_output`). The part never
-  merges: it exports the change set open, and the root's curators review and merge it, as
-  Modelling mode merges it with the model. The draft reads the intent from the Run
+  consolidates them and runs the checks on the consolidated head. The part asks no person and
+  never merges: it exports the consolidated change set open, with the consolidation's report,
+  and the root's curators review and merge it, as Modelling mode merges it with the model. The draft reads the intent from the Run
   (`read_thread_entries`): a nested step can't bind its parent's outputs until E1
   (provisional, the package lead's).
   `consolidate_competency_questions` reads the change set it is given, with its questions, and
@@ -145,24 +144,34 @@ process schemas, "Update the source", "Render the regests" and the demo, are in 
 
 The redesigned process schemas, marked `"proven": false` (O4: their Runs start with "Stop
 before agent steps"); every agent reads the raw entries, never written-out abbreviations
-(WI-4.2), and the research intent counts as instruction, not evidence (R4):
+(WI-4.2), and the research intent counts as instruction, not evidence (R4).
+**One person stop after the intent, at the end** (D6 (b), history 26; Johannes, 4 Nov 06:51:
+"It absolutely needs to land that only the very last gate for the datamodel merge waits for a
+curator"; built provisionally, awaiting acceptance). The parts ask no person; each root's final
+"Review the change" shows what the parts checked beside the change set (annotations, their
+check, question flags), and the curator changes anything through Talk. "Review the annotations"
+and "Review the questions" are retired; a team that wants another stop starts with "Stop before
+agent steps", stops a Run after a step, or derives a version with a review step of its own.
 - **Annotation mode: annotate the entry:** its part, **Annotate the entry** (Describe the
   research intent, Select similar examples (accepted annotation sets, 5), annotate, Check the
-  annotations, review), then Save the annotations (`save_annotations@1`: the reviewed set as an
-  annotation-set artifact in the change set this step opens), a curator's review and the merge
-  (0.4 step 5; D1 corrected, 3 Nov: approving the review alone only proposed the set). The part
-  saves nothing; the process schema that nests it does. Its annotate step writes to the Run log
-  (`thread_log`), so no background proposal opens a second change set (G2 closed).
+  annotations), then Save the annotations (`save_annotations@1`: the set as an annotation-set
+  artifact in the change set this step opens), a curator's review and the merge (0.4 step 5;
+  D1 corrected). The part saves nothing; the process schema that nests it does. Its annotate
+  step writes to the Run log (`thread_log`), so no background proposal opens a second change
+  set (G2 closed). A Talk from the review reaches annotate through save; a send-back reruns
+  save on the same set (the UNREVIEWABLE exception in `tests/seed/test_library_workflows.py`).
 - **Modelling mode: annotate and model:** the annotation part, Draft and consolidate the
   questions, term candidates, equivalent terms, the slice, Select similar examples (modelling,
   3), propose (into the questions' change set, with the question coverage record as a
   `dmw-question-coverage/1` artifact there, D4), Save the annotations (into that change set),
   Check the question coverage (the consolidation again, now requiring the record and staging
-  the agent's suggested questions), the checks, review with Talk with the agent, merge of the
-  model, the questions, the record and the annotations together. Plan and assess are not placed
+  the agent's suggested questions), the checks, the curator's review with Talk with the agent
+  (the annotations, their check and the coverage step's flags beside the change set), merge of
+  the model, the questions, the record and the annotations together. Propose reads the
+  consolidated questions. Plan and assess are not placed
   until D2 brings them back on request.
 - **Draft competency questions:** Describe the research intent, Draft and consolidate the
-  questions, the curators' review, merge.
+  questions, the curators' review (with the consolidation's flags), merge.
 - **Extraction: extract instance data:** Describe the research intent, Plan the batches, Review
   the plan, Run the units (on request; each unit a child Run of "Extraction: extract a unit's
   instance data": context, examples (accepted examples tagged `abox`), extract, Check the
