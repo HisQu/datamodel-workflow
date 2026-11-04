@@ -17,6 +17,7 @@ const PROFILE: AboxViewProfile = {
   evidenceProperties: new Set([`${MODEL}hasStatus`]),
   statements: null,
   entities: [],
+  entityLinks: new Set(),
   conclusions: null,
 };
 // The data model's parents: an explicit mention is a mention; a regest is a part of the entry.
@@ -127,7 +128,7 @@ describe("a project's view profile is read from the artifact it binds (AB-5)", (
   it("reads the classes and properties of a dmw-abox-view/1 artifact, and nothing from any other", () => {
     // Spec: AB-5: the profile is data, `dmw-abox-view/1`; an artifact of another schema lays nothing out.
     const content = { evidence: { classes: [`${MODEL}Mention`], properties: [`${MODEL}hasStatus`] } };
-    expect(viewProfileOf({ schema: "dmw-abox-view/1", content })).toEqual({ evidenceClasses: new Set([`${MODEL}Mention`]), evidenceProperties: new Set([`${MODEL}hasStatus`]), statements: null, entities: [], conclusions: null });
+    expect(viewProfileOf({ schema: "dmw-abox-view/1", content })).toEqual({ evidenceClasses: new Set([`${MODEL}Mention`]), evidenceProperties: new Set([`${MODEL}hasStatus`]), statements: null, entities: [], entityLinks: new Set(), conclusions: null });
     expect(viewProfileOf({ schema: "dmw-term-properties/1", content })).toBe(NO_VIEW_PROFILE);
     expect(viewProfileOf(null)).toBe(NO_VIEW_PROFILE);
   });
@@ -138,10 +139,12 @@ describe("a project's view profile is read from the artifact it binds (AB-5)", (
     const content = {
       evidence: { classes: [`${MODEL}Mention`] },
       entities: [{ classes: [`${MODEL}Person`], title: [{ language: "de", text: "Personen" }] }, { classes: [`${MODEL}Place`] }],
+      entity_links: [`${MODEL}attests`],
       conclusions: { premises: `${MODEL}derivedFrom` },
     };
     const profile = viewProfileOf({ schema: "dmw-abox-view/1", content });
     expect(profile.entities).toEqual([{ classes: [`${MODEL}Person`], title: [{ language: "de", text: "Personen" }] }, { classes: [`${MODEL}Place`], title: [] }]);
     expect(profile.conclusions).toEqual({ premises: `${MODEL}derivedFrom` });
+    expect(profile.entityLinks).toEqual(new Set([`${MODEL}attests`]));
   });
 });

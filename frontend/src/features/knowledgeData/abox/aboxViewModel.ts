@@ -115,6 +115,8 @@ export interface AboxViewProfile {
   readonly statements: StatementCardShape | null;
   /** The groups of the cards of persons, places and the like after the texts, in order; `[]` for none. */
   readonly entities: readonly EntityGroupShape[];
+  /** The properties by which an evidence individual stands for one entity (a mention's way to its entity); empty for none. */
+  readonly entityLinks: ReadonlySet<string>;
   /** Statements concluded from others: a row of `premises` names what another statement says; `null` for none. */
   readonly conclusions: { readonly premises: string } | null;
 }
@@ -136,7 +138,7 @@ export interface StatementCardShape {
 }
 
 /** A project without a profile: nothing is evidence, every row shows (AB-5's neutral fallback). */
-export const NO_VIEW_PROFILE: AboxViewProfile = { evidenceClasses: new Set(), evidenceProperties: new Set(), statements: null, entities: [], conclusions: null };
+export const NO_VIEW_PROFILE: AboxViewProfile = { evidenceClasses: new Set(), evidenceProperties: new Set(), statements: null, entities: [], entityLinks: new Set(), conclusions: null };
 
 /** A view profile from the definition of the artifact a project binds to `abox_view`; any other artifact lays nothing out. */
 export function viewProfileOf(definition: JsonObject | null): AboxViewProfile {
@@ -164,6 +166,7 @@ export function viewProfileOf(definition: JsonObject | null): AboxViewProfile {
         return typeof language === "string" && typeof text === "string" ? [{ language, text }] : [];
       }),
     })) : [],
+    entityLinks: iris(content["entity_links"]),
     conclusions: typeof premises === "string" ? { premises } : null,
   };
 }

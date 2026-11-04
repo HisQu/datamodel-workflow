@@ -58,6 +58,7 @@ def test_a_profile_that_names_how_a_statement_reads_is_kept_as_written() -> None
 PERSON: Final = "http://example.invalid/fictional#Person"
 PLACE: Final = "http://example.invalid/fictional#Place"
 DERIVED: Final = "http://example.invalid/fictional#derivedFrom"
+ATTESTS: Final = "http://example.invalid/fictional#attests"
 
 
 def test_a_profile_that_groups_entities_and_names_conclusions_is_kept_as_written() -> None:
@@ -69,6 +70,7 @@ def test_a_profile_that_groups_entities_and_names_conclusions_is_kept_as_written
             {"classes": [PERSON], "title": [{"language": "en", "text": "Persons"}]},
             {"classes": [PLACE]},
         ],
+        "entity_links": [ATTESTS],
         "conclusions": {"premises": DERIVED},
     }
 
@@ -110,6 +112,8 @@ def test_a_profile_that_groups_entities_and_names_conclusions_is_kept_as_written
             "entities": [{"classes": [PERSON], "title": [{"language": "en", "text": ""}]}],
         },
         {"evidence": {"classes": [MENTION]}, "conclusions": {"premises": "derivedFrom"}},
+        {"evidence": {"classes": [MENTION]}, "entity_links": [ATTESTS, ATTESTS]},
+        {"evidence": {"classes": [MENTION]}, "entity_links": ["attests"]},
     ],
 )
 def test_a_profile_that_does_not_fit_its_schema_is_refused(content: JsonValue) -> None:

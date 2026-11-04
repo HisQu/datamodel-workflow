@@ -109,6 +109,9 @@ class AboxView(DefinitionModel):
     evidence: EvidenceLayer
     statements: StatementCard | None = None
     entities: tuple[EntityGroup, ...] = Field(default=(), max_length=MAXIMUM_ENTITY_GROUPS)
+    entity_links: tuple[AbsoluteIri, ...] = Field(default=(), max_length=MAXIMUM_ENTITY_GROUPS)
+    """The properties by which an evidence individual (an attestation, an evidence set) stands
+    for one entity: how a mention, or a claim that names only its evidence, reaches the entity."""
     conclusions: Conclusions | None = None
 
     @model_validator(mode="after")
@@ -116,5 +119,8 @@ class AboxView(DefinitionModel):
         grouped = [iri for group in self.entities for iri in group.classes]
         if len(set(grouped)) != len(grouped):
             message = "a class belongs to two entity groups"
+            raise ValueError(message)
+        if len(set(self.entity_links)) != len(self.entity_links):
+            message = "the entity links name a property twice"
             raise ValueError(message)
         return self

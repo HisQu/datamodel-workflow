@@ -18,6 +18,7 @@
       {"classes": ["https://hisqu.de/fco#Institution"], "title": [{"language": "en", "text": "Institutions"}, {"language": "de", "text": "Institutionen"}]},
       {"classes": ["https://hisqu.de/rgo#Diocesis", "https://hisqu.de/fco#Place"], "title": [{"language": "en", "text": "Places"}, {"language": "de", "text": "Orte"}]}
     ],
+    "entity_links": ["https://hisqu.de/fco#attestsEntity", "https://hisqu.de/fco#evidencesEntity"],
     "statements": {
       "content": ["https://hisqu.de/fco#assertsEvent", "https://hisqu.de/fco#assertsState"],
       "participation": {
