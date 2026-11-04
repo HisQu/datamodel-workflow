@@ -4,7 +4,7 @@ import type { ChangeSetSummary } from "../../../api/content/reviewDecoders";
 import { listSteps, listWorkflows, type WorkflowSummary } from "../../../api/content/workflowsApi";
 import { loadPickerItems } from "./pickerItems";
 
-vi.mock("../../../api/content/changeSetsApi", () => ({ listChangeSets: vi.fn(), readChangeSetEdits: vi.fn(), readChangeSetHead: vi.fn(() => Promise.resolve("old-head")) }));
+vi.mock("../../../api/content/changeSetsApi", () => ({ listChangeSets: vi.fn(), readChangeSetEdits: vi.fn() }));
 vi.mock("../../../api/content/workflowsApi", () => ({ listSteps: vi.fn(), listWorkflows: vi.fn() }));
 
 // Fictional Workflows and change sets only.
@@ -32,7 +32,7 @@ function workflow(reference: string): WorkflowSummary {
 const OLD_CHANGE_SET = { changeSetId: "old-change-set", title: "An old change", openedBy: "ada" } as ChangeSetSummary;
 
 beforeEach(() => {
-  vi.mocked(listSteps).mockResolvedValue({ version: "latest", steps: [] } as unknown as Awaited<ReturnType<typeof listSteps>>);
+  vi.mocked(listSteps).mockResolvedValue({ version: "latest", steps: [] });
   vi.mocked(listChangeSets).mockImplementation((_project, state) => Promise.resolve(state === "open" ? [OLD_CHANGE_SET] : []));
   vi.mocked(listWorkflows).mockImplementation((_project, commit) =>
     Promise.resolve({

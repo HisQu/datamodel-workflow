@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { saveAsWorkflow } from "../../api/content/workflowSavesApi";
+import { listWorkflows } from "../../api/content/workflowsApi";
 import type { ThreadEntry } from "../../api/threads/liveMessages";
 import { readEntries } from "../../api/threads/threadsApi";
 import { appPaths } from "../../shared/routing/appPaths";
@@ -10,6 +11,7 @@ import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import ModalShell from "../../ui/overlays/ModalShell";
+import { heldWorkflow } from "./heldName";
 import { saveCandidates, type SaveCandidate } from "./saveCandidates";
 import Chip from "../../ui/feedback/Chip";
 import { stepKindText } from "../workflows/inputCards/typeWords";
@@ -36,15 +38,20 @@ interface Pick {
 
 /**
  * "Save as Workflow" (FR-WF-3): pick the steps and replies of this Thread's path that made
- * the better path; they are proposed as a Workflow change set, and its review opens.
+ * the better path; they are proposed as a Workflow change set, and its review opens. A name a
+ * current Workflow holds saves as its next version, or as the project's version of a library's
+ * (workflow-names WN-4): one line under the name says which.
  */
-export default function SaveAsWorkflowDialog({ threadId, onClose }: { threadId: string; onClose: () => void }) {
+export default function SaveAsWorkflowDialog({ projectId, threadId, onClose }: { projectId: string; threadId: string; onClose: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const load = useCallback((signal: AbortSignal) => wholePath(threadId, signal), [threadId]);
   const { state, reload } = useLoad(load);
+  const loadOffered = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
+  const { state: offered } = useLoad(loadOffered);
   const submission = useSubmission();
   const [name, setName] = useState("");
+  const held = offered.status === "loaded" ? heldWorkflow(offered.value.workflows, name) : null;
   const [picks, setPicks] = useState<Readonly<Record<number, Pick>>>({});
   const candidates = state.status === "loaded" ? saveCandidates(state.value) : [];
   const pickOf = (candidate: SaveCandidate): Pick => picks[candidate.entryNumber] ?? { picked: true, start: candidate.defaultStart };
@@ -84,7 +91,10 @@ export default function SaveAsWorkflowDialog({ threadId, onClose }: { threadId: 
       }
     >
       <div className="space-y-3">
-        <Field label={t("workflowSaving.name")}>
+        <Field
+          label={t("workflowSaving.name")}
+          hint={held === null ? undefined : t(held.library === null ? "workflowSaving.nextVersion" : "workflowSaving.projectVersion", { name: held.name })}
+        >
           {(control) => (
             <input
               {...control}

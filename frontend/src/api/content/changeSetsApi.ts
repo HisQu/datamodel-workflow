@@ -1,6 +1,6 @@
 import type { ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readArray, readInteger, readObject, readString } from "../http/jsonDecoding";
+import { readArray, readInteger, readNullableString, readObject, readString } from "../http/jsonDecoding";
 import { readChangeSetSummary, type ChangeSetState, type ChangeSetSummary } from "./reviewDecoders";
 
 /**
@@ -80,6 +80,27 @@ export function readChangeSetHead(changeSetId: string, signal?: AbortSignal): Pr
     path: `/content/change-sets/${encodeURIComponent(changeSetId)}`,
     signal,
     decodeResponse: (body) => readString(readObject(body, "change set view"), "head"),
+  });
+}
+
+/** A change set's head, and the item versions its own edits made there. */
+export interface ChangeSetEdits {
+  readonly head: string;
+  /** The `VersionRef` each item it adds or changes has at its head. */
+  readonly edited: ReadonlySet<string>;
+}
+
+/** What a change set edits (`readChangeSetHead` with its items): not what its base holds. */
+export function readChangeSetEdits(changeSetId: string, signal?: AbortSignal): Promise<ChangeSetEdits> {
+  return requestJson({
+    method: "GET",
+    path: `/content/change-sets/${encodeURIComponent(changeSetId)}`,
+    signal,
+    decodeResponse: (body) => {
+      const view = readObject(body, "change set view");
+      const versions = readArray(view["items"], "change set items", (item) => readNullableString(readObject(item, "change set item"), "new"));
+      return { head: readString(view, "head"), edited: new Set(versions.filter((version) => version !== null)) };
+    },
   });
 }
 

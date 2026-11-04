@@ -2,9 +2,11 @@
   "description": "Aus einem Durchlauf gespeichert.",
   "kinds": {"reply_turn": "Antwort", "step_turn": "Schritt"},
   "name": "Name des Prozessschemas",
+  "nextVersion": "Wird als nächste Version von „{{name}}“ gespeichert.",
   "nothing": "Dieser Durchlauf hat noch keinen abgeschlossenen Schritt und keine Antwort.",
   "open": "Prozessschema aus diesem Durchlauf erstellen",
   "pick": "Eintrag {{number}} verwenden",
+  "projectVersion": "Wird als Version Ihres Projekts von „{{name}}“ gespeichert.",
   "save": "Prozessschema vorschlagen",
   "start": "Wie der Schritt startet",
   "starts": {
