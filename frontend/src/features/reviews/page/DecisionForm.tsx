@@ -135,18 +135,26 @@ export default function DecisionForm({
       {needsNote ? comment : null}
       {action === "approve" && unmarked > 0 ? <p className="app-status-text-warning text-sm">{t("reviews.curation.decide.unmarked", { count: unmarked })}</p> : null}
       {action === "merge" ? (
-        <MergeVersionFields
-          plan={plan}
-          nameOf={(itemId) => changedItemName(review, itemId)}
-          choices={input.bumps}
-          onChoicesChange={(bumps) => {
-            setInput({ ...input, bumps });
-          }}
-          changeLine={input.changeLine}
-          onChangeLineChange={(changeLine) => {
-            setInput({ ...input, changeLine });
-          }}
-        />
+        // Folded, and when open no taller than part of the pane: the bar stays compact and never covers the open decision
+        // the reader is on (Johannes, 4 Nov 19:22, of Daniel: "the field above was big"). DMW's proposal stands as shown.
+        <details>
+          <summary className="app-text-muted w-fit cursor-pointer text-sm">{t("versions.merge.title")}</summary>
+          <div className="mt-1 max-h-[40vh] overflow-y-auto">
+            <MergeVersionFields
+              plan={plan}
+              nameOf={(itemId) => changedItemName(review, itemId)}
+              choices={input.bumps}
+              onChoicesChange={(bumps) => {
+                setInput({ ...input, bumps });
+              }}
+              changeLine={input.changeLine}
+              onChangeLineChange={(changeLine) => {
+                setInput({ ...input, changeLine });
+              }}
+              legendHidden={true}
+            />
+          </div>
+        </details>
       ) : null}
       <div className="flex justify-end gap-2">
         <AppButton size="sm" variant="ghost" onClick={onCancel}>

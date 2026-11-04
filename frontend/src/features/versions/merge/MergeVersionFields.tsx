@@ -18,6 +18,8 @@ interface MergeVersionFieldsProps {
   onChoicesChange: (choices: BumpChoices) => void;
   changeLine: string;
   onChangeLineChange: (changeLine: string) => void;
+  /** Its legend for screen readers only, where a fold's summary already names it. */
+  legendHidden?: boolean;
 }
 
 /**
@@ -25,10 +27,10 @@ interface MergeVersionFieldsProps {
  * provisionally, awaiting acceptance): one row per subject, the project content first, and
  * one change line for all of them.
  */
-export default function MergeVersionFields({ plan, nameOf, choices, onChoicesChange, changeLine, onChangeLineChange }: MergeVersionFieldsProps) {
+export default function MergeVersionFields({ plan, nameOf, choices, onChoicesChange, changeLine, onChangeLineChange, legendHidden = false }: MergeVersionFieldsProps) {
   const { t, i18n } = useTranslation();
   return (
-    <FieldGroup legend={t("versions.merge.title")} className="space-y-2">
+    <FieldGroup legend={t("versions.merge.title")} legendHidden={legendHidden} className="space-y-2">
       {plan.state.status === "loaded" ? null : (
         <>
           <LoadStatus state={plan.state} loadingLabel={t("versions.merge.loading")} onRetry={plan.reload} compact={true} />
