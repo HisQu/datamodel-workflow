@@ -65,7 +65,9 @@ export default function ProjectAccessPage() {
     setNarrowView("people");
     setParams(userId === null ? {} : { [ACCESS_PERSON_PARAMETER]: userId });
   };
-  const addable = list.groups.filter((group) => group.projectId === projectId && group.manageable);
+  // Every group whose members the server lets the viewer change: the project's own, then the installation groups it includes.
+  const addable = [...list.groups.filter((group) => group.projectId !== null), ...list.groups.filter((group) => group.projectId === null)]
+    .filter((group) => group.membersManageable);
 
   return (
     <div className="space-y-4">
@@ -92,13 +94,13 @@ export default function ProjectAccessPage() {
         <div className={classNames(narrowView === "groups" && "hidden lg:block")}>
           {personId === null ? (
             <PeopleList list={list} namer={namer} onOpen={openPerson}
-              action={mayManage && addable.length > 0 ? (
+              action={addable.length > 0 ? (
                 <AppButton variant="primary" size="sm" aria-expanded={adding} onClick={() => { setAdding(!adding); }}>{t("access.addPeople")}</AppButton>
               ) : undefined}>
               {adding ? (
                 <div className="px-4 pb-3">
                   <AddMemberField
-                    groups={addable.map((group) => ({ groupId: group.groupId, name: namer.name(group.groupId) }))}
+                    groups={addable.map((group) => ({ groupId: group.groupId, name: namer.name(group.groupId), installation: group.projectId === null }))}
                     defaultGroupId={addable.find((group) => group.system === "contributors")?.groupId ?? addable[0]?.groupId ?? ""}
                     onAddToGroup={(groupId, person) => { changes.run(memberAdded(t, { groupId, name: namer.name(groupId) }, { userId: person.userId, name: person.displayName })); }}
                   />
@@ -106,7 +108,7 @@ export default function ProjectAccessPage() {
               ) : null}
             </PeopleList>
           ) : (
-            <PersonPanel key={personId} projectId={projectId} userId={personId} list={list} onClose={() => { openPerson(null); }} />
+            <PersonPanel key={personId} projectId={projectId} userId={personId} list={list} changes={changes} onClose={() => { openPerson(null); }} />
           )}
         </div>
       </div>

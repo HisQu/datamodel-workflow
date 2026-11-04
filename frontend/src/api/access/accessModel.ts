@@ -80,8 +80,12 @@ export interface ListedGroup extends NamedGroup {
   readonly memberIds: readonly string[];
   /** Everyone it reaches, those of the groups inside it too; empty for Everyone. */
   readonly peopleIds: readonly string[];
-  /** The viewer may change it, its set and its members. */
+  /** The viewer may change it and its set in this list. */
   readonly manageable: boolean;
+  /** The viewer may put people into it: by its own scope, so an installation group's members by the installation's rule, here too. */
+  readonly membersManageable: boolean;
+  /** Its members the viewer may take out. */
+  readonly removableMemberIds: readonly string[];
 }
 
 export interface ItemCuration {
@@ -94,8 +98,6 @@ export interface ListedPerson {
   /** The groups of the list that reach them, highest first. */
   readonly groupIds: readonly string[];
   readonly itemCurations: readonly ItemCuration[];
-  /** The viewer may take them out of groups here. */
-  readonly manageable: boolean;
   /** For each listed group that reaches them through a group inside it: the group ids from it down to their own (GR-2). */
   readonly paths: readonly (readonly string[])[];
 }
@@ -215,6 +217,8 @@ function decodeListedGroup(group: JsonObject): ListedGroup {
     memberIds: readStringList(group, "member_ids"),
     peopleIds: readStringList(group, "people_ids"),
     manageable: readBoolean(group, "manageable"),
+    membersManageable: readBoolean(group, "members_manageable"),
+    removableMemberIds: readStringList(group, "removable_member_ids"),
   };
 }
 
@@ -226,7 +230,6 @@ function decodeListedPerson(person: JsonObject): ListedPerson {
       const curation = readObject(item, "item curation");
       return { itemKind: readString(curation, "item_kind"), itemId: readString(curation, "item_id") };
     }),
-    manageable: readBoolean(person, "manageable"),
     paths: readArray(person["paths"], "paths", (path) => readArray(path, "path", (groupId) => readString({ groupId }, "groupId"))),
   };
 }

@@ -12,7 +12,7 @@ import RequestsToDecide from "./RequestsToDecide";
 /** The project's list as the hosting page holds it: Contributors is DMW's own group; Administrators isn't listed. */
 const CONTRIBUTORS: ListedGroup = {
   groupId: "fictional-contributors", name: "Contributors", parentId: null, projectId: "fictional-project", system: "contributors",
-  grants: [], overrides: [], effective: [], fixed: [], memberIds: [], peopleIds: [], manageable: true,
+  grants: [], overrides: [], effective: [], fixed: [], memberIds: [], peopleIds: [], manageable: true, membersManageable: true, removableMemberIds: [],
 };
 const LIST: AccessList = {
   projectId: "fictional-project", revision: 1, groups: [CONTRIBUTORS], people: [], includableGroupIds: [], givable: new Set(), itemKinds: [],

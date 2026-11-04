@@ -11978,7 +11978,7 @@ export interface components {
             group_id: string;
             /**
              * Manageable
-             * @description The viewer may change it, its set and its members.
+             * @description The viewer may change it and its set in this list.
              */
             manageable: boolean;
             /**
@@ -11986,6 +11986,11 @@ export interface components {
              * @description The people put into it themselves.
              */
             member_ids: string[];
+            /**
+             * Members Manageable
+             * @description The viewer may put people into it: by the group's own scope, so an installation group's members by the installation's rule, in a project's list too.
+             */
+            members_manageable: boolean;
             /** Name */
             name: string;
             /**
@@ -12008,6 +12013,11 @@ export interface components {
              * @description None for an installation group.
              */
             project_id: string | null;
+            /**
+             * Removable Member Ids
+             * @description Its members the viewer may take out.
+             */
+            removable_member_ids: string[];
             /** @description Which of DMW's own groups it is, if any. */
             system: components["schemas"]["SystemGroup"] | null;
         };
@@ -12023,11 +12033,6 @@ export interface components {
              * @description Items they curate on their own.
              */
             item_curations: components["schemas"]["ItemCurationBody"][];
-            /**
-             * Manageable
-             * @description The viewer may take them out of groups here.
-             */
-            manageable: boolean;
             /**
              * Paths
              * @description For each listed group that reaches them through a group inside it, the chain of group IDs from it down to their own group; named in `named_groups`.

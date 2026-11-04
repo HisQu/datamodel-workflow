@@ -17,6 +17,8 @@ function group(groupId: string, options: { parentId?: string; system?: SystemGro
     memberIds: [],
     peopleIds: [],
     manageable: options.manageable ?? true,
+    membersManageable: options.manageable ?? true,
+    removableMemberIds: [],
   };
 }
 
@@ -67,7 +69,7 @@ describe("moving a group in its list", () => {
 // Spec: GR-2 and Sol critique C11: a group reaches the people of the groups inside it, and the
 // lists say through which, as the server's `paths` give them (efcad949b).
 describe("whom a group reaches through a group inside it", () => {
-  const person = (userId: string, paths: readonly (readonly string[])[]): ListedPerson => ({ userId, groupIds: ["historians"], itemCurations: [], manageable: false, paths });
+  const person = (userId: string, paths: readonly (readonly string[])[]): ListedPerson => ({ userId, groupIds: ["historians"], itemCurations: [], paths });
   const people = [person("fictional-hanna", [["historians", "students", "first-years"]]), person("fictional-ada", [])];
 
   it("names the groups below the listed one down to the person's own, and nothing for its own member", () => {

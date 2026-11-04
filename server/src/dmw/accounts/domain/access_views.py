@@ -47,6 +47,9 @@ class Viewer:
     """In the installation's Administrators."""
     may_manage: bool
     """Holds the scope's manage permission (the permission check's answer)."""
+    may_manage_accounts: bool
+    """Holds the installation's: who is in an installation group changes by it, in a project's
+    list too (the permission check's answer)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -66,6 +69,11 @@ class ListedGroup:
     people: frozenset[UserId]
     """Everyone it reaches: its members and those of the groups inside it."""
     manageable: bool
+    """The viewer may change it and its set in this list."""
+    members_manageable: bool
+    """The viewer may put people into it (`_member_changes`)."""
+    removable_members: frozenset[UserId]
+    """Its members the viewer may take out."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -74,7 +82,6 @@ class ListedPerson:
     group_ids: tuple[GroupId, ...]
     """The groups of the list that reach them, highest first."""
     item_curations: frozenset[CurationScope]
-    manageable: bool
     paths: tuple[tuple[GroupId, ...], ...] = ()
     """For each listed group that reaches them through a group inside it, the chain from it
     down to their own group (C11)."""
@@ -133,7 +140,7 @@ def access_list(
         project_id=project_id,
         revision=_revision(state, project_id),
         groups=groups,
-        people=_people(state, project_id, order, viewer, known),
+        people=_people(state, project_id, order, known),
         includable=_includable(state, project_id, order) if viewer.may_manage else (),
         givable=_givable(state, project_id, viewer),
     )
@@ -220,6 +227,8 @@ def _listed(
     else:
         effective = state.grants_in(group_id, project_id)
     people = frozenset() if system is SystemGroup.EVERYONE else state.people_in(group_id) & accounts
+    members = state.members.get(group_id, frozenset()) & accounts
+    members_manageable, removable = _member_changes(state, group_id, viewer, members)
     return ListedGroup(
         group=group,
         system=system,
@@ -229,7 +238,7 @@ def _listed(
         fixed=FIXED_PROJECT_ADMINISTRATOR_GRANTS
         if system is SystemGroup.PROJECT_ADMINISTRATORS
         else frozenset(),
-        members=state.members.get(group_id, frozenset()) & accounts,
+        members=members,
         people=people,
         manageable=viewer.may_manage
         and may_manage_group(
@@ -239,6 +248,34 @@ def _listed(
             actor=viewer.user_id,
             administrator=viewer.administrator,
         ),
+        members_manageable=members_manageable,
+        removable_members=removable,
+    )
+
+
+def _member_changes(
+    state: PermissionState, group_id: GroupId, viewer: Viewer, members: frozenset[UserId]
+) -> tuple[bool, frozenset[UserId]]:
+    """Whether the viewer may put people into the group, and which of `members` they may take
+    out, as the member routes decide it (`GroupMemberService`): by the group's own scope, so an
+    installation group's members by the installation's manage permission and list, also in a
+    project's list. Everyone, which is every account, has no members to change."""
+    record = state.permissions.get(group_id)
+    if record is not None and record.system is SystemGroup.EVERYONE:
+        return False, frozenset()
+    scope = state.groups[group_id].project_id
+    holds = viewer.may_manage_accounts if scope is None else viewer.may_manage
+    actor, administrator = viewer.user_id, viewer.administrator
+    if not holds or not may_manage_group(
+        state, group_id, project_id=scope, actor=actor, administrator=administrator
+    ):
+        return False, frozenset()
+    return True, frozenset(
+        user_id
+        for user_id in members
+        if may_manage_person(
+            state, user_id, project_id=scope, actor=actor, administrator=administrator
+        )
     )
 
 
@@ -246,7 +283,6 @@ def _people(
     state: PermissionState,
     project_id: ProjectId | None,
     order: tuple[GroupId, ...],
-    viewer: Viewer,
     accounts: frozenset[UserId],
 ) -> tuple[ListedPerson, ...]:
     """Everyone a listed group reaches, Everyone aside, and every item curator."""
@@ -275,14 +311,6 @@ def _people(
                 item_curations=state.item_curations.get((project_id, user_id), frozenset())
                 if project_id is not None
                 else frozenset(),
-                manageable=viewer.may_manage
-                and may_manage_person(
-                    state,
-                    user_id,
-                    project_id=project_id,
-                    actor=viewer.user_id,
-                    administrator=viewer.administrator,
-                ),
             )
         )
     return tuple(people)

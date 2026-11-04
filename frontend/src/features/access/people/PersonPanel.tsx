@@ -1,5 +1,5 @@
 import { XMarkIcon } from "@heroicons/react/20/solid";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readPersonPanel } from "../../../api/access/accessApi";
 import type { AccessList } from "../../../api/access/accessModel";
@@ -9,28 +9,37 @@ import IconButton from "../../../ui/buttons/IconButton";
 import Chip from "../../../ui/feedback/Chip";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { itemKindText } from "../../workflows";
+import type { AccessChanges } from "../changes/useAccessChanges";
 import { groupNamer, type GroupNamer } from "../model/groupNames";
 import { panelRows, type PanelRow } from "./panelRows";
+import PersonGroups from "./PersonGroups";
 
 interface PersonPanelProps {
   projectId: string;
   userId: string;
-  /** The project's list, which names its groups. */
+  /** The project's list, which names its groups; a newer one means their access may have changed. */
   list: AccessList;
+  /** Puts the person into groups and takes them out. */
+  changes: AccessChanges;
   onClose: () => void;
 }
 
 /**
  * One person's access in a project, in one answer (redesign R3-2 "The access panel", GS-6):
- * each permission ✓ with the groups and paths that give it, or – with the groups that have
- * it; Curate with its kinds; and who can change this person's access. Every answer is the
- * server's `assess`; nothing is worked out here.
+ * their groups, which the viewer changes here; each permission ✓ with the groups and paths that
+ * give it, or – with the groups that have it; Curate with its kinds; and who can change this
+ * person's access. Every answer is the server's `assess`; nothing is worked out here.
  */
-export default function PersonPanel({ projectId, userId, list, onClose }: PersonPanelProps) {
+export default function PersonPanel({ projectId, userId, list, changes, onClose }: PersonPanelProps) {
   const { t, i18n } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readPersonPanel(projectId, userId, signal), [projectId, userId]);
-  const { state, reload } = useLoad(load);
-  const listed = list.people.find((person) => person.userId === userId);
+  const { state, reload, refresh } = useLoad(load);
+  // The list is read again after each change of access: the panel follows, keeping its lines meanwhile.
+  const [shownList, setShownList] = useState(list);
+  if (shownList !== list) {
+    setShownList(list);
+    refresh();
+  }
   const known = list.namedPeople.get(userId);
 
   return (
@@ -50,13 +59,7 @@ export default function PersonPanel({ projectId, userId, list, onClose }: Person
         const namer = groupNamer(t, list, state.value.namedGroups);
         return (
           <>
-            <div className="space-y-1">
-              <h4 className="app-label text-xs">{t("access.panel.groupsHere")}</h4>
-              <p className="flex flex-wrap gap-1">
-                {(listed?.groupIds ?? []).length === 0 ? <span className="app-text-muted text-sm">{t("access.panel.noGroup")}</span> : null}
-                {listed?.groupIds.map((groupId) => <Chip key={groupId}>{namer.name(groupId)}</Chip>)}
-              </p>
-            </div>
+            <PersonGroups list={list} person={{ userId, name: state.value.person.displayName }} namer={namer} changes={changes} />
             <div className="space-y-1">
               <h4 className="app-label text-xs">{t("access.panel.inThisProject")}</h4>
               <ul className="space-y-1.5 text-sm">

@@ -71,6 +71,7 @@
   "includedHere": "hier aufgenommen",
   "inside": "Innerhalb von",
   "installationBadge": "Installation",
+  "installationGroups": "Gruppen der Installation",
   "invite": {
     "addresses": "E-Mail-Adressen",
     "button": "Einladen",
@@ -103,6 +104,7 @@
   "noMembers": "Noch niemand.",
   "nobody": "Niemand gefunden.",
   "panel": {
+    "addToGroup": "Zu Gruppe hinzufügen",
     "close": "Schließen",
     "curates": "Kuratiert {{kinds}}",
     "groupsHere": "Gruppen hier",

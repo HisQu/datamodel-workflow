@@ -32,7 +32,7 @@ const accounts: User[] = [
 ];
 const historians: ApiSchema<"ListedGroupBody"> = {
   group_id: "fictional-g", name: "Historians", project_id: null, parent_id: null, system: null, grants: [], overrides: [], effective: [], fixed: [],
-  member_ids: ["fictional-z"], people_ids: ["fictional-z"], manageable: true,
+  member_ids: ["fictional-z"], people_ids: ["fictional-z"], manageable: true, members_manageable: true, removable_member_ids: ["fictional-z"],
 };
 const installationGroups: ApiSchema<"AccessListBody"> = {
   project_id: null, revision: 1, groups: [historians], people: [], includable_group_ids: [], givable: [], item_kinds: [],

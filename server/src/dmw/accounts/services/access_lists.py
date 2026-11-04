@@ -91,7 +91,12 @@ class AccessListService:
         await self._access.require(principal, Action.READ_PROJECT, resource)
         await existing_project(self._storage.projects, project_id)
         may_manage = await self._access.can(principal, Action.MANAGE_MEMBERS, resource)
-        return await self._view(principal, project_id, may_manage=may_manage)
+        may_manage_accounts = await self._access.can(
+            principal, Action.MANAGE_ACCOUNTS, InstallationResource()
+        )
+        return await self._view(
+            principal, project_id, may_manage=may_manage, may_manage_accounts=may_manage_accounts
+        )
 
     def starter_groups(self) -> tuple[StarterGroupView, ...]:
         """The groups every new project starts with and what each allows (GS-5), in their
@@ -107,7 +112,7 @@ class AccessListService:
     async def installation_list(self, principal: Principal) -> AccessListView:
         """The installation's groups, Administrators on top and Everyone last."""
         await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
-        return await self._view(principal, None, may_manage=True)
+        return await self._view(principal, None, may_manage=True, may_manage_accounts=True)
 
     async def person_panel(
         self, principal: Principal, project_id: ProjectId, user_id: UserId
@@ -149,7 +154,7 @@ class AccessListService:
         await self._access.require(principal, Action.READ_PROJECT, resource)
         await existing_project(self._storage.projects, project_id)
         item = ItemResource(project_id=project_id, item_kind=item_kind, item_id=item_id)
-        view = await self._view(principal, project_id, may_manage=False)
+        view = await self._view(principal, project_id, may_manage=False, may_manage_accounts=False)
         reached = {person.user_id for person in view.access.people}
         return [
             user
@@ -164,7 +169,12 @@ class AccessListService:
         ]
 
     async def _view(
-        self, principal: Principal, project_id: ProjectId | None, *, may_manage: bool
+        self,
+        principal: Principal,
+        project_id: ProjectId | None,
+        *,
+        may_manage: bool,
+        may_manage_accounts: bool,
     ) -> AccessListView:
         state = await self._reader.whole(item_curations_in=project_id)
         installation = await self._storage.users.find_installation()
@@ -178,6 +188,7 @@ class AccessListService:
             user_id=principal.user_id,
             administrator=principal.account_role is AccountRole.ADMINISTRATOR,
             may_manage=may_manage,
+            may_manage_accounts=may_manage_accounts,
         )
         listed = access_list(state, project_id, viewer, accounts=users)
         named = _named_people(listed)

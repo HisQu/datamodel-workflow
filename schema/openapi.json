@@ -11113,7 +11113,7 @@
           },
           "group_id": {"title": "Group Id", "type": "string"},
           "manageable": {
-            "description": "The viewer may change it, its set and its members.",
+            "description": "The viewer may change it and its set in this list.",
             "title": "Manageable",
             "type": "boolean"
           },
@@ -11122,6 +11122,11 @@
             "items": {"type": "string"},
             "title": "Member Ids",
             "type": "array"
+          },
+          "members_manageable": {
+            "description": "The viewer may put people into it: by the group's own scope, so an installation group's members by the installation's rule, in a project's list too.",
+            "title": "Members Manageable",
+            "type": "boolean"
           },
           "name": {"title": "Name", "type": "string"},
           "overrides": {
@@ -11152,6 +11157,12 @@
             "description": "None for an installation group.",
             "title": "Project Id"
           },
+          "removable_member_ids": {
+            "description": "Its members the viewer may take out.",
+            "items": {"type": "string"},
+            "title": "Removable Member Ids",
+            "type": "array"
+          },
           "system": {
             "anyOf": [
               {"$ref": "#/components/schemas/SystemGroup"},
@@ -11172,7 +11183,9 @@
           "fixed",
           "member_ids",
           "people_ids",
-          "manageable"
+          "manageable",
+          "members_manageable",
+          "removable_member_ids"
         ],
         "title": "ListedGroupBody",
         "type": "object"
@@ -11192,11 +11205,6 @@
             "title": "Item Curations",
             "type": "array"
           },
-          "manageable": {
-            "description": "The viewer may take them out of groups here.",
-            "title": "Manageable",
-            "type": "boolean"
-          },
           "paths": {
             "description": "For each listed group that reaches them through a group inside it, the chain of group IDs from it down to their own group; named in `named_groups`.",
             "items": {
@@ -11208,7 +11216,7 @@
           },
           "user_id": {"title": "User Id", "type": "string"}
         },
-        "required": ["user_id", "group_ids", "item_curations", "manageable", "paths"],
+        "required": ["user_id", "group_ids", "item_curations", "paths"],
         "title": "ListedPersonBody",
         "type": "object"
       },
