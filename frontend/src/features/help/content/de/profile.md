@@ -1,13 +1,14 @@
 # Ihr Profil und Ihre Einstellungen
 
-Öffnen Sie Ihr Avatarmenü oben rechts für **Konto**, **Persönliche Einstellungen**,
-**Diesen PC verbinden**, **Meine Erinnerungen** oder **Abmelden**. Administratorinnen und
-Administratoren sehen dort auch **Administration**.
+Ihr Avatar rechts in der oberen Leiste öffnet das Kontomenü: wessen Konto es ist, dann Ihre
+eigenen Seiten, **Konto**, **Persönliche Einstellungen**, **Diesen PC verbinden** und **Meine
+Erinnerungen**, dann **Administration** (wird nur Administratorinnen und Administratoren angezeigt) und
+**Abmelden**. Das Menü öffnet sich per Klick und schließt sich mit Escape oder einem Klick
+daneben. Es steht auch in der oberen Leiste der Hilfe.
 
 ## Ihr Konto {#account}
 
-**Konto** zeigt Ihren Namen, Ihre E-Mail-Adresse und Rolle und was Sie selbst tun dürfen. Ihr
-Profil hat dieselben vier Seiten wie das Menü, als Reiter.
+**Konto** zeigt Ihren Namen, Ihre E-Mail-Adresse und Rolle.
 
 ## Persönliche Einstellungen {#preferences}
 
@@ -18,7 +19,7 @@ Profil hat dieselben vier Seiten wie das Menü, als Reiter.
 | Sprache | Deutsch oder Englisch, für die App und die Hilfe. |
 | Design | Hell, Dunkel, Retro oder Neon. |
 | Durchlauf-Ansicht | Wie die Werkzeugaufrufe des Agenten erscheinen. |
-| Prozessschema-Graph | Wie viel jede Karte zeigt. |
+| Prozessschema-Graph | Wie viele Informationen zu einem einzelnen Schritt angezeigt werden. |
 | Hilfe | Ob sich die Hilfe in einem neuen Tab öffnet. |
 
 Eine Änderung von Sprache oder Design gilt sofort in jedem offenen Tab von DMW, auch in der

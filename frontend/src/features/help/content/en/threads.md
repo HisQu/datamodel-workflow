@@ -21,6 +21,15 @@ your projects.
 The content version selects the process schemas, prompts and data model used by the Run.
 The newest is selected by default.
 
+## Run options {#options}
+
+- **Runs on: ‹PC›**: sets which PC runs the agent.
+- **Run graph**: opens the Run as a graph.
+- **Fork**: copies the Run from this step. The copy runs on your PC.
+- **Create a process schema from this Run**: makes a new process schema from this Run.
+- **Hand off…**: offers other people to let the Run run on their PC, or to run a fork from
+  this step on their PC.
+
 ## Connect {#go-live}
 
 A new Run is **not connected**: people can read and write, but no agent runs. Your own Run
@@ -62,6 +71,15 @@ then runs on your own agent.
 Below each answer, **Details** shows the LLM, its usage and cost where the provider
 reports them.
 
+## Conflicts {#conflicts}
+
+The changes in a Run's change set can conflict with the existing data model, for example
+two classes with the same name, or deleting [items](/help/glossary#item) that other items
+refer to.
+
+DMW checks for conflicts after each step and reports them as a reply. How to deal with them
+is then decided in the Run.
+
 ## Fork and hand off {#fork}
 
 - **Fork** copies a Run up to a chosen Run entry, so you can continue on your own: with other
@@ -69,13 +87,3 @@ reports them.
   which steps run again. The original stays as it is.
 - **More → Hand off…** passes the Run to a colleague: choose **Let it run on their PC**, so the
   agent runs there, or offer them a fork of their own.
-
-## Find Runs again {#find}
-
-**Runs** lists the project's Runs with their state: *Connected*, *Not connected*, *Waiting for
-you*. **Waiting for you** holds the steps you can answer, reviews included. Runs that run
-on someone else’s PC are under **Shared**, your proposals still waiting on others under **My open
-proposals**. Search finds titles and Run entries.
-
-Every Run entry has a number such as `#8`. **Copy reference** gives a link to it, to paste into
-another Run.

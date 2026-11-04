@@ -66,7 +66,7 @@ describe("the help's pages", () => {
 
 describe("search within the help", () => {
   it("finds sections in the reader's language, by the beginning of a word and despite a typo", () => {
-    expect(searchHelp("de", "Ordner aussehn")[0]).toMatchObject({ page: "import", section: "folder" });
+    expect(searchHelp("de", "Unterord Formte")[0]).toMatchObject({ page: "import", section: "folder" });
     expect(searchHelp("en", "duplic")[0]).toMatchObject({ page: "reviews", section: "duplicates" });
     expect(searchHelp("en", "   ")).toEqual([]);
   });

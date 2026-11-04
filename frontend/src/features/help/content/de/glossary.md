@@ -4,18 +4,24 @@ Die Begriffe von DMW, jeder mit einer Bedeutung.
 
 ## Agent {#agent}
 
-Ein KI-Agent wie Claude Code oder Codex, der in einem Durchlauf arbeitet. Er liest Dokumente und
-das Datenmodell über die Werkzeuge von DMW und schlägt Ergebnisse vor. Er ändert das Projekt
-nie von selbst.
+Ein KI-Agent wie Claude Code oder Codex ist ein Programm, das mit einem LLM selbstständig
+ausgewählte Werkzeuge, wie zum Beispiel Websuchen oder das Ausführen von Befehlen im Terminal,
+durchführen kann.
+
+Im DMW werden Agenten innerhalb von Durchläufen genutzt. Sie lesen Dokumente und
+das Datenmodell über die Werkzeuge von DMW ein und schlagen Änderungen am Datenmodell vor.
+Sie sind nicht befähigt, diese Änderungen selbst durchzuführen.
 
 ## Änderungssatz {#change-set}
 
-Ein Vorschlag, ein oder mehrere Elemente gemeinsam zu ändern. Nichts darin zählt, bevor er
-übernommen ist. Was zusammengehört, wird gemeinsam übernommen oder gar nicht.
+Im Änderungssatz eines Durchlaufes werden alle Änderungen am Datenmodell, am Datenkorpus oder
+an Prozessschemata, die im Durchlauf erarbeitet werden, gesammelt. Die Änderungen werden erst
+ins Projekt übernommen, wenn sie in einem Review-Schritt von einem Kurator oder einer Kuratorin
+durchgesehen und freigegeben werden.
 
 ## Annotation {#annotation}
 
-Ein markiertes Textstück mit einem Label, etwa „Mara Velt“ als Person markiert.
+Ein markiertes Textstück mit einem Label, zum Beispiel „Mara Velt“ als Person markiert.
 
 ## Artefakt {#artifact}
 
@@ -25,7 +31,9 @@ Abkürzungstabelle, die wie jedes Element ins Review geht.
 ## Datenmodell {#data-model}
 
 Wie das Projekt seine Welt beschreibt: Klassen, Eigenschaften, Shapes und Kompetenzfragen,
-in Ontologiemodulen abgelegt. Auch Ontologie genannt.
+in Ontologiemodulen abgelegt. Das Datenmodell beinhaltet eine Ontologie, Aussagen, die innerhalb der
+Ontologie getroffen werden können, sowie die Dokumentation darüber, wie das Datenmodell
+erstellt wurde.
 
 ## Datenveröffentlichung {#release}
 
@@ -35,7 +43,7 @@ geprüft gegen das Datenmodell einer Inhaltsversion.
 ## DMW Connector {#connector}
 
 Ein kleines Programm auf Ihrem PC, das den Agenten mit Ihrem eigenen Abonnement ausführt. Sie
-koppeln es einmal mit Ihrem Konto.
+koppeln es bei der Einrichtung des DMW einmal mit Ihrem Konto.
 
 ## Dokument {#document}
 
@@ -59,14 +67,13 @@ Links zu den Stellen, aus denen sie stammt.
 
 ## Fork {#fork}
 
-Eine Kopie eines Durchlaufs bis zu einem gewählten Durchlauf-Eintrag, die für sich
-weitergeführt wird. Das Original bleibt, wie es ist.
+Eine Kopie eines Durchlaufes ab einem bestimmten Arbeitsschritt, die für sich weitergeführt wird. Das
+Original bleibt, wie es ist. Forks können an andere Nutzende übergeben werden.
 
 ## Herkunft {#provenance}
 
 Der Nachweis, woher ein Ergebnis stammt: welche Dokumentversion, welcher Schritt, welche
-Version des Prozessschemas und welches LLM, und wer es im Review gesehen hat. DMW hält ihn
-fest; der Agent schreibt ihn nie.
+Prozessschema-Version und welches LLM, und wer es im Review gesehen hat.
 
 ## Herunterladen, veröffentlichen {#export}
 
@@ -77,12 +84,12 @@ ResearchSpace veröffentlichen.
 
 Die Versionen aller Elemente eines Projekts bei einem gespeicherten Stand: Datenmodell,
 Prozessschemata, Skills, Werkzeuge und der Rest. Ein übernommener Änderungssatz ergibt eine neue
-Inhaltsversion.
+Inhaltsversion. Alte Versionen werden nicht gelöscht.
 
 ## Kompetenzfrage {#competency-question}
 
-Eine Frage, die die fertigen Daten beantworten müssen, etwa „Welche Pfründen hatte ein
-Bittsteller inne?“, mit einer Abfrage (in SPARQL), die das prüft.
+Natürlichsprachliche Anforderung in Frageform, deren Beantwortung Sachverstand voraussetzt.
+Kompetenzfragen werden vom DMW in SPARQL-Abfragen umgewandelt.
 
 ## Konflikt {#conflict}
 
@@ -91,7 +98,7 @@ widerspricht. Befunde werden in Konflikt, Bitte ansehen und Info sortiert.
 
 ## Korpus {#corpus}
 
-Die Menge der Dokumente, an denen ein Projekt arbeitet. Ein Projekt kann mehrere haben.
+Eine Sammlung an Dokumenten, an denen ein Projekt arbeitet. Ein Projekt kann mehrere haben.
 
 ## Kuratorin, Kurator {#curator}
 
@@ -108,14 +115,14 @@ Ein Korpus, sein Datenmodell und die Prozessschemata, die ein Team darauf anwend
 
 ## Prozessschema {#workflow}
 
-Eine gespeicherte, versionierte Folge von Schritten für eine Aufgabe. Was läuft, ist ein
-Durchlauf: Ein Durchlauf mit einem Prozessschema führt Sie durch dessen Schritte.
+Eine gespeicherte, versionierte Folge von Schritten für eine Aufgabe. Es kann als Durchlauf
+instanziiert werden, um eine Aufgabe zu bearbeiten.
 
 ## Prüfungen {#checks}
 
-Was DMW an jedem Änderungssatz automatisch prüft: ob sich das Datenmodell widerspricht, ob eine
-Klasse keine Mitglieder haben kann, ob Daten zu den Shapes passen und ob die Kompetenzfragen
-noch Antworten bekommen. Ein Review machen Menschen; eine Prüfung führt DMW aus.
+Prüfungen werden vom DMW nach jedem Schritt automatisch durchgeführt. Hierbei wird
+geprüft, ob vorgeschlagene Änderungen zu Konflikten im Datenmodell führen würden. Ein Review
+machen Menschen; eine Prüfung führt DMW aus.
 
 ## Review, freigeben, übernehmen {#review}
 
@@ -125,7 +132,10 @@ zurücksenden oder verwerfen. Jede Entscheidung hält fest, wer, wann und warum.
 
 ## Schritt {#step}
 
-Eine Stufe eines Prozessschemas.
+Ein Schritt in einem Prozessschema oder in einem Durchlauf ist ein klar definierter, eigenständiger
+Abschnitt oder eine einzelne Aktivität. Mehrere solcher Schritte hintereinander können als
+Prozessschema gespeichert werden. In einem Durchlauf werden diese Arbeitsschritte dann nacheinander
+auf ein Dokument angewendet.
 
 ### Agentenschritt {#step-agent}
 
@@ -160,8 +170,8 @@ Werkzeuge und Artefakte bündeln kann.
 
 ## Stapelverarbeitung {#batch}
 
-Ein Prozessschema, angewendet auf viele Dokumente; jedes Dokument wird ein gewöhnlicher
-Durchlauf.
+Initiiert zu einem Prozessschema Durchläufe für viele Dokumente. Für jedes Dokument wird ein
+eigener Durchlauf erstellt.
 
 ## Version {#version}
 

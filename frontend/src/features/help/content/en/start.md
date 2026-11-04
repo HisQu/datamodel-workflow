@@ -4,8 +4,6 @@ DMW helps a team turn a stack of historical documents into a data model and data
 query. You read the sources, an AI agent does the tedious parts, and people review every
 change before it counts.
 
-## How DMW works {#how-it-works}
-
 1. **Documents** come into a project as a corpus. Every document has a fixed version.
 2. **Runs** are where work happens: you and an agent work through documents, step by
    step, in a chat that is saved as you go.
@@ -16,26 +14,29 @@ change before it counts.
 5. **The data model and the data** grow from the merged changes; accepted data is published in data releases
    and downloaded.
 
-## The four sections {#sections}
+## Main parts of DMW {#components}
 
-The top bar holds the project menu and four sections:
+- **Projects** hold a corpus and are used to create process schemas or to carry out single
+  Runs. A project's members can be given roles with different permissions.
+- **Process schemas** are step-by-step instructions to work through to complete a task.
+- **Runs** carry out a process schema on selected data. The changes they make to the data
+  model and the corpus are only merged once you have explicitly accepted them.
+- The **corpus** is the stack of documents you add to the project. The information you build
+  a data model with is extracted from it.
+- You build and improve the **data model** through Runs. DMW records the Runs and the process
+  schemas behind them and adds them, with your changes, to the data model.
+- **Agents** help you carry out Runs. Requests to the agents go out from your own PC, not
+  from the DMW server. So you need your own subscription, for example to Claude Code or Codex,
+  and must connect your PC through the DMW Connector before you can use the agent features.
 
-| Section | What you do there |
-|---|---|
-| Documents | Bring in and read the corpus. |
-| Runs | Work with the agent and colleagues; see what waits for you. |
-| Process schemas | Read and change the steps your team works by. |
-| Data model | Browse its terms, checks, extracted data and data releases. |
-
-At the right are **?** for help and your avatar for the account menu.
-
-## Your first hour {#first-hour}
+## Your first steps {#first-steps}
 
 1. Sign in, and [choose your project](/help/projects#choose).
-2. [Import a few documents](/help/import).
-3. [Connect your PC](/help/connectors), once.
-4. [Start a Run](/help/threads#start) on a document and [connect it](/help/threads#go-live).
-5. Check the agent's work, then [review the change set](/help/reviews).
+2. [Import a few documents](/help/import) if you need to.
+3. [Install agents on your PC](/help/agents) if you haven't yet.
+4. [Connect your PC](/help/connectors) to an AI model of your choice.
+5. [Start a Run](/help/threads#start) on a document and [connect it](/help/threads#go-live).
+6. Check the agent's work, then [review the change set](/help/reviews).
 
 ## What you need {#before-you-start}
 
