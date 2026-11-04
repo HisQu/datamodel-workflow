@@ -39,7 +39,8 @@ class RunErasureBody(_Body):
     backup: ShortText | None = Field(
         default=None,
         description="The database backup taken right before, kept in the erasure's record; "
-        "a removal in the app names none, and the record says so.",
+        "a removal in the app names none, and the record says so. Optional until rollout; "
+        "after rollout a named backup is required.",
     )
 
 

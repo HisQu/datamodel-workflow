@@ -95,7 +95,8 @@ class ErasureOperation:
     started_at: datetime
     backup: str | None
     """The database backup the caller took right before; `None` when none was named, as a
-    removal in the app names none (Johannes, 3 Nov 23:45; built provisionally)."""
+    removal in the app names none. Accepted until rollout (Johannes, 4 Nov 06:51: "Yes"); after
+    rollout a named backup is required."""
     state: ErasureState
     roots: tuple[ThreadId, ...]
     sub_runs: tuple[ThreadId, ...]
