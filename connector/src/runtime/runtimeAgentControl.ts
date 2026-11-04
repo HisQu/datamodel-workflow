@@ -254,7 +254,8 @@ export class RuntimeAgentControl implements AgentControl {
   /**
    * "Check again" (O-3): first takes in the PATH Windows now gives a new program, so a program
    * installed while the connector ran is found (4 Nov), then looks for every agent's program
-   * again. A PATH that can't be read leaves the connector's as it was.
+   * again. A PATH that can't be read leaves the connector's as it was; a connector that stopped
+   * meanwhile looks for nothing more.
    */
   checkAgain(): void {
     const reporter = this.reporter;
@@ -263,7 +264,7 @@ export class RuntimeAgentControl implements AgentControl {
     logger.log("info", "agents_check_again");
     void (this.input.takeInSystemPath ?? takeInSystemPath)()
       .then((added) => { if (added.length > 0) logger.log("info", "path_taken_in", { folders_added: added.length }); }, () => { logger.log("warn", "path_not_taken_in"); })
-      .then(() => reporter.recheckAgents())
+      .then(() => (this.stopping ? undefined : reporter.recheckAgents()))
       .catch(() => { logger.log("error", "agents_check_again_failed"); });
   }
 
