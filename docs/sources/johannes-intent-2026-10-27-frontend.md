@@ -2439,6 +2439,11 @@ On the account being approved without mail, at 12:12 and 12:13:
 > ok i told him he should use his password
 > itworked
 
+On a second workshop participant's password reset on the live server, at 13:17:
+
+> Clemens beck tried loggin in the password reset didnt work for some reason. the link sent an email but then the reset said the link was not valid
+> please fix that asap NOW and push the deployment
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
