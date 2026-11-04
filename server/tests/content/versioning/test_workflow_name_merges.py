@@ -69,6 +69,29 @@ async def test_a_second_open_change_set_adding_a_workflow_under_a_name_merged_si
     assert refused.value.details["workflow"] == str(merged.new)
 
 
+async def test_a_change_set_updated_from_main_since_still_may_not_add_a_second_workflow(
+    content_module: ContentModule,
+) -> None:
+    """Spec: as above, after the second change set takes in `main` (`update_from_main`): the
+    Workflow merged since is now in both trees' common base, but it took the name after the
+    change set was proposed, so the second merge is still refused."""
+    project = ProjectId.generate()
+    step = await _proposed(content_module, project, CreateItem(CHECK_STEP))
+    await _merge(content_module, step)
+    pinned = str(step.diff.items[0].new)
+    first = await _proposed(content_module, project, CreateItem(_workflow("Check", pinned)))
+    second = await _proposed(content_module, project, CreateItem(_workflow("check", pinned)))
+    await _merge(content_module, first)
+    updated = await content_module.project_change_sets.update_from_main(
+        second.record.change_set_id, expected_head=second.diff.head, actor=AUTHOR
+    )
+
+    with pytest.raises(DmwError) as refused:
+        await _merge(content_module, updated)
+
+    assert refused.value.code is ErrorCode.CHANGE_SET_MERGE_CONFLICT
+
+
 async def test_a_replay_that_keeps_a_held_names_second_workflow_as_recorded_still_merges(
     content_module: ContentModule,
 ) -> None:
