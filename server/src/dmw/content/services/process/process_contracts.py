@@ -137,8 +137,7 @@ class ProcessContractService:
     async def list_workflows(
         self, version: CollectionVersionRef, *, text_filter: str | None
     ) -> WorkflowListing:
-        """The Workflows a model version offers (one per name, workflow-names WN-5) whose name
-        or description contains the filter, ignoring case."""
+        """The Workflows a version offers (one per name, WN-5) matching the filter, any case."""
         return await self._listing(version, _needle(text_filter), offered_only=True)
 
     async def _listing(
@@ -437,10 +436,9 @@ class ProcessContractService:
     async def _workflow_entry(
         self, version: CollectionVersionRef, reference: VersionRef
     ) -> WorkflowListingEntry:
-        """The named Workflow version, only if the project can use it at `version`: one of
-        its own or of the library versions it pins there, offered or not, as a Run pinned to a
-        version the project now carries on under its name still asks (WN-4). Anything else,
-        such as a library's draft or later version, is not found."""
+        """The named Workflow version if the project can use it at `version`: its own or a pinned
+        library's, offered or not, as a Run pinned to a version since carried on still asks (WN-4).
+        Anything else, such as a library's draft or later version, is not found."""
         listing = await self._listing(version, "", offered_only=False)
         listed = next((entry for entry in listing.workflows if entry.reference == reference), None)
         if listed is None:
