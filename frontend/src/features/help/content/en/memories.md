@@ -5,7 +5,7 @@ they know what you have learned: a convention, a pitfall, a decision. Each
 memory points to the passages it comes from.
 
 Memories are personal: only you see them, and only your own agents read them. What
-the whole project should know belongs in a released item, a skill or an artifact.
+the whole project should know belongs in an approved item, a skill or an artifact.
 
 ## Keep a memory {#keep}
 

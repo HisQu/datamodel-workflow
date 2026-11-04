@@ -33,7 +33,7 @@ item uses the new version after merge.
 
 Steps offer skills to their agent. The agent loads a skill when its
 description fits the task. Skill curators look through its instructions in review before agents
-use them. Skills can include released tools and artifacts.
+use them. Skills can include approved tools and artifacts.
 
 Artifacts are files such as glossaries, checklists and guidelines that steps and skills
 read. Each merge makes a fixed version; Runs record which one they used.
