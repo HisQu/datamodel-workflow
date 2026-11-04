@@ -247,6 +247,10 @@ seed-rg-view-profile email project_id *flags:
 seed-rg-demo-workflows email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-demo-workflows {{flags}}
 
+# Move one RG project's modelling conventions to the RG seed's (seed/rg/rg-derived/rg-conventions-update: F165, a register form that matches a taxonomy concept means reuse, and the mappings AL-3 accepts), and nothing else: `just seed-rg-conventions-update <email> <RG project ID>`. It stops before writing anything if the project holds the conventions at another version than the one it replaces; asks for the password.
+seed-rg-conventions-update email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-conventions-update {{flags}}
+
 # Move one RG project's "Render the regests" tool, step and Workflow to the RG seed's, over exactly the versions F63 first shipped (e3c404cbd, as the live server holds them), and nothing else (seed/rg/rg-derived/rg-render-update): `just seed-rg-render-update <email> <RG project ID>`. The tool change waits in Reviews for a second curator (reviews.md R-2); run it again after that approval to merge; asks for the password.
 seed-rg-render-update email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-render-update {{flags}}
