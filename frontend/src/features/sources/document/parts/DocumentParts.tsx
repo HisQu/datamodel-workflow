@@ -71,11 +71,11 @@ export default function DocumentParts({ document, annotations, evidence, asides 
   const evidenceMarks = evidence?.marks;
   const evidenceByPart = useMemo(() => placeEvidence(document, evidenceMarks ?? []), [document, evidenceMarks]);
   const pages = useMemo(() => pageMapOf(document.metadata), [document.metadata]);
-  // A labelled statement's bars take the colour of its kind ("#3 Litigation" as "Litigation"), the annotations' own.
+  // A labelled statement's bars take the colour of its tone (its kind's class), the same in every language.
   const labelOptions = useMemo(() => [
     ...(annotations?.labelOptions ?? []),
-    ...[...new Set((evidenceMarks ?? []).flatMap((mark) => (mark.label === undefined ? [] : [mark.label])))]
-      .map((label) => ({ ...getAnnotationLabelOption(label.replace(/^#\d+\s*/, "") || label), name: label })),
+    ...[...new Map((evidenceMarks ?? []).flatMap((mark) => (mark.label === undefined ? [] : [[mark.label, mark.tone ?? mark.label] as const])))]
+      .map(([label, tone]) => ({ ...getAnnotationLabelOption(tone), name: label })),
   ], [annotations, evidenceMarks]);
   if (document.fullText === "") {
     return <EmptyState className="px-4 py-6 sm:px-0">{t("sources.document.noFullText")}</EmptyState>;

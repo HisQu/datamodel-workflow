@@ -90,25 +90,40 @@ export default function TextWithStatements({ document, project, results, annotat
     && (profile?.statements == null || statementCard(nestSaid(item.layout.said)[0], profile.statements) !== null)), [sectionLines, conclusions, profile]);
   const numbers = useMemo(() => new Map(lines.map((item, index) => [item.shown.key, index + 1])), [lines]);
   // "#n kind" by statement key: the bars on the text and the references in the sections after it read the same label.
-  const statementLabels = useMemo(() => {
+  // Each bar's colour follows its kind's class, the same in every language (usability round 4).
+  const { statementLabels, statementTones } = useMemo(() => {
     const labelOf = new Map<string, string>();
+    const toneOf = new Map<string, string>();
     lines.forEach((item, index) => {
       const terms = cards.get(item.shown.modelCommit) ?? null;
       const about = statementCard(nestSaid(item.layout.said)[0], profile?.statements ?? null)?.about.individual;
-      const kinds = about === undefined ? [] : mostSpecificClasses(about.classes, (iri) => terms?.get(iri)?.parents ?? []).map((iri) => termName(iri, terms, language));
-      const label = [`#${String(index + 1)}`, ...kinds].join(" ");
-      for (const key of itemKeys(item)) if (!labelOf.has(key)) labelOf.set(key, label);
+      const classes = about === undefined ? [] : mostSpecificClasses(about.classes, (iri) => terms?.get(iri)?.parents ?? []);
+      const label = [`#${String(index + 1)}`, ...classes.map((iri) => termName(iri, terms, language))].join(" ");
+      for (const key of itemKeys(item)) {
+        if (!labelOf.has(key)) labelOf.set(key, label);
+        if (!toneOf.has(key) && classes[0] !== undefined) toneOf.set(key, classes[0]);
+      }
     });
-    return labelOf;
+    return { statementLabels: labelOf, statementTones: toneOf };
   }, [lines, cards, profile, language]);
+  // The part each statement's line sits beside; a conclusion or an unplaced line sits in none.
+  const partOf = useMemo(() => new Map([...partLines].flatMap(([segmentPath, items]) => items.flatMap((item) => itemKeys(item).map((key) => [key, segmentPath] as const)))), [partLines]);
   const marks = useMemo((): EvidenceMark[] => {
     const drawn = results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence
       .filter((span) => span.segment.split("#")[0] === shown)
-      .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end }))));
+      .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end, segmentPath: span.segment.split("#")[1] ?? "" }))));
     // Each span of a numbered statement is drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 06:51:
-    // "the annotation view is a must with the spans, similar to the regest viewer"; 10:46: "I don'T see the spans").
-    return drawn.map((mark) => (statementLabels.has(mark.key) ? { ...mark, label: statementLabels.get(mark.key) } : mark));
-  }, [results, shown, statementLabels]);
+    // "the annotation view is a must with the spans, similar to the regest viewer"; 10:46: "I don'T see the spans"), in
+    // the part its line sits beside; its words in other parts keep the plain highlight, so a name that several texts'
+    // statements cite doesn't stack their bars (usability round 4).
+    return drawn.map(({ segmentPath, ...mark }) => {
+      const label = statementLabels.get(mark.key);
+      const part = partOf.get(mark.key);
+      if (label === undefined || (part !== undefined && part !== segmentPath)) return mark;
+      const tone = statementTones.get(mark.key);
+      return { ...mark, label, ...(tone === undefined ? {} : { tone }) };
+    });
+  }, [results, shown, statementLabels, statementTones, partOf]);
 
   const linesOf = (keys: readonly string[]) => [...new Set(keys.flatMap((key) => lineKeys.get(key) ?? [key]))];
   const focus = {

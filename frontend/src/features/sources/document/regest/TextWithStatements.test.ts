@@ -8,10 +8,10 @@ import i18n from "../../../../i18n";
 import TextWithStatements from "./TextWithStatements";
 
 // The project menu's choice, which a Run's page keeps while the menu moves on (useOpenedProject).
-const { chosen, readRole } = vi.hoisted(() => ({ chosen: { project: "project-a" }, readRole: vi.fn() }));
+const { chosen, readRole, termsShown } = vi.hoisted(() => ({ chosen: { project: "project-a" }, readRole: vi.fn(), termsShown: { list: [] as unknown[] } }));
 vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: chosen.project }) }));
 vi.mock("../../../../api/content/itemsApi", () => ({ getRoleItem: readRole }));
-vi.mock("../../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
+vi.mock("../../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: termsShown.list }) }));
 vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children), useWorkspace: () => ({ open: vi.fn() }) }));
 vi.mock("../../../chatReferences", () => ({ SelectionToChat: ({ children }: { children: ReactNode }) => children, AskInChatButton: () => null }));
 
@@ -185,6 +185,48 @@ it("heads the regest with its counts and years, and each text with its date and 
     expect(head?.textContent).toContain("Aug 26, 1455");
     expect(head?.textContent).toContain("S 484 184vs.");
   } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("colours a statement's bars by its kind's class, the same in every language, and draws them in its own part only", async () => {
+  // Spec: usability round 4 (4 Nov), P2: "Colour does not follow the kind … the colour seems to follow the label text ·
+  // Give each class one fixed colour in every language"; and "Six stacked bars under 'Cristianus Brugge' … push" the text
+  // apart: a statement's words in another part keep the plain highlight, its bars stand in the part its line sits beside.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  Element.prototype.scrollIntoView = vi.fn();
+  termsShown.list = [{ iri: `${MODEL}Petition`, kind: "class", labels: [{ text: "Supplik", language: "de" }, { text: "Petition", language: "en" }], definition: null, parents: [], domain: [], range: [], module: "m@c" }];
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
+  const twoParts = { ...source, fullText: ["Ada petitions.", "Ada again."].join(String.fromCharCode(10)), segments: [{ segmentPath: "paragraph.1", segmentType: "paragraph", start: 0, end: 14, text: "Ada petitions." }, { segmentPath: "paragraph.2", segmentType: "paragraph", start: 15, end: 25, text: "Ada again." }] };
+  const claim: InstanceStatement = {
+    number: 1, iri: "", note: "",
+    triples: [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}petition>`), triple("petition", TYPE, `<${MODEL}Petition>`)],
+    evidence: [{ segment: "document@version#paragraph.1", segmentIri: "", start: 0, end: 3, quote: "Ada" }, { segment: "document@version#paragraph.2", segmentIri: "", start: 15, end: 18, quote: "Ada" }, { segment: "document@version#paragraph.2", segmentIri: "", start: 19, end: 25, quote: "again." }],
+  };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const show = async (language: string) => {
+    await i18n.changeLanguage(language);
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: twoParts, project: "project-t", results: [{ source: "result-t", model: `model@${"d".repeat(40)}`, accepted: true, statements: [claim] }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    const tags = (path: string) => [...container.querySelectorAll(`section[aria-label="${path}"] [data-annotation-source] ~ span.select-none`)] as HTMLElement[];
+    return { first: tags("Paragraph 1"), second: tags("Paragraph 2") };
+  };
+  try {
+    const english = await show("en");
+    expect(english.first).toHaveLength(0);
+    expect(english.second).toHaveLength(2);
+    const german = await show("de");
+    expect(german.second).toHaveLength(2);
+    expect(german.second[0]?.style.backgroundColor).toBe(english.second[0]?.style.backgroundColor);
+  } finally {
+    termsShown.list = [];
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
