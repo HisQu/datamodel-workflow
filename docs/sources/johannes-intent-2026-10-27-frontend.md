@@ -2776,6 +2776,10 @@ On the Run history cleanup (raw IDs behind technical details, the change set dra
 
 > Makes sense its good to hillclimb the run histroy with a sol loop to make sure information stays clear and visible for readability while being collapsed where it does not matter. So that for every single step thats done its clear, where a step started, where it ends, how the inputs and outputs are defined and what data is present at a given step so t hat forking from there is also clean and known what to expect from it, and the provenence thats tracked also matches this view
 
+Then, on the orchestrator's proposal to run that hill-climb after the workshop with a budget (21:53):
+
+> the hill blimbing is just the sol loop review skill that can run this in a sandbox and ask for better designs here and get them merged when sol is happy by the intent given and the task for tzhe review of the UI and UX and clarity experience for the run history. No need to be perfect but getting a 8/10 at least
+
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
 
 > Yes that sounds very reasonable
