@@ -128,7 +128,11 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - settling replaces Close;
   - a snoozed Run shows a "Woke" badge when it wakes;
   - the auto-settle time is a user setting.
-- **State names** as in T3 Code: Input (Eingabe) and the rest ([F54](decisions-frontend.md#f54--thread-states-named-as-in-t3-code)).
+- **State names** as in T3 Code: Input (Eingabe), Working, Done, Error ([F54](decisions-frontend.md#f54--thread-states-named-as-in-t3-code); his four, 4 Nov 23:06).
+- **One row per piece of work** (4 Nov 23:04): "the sidebar for all my concerns shoudl jsut be in sections for runs,
+  one run is one thread like in t3 code, we don't dublicate jobs". A review, knowledge data or proposal that belongs
+  to a Run is that Run's row, never a second card. Something no Run belongs to is a row of its own in the same style.
+  "Geteilt" is collapsed by default ("so you can focus on your own threads (runs) by default").
 - **Rows.** Small buttons clear of the title, and renaming ([F68](decisions-frontend.md#f68--threads-list-smaller-row-buttons-and-renaming)).
 - **No overview page beside the sidebar,** and so no "Zuletzt übernommen" (recently merged) section: "I am not sure
   why there even is any such overview page on the threads page with these things … at all" ([F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar); settled with
