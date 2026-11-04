@@ -2889,6 +2889,13 @@ On the sidebar coder declining the unified sidebar for tonight's budget (23:13):
 
 > do the sidebar tonight please i think thats mroe than doable, just as stated above no need to overcomplciate it, it should be in the end less reight, its a unified design, that was asked at the bery start of designing it, i am very clear here, it was always mentioned that t3 code is the reference and the threads/runs state is the third row in the thread
 
+On the sidebar row, with a screenshot of a T3 Code sidebar entry (23:17):
+
+> It could be waiting too if its in a tool call. if we go by the T3 design we have actually 3 lines for one sidebar entry
+> 1st we have metainfo, and we can do hoverover too...
+> 2nd we have a name that gets ... and is a short form generated usually by a cheap model. It would be nice itf the workflows had a short name. Because we don't need the third line i propsoe that in our sidebar we have the first two lines be just the name
+> the last line bing the metainfo following the current design but what we should do is really make sure that we don't waste space by a full column inside the row that is reserved for a green dot that doesnt mean anything
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
