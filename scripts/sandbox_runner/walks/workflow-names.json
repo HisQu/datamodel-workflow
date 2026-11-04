@@ -5,9 +5,21 @@
       "actions": [
         {"goto": "@annotated", "wait": 3000},
         {"click": "Create a process schema from this Run", "role": "button", "wait": 2000},
-        {"fill": "annotate one entry", "label": "Name of the process schema", "wait": 1500, "shot": "save-under-held-name-en", "dump": true},
+        {
+          "dump": true,
+          "fill": "annotate one entry",
+          "label": "Name of the process schema",
+          "shot": "save-under-held-name-en",
+          "wait": 1500
+        },
         {"click": "Propose the process schema", "role": "button", "wait": 5000},
-        {"until": "Annotate one entry", "within": 20000, "full": true, "shot": "review-changed-workflow-en", "dump": true}
+        {
+          "dump": true,
+          "full": true,
+          "shot": "review-changed-workflow-en",
+          "until": "Annotate one entry",
+          "within": 20000
+        }
       ],
       "as": "administrator",
       "locale": "en-GB"
@@ -16,7 +28,12 @@
       "actions": [
         {"goto": "@annotated", "wait": 3000},
         {"click": "Prozessschema aus diesem Durchlauf erstellen", "role": "button", "wait": 2000},
-        {"fill": "Annotate one entry", "label": "Name des Prozessschemas", "wait": 1500, "shot": "save-under-held-name-de"}
+        {
+          "fill": "Annotate one entry",
+          "label": "Name des Prozessschemas",
+          "shot": "save-under-held-name-de",
+          "wait": 1500
+        }
       ],
       "as": "administrator",
       "locale": "de-DE"
