@@ -2794,6 +2794,12 @@ With a screenshot of the usage meter (21:58), then on the options (b89 only; one
 
 > yes those thigns that we have on the todo list are priority onyl if usage left we can do a light hill climb, you got it from here and i ll meet you in the morning with it
 
+(22:04, 22:06):
+
+> it only depends on gate times if they tend to fail
+
+> ok i allow the hill climb to go up to 3 rounds, in case the tokens are still enough after the first and seocond round so above the 7% and 5% mark respectively, amkes sense?
+
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
 
 > Yes that sounds very reasonable
