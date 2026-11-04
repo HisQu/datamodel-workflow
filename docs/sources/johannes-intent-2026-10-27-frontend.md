@@ -2394,6 +2394,10 @@ At 10:31, relaying Daniel Motz on his last ontology version:
 > OWL-Time ist available
 > Der Agent liegt falsch
 
+On the designer's screenshot of the regest viewer on the Documents page (RG VII 00441: the text with "#1 #2 #4 #3" on its passages, Daniel's statement card beside it), at 10:46:
+
+> I don'T see the spans here?
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
