@@ -79,7 +79,7 @@ class EmailTokenRepository:
     async def supersede_pending(
         self, user_id: UserId, purpose: EmailTokenPurpose, *, now: datetime
     ) -> int:
-        """Mark the user's pending tokens of `purpose` superseded; only the next one counts."""
+        """Mark the user's pending tokens of `purpose` superseded, once one of them is used."""
         return await self._collection.update_many(
             {
                 "user_id": user_id.value,

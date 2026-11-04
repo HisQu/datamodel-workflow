@@ -26,3 +26,26 @@ it.each(["Charter 7", null])("names the prepared entry while its document name i
   expect(text).not.toContain("@012345");
 });
 
+// Spec: Johannes, 4 Nov 11:56, on a slice tool's output: "Some parts like these would be better collapsable because
+// they seem a buit convoluted". A long text output folds to its first line, the rest one click away; a short one stays open.
+const markupOf = (value: string) =>
+  renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ToolValuePreview, {
+    output: { output_kind: "value", value_kind: "text", value, digest: "fictional" },
+  })));
+
+it("folds a long text output to its first line", () => {
+  const slice = ["Ontology slice: 53 terms, about 3197 tokens.", "Anchors: what the entry names", "Fictional Role · class", "Fictional Event · class", "Structure: their parents"].join("\n");
+  const markup = markupOf(slice);
+  const summary = /<summary[^>]*>(.*?)<\/summary>/su.exec(markup)?.[1] ?? "";
+  expect(summary).toContain("Ontology slice: 53 terms, about 3197 tokens.");
+  expect(summary).not.toContain("Anchors");
+  expect(markup.slice(markup.indexOf("</summary>"))).toContain("Fictional Event · class");
+  expect(markup).not.toMatch(/<details[^>]* open/u);
+});
+
+it("leaves a short text output open", () => {
+  const markup = markupOf("Picked 3 terms.\nAll anchored.");
+  expect(markup).not.toContain("<details");
+  expect(markup).toContain("Picked 3 terms.");
+});
+

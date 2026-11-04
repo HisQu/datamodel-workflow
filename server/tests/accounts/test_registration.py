@@ -112,22 +112,43 @@ async def test_a_link_works_once_and_only_until_it_expires(
         await accounts.registration.request_verification(email("ed.once"), CLIENT_ADDRESS)
         second = token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
 
-        # Only the newest link counts.
-        with pytest.raises(DmwError) as superseded:
+        # Asking again leaves the earlier link working (Johannes, 4 Nov 13:17: a reset mail's
+        # link "was not valid" after the person had asked more than once); using one link
+        # voids the others, and a used link never works again.
+        await accounts.registration.confirm_verification(first)
+        with pytest.raises(DmwError) as voided:
+            await accounts.registration.confirm_verification(second)
+        assert voided.value.code is ErrorCode.EMAIL_LINK_INVALID
+        with pytest.raises(DmwError) as used:
             await accounts.registration.confirm_verification(first)
-        assert superseded.value.code is ErrorCode.EMAIL_LINK_INVALID
+        assert used.value.code is ErrorCode.EMAIL_LINK_INVALID
 
+        await register(accounts, email("fa.late"))
+        late = token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
         clock.advance(timedelta(minutes=accounts.settings.email_token_lifetime_minutes))
         with pytest.raises(DmwError) as expired:
-            await accounts.registration.confirm_verification(second)
+            await accounts.registration.confirm_verification(late)
         assert expired.value.code is ErrorCode.EMAIL_LINK_INVALID
 
-        await accounts.registration.request_verification(email("ed.once"), CLIENT_ADDRESS)
-        third = token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
-        await accounts.registration.confirm_verification(third)
-        with pytest.raises(DmwError) as used:
-            await accounts.registration.confirm_verification(third)
-        assert used.value.code is ErrorCode.EMAIL_LINK_INVALID
+
+async def test_an_earlier_reset_link_still_works_after_asking_again(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    # Johannes, 4 Nov 13:17: three requests within a minute, then "the reset said the link
+    # was not valid". Each mailed link works until it expires or another one is used.
+    async with signup_accounts(tmp_path, clock) as accounts:
+        administrator = await set_up_administrator(accounts)
+        await accounts.password_resets.request(administrator.email, CLIENT_ADDRESS)
+        first = token_in(await last_email(accounts, EmailTemplate.PASSWORD_RESET))
+        await accounts.password_resets.request(administrator.email, CLIENT_ADDRESS)
+        second = token_in(await last_email(accounts, EmailTemplate.PASSWORD_RESET))
+        assert first != second
+
+        await accounts.password_resets.confirm(first, NEW_PASSWORD)
+        await _log_in(accounts, administrator.email, NEW_PASSWORD)
+        with pytest.raises(DmwError) as voided:
+            await accounts.password_resets.confirm(second, NEW_PASSWORD)
+        assert voided.value.code is ErrorCode.EMAIL_LINK_INVALID
 
 
 async def test_requests_never_reveal_whether_an_email_has_an_account(

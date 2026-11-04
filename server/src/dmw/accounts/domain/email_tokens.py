@@ -1,8 +1,8 @@
 """One-time tokens sent by email: verifying an address and resetting a password.
 
 Only the SHA-256 of a token is stored (invariant 1). A token is used at most once, until
-its expiry, and only the newest token of a user and purpose counts: issuing one
-supersedes the older ones.
+its expiry. A user's pending tokens of one purpose all work until one of them is used,
+which supersedes the others (Johannes, 4 Nov: asking twice must not void the first mail).
 """
 
 from __future__ import annotations

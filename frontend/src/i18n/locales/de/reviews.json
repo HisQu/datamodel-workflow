@@ -1,6 +1,6 @@
 {
   "alignment": {
-    "attestedIn": "belegt in {{references}}",
+    "attestedIn": "belegt in",
     "noDecision": "Weder eine Zuordnung noch eine Begründung für eine fehlende Entsprechung im Referenzvokabular ist festgehalten.",
     "noDefinition": "Keine Definition.",
     "noEvidence": "kein Beleg im Originaltext",

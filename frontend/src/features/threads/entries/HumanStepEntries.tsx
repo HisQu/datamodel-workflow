@@ -2,10 +2,8 @@ import type { TFunction } from "i18next";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { sentenceCase, spaced } from "../../../api/content/processTermWords";
-import { Link } from "react-router";
 import type { HumanInputPayload, HumanStepRequestedPayload, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
 import { answerHumanStep, newClientKey, type HumanInputRequest } from "../../../api/threads/threadsApi";
-import { appPaths } from "../../../shared/routing/appPaths";
 import { clearPreparedAnswer, readPreparedAnswer } from "../prepare/preparedAnswer";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
@@ -153,15 +151,9 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
       </div>
     );
   }
-  // A change set shows in place, as its review does (ADR-0031 D4); a corpus import's proposal keeps its own page.
+  // A change set shows in place, as its review does (ADR-0031 D4); a corpus import's proposal is listed under import proposals.
   if (value?.output_kind === "change_set" && value.collection !== "corpus") return <ReviewedChangeSet changeSetId={value.change_set_id} />;
-  if (value?.output_kind === "change_set") {
-    return (
-      <p className="mt-1 text-sm">
-        <Link to={appPaths.importProposal(value.change_set_id)} className="app-link underline">{t("threads.output.openReview")}</Link>
-      </p>
-    );
-  }
+  if (value?.output_kind === "change_set") return <p className="mt-1 text-sm">{t("threads.output.changeSetProposed")}</p>;
   return <SourceView label={inputName(input, t)} language="plaintext" value={input.text} className="mt-1" />;
 }
 
