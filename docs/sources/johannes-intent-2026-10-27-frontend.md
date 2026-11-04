@@ -2808,6 +2808,10 @@ On round 1's Sol score (5/10 against his five points) (22:33):
 
 > but these criteria are just made up by my prompt, ebtter have it review on industry standards for good UI as well, ahve that be injected and steered for the second sol review, so it can actually have criteria for industry standard good UI UX standards for readability and focus etc. and Opus can make sure it stays in the intent of the app
 
+With a screenshot of the usage meter (22:35):
+
+> we moved marginally to 9% so the Opus Designer Coder and Implementation agent that is proposing good design could make some organization and visibility improvements based on sols feedback, don'T take sols feedback to implement exactly what sol marked, but thuink critically, what would be the best in the intent of the app itself, to make sure no inoframtion the user actualyl coudl need is lost while organizing it in a userfriendly and graspable way that explains how the underlying run and process schema work
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
