@@ -309,6 +309,10 @@ and his words differ, his words win; report the difference to the companion.
   limits the Run to `max-w-4xl`; [WaitingStepView.tsx:67](../frontend/src/features/threads/page/currentStep/WaitingStepView.tsx#L67)
   nests the [three-column review](../frontend/src/features/reviews/page/ReviewWorkspace.tsx#L368) within it.
   [4 Nov 09:34](sources/johannes-intent-2026-10-27-frontend.md#his-answers-in-the-orchestrators-thread-3-nov-0028-to-0906).
+  At 11:11 he asked “when is this view done?” on a screenshot with arrows from both panes out to the page's edges:
+  the margins (live since `e4e7f2b7f`) open only where each is 15rem wide, which his window does not leave; the
+  column yielding width is `eabcc6070`, after noon
+  ([4 Nov 11:11](sources/johannes-intent-2026-10-27-frontend.md#his-answers-in-the-orchestrators-thread-3-nov-0028-to-0906)).
 - **Final review content:** “only the very last gate … waits for a curator”; show the research intent, CQs, proposed
   ontology terms, reasoning and SHACL results, and what merges where, with clear focus. Earlier outputs still work
   when run only to that step; an optional review can be added anywhere. **Unchecked.**
