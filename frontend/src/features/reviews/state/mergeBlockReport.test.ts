@@ -41,7 +41,7 @@ it.each([
 ])("names an inconsistent check without a title by its kind (%s)", async (language, expected) => {
   await i18n.changeLanguage(language);
   const review = fictionalBlockedReview();
-  const check = { checkId: "consistency", title: null, kind: "consistency", status: "fail" as const, summary: "", findingMessages: [], findingCount: 0, ruleSet: null };
+  const check = { checkId: "consistency", title: null, kind: "consistency", status: "fail" as const, summary: "", findingMessages: [], findingCount: 0, ruleSet: null, consolidation: null };
   expect(decisionComment("request_changes", review, "", i18n.t, language)).toContain(expected);
   expect(decisionComment("request_changes", { ...review, checks: { checkRunId: "run", status: "fail", results: [check], processResults: [] } }, "", i18n.t, language)).toContain(expected);
   await i18n.changeLanguage("en");
