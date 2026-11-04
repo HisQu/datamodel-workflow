@@ -67,13 +67,25 @@ describe("the person's own Claude Code and Codex on Windows, wherever their inst
     // The Claude desktop app from the Microsoft Store downloads Claude Code for its Code tab
     // into its own, virtualised %APPDATA% (seen on a PC, 4 Nov: Claude 2.37337.1.0).
     ["the Claude app (Store package)", claude, ["AppData", "Local", "Packages", "Claude_pzs8sxrjxfjjc", "LocalCache", "Roaming", "Claude", "claude-code", "2.1.295", "d2e29494ec83", "claude.exe"]],
-    // The same app installed outside the Store writes the real %APPDATA%.
+    // The same app installed outside the Store writes the real %APPDATA%, in older versions
+    // without the build folder (anthropics/claude-code#62690).
     ["the Claude app", claude, ["AppData", "Roaming", "Claude", "claude-code", "2.1.295", "d2e29494ec83", "claude.exe"]],
+    ["an older Claude app", claude, ["AppData", "Roaming", "Claude", "claude-code", "2.1.101", "claude.exe"]],
+    // Newer Store versions move the app's data (anthropics/claude-code#103068; the folder is on a PC, 4 Nov).
+    ["the Claude app (moved data)", claude, ["AppData", "Local", "Claude-Data", "claude_pzs8sxrjxfjjc", "claude-code", "2.1.318", "a1b2c3d4e5f6", "claude.exe"]],
+    // WinGet's portable link (winget-pkgs Anthropic.ClaudeCode; winget-cli PortableInstaller.cpp).
+    ["WinGet's Claude Code", claude, ["AppData", "Local", "Microsoft", "WinGet", "Links", "claude.exe"]],
     // npm: `npm i -g @openai/codex`.
     ["npm", codex, ["AppData", "Roaming", "npm", "codex.cmd"]],
+    // WinGet's portable link (winget-pkgs OpenAI.Codex).
+    ["WinGet's Codex", codex, ["AppData", "Local", "Microsoft", "WinGet", "Links", "codex.exe"]],
+    // Codex's own install.ps1 (openai/codex scripts/install/install.ps1).
+    ["Codex's installer on Windows", codex, ["AppData", "Local", "Programs", "OpenAI", "Codex", "bin", "codex.exe"]],
     // The ChatGPT app (Store package OpenAI.Codex, which carries Codex) keeps its codex.exe
-    // there (seen on a PC, 4 Nov: 26.1027.3384.0, codex-cli 0.166.0-alpha.5.1).
+    // there (seen on a PC, 4 Nov: 26.1027.3384.0, codex-cli 0.166.0-alpha.5.1), older
+    // versions without the build folder (openai/codex#43162).
     ["the ChatGPT app", codex, ["AppData", "Local", "OpenAI", "Codex", "bin", "22cfb1d302613eae", "codex.exe"]],
+    ["an older ChatGPT app", codex, ["AppData", "Local", "OpenAI", "Codex", "bin", "codex.exe"]],
   ];
 
   it.each(layouts)("finds the install of %s", (_installer, agent, relative) => {
@@ -101,6 +113,13 @@ describe("the person's own Claude Code and Codex on Windows, wherever their inst
     expect(foundOnWindows(claude, home)).toBeNull();
   });
 
+  it("never takes an app's own executable for the program, nor the command in a folder an install doesn't use", () => {
+    const home = temporaryDirectory("windows-home-others");
+    programAt(home, "AppData", "Local", "Microsoft", "WinGet", "Packages", "OpenAI.Codex_Microsoft.Winget.Source_8wekyb3d8bbwe", "codex-x86_64-pc-windows-msvc.exe");
+    programAt(home, "AppData", "Local", "OpenAI", "Codex", "bin", "22cfb1d302613eae", "codex-command-runner.exe");
+    expect(foundOnWindows(codex, home)).toBeNull();
+  });
+
   it("takes the PATH's program first, and the one the PC owner chose over both", () => {
     const home = temporaryDirectory("windows-home-path");
     programAt(home, ".local", "bin", "claude.exe");
@@ -109,5 +128,38 @@ describe("the person's own Claude Code and Codex on Windows, wherever their inst
     expect(foundOnWindows(claude, home, environment)).toBe(onPath);
     const chosen = programAt(temporaryDirectory("chosen"), "claude.exe");
     expect(foundOnWindows({ ...claude, env: { CLAUDE_CODE_EXECUTABLE: chosen } }, home, environment)).toBe(chosen);
+  });
+});
+
+describe("the person's own Claude Code and Codex on macOS and Linux, wherever their installer put them", () => {
+  // Each: the installer, the agent, the platform, and the file it writes under the user's home
+  // (`~`) or the file system's root (`/`); a fictional folder stands in for each.
+  const layouts: readonly (readonly [string, AgentConfiguration, NodeJS.Platform, "~" | "/", readonly string[]])[] = [
+    // code.claude.com/docs/en/setup: the native installer (install.sh).
+    ["Claude Code's native installer on macOS", claude, "darwin", "~", [".local", "bin", "claude"]],
+    ["Claude Code's native installer on Linux", claude, "linux", "~", [".local", "bin", "claude"]],
+    // Homebrew's cask links into its prefix (homebrew-cask claude-code.rb, codex.rb; docs.brew.sh/Installation).
+    ["Homebrew on an Apple silicon Mac", claude, "darwin", "/", ["opt", "homebrew", "bin", "claude"]],
+    ["Homebrew on Linux", codex, "linux", "/", ["home", "linuxbrew", ".linuxbrew", "bin", "codex"]],
+    // npm with Node from nvm, which npm's own docs recommend (docs.npmjs.com, downloading-and-installing-node-js-and-npm).
+    ["npm under nvm", codex, "linux", "~", [".nvm", "versions", "node", "v24.11.0", "bin", "codex"]],
+    // The Claude app's Code tab downloads Claude Code (anthropics/claude-code#90748, #62720).
+    ["the Claude app on macOS", claude, "darwin", "~", ["Library", "Application Support", "Claude", "claude-code", "2.1.295", "claude.app", "Contents", "MacOS", "claude"]],
+    ["the Claude app on Linux", claude, "linux", "~", [".config", "Claude", "claude-code", "2.1.295", "claude"]],
+    // Codex's own install.sh (openai/codex scripts/install/install.sh).
+    ["Codex's installer on macOS", codex, "darwin", "~", [".local", "bin", "codex"]],
+    // The ChatGPT app carries Codex (help.openai.com 20001276; openai/codex#48214, #49730, #48417).
+    ["the ChatGPT app on macOS", codex, "darwin", "/", ["Applications", "ChatGPT.app", "Contents", "Resources", "codex-cli", "bin", "codex"]],
+    ["an older Codex app on macOS", codex, "darwin", "/", ["Applications", "Codex.app", "Contents", "Resources", "codex"]],
+    ["the ChatGPT app in the user's Applications", codex, "darwin", "~", ["Applications", "ChatGPT.app", "Contents", "Resources", "codex-cli", "bin", "codex"]],
+    ["the ChatGPT app on Linux", codex, "linux", "/", ["usr", "lib", "chatgpt", "resources", "codex"]],
+  ];
+
+  it.each(layouts)("finds the install of %s", (_installer, agent, platform, under, relative) => {
+    const home = temporaryDirectory("posix-home");
+    const root = temporaryDirectory("posix-root");
+    const program = programAt(under === "~" ? home : root, ...relative);
+    const environment = { PATH: temporaryDirectory("empty-path"), HOME: home };
+    expect(installedProgramPath(agent, programOf(agent), environment, platform, root)).toBe(program);
   });
 });
