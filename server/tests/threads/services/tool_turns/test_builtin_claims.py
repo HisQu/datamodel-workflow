@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from dmw.threads import LoadedThread, TurnRecord
     from dmw.threads.domain.turn_entries import ChangeSetResult
     from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaim
+    from dmw.threads.services.turns.turn_results import RecordedResult
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -381,3 +382,41 @@ async def test_a_kept_result_a_failed_write_left_is_delivered_by_the_next_sweep(
     workflow = thread_facts(await world.threads.reads.overview(loaded.thread.thread_id))
     assert workflow.projection.workflow is not None
     assert workflow.projection.workflow.completed
+
+
+async def test_a_sweep_leaves_a_kept_result_to_the_delivery_under_way(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The sweep delivers a kept result a failed write left, never one its holder is still
+    writing. Writing a result runs its effects: a save commits its change set there and checks
+    it. On b88's trial (Demo 1, 4 Nov) the sweep delivered a save's result while the holder's
+    commit was under way; its own commit met the holder's head, so it recorded the turn as
+    failed with `content_version_conflict` although the save was made. One writer at a time,
+    and the sweep goes on without waiting for it."""
+    loaded, _change_set, claim, runner = await _stalled_merge(world, monkeypatch)
+    write = ToolTurnResults.write_entries
+    writers: list[TurnRecord] = []
+    writing, release = asyncio.Event(), asyncio.Event()
+
+    async def held_first(
+        results: ToolTurnResults, turn: TurnRecord, run: ToolRunOutcome
+    ) -> RecordedResult:
+        writers.append(turn)
+        if len(writers) == 1:
+            writing.set()
+            await release.wait()
+        return await write(results, turn, run)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ToolTurnResults, "write_entries", held_first)
+        holder = asyncio.create_task(BuiltinToolRunner._run(runner, claim))  # noqa: SLF001 - the holder
+        await asyncio.wait_for(writing.wait(), 10)
+        await asyncio.wait_for(world.threads.maintenance.sweep(), 10)
+        assert len(writers) == 1, "the sweep wrote the result its holder was writing"
+        release.set()
+        await holder
+
+    (finished,) = await _merge_results(world, loaded)
+    assert finished.outcome is TurnOutcome.COMPLETED
+    (turn,) = await _merge_turns(world, loaded)
+    assert (turn.state, turn.completion) == (TurnState.COMPLETED, None)
