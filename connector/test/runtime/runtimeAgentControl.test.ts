@@ -111,6 +111,29 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     }
   });
 
+  it("takes in Windows' PATH on Check again, then looks for every agent's program again, also when Windows can't be asked (4 Nov)", async () => {
+    const file = path.join(temporaryDirectory("agent-control-check-again"), "connector.toml");
+    fs.writeFileSync(file, "", "utf8");
+    const steps: string[] = [];
+    const reporter = { onChange: () => undefined, recheckAgents: () => { steps.push("agents checked again"); return Promise.resolve(); } } as unknown as CapabilityReporter;
+    const controlWith = (takeInSystemPath: () => Promise<readonly string[]>) => {
+      const control = new RuntimeAgentControl({
+        configuration: loadConfiguration(file),
+        configurationFile: file,
+        signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
+        downloads: new PinnedDownloads({ logger: silentLogger }),
+        logger: silentLogger,
+        takeInSystemPath,
+      });
+      control.attach(reporter);
+      return control;
+    };
+    controlWith(() => { steps.push("PATH taken in"); return Promise.resolve(["C:\\Fictional\\npm"]); }).checkAgain();
+    await vi.waitFor(() => { expect(steps).toEqual(["PATH taken in", "agents checked again"]); });
+    controlWith(() => Promise.reject(new Error("no registry"))).checkAgain();
+    await vi.waitFor(() => { expect(steps).toEqual(["PATH taken in", "agents checked again", "agents checked again"]); });
+  });
+
   it("points an agent at the program its owner chose on the page, only a file named as that program, and runs it as their own (4 Nov)", () => {
     const file = path.join(temporaryDirectory("agent-control-program-path"), "connector.toml");
     fs.writeFileSync(file, "# the owner's file\n", "utf8");
