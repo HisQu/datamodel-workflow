@@ -67,7 +67,7 @@
     }
   ],
   "derived_from": null,
-  "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, have a participant review them, and save the set after a curator's review.",
+  "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, check them, and save the set after a curator's review.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a19cb5-642f-75be-9be3-20a90ebb1882",
@@ -116,7 +116,7 @@
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Annotieren Sie die Einträge im Originaltext mit ähnlichen Beispielen und dem Forschungsanliegen, lassen Sie sie prüfen und speichern Sie den Satz nach der Kuration.",
+      "description": "Annotieren Sie die Einträge im Originaltext mit ähnlichen Beispielen und dem Forschungsanliegen, prüfen Sie sie und speichern Sie den Satz nach der Kuration.",
       "input_labels": {
         "example_count": "Anzahl der Beispiele",
         "example_pool": "Beispielbestand",
@@ -126,7 +126,7 @@
       "name": "Annotationsmodus: den Eintrag annotieren"
     },
     "en": {
-      "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, have a participant review them, and save the set after a curator's review.",
+      "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, check them, and save the set after a curator's review.",
       "input_labels": {"subject": "Document or selection"},
       "name": "Annotation mode: annotate the entry"
     }
