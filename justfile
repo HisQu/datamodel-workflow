@@ -239,6 +239,10 @@ seed-rg-core-repin email project_id *flags:
 seed-rg-demo-update email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-demo-update {{flags}}
 
+# Add RG's view profile and bind it in one RG project's bindings, over exactly the bindings version RG shipped before, and nothing else (seed/rg/view-profile, abox-view.md AB-5): `just seed-rg-view-profile <email> <RG project ID>`; asks for the password.
+seed-rg-view-profile email project_id *flags:
+    uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/view-profile {{flags}}
+
 # Move one RG project's "Render the regests" tool, step and Workflow to the RG seed's, over exactly the versions F63 first shipped (e3c404cbd, as the live server holds them), and nothing else (seed/rg/rg-derived/rg-render-update): `just seed-rg-render-update <email> <RG project ID>`. The tool change waits in Reviews for a second curator (reviews.md R-2); run it again after that approval to merge; asks for the password.
 seed-rg-render-update email project_id *flags:
     uv run --directory server dmw-seed-processes --project-id {{project_id}} --email {{email}} --server {{origin}} --seed-directory seed/rg/rg-derived/rg-render-update {{flags}}
