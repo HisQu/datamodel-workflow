@@ -7,7 +7,7 @@ const violation = { check_id: "shapes@b", check_title: "Fictional shapes", findi
 function response() {
   return {
     review: {
-      change_set: { change_set_id: "cs", project_id: "p", title: "Fictional review", state: "open", opened_by: "u", opened_at: "now", history: [], origin_thread_entries: [] },
+      change_set: { change_set_id: "cs", project_id: "p", title: "Fictional review", description: "", state: "open", opened_by: "u", opened_at: "now", history: [], origin_thread_entries: [] },
       head: "h1", items: [], checks: null,
     },
     conflict_check: null, decisions: [],
