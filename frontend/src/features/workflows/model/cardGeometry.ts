@@ -173,13 +173,25 @@ const BODY_TOP = CARD.border + CARD.paddingTop;
 /** Where `then` arrows meet a card's or a frame's sides: its header's middle. */
 export const THEN_Y = BODY_TOP + CARD.header / 2;
 
+/**
+ * The edge a port of `node` is drawn on. A port's side is the horizontal layout's; the vertical
+ * layout turns a pipeline card a quarter clockwise (Johannes, 4 Nov 22:39): inputs from the
+ * step before on top, outputs at the bottom, and what feeds the step from outside on the right,
+ * where the inputs stand. An input card keeps its sides: inputs stack in a column of their own.
+ */
+export function drawnSide(node: GraphNode, side: GraphPort["side"], orientation: GraphOrientation = "horizontal"): GraphPort["side"] {
+  if (orientation === "horizontal" || node.band !== "main") return side;
+  return ({ left: "top", top: "right", right: "bottom", bottom: "left" } as const)[side];
+}
+
 /** The geometry of a card: any node drawn as a card, open or closed (not an open frame). */
 export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometry {
   const base = factLines(node, options.density);
-  const left = node.ports.filter((port) => port.side === "left");
-  const right = node.ports.filter((port) => port.side === "right");
-  const top = node.ports.filter((port) => port.side === "top");
-  const bottom = node.ports.filter((port) => port.side === "bottom");
+  const on = (side: GraphPort["side"]) => node.ports.filter((port) => drawnSide(node, port.side, options.orientation) === side);
+  const left = on("left");
+  const right = on("right");
+  const top = on("top");
+  const bottom = on("bottom");
   const baseWidth = options.open ? CARD.openWidth : node.band === "main" ? CARD.mainWidth : CARD.inputWidth;
   const needs = options.words === undefined ? { width: baseWidth, headerLines: 1 as const } : wordsNeed(options.words, left, right, baseWidth + CARD.words.maxWiden);
   const tabWidths = top.map((port) => tabWidth(options.words?.ports.get(port.id) ?? port.name.length));

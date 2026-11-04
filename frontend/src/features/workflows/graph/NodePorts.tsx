@@ -132,7 +132,7 @@ function SideRow({ node, row, side, cardWidth, connectable }: { node: GraphNode;
   return (
     <>
       <div className={classNames("app-flow-port-row", side === "right" ? "justify-end" : "", port.direction === "output" && !port.connected ? "app-flow-port-unused" : "")} style={style} title={tooltip}>
-        <PortWords node={node} port={port} />
+        {portNamed(node, port) ? <PortWords node={node} port={port} /> : null}
         <span className="sr-only">{`; ${portFacts(port, t)}`}</span>
       </div>
       <Handle
@@ -172,9 +172,7 @@ function TopTab({ node, port, x, width, connectable }: { node: GraphNode; port: 
 
 function BottomDot({ node, port, at: point, connectable = false }: { node: GraphNode; port: GraphPort; at: Point; connectable?: boolean }) {
   const { t } = useTranslation();
-  // A source's one output needs no words: its card says its type (F61); a sub-workflow's exports need their names and types.
-  const named = isPlacementNode(node);
-  const words = named ? <PortWords node={node} port={port} /> : null;
+  const words = portNamed(node, port) ? <PortWords node={node} port={port} /> : null;
   return (
     <>
       <Handle
@@ -196,6 +194,15 @@ function BottomDot({ node, port, at: point, connectable = false }: { node: Graph
       )}
     </>
   );
+}
+
+/**
+ * Whether a port shows its words: a source's one output needs none, its card says its type
+ * (F61); a sub-workflow's exports and a step's ports need their names and types, wherever the
+ * layout draws them.
+ */
+function portNamed(node: GraphNode, port: GraphPort): boolean {
+  return isPlacementNode(node) || node.kind === "step" || port.direction === "input";
 }
 
 /** A handle centred on `point`, relative to the card; React Flow's own placement is undone. */

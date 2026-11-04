@@ -132,8 +132,12 @@ describe("edgeRoutes", () => {
       const sourceOrigin = origins.get(source.id) ?? { x: NaN, y: NaN };
       const targetOrigin = origins.get(target.id) ?? { x: NaN, y: NaN };
       const at = (anchor: Point | undefined, origin: Point) => (anchor === undefined ? undefined : { x: origin.x + anchor.x, y: origin.y + anchor.y });
-      const expectedStart = edge.sourcePort === null ? { x: sourceOrigin.x + (boxes.get(source.id)?.width ?? NaN), y: sourceOrigin.y + THEN_Y } : at(anchorsOf(source).anchors.get(edge.sourcePort), sourceOrigin);
-      const expectedEnd = edge.targetPort === null ? { x: targetOrigin.x, y: targetOrigin.y + THEN_Y } : at(anchorsOf(target).anchors.get(edge.targetPort), targetOrigin);
+      // `then` meets the cards' sides at header height; in the vertical layout, their bottom and top middle.
+      const [sourceBox, targetBox] = [boxes.get(source.id), boxes.get(target.id)];
+      const thenOut = orientation === "vertical" ? { x: (sourceBox?.width ?? NaN) / 2, y: sourceBox?.height ?? NaN } : { x: sourceBox?.width ?? NaN, y: THEN_Y };
+      const thenIn = orientation === "vertical" ? { x: (targetBox?.width ?? NaN) / 2, y: 0 } : { x: 0, y: THEN_Y };
+      const expectedStart = edge.sourcePort === null ? at(thenOut, sourceOrigin) : at(anchorsOf(source).anchors.get(edge.sourcePort), sourceOrigin);
+      const expectedEnd = edge.targetPort === null ? at(thenIn, targetOrigin) : at(anchorsOf(target).anchors.get(edge.targetPort), targetOrigin);
       expect(start.x).toBeCloseTo(expectedStart?.x ?? NaN, 0);
       expect(start.y).toBeCloseTo(expectedStart?.y ?? NaN, 0);
       expect(end.x).toBeCloseTo(expectedEnd?.x ?? NaN, 0);

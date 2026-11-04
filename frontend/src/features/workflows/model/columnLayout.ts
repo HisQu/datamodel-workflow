@@ -8,7 +8,7 @@ import type { GraphNode } from "./workflowGraph";
  * edges between its steps run in channels beside it (`edgeRoutes`). Each cluster of inputs
  * is a column of its own, in the order its lines run, to the right of the pipeline, its
  * bottom just above the first step it feeds; so every input's line leaves it with nothing
- * beside it, and drops into its step's tab from the gap above. Clusters stack
+ * beside it, and enters its step from the right. Clusters stack
  * downwards; when one is taller than the room above its step, the step moves down. Inputs
  * that lead to no step come last, under the others. Pure: it only places the boxes.
  */
