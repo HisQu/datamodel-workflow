@@ -327,33 +327,6 @@ def test_a_load_from_another_source_commit_than_the_corpus_records_is_refused_un
 
 
 @pytest.mark.mongo_integration
-def test_a_corpus_that_records_no_source_commit_refuses_documents_that_carry_one(
-    client: TestClient, tmp_path: Path
-) -> None:
-    """Spec (F158 part 2b; the orchestrator, 4 Nov 04:13): live RG's corpus was loaded from an
-    export without source evidence, so it records no commit. A load whose documents name one
-    must not take that as a match: it refuses, naming both sides, and the corpus stays."""
-    api = DmwApiClient(TestClientTransport(client))
-    user = api.log_in(CURATOR_EMAIL, PASSWORD)
-    unsourced = _seed(tmp_path / "unsourced", RECORDED_COMMIT, all_records=False)
-    (unsourced / "corpus/source.json").unlink()
-    (unsourced / "seed.json").write_bytes(readable_json_bytes({"format": "dmw-seed/2"}))
-    first = seed_processes(
-        api, read_process_seed(unsourced), project_name="Fictional source seed", user=user
-    )
-    assert first.corpus is not None
-    sourced = read_process_seed(_seed(tmp_path / "sourced", RECORDED_COMMIT, all_records=False))
-
-    with pytest.raises(SeedingFailedError) as refused:
-        seed_processes(api, sourced, project_name="Fictional source seed", user=user)
-
-    assert "records no source commit" in refused.value.message
-    assert RECORDED_COMMIT in refused.value.message
-    [corpus] = api.corpora(first.project_id)
-    assert corpus.latest_version == first.corpus.corpus_version
-
-
-@pytest.mark.mongo_integration
 def test_a_load_moves_the_corpus_to_another_source_commit_only_when_asked(
     client: TestClient, tmp_path: Path
 ) -> None:

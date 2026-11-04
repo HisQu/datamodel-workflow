@@ -26,7 +26,6 @@ from pydantic import BaseModel, ConfigDict
 from dmw.content.public.process import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.public.project import FewShotExampleContent, read_item_file
 from dmw.kernel.digests import sha256_digest
-from dmw.kernel.errors import DmwError
 from dmw.seeding.change_set_history import ChangeSetHistory
 from dmw.seeding.failures import SeedingFailedError
 
@@ -237,17 +236,6 @@ def _seed_item(item: SeedItem, versions: Mapping[str, str]) -> SeedItem:
         return item
     content = _named(item.content.decode(), versions).encode()
     return replace(item, file=read_item_file(content), content=content)
-
-
-def file_with_loaded_documents(content: bytes, versions: Mapping[str, str]) -> bytes:
-    """An item file as a load writes it: naming the loaded document versions if it names
-    documents (as `with_loaded_documents` maps the seed's); any other file as it is, also one
-    that is no item file."""
-    try:
-        names = _names_documents(content)
-    except DmwError:
-        return content
-    return _named(content.decode(), versions).encode() if names and versions else content
 
 
 def _names_documents(content: bytes) -> bool:
