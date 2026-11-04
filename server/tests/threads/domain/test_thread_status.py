@@ -300,6 +300,25 @@ def test_a_run_says_its_progress_never_its_connection() -> None:
     assert status(completed) is ThreadDisplayStatus.DONE
 
 
+def test_a_tool_run_its_agent_left_running_keeps_the_run_from_done() -> None:
+    """Sol high r1, finding 2: an agent's `run_tool` may outlive its turn (on a timeout the run
+    goes on, `mcp_calls/tool_runs.py`). While it runs the Run works, on a saved Run it waits
+    offline; it is not done (4 Nov, accepted 09:41 and 09:43)."""
+    log = LogBuilder().started(workflow=False)
+    log.attached()
+    agent, run = TurnId.generate(), TurnId.generate()
+    request = log.requested(agent, step_key=None)
+    log.appended(built_in_tool_request(run, step_key=None, based_on_entry=request, called_in=agent))
+    log.finished(agent, request)
+    live, _ = _status(log, outline=None)
+    log.went_offline()
+    saved, _ = _status(log, outline=None)
+
+    assert str(run) in live.open_runs, "the run outlived its agent's turn"
+    assert display_status(live, open_turn_state=None, waits=()) is ThreadDisplayStatus.WORKING
+    assert display_status(saved, open_turn_state=None, waits=()) is ThreadDisplayStatus.OFFLINE
+
+
 def test_one_rule_names_every_open_turn_a_step_its_run_and_an_agents_tool_run() -> None:
     """WD-4 L-2a, D2-6: the Run's open turn and an agent's tool runs read by the same rule as a
     step's turn, from their record and waits."""
