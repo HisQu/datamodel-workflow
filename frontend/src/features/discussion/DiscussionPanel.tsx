@@ -235,9 +235,10 @@ function CommentForm({
           setText(event.target.value);
         }}
       />
-      <div className="flex items-center gap-2">
+      {/* Wraps, so in a narrow pane (a Run's margin) the button goes under the option instead of squeezing it. */}
+      <div className="flex flex-wrap items-center gap-2">
         {issueId === null ? (
-          <OptionLabel size="small" className="app-text-muted gap-1">
+          <OptionLabel size="small" className="app-text-muted min-w-0 flex-[1_1_12rem] gap-1">
             <input
               type="checkbox"
               checked={asIssue}

@@ -265,6 +265,26 @@ def test_the_targeted_seeds_move_the_model_and_the_rendering_each_alone(
     assert set(layer.replaces) == {str(item.file.item_id) for item in layer.items}
 
 
+def test_the_view_profile_seed_moves_the_profile_alone(seed: ProcessSeed) -> None:
+    """`view-profile` brings a deployed RG project's view profile to this seed's, over the
+    version the server holds, and leaves its bindings: they bind the role `abox_view` to the
+    profile by its ID, so a newer profile needs no new bindings (orchestrator, 4 Nov 15:33:
+    replace only the profile, from live's version)."""
+    (profile,) = (item for item in seed.items if item.path.name == "abox-view.json")
+    (bindings,) = (
+        item.file.content
+        for item in seed.items
+        if isinstance(item.file.content, ArtifactContent)
+        and item.file.content.schema_name == BINDINGS_SCHEMA
+    )
+    assert bindings.content["roles"]["abox_view"] == str(profile.file.item_id)  # type: ignore[index, call-overload]
+
+    (layer,) = read_process_seed(SEED_DIRECTORY / "view-profile").layers
+    assert [item.path.resolve() for item in layer.items] == [profile.path.resolve()]
+    assert layer.replaces is not None
+    assert layer.replaces[str(profile.file.item_id)] is not None, "over the server's version"
+
+
 def test_the_historians_taxonomy_is_read_only_as_a_reference_vocabulary() -> None:
     naming = {
         path.name

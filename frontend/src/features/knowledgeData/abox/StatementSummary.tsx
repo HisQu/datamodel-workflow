@@ -24,7 +24,22 @@ interface StatementSummaryProps {
   readonly shape: StatementCardShape | null;
   /** How its dates and amounts read as one value (the profile's `dates` and `amounts`); without, as written. */
   readonly readings?: ValueReadings;
+  /** The other statements shown beside it, by what each is about; without, a value names only itself. */
+  readonly references?: StatementReferences;
 }
+
+/**
+ * The statements shown together, by the IRI of what each is about (its card's event or state, `<iri>` as `Individual`
+ * writes it): a value naming one reads as that statement's "#n kind" and chooses it, as Daniel's viewer refers to a
+ * statement by its number.
+ */
+export interface StatementReferences {
+  readonly labelOf: ReadonlyMap<string, string>;
+  readonly onChoose: (about: string) => void;
+}
+
+const NO_REFERENCES: StatementReferences = { labelOf: new Map(), onChoose: () => undefined };
+const ReferencesContext = createContext<StatementReferences>(NO_REFERENCES);
 
 /** The profile's readings of dates and amounts, for every value of one statement. */
 export interface ValueReadings {
@@ -42,11 +57,15 @@ const ReadingsContext = createContext<ValueReadings>(NO_READINGS);
  * the text, such as its mentions and attestations, follows closed (AB-5), with the note when the
  * statement itself only names things.
  */
-export default function StatementSummary({ readings = NO_READINGS, ...props }: StatementSummaryProps) {
-  return <ReadingsContext.Provider value={readings}><Summary {...props} /></ReadingsContext.Provider>;
+export default function StatementSummary({ readings = NO_READINGS, references = NO_REFERENCES, ...props }: StatementSummaryProps) {
+  return (
+    <ReadingsContext.Provider value={readings}>
+      <ReferencesContext.Provider value={references}><Summary {...props} /></ReferencesContext.Provider>
+    </ReadingsContext.Provider>
+  );
 }
 
-function Summary({ layout, note, modelCommit, cards, number, shape }: Omit<StatementSummaryProps, "readings">) {
+function Summary({ layout, note, modelCommit, cards, number, shape }: Omit<StatementSummaryProps, "readings" | "references">) {
   const { t } = useTranslation();
   // What it says, as one whole: each part under the value that names it (`nestSaid`).
   const [main, ...others] = nestSaid(layout.said);
@@ -108,6 +127,9 @@ function kindsOf(individual: Individual, cards: TermCards | null): string[] {
  */
 function Card({ card, number, participation, cards, commit }: Named & { card: StatementCard; number: ReactNode; participation: string | null }) {
   const { t } = useTranslation();
+  // Who takes part reads as "X as petitioner", under no property label: "has participation" opened nearly every card
+  // (usability round 5). The technical level names the property, as it shows the structure.
+  const technical = useContext(DetailLevelContext) === "technical";
   return (
     <>
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -118,8 +140,8 @@ function Card({ card, number, participation, cards, commit }: Named & { card: St
       <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5">
         {participation === null || card.participants.length === 0 ? null : (
           <div className="contents">
-            <dt className="app-text-muted"><TermLink iri={participation} commit={commit} cards={cards} /></dt>
-            <dd className="min-w-0">
+            {technical ? <dt className="app-text-muted"><TermLink iri={participation} commit={commit} cards={cards} /></dt> : null}
+            <dd className={technical ? "min-w-0" : "col-span-2 min-w-0"}>
               {card.participants.map((participant, index) => (
                 <div key={index}>
                   {participant.actor === null ? "?" : <Value value={participant.actor} cards={cards} commit={commit} />}
@@ -174,11 +196,15 @@ function Described({ description, cards, commit, number = null }: Named & { desc
 }
 
 function Rows({ rows, cards, commit }: Named & { rows: NestedDescription["rows"] }) {
+  const references = useContext(ReferencesContext);
+  // A part described further stands under its value; one that only names another statement's subject reads as it.
+  const described = (value: NestedDescription["rows"][number]["values"][number]) => value.kind === "nested"
+    && (value.description.rows.length > 0 || !references.labelOf.has(value.description.individual.iri));
   return rows.map((row) => (
     <div key={row.property} className="contents">
       <dt className="app-text-muted"><TermLink iri={row.property} commit={commit} cards={cards} /></dt>
       <dd className="min-w-0">
-        {row.values.map((value, index) => (value.kind === "nested" ? (
+        {row.values.map((value, index) => (value.kind === "nested" && described(value) ? (
           <NestedValue key={index} description={value.description} cards={cards} commit={commit} />
         ) : <span key={index}>{index === 0 ? null : ", "}<Value value={value} cards={cards} commit={commit} /></span>))}
       </dd>
@@ -242,6 +268,7 @@ function NestedValue({ description, cards, commit, number = null, top = false }:
 
 function Value({ value, cards, commit }: Named & { value: StatementValue | { readonly kind: "nested"; readonly description: NestedDescription } }) {
   const { t, i18n } = useTranslation();
+  const references = useContext(ReferencesContext);
   switch (value.kind) {
     case "text":
       return <>{value.text}</>;
@@ -251,6 +278,12 @@ function Value({ value, cards, commit }: Named & { value: StatementValue | { rea
     case "nested": {
       // A participant described in the same statement is named in its line, like any other.
       const individual = value.kind === "nested" ? value.description.individual : value.individual;
+      // What another statement shown here is about reads as that statement, "#4 Vacancy", not as the words it was
+      // drawn from (usability round 5: "acknowledges" showed clipped fragments and didn't name the statement).
+      const reference = references.labelOf.get(individual.iri);
+      if (reference !== undefined) {
+        return <button type="button" className="app-link font-medium" onClick={() => { references.onChoose(individual.iri); }}>{reference}</button>;
+      }
       const kind = kindsOf(individual, cards).map((iri) => termName(iri, cards, i18n.resolvedLanguage ?? "en")).join(", ");
       if (individual.name === null && individual.words === null) return <>{kind === "" ? t("sources.document.regest.unnamed") : kind}</>;
       return <><NameOf individual={individual} />{kind === "" ? null : <span className="app-text-muted text-xs"> {kind}</span>}</>;

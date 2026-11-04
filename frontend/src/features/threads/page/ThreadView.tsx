@@ -213,6 +213,9 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
   const margins = useMemo(() => (withMargins && leftMargin !== null && rightMargin !== null ? { left: leftMargin, right: rightMargin } : null), [withMargins, leftMargin, rightMargin]);
   // The pane's width, centred on the column: what the steps span with margins.
   const paneWide = { width: "100cqw", marginLeft: "calc(50% - 50cqw)" };
+  // Margin, column, margin: the steps and the message box both take the middle column, so the box never covers a
+  // margin's pane (usability round 5: at full width it covered the outline's and the context's ends at 1,277 px).
+  const marginsGrid = withMargins ? { ...paneWide, gridTemplateColumns: RUN_MARGINS_COLUMNS, columnGap: RUN_MARGINS_GAP } : undefined;
   // The message box's height, so a margin's pane ends above it (usability round 4: it covered the panes' ends).
   const [composer, setComposer] = useState<HTMLDivElement | null>(null);
   const composerHeight = useElementHeight(composer);
@@ -236,10 +239,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
         <RunMarginsContext.Provider value={margins}>
           <div ref={setPane} aria-hidden="true" className="h-0" style={paneWide} />
           {/* One tree with or without margins, so the steps stay mounted when they come and go (Sol R5). */}
-          <div
-            className={withMargins ? "grid justify-center" : undefined}
-            style={withMargins ? { ...paneWide, gridTemplateColumns: RUN_MARGINS_COLUMNS, columnGap: RUN_MARGINS_GAP } : undefined}
-          >
+          <div className={withMargins ? "grid justify-center" : undefined} style={marginsGrid}>
             <div ref={setLeftMargin} className={withMargins ? "flex min-w-0 justify-end" : "hidden"} />
             <div className="min-w-0">
               {followsWorkflow ? (
@@ -254,8 +254,10 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
         </RunMarginsRequestContext.Provider>
         <ThreadMemories projectId={overview.projectId} threadId={threadId} revision={memorySaves} reviewedHere={memoryUnderReview(entries, openHumanStepEntry, state === "closed")} />
         <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} log={log} />
-        {/* Opaque, so the steps scrolled under the message box don't show around it (TR-B1-04). */}
-        <div ref={setComposer} className="sticky bottom-0 z-10 bg-[var(--app-bg)] pt-2 pb-2">
+        {/* Opaque, so the steps scrolled under the message box don't show around it (TR-B1-04); with margins, only
+            the middle column is, and the margins' panes beside it stay visible and clickable. */}
+        <div ref={setComposer} className={withMargins ? "pointer-events-none sticky bottom-0 z-10 grid justify-center" : "sticky bottom-0 z-10"} style={marginsGrid}>
+          <div className={withMargins ? "pointer-events-auto col-start-2 min-w-0 bg-[var(--app-bg)] pt-2 pb-2" : "bg-[var(--app-bg)] pt-2 pb-2"}>
           <Composer
             facts={{
               threadState: state,
@@ -271,6 +273,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
             }}
             onFork={() => { forkAt(lastEntryNumber); }}
           />
+          </div>
         </div>
       </div>
       </RunsWithOpenerContext.Provider>

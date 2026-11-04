@@ -1,12 +1,12 @@
 # RG view profile: a targeted seed
 
-Adds RG's view profile (`../items/artifacts/abox-view.json`, `dmw-abox-view/1`, abox-view.md
-AB-5) and binds it to the role `abox_view` in RG's bindings, over exactly the bindings version RG
-shipped before (`3ffb3471`), and nothing else. The regest view then folds the evidence layer RG's
-modelling conventions ask for (mentions, entity attestations, evidence sets, the entry's
-structure, the extraction run, `fcx:hasStatus`) under each statement.
+Replaces RG's view profile (`../items/artifacts/abox-view.json`, `dmw-abox-view/1`, abox-view.md
+AB-5) over exactly the version the deployed server holds (`379ca081`: the statement cards), and
+nothing else. The new version adds each text's date and archive, dates and amounts read as one
+value, the entity groups with their links, and the conclusions. RG's bindings already bind the
+role `abox_view` to this item by its ID, so they stay as they are.
 
 `just seed-rg-view-profile <email> <RG project ID>`; on a deployed server
-`just deploy-load https://<domain> seed-rg-view-profile <email> <RG project ID>`. It reads the
-project's versions first and writes nothing if its bindings are at another version. A full RG load
-(`seed-rg`, `seed-rg-full`) brings the same two items with the rest.
+`just deploy-load https://<domain> seed-rg-view-profile <email> <RG project ID> --password-stdin`,
+which reports 1 replaced. It reads the project's versions first and writes nothing if the profile is
+at another version. A full RG load (`seed-rg`, `seed-rg-full`) brings the same item with the rest.

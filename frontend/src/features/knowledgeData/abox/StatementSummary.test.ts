@@ -198,10 +198,18 @@ it("reads a statement as Daniel's card when the profile shapes one: number, kind
     expect(head?.textContent).toContain("#4");
     expect(head?.textContent).toContain("Petition");
     expect(head?.textContent).not.toContain("Factoid");
-    const participants = [...container.querySelectorAll("dt")].find((term) => term.textContent === "has participation")?.nextElementSibling;
+    // Usability round 5 (4 Nov), P2: "Nearly every card still opens with the row label 'has participation'"; who
+    // takes part reads "X as role" under no property label, which the technical level names, as it shows structure.
+    const labels = () => [...container.querySelectorAll("dt")].map((term) => term.textContent);
+    expect(labels()).not.toContain("has participation");
+    const participants = [...container.querySelectorAll("dd")].find((detail) => detail.textContent.includes(" as "));
     expect(participants?.textContent).toBe("Ortwin Fabelmann UnlistedClass as Petitioner");
     expect(container.textContent).not.toContain("Participation");
-    expect([...container.querySelectorAll("dt")].map((term) => term.textContent)).toContain("has date");
+    expect(labels()).toContain("has date");
+
+    await act(async () => { root.render(createElement(DetailLevelContext.Provider, { value: "technical" }, createElement(StatementSummary, { layout: laidOut(withActor, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 4, shape }))); await Promise.resolve(); });
+    const named = [...container.querySelectorAll("dt")].find((term) => term.textContent === "has participation")?.nextElementSibling;
+    expect(named?.textContent).toBe("Ortwin Fabelmann UnlistedClass as Petitioner");
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
@@ -351,10 +359,44 @@ it("names a role the data describes by its class, not with 'as', so a person isn
   const root = createRoot(container);
   try {
     await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(provided, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 1, shape })); await Promise.resolve(); });
-    const participants = [...container.querySelectorAll("dt")].find((term) => term.textContent === "has participation")?.nextElementSibling;
+    // Who takes part stands under no property label (usability round 5), so the line is found by its participant.
+    const participants = [...container.querySelectorAll("dd")].find((detail) => detail.textContent.includes("Ortwin Fabelmann"));
     expect(participants?.textContent).toContain("Ortwin Fabelmann");
     expect(participants?.textContent).toContain("· Benefice: chapel of St Mary");
     expect(participants?.textContent).not.toContain(" as ");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("names a value that another shown statement is about as that statement, '#4 Vacancy', and chooses it", async () => {
+  // Spec: usability round 5 (4 Nov), P2: "acknowledges" rows showed clipped source fragments plus "Vacancy" and didn't
+  // name the statement they point to: "Name the target as '#4 Vacancy' and link it to that card".
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const shape = { content: new Set([`${FACTOIDS}asserts`]), participation: { property: `${REGISTER}hasParticipation`, actor: `${REGISTER}participant`, role: `${REGISTER}hasRole` } };
+  const acknowledging: InstanceStatement = {
+    ...factoid,
+    triples: [
+      ...factoid.triples,
+      line("petition", `${REGISTER}acknowledges`, `<${ENTITY}vacancy>`),
+      line("vacancy", TYPE, `<${REGISTER}Vacancy>`), line("vacancy", LABEL, '"vac. p. o. Johannis"'),
+    ],
+  };
+  const chosen = vi.fn();
+  const references = { labelOf: new Map([[`<${ENTITY}vacancy>`, "#4 Vacancy"]]), onChoose: chosen };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(acknowledging, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 3, shape })); await Promise.resolve(); });
+    expect(container.textContent).toContain("vac. p. o. Johannis");
+
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(acknowledging, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 3, shape, references })); await Promise.resolve(); });
+    const reference = [...container.querySelectorAll("button")].find((button) => button.textContent === "#4 Vacancy");
+    expect(reference).toBeDefined();
+    expect(container.textContent).not.toContain("vac. p. o. Johannis");
+    await act(async () => { reference?.click(); await Promise.resolve(); });
+    expect(chosen).toHaveBeenCalledWith(`<${ENTITY}vacancy>`);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
