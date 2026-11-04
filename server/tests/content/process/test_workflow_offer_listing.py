@@ -1,0 +1,68 @@
+"""What a project offers once it saves a Workflow under a pinned library Workflow's name
+(workflow-names design WN-3c, WN-5): one entry per name, the project's own in the library's
+place, in the listing every list reads and in search, and only its current version. A
+fictional library and project only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.content.public.project import CreateItem, ProjectItemKind
+from dmw.kernel.refs import VersionRef
+from tests.content.fictional_definitions import new_reference
+from tests.content.process.library_derivation_support import merged
+from tests.content.process.test_project_libraries import fictional_library, pinning_project
+
+if TYPE_CHECKING:
+    from dmw.content import ContentModule
+    from dmw.kernel.refs import CollectionVersionRef
+
+pytestmark = pytest.mark.asyncio
+
+
+async def _offered(
+    content: ContentModule, version: CollectionVersionRef
+) -> list[tuple[str, VersionRef]]:
+    listing = await content.process_contracts.list_workflows(version, text_filter=None)
+    return [(entry.name, entry.reference) for entry in listing.workflows]
+
+
+async def _found(content: ContentModule, version: CollectionVersionRef) -> list[VersionRef]:
+    found = await content.process_discovery.search(
+        version, "Annotate", kinds=[ProjectItemKind.WORKFLOW]
+    )
+    return [item.item.reference for item in found]
+
+
+async def test_the_projects_own_version_of_a_library_workflow_is_offered_in_its_place(
+    content_module: ContentModule,
+) -> None:
+    """Spec: WN-3c, a new Workflow under a pinned library Workflow's name is the project's own
+    version of it, recording that library version; WN-5, lists offer one entry per name and
+    leave out a library Workflow whose name one of the project's own holds; earlier versions
+    never appear. The Workflows page, start menus, pickers and chooser read `list_workflows`;
+    search reads the discovery index."""
+    library, library_version, _step, flow = await fictional_library(content_module)
+    project, _labels = await pinning_project(content_module, library, library_version)
+    library_flow = await content_module.process_items.open_workflow(VersionRef.parse(flow))
+    before = await content_module.project_content.latest_version(project)
+    assert ("Annotate and model", VersionRef.parse(flow)) in await _offered(content_module, before)
+
+    first = await merged(content_module, project, [CreateItem(library_flow)])
+    own = VersionRef.parse(new_reference(first, ProjectItemKind.WORKFLOW, "Annotate and model"))
+    saved = await content_module.process_items.open_workflow(own)
+    assert saved.derived_from_workflows == (VersionRef.parse(flow),)
+    changed_flow = library_flow.model_copy(update={"description": "The project's own, changed."})
+    second = await merged(content_module, project, [CreateItem(changed_flow)])
+    (changed,) = second.diff.items
+    assert changed.item_id == own.item_id
+    assert changed.new is not None
+
+    version = await content_module.project_content.latest_version(project)
+    offered = await _offered(content_module, version)
+    assert [reference for name, reference in offered if name == "Annotate and model"] == [
+        changed.new
+    ]
+    assert await _found(content_module, version) == [changed.new]
