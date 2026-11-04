@@ -228,9 +228,9 @@ def display_status(
 ) -> ThreadDisplayStatus:
     """Closed wins; then a tool waiting for its approval, live or saved; then a live Thread's
     open turn, waiting for a slot or working; then a person step waiting for its answer; then a
-    saved Thread's open turn, offline; then a failure to look at; else ready while its active
-    Workflow isn't completed, done otherwise. `open_turn_state`: the open turn's record's
-    state, `None` while it is written."""
+    saved Thread's open turn, offline; then an agent's tool run still going (`_rest_status`);
+    then a failure to look at; else ready while its active Workflow isn't completed, done
+    otherwise. `open_turn_state`: the open turn's record's state, `None` while it is written."""
     if folded.state is ThreadState.CLOSED:
         return ThreadDisplayStatus.CLOSED
     if any(wait.kind is WaitKind.APPROVAL for wait in waits):
@@ -247,12 +247,21 @@ def display_status(
         return ThreadDisplayStatus.INPUT
     if turn_open:
         return ThreadDisplayStatus.OFFLINE
-    return _settled_status(folded)
+    return _rest_status(folded, waits)
 
 
-def _settled_status(folded: FoldedStatus) -> ThreadDisplayStatus:
-    """A Thread with nothing open: a failure to look at; else ready while its active Workflow
-    isn't completed, a person's to go on; else done."""
+def _rest_status(folded: FoldedStatus, waits: Sequence[TurnWait]) -> ThreadDisplayStatus:
+    """A Thread with no open turn or request. An agent's tool run may outlive its turn (on a
+    timeout it goes on, Sol high r1): while one runs the Thread works, waits for a free slot, or
+    on a saved Thread waits offline. Else a failure to look at; else ready while its active
+    Workflow isn't completed, a person's to go on; else done."""
+    if folded.open_runs:
+        if folded.state is not ThreadState.LIVE:
+            return ThreadDisplayStatus.OFFLINE
+        waits_for_slot = any(
+            wait.kind is WaitKind.SLOT and wait.turn_id in folded.open_runs for wait in waits
+        )
+        return ThreadDisplayStatus.WAITING if waits_for_slot else ThreadDisplayStatus.WORKING
     if folded.last_turn_failed or folded.step_failed:
         return ThreadDisplayStatus.FAILED
     workflow = folded.workflow
