@@ -120,8 +120,6 @@ const everyPlatform: readonly NodeJS.Platform[] = ["win32", "darwin", "linux"];
 const macOsAndLinux: readonly NodeJS.Platform[] = ["darwin", "linux"];
 /** npm's global folder on Windows, `%APPDATA%\npm` (npm's default `prefix` there). */
 const npmGlobalOnWindows: InstallPlace = { under: "appData", path: ["npm"], platforms: ["win32"] };
-/** npm's global folder under nvm, the Node install npm's docs recommend: the newest Node first. */
-const npmGlobalUnderNvm: InstallPlace = { under: "home", path: [".nvm", "versions", "node", "*", "bin"], platforms: macOsAndLinux };
 /** WinGet's links to the portable programs it installs for the user (winget-cli PortableInstaller.cpp). */
 const winget: InstallPlace = { under: "localAppData", path: ["Microsoft", "WinGet", "Links"], platforms: ["win32"] };
 /** Homebrew's folders on Apple silicon and Intel Macs, and on Linux (docs.brew.sh/Installation). */
@@ -174,7 +172,7 @@ const claudeCode: AgentProgram = {
   bundledPackage: "@anthropic-ai/claude-agent-sdk",
   // The installs its setup page names (installUrl): the native installer's `~/.local/bin`, npm,
   // WinGet and Homebrew; then the Claude app's.
-  installPlaces: [{ under: "home", path: [".local", "bin"], platforms: everyPlatform }, npmGlobalOnWindows, winget, ...homebrew, npmGlobalUnderNvm, ...claudeAppPlaces],
+  installPlaces: [{ under: "home", path: [".local", "bin"], platforms: everyPlatform }, npmGlobalOnWindows, winget, ...homebrew, ...claudeAppPlaces],
 };
 
 const codex: AgentProgram = {
@@ -193,7 +191,6 @@ const codex: AgentProgram = {
     { under: "localAppData", path: ["Programs", "OpenAI", "Codex", "bin"], platforms: ["win32"] },
     { under: "home", path: [".local", "bin"], platforms: macOsAndLinux },
     ...homebrew,
-    npmGlobalUnderNvm,
     ...chatGptAppPlaces,
   ],
 };

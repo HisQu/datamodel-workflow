@@ -129,15 +129,16 @@ export function installedProgramPath(agent: AgentConfiguration, program: AgentPr
 
 /**
  * The program the PC owner points at on the PC's page ("Choose the program…", 4 Nov), as the
- * agent's `env` keeps it: an absolute path to a file named as the program's command, with one
- * of Windows' program extensions there (`claude.exe`, `codex.cmd`). Quotes around it, as
- * Explorer's "Copy as path" adds them, are dropped. `null` for anything else.
+ * agent's `env` keeps it: an absolute path to a file named as the program's command, on
+ * Windows its `.exe` (`claude.exe`), since the adapters start it without a shell, which a
+ * `.cmd` script needs. Quotes around it, as Explorer's "Copy as path" adds them, are dropped.
+ * `null` for anything else.
  */
 export function chosenProgramPath(program: AgentProgram, given: string, platform: NodeJS.Platform = process.platform): string | null {
   const chosen = given.trim().replace(/^"(.*)"$/, "$1").trim();
   const pathOf = platform === "win32" ? path.win32 : path.posix;
   const name = pathOf.basename(chosen);
-  const named = platform === "win32" ? new RegExp(`^${program.command}\\.(exe|cmd|bat|com)$`, "i").test(name) : name === program.command;
+  const named = platform === "win32" ? name.toLowerCase() === `${program.command}.exe` : name === program.command;
   return named && pathOf.isAbsolute(chosen) && fs.statSync(chosen, { throwIfNoEntry: false })?.isFile() === true ? chosen : null;
 }
 

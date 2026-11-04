@@ -182,7 +182,8 @@ export class RuntimeAgentControl implements AgentControl {
     if (given !== null && chosen === null) return false;
     try {
       const writer = new ConfigurationWriter(this.input.configurationFile);
-      const changes = [chosen === null ? "unchanged" : writer.setAgentProgram(agentId, "own"), writer.setAgentEnvironment(agentId, program.pathVariable, chosen)];
+      // The path first: an env the owner wrote inline refuses it before anything is written.
+      const changes = [writer.setAgentEnvironment(agentId, program.pathVariable, chosen), chosen === null ? "unchanged" : writer.setAgentProgram(agentId, "own")];
       if (changes.includes("changed")) this.apply(agentId);
       return true;
     } catch (error) {
