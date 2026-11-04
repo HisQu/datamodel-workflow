@@ -67,6 +67,17 @@ describe("the span editor", () => {
     expect(document.body.querySelector(".app-anchored-tooltip")?.textContent).toBe("Person: Ada Curatorpetitioner");
   });
 
+  it("shortens a numbered label to its number where the words are short, and names it whole on hover", async () => {
+    // Spec: usability round 5 (4 Nov), P3: "The short form keeps the kind's initials and drops the number … the two
+    // '#BV' chips can't be told apart between #9 and #12. Shorten to the number ('#9')"; the hover hint names it whole.
+    const valuation = "#9 benefice valuation";
+    await render({ text: "8 m. arg.", entities: [{ id: "9", type: valuation, value: "8 m.", start: 0, end: 4 }], labelNames: new Map([[valuation, valuation]]) });
+    const tag = host.querySelector("span.select-none");
+    expect(tag?.textContent).toBe("#9");
+    await act(async () => { tag?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
+    expect(document.body.querySelector(".app-anchored-tooltip")?.textContent).toBe("#9 benefice valuation: 8 m.");
+  });
+
   it("in edit mode, changes the label of the selected annotation by its readable name", async () => {
     const onUpdateAnnotationType = vi.fn();
     await render({ editable: true, selectedId: "0", labelOptions: createAnnotationLabelOptions(["person", "place"]), onUpdateAnnotationType });
