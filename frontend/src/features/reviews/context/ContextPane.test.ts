@@ -15,6 +15,7 @@ vi.mock("./ReviewRequests", () => ({ default: () => null }));
 vi.mock("../../discussion/DiscussionPanel", () => ({ default: () => null }));
 
 const UNIT: ReviewUnit = { key: "item:core", kind: "item", digest: "d", items: [], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
+const CONVERSATION: ReviewUnit = { ...UNIT, key: "conversation", kind: "conversation" };
 const MARK: ReviewMark = { reviewer: "curator-1", unitKey: "item:core", verdict: "ok", commentId: null, head: "h", current: true, at: "2026-10-29T01:00:00Z" };
 
 let host: HTMLDivElement;
@@ -29,10 +30,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function show(marks: readonly ReviewMark[], canMark: boolean) {
+function show(marks: readonly ReviewMark[], canMark: boolean, unit: ReviewUnit = UNIT) {
   act(() => {
     root.render(createElement(MemoryRouter, null, createElement(ContextPane, {
-      unit: UNIT,
+      unit,
       review: fictionalReview(),
       marks,
       discussion: null,
@@ -60,7 +61,19 @@ it("still shows that reader the marks there are", () => {
   expect(host.textContent).toContain("curator-1");
 });
 
-it("shows someone who may mark that nobody has yet", () => {
+// Spec: F145 ("Empty sections go") and usability round 4 (P2): no Marks section with a filler sentence, for anyone.
+it("shows no empty Marks section, even to someone who may mark", () => {
   show([], true);
-  expect(host.textContent).toContain("reviews.curation.context.noMarks");
+  expect(host.textContent).not.toContain("reviews.curation.context.marks");
+  expect(host.textContent).not.toContain("reviews.curation.context.noMarks");
+});
+
+// Spec: usability round 4 (P2): "Who decides: Anyone who may comment can mark this" contradicted the step's "A curator
+// of the changed items decides". The whole change set is decided by its changed items' curators, as the step says.
+it("names who decides the whole change set by its changed items' curators, never 'anyone'", () => {
+  show([], true, CONVERSATION);
+  expect(host.textContent).toContain("reviews.curation.context.decides");
+  expect(host.textContent).toContain("Fictional core");
+  expect(host.textContent).toContain("reviews.curation.context.youCurate");
+  expect(host.textContent).not.toContain("reviews.curation.context.anyone");
 });
