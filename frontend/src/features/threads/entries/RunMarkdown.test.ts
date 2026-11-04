@@ -10,13 +10,16 @@ import RunMarkdown from "./RunMarkdown";
 const NS = "https://example.invalid/fictional-model#";
 const COMMIT = "c".repeat(40);
 const card: TermCard = { iri: `${NS}Person`, kind: "class", labels: [{ text: "Fictional person", language: "en" }], definition: null, parents: [], domain: [], range: [], module: "core@a" };
+/** What the term-card lookup gives for the Run's version: its cards, `null` where they can't be read, absent while loading. */
+const lookup = vi.hoisted(() => ({ state: "loaded" as "loaded" | "loading" | "failed" }));
 vi.mock("../../ontology", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useTermCardsByCommit: () => new Map([[COMMIT, new Map([[card.iri, card]])]]),
+  useTermCardsByCommit: () => (lookup.state === "loading" ? new Map() : new Map([[COMMIT, lookup.state === "failed" ? null : new Map([[card.iri, card]])]])),
 }));
 vi.mock("../../../shell/workspace", () => ({ WorkspaceLink: ({ children, title }: { children: unknown; title?: string }) => createElement("a", { "data-workspace-link": "", title }, children as never) }));
 
 beforeEach(async () => {
+  lookup.state = "loaded";
   await i18n.changeLanguage("en");
 });
 
@@ -42,4 +45,29 @@ it("shows a term DMW doesn't know as plain text, not a link", () => {
 
 it("keeps an ordinary web page a link", () => {
   expect(render("Read https://example.invalid/docs/modelling-guide first.")).toContain('href="https://example.invalid/docs/modelling-guide"');
+});
+
+// Sol round 1 (S3): the words a link was written with stay, around DMW's own term card.
+it("keeps the words a link to a known term was written with", () => {
+  const markup = render(`[a fictional **mention**](${NS}Person)`);
+  expect(markup).toContain("data-workspace-link");
+  expect(markup).toContain("<strong>mention</strong>");
+});
+
+// Sol round 1 (S4): a link to an address DMW can't vouch for keeps its words, and the address stays there to copy.
+it("keeps the words and the address of a link DMW can't vouch for, neither as a link", () => {
+  const markup = render(`[proposed category](${NS}ProposedTerm)`);
+  expect(markup).toContain("proposed category");
+  expect(markup).toContain(`${NS}ProposedTerm`);
+  expect(markup).not.toMatch(/<a[^>]*ProposedTerm/u);
+});
+
+// Sol round 1 (S2): no address becomes a live link before the model says what it is, or when it can't be read; a
+// heading's own anchor stays.
+it.each(["loading", "failed"] as const)("shows no live link while the model is %s, but keeps a heading's anchor", (state) => {
+  lookup.state = state;
+  const markup = render(`## Terms\n\nSee ${NS}Person and https://example.invalid/docs/modelling-guide.`);
+  expect(markup).not.toMatch(/<a[^>]*example\.invalid/u);
+  expect(markup).toContain(`${NS}Person`);
+  expect(markup).toContain('href="#terms"');
 });

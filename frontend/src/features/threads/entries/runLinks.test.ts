@@ -24,7 +24,11 @@ describe("a link in a Run's text", () => {
     expect(runLinkKind("#a-heading", CARDS)).toBe("web");
   });
 
-  it("stays an ordinary link while the model isn't known", () => {
-    expect(runLinkKind(`${NS}ProposedTerm`, null)).toBe("web");
+  // Sol round 1 (S2): before the model says what an address is, or when it can't be read, nothing is vouched for; a
+  // heading's own anchor in the same text stays a link.
+  it("vouches for no address while the model isn't known, but keeps an anchor in the text", () => {
+    expect(runLinkKind(`${NS}ProposedTerm`, null)).toBe("unvouched");
+    expect(runLinkKind("https://example.invalid/docs/modelling-guide", null)).toBe("unvouched");
+    expect(runLinkKind("#a-heading", null)).toBe("web");
   });
 });
