@@ -2378,6 +2378,10 @@ On the badge decisions taken for him (module C decides "done"; "read" = done and
 
 > ok accepted true but just make sure the intent is not lost again, because many thigns we have now fixed multiple times, and it seems like the coders and implementers are not actually accessing the intent files, the intent documentations and my verbtim words, so there is a clear missmatch on how it is sorted and organized and accessed to what i expected
 
+On the four badge points ("Erledigt" green until he opens the Run, then grey; a Run waiting mid-Workflow blue "Eingabe"; "Freigabe ausstehend" blue; the connection a small dot next to the host, no longer the badge), at 09:43:
+
+> Yes
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
