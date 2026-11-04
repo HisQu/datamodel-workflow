@@ -2896,6 +2896,14 @@ On the sidebar row, with a screenshot of a T3 Code sidebar entry (23:17):
 > 2nd we have a name that gets ... and is a short form generated usually by a cheap model. It would be nice itf the workflows had a short name. Because we don't need the third line i propsoe that in our sidebar we have the first two lines be just the name
 > the last line bing the metainfo following the current design but what we should do is really make sure that we don't waste space by a full column inside the row that is reserved for a green dot that doesnt mean anything
 
+On the vertical graph layout (before/after shots of wt/graph-vertical-ports), with two screenshots (23:19):
+
+> from what i can tell the design got worse on the new vertical layout change
+> Sad, this is wrong :/
+> the inputs were previously on the lfet side as dots
+>  now they are in the top and shoudl just be the same dots, why did it not just rotate the previous horizontal design to be vertical now, why it can't understand my itnent here, why did it make thigns very weirdly layouted
+> What tha fuck is that right side input with the dots there, the dots were supposed to be the named cards i donÄt get it, whats the problem here now?!
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
