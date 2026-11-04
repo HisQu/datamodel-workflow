@@ -2329,6 +2329,42 @@ On the Runs sidebar (screenshots: the "Angebote für Sie" card "lotta bietet an,
 >
 > Each what they are and why they haven't been purged or purge them
 
+On the orchestrator's answers about those items (the render update needs a second curator's approval; "Korpus einbetten" shows "Verbunden" because it's still attached to his PC; the two closed Runs of 20 Oct weren't in the purge; recommended: archive "Korpus einbetten", or remove it after noon once search is proven to survive), at 09:28:
+
+> > **"Seed rg-render-update: items":** opened last night by my seed load in your name. It updates RG's "Render the regests" tool, step and Workflow to the corrected version. A tool change needs a second curator's approval, and you can't approve your own.
+>
+> I said no second approval for all the demo setup just get it done!!!!!!!!
+> -> so see it as approved and just make sure it is done
+>
+> > **"Korpus einbetten":** this morning's Run that embedded all 72,070 RG entries for search. It shows "Verbunden" because it's still attached to your PC. Its embeddings are not stored in the Run, but I haven't proven that search keeps working without it.
+>
+> Then why is it not settled if its compelted and signed off by you? Can you make sure the ones that are done are done?
+>
+> > **"Draft competency questions: petitions, mandates and dispensations"** and **"Build the annotation guideline (RG core labels)":** closed Runs from 20 Oct, when RG was set up. They're not try-outs from today, so I didn't include them in the purge. Nothing in RG links to them: no change set, no result.
+>
+> Purge this pls
+>
+> also wahat means verbunden or geschlossen as labels on the runs? Is it done (green), needs input (blue), read (grey), woken (yellow) or failed/error (red) what is the meaning here i feel like some spillover has happened
+>
+> > **"Korpus einbetten":** archive it, one click on its row, so it leaves your list (recommended). Or remove it after noon, once I've proven search survives without it.
+>
+> Search should survive because if its completed then we need to make sure it survies no, else we owuld have to rerun it every time? Or whats the deal here
+
+On retrieval, the rehearsal re-run, and the live 3/57 final review (screenshot of the Run's review page: term tables with raw IRIs such as `http://hisqu.de/rg&#95;ontology/ontology/Adlig&#95;geboren`, mixed formatting), at 09:31:
+
+> was the retrieval tools for the few shot examples and the ontology proven to work as intended to also get related terms and ontology slices  etc, does that work as intended?
+
+> > The rehearsal failed because I launched it from the shared checkout, which is 456 commits behind and lacks this morning's fix, not because of 81b. I'm re-running it from the batch's own worktree, which has the fix.
+>
+> Make sure they get their act together and actually make sure thigns land that are needed and make sure it has the proper context to get it done not linger on micromanaged tasks that are deprecated or sth liek that i can't review 3/57 and the run is premature it has been done without the regestviewer so it is against my intent as i stated the regest viewer is a MUST include before the demo run andthe checkup. I can't really review it inthis form
+>
+> Who signed this off, this is unbearable like there is raw iris and failed unicode encoding and all over the place formatting wtf
+
+At 09:33:
+
+> WHERE IS THE REGEST VIEWER; WHY IT HAS NOT BEEN DONE SINCE YESTERDAY OR THE DAYS BEFORE; WHY IS THE ACTUAL VIEW PORT OF THAT NOT INCLUDED SINCE NOW!
+> which tool is the repalcement for the old haiu branch, i asked for multiple times, can you give me its name and how it was used and is used by the agent to reduce the overall ontology context if needed, or is that not needed right now. No need to add/change anything, just explain to me
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
