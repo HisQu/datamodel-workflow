@@ -19,13 +19,15 @@ from dmw.accounts import (
     DevicePublicKey,
     PairingTicketState,
     SessionTransport,
+    ToolApprovalMode,
 )
 from dmw.accounts.persistence.connectors import (
+    CONNECTOR_DEVICES_COLLECTION_NAME,
     PAIRING_TICKETS_COLLECTION_NAME,
     ConnectorDeviceRepository,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.persistence.mongo import MongoDocumentCollection
+from dmw.kernel.persistence.mongo import MongoDocumentCollection, open_mongo_database_connection
 from tests.accounts.support import (
     SERVER_ORIGIN,
     invite_and_accept,
@@ -43,6 +45,7 @@ if TYPE_CHECKING:
         StartedDeviceAuthorization,
         User,
     )
+    from dmw.kernel.config import DmwSettings
     from dmw.kernel.ids import ConnectorId
     from dmw.kernel.persistence.documents import Document, InsertOutcome
     from tests.accounts.support import ControlledClock
@@ -381,3 +384,64 @@ async def test_only_its_owner_names_a_pc_and_clearing_goes_back_to_its_own_name(
 
     assert not_theirs.value.code is ErrorCode.RESOURCE_NOT_FOUND
     assert revoked.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+
+
+async def test_a_pcs_tool_approval_is_automatic_until_its_owner_sets_it_in_the_app(
+    connector_accounts: AccountsModule,
+) -> None:
+    """Johannes, 3 Nov 18:47: tool approval is a setting in the web app, per PC. A PC paired
+    now is Automatic (built provisionally, awaiting acceptance); only its owner changes it, and
+    the PC's connector reads it while the PC is active."""
+    administrator = await set_up_administrator(connector_accounts)
+    member = await invite_and_accept(connector_accounts, administrator, "fictional.member")
+    _, connector_id = await _paired(connector_accounts, member, Ed25519PrivateKey.generate())
+    pairing = connector_accounts.connector_pairing
+    authentication = connector_accounts.connector_authentication
+
+    paired = await pairing.owned(principal_of(member), connector_id)
+    assert paired.tool_approval is ToolApprovalMode.AUTOMATIC
+    asking = await pairing.set_tool_approval(
+        principal_of(member), connector_id, ToolApprovalMode.ASK_IN_APP
+    )
+    assert asking.tool_approval is ToolApprovalMode.ASK_IN_APP
+    active = await authentication.active_connector(connector_id)
+    assert active is not None
+    assert active.tool_approval is ToolApprovalMode.ASK_IN_APP
+    assert (await pairing.rename(principal_of(member), connector_id, "Desk")).tool_approval is (
+        ToolApprovalMode.ASK_IN_APP
+    ), "a rename leaves the setting"
+    with pytest.raises(DmwError) as not_theirs:
+        await pairing.set_tool_approval(
+            principal_of(administrator), connector_id, ToolApprovalMode.AUTOMATIC
+        )
+    await pairing.revoke(principal_of(member), connector_id)
+    with pytest.raises(DmwError) as revoked:
+        await pairing.set_tool_approval(
+            principal_of(member), connector_id, ToolApprovalMode.AUTOMATIC
+        )
+
+    assert not_theirs.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert revoked.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+
+
+async def test_a_pc_stored_before_tool_approval_was_a_setting_reads_automatic(
+    accounts: AccountsModule, mongo_accounts_settings: DmwSettings
+) -> None:
+    """The orchestrator's go, 3 Nov 18:51: a PC's record without the field reads Automatic, so
+    PCs paired before the setting need no migration (built provisionally, awaiting acceptance)."""
+    administrator = await set_up_administrator(accounts)
+    _, connector_id = await _paired(accounts, administrator, Ed25519PrivateKey.generate())
+    await accounts.connector_pairing.set_tool_approval(
+        principal_of(administrator), connector_id, ToolApprovalMode.ASK_IN_APP
+    )
+    async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
+        devices = connection.document_collection(CONNECTOR_DEVICES_COLLECTION_NAME)
+        assert await devices.update_one(
+            {"_id": connector_id.value}, {"$unset": {"tool_approval": ""}}
+        )
+
+    owned = await accounts.connector_pairing.owned(principal_of(administrator), connector_id)
+    active = await accounts.connector_authentication.active_connector(connector_id)
+    assert owned.tool_approval is ToolApprovalMode.AUTOMATIC
+    assert active is not None
+    assert active.tool_approval is ToolApprovalMode.AUTOMATIC

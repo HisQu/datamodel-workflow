@@ -35,6 +35,7 @@ from tests.e2e.test_seeded_workflows import _answer_without_change
 from tests.seed.annual_reports_files import INTANGIBLES, SEED_DIRECTORY, fixture_document
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
 from tests.support import at, each
+from tests.threads.tool_run_support import input_value
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -87,10 +88,10 @@ def test_extract_disclosures_records_the_reviewed_instance_data_as_knowledge_dat
         thread = start_run(demo, workflow, "Extract Fabelwerk's research chapter")
         found = attach(demo, thread, connector)
         assert at(found, "step_key") == "candidates.find"
-        paragraphs = at(found, "tool", "inputs", "paragraphs", "value")
+        paragraphs = input_value(found, "paragraphs")
         assert isinstance(paragraphs, list)
         kept = [unit for unit in paragraphs if "Entwicklung" in str(at(unit, "text"))]
-        finish_tool(connector, found, {"candidates": ("text_units", kept)})
+        finish_tool(connector, found, {"candidates": kept})
         tools = _extract(demo, connector, demo.next_start(connector))
         extracted = last_result(demo, thread)
         review = answer(demo, thread, "review_extraction", result=extracted, comment="Exact.")

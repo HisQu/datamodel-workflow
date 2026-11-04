@@ -1,7 +1,7 @@
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import { isOnServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { turnInputDigest } from "../protocol/canonicalJson.js";
-import { isToolTurnStart, type PendingToolApproval, type TurnStart, type TurnStartPayload } from "../protocol/messages.js";
+import { isToolRunStart, type PendingToolApproval, type TurnStart, type TurnStartPayload } from "../protocol/messages.js";
 import type { ConnectorProblemCode } from "../protocol/problems.js";
 import { effectiveAgentSetup } from "../routes/acp/adapterLaunch.js";
 import type { LiveSessionSummary, SessionDirectory } from "../routes/sessionDirectory.js";
@@ -95,7 +95,7 @@ export function admitTurn(turn: TurnStart, context: AdmissionContext): TurnAdmis
  * turn runs in its session's slot; a tool run takes none.
  */
 export function takesAgentSlot(turn: TurnStartPayload): turn is TurnStart {
-  return !isToolTurnStart(turn) && (turn.route.kind === "api_key" || turn.agent_session.mode !== "continue");
+  return !isToolRunStart(turn) && (turn.route.kind === "api_key" || turn.agent_session.mode !== "continue");
 }
 
 /** An agent session keeps the setup it opened with (agent-profiles.md AP-6). */

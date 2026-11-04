@@ -24,7 +24,7 @@ administriert die Installation.
 
 ## Serverschlüssel {#server-keys}
 
-API-Schlüssel, die der Server für Menschen ohne Connector nutzt, jeder mit einem
+API-Schlüssel, die der Server für Menschen ohne DMW Connector nutzt, jeder mit einem
 Monatsbudget, und was die Anbieter als ausgegeben zählen. Wer sie nutzen darf, ist eine
 Berechtigung von Gruppen. Wie man es einrichtet: [Serverschlüssel](/help/server-keys).
 
@@ -47,5 +47,5 @@ können. Ist sie eingerichtet, veröffentlichen Projekte dort, deren Regeln es e
 
 ## Werkzeuge auf den PCs der Mitglieder {#tool-consent}
 
-Welche Werkzeuge auf einem PC laufen dürfen und das Berechtigungsprofil des Connectors legt
+Welche Werkzeuge auf einem PC laufen dürfen und das Berechtigungsprofil des DMW Connectors legt
 die Person, der der PC gehört, auf diesem PC fest, nicht in der Administration.

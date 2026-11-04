@@ -4,48 +4,56 @@ Status: **WP0 is complete** (2026-10-20). The connector, web and seed agents can
 from these files. Design: [processes.md](../docs/components/processes.md), plan:
 [processes-build-plan.md](../docs/components/processes-build-plan.md).
 
-## Connector protocol (feature `tool_runs/1`)
+## Connector protocol (feature `tool_runs/2`, 3 Nov 2026)
+
+`tool_runs/1` (inline inputs by content kind, `ToolTurnStart`, `ToolTurnFinished`) is
+retired; a connector without `tool_runs/2` gets no tool turn (connector-protocol.md, "As
+built: the tool-agnostic connector").
 
 - Regenerate with `npm run protocol:generate` in `connector/` (it runs
   `uv run --directory ../server dmw-export-schemas ../schema`).
 - Feature names may carry a version: `FeatureName` is `^[a-z][a-z0-9_]{0,62}(/[1-9][0-9]{0,5})?$`.
-  The connector lists `tool_runs/1` in `auth.response.features`; the server answers with
-  the agreed features in `connection.welcome.features` and sends tool turns only then.
-- `turn.start` payload is `TurnStart` (agent) **or** `ToolTurnStart` (tool). They are told
-  apart by the required `tool` field (JSON Schema `oneOf`; both are mutually exclusive by
-  their required fields). Route `{kind: "tool_runtime", runtime: "node"}`.
-- `turn.finished` payload is `TurnFinished` (agent) **or** `ToolTurnFinished`, told apart
-  by the required `tool_run` field. A failed tool turn names its problem:
+  The connector lists `tool_runs/2` in `auth.response.features`; the server answers with
+  the agreed features in `connection.welcome.features` and sends tool runs only then.
+- `turn.start` payload is `TurnStart` (agent) **or** `ToolRunStart` (tool run), told apart by
+  the required `run` field. Route `{kind: "tool_runtime", runtime: "node" | "python"}`.
+- `run` holds the tool file, the server's tool SDK (`sdk`: version and files, each named
+  `dmw_…` or `dmw-…`, `.py` or `.mjs`), `request.json`'s text (`dmw-tool-request/2`, written by the server for its
+  SDK), the declared outputs (an `upload` declaration or none; no kind), the limits, the
+  workspace files to copy and the file sets. The connector writes `run.json` (`dmw-run/1`,
+  `run-file.schema.json`) and one listing per file set (`staged-file.schema.json`); the tool
+  reads all of them only through the SDK.
+- `turn.finished` payload is `TurnFinished` (agent) **or** `ToolRunFinished`, told apart by
+  the required `run_report` field: each output's `{value, digest}`, the runtime identity with
+  `sdk_digest`, `memoized`, `usage` and `input_files`. A failed run names its problem:
   `tool_timed_out`, `tool_failed`, `tool_output_too_large`. A refusal by the PC owner's
-  profile is `turn.rejected` with `item_tools_denied` (not retriable). A tool version the
-  PC's owner has not approved yet is `turn.rejected` with `tool_consent_required` (not
-  retriable; connector.md, consent). `turn.start` names the version's author and reviewers
-  in `provenance` for that question, outside `tool`, so `input_digest` does not cover it.
-- `turn.accepted`, `turn.rejected`, `turn.status`, `turn.cancel` are unchanged and apply to
-  tool turns.
-- Step keys may be flattened: `prepare_subject.expand` (`StepKey`, up to 8 segments).
-- Digests: `input_digest` of a tool turn is the JCS (RFC 8785) SHA-256 of the `tool`
-  object; each `ToolValue.digest` is the JCS SHA-256 of its `value`; `run_digest` is the
-  JCS SHA-256 of `{tool: <VersionRef>, runtime, parameters, inputs: {name: digest}}` (the
-  connector adds its runtime identity to its own memo key). Numbers follow ECMAScript
-  (`1.0` → `1`), so `JSON.stringify`-based JCS gives the same bytes.
+  profile is `turn.rejected` with `item_tools_denied` (not retriable). Under the PC's
+  `approval` `ask_in_app`, a tool version or SDK its owner has not approved yet is
+  `turn.rejected` with `tool_consent_required` (retriable; connector.md TA-6). `turn.start`
+  names the version's author and reviewers in `provenance`, and the PC's `approval`, outside
+  `run`, so `input_digest` covers neither.
+- Digests: `input_digest` is the JCS (RFC 8785) SHA-256 of `run`; each output's `digest` is
+  the JCS SHA-256 of its `value`; `run_digest` is the server's memo key. `sdk_digest` is the
+  JCS SHA-256 of `{file name: "sha256:<its bytes>"}`. A file set's digest is `sha256:` over
+  each entry's RFC 8785 form and a line feed (`file-set-page.schema.json`). Numbers follow
+  ECMAScript (`1.0` → `1`), so `JSON.stringify`-based JCS gives the same bytes.
 - `ToolFile.blob_id` is the Git blob ID (SHA-1 of `blob <length>\0<bytes>`) of `text`'s
   UTF-8 bytes; check it before running.
-- Examples: `connector-protocol/examples/turn.start.tool.json` and
-  `turn.finished.tool.json` (true digests). Every example validates with Ajv 2020 strict.
+- Examples: `connector-protocol/examples/turn.start.tool_run.json` and
+  `turn.finished.tool_run.json` (true digests). Every example validates with Ajv 2020 strict.
 
 ## Python tools, workspace files and uploads (2026-10-19)
 
 - Runtime `python` (`ToolRuntimeKind`), `ToolFile.file_name` `<name>.py`. The runtime
   identity adds `environment_digest` (`sha256:` of the tool environment's lock file;
-  `null` for Node). Examples: `turn.start.tool.python.json`, `turn.finished.tool.python.json`.
-- Value kind `workspace_file`, `{path}` relative to the host's workspace. The connector
-  reads the file only with the profile's `item_tools_workspace` (else `turn.rejected`
-  `workspace_access_denied`), copies and hashes it, and reports `tool_run.input_files:
-  {input: {path, sha256, size_bytes}}`. A missing file: `tool_input_unavailable`.
-- Value kind `corpus_import`, `{documents: {sha256, size_bytes}, document_count,
-  segmentation}`. Its `ToolOutputDeclaration.upload` is `{field: "documents", media_type,
-  maximum_bytes}`; `ToolTurnStart.output_upload` is `{url, token}` (outside `tool`, so the
+  `null` for Node).
+- An input the server marks `workspace_file` in `request.json` names a path relative to the
+  host's workspace. The connector reads the file only with the profile's
+  `item_tools_workspace` (else `turn.rejected` `workspace_access_denied`), copies and hashes
+  it, and reports `run_report.input_files: {input: {path, sha256, size_bytes}}`. A missing
+  file: `tool_input_unavailable`.
+- An output declared with `upload` (`{field, media_type, maximum_bytes}`; a corpus import's
+  `documents`) goes to `ToolRunStart.output_upload`, `{url, token}` (outside `run`, so the
   input digest stays stable across attempts). The tool writes `{"file": <path under out/>}`
   in the field; the connector PUTs the file to `<url>/<output>` with `Authorization: Bearer
   <token>`, gets `{sha256, size_bytes}`, and puts that into the value. Failure:

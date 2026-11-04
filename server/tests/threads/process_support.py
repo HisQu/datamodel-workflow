@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.process.tools import parse_tool
 from dmw.content.public.process import SkillContent, StepContent, WorkflowContent
 from dmw.content.public.project import CreateItem, ReplaceItem
+from dmw.threads.protocol.tool_runs import TOOL_RUNS_V2_FEATURE
 from tests.content.process.test_process_item_formats import TOOL_FILE, embedding_tool_file
 from tests.support import admit_any_pins
 
@@ -20,7 +21,8 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import CollectionVersionRef
     from tests.threads.support import World
 
-TOOL_RUNS: Final = "tool_runs/1"
+TOOL_RUNS: Final = TOOL_RUNS_V2_FEATURE
+"""The feature a fake connector lists to get tool runs (`tests/threads/tool_run_support.py`)."""
 
 
 def _guideline_tool_file() -> bytes:

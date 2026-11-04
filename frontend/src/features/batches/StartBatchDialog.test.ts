@@ -26,6 +26,7 @@ const LISTING = vi.hoisted(() => ({}) as RouteOptionListing);
 const PC = vi.hoisted(() => ({}) as ListedConnector);
 Object.assign(LISTING, {
   reportReceivedAt: null,
+  runningVersion: null,
   overridesUsed: [],
   workspaceFileSteps: [],
   suggestedPermissionProfile: "reviewed",

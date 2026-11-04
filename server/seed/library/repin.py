@@ -10,8 +10,8 @@ The rules are those of MVP 1's seed (`seed/processes/repin.py`, whose functions 
 reuses): a pin is `<item id>@<blob id>`, the Git blob ID of the pinned item's file, and the
 server stores every definition in one canonical byte form. It repeats until nothing
 changes, because a new prompt version changes the step that pins it, which changes the
-Workflow that pins the step. The history (`history/`) is recorded and never rewritten. The
-old knowledge-work roots in `HELD_ROOTS` keep the versions they pin until they retire.
+Workflow that pins the step. The history (`history/`) is recorded and never rewritten; it
+keeps every version a Run may have pinned.
 
 It also writes the starter artifact *Segmentation rules* from the converter's
 `tools/text-corpus/dmw_text_corpus/default_rules.json`, so the rules a new project's copy
@@ -88,32 +88,15 @@ def segmentation_rules_artifact(item_id: str, description: str) -> bytes:
     return serialise_definition(stored.item_id, stored.content, REPIN.LIMITS)
 
 
-HELD_ROOTS: Final = frozenset(
-    {
-        "01a19cb5-642f-75be-9be3-20a90ebb1882",  # Annotation mode: annotate the entry
-        "01a15806-d722-75c5-a78e-28ba8305c95a",  # Modelling mode: annotate and model
-        "01a15806-d722-75c5-a78e-28bcd4532639",  # Draft competency questions
-    }
-)
-"""The knowledge-work roots of 2 Nov 2026 that keep the versions they pin, so they and their
-Runs stay as they were while their counterparts marked "(new)" pin the revised steps beside
-them (docs/workflow-design-proposal.md 0.2, Johannes 2 Nov: "I take all recommendations").
-Their files are kept canonical, never repinned; the versions they pin stay in `history/`.
-They leave this set when CS-10 retires them: "Extraction: extract instance data" retired on
-3 Nov (F158), and "Build the annotation guideline" is no longer held since O2 changed its
-render step (3 Nov). Built provisionally, awaiting acceptance."""
-
-
 def problems_after_one_round(
     seed_directory: Path,
     generated: Mapping[Path, bytes],
     *,
     write: bool,
-    held: frozenset[str] = frozenset(),
 ) -> list[str]:
     """One pass over `seed_directory`; the files that are not canonical, not pinned to
-    current versions (but those of the `held` item IDs, which keep their pins), or not the
-    `generated` content written for them. With `write`, those are rewritten."""
+    current versions, or not the `generated` content written for them. With `write`, those
+    are rewritten."""
     problems: list[str] = []
     for path, content in generated.items():
         if not path.is_file() or path.read_bytes() != content:
@@ -126,9 +109,8 @@ def problems_after_one_round(
     }
     for path in files:
         content = path.read_bytes()
-        kept = REPIN.declared_item_id(path) in held
         try:
-            result = REPIN.canonical(content if kept else REPIN.repinned(content, versions))
+            result = REPIN.canonical(REPIN.repinned(content, versions))
         except DmwError as error:
             relative = path.relative_to(seed_directory).as_posix()
             message = f"{relative}: {error.message} {error.details}"
@@ -144,21 +126,19 @@ def repin_seed(
     seed_directory: Path,
     generated: Mapping[Path, bytes],
     description: str,
-    held: frozenset[str] = frozenset(),
 ) -> int:
-    """The command line of a seed's `repin.py`: check or rewrite `seed_directory`, keeping
-    the pins of the `held` item IDs."""
+    """The command line of a seed's `repin.py`: check or rewrite `seed_directory`."""
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--check", action="store_true", help="report only, change nothing")
     arguments = parser.parse_args()
     try:
         if arguments.check:
-            problems = problems_after_one_round(seed_directory, generated, write=False, held=held)
+            problems = problems_after_one_round(seed_directory, generated, write=False)
             for problem in problems:
                 sys.stdout.write(f"not canonical or not pinned to current versions: {problem}\n")
             return 1 if problems else 0
         for _ in range(MAXIMUM_ROUNDS):
-            changed = problems_after_one_round(seed_directory, generated, write=True, held=held)
+            changed = problems_after_one_round(seed_directory, generated, write=True)
             for path in changed:
                 sys.stdout.write(f"rewrote {path}\n")
             if not changed:
@@ -176,7 +156,6 @@ def main() -> int:
         SEED_DIRECTORY,
         {STARTER_RULES_FILE: starter},
         "Canonicalise and repin the library seed.",
-        HELD_ROOTS,
     )
 
 

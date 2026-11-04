@@ -11,10 +11,11 @@ function connector(connectorId: string, online: boolean, approvalPageUrl: string
     state: "active",
     name: "fictional-pc",
     givenName: null,
+    toolApproval: "automatic",
     device: { label: "fictional-pc", platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
     pairedAt: "2026-10-21T08:00:00.000Z",
     revokedAt: null,
-    status: { online, lastSeenAt: null, reportReceivedAt: null, agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl, agentsAtOnce: null },
+    status: { online, lastSeenAt: null, reportReceivedAt: null, runningVersion: null, agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl, agentsAtOnce: null },
     hostedByServer: false,
   };
 }

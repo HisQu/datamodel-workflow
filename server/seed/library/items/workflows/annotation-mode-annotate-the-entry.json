@@ -1,49 +1,125 @@
 {
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Document"},
+        {"type": "https://w3id.org/hisqu/dmw/process#Segment"},
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#CorpusEntry"}
+      ],
+      "default": null,
+      "description": "The document, segment or selected entries the Thread works on.",
+      "destination": "annotation.annotate.subject",
+      "label": "Subject",
+      "name": "subject",
+      "required": true
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": "annotation",
+      "description": "Which accepted results the similar examples come from.",
+      "destination": "annotation.examples.eligible.pool",
+      "label": "Example pool",
+      "name": "example_pool",
+      "parameter": {
+        "default": "modelling",
+        "description": null,
+        "type": "enum",
+        "values": ["annotation", "modelling", "abox"]
+      },
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#integer"}
+      ],
+      "default": 5,
+      "description": "How many similar examples the agent sees.",
+      "destination": "annotation.examples.rank.count",
+      "label": "Number of examples",
+      "name": "example_count",
+      "parameter": {
+        "default": 5,
+        "description": null,
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "required": false
+    },
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": "mean_pooling",
+      "description": "How the examples are ranked by their corpus vectors.",
+      "destination": "annotation.examples.rank.policy",
+      "label": "Ranking",
+      "name": "ranking_policy",
+      "parameter": {
+        "default": "mean_pooling",
+        "description": null,
+        "type": "enum",
+        "values": ["mean_pooling", "subentry_selection"]
+      },
+      "required": false
+    }
+  ],
   "derived_from": null,
-  "description": "Annotate the selected entry for modelling and have a participant review the annotations, which are proposed to project content.",
-  "exports": {
-    "annotations": {"from_step": "review_annotations", "part": "result"},
-    "comment": {"from_step": "review_annotations", "part": "comment"},
-    "expanded": {"from_step": "prepare_subject", "part": "expanded"}
-  },
+  "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, have a participant review them, and save the set after a curator's review.",
+  "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a19cb5-642f-75be-9be3-20a90ebb1882",
   "name": "Annotation mode: annotate the entry",
+  "outcome_conditions": [
+    {"kind": "change_set_merged", "part": "result", "step": "review"}
+  ],
+  "proven": false,
   "steps": [
     {
-      "key": "prepare_subject",
-      "role": "input",
-      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@085b3b9289f9bc3ab0aba808e56ef50d5703d585"
+      "key": "annotation",
+      "role": "main",
+      "workflow": "01a1a0df-4f92-7311-89c3-39c8e93fc9df@7bfee27dfe9513bf14830a1ac951b0ef3eed3348"
     },
     {
       "input_bindings": {
-        "expanded": {"from_step": "prepare_subject", "part": "expanded"}
+        "annotations": {"from_step": "annotation", "part": "annotations"}
       },
-      "key": "annotate",
+      "key": "save",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@3d6a26b5baa8733ffd66fe64ea798effc213ade7"
+      "step": "01a1a0df-4f92-7311-89c3-39c95a8242c9@538a5a05686ca602e98718e8fa544c999f8b3028"
     },
     {
       "input_bindings": {
-        "annotations": {"from_step": "annotate", "part": "result"}
+        "change_set": {"from_step": "save", "part": "change_set"}
       },
-      "key": "review_annotations",
+      "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b7e115c966@eb30f85585b49c5dba931a8935d9a9e4616e6c56"
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@0271e63a5dd6f151ef171e7b3b91bf8f34f8383e"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "review", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-0762932aae76@17f0bafc1956aca7f84c50ac44be93b72827533c"
     }
   ],
   "structure": {"kind": "sequence"},
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Annotieren Sie den ausgewählten Eintrag für die Modellierung und lassen Sie die Annotationen prüfen; sie werden für den Projektinhalt vorgeschlagen.",
+      "description": "Annotieren Sie die Einträge im Originaltext mit ähnlichen Beispielen und dem Forschungsanliegen, lassen Sie sie prüfen und speichern Sie den Satz nach der Kuration.",
       "input_labels": {"subject": "Dokument oder Auswahl"},
       "name": "Annotationsmodus: den Eintrag annotieren"
     },
     "en": {
-      "description": "Annotate the selected entry for modelling and have a participant review the annotations, which are proposed to project content.",
+      "description": "Annotate the selected entries on their raw text, with similar annotated examples and the research intent, have a participant review them, and save the set after a curator's review.",
       "input_labels": {"subject": "Document or selection"},
       "name": "Annotation mode: annotate the entry"
     }

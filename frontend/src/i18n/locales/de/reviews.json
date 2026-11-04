@@ -47,11 +47,11 @@
       "keepOffer_one": "{{count}} neuen Begriff mit Wert unter {{threshold}} behalten",
       "keepOffer_other": "{{count}} neue Begriffe mit Wert unter {{threshold}} behalten",
       "keepRow": "{{term}} könnte {{target}} doppeln (Wert {{score}})",
-      "markConfirm_one": "{{count}} Einheit jetzt als OK markieren",
-      "markConfirm_other": "{{count}} Einheiten jetzt als OK markieren",
-      "markOffer_one": "{{count}} Einheit als OK markieren",
-      "markOffer_other": "{{count}} Einheiten als OK markieren",
-      "nothing": "Hier ist nichts sicher gesammelt zu entscheiden. Einheiten mit Befunden, möglichen Dubletten oder fehlschlagenden Prüfungen werden einzeln entschieden.",
+      "markConfirm_one": "{{count}} Abschnitt jetzt als gesichtet markieren",
+      "markConfirm_other": "{{count}} Abschnitte jetzt als gesichtet markieren",
+      "markOffer_one": "{{count}} Abschnitt als gesichtet markieren",
+      "markOffer_other": "{{count}} Abschnitte als gesichtet markieren",
+      "nothing": "Hier ist nichts sicher gesammelt zu entscheiden. Abschnitte mit Befunden, möglichen Dubletten oder fehlschlagenden Prüfungen werden einzeln entschieden.",
       "reason": "Warum das keine Dubletten sind",
       "title": "Gesammelt entscheiden"
     },
@@ -64,11 +64,11 @@
       "duplicates_one": "{{count}} mögliche Dublette zu klären",
       "duplicates_other": "{{count}} mögliche Dubletten zu klären",
       "effect": {
-        "approve_one": "Prüfung · {{count}} Änderung freigeben",
-        "approve_other": "Prüfung · {{count}} Änderungen freigeben",
+        "approve_one": "Review · {{count}} Änderung freigeben",
+        "approve_other": "Review · {{count}} Änderungen freigeben",
         "basis": "DMW-Basis · Bibliotheksaktualisierung freigeben",
-        "review_one": "Prüfung · {{count}} Änderung prüfen",
-        "review_other": "Prüfung · {{count}} Änderungen prüfen",
+        "review_one": "Review · {{count}} Änderung ansehen",
+        "review_other": "Review · {{count}} Änderungen ansehen",
         "revise_one": "Vorschlag · {{count}} Änderung überarbeiten",
         "revise_other": "Vorschlag · {{count}} Änderungen überarbeiten"
       },
@@ -109,8 +109,8 @@
       "at": "{{name}}, bei {{unit}}",
       "here": "Gerade hier:",
       "isHere": "Auch hier: {{names}}",
-      "label": "Wer diese Prüfung offen hat",
-      "newHead": "Dieser Änderungssatz hat einen neuen Stand, seit Sie ihn geöffnet haben. Markierungen an unveränderten Einheiten gelten weiter.",
+      "label": "Wer dieses Review offen hat",
+      "newHead": "Dieser Änderungssatz hat eine neue Version, seit Sie ihn geöffnet haben. Markierungen an unveränderten Abschnitten gelten weiter.",
       "reload": "Neu laden"
     },
     "requests": {
@@ -131,10 +131,10 @@
         "open": "Offen",
         "withdrawn": "Zurückgezogen"
       },
-      "thisUnit": "Diese Einheit",
+      "thisUnit": "Dieser Abschnitt",
       "title": "Um Durchsicht gebeten",
-      "units_one": "{{count}} Einheit",
-      "units_other": "{{count}} Einheiten",
+      "units_one": "{{count}} Abschnitt",
+      "units_other": "{{count}} Abschnitte",
       "whole": "Ganzer Änderungssatz",
       "whom": "Wen bitten",
       "withdraw": "Zurückziehen"
@@ -153,7 +153,7 @@
     "via": "über das, was es festlegt"
   },
   "curation": {
-    "actionBar": "Aktionen zu dieser Einheit",
+    "actionBar": "Aktionen zu diesem Abschnitt",
     "actions": {"add": "Hinzufügen", "replace": "Ersetzen", "skip": "Überspringen"},
     "affectedExplained": "Der Änderungssatz ändert dieses Element nicht, aber es verwendet Begriffe, die der Änderungssatz ändert. Sie können kommentieren; es blockiert nichts.",
     "after": "Nachher",
@@ -192,7 +192,7 @@
       "anyone": "Wer kommentieren darf, kann das markieren.",
       "decides": "Wer entscheidet",
       "discussion": "Diskussion",
-      "label": "Kontext dieser Einheit",
+      "label": "Kontext dieses Abschnitts",
       "marks": "Markierungen",
       "noMarks": "Noch hat niemand das markiert.",
       "othersCurate": "von anderen kuratiert",
@@ -200,18 +200,18 @@
       "youCurate": "Sie kuratieren es"
     },
     "decide": {
-      "unmarked_one": "{{count}} Ihrer Einheiten ist nicht als OK markiert. Trotzdem freigeben?",
-      "unmarked_other": "{{count}} Ihrer Einheiten sind nicht als OK markiert. Trotzdem freigeben?"
+      "unmarked_one": "{{count}} Ihrer Abschnitte ist nicht als gesichtet markiert. Änderungssatz trotzdem freigeben?",
+      "unmarked_other": "{{count}} Ihrer Abschnitte sind nicht als gesichtet markiert. Änderungssatz trotzdem freigeben?"
     },
     "download": {
       "markdown": "Vorschlag als Markdown",
-      "open": "Download",
+      "open": "Herunterladen",
       "turtle": "{{name}} als Turtle"
     },
     "edit": {
-      "explain": "Speichert einen neuen Stand dieses Änderungssatzes. Prüfungen und Konfliktprüfung laufen erneut; Markierungen an unveränderten Einheiten bleiben.",
+      "explain": "Speichert eine neue Version dieses Änderungssatzes. Prüfungen und Konfliktprüfung laufen erneut; Markierungen an unveränderten Abschnitten bleiben.",
       "open": "Turtle bearbeiten",
-      "save": "Als neuen Stand speichern",
+      "save": "Als neue Version speichern",
       "title": "{{name}} bearbeiten"
     },
     "evidence": {
@@ -224,7 +224,7 @@
     "explain": {
       "drop_new": "Entfernt aus diesem Änderungssatz alle Aussagen, die {{term}} nennen, sowie die zugehörigen Verweise in Labellisten. Nicht möglich, solange sich eine Frage des Änderungssatzes auf den Begriff bezieht.",
       "keep_new": "Behält {{term}} als eigenen Begriff.",
-      "merge_into": "Entfernt {{term}}, schreibt {{target}} überall dort, wo der Änderungssatz ihn verwendet hat (Module, Shapes, Beispiele, Fragen, Labellisten), und wendet die Feldauswahl auf {{target}} an."
+      "merge_into": "Entfernt {{term}}, schreibt {{target}} überall dort, wo der Änderungssatz ihn verwendet hat (Ontologiemodule, Shapes, Beispiele, Fragen, Labellisten), und wendet die Feldauswahl auf {{target}} an."
     },
     "fields": {
       "altLabel": "Weitere Bezeichnung",
@@ -239,52 +239,52 @@
       "seeAlso": "Siehe auch"
     },
     "fieldsCaption": "{{name}}, Feld für Feld, vorher und nachher",
-    "focusLabel": "Einheit im Fokus",
+    "focusLabel": "Abschnitt im Fokus",
     "itemSentence": {
       "added": "Fügt {{name}} hinzu.",
       "modified": "Ändert {{name}}.",
       "removed": "Entfernt {{name}}."
     },
     "keep": {
-      "module": "Modul",
+      "module": "Ontologiemodul",
       "moduleUnchanged": "Bleibt in {{name}}",
       "narrower": "als engerer Begriff von {{target}}"
     },
     "keys": {
       "close": "Notiz oder Hilfe schließen",
       "columns": "Gliederung und Kontext aus- oder einblenden",
-      "comment": "Diese Einheit kommentieren",
-      "decide": "Freigeben, Änderungen erbitten, übernehmen",
+      "comment": "Diesen Abschnitt kommentieren",
+      "decide": "Änderungssatz freigeben, Änderungen erbitten, Änderungssatz übernehmen",
       "filter": "Gliederung filtern",
       "help": "Tasten zeigen",
       "needsChange": "Braucht eine Änderung, mit Notiz",
-      "ok": "Als OK markieren",
+      "ok": "Als gesichtet markieren",
       "resolve": "Neuen behalten, zusammenführen, neuen verwerfen",
       "technical": "Technische Details ein oder aus",
       "title": "Tasten",
-      "units": "Nächste oder vorige Einheit",
-      "unresolved": "Nächste oder vorige ungeklärte Einheit"
+      "units": "Nächster oder vorheriger Abschnitt",
+      "unresolved": "Nächster oder vorheriger ungeklärter Abschnitt"
     },
     "kinds": {
-      "affected": "item",
-      "checks": "check",
+      "affected": "das Element",
+      "checks": "die Prüfung",
       "classes": "die Klasse",
-      "conversation": "conversation",
+      "conversation": "die Review-Übersicht",
       "individuals": "das Individuum",
-      "items": "item",
+      "items": "das Element",
       "properties": "die Eigenschaft",
       "terms": "den Begriff"
     },
     "marks": {
-      "clearOk": "Als OK markiert · rückgängig",
+      "clearOk": "Als gesichtet markiert · rückgängig",
       "needsChange": "Braucht eine Änderung",
-      "notYours": "Sie kuratieren kein Element dieser Einheit.",
+      "notYours": "Sie kuratieren kein Element dieses Abschnitts.",
       "note": "Was sich ändern muss",
-      "ok": "OK",
+      "ok": "Gesichtet",
       "sendNote": "Senden",
-      "short": {"needs_change": "braucht eine Änderung", "ok": "OK"}
+      "short": {"needs_change": "braucht eine Änderung", "ok": "gesichtet"}
     },
-    "nextUnresolved": "Nächste offene",
+    "nextUnresolved": "Nächster offener",
     "openDecisions_one": "{{count}} offene Entscheidung",
     "openDecisions_other": "{{count}} offene Entscheidungen",
     "otherAdded_one": "{{count}} weitere Aussage hinzugefügt",
@@ -292,7 +292,7 @@
     "otherRemoved_one": "{{count}} weitere Aussage entfernt",
     "otherRemoved_other": "{{count}} weitere Aussagen entfernt",
     "outline": {
-      "conversation": "Gespräch",
+      "conversation": "Review-Übersicht",
       "duplicate": "mögliche Dublette",
       "filter": {
         "all": "Alle",
@@ -305,7 +305,7 @@
         "affected": "Betroffene Elemente",
         "checks": "Prüfungen",
         "classes": "Klassen",
-        "conversation": "Gespräch",
+        "conversation": "Review-Übersicht",
         "individuals": "Individuen",
         "items": "Elemente",
         "properties": "Eigenschaften",
@@ -313,11 +313,11 @@
       },
       "label": "Gliederung des Reviews",
       "needsMe": "braucht Sie",
-      "search": "Einheiten filtern",
-      "units": "Einheiten des Reviews"
+      "search": "Abschnitte filtern",
+      "units": "Review-Abschnitte"
     },
     "rename": {
-      "explain": "Schreibt die neue IRI in jedes Modul und in die Beispiele, Fragen und Labellisten dieses Änderungssatzes, als einen neuen Stand.",
+      "explain": "Schreibt die neue IRI in jedes Ontologiemodul und in die Beispiele, Fragen und Labellisten dieses Änderungssatzes, als eine neue Version.",
       "label": "Neue IRI",
       "open": "IRI umbenennen…",
       "send": "Umbenennen"
@@ -331,10 +331,12 @@
       "drop_new": "Verworfen von {{name}}",
       "dropped_one": "{{count}} Aussage ohne Ersatz entfernt",
       "dropped_other": "{{count}} Aussagen ohne Ersatz entfernt",
-      "item": "{{name}}: {{uses}} Verwendungen umgeschrieben, {{added}} Aussagen hinzugefügt, {{removed}} entfernt",
+      "item": "{{name}}: {{uses}}, {{added}} hinzugefügt, {{removed}} entfernt",
       "keep_new": "Von {{name}} als eigener Begriff neben {{target}} beibehalten",
       "merge_into": "Von {{name}} mit {{target}} zusammengeführt",
-      "noCommit": "Nichts zu ändern: kein neuer Stand."
+      "noCommit": "Nichts zu ändern: keine neue Version.",
+      "uses_one": "{{count}} Verwendung umgeschrieben",
+      "uses_other": "{{count}} Verwendungen umgeschrieben"
     },
     "scores": {
       "lexical": "Namen {{value}}",
@@ -368,13 +370,17 @@
   },
   "decisions": {
     "acknowledged": "bestätigt: {{note}}",
-    "actions": {"approve": "Freigeben", "request_changes": "Zurücksenden", "scrap": "Verwerfen"},
+    "actions": {
+      "approve": "Änderungssatz freigeben",
+      "request_changes": "Zurücksenden",
+      "scrap": "Verwerfen"
+    },
     "barLabel": "Ihre Entscheidung",
     "by": "von {{name}} {{time}}",
     "byYou": "von Ihnen {{time}}",
     "commentFor": {
       "approve": "Kommentar (optional)",
-      "merge": "Warum diese Version übernehmen?",
+      "merge": "Warum diesen Änderungssatz übernehmen?",
       "request_changes": "Was soll sich ändern?",
       "resubmit": "Was haben Sie geändert? (optional)",
       "scrap": "Warum verwerfen?"
@@ -382,7 +388,7 @@
     "external": {
       "author": "Ursprünglicher Autor: {{name}}",
       "explanation": "Historischer Nachweis; diese Entscheidungen zählen nicht als lokale Freigaben.",
-      "head": "Ursprünglich geprüfter Stand: {{head}}",
+      "head": "Ursprünglich gesichtete Version: {{head}}",
       "invited": "eingeladenes Konto; E-Mail nicht verifiziert",
       "matched": "verifiziertes Konto zugeordnet",
       "title": "Importierter Review-Verlauf",
@@ -398,22 +404,29 @@
     "none": "Noch hat niemand entschieden.",
     "notCurator": "Sie kuratieren keines der geänderten Elemente: Sie können mitdiskutieren, aber nicht entscheiden.",
     "outdated": "zu einer früheren Version",
-    "resubmit": "Erneut zur Prüfung einreichen",
+    "resubmit": "Erneut zum Review einreichen",
     "resubmitReason": "Änderungen wie erbeten vorgenommen.",
     "title": "Entscheidungen"
+  },
+  "fold": {
+    "fold": "Darin zusammenfassen",
+    "keep": "Behalten",
+    "open": "Zusammenfassen…",
+    "question": "Wortlaut",
+    "submit": "Zusammenfassen"
   },
   "graphDiff": {
     "abstractStep": "abstrakter Schritt",
     "binding": "Verbindung {{target}} ← {{source}}",
     "bindings": "Verbindungen",
     "inputs": "Eingaben",
-    "pipeline": "Ablauf",
-    "subWorkflow": "Unter-Workflow"
+    "pipeline": "Hauptablauf",
+    "subWorkflow": "Teilprozessschema"
   },
   "inThread": {
     "decidedIn": "In seinem Durchlauf entschieden",
     "elsewhere": "Über diesen Änderungssatz entscheidet ein anderer Durchlauf; dort wird geantwortet.",
-    "noChangeSet": "Die Eingabe dieses Prüfschritts nennt noch keinen Änderungssatz.",
+    "noChangeSet": "Die Eingabe dieses Review-Schritts nennt noch keinen Änderungssatz.",
     "openOwner": "Diesen Durchlauf öffnen"
   },
   "index": {
@@ -430,7 +443,7 @@
     "changedFields": "Geänderte Felder: {{fields}}",
     "discussion": "Diskussion dieses Elements",
     "fieldDiff": "Geänderte Felder",
-    "graphDiff": "Workflow-Graph",
+    "graphDiff": "Prozessschema-Graph",
     "loadingDefinition": "Beide Versionen werden gelesen…",
     "loadingText": "Die Texte werden geladen …",
     "lookedAt": "Habe ich angesehen",
@@ -450,12 +463,12 @@
   },
   "kinds": {"corpus": "Korpus", "knowledge_data": "Wissensdaten"},
   "levels": {
-    "check": "Prüfen",
+    "check": "Bitte ansehen",
     "checkExplained_one": "{{count}} zum Ansehen: etwas, worauf es sich stützt, hat seine Bedeutung geändert",
     "checkExplained_other": "{{count}} zum Ansehen: etwas, worauf sie sich stützen, hat seine Bedeutung geändert",
     "conflict": "Konflikt",
-    "conflictExplained_one": "{{count}} braucht eine Prüfung: etwas, worauf es sich stützt, fehlt oder widerspricht",
-    "conflictExplained_other": "{{count}} brauchen eine Prüfung: etwas, worauf sie sich stützen, fehlt oder widerspricht",
+    "conflictExplained_one": "{{count}} stützt sich auf etwas, das fehlt oder ihm jetzt widerspricht",
+    "conflictExplained_other": "{{count}} stützen sich auf etwas, das fehlt oder ihnen jetzt widerspricht",
     "info": "Info",
     "infoExplained_one": "{{count}} zur Information: nichts Verbundenes verwendet es",
     "infoExplained_other": "{{count}} zur Information: nichts Verbundenes verwendet sie"
@@ -473,11 +486,11 @@
       "retired": "Stillgelegt",
       "withdrawn": "Zurückgezogen"
     },
-    "withdrawnNote": "Als falsch oder unsicher zurückgezogen: nichts führt es mehr aus, und laufende Durchläufe halten vor ihrem nächsten Turn an. Seine Ergebnisse stehen zur erneuten Prüfung an."
+    "withdrawnNote": "Als falsch oder unsicher zurückgezogen: nichts führt es mehr aus, und laufende Durchläufe halten vor ihrem nächsten Turn an. Seine Ergebnisse stehen zum erneuten Review an."
   },
   "merge": {
     "acknowledge": "Ich habe die offenen Konflikte und fehlgeschlagenen oder fehlenden Prüfungen gesehen und übernehme trotzdem.",
-    "action": "Diese Version übernehmen",
+    "action": "Änderungssatz übernehmen",
     "note": "Warum das Übernehmen trotzdem richtig ist (wird mit gespeichert)",
     "waiting_one": "{{count}} Element braucht noch die Freigabe seiner Kuratorin oder seines Kurators.",
     "waiting_other": "{{count}} Elemente brauchen noch die Freigabe ihrer Kuratorinnen oder Kuratoren."
@@ -504,7 +517,7 @@
     "proposedByYou": "Von Ihnen vorgeschlagen {{time}}",
     "savedFrom": "Gespeichert aus Durchlauf",
     "termDiscussions": "Kommentare und Issues zu den berührten Begriffen",
-    "threadEntry": "Eintrag {{number}}"
+    "threadEntry": "Durchlauf-Eintrag {{number}}"
   },
   "predicates": {
     "allValuesFrom": "auf nur",
@@ -523,7 +536,7 @@
   },
   "states": {
     "merged": "Übernommen",
-    "open": "Wartet auf Prüfung",
+    "open": "Wartet auf Review",
     "scrapped": "Verworfen",
     "sent_back": "Zurückgeschickt"
   },

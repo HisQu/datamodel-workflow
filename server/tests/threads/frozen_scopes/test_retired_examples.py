@@ -56,8 +56,8 @@ async def test_examples_using_a_retired_term_drop_out(processes_world: World) ->
         bindings,
     )
     page = await world.threads.source_inputs.page(items, offset=0, limit=10)
-    texts = await world.threads.source_inputs.texts(items, tuple(u.unit for u in page.units))
-    assert [unit.text for unit in texts.units] == ["A fictional lantern."]
+    texts = [await world.threads.source_inputs.unit_text(items, unit) for unit in page.units]
+    assert texts == ["A fictional lantern."]
 
 
 async def test_test_data_that_must_fail_is_never_a_candidate(processes_world: World) -> None:
@@ -87,8 +87,8 @@ async def test_test_data_that_must_fail_is_never_a_candidate(processes_world: Wo
         bindings,
     )
     page = await world.threads.source_inputs.page(items, offset=0, limit=10)
-    texts = await world.threads.source_inputs.texts(items, tuple(u.unit for u in page.units))
-    assert [unit.text for unit in texts.units] == ["A fictional lantern."]
+    texts = [await world.threads.source_inputs.unit_text(items, unit) for unit in page.units]
+    assert texts == ["A fictional lantern."]
 
 
 async def test_examples_last_changed_before_the_cut_off_drop_out(processes_world: World) -> None:
@@ -124,8 +124,8 @@ async def test_examples_last_changed_before_the_cut_off_drop_out(processes_world
         bindings,
     )
     page = await world.threads.source_inputs.page(items, offset=0, limit=10)
-    texts = await world.threads.source_inputs.texts(items, tuple(u.unit for u in page.units))
-    assert [unit.text for unit in texts.units] == ["A fictional after."]
+    texts = [await world.threads.source_inputs.unit_text(items, unit) for unit in page.units]
+    assert texts == ["A fictional after."]
 
 
 def _bindings(module: str, version: str) -> ArtifactContent:

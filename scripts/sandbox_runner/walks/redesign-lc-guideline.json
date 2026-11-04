@@ -7,10 +7,10 @@
         {"click": "/^Project/", "role": "button", "wait": 800},
         {"click": "RG", "exact": true, "role": "menuitem", "wait": 2500},
         {"dump": true, "full": true, "goto": "/workflows", "shot": "lc-01-workflows", "wait": 4000},
-        {"hover": "Build the annotation guideline (new)"},
+        {"hover": "Build the annotation guideline"},
         {"exact": true, "hover": "Build the annotation guideline"},
         {
-          "click": "Build the annotation guideline (new)",
+          "click": "Build the annotation guideline",
           "dump": true,
           "full": true,
           "nth": 0,
@@ -65,7 +65,7 @@
           "shot": "lc-05-workflows-de",
           "wait": 4000
         },
-        {"hover": "Die Annotationsrichtlinie erstellen (neu)"}
+        {"hover": "Die Annotationsrichtlinie erstellen"}
       ],
       "as": "historian",
       "locale": "de-DE"

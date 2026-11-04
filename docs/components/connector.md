@@ -144,9 +144,6 @@ profile = "dedicated"                       # or "user": the user's normal agent
 profile_environment_variable = "CLAUDE_CONFIG_DIR"
 permission_mode = "default"                 # tool approval: one of the agent's own modes (TA-3)
 
-[tool_consent]
-web_app_answers = "accepted"                # or "off": answers only on this PC (TA-6)
-
 [agents.codex]
 adapter = "@agentclientprotocol/codex-acp"
 profile = "dedicated"
@@ -832,13 +829,18 @@ add an OS boundary). `RLIMIT_AS` is not enforced on macOS. Review stays the boun
 (ADR-0015).
 
 **Environments.** `PythonEnvironments` keys an environment by the script block and the
-installer settings (platform, `python_preference`, the wheels in `find_links`), under
-`<data folder>/tool-environments/<key>/`. It runs `uv venv`, `uv pip compile
+installer settings (platform, `python_preference`, the wheels in `find_links`, the PyTorch
+backend), under `<data folder>/tool-environments/<key>/`. It runs `uv venv`, `uv pip compile
 --generate-hashes --exclude-newer`, `uv pip sync --require-hashes --compile-bytecode`, and
 writes `ready.json` last, so a half install is never used. uv gets the connector's paths and
 proxy variables only, never a key. `[tool_runtimes.python]`: `enabled`, `uv`,
 `python_preference`, `find_links` (folders of first-party wheels such as the annual-report
-converter), `install_timeout_seconds`, `uv_cache_directory`. Where the configured uv doesn't
+converter), `install_timeout_seconds`, `uv_cache_directory`, `torch_backend` (3 Nov, GPU-1;
+built provisionally): uv's `--torch-backend` for both steps, default `auto`, so a tool that
+needs PyTorch gets the build for this PC's graphics card from PyTorch's own index, and `cpu`
+opts out; any other value is refused when the file is read. Only PyTorch's own packages come from that index; wheels only and every hash checked
+stay. The CUDA build is a far larger first download, which `install_timeout_seconds` has to
+cover. A connector from before the setting installs each tool environment once more. Where the configured uv doesn't
 start, the connector downloads the uv `versions.toml` pins for this system when the first tool
 needs it, checked against its sha256 (`tools/python/uvProgram.ts`; plan CI-4.6); a packaged
 connector also carries the reviewed first-party wheels, each pinned to the carried bytes' digest.
@@ -873,6 +875,9 @@ with a second hard link is refused, so a tool cannot make the connector upload a
 the user's (security review L-6).
 
 ## As built: statement units (2026-10-28)
+
+Superseded on 3 Nov by the tool-agnostic connector (below): the connector knows no unit
+kind, and the server sends a scope's units as a file set. Kept as the record of the slice.
 
 Built provisionally, awaiting acceptance of the slice; the protocol change is the
 orchestrator's, as the connector protocol's contract authority (batch15-fixes-pages, the
@@ -909,7 +914,10 @@ and runtime (processes.md P-7, ADR-0018, `src/tools/localData.ts`):
   `models/.dmw-fetched/`: a snapshot folder alone may be a fetch cut short, which the next run
   resumes. Runs that need the same model wait for one fetch, each with its own progress and
   cancel. Its bytes show on the step until the tool starts; a failed fetch fails the run
-  `tool_model_unavailable`, saying why. The tool run itself needs no network.
+  `tool_model_unavailable`, saying why. Those bytes, and the 8 GiB a fetch may download, are
+  what all of `models/` gains from the fetch's start: huggingface_hub keeps large files in a
+  shared `models/blobs/` beside the model's own folder, and files already there count for
+  nothing. The tool run itself needs no network.
 
 `request.json` names both (`derived_data_folder`, `model_folder`, in place of the reserved
 `model_endpoint`); the SDKs offer `derived_data(digest)`, `derived_work_folder(name)` and
@@ -1030,6 +1038,9 @@ So before a tool **version** runs on a PC for the first time, the PC's owner is 
 Review on the server and this consent are the boundary; the runtimes' limits are defence
 in depth (Honest limits above). Not built: a reviewer signature pinned at pairing, so that
 a compromised server cannot claim a review that did not happen (H-1 fix 4).
+
+Since 3 Nov the owner is asked about the tool SDK the server sends with a run, too, once per
+SDK version ("As built: the tool-agnostic connector", below).
 
 ## Tool approval
 
@@ -1213,8 +1224,7 @@ from the PC; it is the question for Johannes below.
 
 - **Where it shows.** A tool turn's `turn.rejected` with `tool_consent_required` carries the
   request it waits on (`pending_approval`, feature `tool_approvals/1`): the request ID, the
-  turn's input digest, when it expires, whether the PC takes web app answers, and the tool's
-  details as the page shows them. The server keeps the newest copy on the turn while it
+  turn's input digest, when it expires, and the tool's details as the page shows them. The server keeps the newest copy on the turn while it
   waits and lists every waiting turn of the Thread with it (`awaiting_approvals`): the open
   turn, and a tool run its agent asked for (`run_tool`) beside its agent's turn. It holds no
   answer of its own. The host's current step, or the tool run's block, shows "‹tool› wants
@@ -1225,11 +1235,10 @@ from the PC; it is the question for Johannes below.
   `answer`); only the Thread's host who hosted the turn may answer, and only while the turn
   waits on that request. The hub sends `tool_approval.answer` to the turn's connector and
   waits up to ten seconds for `tool_approval.answered`, whose outcome the step shows:
-  `recorded`, `not_pending`, `expired`, `off` or `not_owner`; `no_answer` and
+  `recorded`, `not_pending`, `expired` or `not_owner`; `no_answer` and
   `update_needed` come from the server. Once recorded, the turn is sent again at once.
 - **What the connector takes** (`src/tools/consent/webAppAnswers.ts`). It records the answer
-  as the owner's (`via: web_app`) only when all of these hold: the PC's owner allows it
-  (`[tool_consent] web_app_answers`, default `accepted`); the answer comes from the account
+  as the owner's (`via: web_app`) only when all of these hold: the answer comes from the account
   the server said the connector is paired with (`connection.welcome` `user_id`); it names an
   open request by its ID, its tool version, and a turn that waits on it with that turn's
   input digest, which covers the tool's code and this run's inputs; and that turn asked
@@ -1247,24 +1256,38 @@ from the PC; it is the question for Johannes below.
   reply, so the step says the PC did not answer and the person tries again. The
   page reads its view every few seconds, so its card closes; the Thread's prompt closes
   when the turn runs or fails. Changing a given answer stays possible from the page's list.
-- **Turning it off.** `web_app_answers = "off"` under `[tool_consent]` in `connector.toml`:
-  the Thread then says the PC takes answers only on its own page, and offers to open it
-  there. A toggle on the PC's own page is not built (F49 wants no console); the running
-  connector reads the setting when it starts.
+- **The PC's setting** (Johannes, 3 Nov 18:47: "i would like that to just be an in app
+  setting like with all the things in t3 code or providers where you just autoapprove or have
+  approval at least be in app i can't have that always pop upnon some remote PC where i am
+  not at when i am using the app"; built provisionally, awaiting acceptance). Each PC's
+  **Tool approval** sits in its Details on the Connectors page: **Automatic** (the default,
+  also for a PC paired before the setting) or **Ask in the app**. The server keeps it on the
+  PC's record (`tool_approval`, set through `PATCH /connectors/{id}`, its owner only) and
+  sends it with every run (`ToolRunStart.approval`, outside `run` and its digest). Automatic
+  runs a new tool and SDK version as the agent's mode that never asks does (TA-3); Ask in the
+  app waits as above, in the Run. Either way the PC prompts nothing: no browser opens, the
+  terminal prints no link, and the tray shows no waiting approvals. A version its owner
+  declined stays declined under Automatic. Retired with it: `[tool_consent] web_app_answers`
+  (an older file still loads; the key is ignored) and the `off` outcome.
 
 **Security reasoning.** Without the relay, approving needs the owner's hands on the PC: a
 compromised server or a stolen web login can ask, never approve. With it, the answer passes
 the server, so it is exactly as trustworthy as the server and the owner's web session. What
 bounds that: an answer applies only to a version a turn on that PC is waiting for right now
 (no blanket grant, no library, no change of the permission mode); only from the account the
-PC is paired with; once; and the owner can turn it off for each PC. What it does not bound: a
-compromised DMW server can send a tool turn and then answer it, so in every permission mode
-it gets what TA-3's "Honest limits" already grant it in the mode that never asks: a reviewed
-tool version runs within the runtimes' limits, which are defence in depth, not a sandbox. A
-stolen web session can approve a version a turn waits for while it waits. The closing step
-is an answer signed in the browser with a key the PC linked once (D38 (a)'s "linked with a
-code shown in the connector's window"), which the server could relay but not forge; it is
-not built.
+PC is paired with; once. What it does not bound: a compromised DMW server can send a tool
+turn and then answer it, so in every permission mode it gets what TA-3's "Honest limits"
+already grant it in the mode that never asks: a reviewed tool version runs within the
+runtimes' limits, which are defence in depth, not a sandbox. A stolen web session can approve
+a version a turn waits for while it waits.
+
+With the setting in the app (3 Nov), the server's word decides. Under Automatic, the default,
+a compromised server runs the code it sends on every PC so set; under Ask in the app it can
+forge the answer or change the setting itself. The PC-side guard of design T-1 (a), the
+owner's answer on the PC, is gone in both. A release signature checked through `SdkTrust`
+(T-1 (b)) brings it back for the SDK; tool code would need its own signature (reviewers'
+signatures), which is not built, nor is an answer signed in the browser with a key the PC
+linked once (D38 (a)'s "linked with a code shown in the connector's window").
 
 ### As built: who may open the page (2026-10-26, app audit)
 
@@ -1295,3 +1318,60 @@ against `127.0.0.1`). The refusal page names both ways that work: the button in 
 the paired address, and `dmw-connector tools page` on the PC. Any refused navigation
 (403, 404, 500) now gets that readable page. The page's script still gets JSON. Tool
 consent's design may change with decision D7; this fixes the link as built.
+
+## As built: the tool-agnostic connector (`tool_runs/2`, 3 Nov 2026)
+
+Johannes, 3 Nov 09:02: "The connector needs to be agnostic for any tooling while mainly
+providing the llm support, the sandbox and so on should just work as if the model are running
+tools on your computer in the sandbox area" ([source](../sources/johannes-intent-2026-11-03-connector.md)).
+Shape A ("files in, files out") and T-1 (a) accepted by Johannes, 3 Nov 12:14.
+
+**Owners.** The connector provides the LLM and agent routes, pairing and a generic sandbox. The
+server owns the tool SDK, versioned with the server (`server/src/dmw/threads/tool_runs/sdk/`,
+pinned by `tool-sdk.lock.toml`; `just check-tool-sdk` fails when an SDK file changes without a
+new version), the request format the SDK reads, and the inputs, sent as files. A new tool, SDK
+helper or content kind needs no connector release. The launchers stay the connector's
+(`connector/tool-launchers/`): they are the sandbox.
+
+**The run folder** is the same for every runtime: the launcher, the SDK files, the tool file,
+the server's `request.json` (`dmw-tool-request/2`), the connector's `run.json` (`dmw-run/1`:
+this PC's folders and what it staged), `inputs/<input>/` (file sets and workspace copies),
+`listings/<input>.jsonl` (one checked entry per staged file), `out/` and `tmp/`. A tool reads
+them only through the SDK.
+
+**What the connector checks before anything runs:**
+
+1. `input_digest` over `run`.
+2. The tool file against its Git blob ID, and the PC owner's answer for that tool version.
+3. The SDK: its file names (`dmw_…` or `dmw-…`, never a name the run folder uses), its identity
+   (`sdk_digest`, the SHA-256 of `{file name: "sha256:<bytes>"}`, computed here), and the PC
+   owner's answer for that digest.
+4. The staging budget against the declared totals of every file set; then each listing page
+   against the set's digest, each file against its entry's digest, and the bytes against the
+   budget as they arrive.
+
+**Staging budget** (built provisionally, awaiting measurement on RG): `[limits]
+maximum_staged_input_megabytes` (default 4096) and `maximum_staged_input_files` (default
+200000), for all inputs of one run together. Each file is charged its listing line, one 4 KiB
+allocation unit for itself and one for each new folder, and its size, so a million empty files
+or deep folders are refused before content is read. Files are cached on the PC by digest and
+a file the run needs twice is fetched once.
+
+**Consent to the SDK (T-1 (a)).** The owner approves each SDK version once, as a tool version.
+A request asks about a fixed target, the keys unanswered when it was made (tool version, SDK
+digest or both); every answer names its request and sets only that target's unanswered keys,
+under the store's lock, so the first answer to a key wins. A declined key closes every request
+that holds it. `tools forget <sha256-jcs:…>` forgets an SDK answer. Who stands behind an SDK is
+one check (`SdkTrust`, `tools/consent/toolConsent.ts`), which a release signature replaces once
+DMW's release key exists (T-1 (b); Johannes, 3 Nov 12:43, RE-1). Stored on the PC:
+`tool-consent.json` gains `sdk_answers`, each request gains `target`; files written before read
+as before, a stored request asking about its tool version.
+
+**Compatibility** (decisions O-1 and O-2): this connector lists only `tool_runs/2`. A server of
+this release sends tool turns only to such a connector; to an older one it sends the existing
+"update the connector" refusal, and agent turns keep working. So after this release's deploy, a
+PC still on 0.1.6 gets no tool turns until it installs 0.1.7.
+
+Removed: the source input stager (`tools/sourceInputs/`), the connector's copy of both SDKs,
+the per-kind input formats, and the features `source_inputs/1`, `source_versions/1`,
+`statement_units/1` and `record_units/1`.

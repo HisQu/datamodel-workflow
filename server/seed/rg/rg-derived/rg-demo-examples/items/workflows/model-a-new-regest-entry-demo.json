@@ -25,7 +25,7 @@
       "required": true
     }
   ],
-  "derived_from": ["01a19d9d-f145-73fd-a634-17772b1ec490@1527f85d709311f077f51f1cdedd4d37f6f4225a"],
+  "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@cd59dd4b25c70e82b7ef620ba50f15a0e6a2a1ff"],
   "description": "Demo: from one RG entry the data model cannot express yet, an agent proposes new classes and properties, checked, for a curator to review and merge.",
   "exports": {},
   "format": "dmw-workflow/2",
@@ -64,7 +64,7 @@
     {
       "key": "questions",
       "role": "main",
-      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@290fd439c61a137ecc2cab77bd15ecc2b3dad747"
+      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@f7dee4ccd9cc6b094fb918ec038d11f783bcfdda"
     },
     {
       "input_bindings": {

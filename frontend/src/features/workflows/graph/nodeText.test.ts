@@ -118,7 +118,7 @@ describe("nodeText", () => {
       return { kind, fact };
     };
     expect(words("artifact:role:corpus_description")).toEqual({ kind: "Artifact", fact: "Version 1.0.0 · Made by hand" });
-    expect(words("selection:label_list:role:label_list")).toEqual({ kind: "Label list", fact: "Version 2.1.0 · 14 labels, with guidelines, examples that match the entry" });
+    expect(words("selection:label_list:role:label_list")).toEqual({ kind: "Label list", fact: "Version 2.1.0 · 14 labels, with guidelines, examples that match the document or segment" });
   });
 
   // Spec: W-22 P7, audit C2-02: a screen reader hears the Run's state as module C shows it, in the one word map.

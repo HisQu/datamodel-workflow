@@ -112,6 +112,8 @@ export interface ConnectorStatus {
   readonly lastSeenAt: string | null;
   /** `null` until the connector sent its first report. */
   readonly reportReceivedAt: string | null;
+  /** The connector version its latest report names, the one that runs there; `null` before any report. */
+  readonly runningVersion: string | null;
   readonly agents: readonly ReportedAgent[];
   readonly apiRoutes: readonly ReportedApiRoute[];
   /** The permission profiles on the PC (connector.md CN-8). */
@@ -151,6 +153,7 @@ export function decodeConnectorStatus(status: JsonObject): ConnectorStatus {
     online: readBoolean(status, "online"),
     lastSeenAt: readNullableString(status, "last_seen_at"),
     reportReceivedAt: readNullableString(status, "report_received_at"),
+    runningVersion: reported === null ? null : readString(reported, "connector_version"),
     agents: reported === null ? [] : readArray(reported["agents"], "agents", (item) => decodeAgent(readObject(item, "agent"), availability)),
     apiRoutes:
       reported === null ? [] : readArray(reported["api_routes"], "API routes", (item) => decodeApiRoute(readObject(item, "API route"), availability)),

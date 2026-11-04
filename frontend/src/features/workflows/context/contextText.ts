@@ -37,7 +37,7 @@ export function limitsText(read: ResourceAccess, t: TFunction): string {
 export function cardLine(context: StepContext, t: TFunction, language: string | undefined): string | null {
   const numbers = new Intl.NumberFormat(language);
   if (context.agent !== null) {
-    return t("workflows.context.card.agent", { tokens: numbers.format(context.agent.knownTokens), tools: context.agent.tools.length });
+    return t("workflows.context.card.agent", { tokens: numbers.format(context.agent.knownTokens), tools: t("workflows.context.card.toolCount", { count: context.agent.tools.length }) });
   }
   if (context.tool !== null) {
     const model = t(`workflows.context.card.model.${context.tool.modelUse ?? "unknown"}`);

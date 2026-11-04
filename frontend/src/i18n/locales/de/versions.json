@@ -1,17 +1,17 @@
 {
-  "bumps": {"major": "Major", "minor": "Minor", "patch": "Patch"},
+  "bumps": {"major": "Hauptversion", "minor": "Nebenversion", "patch": "Korrekturversion"},
   "confirmed": {"bump": "{{subject}}: {{bump}}", "changeLine": "Änderungszeile: {{line}}"},
   "contentVersions": {
     "loading": "Inhaltsversionen werden gelesen …",
-    "none": "Keine Inhaltsversion hat geändert, was dieser Workflow liest."
+    "none": "Keine Inhaltsversion hat geändert, was dieses Prozessschema liest."
   },
   "corpus": "Korpus",
   "edit": {
-    "derive": "Als neuen Workflow speichern, abgeleitet von {{workflow}} {{version}}",
-    "deriveUnlabelled": "Als neuen Workflow speichern, abgeleitet von {{workflow}}",
-    "loading": "Es wird gelesen, wie dieser Workflow geändert werden kann …",
+    "derive": "Als abgeleitetes Prozessschema von {{workflow}} {{version}} speichern",
+    "deriveUnlabelled": "Als abgeleitetes Prozessschema von {{workflow}} speichern",
+    "loading": "Es wird gelesen, wie dieses Prozessschema geändert werden kann …",
     "unavailable": {
-      "library": "Dieser Workflow stammt aus einer Bibliothek, die ihn aktualisiert. Speichern Sie Ihre Änderung als neuen Workflow."
+      "library": "Dieses Prozessschema stammt aus einer Bibliothek, die es aktualisiert. Speichern Sie Ihre Änderung als abgeleitetes Prozessschema."
     },
     "update": "{{workflow}} auf {{version}} aktualisieren",
     "updateUnlabelled": "{{workflow}} aktualisieren"
@@ -23,7 +23,7 @@
     "changeLine": "Änderungszeile, die bei den neuen Versionen steht",
     "draft": "Entwurf auf Basis von {{current}} · schlägt {{proposed}} vor",
     "loading": "Vorgeschlagene Versionen werden gelesen …",
-    "mayChangeMethod": "Major, wenn es ändert, was der Schritt tut",
+    "mayChangeMethod": "Hauptversion, wenn es ändert, was der Schritt tut",
     "new": "Neu: beginnt bei 1.0.0",
     "planFailed": "Ohne den Vorschlag verwendet DMW bei der Übernahme seine vorgeschlagenen Versionen unbestätigt.",
     "proposedBump": "{{bump}} (vorgeschlagen)",

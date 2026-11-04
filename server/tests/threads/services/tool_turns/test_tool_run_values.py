@@ -11,7 +11,6 @@ import pytest
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
-from dmw.threads.protocol.tool_turns import ToolRunRequest
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import (
@@ -22,6 +21,7 @@ from tests.threads.process_support import (
     use,
     workflow,
 )
+from tests.threads.tool_run_support import request_of
 
 if TYPE_CHECKING:
     from tests.threads.support import World
@@ -77,7 +77,5 @@ async def test_a_tool_steps_run_takes_a_value_for_a_parameter(world: World) -> N
             actor=world.host,
         )
         await socket.wait_for("turn.start")
-        request = ToolRunRequest.model_validate(
-            at(socket.of_type("turn.start")[0], "payload", "tool")
-        )
-        assert request.parameters == {"case_sensitive": True}
+        request = request_of(at(socket.of_type("turn.start")[0], "payload"))
+        assert at(request, "parameters") == {"case_sensitive": True}

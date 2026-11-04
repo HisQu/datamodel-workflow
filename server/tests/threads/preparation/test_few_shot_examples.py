@@ -23,14 +23,13 @@ from dmw.threads.preparation.few_shot_examples import (
     FewShotExampleReader,
     example_levels,
 )
-from dmw.threads.protocol.tool_turns import ToolRunRequest
 from tests.content.mongo_support import mongo_test_settings
 from tests.content.process.test_process_item_formats import TOOL_FILE
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow
-from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
 from tests.threads.support import threads_settings_toml
+from tests.threads.tool_run_support import finish_run, input_value
 from tests.threads.waiting import wait_for_item
 
 if TYPE_CHECKING:
@@ -203,11 +202,16 @@ async def test_tagged_examples_are_ranked_and_the_ranking_fills_the_prompt(
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
         start = at(socket.of_type("turn.start")[0], "payload")
-        units = ToolRunRequest.model_validate(at(start, "tool")).inputs["units"]
-        assert units.kind.value == "text_units"
-        assert [at(unit, "unit") for unit in units.value] == [first, second]  # type: ignore[union-attr]
+        units = input_value(start, "units")
+        assert isinstance(units, list)
+        assert [at(unit, "unit") for unit in units] == [first, second]
+        entries = await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
+        (requested,) = (
+            e.payload for e in entries if isinstance(e.payload, ToolTurnRequestedPayload)
+        )
+        assert requested.run.inputs["units"].kind.value == "text_units", "the kind the server keeps"
         ranking: JsonValue = [{"ref": second, "score": 0.91}, {"ref": first, "score": 0.42}]
-        await _finish(socket, start, {"ranking": _value("item_refs", ranking)})
+        await finish_run(socket, start, {"ranking": ranking})
         await wait_for_item(
             lambda: world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200),
             lambda entry: isinstance(entry.payload, TurnRequestedPayload),
@@ -261,7 +265,7 @@ async def test_a_ranking_naming_no_few_shot_example_is_refused(processes_world: 
         await socket.wait_for("turn.start")
         start = at(socket.of_type("turn.start")[0], "payload")
         ranking: JsonValue = [{"ref": tool, "score": 0.9}]
-        await _finish(socket, start, {"ranking": _value("item_refs", ranking)})
+        await finish_run(socket, start, {"ranking": ranking})
         await wait_for_item(
             lambda: world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200),
             lambda entry: isinstance(entry.payload, ProblemPayload),

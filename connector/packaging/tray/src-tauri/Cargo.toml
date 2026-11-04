@@ -1,6 +1,6 @@
 [package]
 name = "dmw-connector-tray"
-version = "0.1.6"
+version = "0.1.7"
 description = "DMW connector: tray icon and launcher around the single-executable connector"
 edition = "2021"
 publish = false

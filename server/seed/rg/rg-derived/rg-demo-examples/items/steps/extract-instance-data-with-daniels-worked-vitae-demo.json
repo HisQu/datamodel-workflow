@@ -51,7 +51,7 @@
       "required": false
     }
   ],
-  "derived_from": ["01a15e6f-347c-74c0-bd8c-5e88ab740cb7@8075b3ad81debdd45e57452815542093a8037145"],
+  "derived_from": ["01a15e6f-347c-74c0-bd8c-5e88ab740cb7@168cff65d2ab4d5ffc2c497152ff6291a7052c04"],
   "description": "Demo: write an entry's individuals and evidenced statements, reading Daniel Motz's three worked vitae on demand through tools, without the corpus index.",
   "format": "dmw-step/2",
   "inputs": {
@@ -107,7 +107,7 @@
     "intent": {"input": "intent", "source": "input"},
     "slice": {"input": "slice", "source": "input"}
   },
-  "prompt": "01a15e6f-2e31-773e-9a68-1b6f20fd571d@6793821e4df72af1d9b91df5241a1ff520b1edac",
+  "prompt": "01a15e6f-2e31-773e-9a68-1b6f20fd571d@e4e362d12550a3fe2fd398e09006d804299e9c36",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "tools", "equals": true},

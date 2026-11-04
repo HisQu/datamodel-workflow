@@ -119,7 +119,7 @@ export default function CorpusImpactReview({ value, onDecided }: { value: Import
     {decision?.status === "uncertain" || (decision === null && unconfirmed) ? <div className="app-notice-warning space-y-2 rounded p-2 text-sm">
       <p>{t("importProposals.impact.notResubmitted")}</p>
       <p>{t(merged ? "importProposals.impact.mergeConfirmed" : "importProposals.impact.stillOpen")}</p>
-      {impact === null ? null : <p>{t("importProposals.impact.recorded", { count: impact.findings.filter((finding) => finding.decision === "carry_forward").length, remaining: eligible })}</p>}
+      {impact === null ? null : <p>{t("importProposals.impact.recorded", { count: impact.findings.filter((finding) => finding.decision === "carry_forward").length, remaining: t("importProposals.impact.remaining", { count: eligible }) })}</p>}
       <AppButton size="sm" disabled={active} onClick={checkState}>{t("importProposals.impact.checkState")}</AppButton>
     </div> : null}
     {value.mayReview && open ? <div className="space-y-2">

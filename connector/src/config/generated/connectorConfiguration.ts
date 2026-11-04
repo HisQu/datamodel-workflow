@@ -241,6 +241,14 @@ export interface LimitsConfiguration {
    */
   maximum_frame_bytes: number;
   /**
+   * How many files one tool run may stage on this PC from the server, all inputs together. A larger run is refused before anything is read.
+   */
+  maximum_staged_input_files: number;
+  /**
+   * What one tool run may stage on this PC from the files the server sends, all inputs together: their bytes, their listings and one allocation unit for each file and folder. A larger run is refused before anything is read.
+   */
+  maximum_staged_input_megabytes: number;
+  /**
    * The end of a tool's stderr kept in the local log, never sent to the server (P-6).
    */
   maximum_tool_stderr_log_bytes: number;
@@ -317,14 +325,10 @@ export interface SkillServerConfiguration {
   url?: string;
 }
 /**
- * The PC owner's consent before a tool version runs here for the first time (security review H-1, Q-81 c). Whether it is asked follows the agent's permission mode (connector.md TA-3): a run an agent asked for in a mode that never asks runs; every other run is asked once per version. The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads. The owner answers in the terminal, on the connector's local approval page, or in the DMW web app's Thread (connector.md Tool approval).
+ * The PC owner's consent before a tool or SDK version runs here for the first time. Whether it is asked is the PC's setting in the DMW web app (Automatic or Ask in the app; Johannes, 3 Nov 18:47); with Ask in the app it also follows the agent's permission mode (connector.md TA-3). The question is answered in the web app's Run; this PC prompts nothing, and its own page lists the answers.
  */
 export interface ToolConsentConfiguration {
   page: ToolApprovalPageConfiguration;
-  /**
-   * accepted: the owner may also answer a waiting tool version in the DMW web app's Thread, signed in as the account this PC is paired with; the server relays the answer, and the connector takes it only for that exact waiting request, once, before it expires (connector.md TA-6). off: only this PC's page and terminal answer.
-   */
-  web_app_answers: "accepted" | "off";
 }
 /**
  * The approval page `dmw-connector run` serves on 127.0.0.1 (connector.md TA-1).
@@ -360,6 +364,10 @@ export interface PythonRuntimeConfiguration {
    * Which interpreters uv may use for a tool's environment (uv's --python-preference).
    */
   python_preference: "only-managed" | "managed" | "system" | "only-system";
+  /**
+   * Which PyTorch build a tool's environment gets (uv's --torch-backend): auto takes the one for this PC's graphics card from PyTorch's index, cpu the processor-only build.
+   */
+  torch_backend: "auto" | "cpu";
   /**
    * The uv program: a name on PATH or a full path. Python tools' environments are installed with it.
    */
@@ -437,6 +445,14 @@ export interface LimitsConfiguration1 {
    */
   maximum_frame_bytes: number;
   /**
+   * How many files one tool run may stage on this PC from the server, all inputs together. A larger run is refused before anything is read.
+   */
+  maximum_staged_input_files: number;
+  /**
+   * What one tool run may stage on this PC from the files the server sends, all inputs together: their bytes, their listings and one allocation unit for each file and folder. A larger run is refused before anything is read.
+   */
+  maximum_staged_input_megabytes: number;
+  /**
    * The end of a tool's stderr kept in the local log, never sent to the server (P-6).
    */
   maximum_tool_stderr_log_bytes: number;
@@ -507,6 +523,10 @@ export interface PythonRuntimeConfiguration1 {
    */
   python_preference: "only-managed" | "managed" | "system" | "only-system";
   /**
+   * Which PyTorch build a tool's environment gets (uv's --torch-backend): auto takes the one for this PC's graphics card from PyTorch's index, cpu the processor-only build.
+   */
+  torch_backend: "auto" | "cpu";
+  /**
    * The uv program: a name on PATH or a full path. Python tools' environments are installed with it.
    */
   uv: string;
@@ -533,17 +553,13 @@ export interface ToolApprovalPageConfiguration1 {
   port: number;
 }
 /**
- * The PC owner's consent before a tool version runs here for the first time (security review H-1, Q-81 c). Whether it is asked follows the agent's permission mode (connector.md TA-3): a run an agent asked for in a mode that never asks runs; every other run is asked once per version. The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads. The owner answers in the terminal, on the connector's local approval page, or in the DMW web app's Thread (connector.md Tool approval).
+ * The PC owner's consent before a tool or SDK version runs here for the first time. Whether it is asked is the PC's setting in the DMW web app (Automatic or Ask in the app; Johannes, 3 Nov 18:47); with Ask in the app it also follows the agent's permission mode (connector.md TA-3). The question is answered in the web app's Run; this PC prompts nothing, and its own page lists the answers.
  *
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
  * via the `definition` "ToolConsentConfiguration".
  */
 export interface ToolConsentConfiguration1 {
   page: ToolApprovalPageConfiguration;
-  /**
-   * accepted: the owner may also answer a waiting tool version in the DMW web app's Thread, signed in as the account this PC is paired with; the server relays the answer, and the connector takes it only for that exact waiting request, once, before it expires (connector.md TA-6). off: only this PC's page and terminal answer.
-   */
-  web_app_answers: "accepted" | "off";
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema

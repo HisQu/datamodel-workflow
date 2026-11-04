@@ -42,6 +42,10 @@ class SourceVersionTree:
     selected_count: int
     selected_bytes: int
 
+    def selected(self) -> tuple[TreeEntry, ...]:
+        """The selected files, in path order: what a tool reading this version receives."""
+        return tuple(entry for entry in self.entries if is_selected(entry.path, self.paths))
+
 
 def is_selected(path: str, paths: Sequence[str]) -> bool:
     """Whether `path` is a selected path or lies below one; everything for no selection."""

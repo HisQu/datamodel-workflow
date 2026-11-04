@@ -8,6 +8,7 @@
     "privateRepository": {"question": "How do I import a private repository?"}
   },
   "breadcrumbs": "You are here",
+  "build": "DMW {{commit}} · {{started}}",
   "close": "Close help",
   "glossary": "Glossary",
   "groups": {

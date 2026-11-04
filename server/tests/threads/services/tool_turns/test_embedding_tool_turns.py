@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.threads.domain.entries import ProblemPayload
 from dmw.threads.domain.tool_turn_entries import (
     ToolTurnFinishedPayload,
@@ -19,7 +20,6 @@ from dmw.threads.domain.turn_entries import StepOutputPayload
 from dmw.threads.protocol.tool_turns import (
     TOOL_MODEL_PROVISIONING_FEATURE,
     ToolModelIdentity,
-    ToolRunRequest,
     tool_run_digest,
 )
 from tests.support import at
@@ -32,7 +32,8 @@ from tests.threads.process_support import (
     use,
     workflow,
 )
-from tests.threads.services.tool_turns.test_tool_turns import SDK, _entries, _finish, _start, _value
+from tests.threads.services.tool_turns.test_tool_turns import _entries, _start
+from tests.threads.tool_run_support import finish_run, request_of, run_of, runtime_of
 
 if TYPE_CHECKING:
     from dmw.threads import LoadedThread
@@ -75,23 +76,27 @@ async def test_an_embedding_tool_with_a_local_model_runs_and_its_model_is_record
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
         start = at(socket.of_type("turn.start")[0], "payload")
-        request = ToolRunRequest.model_validate(at(start, "tool"))
-        assert request.model_use.value == "embedding"
-        assert request.model == FICTIONAL_MODEL
+        run = run_of(start)
+        request = request_of(start)
+        assert run.model_use.value == "embedding"
+        assert run.model == FICTIONAL_MODEL
+        assert at(request, "model") == FICTIONAL_MODEL.model_dump(mode="json"), "what the SDK reads"
         assert at(start, "route") == {"kind": "tool_runtime", "runtime": "node"}
-        input_digests = {name: value.digest for name, value in request.inputs.items()}
-        assert request.run_digest == tool_run_digest(
-            request.tool.ref, "node", request.parameters, input_digests, model=FICTIONAL_MODEL
+        inputs = request["inputs"]
+        assert isinstance(inputs, dict)
+        input_digests: dict[str, str] = {}
+        for name, entry in inputs.items():
+            assert isinstance(entry, dict)
+            input_digests[name] = jcs_digest(entry["value"])
+        parameters = request["parameters"]
+        assert isinstance(parameters, dict)
+        assert run.run_digest == tool_run_digest(
+            run.tool.ref, "node", parameters, input_digests, model=FICTIONAL_MODEL
         )
-        assert request.run_digest != tool_run_digest(
-            request.tool.ref, "node", request.parameters, input_digests, model=None
+        assert run.run_digest != tool_run_digest(
+            run.tool.ref, "node", parameters, input_digests, model=None
         ), "another model (or none) never shares the memo entry"
-        await _finish(
-            socket,
-            start,
-            {"expanded": _value("text_units", [])},
-            runtime={**SDK, "model": FICTIONAL_MODEL.model_dump(mode="json")},
-        )
+        await finish_run(socket, start, {"expanded": []})
         await asyncio.sleep(0.2)
 
     entries = await _entries(world, loaded)
@@ -138,11 +143,11 @@ async def test_a_run_reported_with_another_model_fails(world: World) -> None:
         await socket.wait_for("turn.start")
         start = at(socket.of_type("turn.start")[0], "payload")
         other = FICTIONAL_MODEL.model_copy(update={"revision": "f" * 40})
-        await _finish(
+        await finish_run(
             socket,
             start,
-            {"expanded": _value("text_units", [])},
-            runtime={**SDK, "model": other.model_dump(mode="json")},
+            {"expanded": []},
+            runtime={**runtime_of(start), "model": other.model_dump(mode="json")},
         )
         await asyncio.sleep(0.2)
 

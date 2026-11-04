@@ -5,7 +5,7 @@
   "chips": "Sent with your message",
   "documentText": "Document text",
   "edit": "Edit",
-  "entry": "Entry #{{number}}",
+  "entry": "Run entry #{{number}}",
   "newThread": "New run beside",
   "remove": "Remove {{name}}",
   "selection": "Selected text",

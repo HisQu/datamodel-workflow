@@ -30,7 +30,7 @@ from dmw.threads.protocol.connector_messages import (
     CancelAcknowledgement,
     ReportedTurnState,
 )
-from dmw.threads.protocol.tool_turns import ToolTurnFinished
+from dmw.threads.protocol.tool_runs import ToolRunFinished
 from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
@@ -165,11 +165,10 @@ class TurnMessages:
     async def finished(self, connection: ConnectorConnection, message: TurnFinishedMessage) -> None:
         parts = self._parts
         result = message.payload
-        number = (
-            await parts.tool_results.accept(result, connection.connector_id)
-            if isinstance(result, ToolTurnFinished)
-            else await parts.results.accept(result, connection.connector_id)
-        )
+        if isinstance(result, ToolRunFinished):
+            number = await parts.tool_results.accept_run(result, connection.connector_id)
+        else:
+            number = await parts.results.accept(result, connection.connector_id)
         await connection.send(
             outbound.turn_finished_ack(parts.now(), result.turn_id, number, message.message_id)
         )

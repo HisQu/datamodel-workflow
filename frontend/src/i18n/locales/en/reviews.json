@@ -47,11 +47,11 @@
       "keepOffer_one": "Keep {{count}} new term scored below {{threshold}}",
       "keepOffer_other": "Keep {{count}} new terms scored below {{threshold}}",
       "keepRow": "{{term}} may duplicate {{target}} (score {{score}})",
-      "markConfirm_one": "Mark {{count}} unit OK now",
-      "markConfirm_other": "Mark {{count}} units OK now",
-      "markOffer_one": "Mark {{count}} unit OK",
-      "markOffer_other": "Mark {{count}} units OK",
-      "nothing": "Nothing here is safe to decide in bulk. Units with findings, possible duplicates or failing checks are decided one by one.",
+      "markConfirm_one": "Mark {{count}} section as reviewed now",
+      "markConfirm_other": "Mark {{count}} sections as reviewed now",
+      "markOffer_one": "Mark {{count}} section as reviewed",
+      "markOffer_other": "Mark {{count}} sections as reviewed",
+      "nothing": "Nothing here is safe to decide in bulk. Sections with findings, possible duplicates or failing checks are decided one by one.",
       "reason": "Why these are no duplicates",
       "title": "Decide in bulk"
     },
@@ -110,7 +110,7 @@
       "here": "Here now:",
       "isHere": "Also here: {{names}}",
       "label": "Who has this review open",
-      "newHead": "This change set has a new head since you opened it. Marks on units that did not change still count.",
+      "newHead": "This change set has a new version since you opened it. Marks on sections that did not change still count.",
       "reload": "Reload"
     },
     "requests": {
@@ -126,10 +126,10 @@
       "scope": "What to look at",
       "send": "Ask",
       "states": {"declined": "Declined", "done": "Done", "open": "Open", "withdrawn": "Withdrawn"},
-      "thisUnit": "This unit",
+      "thisUnit": "This section",
       "title": "Asked to look",
-      "units_one": "{{count}} unit",
-      "units_other": "{{count}} units",
+      "units_one": "{{count}} section",
+      "units_other": "{{count}} sections",
       "whole": "Whole change set",
       "whom": "Whom to ask",
       "withdraw": "Withdraw"
@@ -148,7 +148,7 @@
     "via": "through what it pins"
   },
   "curation": {
-    "actionBar": "Actions on this unit",
+    "actionBar": "Actions on this section",
     "actions": {"add": "Add", "replace": "Replace", "skip": "Skip"},
     "affectedExplained": "The change set does not touch this item, but it uses terms the change set changes. You may comment; it does not block.",
     "after": "After",
@@ -187,16 +187,16 @@
       "anyone": "Anyone who may comment can mark this.",
       "decides": "Who decides",
       "discussion": "Discussion",
-      "label": "Context of this unit",
+      "label": "Context of this section",
       "marks": "Marks",
       "noMarks": "Nobody has marked this yet.",
       "othersCurate": "curated by others",
-      "outdated": "earlier head",
+      "outdated": "earlier version",
       "youCurate": "you curate it"
     },
     "decide": {
-      "unmarked_one": "{{count}} of your units is not marked OK. Approve anyway?",
-      "unmarked_other": "{{count}} of your units are not marked OK. Approve anyway?"
+      "unmarked_one": "{{count}} of your sections is not marked as reviewed. Approve anyway?",
+      "unmarked_other": "{{count}} of your sections are not marked as reviewed. Approve anyway?"
     },
     "download": {
       "markdown": "Proposal as Markdown",
@@ -204,9 +204,9 @@
       "turtle": "{{name}} as Turtle"
     },
     "edit": {
-      "explain": "Saves a new head of this change set. Checks and the conflict check run again; marks on units that did not change stay.",
+      "explain": "Saves a new version of this change set. Checks and the conflict check run again; marks on sections that did not change stay.",
       "open": "Edit Turtle",
-      "save": "Save as a new head",
+      "save": "Save as a new version",
       "title": "Edit {{name}}"
     },
     "evidence": {
@@ -219,7 +219,7 @@
     "explain": {
       "drop_new": "Removes every statement that names {{term}} from this change set, and its label-list links. Refused while a question of the change set asks about it.",
       "keep_new": "Keeps {{term}} as a term of its own.",
-      "merge_into": "Removes {{term}}, writes {{target}} wherever the change set used it (modules, shapes, examples, questions, label lists), and applies the field choices to {{target}}."
+      "merge_into": "Removes {{term}}, writes {{target}} wherever the change set used it (ontology modules, shapes, examples, questions, label lists), and applies the field choices to {{target}}."
     },
     "fields": {
       "altLabel": "Alternative label",
@@ -234,50 +234,50 @@
       "seeAlso": "See also"
     },
     "fieldsCaption": "{{name}}, field by field, before and after",
-    "focusLabel": "Unit in focus",
+    "focusLabel": "Section in focus",
     "itemSentence": {
       "added": "Adds {{name}}.",
       "modified": "Changes {{name}}.",
       "removed": "Removes {{name}}."
     },
     "keep": {
-      "module": "Module",
+      "module": "Ontology module",
       "moduleUnchanged": "Stays in {{name}}",
       "narrower": "as a narrower term of {{target}}"
     },
     "keys": {
       "close": "Close the note or help",
       "columns": "Hide or show the outline and the context",
-      "comment": "Comment on this unit",
+      "comment": "Comment on this section",
       "decide": "Approve, request changes, merge",
       "filter": "Filter the outline",
       "help": "Show the keys",
       "needsChange": "Needs change, with a note",
-      "ok": "Mark OK",
+      "ok": "Mark as reviewed",
       "resolve": "Keep new, merge into, drop new",
       "technical": "Technical details on or off",
       "title": "Keys",
-      "units": "Next or previous unit",
-      "unresolved": "Next or previous unresolved unit"
+      "units": "Next or previous section",
+      "unresolved": "Next or previous unresolved section"
     },
     "kinds": {
       "affected": "item",
       "checks": "check",
       "classes": "class",
-      "conversation": "conversation",
+      "conversation": "review overview",
       "individuals": "individual",
       "items": "item",
       "properties": "property",
       "terms": "term"
     },
     "marks": {
-      "clearOk": "Marked OK · undo",
+      "clearOk": "Marked as reviewed · undo",
       "needsChange": "Needs change",
-      "notYours": "You curate no item of this unit.",
+      "notYours": "You curate no item of this section.",
       "note": "What needs to change",
-      "ok": "OK",
+      "ok": "Reviewed",
       "sendNote": "Send",
-      "short": {"needs_change": "needs change", "ok": "OK"}
+      "short": {"needs_change": "needs change", "ok": "reviewed"}
     },
     "nextUnresolved": "Next unresolved",
     "openDecisions_one": "{{count}} open decision",
@@ -287,7 +287,7 @@
     "otherRemoved_one": "{{count}} other statement removed",
     "otherRemoved_other": "{{count}} other statements removed",
     "outline": {
-      "conversation": "Conversation",
+      "conversation": "Review overview",
       "duplicate": "possible duplicate",
       "filter": {
         "all": "All",
@@ -300,7 +300,7 @@
         "affected": "Affected items",
         "checks": "Checks",
         "classes": "Classes",
-        "conversation": "Conversation",
+        "conversation": "Review overview",
         "individuals": "Individuals",
         "items": "Items",
         "properties": "Properties",
@@ -308,11 +308,11 @@
       },
       "label": "Review outline",
       "needsMe": "needs you",
-      "search": "Filter units",
-      "units": "Review units"
+      "search": "Filter sections",
+      "units": "Review sections"
     },
     "rename": {
-      "explain": "Writes the new IRI in every module and in this change set's own examples, questions and label lists, as one new head.",
+      "explain": "Writes the new IRI in every ontology module and in this change set's own examples, questions and label lists, as one new version.",
       "label": "New IRI",
       "open": "Rename IRI…",
       "send": "Rename"
@@ -326,10 +326,12 @@
       "drop_new": "Dropped by {{name}}",
       "dropped_one": "{{count}} statement dropped without a replacement",
       "dropped_other": "{{count}} statements dropped without a replacement",
-      "item": "{{name}}: {{uses}} uses rewritten, {{added}} statements added, {{removed}} removed",
+      "item": "{{name}}: {{uses}}, {{added}} added, {{removed}} removed",
       "keep_new": "Kept apart from {{target}} by {{name}}",
       "merge_into": "Merged into {{target}} by {{name}}",
-      "noCommit": "Nothing to change: no new head."
+      "noCommit": "Nothing to change: no new version.",
+      "uses_one": "{{count}} use rewritten",
+      "uses_other": "{{count}} uses rewritten"
     },
     "scores": {
       "lexical": "names {{value}}",
@@ -377,7 +379,7 @@
     "external": {
       "author": "Original author: {{name}}",
       "explanation": "Historical evidence; these decisions do not count as local approvals.",
-      "head": "Original reviewed head: {{head}}",
+      "head": "Version originally reviewed: {{head}}",
       "invited": "invited account; email not verified",
       "matched": "verified account match",
       "title": "Imported review history",
@@ -397,13 +399,20 @@
     "resubmitReason": "Changes made as requested.",
     "title": "Decisions"
   },
+  "fold": {
+    "fold": "Consolidate into it",
+    "keep": "Keep",
+    "open": "Consolidate…",
+    "question": "Wording",
+    "submit": "Consolidate"
+  },
   "graphDiff": {
     "abstractStep": "abstract step",
     "binding": "link {{target}} ← {{source}}",
     "bindings": "Links",
     "inputs": "Inputs",
-    "pipeline": "Pipeline",
-    "subWorkflow": "sub-workflow"
+    "pipeline": "Main sequence",
+    "subWorkflow": "sub-schema"
   },
   "inThread": {
     "decidedIn": "Decided in its Run",
@@ -425,7 +434,7 @@
     "changedFields": "Changed fields: {{fields}}",
     "discussion": "Discussion of this item",
     "fieldDiff": "Changed fields",
-    "graphDiff": "Workflow graph",
+    "graphDiff": "Process schema graph",
     "loadingDefinition": "Reading both versions…",
     "loadingText": "Loading the texts…",
     "lookedAt": "I have looked at this",
@@ -445,7 +454,7 @@
   },
   "kinds": {"corpus": "Corpus", "knowledge_data": "Knowledge data"},
   "levels": {
-    "check": "Check",
+    "check": "Needs inspection",
     "checkExplained_one": "{{count}} relies on something whose meaning changed",
     "checkExplained_other": "{{count}} rely on something whose meaning changed",
     "conflict": "Conflict",
@@ -499,7 +508,7 @@
     "proposedByYou": "Proposed by you {{time}}",
     "savedFrom": "Saved from Run",
     "termDiscussions": "Comments and issues on the terms it touches",
-    "threadEntry": "entry {{number}}"
+    "threadEntry": "Run entry {{number}}"
   },
   "predicates": {
     "allValuesFrom": "to only",

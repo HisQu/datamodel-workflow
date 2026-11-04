@@ -1,10 +1,15 @@
-import type { ToolModelIdentity, ToolRunReport, ToolRuntimeIdentity, ToolRuntimeKind } from "../protocol/messages.js";
+import type { FileSetReference, ToolInputFileReport, ToolModelIdentity, ToolRunRuntimeIdentity, ToolRuntimeKind } from "../protocol/messages.js";
+import type { StagingBudget } from "./fileSets/stageFileSets.js";
+import type { SdkFile } from "./runFolder.js";
 
-/** The runtime names and the identity recorded with every run are the protocol's (invariant 2). */
-export type { ToolModelIdentity, ToolRuntimeIdentity, ToolRuntimeKind };
+/** The runtime names, the identity recorded with every run and its parts are the protocol's (invariant 2). */
+export type { ToolInputFileReport, ToolModelIdentity, ToolRunRuntimeIdentity, ToolRuntimeKind };
 
-/** A workspace file a run read, as `turn.finished` reports it. */
-export type ToolInputFileReport = NonNullable<ToolRunReport["input_files"]>[string];
+/**
+ * A runtime's own identity, without the tool's SDK, which comes with each run: its kind and
+ * version, and a Python tool's environment.
+ */
+export type RuntimeIdentity = Omit<ToolRunRuntimeIdentity, "sdk_version" | "sdk_digest" | "model">;
 
 /** Any JSON value, as a tool reads and writes it. */
 export type JsonValue = string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
@@ -16,10 +21,7 @@ export interface ToolRunLimits {
   readonly memoryMegabytes: number;
   /** Everything the tool writes under `out/`, together. */
   readonly maximumOutputBytes: number;
-  /**
-   * `out/result.json` alone. Its outputs travel inline in `turn.finished` (derived data by
-   * manifest comes with W2-2), so it must fit in one protocol frame.
-   */
+  /** `out/result.json` alone. Its outputs travel inline in `turn.finished`, so it must fit in one frame. */
   readonly maximumResultBytes: number;
 }
 
@@ -32,10 +34,6 @@ export interface ToolWorkspaceGrant {
   readonly access: "read" | "read_write";
 }
 
-/**
- * One run of a reviewed tool version on frozen inputs, in the form the runner needs. The
- * turn code builds it from `turn.start`; the runner knows nothing about turns.
- */
 /** An output whose bulk is a file under `out/` the connector uploads (processes.md P-7). */
 export interface ToolOutputUploadPlan {
   /** The value's field that names the file: `{"file": <path under out/>}`. */
@@ -46,26 +44,37 @@ export interface ToolOutputUploadPlan {
 /** Puts one output's file on the server; resolves to what the server stored. */
 export type ToolOutputUploader = (output: string, file: string, signal: AbortSignal) => Promise<{ readonly sha256: string; readonly size_bytes: number }>;
 
+/**
+ * One run of a reviewed tool version, in the form the runner needs: files to stage, limits
+ * to keep. The turn code builds it from `turn.start`; the runner knows nothing about turns,
+ * and nothing about what the files mean.
+ */
 export interface ToolRunSpecification {
   /** Names the run folder; the turn ID. */
   readonly runId: string;
   readonly runtime: ToolRuntimeKind;
   readonly tool: {
     readonly name: string;
-    /** The tool item's `VersionRef`, passed to the tool as is. */
+    /** The tool item's `VersionRef`. */
     readonly reference: string;
     /** The name the file gets in the run folder: the tool's name plus its runtime's suffix. */
     readonly fileName: string;
     /** The tool file, byte for byte as reviewed. */
     readonly source: string;
   };
-  readonly parameters: Readonly<Record<string, JsonValue>>;
-  readonly inputs: Readonly<Record<string, JsonValue>>;
+  /** The tool SDK the server sent with the run, put into the run folder unchanged. */
+  readonly sdk: { readonly version: string; readonly files: readonly SdkFile[] };
+  /** `request.json`, written as the server sent it. */
+  readonly requestText: string;
+  /** The inputs the connector stages as file sets, by input name. */
+  readonly fileSets: Readonly<Record<string, FileSetReference | undefined>>;
+  /** What staging the file sets may take on this PC. */
+  readonly stagingBudget: StagingBudget;
   /** An embedding tool's local model, which it loads from the model folder; else `null`. */
   readonly model: ToolModelIdentity | null;
   /**
-   * Inputs of kind `workspace_file`: input name to the file's path in the profile's
-   * workspace. Each is copied into the run folder and hashed before the tool starts.
+   * Inputs copied from the profile's workspace: input name to the file's path in it. Each
+   * is copied into the run folder and hashed before the tool starts.
    */
   readonly workspaceFiles: Readonly<Record<string, string>>;
   /** The profile's workspace, for `workspaceFiles`; `null` when the PC owner opted out. */
@@ -104,10 +113,12 @@ export type ToolRunOutcome =
 
 /**
  * What a run gives its turn: the outcome, the runtime that ran it (with a Python tool's
- * environment; `null` if none was ready) and the workspace files it read.
+ * environment; `null` if none was ready), the SDK it staged by its digest (`null` if the run
+ * ended before), and the workspace files it read.
  */
 export interface ToolRunResult {
   readonly outcome: ToolRunOutcome;
-  readonly runtime: ToolRuntimeIdentity | null;
+  readonly runtime: RuntimeIdentity | null;
+  readonly sdkDigest: string | null;
   readonly inputFiles: Readonly<Record<string, ToolInputFileReport>>;
 }

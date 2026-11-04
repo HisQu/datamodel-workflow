@@ -6,13 +6,13 @@ import type { TurnJournal } from "../journal/turnJournal.js";
 import type { Logger } from "../logging/logger.js";
 import { buildConnectorMessage } from "../protocol/envelope.js";
 import {
-  isToolTurnStart,
+  isToolRunStart,
   type AgentSessionClosedReason,
   type ConnectorToServerMessage,
   type RunningTurnState,
   type ServerMessageOfType,
-  type ToolRuntimeIdentity,
-  type ToolTurnStart,
+  type ToolRunRuntimeIdentity,
+  type ToolRunStart,
   type TurnFinished,
   type TurnFinishedPayload,
   type TurnStart,
@@ -24,10 +24,10 @@ import type { TurnRoute, TurnStopReason } from "../routes/turnRoute.js";
 import type { ToolRunner } from "../tools/toolRunner.js";
 import type { ToolRunResult } from "../tools/toolRunTypes.js";
 import { httpOutputUploader } from "./toolOutputUpload.js";
-import { httpSourceInputReader } from "./sourceInputRead.js";
+import { httpFileSetReader } from "./fileSetRead.js";
 import { ProgressBatcher } from "./progressBatcher.js";
 import { admitToolTurn } from "./toolTurnAdmission.js";
-import { interruptedToolTurnResult, toolTurnFinished, withModel } from "./toolTurnResult.js";
+import { interruptedToolTurnResult, runIdentity, toolTurnFinished } from "./toolTurnResult.js";
 import { toolRunSpecificationOf } from "./toolTurnSpecification.js";
 import { admitTurn, takesAgentSlot, type TurnAdmission } from "./turnAdmission.js";
 import { sessionUseOf, TurnResultBuilder } from "../routes/turnResultBuilder.js";
@@ -43,7 +43,7 @@ export interface TurnRunnerDependencies {
   readonly serverOrigin: ServerOrigin;
   readonly journal: TurnJournal;
   readonly routes: { readonly agent: TurnRoute; readonly apiKey: TurnRoute };
-  /** Runs tool turns (processes.md P-6); tool turns arrive only with feature `tool_runs/1`. */
+  /** Runs tool turns (processes.md P-6); they arrive only with feature `tool_runs/2`. */
   readonly tools: ToolRunner;
   /** The PC owner's consent to each tool version (security review H-1). */
   readonly toolConsent: ToolConsentGate;
@@ -78,8 +78,8 @@ export class TurnRunner {
   constructor(private readonly dependencies: TurnRunnerDependencies) {}
 
   handleTurnStart(message: ServerMessageOfType<"turn.start">): void {
-    const turn = message.payload;
     const { journal, outbound } = this.dependencies;
+    const turn = message.payload;
     const known = journal.find(turn.turn_id);
     if (known !== undefined) {
       outbound.send(buildConnectorMessage("turn.status", { turn_id: turn.turn_id, state: known.state }, message.message_id));
@@ -110,7 +110,7 @@ export class TurnRunner {
     outbound.send(buildConnectorMessage("turn.accepted", { turn_id: turn.turn_id, attempt: turn.attempt }, message.message_id));
     // In the same step as admission, so the slot it saw is the one it takes (CN-14).
     if (takesAgentSlot(turn)) this.dependencies.agentSlots.claim(turn.agent_session.key, this.sessionsInUse());
-    const execution = isToolTurnStart(turn) ? this.executeToolTurn(turn, message.message_id) : this.execute(turn, message.message_id);
+    const execution = isToolRunStart(turn) ? this.executeToolTurn(turn, message.message_id) : this.execute(turn, message.message_id);
     this.finished.add(execution);
     void execution.finally(() => this.finished.delete(execution));
   }
@@ -162,16 +162,16 @@ export class TurnRunner {
   }
 
   /** The agent turn running here whose `run_tool` call asked for this tool turn (`called_in`), or `null`. */
-  private parentAgentTurnOf(turn: ToolTurnStart): TurnStart | null {
+  private parentAgentTurnOf(turn: ToolRunStart): TurnStart | null {
     const parent = turn.called_in == null ? undefined : this.running.get(turn.called_in)?.turn;
-    return parent === undefined || isToolTurnStart(parent) ? null : parent;
+    return parent === undefined || isToolRunStart(parent) ? null : parent;
   }
 
   /**
    * The level a tool turn follows (connector.md TA-3): the permission mode its agent turn's
    * session is in now; a tool turn no agent turn running here asked for asks.
    */
-  private approvalLevelOf(turn: ToolTurnStart): ApprovalLevel {
+  private approvalLevelOf(turn: ToolRunStart): ApprovalLevel {
     const parent = this.parentAgentTurnOf(turn);
     const session = parent === null ? undefined : this.dependencies.sessions.find(parent.agent_session.key);
     return session?.neverAsks === true ? "never_asks" : "asks";
@@ -194,13 +194,17 @@ export class TurnRunner {
 
   private admit(turn: TurnStartPayload): TurnAdmission {
     const { configuration, tools } = this.dependencies;
-    if (isToolTurnStart(turn)) {
+    if (isToolRunStart(turn)) {
       return admitToolTurn(turn, {
         configuration,
         serverOrigin: this.dependencies.serverOrigin,
         runtimeAvailable: (runtime) => tools.identityOf(runtime) !== undefined,
+        runtimeFiles: (runtime) => {
+          const suffix = tools.toolFileSuffixOf(runtime);
+          return suffix === undefined ? undefined : { suffix, launcherNames: tools.launcherNamesOf(runtime) };
+        },
         consent: (toolTurn) => this.dependencies.toolConsent.check(toolTurn, this.approvalLevelOf(toolTurn)),
-        runningToolRunCount: [...this.running.values()].filter((running) => isToolTurnStart(running.turn)).length,
+        runningToolRunCount: [...this.running.values()].filter((running) => isToolRunStart(running.turn)).length,
       });
     }
     // A turn that continues an open session claims no slot: a lowered limit reaches the open
@@ -219,15 +223,15 @@ export class TurnRunner {
   private sessionsInUse(): ReadonlySet<string> {
     const keys = new Set<string>();
     for (const running of this.running.values()) {
-      if (!isToolTurnStart(running.turn)) keys.add(running.turn.agent_session.key);
+      if (!isToolRunStart(running.turn)) keys.add(running.turn.agent_session.key);
     }
     return keys;
   }
 
   private acceptedTurnOf(turn: TurnStartPayload, startMessageId: string): AcceptedTurn {
     const common = { turnId: turn.turn_id, attempt: turn.attempt, threadId: turn.thread_id, startMessageId };
-    if (isToolTurnStart(turn)) {
-      return { ...common, turnKind: "tool", routeName: turn.route.runtime, runDigest: turn.tool.run_digest, runtime: this.runtimeIdentityOf(turn) };
+    if (isToolRunStart(turn)) {
+      return { ...common, turnKind: "tool", routeName: turn.route.runtime, runDigest: turn.run.run_digest, runtime: this.runtimeIdentityOf(turn) };
     }
     return {
       ...common,
@@ -238,11 +242,14 @@ export class TurnRunner {
     };
   }
 
-  /** Admission already checked that this PC offers the runtime. An embedding tool's model is part of what ran. */
-  private runtimeIdentityOf(turn: ToolTurnStart): ToolRuntimeIdentity {
-    const runtime = this.dependencies.tools.identityOf(turn.tool.runtime);
+  /**
+   * Admission already checked that this PC offers the runtime. The SDK the turn brought and an
+   * embedding tool's model are part of what ran; the SDK's digest is known once it is staged.
+   */
+  private runtimeIdentityOf(turn: ToolRunStart): ToolRunRuntimeIdentity {
+    const runtime = this.dependencies.tools.identityOf(turn.run.runtime);
     if (runtime === undefined) throw new Error("A tool turn was admitted for a runtime this PC does not offer.");
-    return withModel(runtime, turn);
+    return runIdentity(runtime, turn, null);
   }
 
   /**
@@ -251,7 +258,7 @@ export class TurnRunner {
    * A tool contacts no provider: it uses no model, or loads a local one from the model
    * folder. Provider contact stays `none`.
    */
-  private async executeToolTurn(turn: ToolTurnStart, startMessageId: string): Promise<void> {
+  private async executeToolTurn(turn: ToolRunStart, startMessageId: string): Promise<void> {
     const { journal, tools, configuration, logger } = this.dependencies;
     const running: RunningTurn = { turn, stop: new AbortController(), state: "accepted" };
     this.running.set(turn.turn_id, running);
@@ -268,8 +275,8 @@ export class TurnRunner {
       journal.markRunning(turn.turn_id);
       if (running.state === "accepted") running.state = "running";
       const upload = turn.output_upload;
-      const uploader = upload === undefined || upload === null ? null : httpOutputUploader(upload, turn.tool.limits.timeout_seconds * 1000);
-      const reader = turn.source_read == null ? null : httpSourceInputReader(turn.source_read, turn.tool.limits.timeout_seconds * 1000);
+      const uploader = upload === undefined || upload === null ? null : httpOutputUploader(upload, turn.run.limits.timeout_seconds * 1000);
+      const reader = turn.file_read == null ? null : httpFileSetReader(turn.file_read, turn.run.limits.timeout_seconds * 1000);
       result = await tools.run(toolRunSpecificationOf(turn, configuration), running.stop.signal, uploader, reader, (reported) => {
         if (reported.kind === "work") progress.add({ kind: "work_progress", done: reported.done, total: reported.total });
         else if (this.dependencies.reportsModelDownload()) progress.add({ kind: "model_download", received_bytes: reported.receivedBytes, finished: reported.finished });
@@ -280,7 +287,9 @@ export class TurnRunner {
       progress.flush();
       progress.close();
     }
-    this.deliver(toolTurnFinished({ turn, result, runtime: this.runtimeIdentityOf(turn), startMessageId, startedAt }));
+    const runtime = this.dependencies.tools.identityOf(turn.run.runtime);
+    if (runtime === undefined) throw new Error("A tool turn was admitted for a runtime this PC does not offer.");
+    this.deliver(toolTurnFinished({ turn, result, runtime, startMessageId, startedAt }));
   }
 
   /** Journals a finished turn's result until it is acknowledged, then sends it. */

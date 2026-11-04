@@ -9,7 +9,7 @@ import trayTexts from "../locales/tray.json" with { type: "json" };
  * How the running connector is, in one word the tray turns into a colour (F50, plan CI-4.4):
  * - `starting`: connecting to the server;
  * - `ready`: connected, with an agent ready;
- * - `needs_you`: connected, but waiting for the person (a tool approval, or no agent ready);
+ * - `needs_you`: connected, but waiting for the person on this PC (no agent ready);
  * - `error`: the server can't be reached or refused this PC.
  */
 export type StatusLevel = "starting" | "ready" | "needs_you" | "error";
@@ -46,6 +46,8 @@ export interface RunningFacts {
   readonly hub: HubConnectionState;
   readonly turnsRunning: number;
   readonly approvalsWaiting: number;
+  /** The server welcomed this connector without `tool_runs/2`: it is older (design A-22). */
+  readonly toolRunsOff: boolean;
   readonly agents: readonly AgentPageEntry[];
   readonly logFolder: string;
 }
@@ -92,15 +94,15 @@ function summaryOf(facts: RunningFacts, agents: readonly StatusAgent[]): StatusS
     case "ready":
       break;
   }
-  if (facts.approvalsWaiting > 0) {
-    return { level: "needs_you", label: facts.approvalsWaiting === 1 ? "A tool waits for your approval" : `${String(facts.approvalsWaiting)} tools wait for your approval`, detail: "Open the approvals to answer." };
-  }
+  // A waiting tool approval is answered in the web app's Run, never on this PC (Johannes, 3 Nov 18:47).
   if (!agents.some((agent) => agent.state === "ready" && agent.compatibility !== "incompatible")) {
     const line = agents.find((agent) => agent.program_line !== null)?.program_line ?? agents.find((agent) => agent.compatibility === "incompatible")?.compatibility_detail ?? null;
     return { level: "needs_you", label: "No agent is ready on this PC", detail: line ?? "Set up an agent: install it, then sign in on this PC's page." };
   }
-  if (facts.turnsRunning > 0) return { level: "ready", label: facts.turnsRunning === 1 ? "Working on a turn" : `Working on ${String(facts.turnsRunning)} turns`, detail: `Connected to ${host}` };
-  return { level: "ready", label: `Connected to ${host}`, detail: null };
+  // An older server's own refusal of tool turns names the wrong remedy; this names the right one (design A-22).
+  const toolRunsOff = facts.toolRunsOff ? `Tool runs are off: ${host} is older than this connector and needs an update.` : null;
+  if (facts.turnsRunning > 0) return { level: "ready", label: facts.turnsRunning === 1 ? "Working on a turn" : `Working on ${String(facts.turnsRunning)} turns`, detail: toolRunsOff ?? `Connected to ${host}` };
+  return { level: "ready", label: `Connected to ${host}`, detail: toolRunsOff };
 }
 
 function statusAgent(agent: AgentPageEntry): StatusAgent {

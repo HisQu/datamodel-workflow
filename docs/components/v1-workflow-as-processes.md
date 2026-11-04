@@ -147,7 +147,7 @@ flowchart LR
 
 ### Dense retrieval contract (C2/D4; Corrected 2026-10-21)
 
-- Pin the Embedding 0.5.0 wheel and v1 embedding model, multilingual MPNet at revision
+- Pin the Embedding 0.5.1 wheel and v1 embedding model, multilingual MPNet at revision
   `4328cf26390c98c5e3c738b4460a05b95f4911f5`. Expand queries and candidates with the
   package table (`--expand-abbreviations`); record its digest and original references.
 - `--eligible` names only accepted annotations for annotation or accepted examples with

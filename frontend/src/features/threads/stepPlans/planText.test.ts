@@ -43,7 +43,7 @@ describe("a planned input's source in words (Johannes, 27 Oct, point 8)", () => 
 
   it("says a wired step gave nothing when its default fills the input", () => {
     const filled = input({ source: "workflow_default", value: "Keep it short.", wiredFrom: { stepKey: "draft", part: "result" } });
-    expect(sourceText(filled, t, stepName)).toBe("The Workflow’s default");
+    expect(sourceText(filled, t, stepName)).toBe("The process schema’s default");
     expect(sourceNote(filled, t, stepName)).toBe("“Draft the text” gave nothing, so the default applies");
     expect(sourceNote(input({ source: "step_default" }), t, stepName)).toBeNull();
   });
