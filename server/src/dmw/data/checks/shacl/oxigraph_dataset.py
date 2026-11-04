@@ -1,8 +1,8 @@
 """The graph pySHACL validates when its SPARQL runs on Oxigraph (`pyshacl_oxigraph`).
 
 pySHACL ships an Oxigraph-backed data graph; its SHACL-SPARQL queries then run in
-Oxigraph, not in rdflib's Python evaluator. Three guards keep the findings what rdflib's
-path gives, and one keeps their cost apart from the graph's size:
+Oxigraph, not in rdflib's Python evaluator. Two guards keep the findings what rdflib's
+path gives:
 
 - **Only the checked graph is checked.** The checked triples go into the store's default
   graph, the context graphs (checks.md TA-2) into named graphs, and the default graph is
@@ -16,9 +16,6 @@ path gives, and one keeps their cost apart from the graph's size:
 - **Blank nodes keep their labels.** `Store.load` renames blank nodes; `pyoxigraph.parse`
   keeps them, so a finding's focus node and its involved triples name the blank nodes of
   the run's rdflib graphs.
-- **A result reads none of the graph.** pySHACL asks the data graph's truth value for every
-  result it writes (`datagraph or sg`); Python would answer with pySHACL's `len()`, which
-  counts every triple of the store. The store answers whether it holds one instead.
 
 Like every pyoxigraph object of a run, the store is created, used and released on the
 run's engine thread (`check_graphs.py`).
@@ -46,10 +43,6 @@ class CheckedDefaultGraph(OxigraphDataGraph):
     def __init__(self, store: pyoxigraph.Store, prefixes: Mapping[str, str]) -> None:
         super().__init__(store)
         self.rdflib_prefixes = dict(prefixes)
-
-    def __bool__(self) -> bool:
-        """Whether the store holds a triple in any graph, as `len()` answers, uncounted."""
-        return bool(self.impl)
 
     @property  # type: ignore[explicit-override]  # mypy misses @override on properties
     def default_union(self) -> bool:

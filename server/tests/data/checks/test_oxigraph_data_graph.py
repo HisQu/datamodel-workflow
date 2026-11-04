@@ -1,16 +1,15 @@
 """The Oxigraph data graph pySHACL validates (check-engines.md SE-1, guards on
-`pyshacl_oxigraph`): writing a validation result reads none of the checked graph, and the
-graph's truth value is whether its store holds a triple. Fictional vocabularies only."""
+`pyshacl_oxigraph`): writing a validation result reads none of the checked graph.
+Fictional vocabularies only."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
 import pytest
-from rdflib import Graph, Literal, URIRef
 
 from dmw.data import CheckLimits, EmbeddedCheckEngine
-from dmw.data.checks.shacl.oxigraph_dataset import CheckedDefaultGraph, checked_oxigraph_dataset
+from dmw.data.checks.shacl.oxigraph_dataset import CheckedDefaultGraph
 from dmw.kernel.checks import (
     CheckRequest,
     CheckStatus,
@@ -22,7 +21,7 @@ from dmw.kernel.checks import (
 from dmw.kernel.config import ShaclEngineName
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from rdflib import Graph
 
 LIMITS: Final = CheckLimits(
     maximum_input_triples=1_000,
@@ -88,9 +87,10 @@ async def _findings_and_counts(items: int, counted: list[int]) -> tuple[int, int
 async def test_writing_a_result_reads_none_of_the_checked_graph(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """pySHACL asks the data graph's truth value for every result it writes; a count of the
-    whole graph each time made a check's cost grow with its findings times the graph's size
-    (the DMW library's history replay, 4 Nov 2026)."""
+    """pySHACL 0.40.1 asked the data graph's truth value for every result it wrote, and the
+    Oxigraph graph answered by counting every triple of its store: a check's cost grew with
+    its findings times the graph's size (the DMW library's history replay, 4 Nov 2026).
+    pySHACL 0.40.2 checks for a missing graph instead (its #335)."""
     counted: list[int] = []
     count = CheckedDefaultGraph.__len__
 
@@ -105,26 +105,3 @@ async def test_writing_a_result_reads_none_of_the_checked_graph(
 
     assert (one[0], fifty[0]) == (1, 50)
     assert fifty[1] == one[1]
-
-
-def _one_triple() -> Graph:
-    graph = Graph()
-    graph.add((URIRef("urn:fictional:s"), URIRef("urn:fictional:p"), Literal("o")))
-    return graph
-
-
-@pytest.mark.parametrize(
-    ("checked", "context", "holds_a_triple"),
-    [
-        (Graph(), {}, False),
-        (_one_triple(), {}, True),
-        (Graph(), {"urn:fictional:context": _one_triple()}, True),
-    ],
-    ids=["empty", "a checked triple", "a context triple only"],
-)
-def test_the_checked_graph_is_true_when_its_store_holds_a_triple(
-    *, checked: Graph, context: Mapping[str, Graph], holds_a_triple: bool
-) -> None:
-    """As `len()` answers it, which counts every graph of the store: pySHACL names a
-    result's focus node in the data graph when it is true, else in the shapes graph."""
-    assert bool(checked_oxigraph_dataset(checked, context, {})) is holds_a_triple
