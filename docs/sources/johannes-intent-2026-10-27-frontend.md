@@ -2448,6 +2448,10 @@ On a screenshot of the connector's page "Agenten auf diesem PC" on a user's Wind
 
 > my users report it does not find their local codex (ChatGPT app) or claude (Claude Code) and i need this to be robust, is this fixable and testable in the sandbox? For people who downlaoded the normal app?
 
+On a screenshot of the live connector pairing page ("Zu viele Anfragen – Warten Sie einige Minuten und versuchen Sie es dann erneut."), at 13:52:
+
+> artificial limits pls remove those for like how many connector attempts are done, or set them very high, it makes no sense that they are limited this hard, do that asap
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
