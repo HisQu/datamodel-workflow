@@ -33,6 +33,8 @@ export interface LlmOption {
   readonly fit: RouteFit;
   /** The agent's reasoning efforts for its default LLM; empty for an API key. */
   readonly efforts: readonly OfferedEffort[];
+  /** The effort "Standard" runs with, as module C answers it (the person's, else the installation's level); `null`: the agent's own. */
+  readonly standardEffort: OfferedEffort | null;
 }
 
 /** One PC's latest report, and the server's route options for its routes, read together (`useLlmChoices`). */
@@ -47,6 +49,7 @@ export function llmOptionsOf(connectors: readonly ConnectorOptions[]): LlmOption
       const group = `${connector.name} › ${choice.title}`;
       const agent = choice.kind === "agent" ? connector.status.agents.find((candidate) => candidate.agentId === choice.id) : undefined;
       const provider = choice.kind === "api_key" ? connector.status.apiRoutes.find((candidate) => candidate.routeId === choice.id)?.baseUrlHost : undefined;
+      const efforts = agent?.reasoningEfforts ?? [];
       const option = (route: TurnRoute, modelName: string | null, modelId: string | null): LlmOption => ({
         key: `${connector.connectorId}|${choice.key}|${modelId ?? ""}`,
         connectorId: connector.connectorId,
@@ -57,7 +60,8 @@ export function llmOptionsOf(connectors: readonly ConnectorOptions[]): LlmOption
         star: modelId === null ? null : { routeKind: choice.kind, route: choice.kind === "agent" ? choice.id : (provider ?? choice.id), modelId },
         unavailableBecause: choice.unavailableBecause,
         fit: routeFitOf(listing.options, route),
-        efforts: agent?.reasoningEfforts ?? [],
+        efforts,
+        standardEffort: efforts.find((effort) => effort.effortId === optionOf(listing.options, route)?.standardReasoningEffort) ?? null,
       });
       const models = choice.models.map((model) =>
         option(choice.kind === "agent" ? { kind: "agent", agent_id: choice.id, model_id: model.modelId } : { kind: "api_key", route_id: choice.id, model_id: model.modelId }, model.displayName, model.modelId),

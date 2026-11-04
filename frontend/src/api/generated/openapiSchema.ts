@@ -11028,7 +11028,7 @@ export interface components {
          * InstallationSettingName
          * @enum {string}
          */
-        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "server_key_groups" | "deleted_project_restore_days" | "new_account_groups" | "access_requests";
+        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "server_key_groups" | "deleted_project_restore_days" | "new_account_groups" | "access_requests" | "reasoning_levels";
         /** InstallationSettingsChangeBody */
         InstallationSettingsChangeBody: {
             /** Reason */
@@ -11075,6 +11075,11 @@ export interface components {
              */
             new_account_groups: string[];
             new_projects: components["schemas"]["ProjectRulesBody"];
+            /**
+             * Reasoning Levels
+             * @description The reasoning level per agent for Runs and people that leave it at Standard; one per agent. Applied only where the agent offers it.
+             */
+            reasoning_levels: components["schemas"]["ReasoningLevelBody"][];
         };
         /**
          * InstanceDataFacts
@@ -14713,6 +14718,32 @@ export interface components {
              */
             status: "ready";
         };
+        /** ReasoningLevelBody */
+        ReasoningLevelBody: {
+            /**
+             * Agent Id
+             * @description The agent's ID, as its PCs report it.
+             */
+            agent_id: string;
+            /**
+             * Effort Id
+             * @description One of the levels the agent reports.
+             */
+            effort_id: string;
+        };
+        /** ReasoningLevelChangeBody */
+        ReasoningLevelChangeBody: {
+            /**
+             * Agent Id
+             * @description The agent's ID, as its PCs report it.
+             */
+            agent_id: string;
+            /**
+             * Effort Id
+             * @description One of the levels the agent reports; `null` goes back to the installation's.
+             */
+            effort_id: string | null;
+        };
         /** RebuildProblemBody */
         RebuildProblemBody: {
             /** Code */
@@ -15960,6 +15991,8 @@ export interface components {
             route_identity: string | null;
             /** Runs Every Turn */
             runs_every_turn: boolean;
+            /** Standard Reasoning Effort */
+            standard_reasoning_effort: string | null;
             unavailable_reason: components["schemas"]["RouteUnavailability"] | null;
         };
         /** RouteOptionsBody */
@@ -19722,10 +19755,20 @@ export interface components {
              * @description The Workflows you starred, by item ID: every version of each (F97).
              */
             favourite_workflows: string[];
+            /**
+             * Installation Reasoning Levels
+             * @description The installation's level per agent, read-only here: Standard's level for an agent you set none for.
+             */
+            installation_reasoning_levels: components["schemas"]["ReasoningLevelBody"][];
             /** Open Help In New Tab */
             open_help_in_new_tab: boolean;
             /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
             personal_memory_policy: components["schemas"]["PersonalMemoryPolicy"];
+            /**
+             * Reasoning Levels
+             * @description Your reasoning level per agent, for Runs left at Standard; one per agent.
+             */
+            reasoning_levels: components["schemas"]["ReasoningLevelBody"][];
             /**
              * Starred Llms
              * @description The LLMs you starred in the LLM picker, in the order starred (F106).
@@ -19745,6 +19788,8 @@ export interface components {
             /** Open Help In New Tab */
             open_help_in_new_tab?: boolean | null;
             personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;
+            /** @description Set one agent's level; the others stay as they are. */
+            reasoning_level?: components["schemas"]["ReasoningLevelChangeBody"] | null;
             /** @description Star or unstar one LLM; the others stay as they are. */
             starred_llm?: components["schemas"]["StarredLlmChangeBody"] | null;
             workflow_graph_density?: components["schemas"]["WorkflowGraphDensity"] | null;

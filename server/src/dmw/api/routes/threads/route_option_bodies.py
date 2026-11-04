@@ -115,6 +115,10 @@ class RouteOptionBody(_Body):
     drops_default_reply_tools: bool
     """The route has no tools and the reply tools are only the defaults: they come off it,
     and `fits` match the replies without them."""
+    standard_reasoning_effort: str | None
+    """An agent route's reasoning level for "Standard": your preferred one for the agent, else
+    the installation's, where the agent offers it for its default LLM; `null`: the agent's
+    own."""
 
     @classmethod
     def of(cls, option: RouteOption, vocabulary: CapabilityVocabulary) -> Self:
@@ -144,6 +148,7 @@ class RouteOptionBody(_Body):
             ],
             runs_every_turn=option.runs_every_turn,
             drops_default_reply_tools=option.drops_default_reply_tools,
+            standard_reasoning_effort=option.standard_reasoning_effort,
         )
 
 

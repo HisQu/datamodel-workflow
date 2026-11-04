@@ -3,8 +3,9 @@ interfaces). Module C never imports module A; the composition root adapts A to t
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta  # noqa: TC003 - used in runtime dataclass annotations
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, Protocol
 
 if TYPE_CHECKING:
@@ -56,6 +57,24 @@ class MemoryPermissions(Protocol):
     async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:
         """What becomes of a memory the person's agent saves for them."""
         ...
+
+
+@dataclass(frozen=True, slots=True)
+class PreferredReasoningLevels:
+    """Module A's preferred levels, by agent ID: the person's, then the installation's."""
+
+    personal: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
+    installation: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
+
+
+NO_PREFERRED_LEVELS = PreferredReasoningLevels()
+
+
+class ReasoningLevelPreferences(Protocol):
+    """Module A's preferred reasoning levels for one person, by agent: their own, and the
+    installation's (Johannes, 3 Nov 16:51). Module C decides which applies."""
+
+    async def preferred_levels(self, user: UserId) -> PreferredReasoningLevels: ...
 
 
 class ReleasePermission(Protocol):

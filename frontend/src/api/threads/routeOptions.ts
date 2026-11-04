@@ -96,6 +96,8 @@ export interface RouteOption {
   readonly runsEveryTurn: boolean;
   /** The route has no tools and the reply tools are only the defaults: they come off it, and `fits` match the replies without them (the server decides). */
   readonly dropsDefaultReplyTools: boolean;
+  /** An agent route's reasoning level for "Standard": the person's, else the installation's, where the agent offers it (module C decides); absent: the agent's own. */
+  readonly standardReasoningEffort?: string;
 }
 
 export interface RouteOptionListing {
@@ -164,7 +166,9 @@ function decodeListing(body: unknown): RouteOptionListing {
 }
 
 function decodeRouteOption(option: JsonObject): RouteOption {
+  const standardEffort = readNullableString(option, "standard_reasoning_effort");
   return {
+    ...(standardEffort === null ? {} : { standardReasoningEffort: standardEffort }),
     route: decodeRoute(readObject(option["route"], "route")),
     available: readBoolean(option, "available"),
     unavailableReason: option["unavailable_reason"] == null ? null : readOneOf(option, "unavailable_reason", ROUTE_UNAVAILABILITIES),

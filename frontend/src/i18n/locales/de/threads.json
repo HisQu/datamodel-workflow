@@ -396,6 +396,7 @@
     "chooseUnderRunsWith": "Unter „Läuft mit“ wählen",
     "chosen": "Gewählt",
     "default": "Standard",
+    "defaultLevel": "Standard ({{level}})",
     "defaultNamed": "Standard ({{model}})",
     "effort": "Denkaufwand",
     "list": "LLMs",

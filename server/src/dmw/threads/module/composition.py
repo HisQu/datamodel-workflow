@@ -108,6 +108,7 @@ if TYPE_CHECKING:
         ParticipantDirectory,
         PeoplePermissions,
         ProjectReaders,
+        ReasoningLevelPreferences,
         ReleasePermission,
         ReleasePublisher,
         RemovedProjects,
@@ -139,6 +140,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     memory_permissions: MemoryPermissions,
     project_readers: ProjectReaders,
     run_results: RunResultErasure | None = None,
+    reasoning_levels: ReasoningLevelPreferences | None = None,
     library_pin_permission: LibraryPinPermission | None = None,
     change_set_curation: ChangeSetCuration | None = None,
     result_curation: ResultCuration | None = None,
@@ -186,6 +188,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             server_version=server_version,
         ),
         saving_permissions,
+        reasoning_levels,
     )
     runner = Runner(
         RunnerParts(
@@ -276,7 +279,8 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     )
     starts = ThreadStarts(context)
     automatic_hosting = AutomaticHosting(
-        context, options := RouteOptions(context, capabilities, saving_permissions)
+        context,
+        options := RouteOptions(context, capabilities, saving_permissions, reasoning_levels),
     )
     hosting = Hosting(context, starts, automatic_hosting.settings_on)
     hub = ConnectorHub(

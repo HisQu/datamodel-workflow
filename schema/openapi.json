@@ -9635,7 +9635,8 @@
           "server_key_groups",
           "deleted_project_restore_days",
           "new_account_groups",
-          "access_requests"
+          "access_requests",
+          "reasoning_levels"
         ],
         "title": "InstallationSettingName",
         "type": "string"
@@ -9703,7 +9704,13 @@
             "title": "New Account Groups",
             "type": "array"
           },
-          "new_projects": {"$ref": "#/components/schemas/ProjectRulesBody"}
+          "new_projects": {"$ref": "#/components/schemas/ProjectRulesBody"},
+          "reasoning_levels": {
+            "description": "The reasoning level per agent for Runs and people that leave it at Standard; one per agent. Applied only where the agent offers it.",
+            "items": {"$ref": "#/components/schemas/ReasoningLevelBody"},
+            "title": "Reasoning Levels",
+            "type": "array"
+          }
         },
         "required": [
           "member_project_limit",
@@ -9711,7 +9718,8 @@
           "new_projects",
           "deleted_project_restore_days",
           "new_account_groups",
-          "access_requests"
+          "access_requests",
+          "reasoning_levels"
         ],
         "title": "InstallationSettingsValuesBody",
         "type": "object"
@@ -15421,6 +15429,49 @@
         "title": "ReadinessReport",
         "type": "object"
       },
+      "ReasoningLevelBody": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "description": "The agent's ID, as its PCs report it.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "effort_id": {
+            "description": "One of the levels the agent reports.",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Effort Id",
+            "type": "string"
+          }
+        },
+        "required": ["agent_id", "effort_id"],
+        "title": "ReasoningLevelBody",
+        "type": "object"
+      },
+      "ReasoningLevelChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "description": "The agent's ID, as its PCs report it.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "effort_id": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 1, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "One of the levels the agent reports; `null` goes back to the installation's.",
+            "title": "Effort Id"
+          }
+        },
+        "required": ["agent_id", "effort_id"],
+        "title": "ReasoningLevelChangeBody",
+        "type": "object"
+      },
       "RebuildProblemBody": {
         "additionalProperties": false,
         "properties": {
@@ -17348,6 +17399,13 @@
             "title": "Route Identity"
           },
           "runs_every_turn": {"title": "Runs Every Turn", "type": "boolean"},
+          "standard_reasoning_effort": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Standard Reasoning Effort"
+          },
           "unavailable_reason": {
             "anyOf": [
               {"$ref": "#/components/schemas/RouteUnavailability"},
@@ -17363,7 +17421,8 @@
           "capabilities",
           "fits",
           "runs_every_turn",
-          "drops_default_reply_tools"
+          "drops_default_reply_tools",
+          "standard_reasoning_effort"
         ],
         "title": "RouteOptionBody",
         "type": "object"
@@ -23767,10 +23826,22 @@
             "title": "Favourite Workflows",
             "type": "array"
           },
+          "installation_reasoning_levels": {
+            "description": "The installation's level per agent, read-only here: Standard's level for an agent you set none for.",
+            "items": {"$ref": "#/components/schemas/ReasoningLevelBody"},
+            "title": "Installation Reasoning Levels",
+            "type": "array"
+          },
           "open_help_in_new_tab": {"title": "Open Help In New Tab", "type": "boolean"},
           "personal_memory_policy": {
             "$ref": "#/components/schemas/PersonalMemoryPolicy",
             "description": "What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved."
+          },
+          "reasoning_levels": {
+            "description": "Your reasoning level per agent, for Runs left at Standard; one per agent.",
+            "items": {"$ref": "#/components/schemas/ReasoningLevelBody"},
+            "title": "Reasoning Levels",
+            "type": "array"
           },
           "starred_llms": {
             "description": "The LLMs you starred in the LLM picker, in the order starred (F106).",
@@ -23788,7 +23859,9 @@
           "open_help_in_new_tab",
           "auto_settle_after",
           "favourite_workflows",
-          "starred_llms"
+          "starred_llms",
+          "reasoning_levels",
+          "installation_reasoning_levels"
         ],
         "title": "UserPreferencesBody",
         "type": "object"
@@ -23822,6 +23895,13 @@
               {"$ref": "#/components/schemas/PersonalMemoryPolicy"},
               {"type": "null"}
             ]
+          },
+          "reasoning_level": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReasoningLevelChangeBody"},
+              {"type": "null"}
+            ],
+            "description": "Set one agent's level; the others stay as they are."
           },
           "starred_llm": {
             "anyOf": [

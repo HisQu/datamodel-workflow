@@ -72,6 +72,15 @@ describe("what the LLM picker offers (F106, Design C)", () => {
     expect(api?.unavailableBecause).toBe("blocked");
   });
 
+  // Spec: Johannes, 3 Nov 16:51: "Standard" is the preferred level, as module C answers it per route.
+  it("names the level Standard runs with from the server's answer for that route only", () => {
+    const standard: RouteOption = { ...SMALL_SHORT, route: { kind: "agent", agent_id: "codex", model_id: null }, fits: [], runsEveryTurn: true, standardReasoningEffort: "high" };
+    const options = llmOptionsOf([{ connector: pc("pc-a", "Anna's PC"), listing: listing([standard, SMALL_SHORT]) }]);
+
+    expect(options.find((option) => option.route.model_id === null)?.standardEffort).toEqual({ effortId: "high", displayName: "High" });
+    expect(options.find((option) => option.route.model_id === "fictional-small")?.standardEffort).toBeNull();
+  });
+
   // Spec: F106 question 4: a star follows the LLM on its route (agent or provider), not the PC.
   it("stars an LLM on its route, so the same agent's LLM is starred on every PC", () => {
     const [onA, onB] = [pc("pc-a", "Anna's PC"), pc("pc-b", "Office PC")].map((connector) => llmOptionsOf([{ connector, listing: listing() }]).find((option) => option.route.model_id === "fictional-large"));
