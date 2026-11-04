@@ -2468,6 +2468,10 @@ On whether to register a w3id redirect for the RG extension namespace (https://w
 
 > Stop showing we can register later, we should not assume things that aren't there yet
 
+Then, at 16:00, on the grilling thread's recommendation ("DMW stops showing addresses that lead nowhere as clickable links … registering the redirect once the namespace is settled"):
+
+> So just the recommendation that grilling gave me
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
