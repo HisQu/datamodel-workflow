@@ -471,8 +471,7 @@ def test_plan_prints_the_level_and_the_lanes_each_gate_runs(
     cli = importlib.import_module("gate_runner.cli")
     paths = (("server/src/dmw/kernel/dmw-terms.ttl", 4), ("connector/packaging/unix/install.sh", 2))
     # The units name the full commit the change's tip is.
-    files = tuple(levels.ChangedFile(*file) for file in paths)
-    at_tip = levels.Change("1" * 40, "0" * 40, files)
+    at_tip = levels.Change("1" * 40, "0" * 40, tuple(levels.ChangedFile(*f) for f in paths))
     monkeypatch.setattr(levels, "classified", lambda: levels.classify(at_tip, RULES))
     monkeypatch.setattr(cli, "local_gate", lambda _arguments: pytest.fail("--plan runs no gate"))
     monkeypatch.setattr(cli, "routed", lambda _arguments: pytest.fail("--plan submits no job"))
@@ -485,11 +484,10 @@ def test_plan_prints_the_level_and_the_lanes_each_gate_runs(
     builder = f"static (db-free-tests, static-checks); {exchange}; packaged (packaged-install)"
     assert f"`just gate` runs: {builder}.\n" in printed
     merge = (
-        "static (static-checks); server-api (server-tests: tests/api); "
-        "server-seeding (server-tests: tests/seeding tests/seed); "
-        "server-threads (server-tests: tests/threads); server-containers (server-tests: "
-        "tests/setup/test_deploy_setup.py tests/setup/test_disposable_mongo.py); "
-        "server-rest (server-tests); "
+        "static (static-checks); server-api (server-tests: tests/api); server-seeding "
+        "(server-tests: tests/seeding tests/seed); server-threads (server-tests: tests/threads); "
+        "server-containers (server-tests: tests/setup/test_deploy_setup.py "
+        "tests/setup/test_disposable_mongo.py); server-rest (server-tests); "
         f"{exchange}; visible-ids (check-visible-ids); packaged (packaged-install)"
     )
     assert f"`just gate --purpose merge` runs: {merge}.\n" in printed
