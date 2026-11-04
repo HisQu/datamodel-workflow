@@ -20,6 +20,7 @@ from dmw.accounts import (
     Group,
     GroupId,
     ItemKindName,
+    KeptMember,
     Override,
     Permission,
     PersonPanelView,
@@ -128,7 +129,12 @@ class ListedGroupBody(ResponseBody):
         description="Everyone it reaches: its members and those of the groups inside it. Empty "
         "for Everyone, which is every account."
     )
-    manageable: bool = Field(description="The viewer may change it, its set and its members.")
+    manageable: bool = Field(description="The viewer may change it and its set in this list.")
+    members_manageable: bool = Field(
+        description="The viewer may put people into it: by the group's own scope, so an "
+        "installation group's members by the installation's rule, in a project's list too."
+    )
+    removable_member_ids: list[str] = Field(description="Its members the viewer may take out.")
 
 
 class ItemCurationBody(ResponseBody):
@@ -142,7 +148,6 @@ class ListedPersonBody(ResponseBody):
         description="The groups of the list that reach them, highest first."
     )
     item_curations: list[ItemCurationBody] = Field(description="Items they curate on their own.")
-    manageable: bool = Field(description="The viewer may take them out of groups here.")
     paths: list[list[str]] = Field(
         description="For each listed group that reaches them through a group inside it, the "
         "chain of group IDs from it down to their own group; named in `named_groups`."
@@ -199,7 +204,6 @@ class AccessListBody(ResponseBody):
                             key=lambda scope: (scope.item_kind.name, str(scope.item_id)),
                         )
                     ],
-                    manageable=person.manageable,
                     paths=[[str(group_id) for group_id in path] for path in person.paths],
                 )
                 for person in listed.people
@@ -246,9 +250,30 @@ class PanelLineBody(ResponseBody):
     with_it: list[str] = Field(description="Groups here that give it, for a line they lack.")
 
 
+class KeptGroupBody(ResponseBody):
+    group_id: str
+    reason: KeptMember = Field(description="Why they stay in it whoever asks.")
+
+
+class GroupChangesBody(ResponseBody):
+    addable_group_ids: list[str] = Field(
+        description="The groups the viewer may put them into, first on top."
+    )
+    removable_group_ids: list[str] = Field(
+        description="The groups the viewer may take them out of."
+    )
+    kept: list[KeptGroupBody] = Field(
+        description="The groups the viewer could take them out of but that keep them whoever asks."
+    )
+
+
 class PersonPanelBody(ResponseBody):
     person: AccessPersonBody
     lines: list[PanelLineBody]
+    group_changes: GroupChangesBody = Field(
+        description="What the viewer may change of their groups here, as the member routes "
+        "decide it."
+    )
     manager_group_ids: list[str] = Field(
         description="The groups whose people may change this person's access here."
     )
@@ -286,6 +311,14 @@ class PersonPanelBody(ResponseBody):
                 )
                 for line in panel.lines
             ],
+            group_changes=GroupChangesBody(
+                addable_group_ids=[str(group_id) for group_id in panel.group_changes.addable],
+                removable_group_ids=[str(group_id) for group_id in panel.group_changes.removable],
+                kept=[
+                    KeptGroupBody(group_id=str(group_id), reason=reason)
+                    for group_id, reason in panel.group_changes.kept.items()
+                ],
+            ),
             manager_group_ids=[str(group_id) for group_id in panel.managers],
             managers=[
                 PersonBody(user_id=str(manager.id), display_name=manager.display_name.text)
@@ -367,6 +400,8 @@ def _listed_group(group: ListedGroupValue) -> ListedGroupBody:
         member_ids=sorted(str(user_id) for user_id in group.members),
         people_ids=sorted(str(user_id) for user_id in group.people),
         manageable=group.manageable,
+        members_manageable=group.members_manageable,
+        removable_member_ids=sorted(str(user_id) for user_id in group.removable_members),
     )
 
 

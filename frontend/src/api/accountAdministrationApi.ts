@@ -5,7 +5,7 @@ import { decodeInvitationOffer, type InvitationOffer } from "./invitationsApi";
 
 /**
  * Account administration (administrators, `manage_accounts`): the registrations that wait for
- * a decision, and approving or rejecting them (Q-36). Routes:
+ * a decision, approving or rejecting them (Q-36), and disabling or enabling an account. Routes:
  * `server/src/dmw/api/routes/accounts/users.py`.
  */
 
@@ -65,17 +65,26 @@ export function listAccounts(signal?: AbortSignal): Promise<readonly ListedAccou
 }
 
 export function approveAccount(userId: string): Promise<Account> {
-  return decide(userId, "approve");
+  return changeAccount(userId, "approve");
 }
 
 export function rejectAccount(userId: string): Promise<Account> {
-  return decide(userId, "reject");
+  return changeAccount(userId, "reject");
 }
 
-function decide(userId: string, decision: "approve" | "reject"): Promise<Account> {
+/** Takes an active account out of use and ends its sessions; never one's own. */
+export function disableAccount(userId: string): Promise<Account> {
+  return changeAccount(userId, "disable");
+}
+
+export function enableAccount(userId: string): Promise<Account> {
+  return changeAccount(userId, "enable");
+}
+
+function changeAccount(userId: string, change: "approve" | "reject" | "disable" | "enable"): Promise<Account> {
   return requestJson({
     method: "POST",
-    path: `/accounts/users/${encodeURIComponent(userId)}/${decision}`,
+    path: `/accounts/users/${encodeURIComponent(userId)}/${change}`,
     decodeResponse: (body) => decodeAccount(readObject(body, "user")),
   });
 }

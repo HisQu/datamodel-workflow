@@ -46,6 +46,10 @@ export const BLOCKS = enumMembers<Block>({ project_not_active: true, not_deletab
 
 export const ALLOWED_BY = enumMembers<AllowedBy>({ every_signed_in_person: true, administrators: true, item_curator: true });
 
+export type KeptMember = ApiSchema<"KeptMember">;
+
+const KEPT_MEMBERS = enumMembers<KeptMember>({ installation_account: true, last_administrator: true, last_project_administrator: true });
+
 /** One thing a group lets its people do: a permission, and for Curate one item kind. */
 export interface Grant {
   readonly permission: Permission;
@@ -80,8 +84,12 @@ export interface ListedGroup extends NamedGroup {
   readonly memberIds: readonly string[];
   /** Everyone it reaches, those of the groups inside it too; empty for Everyone. */
   readonly peopleIds: readonly string[];
-  /** The viewer may change it, its set and its members. */
+  /** The viewer may change it and its set in this list. */
   readonly manageable: boolean;
+  /** The viewer may put people into it: by its own scope, so an installation group's members by the installation's rule, here too. */
+  readonly membersManageable: boolean;
+  /** Its members the viewer may take out. */
+  readonly removableMemberIds: readonly string[];
 }
 
 export interface ItemCuration {
@@ -94,8 +102,6 @@ export interface ListedPerson {
   /** The groups of the list that reach them, highest first. */
   readonly groupIds: readonly string[];
   readonly itemCurations: readonly ItemCuration[];
-  /** The viewer may take them out of groups here. */
-  readonly manageable: boolean;
   /** For each listed group that reaches them through a group inside it: the group ids from it down to their own (GR-2). */
   readonly paths: readonly (readonly string[])[];
 }
@@ -159,9 +165,20 @@ export interface PanelLine {
   readonly withIt: readonly string[];
 }
 
+/** What the viewer may change of one person's groups here, as the member routes decide it. */
+export interface PersonGroupChanges {
+  /** The groups they may be put into, first on top. */
+  readonly addable: readonly string[];
+  /** The groups they may be taken out of. */
+  readonly removable: readonly string[];
+  /** The groups the viewer could take them out of but that keep them whoever asks, and why. */
+  readonly kept: ReadonlyMap<string, KeptMember>;
+}
+
 export interface PersonPanel {
   readonly person: AccessPerson;
   readonly lines: readonly PanelLine[];
+  readonly groupChanges: PersonGroupChanges;
   /** Who may change this person's access here, by name (Sol critique C12); `null` for an account gone since. */
   readonly managers: readonly (string | null)[];
   readonly namedGroups: ReadonlyMap<string, NamedGroup>;
@@ -190,6 +207,7 @@ export function decodePersonPanel(body: unknown): PersonPanel {
   return {
     person: decodeAccessPerson(readObject(panel["person"], "person")),
     lines: readArray(panel["lines"], "lines", (item) => decodeLine(readObject(item, "line"))),
+    groupChanges: decodeGroupChanges(readObject(panel["group_changes"], "group changes")),
     managers: readArray(panel["managers"], "managers", (item) => readNullableString(readObject(item, "manager"), "display_name")),
     namedGroups: decodeNamedGroups(panel),
   };
@@ -215,6 +233,8 @@ function decodeListedGroup(group: JsonObject): ListedGroup {
     memberIds: readStringList(group, "member_ids"),
     peopleIds: readStringList(group, "people_ids"),
     manageable: readBoolean(group, "manageable"),
+    membersManageable: readBoolean(group, "members_manageable"),
+    removableMemberIds: readStringList(group, "removable_member_ids"),
   };
 }
 
@@ -226,7 +246,6 @@ function decodeListedPerson(person: JsonObject): ListedPerson {
       const curation = readObject(item, "item curation");
       return { itemKind: readString(curation, "item_kind"), itemId: readString(curation, "item_id") };
     }),
-    manageable: readBoolean(person, "manageable"),
     paths: readArray(person["paths"], "paths", (path) => readArray(path, "path", (groupId) => readString({ groupId }, "groupId"))),
   };
 }
@@ -244,6 +263,17 @@ function decodeLine(line: JsonObject): PanelLine {
       return { groupId: readString(source, "group_id"), path: readStringList(source, "path"), here: readBoolean(source, "here") };
     }),
     withIt: readStringList(line, "with_it"),
+  };
+}
+
+function decodeGroupChanges(changes: JsonObject): PersonGroupChanges {
+  return {
+    addable: readStringList(changes, "addable_group_ids"),
+    removable: readStringList(changes, "removable_group_ids"),
+    kept: new Map(readArray(changes["kept"], "kept", (item) => {
+      const kept = readObject(item, "kept group");
+      return [readString(kept, "group_id"), readOneOf(kept, "reason", KEPT_MEMBERS)] as const;
+    })),
   };
 }
 

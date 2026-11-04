@@ -131,6 +131,8 @@ PROFILES: Final = {
     # 5g with a 1 GB cache cap while every test dropped its own database (5.0 GiB, at the cap).
     "full-suite": Profile(mongod_memory="2g", mongot_memory="2g", cpus="2"),
 }
+DEFAULT_PROFILE: Final = "focused"
+"""What `run` and `up` start unless `--profile` names another, as `just check-visible-ids` does."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -361,7 +363,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         starting.add_argument(
             "--profile",
             choices=PROFILES,
-            default="focused",
+            default=DEFAULT_PROFILE,
             help="the containers' limits: focused tests (default) or the whole server suite",
         )
     run.add_argument("argv", nargs=argparse.REMAINDER, help="-- the command; it gets the URL")

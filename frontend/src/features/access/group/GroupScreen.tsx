@@ -81,7 +81,7 @@ export default function GroupScreen({ list, groupId, projectName, namer, changes
         {includedIn !== null
           ? <IncludedPermissions projectId={includedIn} group={group} list={list} namer={namer} changes={changes} />
           : <GroupPermissions group={group} list={list} namer={namer} changes={changes} />}
-        <GroupMembers group={group} list={list} namer={namer} changes={changes} editable={!included} />
+        <GroupMembers group={group} list={list} namer={namer} changes={changes} />
       </div>
       {renaming ? (
         <RenameGroupDialog group={group} name={name} changes={changes} onClose={() => { setRenaming(false); }}
