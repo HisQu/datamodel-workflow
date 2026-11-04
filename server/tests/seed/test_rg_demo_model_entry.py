@@ -21,7 +21,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Final
 
-from dmw.content.process.steps import HumanStepDefinition, StepContent, ToolStepDefinition
+from dmw.content.process.steps import HumanStepDefinition, StepContent
+from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.workflows import InputBinding, StepUse, SubWorkflowUse, WorkflowContent
 from tests.seed.annual_reports_files import definitions_of, loaded_items
 
