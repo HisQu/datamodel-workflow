@@ -2313,6 +2313,14 @@ On the orchestrator's request for his sign-in email and password once more, to e
 
 > keep the credentials until tmr
 
+On the regest viewer's planned hand-over at about 10:45 (if a fleet machine is free by about 09:15), then about 1.5 hours to go live, at 09:05:
+
+> OK if anythign can speed that up let me know, noon is the absolut latest time for anything to get deployed, but then everything needs to be done. 10 is the gate i agreed with you, so if any hold ups occur that would be bad, make sure we get to the new 10:45 in time!
+
+On two decisions reported (a second merge that would leave two current Workflows under one name is refused; the editor's "Talk with the agent" choice needs a small server addition and ships in batch 82), at 09:06:
+
+> Ok approved
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
