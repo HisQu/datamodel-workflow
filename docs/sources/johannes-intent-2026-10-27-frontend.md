@@ -2321,6 +2321,14 @@ On two decisions reported (a second merge that would leave two current Workflows
 
 > Ok approved
 
+On the Runs sidebar (screenshots: the "Angebote für Sie" card "lotta bietet an, „Keep a memory“ auf Ihrem PC auszuführen, Läuft ab 04.11.2026, 10:01"; then, marked in red, "Meine offenen Vorschläge (2)" with "Source-supported vacancy reasons and transfer destinations for Utrecht parish benefices" (Wartet auf 6 Freigaben, 2 mögliche Dubletten zu klären) and "Seed rg-render-update: items" (Wartet auf 3 Freigaben), the Runs "Korpus einbetten" (Verbunden) and "Draft competency questions: petitions, mandates and…" (Geschlossen), and under "Archiviert (1)" "Build the annotation guideline (RG core labels)" (Geschlossen)), at 09:13:
+
+> After clicking this and sending somethign why the proposal is not completed, i would have hoped the handshake to be compelted and the notification to disappear once its accepted or declined
+>
+> also explain
+>
+> Each what they are and why they haven't been purged or purge them
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
