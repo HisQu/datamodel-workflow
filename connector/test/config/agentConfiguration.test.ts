@@ -140,6 +140,28 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     expect(loadConfiguration(file).agents["codex"]?.program).toBe("bundled");
   });
 
+  it("points an agent at the program its owner chose, in the agent's env table the adapter reads, and forgets it again (4 Nov)", () => {
+    const file = fileWith(`# my notes\n[agents.claude-code]\nprogram = "own" # mine\n`);
+    const writer = new ConfigurationWriter(file);
+    const chosen = "C:\\Users\\Fictional\\Tools\\claude.exe";
+    expect(writer.setAgentEnvironment("claude-code", "CLAUDE_CODE_EXECUTABLE", chosen)).toBe("changed");
+    expect(writer.setAgentEnvironment("claude-code", "CLAUDE_CODE_EXECUTABLE", chosen)).toBe("unchanged");
+    expect(loadConfiguration(file).agents["claude-code"]).toMatchObject({ program: "own", env: { CLAUDE_CODE_EXECUTABLE: chosen } });
+    expect(writer.setAgentEnvironment("codex", "CODEX_PATH", "/opt/fictional/codex")).toBe("changed");
+    expect(loadConfiguration(file).agents["codex"]?.env).toEqual({ CODEX_PATH: "/opt/fictional/codex" });
+    expect(writer.setAgentEnvironment("claude-code", "CLAUDE_CODE_EXECUTABLE", null)).toBe("changed");
+    expect(writer.setAgentEnvironment("claude-code", "CLAUDE_CODE_EXECUTABLE", null)).toBe("unchanged");
+    expect(loadConfiguration(file).agents["claude-code"]?.env?.["CLAUDE_CODE_EXECUTABLE"]).toBeUndefined();
+    const text = fs.readFileSync(file, "utf8");
+    expect(text).toContain("# my notes");
+    expect(text).toContain('program = "own" # mine');
+
+    // An env written inline is the owner's to change: refused, the file as it was.
+    const inline = fileWith(`[agents.codex]\nenv = { CODEX_PATH = "/mine/codex" }\n`);
+    expect(() => new ConfigurationWriter(inline).setAgentEnvironment("codex", "CODEX_PATH", "/other/codex")).toThrow(/by hand/);
+    expect(fs.readFileSync(inline, "utf8")).toBe(`[agents.codex]\nenv = { CODEX_PATH = "/mine/codex" }\n`);
+  });
+
   it("chooses an agent's permission mode, which wins over one an older file names as its restrictive mode (TA-3)", () => {
     const file = fileWith(`[agents.codex]\nrestrictive_mode = "read-only"\n`);
     expect(new ConfigurationWriter(file).setAgentPermissionMode("codex", "agent-full-access")).toBe("changed");

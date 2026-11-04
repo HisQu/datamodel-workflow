@@ -111,6 +111,51 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     }
   });
 
+  it("points an agent at the program its owner chose on the page, only a file named as that program, and runs it as their own (4 Nov)", () => {
+    const file = path.join(temporaryDirectory("agent-control-program-path"), "connector.toml");
+    fs.writeFileSync(file, "# the owner's file\n", "utf8");
+    const configuration = loadConfiguration(file);
+    const rechecked: string[] = [];
+    const reporter = {
+      agentStatus: () => ({ status: "not_installed", detail: null, title: null }),
+      agentProgram: () => null,
+      agentCompatibility: () => null,
+      agentAdapter: () => null,
+      agentPermissionModes: () => [],
+      onChange: () => undefined,
+      recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
+    } as unknown as CapabilityReporter;
+    const control = new RuntimeAgentControl({
+      configuration,
+      configurationFile: file,
+      signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
+      downloads: new PinnedDownloads({ logger: silentLogger }),
+      logger: silentLogger,
+    });
+    control.attach(reporter);
+    const folder = temporaryDirectory("chosen-program");
+    const named = (name: string) => { const program = path.join(folder, name); fs.writeFileSync(program, "a fictional program"); return program; };
+    const claude = named(process.platform === "win32" ? "claude.exe" : "claude");
+
+    // Pasted as Explorer's "Copy as path" gives it, in quotes.
+    expect(control.setProgramPath("claude-code", `"${claude}"`)).toBe(true);
+    expect(configuration.agents["claude-code"]).toMatchObject({ program: "own", env: { CLAUDE_CODE_EXECUTABLE: claude } });
+    expect(loadConfiguration(file).agents["claude-code"]).toMatchObject({ program: "own", env: { CLAUDE_CODE_EXECUTABLE: claude } });
+    expect(rechecked).toContain("claude-code");
+
+    // Nothing else is written: a missing file, another program, a relative path, an agent without a program path.
+    for (const refused of [path.join(folder, "missing", "claude.exe"), named(process.platform === "win32" ? "notepad.exe" : "notepad"), "claude.exe", folder]) {
+      expect(control.setProgramPath("claude-code", refused)).toBe(false);
+    }
+    expect(control.setProgramPath("opencode", claude)).toBe(false);
+    expect(loadConfiguration(file).agents["claude-code"]?.env).toEqual({ CLAUDE_CODE_EXECUTABLE: claude });
+
+    // Nothing chosen: the connector finds the program again by itself.
+    expect(control.setProgramPath("claude-code", null)).toBe(true);
+    expect(loadConfiguration(file).agents["claude-code"]?.env?.["CLAUDE_CODE_EXECUTABLE"]).toBeUndefined();
+    expect(fs.readFileSync(file, "utf8")).toContain("# the owner's file");
+  });
+
   it("downloads a program two agents share once, and both see it arrive (batch-10 audit BA10-04)", async () => {
     const file = path.join(temporaryDirectory("agent-control-alias"), "connector.toml");
     // A second agent of the Claude adapter, an alias the configuration allows (agentConfiguration.test.ts).
