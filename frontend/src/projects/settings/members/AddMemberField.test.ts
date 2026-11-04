@@ -17,8 +17,8 @@ vi.mock("../../../api/access/accessApi", () => ({ suggestGroupMembers: vi.fn() }
 const LEA = { userId: "fictional-lea", displayName: "Lea Reader", emailHint: "l…@example.org" };
 // The groups the viewer may put people into here, first on top.
 const GROUPS = [
-  { groupId: "fictional-contributors", name: "Contributors" },
-  { groupId: "fictional-reviewers", name: "Reviewers" },
+  { groupId: "fictional-contributors", name: "Contributors", installation: false },
+  { groupId: "fictional-reviewers", name: "Reviewers", installation: false },
 ];
 let container: HTMLDivElement;
 let root: Root;

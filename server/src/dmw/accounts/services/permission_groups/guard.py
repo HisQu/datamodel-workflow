@@ -9,7 +9,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.group_management import (
+    KEPT_ACTIVE_GROUPS,
+    KeptMember,
+    active_person,
     held_everywhere,
+    kept_member,
     may_manage_group,
     scope_list,
     ungivable,
@@ -25,7 +29,7 @@ from dmw.accounts.domain.permission_state import (
     PermissionState,
 )
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
-from dmw.accounts.domain.users import AccountKind, AccountRole, AccountState
+from dmw.accounts.domain.users import AccountRole, AccountState
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
@@ -48,9 +52,6 @@ if TYPE_CHECKING:
     from dmw.accounts.services.permission_reader import PermissionReader
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId, UserId
-
-
-_KEPT_ACTIVE = frozenset({SystemGroup.ADMINISTRATORS, SystemGroup.PROJECT_ADMINISTRATORS})
 
 
 @final
@@ -127,9 +128,8 @@ class GroupGuard:
         """Before an account stops being active: the installation keeps an active
         administrator, and each project's Administrators a direct active member (GS-3)."""
         for group_id, members in state.members.items():
-            system = system_of(state, group_id)
-            if user_id in members and system in _KEPT_ACTIVE:
-                await self.keep_an_active_member(state, group_id, system, leaving=user_id)
+            if user_id in members and system_of(state, group_id) in KEPT_ACTIVE_GROUPS:
+                await self.keep_member(state, group_id, user_id)
 
     async def require_scope(self, principal: Principal, project_id: ProjectId | None) -> None:
         if project_id is None:
@@ -147,26 +147,32 @@ class GroupGuard:
             )
         return state.people_in(group_id)
 
-    async def keep_an_active_member(
+    async def keep_member(
         self,
         state: PermissionState,
         group_id: GroupId,
-        system: SystemGroup | None,
-        *,
         leaving: UserId,
+        *,
+        installation_account: bool = False,
     ) -> None:
-        if system not in {SystemGroup.ADMINISTRATORS, SystemGroup.PROJECT_ADMINISTRATORS}:
-            return
-        others = state.members.get(group_id, frozenset()) - {leaving}
-        users = await self._storage.users.find_by_ids(others)
-        # The installation's own account signs nobody in, so it keeps nothing running.
-        if not any(
-            user.state is AccountState.ACTIVE and user.kind is not AccountKind.INSTALLATION
-            for user in users.values()
-        ):
+        """Refuse taking someone out of a group that keeps them whoever asks (`kept_member`)."""
+        active: frozenset[UserId] = frozenset()
+        if system_of(state, group_id) in KEPT_ACTIVE_GROUPS:
+            others = state.members.get(group_id, frozenset()) - {leaving}
+            users = await self._storage.users.find_by_ids(others)
+            active = frozenset(user.id for user in users.values() if active_person(user))
+        installation = leaving if installation_account else None
+        kept = kept_member(state, group_id, leaving, active=active, installation=installation)
+        if kept is KeptMember.INSTALLATION_ACCOUNT:
+            raise DmwError(
+                ErrorCode.PERMISSION_DENIED,
+                "The installation's own account keeps its place.",
+                details={"action": Action.MANAGE_MEMBERS.value, "reason": "installation"},
+            )
+        if kept is not None:
             raise DmwError(
                 ErrorCode.LAST_ADMINISTRATOR
-                if system is SystemGroup.ADMINISTRATORS
+                if kept is KeptMember.LAST_ADMINISTRATOR
                 else ErrorCode.LAST_PROJECT_ADMINISTRATOR,
                 "This group needs another active member first.",
                 details={"group_id": str(group_id)},

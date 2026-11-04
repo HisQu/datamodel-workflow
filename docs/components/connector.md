@@ -851,10 +851,14 @@ Python, and its turns are refused with `tool_runtime_unavailable`.
 its `setup.py` or build backend as the user, outside the launcher. So tool environments
 resolve and install with `--only-binary :all:`, and uv gets no SSH agent or Git variables
 (`SSH_AUTH_SOCK`, `GIT_SSH`, `GIT_SSH_COMMAND`). A first-party package from a private Git
-repository, such as `embedding`, reaches a tool as a wheel in `find_links`: `just
-tool-wheels` builds every package in `scripts/tool_wheels.toml` once, from its pinned
-commit, with the user's own SSH and outside every sandbox, into `.local/dmw/wheels`, and
-checks that the wheel has the version tools pin. A tool that pins a package with no wheel
+repository, such as `embedding`, comes carried by a release (from 0.1.8), as the reviewed
+wheel whose sha256 the manifest pins (connector-release.md RE-2). A connector run from source
+finds it in `find_links`: `just tool-wheels` builds every package in `scripts/tool_wheels.toml`
+once, from its pinned commit, with the user's own SSH and outside every sandbox, into
+`.local/dmw/wheels`, and checks that the wheel has the version tools pin. For a version the
+release carries, the carried wheel wins over a `find_links` file of that version (another build
+has other bytes); two different `find_links` files of a version nothing carries still count as
+ambiguous, and the tool is refused. A tool that pins a package with no wheel
 fails before it runs, with `tool_environment_failed` and a message that names the package
 and the fix, never a local path. The connector's own GTA environment (`gta-environments/`)
 is different: the connector installs it, not a tool, from `git+ssh` with the SSH variables,

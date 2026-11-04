@@ -229,6 +229,10 @@
         "project_access_ended": {
           "message": "The turn ended because the person on whose PC this Run runs may no longer read this project. A project administrator can give the access back.",
           "title": "The person running this Run lost access to this project"
+        },
+        "rank": {
+          "message": "You manage only people and groups below your highest group. Someone whose group ranks higher can do it.",
+          "title": "Not below your highest group"
         }
       },
       "title": "Not allowed"
