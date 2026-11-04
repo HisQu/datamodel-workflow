@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { InstanceStatement } from "../../../../../api/knowledgeData/knowledgeDataDecoders";
-import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, type AboxViewProfile } from "../../../../knowledgeData/abox/aboxViewModel";
+import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, type AboxViewProfile } from "../../../../knowledgeData";
 import type { PlacedStatement } from "../regestParts";
 import { conclusionsOf, withoutPremiseRows } from "./regestConclusions";
 
@@ -60,8 +60,10 @@ it("finds each statement concluded from others, with the statements it rests on,
 it("makes no conclusion of a statement drawn from its source text, nor of anything without the profile's premise property", () => {
   // Spec: Daniel's viewer counts as an inference only what rests on statements, never on the source text it is
   // anchored in (factoids carry prov:wasDerivedFrom to their regest); the section must not invent conclusions
-  // (brief, 4 Nov). Without an evidence layer the regest is said, and still no statement describes it.
-  const factoidsOnly = STATEMENTS.slice(0, 3);
+  // (brief, 4 Nov). Without an evidence layer the regest is said, and its note keeps it a line of its own; it
+  // names the regest but says nothing about it, so nothing rests on it.
+  const regestWithNote = { ...statement(1, [triple("regest1", TYPE, "Fragment")]), note: "the regest" };
+  const factoidsOnly = [regestWithNote, ...STATEMENTS.slice(1, 3)];
   expect(conclusionsOf(linesOf(factoidsOnly, NO_VIEW_PROFILE), { premises: DERIVED_FROM })).toEqual([]);
   expect(conclusionsOf(linesOf(STATEMENTS, EVIDENCE_PROFILE), null)).toEqual([]);
 });
