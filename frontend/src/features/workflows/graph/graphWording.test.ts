@@ -55,6 +55,18 @@ describe("a port's name (sweep 2)", () => {
     expect(words).toEqual({ purpose: words.purpose, type: null });
     expect(words.purpose).not.toMatch(/change.set/u);
   });
+
+  // Sol round 1 (S1): a step's outputs of one type must stay apart ("Read the pinned ontology files" gives modules,
+  // pins and report, all Text); until its interface declares labels, each keeps its own name beside the type.
+  it("keeps two outputs of one type apart", () => {
+    const check = node("check");
+    const report = portOf(check, "output", "report");
+    const text = { ...report, kinds: ["text" as const] };
+    const twins: GraphNode = { ...check, ports: [...check.ports.filter((port) => port.direction === "input"), { ...text, id: "out:modules", name: "modules" }, { ...text, id: "out:pins", name: "pins" }] };
+    const [modules, pins] = twins.ports.filter((port) => port.direction === "output").map((port) => portWords(twins, port, german));
+    expect(modules?.purpose).not.toBe(pins?.purpose);
+    expect(modules?.type).toBe("Text");
+  });
 });
 
 describe("an unreadable step (sweep 3)", () => {
@@ -93,6 +105,14 @@ describe("an input the start form fills (Johannes, 15:15)", () => {
     const port = portOf(propose(unbound), "input", "annotations");
     expect(portStart(port, english)).toBeNull();
     expect(portFacts(port, english)).not.toContain("start form");
+  });
+
+  // Sol round 1 (S3), as module B's input_fills: a wire fills its slot before a declared destination does.
+  it("doesn't mark a wired input as Start, even where its destination is declared", () => {
+    const wired = { ...shown, startInputs: ["propose.annotations"] };
+    const port = portOf(propose(wired), "input", "annotations");
+    expect(port.connected).toBe(true);
+    expect(portStart(port, english)).toBeNull();
   });
 
   // The sweep's finding 13 acceptance: a default-only input is not labelled Start; module B's check, where the editor
