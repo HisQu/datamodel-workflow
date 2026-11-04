@@ -10,7 +10,7 @@ import type {
 } from "../../../api/threads/liveMessages";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import CopyReference from "../../../ui/content/CopyReference";
-import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
+import RunMarkdown from "./RunMarkdown";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { capabilityLabel, hintText } from "../hosting/routeFitText";
 import CurrentStepLink from "../page/currentStep/CurrentStepLink";
@@ -100,7 +100,7 @@ export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: T
   return (
     <div className="space-y-2">
       {payload.agent_messages.map((text, index) => (
-        <MarkdownRenderer key={`${entry.number.toString()}-${String(index)}`} content={text} className="app-markdown text-sm" />
+        <RunMarkdown key={`${entry.number.toString()}-${String(index)}`} content={text} className="app-markdown text-sm" />
       ))}
       {payload.problem === null ? null : <ErrorNotice error={recordedProblemError(payload.problem)} />}
       {payload.redacted_patterns.length === 0 ? null : (

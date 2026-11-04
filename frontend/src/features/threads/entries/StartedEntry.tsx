@@ -3,11 +3,11 @@ import { listWorkflows, type WorkflowSummary } from "../../../api/content/workfl
 import type { ThreadEntry, ThreadStartedPayload } from "../../../api/threads/liveMessages";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
-import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import { useThreadContext } from "../page/threadPageContext";
 import EntryFrame from "./EntryFrame";
 import { ThreadStartedBody } from "./LogEventEntries";
 import LongTextFold from "./LongTextFold";
+import RunMarkdown from "./RunMarkdown";
 import { startInputsDeclared, startTextInputs } from "./startInputs";
 
 /**
@@ -43,7 +43,7 @@ export default function StartedEntry({ entry, payload, author }: { entry: Thread
       {said.map((input) => (
         <div key={input.destination} className="space-y-1">
           <p className="app-text-muted text-xs font-semibold">{input.label}</p>
-          <LongTextFold text={input.text} show={(text) => <MarkdownRenderer content={text} className="app-markdown text-sm" />} />
+          <LongTextFold text={input.text} show={(text) => <RunMarkdown content={text} className="app-markdown text-sm" />} />
         </div>
       ))}
     </EntryFrame>

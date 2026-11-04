@@ -67,7 +67,7 @@ Links zu den Stellen, aus denen sie stammt.
 
 ## Fork {#fork}
 
-Eine Kopie eines Durchlaufes bis zu einem bestimmten Arbeitsschritt, die für sich weitergeführt wird. Das
+Eine Kopie eines Durchlaufes ab einem bestimmten Arbeitsschritt, die für sich weitergeführt wird. Das
 Original bleibt, wie es ist. Forks können an andere Nutzende übergeben werden.
 
 ## Herkunft {#provenance}
