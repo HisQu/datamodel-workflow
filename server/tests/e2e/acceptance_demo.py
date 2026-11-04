@@ -329,9 +329,14 @@ def person_stops(demo: Demo, thread_id: str) -> set[str]:
 
 
 def shown_inputs(demo: Demo, thread_id: str, step_key: str) -> set[str]:
-    """The inputs the last request of person step `step_key` showed."""
+    """The inputs the last request of person step `step_key` showed with an output: a request
+    lists every slot the step declares, an unbound one without the entry it read."""
     request = requested(demo, thread_id, "human_step_requested", step_key)
-    return {str(at(shown, "slot")) for shown in each(request, "inputs")}
+    return {
+        str(at(shown, "slot"))
+        for shown in each(request, "inputs")
+        if as_object(shown).get("from_entry") is not None
+    }
 
 
 def input_text(request: dict[str, JsonValue]) -> str:
