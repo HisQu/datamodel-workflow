@@ -2290,6 +2290,14 @@ On who should see a Run (A, recommended: as built, all of a project's members se
 >
 > Thats fine, we have categorized them as geteilt so i see it works thanks
 
+At 08:28:
+
+> when does the purge hit for the clean slate and when is the regest viewer in most likely, which time so i can go eat breakfast and come back when its all finished
+
+On the report that the step editor's "Talk with the agent" choice waits until the workflow-names coder hands over its current package, at 08:33:
+
+> why it waits for the coders package why can'T it just get done?
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
