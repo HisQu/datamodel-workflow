@@ -2252,6 +2252,14 @@ At 07:55:
 
 > patrick just gave his go for purging his 4 runs as well
 
+On the Projekte list ("Alle Projekte", screenshot of the project list with each project's settings button and no administration entry), at 08:01:
+
+> in the alle projekte ansicht is no button for it, so i would like to ask how i can administer accounts as head admin of the plattform and also remove them if i wanted to or remove permissions?
+
+On the orchestrator's report that it scrapped "Annotations of 10300057", which came from HerrMotz's Run and not from his erased try-out, with the question whether to re-save it from the same Run step (recommended: leave it scrapped), and that only three of the four other RG Runs are Patrick Stahl's, at 08:02:
+
+> keep it scrapped we are redoing that anyways with our 3/57 test and we can scrap the 4 runs from patrick too as stated
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
