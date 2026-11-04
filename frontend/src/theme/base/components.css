@@ -125,10 +125,11 @@
   outline-offset: 1px;
 }
 
-/* A Run's review pane in the page's margin: in view while the page scrolls, ending above the message box, whose height
-   the Run page keeps in --run-composer-height (usability round 4: the box covered the panes' ends). */
+/* A Run's review pane in the page's margin: in view while the page scrolls, ending above the message box. The Run page
+   keeps the height of the scroll pane it sits in, below the top bar and the tabs, in --run-pane-height, and the message
+   box's in --run-composer-height (usability round 4; Sol R13: the window's height overstated it). */
 .app-run-margin-pane {
-  max-height: calc(100vh - var(--run-composer-height, 0px) - 1rem);
+  max-height: calc(var(--run-pane-height, 100vh) - var(--run-composer-height, 0px) - 1rem);
   overflow-y: auto;
 }
 

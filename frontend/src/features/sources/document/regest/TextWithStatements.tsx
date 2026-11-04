@@ -111,7 +111,7 @@ export default function TextWithStatements({ document, project, results, annotat
   const marks = useMemo((): EvidenceMark[] => {
     const drawn = results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence
       .filter((span) => span.segment.split("#")[0] === shown)
-      .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end, segmentPath: span.segment.split("#")[1] ?? "" }))));
+      .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end, segmentPath: displayedPart(document.segments, span.start) }))));
     // Each span of a numbered statement is drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 06:51:
     // "the annotation view is a must with the spans, similar to the regest viewer"; 10:46: "I don'T see the spans"), in
     // the part its line sits beside; its words in other parts keep the plain highlight, so a name that several texts'
@@ -123,7 +123,7 @@ export default function TextWithStatements({ document, project, results, annotat
       const tone = statementTones.get(mark.key);
       return { ...mark, label, ...(tone === undefined ? {} : { tone }) };
     });
-  }, [results, shown, statementLabels, statementTones, partOf]);
+  }, [results, shown, document.segments, statementLabels, statementTones, partOf]);
 
   const linesOf = (keys: readonly string[]) => [...new Set(keys.flatMap((key) => lineKeys.get(key) ?? [key]))];
   const focus = {
@@ -192,4 +192,12 @@ export default function TextWithStatements({ document, project, results, annotat
       </DetailLevelContext.Provider>
     </div>
   );
+}
+
+/**
+ * The displayed part a span starts in, by its offsets, as `regestParts` places statements: evidence may name an
+ * enclosing segment (`#entry.1`) while the text shows its leaf parts (Sol R12). `""` for a text without parts.
+ */
+function displayedPart(segments: readonly { readonly segmentPath: string; readonly start: number; readonly end: number }[], start: number): string {
+  return segments.find((segment) => segment.start <= start && start < segment.end)?.segmentPath ?? "";
 }

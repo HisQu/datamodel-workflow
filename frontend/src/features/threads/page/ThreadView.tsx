@@ -27,7 +27,7 @@ import ThreadActions from "./ThreadActions";
 import ThreadHeader from "./ThreadHeader";
 import { ThreadContext, type OpenTurnView, type RunApprovals, type ThreadContextValue } from "./threadPageContext";
 import { useStepRunner } from "./useStepRunner";
-import { RUN_MARGINS_COLUMNS, RUN_MARGINS_GAP, RunMarginsContext, RunMarginsRequestContext, useElementHeight, useRunMarginsRoom } from "./runMargins";
+import { RUN_MARGINS_COLUMNS, RUN_MARGINS_GAP, RunMarginsContext, RunMarginsRequestContext, useElementHeight, useRunMarginsRoom, useScrollPaneHeight } from "./runMargins";
 import WorkflowSteps from "./steps/WorkflowSteps";
 import WorkflowAttach from "./switch/WorkflowAttach";
 import { useThreadWorkflows } from "./switch/useWorkflowSwitch";
@@ -210,10 +210,13 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   // The message box's height, so a margin's pane ends above it (usability round 4: it covered the panes' ends).
   const [composer, setComposer] = useState<HTMLDivElement | null>(null);
   const composerHeight = useElementHeight(composer);
+  // The height of the scroll pane the Run page sits in, which a margin's pane fits within, not the window's (Sol R13).
+  const [page, setPage] = useState<HTMLDivElement | null>(null);
+  const paneHeight = useScrollPaneHeight(page);
   return (
     <ThreadContext.Provider value={context}>
       <RunsWithOpenerContext.Provider value={runsWithOpener}>
-      <div className="flex min-h-full flex-col gap-4 pb-4" style={{ "--run-composer-height": `${String(composerHeight)}px` } as CSSProperties}>
+      <div ref={setPage} className="flex min-h-full flex-col gap-4 pb-4" style={{ "--run-composer-height": `${String(composerHeight)}px`, ...(paneHeight === null ? {} : { "--run-pane-height": `${String(paneHeight)}px` }) } as CSSProperties}>
         <ThreadHeader
           status={projection.display_status}
           lastEntryNumber={lastEntryNumber}

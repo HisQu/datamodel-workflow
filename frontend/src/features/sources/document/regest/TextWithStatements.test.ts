@@ -230,3 +230,35 @@ it("colours a statement's bars by its kind's class, the same in every language, 
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
+
+it("draws a statement's bars where its words are shown, when its evidence names an enclosing segment", async () => {
+  // Spec: Sol review R12 (4 Nov): the server anchors a quote on an enclosing segment (`#entry.1`) while the text shows
+  // its leaf parts; the numbered statement still carries its labelled bars on its words (Johannes, 06:51: "the
+  // annotation view is a must with the spans").
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  Element.prototype.scrollIntoView = vi.fn();
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] } } } }));
+  const nested = { ...source, fullText: "Ada petitions.", segments: [{ segmentPath: "entry.1/paragraph.1", segmentType: "paragraph", start: 0, end: 14, text: "Ada petitions." }] };
+  const claim: InstanceStatement = {
+    number: 1, iri: "", note: "",
+    triples: [triple("petition", TYPE, `<${MODEL}Petition>`), triple("petition", `${MODEL}by`, '"Ada"')],
+    evidence: [{ segment: "document@version#entry.1", segmentIri: "", start: 0, end: 3, quote: "Ada" }],
+  };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: nested, project: "project-r12", results: [{ source: "result-r12", model: `model@${"a".repeat(40)}`, accepted: true, statements: [claim] }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(container.querySelector("li[data-statements]")?.textContent).toContain("#1");
+    expect(container.querySelectorAll("[data-annotation-source] ~ span.select-none")).toHaveLength(1);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
