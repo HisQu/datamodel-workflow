@@ -30,7 +30,7 @@ from dmw.threads.protocol.tool_turns import TOOL_RUNS_IN_TURN_FEATURE
 from tests.api.library_extraction import connected_connector
 from tests.api.routes.threads.test_threads_routes import _tool
 from tests.api.threads_setup import _new, _ok, accept_turn, build_api_world, message
-from tests.e2e.run_graph_world import _commit, _started, _step, _workflow
+from tests.e2e.run_graph_world import _started, _step, _workflow
 from tests.e2e.sandbox_seed import (
     KONRAD,
     Membership,
@@ -78,45 +78,58 @@ def _receive_until(
             return received
 
 
-def _publish(client: TestClient, world: ApiWorld) -> tuple[str, str, str]:
+def _view(value: JsonValue) -> dict[str, JsonValue]:
+    assert isinstance(value, dict), value
+    return value
+
+
+def _publish(client: TestClient, world: ApiWorld, author: DmwApiClient) -> tuple[str, str, str]:
     """The fictional tool, a Workflow whose one agent step may run it, and the content version
-    holding them, as one change set the administrator merges: a tool runs only once its version
-    was merged (`tool_not_reviewed`)."""
-    view = _ok(
-        client.post(
-            f"/api/projects/{world.project_id}/content/change-sets",
-            json={
-                "title": "Add the fictional tool run",
-                "edits": [
-                    {"operation": "create", "content": expand_tool().model_dump(mode="json")},
-                    {
-                        "operation": "create",
-                        "content": {
-                            "kind": "prompt",
-                            "name": "Expand with the tool",
-                            "text": "Expand the entry's abbreviations with the tool.",
-                        },
-                    },
-                ],
+    holding them. A tool runs only once its version was merged (`tool_not_reviewed`), and an
+    executable item needs a curator who did not write it: Konrad proposes the change set, the
+    administrator approves and merges it."""
+    edits: list[JsonValue] = [
+        {"operation": "create", "content": expand_tool().model_dump(mode="json")},
+        {
+            "operation": "create",
+            "content": {
+                "kind": "prompt",
+                "name": "Expand with the tool",
+                "text": "Expand the entry's abbreviations with the tool.",
             },
-            headers=world.headers,
-        ),
-        201,
+        },
+    ]
+    view = _view(
+        author.json(
+            "POST",
+            f"/projects/{world.project_id}/content/change-sets",
+            json_body={"title": "Add the fictional tool run", "edits": edits},
+        )
     )
     change_set = str(at(view, "change_set", "change_set_id"))
     tool, prompt = _new(view, "tool"), _new(view, "prompt")
+    commits = f"/content/change-sets/{change_set}/commits"
     step = {"operation": "create", "content": _agent_step(prompt, tool).model_dump(mode="json")}
-    view = _commit(client, world, change_set, view, step)
-    view = _commit(
-        client,
-        world,
-        change_set,
-        view,
-        _workflow("Expand with a tool", [_step("expand", _new(view, "step"), "automatic")]),
+    view = _view(
+        author.json("POST", commits, json_body={"expected_head": view["head"], "edits": [step]})
+    )
+    flow = _workflow("Expand with a tool", [_step("expand", _new(view, "step"), "automatic")])
+    view = _view(
+        author.json("POST", commits, json_body={"expected_head": view["head"], "edits": [flow]})
+    )
+    # Konrad's session leaves the test client's jar; the administrator goes on by her token alone.
+    client.cookies.clear()
+    reviewed = f"/api/content/change-sets/{change_set}"
+    _ok(
+        client.post(
+            f"{reviewed}/decisions",
+            json={"kind": "approve", "reviewed_head": view["head"]},
+            headers=world.headers,
+        )
     )
     _ok(
         client.post(
-            f"/api/content/change-sets/{change_set}/merge",
+            f"{reviewed}/merge",
             json={"reviewed_head": view["head"], "reason": "The fictional tool run's items."},
             headers=world.headers,
         )
@@ -138,8 +151,8 @@ def _units(world: ApiWorld) -> JsonValue:
     ]
 
 
-def _tool_run_outlives_its_turn(client: TestClient, world: ApiWorld) -> str:
-    workflow, version, tool = _publish(client, world)
+def _tool_run_outlives_its_turn(client: TestClient, world: ApiWorld, author: DmwApiClient) -> str:
+    workflow, version, tool = _publish(client, world, author)
     seen: list[str] = []
     with connected_connector(world, FEATURES) as connector:
         run = _started(
@@ -199,7 +212,8 @@ def _stage(client: TestClient) -> Seed:
     # Accepting an invitation may leave its session in the test client's jar; the stage goes on
     # as the administrator, by her bearer token alone.
     client.cookies.clear()
-    run = _tool_run_outlives_its_turn(client, world)
+    author = signed_in(DmwApiClient(TestClientTransport(client)), konrad)
+    run = _tool_run_outlives_its_turn(client, world, author)
     pages = {"tool-run": f"/threads/{run}"}
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Run
     return Seed({"administrator": ada, "contributor": konrad}, pages)
