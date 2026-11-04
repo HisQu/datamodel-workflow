@@ -14,7 +14,13 @@ const RETIRED_NAMES = [
   { rule: "E-thread-name", pattern: /thread/i, use: "Run or Durchlauf (ADR-0041)" },
   { rule: "E-workflow-name", pattern: /workflow/i, use: "process schema or Prozessschema (Johannes, 3 Nov 2026)" },
 ];
-const retiredNames = (wording) => RETIRED_NAMES.filter(({ pattern }) => pattern.test(wording));
+// Product names that hold a retired word and stay as written, case and all ("workflow here is
+// correct wording its a name", Johannes, 4 Nov 2026, sources/johannes-intent-2026-10-27-frontend.md).
+const PRODUCT_NAMES = [/\bDatamodel Workflow\b/g];
+const retiredNames = (wording) => {
+  const prose = PRODUCT_NAMES.reduce((value, name) => value.replace(name, " "), wording);
+  return RETIRED_NAMES.filter(({ pattern }) => pattern.test(prose));
+};
 const HELP = fileURLToPath(new URL("../src/features/help/content/", import.meta.url));
 const PATTERNS = {
   en: /^(?:Ready to start\?|Get started|Learn more|Turn documents into structured knowledge)$|\b(?:shared, versioned environment|agents that help at every step)\b/i,

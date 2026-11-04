@@ -3,13 +3,15 @@ folder per item kind, an optional second layer in `prepared/` in the same layout
 optional corpus with its segmentation (seed/processes/README.md, "Folder layout"; build plan
 M2-B4). Each layer is loaded as its own change set, `items/` first.
 
-`corpus/` holds `segmentation.json`, optionally `corpus.json` (its name) and `documents.jsonl`;
-without documents it starts empty. Documents prepared outside the seed are named at load time.
+`corpus/` holds the corpus's `segmentation.json`, optionally `corpus.json` with its name,
+and optionally `documents.jsonl`. A corpus without documents starts empty, to be filled by
+reviewed imports, for example from a Workflow that converts source files. Documents prepared
+outside the seed, such as a corpus whose text may not be committed, are named at load time.
 
 An optional `seed.json` (`SeedManifest`) names the folders whose item files make up the
-`items/` layer, so files under separate terms keep a folder of their own, and a folder of saved
-runs (finished example Threads, imported after the items; saved_runs.py) and change set histories,
-replayed in file-name order with the runs:
+`items/` layer, so a seed can keep files under separate terms in a folder of their own, and a
+folder of saved runs, finished example Threads imported after the items (saved_runs.py), which
+may also hold change set histories, replayed in file-name order with the runs:
 `{"items": ["items", "project-data/items"], "saved_runs": "project-data/saved-runs"}`.
 
 A library seed names its `history` folder: the change sets that made its items' earlier
@@ -257,8 +259,6 @@ class ProcessSeed:
     """The DMW process ontology it ships as its project's core: its released modules of graph
     `process`, also in `items/`. A load brings the one a project holds to the release before
     anything else, since every change set's checks read it (M-4)."""
-    shipped: tuple[bytes, ...] | None = None
-    """Earlier versions of its item files, from the seed's Git history (shipped_versions.py)."""
 
     @property
     def items(self) -> tuple[SeedItem, ...]:

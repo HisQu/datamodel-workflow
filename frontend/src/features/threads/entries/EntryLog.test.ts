@@ -8,6 +8,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import "../../../i18n";
 import { ThreadLiveContext } from "../live/threadLiveContext";
+import type { LiveConnectionState } from "../live/liveConnection";
 import type { LiveThreadSnapshot, ThreadLiveClient } from "../live/threadLiveClient";
 import { appendEntries, emptyThreadLog } from "../live/threadLog";
 import { NO_PROGRESS } from "../live/turnProgress";
@@ -22,7 +23,9 @@ vi.mock("./ThreadEntryView", () => ({
 let host: HTMLDivElement;
 let field: HTMLTextAreaElement;
 let root: Root;
-const client = { loadEarlier: vi.fn(() => Promise.resolve()) } as unknown as ThreadLiveClient;
+// The log has loaded, so its live socket is open; one state object, as the client keeps it between reads.
+const OPEN: LiveConnectionState = { status: "open" };
+const client = { loadEarlier: vi.fn(() => Promise.resolve()), connectionState: () => OPEN, subscribe: () => () => undefined } as unknown as ThreadLiveClient;
 
 function live(first: number, last: number): LiveThreadSnapshot {
   const numbers = Array.from({ length: last - first + 1 }, (_, index) => first + index);
