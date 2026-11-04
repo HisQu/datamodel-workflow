@@ -13,7 +13,7 @@ export interface ToolCallLink {
  * Recorded item keys link generically, independent of the tool name (web-app.md WA-4). `threadId` is the call's Run,
  * `shownThreadId` the Run on screen: a fork shows its parent's calls, whose entries are the parent's.
  */
-export function toolCallLinks(payload: ToolCallPayload, threadId: string | undefined, shownThreadId?: string): readonly ToolCallLink[] {
+export function toolCallLinks(payload: ToolCallPayload, threadId: string | undefined, shownThreadId?: string, _entryWords?: (entry: number) => string): readonly ToolCallLink[] {
   const links = new Map<string, ToolCallLink>();
   function visit(value: unknown): void {
     if (value === null || typeof value !== "object") return;

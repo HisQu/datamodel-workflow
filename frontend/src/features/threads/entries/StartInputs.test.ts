@@ -16,6 +16,7 @@ import ThreadEntryView from "./ThreadEntryView";
 const STARTER = "0192f0c6-0000-7000-8000-0000000000a1";
 const INTENT = "Which persons requested a dispensation for a defect of birth, and with what parental status?";
 const WORKFLOW = "0192f0c6-0000-7000-8000-0000000000f1@1111111111111111111111111111111111111111";
+const CONTENT_VERSION = `0192f0c6-0000-7000-8000-0000000000c0@${"a".repeat(40)}`;
 
 /** The Workflow's declared inputs as its listing gives them, labels in the reader's language. */
 const DECLARED = [
@@ -32,10 +33,13 @@ vi.mock("../page/threadPageContext", () => ({
     currentUserId: "0192f0c6-0000-7000-8000-0000000000b9",
     nameOf: (userId: string) => (userId === STARTER ? "Konrad Quellenfeld" : "Unknown person"),
     stepName: (key: string) => key,
-    overview: { workflow: WORKFLOW, waitingForSender: [] },
+    overview: { workflow: WORKFLOW, waitingForSender: [], bindings: { content_version: CONTENT_VERSION } },
     workflowName: "Model a new regest entry (demo)",
     workflowNameOf: () => "Model a new regest entry (demo)",
     workflowInputsOf: (reference: string) => (reference === WORKFLOW ? DECLARED : null),
+    // A later step's own input the start form asked, by the step's declaration (the 16:32 list, item 2).
+    stepInputIn: (reference: string, destination: string) =>
+      reference === WORKFLOW && destination === "review.notes" ? { label: "Hinweise für die Prüfung", accepts: [{ type: literalType("string") }] } : null,
   }),
 }));
 vi.mock("../../../ui/avatars/avatarVersions", () => ({ useAvatarVersion: () => null }));
@@ -45,6 +49,7 @@ function started(inputValues: Record<string, unknown>, author: ThreadEntry["auth
     kind: "thread_started",
     title: "rv d1 10701617",
     workflow: WORKFLOW,
+    bindings: { content_version: CONTENT_VERSION, corpus_version: null, subject: null },
     input_values: inputValues,
   } as unknown as ThreadEntry["payload"]);
   return { ...first, author };
@@ -83,5 +88,13 @@ describe("the start's text inputs in a Run's log", () => {
     expect(markup).toContain(INTENT);
     expect(markup).not.toContain("app-avatar");
     expect(markup).not.toContain(i18n.t("threads.entry.system"));
+  });
+
+  it("shows what the start form asked for a later step under that step input's label, after the Workflow's own", () => {
+    const markup = render(started({ "review.notes": "Check the dates against the register.", "propose.intent": INTENT }));
+
+    expect(markup).toContain("Hinweise für die Prüfung");
+    expect(markup.indexOf("Forschungsanliegen")).toBeLessThan(markup.indexOf("Hinweise für die Prüfung"));
+    expect(markup.indexOf("Hinweise für die Prüfung")).toBeLessThan(markup.indexOf("Check the dates against the register."));
   });
 });

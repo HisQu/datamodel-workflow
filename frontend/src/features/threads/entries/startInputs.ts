@@ -23,7 +23,11 @@ export interface StartTextInput {
  * label. Item references, numbers and the subject are not words a person wrote, so they stay out, as do values no
  * declared input names and empty ones. `declared` is `null` while the Workflow's inputs aren't known.
  */
-export function startTextInputs(values: Readonly<Record<string, unknown>> | undefined, declared: readonly WorkflowInputSummary[] | null): readonly StartTextInput[] {
+export function startTextInputs(
+  values: Readonly<Record<string, unknown>> | undefined,
+  declared: readonly WorkflowInputSummary[] | null,
+  _stepInput?: (destination: string) => { readonly label: string; readonly accepts: readonly { readonly type: string }[] } | null,
+): readonly StartTextInput[] {
   if (values === undefined || declared === null) return [];
   const text = literalType("string");
   return declared.flatMap((input) => {
