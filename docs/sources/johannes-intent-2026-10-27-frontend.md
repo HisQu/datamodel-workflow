@@ -2452,6 +2452,10 @@ On a screenshot of the live connector pairing page ("Zu viele Anfragen – Warte
 
 > artificial limits pls remove those for like how many connector attempts are done, or set them very high, it makes no sense that they are limited this hard, do that asap
 
+On the help pages, at 14:06:
+
+> the v2-help branch is getting the help updated and i want you to check it after lotta pushed its final commits after around 15 and merge that to the deployed brnach and deploy that help
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
