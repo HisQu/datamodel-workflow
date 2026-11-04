@@ -67,7 +67,8 @@ describe("instance data in its one view", () => {
     expect(readSourceDocument).toHaveBeenCalledWith({ documentId: "fictional", version: "version" }, expect.any(AbortSignal));
     expect(container.textContent).toContain("3 statements · 2 individuals");
     const part = container.querySelector('section[aria-label="Paragraph 1"]');
-    expect(part?.textContent).toContain("\u{1F600}Ada Bert unmodelled.");
+    // The text itself, without the labels of the bars drawn under it (Johannes, 4 Nov 10:46: statements' spans as bars).
+    expect([...(part?.querySelectorAll("[data-annotation-source]") ?? [])].map((piece) => piece.textContent).join("")).toContain("\u{1F600}Ada Bert unmodelled.");
     // Bert, named only, shows by the value Ada's statement gives (O-1): two lines, each once.
     expect(lines()).toHaveLength(2);
     expect(lines().every((line) => part?.contains(line) === true)).toBe(true);

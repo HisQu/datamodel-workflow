@@ -37,6 +37,8 @@ export interface EditableAnnotationEntity extends AnnotationEntityLike {
   note?: string;
   /** Why the server refused the span: shown with it under the text, its label tag outlined. */
   problems?: readonly string[];
+  /** A span drawn for something listed elsewhere, such as a statement beside the text: not in the list under it. */
+  unlisted?: boolean;
 }
 
 interface AnnotationTextEditorProps {
@@ -441,7 +443,7 @@ export default function AnnotationTextEditor({
           <span className="app-text-muted text-sm">{emptyText}</span>
         )}
       </div>
-      <AnnotationSpanList entities={entities} nameOf={nameOf} optionOf={(type) => labelOptionIn(labelOptions, type)} label={annotationListLabel} noteIdOf={noteIdOf} />
+      <AnnotationSpanList entities={entities.filter((entity) => entity.unlisted !== true)} nameOf={nameOf} optionOf={(type) => labelOptionIn(labelOptions, type)} label={annotationListLabel} noteIdOf={noteIdOf} />
       {tooltip.shown === null ? null : (
         <AnchoredTooltip anchor={tooltip.shown.anchor}>
           <AnnotationTooltipText spans={tooltip.shown.content} nameOf={nameOf} />

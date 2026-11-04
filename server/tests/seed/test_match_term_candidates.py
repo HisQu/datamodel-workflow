@@ -9,6 +9,7 @@ tool's own. Fictional taxonomy only."""
 from __future__ import annotations
 
 import hashlib
+import re
 import sys
 import types
 from pathlib import Path
@@ -138,3 +139,68 @@ def test_only_a_quote_that_holds_the_whole_trigger_scores_a_full_match(
         (90, "part of a trigger"),
     ]
     assert module.rank("Valdorie dux", [ending])[0][0] == 100
+
+
+def _core_card(iri: str, label: str, **rest: object) -> dict[str, object]:
+    return {
+        "iri": iri,
+        "labels": [{"text": label}],
+        "annotations": {TRIGGER: [{"text": "scriptor"}]},
+        **rest,
+    }
+
+
+# A URL followed by an escape: the web's GFM renderer turns a bare URL into a link and shows
+# whatever escapes it holds as they are (Johannes, 4 Nov 09:31: "failed unicode encoding").
+RAW_ESCAPE_IN_URL: Final = re.compile(r"://\S*(&#|\\[^\s])")
+
+
+def test_a_term_reads_as_its_label_linked_to_its_iri_in_one_table_per_quote(
+    tool: tuple[types.ModuleType, dict[str, object]],
+) -> None:
+    """Spec: Johannes, 4 Nov 09:31, on the final review: "raw iris and failed unicode encoding
+    and all over the place formatting". A term shows as its label, its IRI behind the link and
+    never with escapes; each quote has one table, the data model's terms before the reference
+    vocabulary's, each named by its source."""
+    module, seen = tool
+    seen["request"] = _request({"name": "Taxonomy", "artifact": TAXONOMY_ID}, _units())
+    seen["request"]["inputs"]["terms"] = [  # type: ignore[index]
+        _core_card("https://fictional.example/core#Scribe_Office", "Scribe office")
+    ]
+
+    module.main()
+
+    candidates: str = seen["result"]["candidates"]  # type: ignore[index]
+    assert RAW_ESCAPE_IN_URL.search(candidates) is None
+    rows = [line for line in candidates.splitlines() if line.startswith("| [")]
+    assert [(row.split(" | ")[0], row.split(" | ")[-1]) for row in rows] == [
+        ("| [Scribe office](<https://fictional.example/core#Scribe_Office>)", "data model |"),
+        ("| [Scribe](<https://fictional.example/tax#Scribe>)", "Taxonomy |"),
+    ]
+    assert sum(line.startswith("| Term |") for line in candidates.splitlines()) == 1
+
+
+def test_in_full_a_parent_reads_as_its_label_and_no_url_shows_escapes(
+    tool: tuple[types.ModuleType, dict[str, object]],
+) -> None:
+    """Spec: as above, for the full listing: named parents are terms too, and a definition
+    that holds a URL shows it without escapes."""
+    module, seen = tool
+    seen["request"] = _request({"name": "Taxonomy", "artifact": TAXONOMY_ID}, _units())
+    seen["request"]["parameters"] = {"shortlist": False}  # type: ignore[index]
+    seen["request"]["inputs"]["terms"] = [  # type: ignore[index]
+        _core_card(
+            "https://fictional.example/core#Scribe_Office",
+            "Scribe office",
+            parents=["https://fictional.example/core#Office_Holder"],
+            definition=[{"text": "As in https://fictional.example/rules_1#a_b."}],
+        ),
+        _core_card("https://fictional.example/core#Office_Holder", "Office holder"),
+    ]
+
+    module.main()
+
+    candidates: str = seen["result"]["candidates"]  # type: ignore[index]
+    assert RAW_ESCAPE_IN_URL.search(candidates) is None
+    scribe = next(line for line in candidates.splitlines() if line.startswith("| [Scribe office]"))
+    assert "[Office holder](<https://fictional.example/core#Office_Holder>)" in scribe
