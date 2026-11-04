@@ -45,6 +45,8 @@ export interface EntitySource {
   readonly isEvidence: (individual: Individual) => boolean;
   /** Every class above one of `classes` by the data model's parents. */
   readonly classesAbove: (classes: readonly string[]) => ReadonlySet<string>;
+  /** The properties by which an evidence individual stands for one entity (the profile's `entity_links`). */
+  readonly links: ReadonlySet<string>;
   /** The part each statement sits in, by its key (`regestParts`). */
   readonly partOf: ReadonlyMap<string, string>;
 }
