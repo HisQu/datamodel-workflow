@@ -2885,6 +2885,10 @@ On the orchestrator then writing "study the reference, say it back, ask" into th
 
 > thatsn ot for the UI UX skill man th UI UX skill is just for reviewing UI UX for checking it meets the intent not needing to do the whole other thign, that woudl repeat work that shoudl ahve been already done up front wtf
 
+On the sidebar coder declining the unified sidebar for tonight's budget (23:13):
+
+> do the sidebar tonight please i think thats mroe than doable, just as stated above no need to overcomplciate it, it should be in the end less reight, its a unified design, that was asked at the bery start of designing it, i am very clear here, it was always mentioned that t3 code is the reference and the threads/runs state is the third row in the thread
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
