@@ -32,7 +32,7 @@ export function NodePorts({ node, geometry, connectable = false }: { node: Graph
         <TopTab key={tab.port.id} node={node} port={tab.port} x={tab.x} width={tab.width} connectable={connectable} />
       ))}
       {geometry.bottom.map((dot) => (
-        <BottomDot key={dot.port.id} node={node} port={dot.port} at={{ x: dot.x, y: geometry.height }} connectable={connectable} />
+        <BottomDot key={dot.port.id} node={node} port={dot.port} at={{ x: dot.x, y: geometry.height }} width={dot.width} connectable={connectable} />
       ))}
     </>
   );
@@ -170,7 +170,8 @@ function TopTab({ node, port, x, width, connectable }: { node: GraphNode; port: 
   );
 }
 
-function BottomDot({ node, port, at: point, connectable = false }: { node: GraphNode; port: GraphPort; at: Point; connectable?: boolean }) {
+/** `width`: its words' share of the bottom edge, centred under it (a turned card); `null`: beside the dot (a frame). */
+function BottomDot({ node, port, at: point, width = null, connectable = false }: { node: GraphNode; port: GraphPort; at: Point; width?: number | null; connectable?: boolean }) {
   const { t } = useTranslation();
   const words = portNamed(node, port) ? <PortWords node={node} port={port} /> : null;
   return (
@@ -188,7 +189,10 @@ function BottomDot({ node, port, at: point, connectable = false }: { node: Graph
         <PortMark mark={portMarkOf(port, true)} />
       </Handle>
       {words === null ? null : (
-        <span className="app-flow-port-below" style={{ left: point.x + 8, top: point.y + 2 }}>
+        <span
+          className={classNames("app-flow-port-below", width === null ? "" : "justify-center overflow-hidden")}
+          style={width === null ? { left: point.x + 8, top: point.y + 2 } : { left: point.x - width / 2, top: point.y + 6, width }}
+        >
           {words}
         </span>
       )}

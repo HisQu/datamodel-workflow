@@ -111,6 +111,8 @@ export interface PortTab {
 export interface BottomDot {
   readonly port: GraphPort;
   readonly x: number;
+  /** Its words' width under it, on a card the vertical layout turned; else `null`, the dot alone. */
+  readonly width: number | null;
 }
 
 export interface CardGeometry {
@@ -195,7 +197,11 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   const baseWidth = options.open ? CARD.openWidth : node.band === "main" ? CARD.mainWidth : CARD.inputWidth;
   const needs = options.words === undefined ? { width: baseWidth, headerLines: 1 as const } : wordsNeed(options.words, left, right, baseWidth + CARD.words.maxWiden);
   const tabWidths = top.map((port) => tabWidth(options.words?.ports.get(port.id) ?? port.name.length));
-  const width = Math.max(baseWidth, needs.width, tabWidths.reduce((sum, tab) => sum + tab, 0) + CARD.tab.gap * (top.length + 1));
+  // A turned card's outputs carry their words under the bottom edge, spread like its tabs, so they never overlap.
+  const turned = drawnSide(node, "right", options.orientation) === "bottom";
+  const dotWidths = turned ? bottom.map((port) => tabWidth(options.words?.ports.get(port.id) ?? port.name.length)) : null;
+  const spread = (widths: readonly number[]) => widths.reduce((sum, tab) => sum + tab, 0) + CARD.tab.gap * (widths.length + 1);
+  const width = Math.max(baseWidth, needs.width, spread(tabWidths), spread(dotWidths ?? []));
   // On the run graph a card's line takes a third line when two can't hold it at the card's width (taste r2 T1-1): the
   // card grows down, never wider, so a narrow pane beside the Run still frames it (taste r3 T3-1).
   const perLine = Math.floor((width - 2 * CARD.paddingX) / CARD.words.characterWidth);
@@ -226,7 +232,10 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   for (const tab of tabs) {
     anchors.set(tab.port.id, { x: tab.x, y: -CARD.tab.rise });
   }
-  const dots = bottom.map((port, index): BottomDot => ({ port, x: (width * (index + 1)) / (bottom.length + 1) }));
+  const dots =
+    dotWidths === null
+      ? bottom.map((port, index): BottomDot => ({ port, x: (width * (index + 1)) / (bottom.length + 1), width: null }))
+      : spreadTabs(bottom, dotWidths, width).map((tab): BottomDot => tab);
   for (const dot of dots) {
     anchors.set(dot.port.id, { x: dot.x, y: height });
   }
