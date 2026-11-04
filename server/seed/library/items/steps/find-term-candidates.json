@@ -50,7 +50,7 @@
   "parameters": {"shortlist": true},
   "propose": null,
   "requirements": [],
-  "tool": "01a158e4-8b47-72f1-84eb-f0010f55c401@d87bbf1e4a9c1f108cd41d29d94717ab6d934563",
+  "tool": "01a158e4-8b47-72f1-84eb-f0010f55c401@693f2d4000a30c26f1d40a623fb7d34c4880698d",
   "translations": {
     "de": {
       "description": "Ordnet Kernbegriffe und gebundene Referenzbegriffe für die geprüften Annotationen vor der Modellierung.",
