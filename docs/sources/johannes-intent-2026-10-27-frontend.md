@@ -2702,3 +2702,7 @@ On the three facts the help review (3396351ca) changed in Lotta's German after h
 
 > Ok but they need to be super subtle and small at best we can't risk bloating the help with stuff we don't need. For the workshop no cloud tokens are actually yet assigned, fork copies until a chosen step true but for the user is important it starts new from that, its more important that it starts those steps new, its really nitpicking i would teust lottas wording more
 > And the wait before you start on your pc is obvious and does not need explanation?! Why it even waits. It waits for the input thats obvious
+
+On the orchestrator's recommendation that F166 (tool time limits) and "start inputs readable by any step" wait until after the workshop (16:36):
+
+> Ok agreed
