@@ -17,7 +17,7 @@
 
 The Repertorium Germanicum (RG) corpus contains volumes RG 1 to RG 10. It holds one document per entry, keyed by the entry's register number. Each document's metadata identifies its volume.
 
-The entries are concise register summaries concerning people, ecclesiastical affairs and curial business. Their language is primarily heavily abbreviated Latin. The bound RG abbreviations table supplies known expansions. An expanded reading aids understanding but does not replace the original text for quotes or annotations.
+The entries are concise register summaries concerning people, ecclesiastical affairs and curial business. Their language is primarily heavily abbreviated Latin. Quotes and annotations keep the text as written, abbreviations included; an expanded reading may aid understanding but never replaces it.
 
 An entry has a head giving its principal subject and context, followed by subentries. The head can provide context for several subentries. The project's modelling conventions call the whole entry a Petentenvita and each subentry a regest. Since the publisher's revision, one regest (`subentry.N`) can contain several notices of the same entry, separated by " - ", each with its own date and register reference. Treat each notice as its own matter for annotation and modelling; the segment is not split at the dashes.
 
