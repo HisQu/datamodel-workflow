@@ -1,0 +1,24 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
+import { expect, it, vi } from "vitest";
+import "../../../i18n";
+import { appPaths } from "../../../shared/routing/appPaths";
+import DocumentVersionName from "./DocumentVersionName";
+
+vi.mock("./useSourceDocument", () => ({ useDocumentName: () => "10700441" }));
+
+const VERSION = "0de5a51a".repeat(5);
+const render = (reference: string) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(DocumentVersionName, { reference })));
+const visibleText = (markup: string) => markup.replace(/<[^>]*>/g, "");
+
+// F163 (Daniel, 4 Nov): "belegt in" names the document and the part, linked to it; the raw address shows nowhere.
+it("names a part of a document by the document's name and the part's, linking to that part", () => {
+  const markup = render(`01a18638-doc@${VERSION}#head`);
+  expect(visibleText(markup)).toBe("10700441, Head");
+  expect(markup).toContain(`href="${appPaths.sourceDocument({ documentId: "01a18638-doc", version: VERSION }, "head")}"`);
+});
+
+it("names a whole document by its name alone", () => {
+  expect(visibleText(render(`01a18638-doc@${VERSION}`))).toBe("10700441");
+});

@@ -244,7 +244,7 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
           )}
         </p>
       ) : null}
-      {preview.kind === "checks" && summary ? <CheckSummary run={preview.run} changeSetId={preview.changeSetId} /> : null}
+      {preview.kind === "checks" && summary ? <CheckSummary run={preview.run} /> : null}
       {preview.kind === "checks" && !summary ? (
         <div className="space-y-1">
           <CheckResultList results={preview.run.results} />
@@ -254,7 +254,6 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
               <CheckResultList results={preview.run.processResults} />
             </>
           ) : null}
-          {preview.changeSetId === null ? null : <p className="text-xs"><OpenReviewLink changeSetId={preview.changeSetId} /></p>}
         </div>
       ) : null}
     </>
@@ -262,7 +261,7 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
 }
 
 /** "3 passed", or "1 failed, 2 passed" with the checks that didn't pass listed. */
-function CheckSummary({ run, changeSetId }: { run: CheckRun; changeSetId: string | null }) {
+function CheckSummary({ run }: { run: CheckRun }) {
   const { t } = useTranslation();
   const results = [...run.results, ...(run.processResults ?? [])];
   const notPassed = results.filter((result) => result.status !== "pass");
@@ -270,12 +269,6 @@ function CheckSummary({ run, changeSetId }: { run: CheckRun; changeSetId: string
     <div className="space-y-1">
       <p className="text-sm">
         {checkCounts(results).map(({ status, count }) => t(CHECK_COUNT_KEYS[status], { count })).join(", ")}
-        {changeSetId === null ? null : (
-          <>
-            {" "}
-            <OpenReviewLink changeSetId={changeSetId} />
-          </>
-        )}
       </p>
       {notPassed.length === 0 ? null : <CheckResultList results={notPassed} />}
     </div>
@@ -288,8 +281,3 @@ const CHECK_COUNT_KEYS: Record<CheckStatus, string> = {
   pass: "threads.toolStep.checks.passed",
   not_checked: "threads.toolStep.checks.notChecked",
 };
-
-function OpenReviewLink({ changeSetId }: { changeSetId: string }) {
-  const { t } = useTranslation();
-  return <Link to={appPaths.review(changeSetId)} className="app-link underline">{t("threads.output.openReview")}</Link>;
-}
