@@ -26,7 +26,7 @@ import ReleaseRequestSummary from "../../knowledgeData/releases/ReleaseRequestSu
 import { CheckResultList, ReviewedChangeSet } from "../../reviews";
 import { readCheckReport, type CheckReport } from "../../../api/content/reviewDecoders";
 import { JsonContractError } from "../../../api/http/jsonDecoding";
-import { showCurrentStep } from "../page/currentStep/currentStepElement";
+import CurrentStepLink from "../page/currentStep/CurrentStepLink";
 import { useThreadContext } from "../page/threadPageContext";
 import { actionDecision } from "../page/viewerActions";
 import { requestWaitText, workflowLeftText } from "../status/requestWaitWords";
@@ -45,7 +45,7 @@ import { ProposedInstanceData } from "./InstanceDataOutput";
 export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
   const { t, i18n } = useTranslation();
   const instructions = requestTranslation(payload, i18n.resolvedLanguage)?.instructions ?? payload.instructions;
-  const { overview, nameOf, viewerIsHost, openHumanStepEntry, requestInStep, supersededRequests, currentStep } = useThreadContext();
+  const { overview, nameOf, viewerIsHost, openHumanStepEntry, requestInStep, supersededRequests } = useThreadContext();
   const waiting = openHumanStepEntry === entry.number ? (overview.projection.open_human_step ?? null) : null;
   // Module C's decision for this viewer on this request (W-22 slice 2).
   const answering = actionDecision(overview.viewer, "answer_request", String(entry.number));
@@ -72,9 +72,7 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
       )}
       {superseded ? <p className="app-text-muted text-xs">{t("threads.humanStep.superseded")}</p> : null}
       {inStep ? (
-        <button type="button" className="app-link text-xs underline" onClick={() => { showCurrentStep(currentStep); }}>
-          {t(mayAnswer ? "threads.humanStep.answerInCurrentStep" : "threads.humanStep.inCurrentStep")}
-        </button>
+        <CurrentStepLink purpose={mayAnswer ? "answer" : "look"} />
       ) : (
         <HumanStepInputs payload={payload} />
       )}

@@ -6,6 +6,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
+import { jumpTo } from "../../../ui/navigation/jumpTarget";
 import { markRead } from "../data/readMarks";
 import { logStartOf } from "../live/logStart";
 import { useLiveConnectionState, useThreadLiveClient } from "../live/threadLiveContext";
@@ -23,6 +24,8 @@ interface EntryLogProps {
   live: LiveThreadSnapshot | undefined;
   /** The entry the address names, scrolled to once it is held. */
   highlightedEntry: number | null;
+  /** This navigation to the address, new each time a link is followed, also to the same address (F164). */
+  addressKey: string;
   /**
    * Whether new entries keep the view at the log's end; not while the current step below asks the
    * viewer something, which then keeps the view (usability round 2, 4 Nov).
@@ -35,14 +38,19 @@ interface EntryLogProps {
  * then everything held, then what the running turn is doing. While the user is at the end,
  * new entries keep the view at the end; the entries shown count as read.
  */
-export default function EntryLog({ threadId, live, highlightedEntry, followEnd }: EntryLogProps) {
+export default function EntryLog({ threadId, live, highlightedEntry, addressKey, followEnd }: EntryLogProps) {
   const { t } = useTranslation();
   const client = useThreadLiveClient();
   const connection = useLiveConnectionState();
   const endRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const followingEnd = useRef(true);
-  const scrolledToHighlight = useRef<number | null>(null);
+  // Each navigation to an entry jumps there once, also to the same address again; the address the Run opened at
+  // shows its entry without taking focus from where the person is (F164; Sol r1 S2, S4).
+  const jumpedFor = useRef<string | null>(null);
+  const openedWith = useRef(addressKey);
+  // Earlier entries read in for an address before the log change where it starts, not its last number (Sol r1 S3).
+  const base = live?.log.base ?? 0;
   const lastNumber = live === undefined ? 0 : lastNumberOf(live.log);
   const entries = live?.log.entries;
   const view = useMemo(() => logView(entries ?? []), [entries]);
@@ -65,19 +73,19 @@ export default function EntryLog({ threadId, live, highlightedEntry, followEnd }
   }, []);
 
   useLayoutEffect(() => {
-    if (highlightedEntry !== null && scrolledToHighlight.current !== highlightedEntry) {
+    if (highlightedEntry !== null && jumpedFor.current !== addressKey) {
       // In this log only: another tab may show another Thread with the same entry number (F90).
-      const element = logRef.current?.querySelector(`[id="${entryAnchor(highlightedEntry)}"]`) ?? null;
+      const element = logRef.current?.querySelector<HTMLElement>(`[id="${entryAnchor(highlightedEntry)}"]`) ?? null;
       if (element !== null) {
-        scrolledToHighlight.current = highlightedEntry;
-        element.scrollIntoView({ block: "center" });
+        jumpedFor.current = addressKey;
+        jumpTo(element, "center", { takeFocus: addressKey !== openedWith.current });
         return;
       }
     }
     if (followingEnd.current && followEnd && highlightedEntry === null) {
       endRef.current?.scrollIntoView({ block: "end" });
     }
-  }, [lastNumber, highlightedEntry, openProgress, followEnd]);
+  }, [lastNumber, base, highlightedEntry, addressKey, openProgress, followEnd]);
 
   useEffect(() => {
     if (lastNumber > 0 && document.visibilityState === "visible") {

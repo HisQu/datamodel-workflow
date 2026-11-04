@@ -68,7 +68,7 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
       {parent === null ? null : (
         <p className="app-text-muted text-xs">
           {t("threads.header.forkOf")}{" "}
-          <Link to={appPaths.thread(parent.threadId, parent.number)} className="app-link" title={overview.parent ?? undefined}>
+          <Link to={appPaths.thread(parent.threadId, parent.number)} className="app-link app-link-cue-away" title={overview.parent ?? undefined}>
             {t("threads.header.forkOfEntry", { number: parent.number })}
           </Link>
         </p>
@@ -100,7 +100,7 @@ function WorkflowLink() {
   const workflow = overview.workflow;
   if (workflow === null) return null;
   return (
-    <WorkspaceLink route={appPaths.workflow(workflow)} placement="beside" className="app-link text-xs" title={workflow}>
+    <WorkspaceLink route={appPaths.workflow(workflow)} placement="beside" className="app-link app-link-cue-away text-xs" title={workflow}>
       {workflowName === null ? t("threads.workflow.unnamed") : t("threads.header.workflow", { name: workflowName })}
     </WorkspaceLink>
   );
@@ -117,7 +117,7 @@ function ForkLinks({ threadId }: { threadId: string }) {
     <p className="app-text-muted flex flex-wrap gap-x-2 text-xs">
       <span>{t("threads.header.forks", { count: state.value.length })}</span>
       {state.value.map((fork) => (
-        <Link key={fork.threadId} to={appPaths.thread(fork.threadId)} className="app-link">
+        <Link key={fork.threadId} to={appPaths.thread(fork.threadId)} className="app-link app-link-cue-away">
           {fork.title}
           {fork.parent === null ? null : ` (#${String(parseThreadEntryRef(fork.parent)?.number ?? "")})`}
         </Link>

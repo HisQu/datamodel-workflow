@@ -60,7 +60,7 @@ export function ForkOriginBody({ payload }: { payload: ForkOriginPayload }) {
       {parent === null ? (
         payload.parent
       ) : (
-        <Link className="app-link" to={appPaths.thread(parent.threadId, parent.number)} title={payload.parent}>
+        <Link className="app-link app-link-cue-away" to={appPaths.thread(parent.threadId, parent.number)} title={payload.parent}>
           {t("threads.header.forkOfEntry", { number: parent.number })}
         </Link>
       )}

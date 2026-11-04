@@ -17,7 +17,7 @@ export default function ThreadPage() {
   }
   return (
     <div className="mx-auto max-w-4xl py-4">
-      <ThreadView key={threadId} threadId={threadId} highlightedEntry={entryNumberOfFragment(location.hash)} hostOfferId={offerId ?? null} />
+      <ThreadView key={threadId} threadId={threadId} highlightedEntry={entryNumberOfFragment(location.hash)} addressKey={location.key} hostOfferId={offerId ?? null} />
     </div>
   );
 }

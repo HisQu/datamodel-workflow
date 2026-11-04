@@ -52,6 +52,7 @@
     }
   },
   "current": {
+    "answerThere": "Im aktuellen Schritt beantworten",
     "cancelEdit": "Abbrechen",
     "change": "Schritt ändern",
     "edit": "Diesen Schritt bearbeiten…",
@@ -65,6 +66,7 @@
     "failed": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Nichts wird von selbst wiederholt.",
     "failedAgent": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Ein Aufruf, der den Anbieter erreicht haben kann, wird nie von selbst wiederholt. Prüfen Sie also den Verlauf, bevor Sie es erneut versuchen.",
     "filled": "Automatisch ausgefüllt ({{count}})",
+    "goTo": "Zum aktuellen Schritt",
     "inputs": {
       "changed": "Für diesen Durchlauf geändert",
       "choose": "Auswählen…",
@@ -345,7 +347,6 @@
     "confirm": "Bestätigen",
     "confirmedResult": "hat das gesichtete Ergebnis bestätigt",
     "editedResult": "hat das gesichtete Ergebnis bearbeitet",
-    "inCurrentStep": "Die Eingaben stehen im aktuellen Schritt.",
     "requested": "Fragt eine beteiligte Person:",
     "reviewAnnotationsHint": "Markieren Sie Text, um eine Annotation hinzuzufügen, oder wählen Sie eine Annotation im Text, um ihr Label zu ändern oder sie zu entfernen. Um eine Spanne zu ändern, entfernen Sie sie und markieren Sie den richtigen Text. Bestätigen Sie die Annotationen unverändert oder senden Sie Ihre Änderungen.",
     "reviewHint": "Bestätigen Sie es so, wie es ist, bei Bedarf mit Kommentar.",
@@ -450,7 +451,6 @@
     "annotations_one": "{{count}} Annotation von <document/> mit Labels aus <labels/>",
     "annotations_other": "{{count}} Annotationen von <document/> mit Labels aus <labels/>",
     "changeSetProposed": "Hat einen Änderungssatz vorgeschlagen.",
-    "inCurrentStep": "Im aktuellen Schritt gezeigt",
     "instanceDataAbout": "Zu <document/> nach dem Datenmodell <model/>",
     "stepResult": "{{step}}: Ergebnis",
     "title": "Ergebnis des Schritts"
