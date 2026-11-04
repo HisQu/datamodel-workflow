@@ -2697,3 +2697,8 @@ On the English help (16:19):
 On the orchestrator's list of what waits until after the workshop (16:32):
 
 > The whole list seems like small simple changes, i wouldnprefer if they were integrated unless they are hard to do tonight or this evening
+
+On the three facts the help review (3396351ca) changed in Lotta's German after his sign-off (a Run's message box waits until "Auf Ihrem PC ausführen"; Fork copies a Run up to the chosen step, not from it; the server-key route as the alternative to one's own subscription and PC) (16:35):
+
+> Ok but they need to be super subtle and small at best we can't risk bloating the help with stuff we don't need. For the workshop no cloud tokens are actually yet assigned, fork copies until a chosen step true but for the user is important it starts new from that, its more important that it starts those steps new, its really nitpicking i would teust lottas wording more
+> And the wait before you start on your pc is obvious and does not need explanation?! Why it even waits. It waits for the input thats obvious
