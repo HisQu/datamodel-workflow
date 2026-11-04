@@ -3992,7 +3992,10 @@ recommendation and get it in the 21:00 version".
   once "Korpus einbetten" has run.
 - **Also:** `rgx:`'s namespace `https://w3id.org/hisqu/rg-extension#` has no registered w3id redirect, so agents' answers
   show it as a dead link. Either register the redirect (an outward action, his) or don't render non-resolving IRIs as
-  links. *Open: his word.*
+  links. **Decided (15:59 and 16:00, in the orchestrator's thread, `52bd0e292`, `57cf58372`):** "Stop showing we can
+  register later, we should not assume things that aren't there yet"; "So just the recommendation that grilling gave
+  me". A term IRI links to DMW's own term card when DMW knows the term and is plain text otherwise; the w3id redirect
+  is registered later, once the namespace is settled. Built for the 21:00 batch by the F163 coder.
 
 ### F166 · Tool time limits stop silent tools, not slow ones
 

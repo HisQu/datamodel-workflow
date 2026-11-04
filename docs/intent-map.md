@@ -202,6 +202,10 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   either kept as default or left open, the person's choice ("it needs to be configurable if they are kept as defaults
   or stay open not just always become defaults", 09:37); left open may mean the step asks a person ("Leave open could
   also be human input at that step", 09:40).
+- **Term addresses are never dead links:** a term's IRI links to DMW's own term card when DMW knows the term, and is
+  plain text otherwise; "we should not assume things that aren't there yet" ([F165](decisions-frontend.md#f165--a-register-form-that-matches-a-taxonomy-concept-means-reuse-in-the-new-structure), 4 Nov).
+- **Tool time limits** stop a silent tool, not a slow one; a tool reporting progress runs on, and a person can extend
+  the limit from the step; the detail view shows "Zeitlimit …" ([F166](decisions-frontend.md#f166--tool-time-limits-stop-silent-tools-not-slow-ones), 4 Nov).
 - **Moving through the Run page:** a link says where it leads ("Zum aktuellen Schritt ↓"); a jump moves focus to the
   target and highlights it; an open tab offers to reload after a deploy; a journey check walks the Run ([F164](decisions-frontend.md#f164--links-in-the-run-log-move-the-reader-without-saying-where-focus-and-movement-were-never-tested)).
 - **For the demo (Daniel, 4 Nov):** no "Review öffnen" link on step outputs, the Run's review step is the way in; the
