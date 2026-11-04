@@ -2068,6 +2068,271 @@ On "Korpus einbetten" over RG being refused at 13:01 ("The source scope exceeds 
 
 > Sounds like it s fetching one by one, when it shoudl be a step that takes the whole corpus so i would expect a corpus fetch thats fast and simple
 
+On the three held packages (the rebuild runner, F159's update key and installer, D6's fold) and the Workflow list, at 17:05:
+
+> I give the go also on the three held items
+>
+> But one thing i need is, that all those built workflows that are not DMW but RG specific land as RG workflows and the naming with (new) is bad wr should have derived workflows replace their earlier versions so that it can be a new revision with version update not just another workflow. I feel like we have a flood of workflows that are all deprecated.
+>
+> A sweep to clean up and sort and properly name the workflows is advised and name them Process Schemas on the way there for the frontend even if i still call them workflows
+
+On the rebuilt erasure for the 3/1482 Run (the removal list and the new operation record to go to him before any live run), at 18:05:
+
+> yes i mean i already agreed and i would look forward to a mostly clean and not convoluted with half broken runs/threads or overly deprecated workflows. I want a clean state that can be used by the actual users tmr
+
+On the duplicate "RG" project (the one that isn't `01a18638-…`) and his availability, at 18:10:
+
+> Just rename it for me please as RG (Bärbel)
+
+> I ll be back this evening at like 22:00 or so on khaleesi is that enough?
+
+On closing the three broken Runs of today ("Korpus einbetten" after the server timeout, the "Zu groß" extraction, the Opus extraction without a running connector), at 18:13:
+
+> Maybe a way to do that in app without much work would be nice, but maybe jsut do that before the demo for ynow to see what is necessary and add that as a required feature for later
+
+On the embedding of RG's corpus ("Embed the corpus" waits for F162 and connector 0.1.7; no fleet host advertises a graphics card; the encode rate is unmeasured), at 18:25:
+
+> It shoudk be done on Kraris GPTler and i allow changing the fleets rules for that
+
+On the few-shot examples in the normal extraction (a fallback that puts the shortest examples into the prompt when there is no embedding index, or all four at about twice the input tokens), at 18:44:
+
+> The few shot example thing i want to make sure the agent can use them by same way it pulls skills or tools into its context not hard dump
+> Same as it has access to the ontology it can also use tools to take input feom examples
+
+On the DMW Connector's tool approval prompts, at 18:47:
+
+> Can we add one more thing: the tool approval thing is bugging me to no end, i would like that to just be an in app setting like with all the things in t3 code or providers where you just autoapprove or have approval at least be in app i can't have that always pop upnon some remote PC where i am not at when i am using the app
+
+On the Workflow sweep moving to the next evening (21:16), then on his seven open Runs in RG and the sweep (21:32):
+
+> That is sad i would have thought we can do it
+
+> Close them all make the overall cleanup complete and also drename the workflows from (new) to the actual oens and deprecate the old ones i don'T want dublicated or old vworkflows runnign around
+
+> you have a full night to get all that done it should be viable
+
+> and embedding should be doable as well and most importantly the remvoal of having to sign off any tool use or runs on the PC on a secondary web page that needs to be fixed
+
+On two demo Process schemas for the morning (TBox from a new regest entry, ABox from an entry), at 21:41:
+
+> i expect all my requirements done and i would like to have two demo workflows in the mornign that fully work and produce good outputs so sol reviewed on both criteria, for
+> - tbox creation on a new regesta
+> - abox creation
+> And including a review step
+> And havign this just being based on good info and input. I would like you to task an engineering agent that makes a good workflow proposal and creates those 'Demo workflows for abox and tbox creation for the original intent, where it aligns with the existing datamodel and has the CQs and shacl shapes and the reference old ontology (taxonomy) of the historians, and the necessary tooling, that actually works.
+>
+> I would like full attention for thse two workflows from that subagent that does system design, gets feedback by you, and you make sure it also uses the own subagents for revie (sol) and own subagents for sub design and implementation tasks (opus 5.5) and aligns both on the overall intent of the DMW and the overall idea of how this whole system works.
+>
+> Does that make sense?
+> You can repeat in your own words back to me and i sign off on the task before you schedule that up to be ready in the morning. I expect myself not to have to intervene, so it needs to just work without me there
+
+After the orchestrator's detailed outline of both demos (steps, kinds, inputs, outputs, tools, checks, review), at 22:02:
+
+> ok the Demo 1 what tools are useable for models on which steps and what are the exact inputs and outputs of the steps, how does it lign up, what is reused of what we have, what would have to be built new. The mroe we reuse the better, the less new stuff has to be invented, but toolage needs to be testedn. like the ontology cmpcation toolage or the get ontology terms, is that actually workign as intennded, everythign needs to be vetted individually on its purpsoe to be the best of what it can be odone semantically, that the whole overall workflow actualyl makes sense for what it is doing, you udnerstand, the whole stack needs to work out.
+>
+> I trusst you and sign off on the designs her, just make sure the subagent actualyl udnerstands the tasks and gets the sandbox and vetting and reviewing of its process and aligning with the overall intent correct so thaty you can present me with beautiful demo processes that are intuitive to use, no extra sueless redundant buttons or actuions that need taking for the human, everything just exactly right and in place. So make sure the reviewers are good and the Subagent that is the design lead is coocking ,you can even use two subagents if thats good and they can also use opus subagents. Udnerstand? I allow it
+
+On which of the remaining follow-ups could move to tonight (the orchestrator's table of cost and risk), at 22:58 and 23:00:
+
+> I would like all that makes the demo better believable in, is that the recommended set then yes. It just needs to make it so that users can actually use the workflow live
+
+> The removals should hit they make the plattform way more tidy, the cleanup is almost a necessity
+
+On the night's lead, at 23:01:
+
+> Ok i trust you to take the lead and make sure things move mostly in a good way so if you find things are done much quicker than expected and you conteol them to be up to par quality to the intent of the platform, then you can move with further things and if not we stay with the agreed upon specs to be met
+
+At 23:10:
+
+> ok from now i trust you to make sure everythign runs without oversight, ill be off until the morning have a good turn ;)
+
+Back briefly, with a screenshot of the thread lineage, at 23:27:
+
+> also it seems like a lot has halted i dont see you that busy right now like the lineage almost empty, do you think you can take on more then because i gave you permission if thigns move swift that you can take on more right
+
+With a screenshot of the fleet's hosts (office-pc and phuoc-yu nearly idle), at 23:29:
+
+> fleet has lots of capacity as you see why is not more runnign in parallel on office and phuoc-yu seems like the processors and ram are lmsot empty
+
+At 23:31:
+
+> also why do the gates take so long, maybe you can do a little bit of introspection and check and optimize the gate times a bit with a sol subagent so that it overall works more siftly and gates don't bottleneck progress
+
+On three questions: (1) bring back a bulk "Close (N)" beside "Settle (N)" for selected Runs (A) or only "Settle (N)" (B); (2) Ctrl/Cmd+Click to toggle a Run in the sidebar's selection against Q2's new-tab rule; (3) may a pull request to HisQu/RG_data fix its manifest's line-ending checksums, at 23:42:
+
+> Ok i don'T care about close the intent was to remove that accident of a run compeltely and have the ability to remove data from the datamodel or otherwise that is broken or was misguidedly added, i never asked for an alternative to settled runs
+> Do you understand the intent? And why this is necessary?
+>
+> 2. ok sure can select multiple runs if necessary for something, not sure. Runs should jsut be somethign that we can select in a workflow that works on runs. But thats not priority now. Not sure why that came up ata ll
+> 3. Also not sure what problem we try solving here
+
+After the explanation of 3 (RG_data's manifest holds CRLF checksums for four files, so DMW's guard rejects the commit that matches live RG), at 23:43:
+
+> why do we care for line endings why we don'T fix the actual mistake if t hats the wy then do it you don't need my permission to make sure our data follows the correct upstream where it is pinned to and broken lineendings shoud not have happened in the first palce no?
+
+On the orchestrator's restatement (remove an accidental or broken Run completely with what it wrote, and data added by mistake; "the data model is the research record ... live data is permanent now"), at 23:45:
+
+> We still are not in the rolled out period the production is not yet set for now we can still remove it. I udnerstand that later we have the requirement that research stays true for now this is not a requirement, i jsut want that working for me for the workshop and the demos before we roll out the plattform everyawhere
+
+At 23:48:
+
+> jsut make sure no data is removed that is still needed like accounts etc. we can remove absolutely try out runs that we jsut did to test the plattform on the live deployed rollout, i want all thigns sorted properly as i stated and ofc we need to change records here because for example something stupid happened where new workflows keep getting added isntead of the old ones corrected and said that they are the ones replacing the old ones with a derived from statement, where we don'T show all the deprecated workflows but the correct new ones ntead, we need to keep it clean and simple for the demos we canÄtafford all rfull of shit that nobody wants to see and that bloats the frontend makign it unuseable am i clear
+
+On the reasoning-level coder's question (gate now at priority 540, or hold until the merge gates and demos are done), at 23:48:
+
+> no i really need to go to sleep so i expect you to take it from here and resume all the packages that actually get thigns rollign and useable for me in the mornign as expected and stated earlier and vocabulary and process ontolgoy are part of that too
+
+On the orchestrator's morning report (what landed, known limits, and nine decisions: 1 the RG conventions' two-digit-year sentence; 2 removal without a named backup until rollout; 3 RG_data PR #32; 4 the corrected RG data later; 5 the prospective vacancy term and Daniel's OA/PROV/C4O anchoring; 6 RG's guideline naming the abbreviation table for annotators; 7 a server rule refusing a second current Workflow with the same name; 8 other people's test projects; 9 the fleet's one placement design), 4 Nov, 06:51:
+
+> Regest view is a must, you can have a designer do that work to fit in the DMW qnd have it reviewed until it passes useability inspection and align it with the rest of the app so it actually fit
+>
+> You can also have one demonrun added with regest rg 3 / 57 that goes fully through until merge stage and i ll review it for tbox then another similar regest for abox demo run fully through after ( i ll do that myself) 
+>
+> Control the outputs of ontology terms presented make sense, explain to me if they are well situated and how the CQ, Reasoning and shacl validation gates and the merge works and how the viewport of everything for calrity and focus in the ui/ux improved and was made with less llm-isms
+>
+> It absolutely needs to land that only the very last gate for the datamodel merge waits for a curator
+>
+> And finish up 0.1.8
+>
+> 1. Accept
+> 2. Yes
+> 3. Merge it
+> 4. Yes adopt later
+> 5. Do that with the rg57 run for tbox terms and extraction overall and formulate a realistic research intent that gets modelled in CQs alongsideand i ll try merge that in the ontology in dmw with daniel together
+> 6. Yes don't, the annotators you mean the llm annotators? Because for results the annotation view is a must with the spans, similar to the regest viewer
+> 7. No, it needs to update workflows versions and have them be versioned items that can be derived from the older one, we need to keep it clean and simple
+> 8. Keep them they don't hurt
+> 9. Yes do that
+
+On the orchestrator's restatement ("in Demo 1 the annotation and question stops go, and all of it is shown to you at the one final review before the data-model merge"), at 06:59:
+
+> So that we don't missunderstand each other, the start of the workflow and research intent and annotation view and so on for results need to still work if run only until that step with the same flexibility to add an optional review step at any point right? Is that so,m
+
+On two questions, (1) keep the login card files until the RG 3/57 Run has started today, then delete them, and (2) when to avoid deploying today (during his workshop sessions, or only on his word), at 07:01:
+
+> Yes to both
+
+At 07:01, after that:
+
+> I ll tell you before deployment avoidance you can reign freely until 10
+
+On 0.1.8's risk note (a test setup holding a separately built embedding 0.5.1 would have its tool refused; the sandboxes' connector stays at 0.1.7 until those owners give the all-clear), at 07:03:
+
+> No blockers or extra approvals needed please, would be good if it just lands i approved it
+>
+> Also does it work on mac? We have the target buildnon git ci for it, don't waste git ci but it should have tokens for specifically started runs just for that
+
+At 07:07:
+
+> If the github ci is out of credits on the hisqu org can we try set it up on my own github as a workaround under Krarilotus?
+
+On the Runs sidebar (a screenshot of RG's list with other people's Runs under "Geteilt"), at 07:20 and 07:23:
+
+> where is the removed old rubbish landing? i just reloaded the website and it seems to still be all there?
+
+> Why i see patrick stahls runs that wait for input?
+
+On RG's settings, Zugriff (screenshots of the groups list and the "Personen hinzufügen" form, whose group list lacks the installation group RG; then a person's card), at 07:26 and 07:27:
+
+> why can't i add people to the RG group?
+
+> and why can'T i administer groups in the users direct card, i would expect i can add their permissions here or groups
+
+On two questions, (1) remove Patrick Stahl's four RG Runs if they were tries of the platform, and (2) under "Geteilt", should the badge name whose turn it is ("Wartet auf Patrick", recommended) or should others' Runs only show while working, at 07:42:
+
+> > Patrick's four Runs: if they were tries of the platform, should I remove them?
+>
+> Not yet, leave them be for now
+>
+> > Other people's Runs under "Geteilt": should the badge name whose turn it is, e.g. "Wartet auf Patrick" (my recommendation), or should those Runs only show while they're working?
+>
+> Yes
+
+At 07:55:
+
+> patrick just gave his go for purging his 4 runs as well
+
+On the Projekte list ("Alle Projekte", screenshot of the project list with each project's settings button and no administration entry), at 08:01:
+
+> in the alle projekte ansicht is no button for it, so i would like to ask how i can administer accounts as head admin of the plattform and also remove them if i wanted to or remove permissions?
+
+On the orchestrator's report that it scrapped "Annotations of 10300057", which came from HerrMotz's Run and not from his erased try-out, with the question whether to re-save it from the same Run step (recommended: leave it scrapped), and that only three of the four other RG Runs are Patrick Stahl's, at 08:02:
+
+> keep it scrapped we are redoing that anyways with our 3/57 test and we can scrap the 4 runs from patrick too as stated
+
+On whether the fourth of the other RG Runs, HerrMotz's failed Run of 29 Oct (the one that made the 10300057 annotations), goes with Patrick Stahl's three (recommended: leave it unless HerrMotz agrees), at 08:08:
+
+> keep herrmotz run also scrapped i talked to him already
+
+On the answer that Administration sits in the account menu (Konten, Gruppen; a project's own groups under its settings), at 08:08:
+
+> ah ok thank you now i understand where the RG group can be changed
+
+On how removing an account should work (A, recommended: deactivating only for now, with deletion the GitLab way, the account and its personal data removed and its contributions kept under a placeholder such as "Gelöschtes Konto", as its own package before rollout to real users; B: that deletion now; C: deletion that also removes everything the account made), at 08:18:
+
+> Yes i take the recommendation of industry standrad
+
+On the Konten list (screenshot of seven e2e_… accounts at example.com, all "Aktiv"), at 08:12:
+
+> These accounts are they still needed on the deployed version?
+
+On whether to deactivate those seven now (recommended; they came with the v1 account import, host no Run and opened no change set; deactivating can be undone), at 08:19:
+
+> Yes
+
+On the Runs sidebar (screenshot: "Angebote für Sie: lotta bietet an, „Keep a memory“ auf Ihrem PC auszuführen", then "Geteilt (18)", a list of Runs Lotta hosts), at 08:22:
+
+> Lotta told me she shared some threads to test if it works, but she definitely didnt share all 18, can you check if there is something wrong with permissions here?
+
+On who should see a Run (A, recommended: as built, all of a project's members see its Runs, with the shelf renamed from "Geteilt" to "Von anderen"; B: private to the host until shared), at 08:27:
+
+> > **A, recommended:** keep it as built. A project's Runs are visible to all its members, as GitLab shows a project's pipelines and merge requests to its members. Curators need to see the Run behind every change set. I'd rename the shelf from "Geteilt" to "Von anderen", so it doesn't suggest someone shared on purpose.
+>
+> Thats fine, we have categorized them as geteilt so i see it works thanks
+
+At 08:28:
+
+> when does the purge hit for the clean slate and when is the regest viewer in most likely, which time so i can go eat breakfast and come back when its all finished
+
+On the report that the step editor's "Talk with the agent" choice waits until the workflow-names coder hands over its current package, at 08:33:
+
+> why it waits for the coders package why can'T it just get done?
+
+On the measured estimate that the purge is live at about 17:00 (18:30 at the latest), at 08:37 and 08:38:
+
+> ok then the purge doesnt hit i guess, anythign thats not live by 10 today is most likely not going to happen ://///
+> I would have hoped for this to be just someone going in the database and doing the manual purge
+
+> not the whole database only the agreed upon items ofc
+
+On (1) a one-time exception to "agents never touch the server database", for the purge by hand before 10:00 (a fresh backup first; then by hand only the two scrapped change sets' records, found by their IDs; then the four Runs through the app's normal erasure; recommended: yes, for exactly these four Runs and two change sets), and (2) deploying after 10:00 without asking each time, at 08:42:
+
+> I approve yes on the purge part all those old runs and old deprecated workflows gone/folded in into the versioning and workflow dependency
+
+On the orchestrator's request for his sign-in email and password once more, to erase the four Runs through the app's own erasure, with the card deleted right after, at 08:47:
+
+> keep the credentials until tmr
+
+On the regest viewer's planned hand-over at about 10:45 (if a fleet machine is free by about 09:15), then about 1.5 hours to go live, at 09:05:
+
+> OK if anythign can speed that up let me know, noon is the absolut latest time for anything to get deployed, but then everything needs to be done. 10 is the gate i agreed with you, so if any hold ups occur that would be bad, make sure we get to the new 10:45 in time!
+
+On two decisions reported (a second merge that would leave two current Workflows under one name is refused; the editor's "Talk with the agent" choice needs a small server addition and ships in batch 82), at 09:06:
+
+> Ok approved
+
+On the Runs sidebar (screenshots: the "Angebote für Sie" card "lotta bietet an, „Keep a memory“ auf Ihrem PC auszuführen, Läuft ab 04.11.2026, 10:01"; then, marked in red, "Meine offenen Vorschläge (2)" with "Source-supported vacancy reasons and transfer destinations for Utrecht parish benefices" (Wartet auf 6 Freigaben, 2 mögliche Dubletten zu klären) and "Seed rg-render-update: items" (Wartet auf 3 Freigaben), the Runs "Korpus einbetten" (Verbunden) and "Draft competency questions: petitions, mandates and…" (Geschlossen), and under "Archiviert (1)" "Build the annotation guideline (RG core labels)" (Geschlossen)), at 09:13:
+
+> After clicking this and sending somethign why the proposal is not completed, i would have hoped the handshake to be compelted and the notification to disappear once its accepted or declined
+>
+> also explain
+>
+> Each what they are and why they haven't been purged or purge them
+
+On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
+
+> Yes yes
+
 ## Grilling round on the deploy candidate (3 Nov, from 10:22)
 
 On a screenshot of a Run's Workflow header ("Modelling mode: annotate and model", the toggle "Vor Agentenschritten anhalten", "Workflow wechseln…") (10:22):
@@ -2195,3 +2460,24 @@ On a screenshot of the Run "Korpus einbetten" (started 12:55, "Läuft bis 3. Die
 > Workflow for example is often ambigue and would be better named Process Schema, that way we also don't get anyone confused who wants to run that, because instead they run a Durchlauf or Run of a process schema which makes more sense
 >
 > Like can you have one subagent review the current vocabulary and for the ones that might be ambigue ir not very substatiated also with the process ontology, raise the list with me for review in the end so we can sharpen the UI and UX experineces feom a users perspective
+
+On the review's eight decisions (1 Workflow → Prozessschema; 2 Review vs Prüfung; 3 gesichtet / freigeben / übernehmen; 4 Stapelverarbeitung; 5 release, publish, download; 6 "Workflow-Exporte" → Ausgaben des Prozessschemas; 7 Agentenzug; 8 the rest as recommended), see `docs/vocabulary-review-2026-11-03.md` (16:43):
+
+> 1. A
+> 2. A
+> 3. A
+> 4. A
+> 5. A
+> 6. I am not to fond of that, what is the actual thing that is done here?
+> 7. Also a bit torn, what is this solving
+> 8. True i agree
+>
+> And for the trivia and glossary and overall understanding for the onboarding we might need to make sure the formulations are plain english and on point enough. I have Lotta review that and write some new stuff as a PR, has that been committed yet?
+>
+> Also can we confirm that we have reasoning level default be on high for anthropic models and xhigh for openAI and that people can choose that reasoning level if they want? What would be an elegant change there to include that?
+
+On 6 (A "Ergebnisse des Prozessschemas"; B "Gibt zurück"), 7 (A describe it, "nächste Antwort des Agenten"; B Agentenzug; C Turn) and the proposed preferred reasoning level per agent (installation default High for Claude agents and Extra high for Codex, personal override, the Run's choice wins, applied only where the agent offers it) (16:51):
+
+> 6. A is fine then
+> 7. I think the current wording suffices no?
+> And yes for the reasoning level pass on
