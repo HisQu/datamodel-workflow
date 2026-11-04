@@ -222,3 +222,17 @@ it("draws a Run step's evidence right under its decision, before the review's un
   expect(text.indexOf("made from")).toBeGreaterThan(text.indexOf("decision"));
   expect(text.indexOf("outline")).toBeGreaterThan(text.indexOf("made from"));
 });
+
+// Spec: the orchestrator, 4 Nov 15:57: "In a fork the inputs must still show, as before." A fork's step can't answer the
+// review it inherited (P3), and its log leaves the step's inputs to the step (F104): under the owner's link they stay.
+it("in a fork, still draws the step's evidence under the link to the owning Thread", async () => {
+  review.subject = { threadId: "thread-1", stepKey: "review" };
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "fork-of-thread-1" }, evidence: "made from" }))));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+  const text = container.textContent;
+  expect(text).not.toContain("decision");
+  expect(text.indexOf("made from")).toBeGreaterThan(text.indexOf("reviews.inThread.openOwner"));
+});
