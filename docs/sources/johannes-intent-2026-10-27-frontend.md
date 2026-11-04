@@ -2607,3 +2607,16 @@ Daniel Motz's notes, pasted by Johannes as a quote:
 Johannes's own line with it:
 
 > dANIELS FEEDBACK FOR THE FULL RUN PAGE THAT WE GET LOOKS WEIRD
+
+## The demo Run of RG III 57, walked through (4 Nov, 13:02)
+
+On a screenshot of the Run "Model a new regest entry (demo) · 10300057" (started 12:33 with Codex · 6.1 Sol · Xhigh; "Im aktuellen Schritt gezeigt" under the annotate result #6; "Review öffnen" under the questions result #32):
+
+> sorry that last message was for theo orchestrator, has already been delivered and can be ignored
+>
+> Now help me understand the current state
+>
+> whats going on here, step by step, what can i expect working.
+>
+> If Opus isn'T connected can we reconnect my connector to the opus plan that still has some credits left?
+> And when i click im aktuellen Shritt anzeigen or Review öffnen, where do these links lead because sometimes i jst gebt back to the same page, and its confusing, how was the Users focus and movement through the page tested

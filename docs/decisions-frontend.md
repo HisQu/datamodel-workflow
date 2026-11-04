@@ -3951,6 +3951,23 @@ Daniel Motz's notes, relayed by Johannes at 11:44 with "dANIELS FEEDBACK FOR THE
    in technical details (F77, F78, F94).
 *Decided by Johannes's relay; passed on 4 Nov for the demo.*
 
+### F164 · Links in the Run log move the reader without saying where; focus and movement were never tested
+
+His words (13:02): "when i click im aktuellen Shritt anzeigen or Review öffnen, where do these links lead because
+sometimes i jst gebt back to the same page, and its confusing, how was the Users focus and movement through the page
+tested".
+- "Im aktuellen Schritt gezeigt" (`threads/entries/TurnEntries.tsx:183`) scrolls the same page to the current step
+  (`currentStepElement.ts`, smooth scroll), without moving focus or marking the target. When the current step is
+  already near, nothing visibly happens.
+- "Review öffnen" opened the change set's separate review page; F163 removed it in `1eb6bc023` (12:35). His screenshot
+  still shows it: his tab ran the app from before the deploy.
+- **Not tested:** no check walks a person's path through the Run page (where focus lands, where a link leads, how to
+  get back). The reviews were code reviews and quick computer-use runs (P-I, F94's lesson).
+- *Proposed:* a link says where it leads ("Zum aktuellen Schritt ↓"); jumping moves keyboard focus to the target and
+  marks it briefly; links to another page say so; the Run page tells an open tab that a newer version is deployed
+  and offers to reload; and a journey check (Terra, a fictional account) walks the demo Run from start to merge and
+  reports where the reader lost their place. *Open: his word.*
+
 ## Process feedback: building against the whole intent, not the ticket (29 Oct)
 
 **His request.** "a big yikes then the orchestrator is not doing a good job". Give it feedback so this doesn't happen,
