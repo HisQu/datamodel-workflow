@@ -83,16 +83,6 @@ async def _review_skips(world: World, thread_id: ThreadId) -> list[int]:
     ]
 
 
-async def _quiet(world: World) -> None:
-    """Nothing left in the background: neither batch work nor a woken advance, each of
-    which can start the other."""
-    threads = world.threads
-    async with asyncio.timeout(10):
-        while not (threads.batches.background.idle and threads.wakes.idle):
-            await threads.batches.background.wait()
-            await threads.wakes.settled()
-
-
 async def _state(world: World, batch: BatchRecord) -> BatchState:
     return (await world.threads.batches.reads.batch(batch.batch_id)).state
 
@@ -124,7 +114,7 @@ async def test_a_skip_that_meets_a_newer_entry_is_decided_again_on_it(world: Wor
         thread_id = await _child(world, batch)
         renamed = await _rename(world, thread_id)
         held.release.set()
-        await _quiet(world)
+        await settle(world, socket)
 
     (skip,) = await _review_skips(world, thread_id)
     assert skip > renamed.number, "the skip that was written read the rename"
@@ -169,7 +159,7 @@ async def test_an_entry_written_while_its_item_syncs_is_synced_after_it(
         await asyncio.wait_for(round_, 5)
         monkeypatch.undo()
         held.release.set()
-        await _quiet(world)
+        await settle(world, socket)
 
     assert held.skipped == ["review"], "the review is skipped once"
     (skip,) = await _review_skips(world, thread_id)

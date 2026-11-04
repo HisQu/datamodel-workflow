@@ -265,12 +265,16 @@ async def _until_running(world: World, turn_id: str, within: float = 5) -> None:
 
 
 async def settle(world: World, socket: FakeConnectorSocket | None = None) -> None:
-    """Wait until the hub has handled what the fake connector sent, and the work a batch
-    round left in the background has finished."""
+    """Wait until the hub has handled what the fake connector sent, and nothing is left in
+    the background: neither the work a batch round left there nor a runner advance woken
+    meanwhile, such as the one a batch's step skip wakes (F162). Each can start the other."""
     if socket is not None:
         await socket.until_handled()
+    threads = world.threads
     async with asyncio.timeout(5):
-        await world.threads.batches.background.wait()
+        while not (threads.batches.background.idle and threads.wakes.idle):
+            await threads.batches.background.wait()
+            await threads.wakes.settled()
 
 
 def turn_requests(path: list[ThreadEntry]) -> list[TurnRequestedPayload]:

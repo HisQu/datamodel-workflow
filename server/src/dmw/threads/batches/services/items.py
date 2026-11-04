@@ -62,6 +62,9 @@ if TYPE_CHECKING:
 _logger: Final = logging.getLogger(__name__)
 _RECOVERABLE_START_ERRORS: Final = frozenset({ErrorCode.CONNECTOR_OFFLINE})
 """A start that fails for these waits for the next round; any other failure fails the item."""
+MAXIMUM_SYNCS: Final = 8
+"""Passes one `sync` makes for entries that land while it runs; the clock round does the
+rest."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,6 +77,7 @@ class SyncOutcome:
 @final
 class BatchItems:
     __slots__ = (
+        "_again",
         "_background",
         "_context",
         "_hosting",
@@ -99,6 +103,8 @@ class BatchItems:
         self._storage = storage
         self._policy = policy
         self._syncing: set[str] = set()
+        self._again: set[str] = set()
+        """Items whose running sync syncs once more: an entry landed meanwhile."""
         self._background = background
 
     async def start(self, batch: BatchRecord, item: BatchItemRecord) -> None:
@@ -130,20 +136,42 @@ class BatchItems:
             await self._fail_to_start(item, error)
 
     async def sync(self, batch: BatchRecord, item: BatchItemRecord) -> SyncOutcome:
-        """Bring the item in line with its child Thread's log. Re-entrant calls for the
-        same item (from the entries this writes) return the item as it is."""
+        """Bring the item in line with its child Thread's log. A call for an item whose
+        sync runs returns the item as it is, and that sync reads the log once more before
+        it ends, as rounds do: every entry is synced after it lands."""
         record_id = item.key.record_id
-        if record_id in self._syncing or item.thread_id is None or item.state.is_final:
+        if item.thread_id is None or item.state.is_final:
+            return SyncOutcome(item=item, freed_slot=False)
+        if record_id in self._syncing:
+            self._again.add(record_id)
             return SyncOutcome(item=item, freed_slot=False)
         self._syncing.add(record_id)
         try:
-            return await self._sync(batch, item, item.thread_id)
+            current = await self._sync(batch, item, item.thread_id)
+            for _pass in range(MAXIMUM_SYNCS):
+                if record_id not in self._again:
+                    break
+                self._again.discard(record_id)
+                found = await self._storage.items.find(item.key)
+                if found is None or found.thread_id is None or found.state.is_final:
+                    current = found or current
+                    break
+                current = await self._sync(batch, found, found.thread_id)
+            else:
+                if record_id in self._again:
+                    _logger.warning(
+                        "A batch item kept moving while it was synced; the next round syncs it",
+                        extra=log_fields(batch_id=str(item.key.batch_id), item=item.key.index),
+                    )
         finally:
             self._syncing.discard(record_id)
+            self._again.discard(record_id)
+        freed = item.state is BatchItemState.RUNNING and current.state is not BatchItemState.RUNNING
+        return SyncOutcome(item=current, freed_slot=freed)
 
     async def _sync(
         self, batch: BatchRecord, item: BatchItemRecord, thread_id: ThreadId
-    ) -> SyncOutcome:
+    ) -> BatchItemRecord:
         loaded = await self._context.runner.load(thread_id)
         observed = observe_child(loaded.view, loaded.outline, loaded.person_inputs, loaded.path)
         waiting = next(
@@ -168,7 +196,8 @@ class BatchItems:
         ):
             # This may run inside the child's own append, while its runner holds the
             # Thread's lock: the skip runs once that append has returned. It follows from
-            # the log, so a round after a stop does it again if it was lost.
+            # the log: an entry that lands first is synced and decides it again, and a
+            # round after a stop does it again if it was lost.
             self._background.start(
                 self._skip_waiting_step(
                     batch, thread_id, observed.waiting_step, loaded.view.last_number
@@ -189,7 +218,7 @@ class BatchItems:
                 changes=self._changes(event, current, observed),
             )
             if moved is None:
-                return SyncOutcome(item=current, freed_slot=False)
+                return current
             current = moved
             code = observed.problem.code if observed.problem is not None else None
             uncounted = code in INTERRUPTIONS or code == WITHDRAWN
@@ -206,8 +235,7 @@ class BatchItems:
                 current, self._observed_fields(observed), now=self._context.now()
             )
             current = refreshed or current
-        freed = item.state is BatchItemState.RUNNING and current.state is not BatchItemState.RUNNING
-        return SyncOutcome(item=current, freed_slot=freed)
+        return current
 
     def _changes(
         self, event: BatchItemEvent, item: BatchItemRecord, observed: ChildObservation
@@ -280,11 +308,18 @@ class BatchItems:
                 actor=batch.created_by,
             )
         except DmwError as error:
-            if error.code is not ErrorCode.THREAD_LOG_CONFLICT:
-                _logger.warning(
-                    "A batch could not skip a waiting step; the next round tries again",
-                    extra=log_fields(thread_id=str(thread_id), error_code=error.code.identifier),
+            if error.code is ErrorCode.THREAD_LOG_CONFLICT:
+                _logger.info(
+                    "A batch's step skip met a newer entry; that entry's sync decides again",
+                    extra=log_fields(
+                        thread_id=str(thread_id), step_key=step_key, read_entry=last_number
+                    ),
                 )
+                return
+            _logger.warning(
+                "A batch could not skip a waiting step; the next round tries again",
+                extra=log_fields(thread_id=str(thread_id), error_code=error.code.identifier),
+            )
 
     async def _start_thread(self, batch: BatchRecord, item: BatchItemRecord) -> ThreadId:
         key = item.attempt_key.thread_creation_key
