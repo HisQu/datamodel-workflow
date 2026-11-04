@@ -2309,6 +2309,10 @@ On (1) a one-time exception to "agents never touch the server database", for the
 
 > I approve yes on the purge part all those old runs and old deprecated workflows gone/folded in into the versioning and workflow dependency
 
+On the orchestrator's request for his sign-in email and password once more, to erase the four Runs through the app's own erasure, with the card deleted right after, at 08:47:
+
+> keep the credentials until tmr
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
