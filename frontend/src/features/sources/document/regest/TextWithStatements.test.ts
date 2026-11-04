@@ -125,3 +125,29 @@ it("reveals the evidence-only line when its words are selected", async () => {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
+
+it("shows the regest's sections after its text: the entity cards the profile groups", async () => {
+  // Spec: Daniel's viewer, the bar (4 Nov): after a vita's texts, its conclusions and the cards of persons, places
+  // and benefices (render_vita), built by the entities coder's RegestSections from the project's profile (AB-5).
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  Element.prototype.scrollIntoView = vi.fn();
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, entities: [{ classes: [`${MODEL}Person`], title: [{ language: "en", text: "Persons" }] }] } } }));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: source, project: "project-e", results: [{ source: "result-e", model: `model@${"e".repeat(40)}`, accepted: true, statements: [named, attested] }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    const section = container.querySelector("#regest-entities");
+    expect(section).not.toBeNull();
+    expect(section?.textContent).toContain("Ada Fictional");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});

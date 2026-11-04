@@ -9,7 +9,9 @@ import { useAboxViewProfile } from "../../../knowledgeData/abox/aboxViewProfile"
 import { statementCard } from "../../../knowledgeData/abox/statementCard";
 import { termName, useTermCardsByCommit } from "../../../ontology";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
+import { conclusionsOf } from "./conclusions/regestConclusions";
 import PartStatements from "./PartStatements";
+import RegestSections from "./RegestSections";
 import { itemKeys, regestParts, type PlacedStatement, type RegestResult } from "./regestParts";
 
 interface TextWithStatementsProps {
@@ -67,18 +69,25 @@ export default function TextWithStatements({ document, project, results, annotat
     };
   }, [placement, commits, individuals, cards, profile]);
   // Every statement key leads to all the keys of the line that shows it.
-  const lineKeys = useMemo(() => new Map([...byPart.values(), unplaced].flat().flatMap((item) => itemKeys(item).map((key) => [key, itemKeys(item)] as const))), [byPart, unplaced]);
+  const allLines = useMemo(() => [...byPart.values(), unplaced].flat(), [byPart, unplaced]);
+  const lineKeys = useMemo(() => new Map(allLines.flatMap((item) => itemKeys(item).map((key) => [key, itemKeys(item)] as const))), [allLines]);
+  // Conclusions (Daniel's "erschlossen") leave the parts for their own section after the texts, by the entities
+  // coder's one rule (`conclusionsOf`), numbered after the text's statements as in his viewer.
+  const conclusions = useMemo(() => (profile === null ? [] : conclusionsOf(allLines, profile.conclusions)), [allLines, profile]);
+  const { partLines, unplacedLines, sectionLines } = useMemo(() => {
+    const concluded = new Set(conclusions.map((conclusion) => conclusion.line));
+    const kept = (items: readonly ShownStatement<PlacedStatement>[]) => items.filter((item) => !concluded.has(item));
+    const parts = new Map([...byPart].map(([segmentPath, items]) => [segmentPath, kept(items)] as const));
+    const rest = kept(unplaced);
+    return { partLines: parts, unplacedLines: rest, sectionLines: [...parts.values(), rest].flat() };
+  }, [byPart, unplaced, conclusions]);
   // Statements are numbered in reading order, as in Daniel's viewer. Where the profile shapes a card, only a line
   // that reads as one is a statement; one that only names an entity is not numbered (usability round 3).
-  const lines = useMemo(() => [...byPart.values(), unplaced].flat().filter((item) => item.layout.said.length > 0
-    && (profile?.statements == null || statementCard(nestSaid(item.layout.said)[0], profile.statements) !== null)), [byPart, unplaced, profile]);
+  const lines = useMemo(() => [...sectionLines, ...conclusions.map((conclusion) => conclusion.line)].filter((item) => item.layout.said.length > 0
+    && (profile?.statements == null || statementCard(nestSaid(item.layout.said)[0], profile.statements) !== null)), [sectionLines, conclusions, profile]);
   const numbers = useMemo(() => new Map(lines.map((item, index) => [item.shown.key, index + 1])), [lines]);
-  const marks = useMemo((): EvidenceMark[] => {
-    const drawn = results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence
-      .filter((span) => span.segment.split("#")[0] === shown)
-      .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end }))));
-    // Each span of a numbered statement is drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 06:51:
-    // "the annotation view is a must with the spans, similar to the regest viewer"; 10:46: "I don'T see the spans").
+  // "#n kind" by statement key: the bars on the text and the references in the sections after it read the same label.
+  const statementLabels = useMemo(() => {
     const labelOf = new Map<string, string>();
     lines.forEach((item, index) => {
       const terms = cards.get(item.shown.modelCommit) ?? null;
@@ -87,8 +96,16 @@ export default function TextWithStatements({ document, project, results, annotat
       const label = [`#${String(index + 1)}`, ...kinds].join(" ");
       for (const key of itemKeys(item)) if (!labelOf.has(key)) labelOf.set(key, label);
     });
-    return drawn.map((mark) => (labelOf.has(mark.key) ? { ...mark, label: labelOf.get(mark.key) } : mark));
-  }, [results, shown, lines, cards, profile, language]);
+    return labelOf;
+  }, [lines, cards, profile, language]);
+  const marks = useMemo((): EvidenceMark[] => {
+    const drawn = results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence
+      .filter((span) => span.segment.split("#")[0] === shown)
+      .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end }))));
+    // Each span of a numbered statement is drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 06:51:
+    // "the annotation view is a must with the spans, similar to the regest viewer"; 10:46: "I don'T see the spans").
+    return drawn.map((mark) => (statementLabels.has(mark.key) ? { ...mark, label: statementLabels.get(mark.key) } : mark));
+  }, [results, shown, statementLabels]);
 
   const linesOf = (keys: readonly string[]) => [...new Set(keys.flatMap((key) => lineKeys.get(key) ?? [key]))];
   const focus = {
@@ -115,15 +132,31 @@ export default function TextWithStatements({ document, project, results, annotat
         document={document}
         annotations={annotations}
         evidence={marks.length === 0 ? null : { marks, ...focus }}
-        asides={new Map([...byPart].map(([segmentPath, items]) => [segmentPath, statementsOf(segmentPath, items)]))}
+        asides={new Map([...partLines].map(([segmentPath, items]) => [segmentPath, statementsOf(segmentPath, items)]))}
         askInProject={askInProject}
         askWith={askWith}
       />
-      {unplaced.length === 0 ? null : (
+      {unplacedLines.length === 0 ? null : (
         <section className="space-y-1 py-3">
           <h4 className="app-label text-xs">{t("sources.document.regest.unplaced")}</h4>
-          {statementsOf("unplaced", unplaced)}
+          {statementsOf("unplaced", unplacedLines)}
         </section>
+      )}
+      {profile === null ? null : (
+        <RegestSections
+          document={shown}
+          lines={sectionLines}
+          conclusions={conclusions}
+          labels={statementLabels}
+          numbers={numbers}
+          focus={focus}
+          profile={profile}
+          cards={cards}
+          individuals={individuals}
+          placement={placement}
+          askInProject={askInProject}
+          extra={statementExtra}
+        />
       )}
     </div>
   );
