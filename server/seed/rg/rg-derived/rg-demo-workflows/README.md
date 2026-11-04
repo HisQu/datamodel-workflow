@@ -23,5 +23,5 @@ just deploy-load https://<domain> seed-rg-demo-workflows <email> <RG project ID>
 ```
 
 It stops before writing anything if the project holds any of these items at another version
-than the one named in `seed.json`. The Workflows name library history 25's versions, so the
-project's library pin must be history 25 or later (it moves at each deploy).
+than the one named in `seed.json`. The Workflows name library history 28's versions, so the
+project's library pin must be history 28 or later (it moves at each deploy).
