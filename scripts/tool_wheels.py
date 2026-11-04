@@ -197,7 +197,10 @@ def carry_reviewed_wheels(packages: list[Package], given: Path, out: Path) -> li
         candidates = [
             file
             for file in _wheels_of(package, given)
-            if file.is_file()
+            # Exactly `.whl`: packaging carries only that (package-sea.mjs), and a glob on
+            # Windows also matches `.WHL`, which would otherwise be dropped without a word.
+            if file.name.endswith(".whl")
+            and file.is_file()
             and not file.is_symlink()
             and wheel_version(package, file) == package.version
         ]
