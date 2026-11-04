@@ -368,3 +368,36 @@ it("names a role the data describes by its class, not with 'as', so a person isn
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
+
+it("names a value that another shown statement is about as that statement, '#4 Vacancy', and chooses it", async () => {
+  // Spec: usability round 5 (4 Nov), P2: "acknowledges" rows showed clipped source fragments plus "Vacancy" and didn't
+  // name the statement they point to: "Name the target as '#4 Vacancy' and link it to that card".
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const shape = { content: new Set([`${FACTOIDS}asserts`]), participation: { property: `${REGISTER}hasParticipation`, actor: `${REGISTER}participant`, role: `${REGISTER}hasRole` } };
+  const acknowledging: InstanceStatement = {
+    ...factoid,
+    triples: [
+      ...factoid.triples,
+      line("petition", `${REGISTER}acknowledges`, `<${ENTITY}vacancy>`),
+      line("vacancy", TYPE, `<${REGISTER}Vacancy>`), line("vacancy", LABEL, '"vac. p. o. Johannis"'),
+    ],
+  };
+  const chosen = vi.fn();
+  const references = { labelOf: new Map([[`<${ENTITY}vacancy>`, "#4 Vacancy"]]), onChoose: chosen };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(acknowledging, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 3, shape })); await Promise.resolve(); });
+    expect(container.textContent).toContain("vac. p. o. Johannis");
+
+    await act(async () => { root.render(createElement(StatementSummary, { layout: laidOut(acknowledging, NO_VIEW_PROFILE), note: "", modelCommit: COMMIT, cards: TERMS, number: 3, shape, references })); await Promise.resolve(); });
+    const reference = [...container.querySelectorAll("button")].find((button) => button.textContent === "#4 Vacancy");
+    expect(reference).toBeDefined();
+    expect(container.textContent).not.toContain("vac. p. o. Johannis");
+    await act(async () => { reference?.click(); await Promise.resolve(); });
+    expect(chosen).toHaveBeenCalledWith(`<${ENTITY}vacancy>`);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});

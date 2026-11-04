@@ -91,9 +91,12 @@ export default function TextWithStatements({ document, project, results, annotat
   const numbers = useMemo(() => new Map(lines.map((item, index) => [item.shown.key, index + 1])), [lines]);
   // "#n kind" by statement key: the bars on the text and the references in the sections after it read the same label.
   // Each bar's colour follows its kind's class, the same in every language (usability round 4).
-  const { statementLabels, statementTones } = useMemo(() => {
+  // A value in one statement that names what another is about reads as that one's label and chooses its line.
+  const { statementLabels, statementTones, aboutLabels, aboutKeys } = useMemo(() => {
     const labelOf = new Map<string, string>();
     const toneOf = new Map<string, string>();
+    const labelOfAbout = new Map<string, string>();
+    const keysOfAbout = new Map<string, readonly string[]>();
     lines.forEach((item, index) => {
       const terms = cards.get(item.shown.modelCommit) ?? null;
       const about = statementCard(nestSaid(item.layout.said)[0], profile?.statements ?? null)?.about.individual;
@@ -103,8 +106,12 @@ export default function TextWithStatements({ document, project, results, annotat
         if (!labelOf.has(key)) labelOf.set(key, label);
         if (!toneOf.has(key) && classes[0] !== undefined) toneOf.set(key, classes[0]);
       }
+      if (about !== undefined && !labelOfAbout.has(about.iri)) {
+        labelOfAbout.set(about.iri, label);
+        keysOfAbout.set(about.iri, itemKeys(item));
+      }
     });
-    return { statementLabels: labelOf, statementTones: toneOf };
+    return { statementLabels: labelOf, statementTones: toneOf, aboutLabels: labelOfAbout, aboutKeys: keysOfAbout };
   }, [lines, cards, profile, language]);
   // The part each statement's line sits beside; a conclusion or an unplaced line sits in none.
   const partOf = useMemo(() => new Map([...partLines].flatMap(([segmentPath, items]) => items.flatMap((item) => itemKeys(item).map((key) => [key, segmentPath] as const)))), [partLines]);
@@ -152,7 +159,8 @@ export default function TextWithStatements({ document, project, results, annotat
   const facts = useMemo(() => (profile === null ? new Map<string, TextFacts>() : partFacts(byPart, profile, (iri) => [...cards.values()].find((each) => each?.has(iri) === true)?.get(iri)?.parents ?? [], language)), [byPart, profile, cards, language]);
   const summary = useMemo(() => regestSummary(Math.max(document.segments.length, 1), lines, facts), [document.segments.length, lines, facts]);
   const heads = useMemo(() => new Map([...facts].map(([segmentPath, fact]) => [segmentPath, <TextHead key={segmentPath} facts={fact} nameOf={nameOf} />] as const)), [facts, nameOf]);
-  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} />;
+  const references = { labelOf: aboutLabels, onChoose: (about: string) => { focus.onSelect(aboutKeys.get(about) ?? []); } };
+  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} />;
   return (
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
       <DetailLevelContext.Provider value={level}>

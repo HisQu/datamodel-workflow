@@ -6,7 +6,7 @@ import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
 import type { ShownStatement, StatementCardShape } from "../../../knowledgeData/abox/aboxViewModel";
 import { DetailLevelContext } from "../../../knowledgeData";
 import type { TermCards } from "../../../ontology";
-import StatementSummary, { type ValueReadings } from "../../../knowledgeData/abox/StatementSummary";
+import StatementSummary, { type StatementReferences, type ValueReadings } from "../../../knowledgeData/abox/StatementSummary";
 import IconButton from "../../../../ui/buttons/IconButton";
 import { classNames } from "../../../../ui/styles/classNames";
 import { itemKeys, type PlacedStatement } from "./regestParts";
@@ -27,6 +27,8 @@ interface PartStatementsProps {
   readonly shape: StatementCardShape | null;
   /** How its dates and amounts read as one value; without, as written. */
   readonly readings?: ValueReadings;
+  /** The regest's statements by what each is about, so a value naming one reads as it; without, as written. */
+  readonly references?: StatementReferences;
 }
 
 /**
@@ -36,7 +38,7 @@ interface PartStatementsProps {
  * keeps them highlighted, and a kept statement offers to ask about its result (F96).
  * `data-statements` lets a click on the words find it again.
  */
-export default function PartStatements({ items, cards, focus, askInProject, extra, numbers, shape, readings }: PartStatementsProps) {
+export default function PartStatements({ items, cards, focus, askInProject, extra, numbers, shape, readings, references }: PartStatementsProps) {
   const { t } = useTranslation();
   // Only statements stand in the column, as in Daniel's viewer. The rest follow under one fold, after them: lines that
   // are only evidence, such as the entry's structure, and, where the profile shapes cards, lines that only describe an
@@ -56,7 +58,7 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
         const keys = itemKeys(item);
         const highlighted = keys.some((key) => focus.highlighted.has(key));
         const kept = keys.some((key) => focus.selected.has(key));
-        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={numbers.get(item.shown.key) ?? null} shape={shape} readings={readings} />;
+        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={numbers.get(item.shown.key) ?? null} shape={shape} readings={readings} references={references} />;
         const subject = { reference: item.shown.source, name: t("chatReferences.statements") };
         // A click on the line keeps it; one on a term, an action or the evidence's fold inside it does only that.
         const keepOnClick = (event: MouseEvent) => {
