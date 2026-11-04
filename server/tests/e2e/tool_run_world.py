@@ -84,7 +84,7 @@ def _receive_until(
 def _beating_until_answered(
     connector: WebSocketTestSession,
     call: Future[dict[str, JsonValue]],
-    running: list[str],
+    running: list[JsonValue],
     seen: list[str],
 ) -> dict[str, JsonValue]:
     """`call`'s answer, the fake connector heartbeating meanwhile with `running` on, as a PC's
@@ -134,7 +134,10 @@ def _publish(client: TestClient, world: ApiWorld, author: DmwApiClient) -> tuple
     change_set = str(at(view, "change_set", "change_set_id"))
     tool, prompt = _new(view, "tool"), _new(view, "prompt")
     commits = f"/content/change-sets/{change_set}/commits"
-    step = {"operation": "create", "content": _agent_step(prompt, tool).model_dump(mode="json")}
+    step: JsonValue = {
+        "operation": "create",
+        "content": _agent_step(prompt, tool).model_dump(mode="json"),
+    }
     view = _view(
         author.json("POST", commits, json_body={"expected_head": view["head"], "edits": [step]})
     )
@@ -165,7 +168,7 @@ def _publish(client: TestClient, world: ApiWorld, author: DmwApiClient) -> tuple
 
 def _units(world: ApiWorld) -> JsonValue:
     """The fictional text units the agent hands the tool."""
-    subject = at(facts_of(world.thread_body), "bindings", "subject")
+    subject = str(at(facts_of(world.thread_body), "bindings", "subject"))
     return [
         {
             "unit": subject,
@@ -207,7 +210,7 @@ def _tool_run_outlives_its_turn(client: TestClient, world: ApiWorld, author: Dmw
             started = _receive_until(connector, "turn.start", seen)["payload"]
             assert isinstance(started, dict)
             accept_turn(connector, started)
-            running = [str(agent["turn_id"]), str(started["turn_id"])]
+            running: list[JsonValue] = [str(agent["turn_id"]), str(started["turn_id"])]
             answer = _beating_until_answered(connector, call, running, seen)
         assert at(answer, "structuredContent", "problem", "code") == "tool_timed_out", answer
         connector.send_text(
