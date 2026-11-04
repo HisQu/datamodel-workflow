@@ -113,6 +113,8 @@ export interface BottomDot {
   readonly x: number;
   /** Its words' width under it, for an output the vertical layout moved there; else `null`. */
   readonly width: number | null;
+  /** It shows its words: not a moved output a wire leaves, as the input it feeds names it (Johannes, 4 Nov 23:36). */
+  readonly labelled: boolean;
 }
 
 export interface CardGeometry {
@@ -197,7 +199,8 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   const tabWidths = top.map((port) => tabWidth(options.words?.ports.get(port.id) ?? port.name.length));
   // Outputs moved to the bottom carry their words under it, spread like the tabs, so they never overlap.
   const moved = drawnSide(node, "right", options.orientation) === "bottom";
-  const dotWidths = moved ? bottom.map((port) => tabWidth(options.words?.ports.get(port.id) ?? port.name.length)) : null;
+  // A moved output a wire leaves is a dot alone: the input it feeds carries its words.
+  const dotWidths = moved ? bottom.map((port) => (port.connected ? 2 * CARD.dotRadius : tabWidth(options.words?.ports.get(port.id) ?? port.name.length))) : null;
   const spread = (widths: readonly number[]) => widths.reduce((sum, tab) => sum + tab, 0) + CARD.tab.gap * (widths.length + 1);
   // Outputs never widen a card past its words' limit: their slots share it, their words shortened (Sol r1 S2).
   const width = Math.max(baseWidth, needs.width, spread(tabWidths), Math.min(baseWidth + CARD.words.maxWiden, spread(dotWidths ?? [])));
@@ -233,9 +236,11 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   }
   const dots =
     dotWidths === null
-      ? bottom.map((port, index): BottomDot => ({ port, x: (width * (index + 1)) / (bottom.length + 1), width: null }))
+      ? bottom.map((port, index): BottomDot => ({ port, x: (width * (index + 1)) / (bottom.length + 1), width: null, labelled: true }))
       : // Each dot at its slot's left, its words beside it, as on a frame: its line drops clear of them.
-        spreadTabs(bottom, fitted(dotWidths, width), width).map((tab): BottomDot => ({ port: tab.port, x: tab.x - tab.width / 2 + CARD.dotRadius, width: tab.width - CARD.dotRadius }));
+        spreadTabs(bottom, fitted(dotWidths, width), width).map(
+          (tab): BottomDot => ({ port: tab.port, x: tab.x - tab.width / 2 + CARD.dotRadius, width: tab.width - CARD.dotRadius, labelled: !tab.port.connected }),
+        );
   for (const dot of dots) {
     anchors.set(dot.port.id, { x: dot.x, y: height });
   }
