@@ -56,19 +56,14 @@ export interface EntitySource {
  * card for each individual of a profile group's class, and for each other individual a statement
  * introduces by its class and words alone, as his attested entities are, under "Other". A group
  * takes an individual of one of its classes before one of a class above it; groups keep the
- * profile's order. A statement touches an entity when its triples name it, or name an individual of
- * the evidence layer whose own triples name it (a mention's attestation, a claim's evidence set):
- * one step only, so the text's fragment that every attestation names joins nothing. A statement
- * that says nothing else gives the entity its words; one that says something is listed as a line.
- * No groups, no cards.
+ * profile's order. A statement touches an entity when its triples name it, or name what stands for
+ * it by one of the profile's entity links (a mention's attestation, a claim's evidence set), as
+ * Daniel's paths do; never through the source text the statements are anchored in, which may name
+ * other things, such as its archive. A statement that says nothing else gives the entity its words,
+ * each passage once; one that says something is listed as a line. No groups, no cards.
  */
 export function entityGroups<G extends EntityClasses>(source: EntitySource, groups: readonly G[]): EntityGroup<G>[] {
   if (groups.length === 0) return [];
-  const byIri = new Map(source.individuals.map((individual) => [individual.iri, individual]));
-  const isEvidence = (iri: string) => {
-    const individual = byIri.get(iri);
-    return individual !== undefined && source.isEvidence(individual);
-  };
   // Every statement once, with the line that shows it; one absorbed into a line names only what that line shows.
   const statements = source.lines.flatMap((line) => [
     { placed: line.shown, line: line.shown.key, says: line.layout.said.some((description) => description.rows.length > 0) },
@@ -87,10 +82,13 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
     else if (introduced.has(individual.iri)) groupOf.set(individual.iri, null);
   }
 
-  const links = new Map<string, Set<string>>();
+  // What stands for which entity, by the profile's links (an attestation for its entity), wherever it is said.
+  const standsFor = new Map<string, Set<string>>();
   for (const { triples } of statements) {
-    for (const [subject, object] of triples.flatMap(namedPair)) {
-      if (isEvidence(subject) && groupOf.has(object)) links.set(subject, new Set([...(links.get(subject) ?? []), object]));
+    for (const triple of triples) {
+      if (!source.links.has(triple.predicate) || triple.subject.kind !== "iri" || triple.object.kind !== "iri") continue;
+      const subject = `<${triple.subject.iri}>`;
+      standsFor.set(subject, new Set([...(standsFor.get(subject) ?? []), `<${triple.object.iri}>`]));
     }
   }
 
@@ -98,7 +96,7 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
   const lines = new Map<string, string[]>();
   for (const statement of statements) {
     const named = new Set(statement.triples.flatMap(namedIris));
-    const touched = new Set([...named].flatMap((iri) => [iri, ...(isEvidence(iri) ? links.get(iri) ?? [] : [])]).filter((iri) => groupOf.has(iri)));
+    const touched = new Set([...named].flatMap((iri) => [iri, ...(standsFor.get(iri) ?? [])]).filter((iri) => groupOf.has(iri)));
     for (const entity of touched) {
       if (statement.says) {
         const listed = lines.get(entity) ?? [];
@@ -106,13 +104,16 @@ export function entityGroups<G extends EntityClasses>(source: EntitySource, grou
         continue;
       }
       const spans = statement.placed.statement.evidence.filter((span) => span.segment.split("#")[0] === source.document);
-      if (spans.length === 0 || mentions.get(entity)?.some((mention) => mention.key === statement.placed.key) === true) continue;
-      mentions.set(entity, [...(mentions.get(entity) ?? []), {
+      if (spans.length === 0) continue;
+      const mention = {
         key: statement.placed.key,
         words: spans.map((span) => span.quote).join(" … "),
         segmentPath: source.partOf.get(statement.placed.key) ?? null,
         start: Math.min(...spans.map((span) => span.start)),
-      }]);
+      };
+      const known = mentions.get(entity) ?? [];
+      if (known.some((other) => other.key === mention.key || (other.start === mention.start && other.words === mention.words))) continue;
+      mentions.set(entity, [...known, mention]);
     }
   }
 
@@ -133,9 +134,3 @@ function namedIris(triple: RdfTriple): string[] {
   return [...subject, ...object];
 }
 
-/** Subject and object of a triple that links two individuals. */
-function namedPair(triple: RdfTriple): [string, string][] {
-  return triple.subject.kind === "iri" && triple.object.kind === "iri" && triple.predicate !== RDF_TYPE
-    ? [[`<${triple.subject.iri}>`, `<${triple.object.iri}>`]]
-    : [];
-}
