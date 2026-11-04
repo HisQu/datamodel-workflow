@@ -7,7 +7,7 @@
       "required": true
     }
   },
-  "instructions": "Check each statement or annotation against its passage and provenance. For annotations, choose **Accept into the knowledge data**. For instance data, choose **Merge into the project's knowledge data**; an assembled document is accepted whole, only when all its parts are complete and current. To reject either result, choose **Reject** and explain why in a comment. A curator of its labels or the project's knowledge data decides.",
+  "instructions": "Read each statement or annotation against its passage and provenance, then accept it into the knowledge data or reject it with a reason.",
   "item_id": "01a1813d-96f0-7556-9642-44e51e280ae0",
   "kind": "human",
   "name": "Accept the knowledge data",
@@ -20,7 +20,7 @@
     "de": {
       "description": "Kuratoren übernehmen das zuvor geprüfte Ergebnis in die Wissensdaten oder lehnen es mit einer Begründung ab.",
       "input_labels": {"result": "Ergebnis zur Prüfung"},
-      "instructions": "Sehen Sie jede Aussage oder Annotation anhand ihrer Textstelle und Herkunft durch. Wählen Sie für Annotationen **In die Wissensdaten übernehmen**, für Instanzdaten **In die Wissensdaten des Projekts übernehmen**; ein zusammengesetztes Dokument wird als Ganzes übernommen, nur wenn alle seine Teile vollständig und aktuell sind. Um ein Ergebnis abzulehnen, wählen Sie **Ablehnen** und begründen Sie dies im Kommentar. Ein Kurator der zugehörigen Labels oder der Wissensdaten des Projekts entscheidet.",
+      "instructions": "Sehen Sie jede Aussage oder Annotation anhand ihrer Textstelle und Herkunft durch, dann übernehmen Sie sie in die Wissensdaten oder lehnen Sie sie mit Begründung ab.",
       "name": "Die Wissensdaten übernehmen"
     },
     "en": {
