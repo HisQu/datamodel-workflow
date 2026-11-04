@@ -53,7 +53,7 @@
       "source": "selector"
     }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@f3d0604716f0d902c9ff65b73f9003114d61ef81",
+  "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@7479c4a9c19b33b86c7d8b832cca424e5ee55b6d",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
