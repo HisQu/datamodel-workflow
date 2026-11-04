@@ -2,36 +2,9 @@ import { useTranslation } from "react-i18next";
 import type { ProjectedHumanStep } from "../../../api/threads/liveMessages";
 import Chip from "../../../ui/feedback/Chip";
 import SpinnerIcon from "../../../ui/feedback/SpinnerIcon";
-import type { ChipTone } from "../../../ui/styles/chipStyles";
 import { hostTurnText, requestWaitText } from "./requestWaitWords";
+import { RUN_STATE_LABELS } from "./runStateLabels";
 import type { ThreadDisplayStatus } from "./threadStatus";
-
-/**
- * His colours (Johannes, 4 Nov 09:28; accepted 09:41 and 09:43): needs input blue, pending approval with it, failed red;
- * working and waiting stay blue, closed grey. A done Run is green until its viewer opened it (`seen`), then grey.
- */
-const STATUS_TONE: Readonly<Record<"input" | "working" | "done" | "failed", ChipTone>> = {
-  input: "info",
-  working: "info",
-  done: "neutral",
-  failed: "danger",
-};
-
-/**
- * T3 Code's four states, as a Run row shows them (Johannes, 4 Nov 23:06: "Input / Eingabe … same nomenclature as T3 code";
- * 23:17: a Run in a tool call may read as waiting): Input, Working, Done, Error. The hover says what module C decided.
- */
-const SHOWN: Readonly<Record<ThreadDisplayStatus, "input" | "working" | "done" | "failed">> = {
-  input: "input",
-  ready: "input",
-  approval: "input",
-  working: "working",
-  waiting: "working",
-  offline: "working",
-  done: "done",
-  closed: "done",
-  failed: "failed",
-};
 
 interface ThreadStatusBadgeProps {
   status: ThreadDisplayStatus;
@@ -45,20 +18,24 @@ interface ThreadStatusBadgeProps {
   className?: string;
 }
 
-/** One status per Thread, the same in the list and on the page: its progress, as module C decides it. */
+/**
+ * One status per Thread, the same in the list and on the page: module C's status, shown as the one table of Run state
+ * labels says (`RUN_STATE_LABELS`); nothing where it shows no label. The hover keeps module C's exact explanation.
+ */
 export default function ThreadStatusBadge({ status, waiting = null, hostName = null, seen = true, compact = false, className }: ThreadStatusBadgeProps) {
   const { t } = useTranslation();
+  const shown = RUN_STATE_LABELS[status];
+  if (shown === null) return null;
   const turn = hostTurnText(status, waiting, hostName, t);
-  const shown = SHOWN[status];
   return (
     <Chip
-      tone={shown === "done" && !seen ? "success" : STATUS_TONE[shown]}
+      tone={!seen && shown.unseenTone !== undefined ? shown.unseenTone : shown.tone}
       size={compact ? "compact" : "small"}
       title={status === "input" && waiting !== null ? requestWaitText(waiting, null, hostName, t) : t(`threads.status.${status}.explanation`)}
-      icon={status === "working" ? <SpinnerIcon className="h-3 w-3" /> : null}
+      icon={shown.spinning === true ? <SpinnerIcon className="h-3 w-3" /> : null}
       className={className === undefined ? "shrink-0" : `shrink-0 ${className}`}
     >
-      {turn ?? t(`threads.status.${shown}.label`)}
+      {turn ?? t(`threads.status.${shown.word}.label`)}
     </Chip>
   );
 }
