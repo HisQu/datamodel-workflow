@@ -8,6 +8,7 @@ Leaving `live` closes the Thread's agent sessions and revokes their tokens.
 
 from __future__ import annotations
 
+import contextlib
 from typing import TYPE_CHECKING, final
 
 from dmw.content.public.process import as_destinations
@@ -90,12 +91,11 @@ class Hosting:
     ) -> LoadedThread:
         """Make the Thread live on one of the host's online connectors, or move it there from
         the one it is live on (TR-B1b-02), with `settings` when the host chose them, written
-        conditional on `expected_last_entry`. A Thread without a route takes the automatic
-        choice on that connector instead (`AutomaticHosting`), as the host's own settings
-        change (F55). Hosting orders it all: a move first checks no turn is open on the PC it
-        leaves, before anything is written; then the settings, which retire the Thread's
-        sessions, the go-live conditional on them, and the closing of the sessions the PC it
-        leaves opened meanwhile; nothing runs in between."""
+        conditional on `expected_last_entry`; without a route, the automatic choice on that
+        connector (`AutomaticHosting`), as the host's own settings change (F55). A move first
+        checks no turn is open on the PC it leaves, before anything is written; then the
+        settings, which retire the Thread's sessions, the go-live conditional on them, and the
+        closing of the sessions the PC it leaves opened meanwhile; nothing runs in between."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         leaves = _live_on(loaded.view)
@@ -119,26 +119,10 @@ class Hosting:
             else None
         )
         written: ThreadEntry | None = None
-        if chosen is not None:
-            written = await self._append_settings(
-                loaded,
-                expected_last_entry=(
-                    loaded.view.last_number if expected_last_entry is None else expected_last_entry
-                ),
-                settings=chosen,
-                bindings=loaded.view.bindings,
-                actor=actor,
-            )
-            # Written settings retire the sessions opened under the old ones (T-5), whether or
-            # not the move that follows goes through (Sol R3 S4). Nothing runs yet: the runner
-            # advances once, after the go-live.
-            await self._context.require_hub().close_thread_sessions(
-                thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
-            )
+        expected = loaded.view.last_number if expected_last_entry is None else expected_last_entry
 
         def goes_live(view: PathView) -> HostingChangedPayload | None:
-            # One decision (Sol S3): anything another request appended after the settings,
-            # such as a close, voids the go-live decided before it.
+            # One decision (Sol S3): any entry after the settings, a close too, voids it.
             if written is not None and view.last_number != written.number:
                 raise log_conflict(view.last_number)
             require_host(view, actor)
@@ -147,7 +131,22 @@ class Hosting:
             _require_attachable(view, _live_on(view))
             return _hosting_change(HostingChange.WENT_LIVE, HostingReason.ATTACHED, connector_id)
 
-        decided_on = await self._hosting_entry(thread_id, actor, goes_live)
+        # With settings, held, so no woken advance decides before the go-live (Sol r2 R2-1).
+        locks = self._context.runner.locks
+        async with locks.held(thread_id) if chosen is not None else contextlib.nullcontext():
+            if chosen is not None:
+                written = await self._append_settings(
+                    loaded,
+                    expected_last_entry=expected,
+                    settings=chosen,
+                    bindings=loaded.view.bindings,
+                    actor=actor,
+                )
+                # Written settings retire their sessions (T-5), whatever the move does (R3 S4).
+                await self._context.require_hub().close_thread_sessions(
+                    thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
+                )
+            decided_on = await self._hosting_entry(thread_id, actor, goes_live)
         left = _live_on(decided_on) if decided_on is not None else None
         if left is not None:
             # For the PC it leaves, the Thread is saved; sessions on its new PC stay.
@@ -205,7 +204,7 @@ class Hosting:
             await self._hosting_entry(thread_id, actor, reopens)
         return await self._after(thread_id)
 
-    async def change_settings(
+    async def change_settings(  # noqa: PLR0913 - keyword-only facts of one change
         self,
         thread_id: ThreadId,
         *,
@@ -213,9 +212,10 @@ class Hosting:
         settings: ThreadSettings,
         bindings: ThreadBindings,
         actor: UserId,
+        advance: bool = True,
     ) -> ThreadEntry:
-        """The host replaces settings and bindings; open agent sessions close, because
-        what they were started with may no longer hold (T-5)."""
+        """The host replaces settings and bindings; open agent sessions close (T-5). With
+        `advance=False` the caller holds the Thread and advances it once it lets go (F162)."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         entry = await self._append_settings(
@@ -228,7 +228,8 @@ class Hosting:
         await self._context.require_hub().close_thread_sessions(
             thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
         )
-        await self._context.runner.advance(thread_id)
+        if advance:
+            await self._context.runner.advance(thread_id)
         return entry
 
     async def _append_settings(
@@ -296,8 +297,7 @@ class Hosting:
         input_values: Mapping[str, JsonValue] | None = None,
     ) -> ThreadEntry:
         """Skip a step, leave or resume the Workflow, or run it to a step with the current
-        step's typed values (PC-3). Another Workflow starts on the Thread through
-        `WorkflowSwitches` (F126)."""
+        step's typed values (PC-3); another Workflow starts through `WorkflowSwitches` (F126)."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         require_writer(loaded.view, actor)  # a closed Run is read-only
@@ -359,7 +359,7 @@ class Hosting:
             ),
             expected_last=expected_last_entry,
         )
-        await self._context.runner.advance(thread_id)
+        self._context.wakes.wake(thread_id)
         return appended.entry
 
     async def _run_values(

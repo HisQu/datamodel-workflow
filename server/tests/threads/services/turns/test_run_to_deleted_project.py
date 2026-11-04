@@ -114,6 +114,7 @@ async def test_a_deletion_between_two_decisions_holds_the_rest_of_the_run(
         expected_last_entry=view.last_number,
         actor=world.host,
     )
+    await world.threads.wakes.settled()  # the run is decided after its answer
     path = list((await world.threads.runner.load(thread_id)).path)
     assert _skips(path) == ["first"], "nothing more is decided once the project is deleted"
 
