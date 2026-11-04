@@ -35,6 +35,8 @@
     {"item_id": "01a159eb-8993-7613-8dc1-43f47b24ee72", "kind": "step"},
     {"item_id": "01a159eb-8994-7769-a179-33f5440e22ef", "kind": "step"},
     {"item_id": "01a15806-d722-75c5-a78e-28b7e115c966", "kind": "step"},
-    {"item_id": "01a19dc0-41c8-7137-8d6a-4db8ffa1fe42", "kind": "step"}
+    {"item_id": "01a19dc0-41c8-7137-8d6a-4db8ffa1fe42", "kind": "step"},
+    {"item_id": "01a15806-d722-75c5-a78e-28bfc594d292", "kind": "workflow"},
+    {"item_id": "01a15806-d722-75c5-a78e-28b3f0fa14a8", "kind": "step"}
   ]
 }
