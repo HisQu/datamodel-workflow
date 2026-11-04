@@ -2881,6 +2881,10 @@ On the orchestrator writing "T3 Code for the Runs sidebar" into the ui-review sk
 
 > no need to be literal, t3 code is open source, the intent is clearly stated, it shoudl have been pulled, reviewed and verified and the pstack type of way of teach and repeat in your own words reflects that. Maybe i was not thorough enough in reviewing. But hardcoding it in the ui ux skill is as false as the opposite. It just needs to be sure that we can#ät just go willy nilly with my intent and itnerpret it freely if it was clear, and was not asked to clarify for that
 
+On the orchestrator then writing "study the reference, say it back, ask" into the ui-review skill (23:12):
+
+> thatsn ot for the UI UX skill man th UI UX skill is just for reviewing UI UX for checking it meets the intent not needing to do the whole other thign, that woudl repeat work that shoudl ahve been already done up front wtf
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
