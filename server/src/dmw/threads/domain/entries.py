@@ -204,6 +204,9 @@ class HumanStepInput(ThreadsModel):
     """The input as participants read it."""
     value: StructuredOutput | None
     """The structured input, for `review_output` responses."""
+    label: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    """The label the step authored for it (`declared_inputs`), in its source language; absent
+    where it authored none, as in requests recorded before."""
 
 
 class AnsweredTalk(ThreadsModel):
@@ -221,6 +224,10 @@ class RequestTranslation(ThreadsModel):
 
     instructions: str | None = None
     choice_labels: dict[str, str] | None = None
+    input_labels: dict[str, str] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """Its inputs' labels in this language, by slot; absent without any, as before."""
 
 
 class HumanStepRequestedPayload(ThreadsModel):

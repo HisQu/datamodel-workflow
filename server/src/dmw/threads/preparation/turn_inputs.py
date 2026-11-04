@@ -428,6 +428,7 @@ def _human_step_inputs(
     """What a human step shows, frozen in its request: each slot's value from `values`
     (`fitted_values`: this run's, else a default), else the output it reads: its wired
     part's latest, or one a switch carried into it (`wired_or_carried`)."""
+    labels = {declared.name: declared.label for declared in step.declared_inputs or ()}
     inputs: list[HumanStepInput] = []
     for slot, accepted in step.inputs.items():
         if slot in values:
@@ -444,6 +445,7 @@ def _human_step_inputs(
                         value=value,
                         digest=tool_value_digest(value),
                     ),
+                    label=labels.get(slot),
                 )
             )
             continue
@@ -463,6 +465,7 @@ def _human_step_inputs(
                     else (output.text or "" if output is not None else "")
                 ),
                 value=structured,
+                label=labels.get(slot),
             )
         )
     return tuple(inputs)
@@ -479,12 +482,11 @@ def _given_kind(accepts: Sequence[ValueKind], value: JsonValue) -> ValueKind:
 def request_translations(step: HumanStepDefinition) -> dict[str, RequestTranslation] | None:
     """What a human step's request shows in the definition's other languages (P-21, W-22
     T-1b), so the web app reads no item for it; `None` when it has no such translation."""
+    shown = {"instructions", "choice_labels", "input_labels"}  # the fields RequestTranslation has
     found = {
-        language: RequestTranslation(
-            instructions=translation.instructions, choice_labels=translation.choice_labels
-        )
+        language: RequestTranslation.model_validate(translation.model_dump(include=shown))
         for language, translation in (step.translations or {}).items()
-        if translation.instructions is not None or translation.choice_labels is not None
+        if any(getattr(translation, field) is not None for field in shown)
     }
     return found or None
 

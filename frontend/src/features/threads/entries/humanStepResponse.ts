@@ -10,7 +10,7 @@ import { RELEASE_PARTS, type ReleasePart } from "../../knowledgeData/releases/re
 
 export type HumanStepInput = HumanStepRequestedPayload["inputs"][number];
 
-type RequestTranslation = NonNullable<HumanStepRequestedPayload["translations"]>[string];
+export type RequestTranslation = NonNullable<HumanStepRequestedPayload["translations"]>[string];
 
 /**
  * What a person step's request shows in the person's language, as the request recorded it

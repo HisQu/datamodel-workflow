@@ -10650,6 +10650,12 @@ export interface components {
         HumanStepInput: {
             /** From Entry */
             from_entry: number | null;
+            /**
+             * Label
+             * @description The label the step authored for it (`declared_inputs`), in its source language; absent
+             *     where it authored none, as in requests recorded before.
+             */
+            label?: string | null;
             /** Part */
             part: string | null;
             /** Slot */
@@ -15482,6 +15488,13 @@ export interface components {
         RequestTranslation: {
             /** Choice Labels */
             choice_labels?: {
+                [key: string]: string;
+            } | null;
+            /**
+             * Input Labels
+             * @description Its inputs' labels in this language, by slot; absent without any, as before.
+             */
+            input_labels?: {
                 [key: string]: string;
             } | null;
             /** Instructions */

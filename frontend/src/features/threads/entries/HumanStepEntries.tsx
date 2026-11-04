@@ -32,7 +32,7 @@ import { actionDecision } from "../page/viewerActions";
 import { requestWaitText, workflowLeftText } from "../status/requestWaitWords";
 import TalkAnswer from "../talk/TalkAnswer";
 import TalkWithAgent from "../talk/TalkWithAgent";
-import { requestTranslation, responseDefinition, reviewedInputOf, type HumanStepInput } from "./humanStepResponse";
+import { requestTranslation, responseDefinition, reviewedInputOf, type HumanStepInput, type RequestTranslation } from "./humanStepResponse";
 import { ProposedInstanceData } from "./InstanceDataOutput";
 
 /**
@@ -84,10 +84,13 @@ export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry;
 }
 
 /**
- * An input in words (P-F): what it holds where that is a kind of result, such as "Instance data", else its slot's
- * name spaced, never its key.
+ * An input in words (P-F): the label its step declared, in the reader's language where the request recorded one
+ * (W-22 T-1b), as the Workflow graph shows it; else what it holds where that is a kind of result, such as
+ * "Instance data", else its slot's name spaced, never its key.
  */
-function inputName(input: HumanStepInput, t: TFunction): string {
+function inputName(input: HumanStepInput, translation: RequestTranslation | null, t: TFunction): string {
+  const declared = translation?.input_labels?.[input.slot] ?? input.label;
+  if (declared != null && declared !== "") return declared;
   const kind = input.value?.output_kind;
   return kind === undefined || kind === "value" ? sentenceCase(spaced(input.slot)) : t(`threads.toolTurn.valueKinds.${kind}`);
 }
@@ -97,24 +100,28 @@ function inputName(input: HumanStepInput, t: TFunction): string {
  * reads first, and those `opened` asks for; `edited` draws one slot's input in its place.
  */
 export function HumanStepInputs({ payload, edited, opened }: { payload: HumanStepRequestedPayload; edited?: { slot: string; view: ReactNode }; opened?: (input: HumanStepInput) => boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { inputs } = payload;
   const reviewed = reviewedInputOf(payload)?.slot;
-  return inputs.map((input) => (
-    <details key={input.slot} open={inputs.length === 1 || input.slot === reviewed || input.slot === edited?.slot || opened?.(input) === true}>
-      <summary className="app-text-muted cursor-pointer text-xs">
-        {inputName(input, t)}
-        {input.from_entry === null ? null : ` · #${String(input.from_entry)}`}
-      </summary>
-      {input.slot === edited?.slot ? edited.view : <HumanStepInputView input={input} />}
-    </details>
-  ));
+  const translation = requestTranslation(payload, i18n.resolvedLanguage);
+  return inputs.map((input) => {
+    const name = inputName(input, translation, t);
+    return (
+      <details key={input.slot} open={inputs.length === 1 || input.slot === reviewed || input.slot === edited?.slot || opened?.(input) === true}>
+        <summary className="app-text-muted cursor-pointer text-xs">
+          {name}
+          {input.from_entry === null ? null : ` · #${String(input.from_entry)}`}
+        </summary>
+        {input.slot === edited?.slot ? edited.view : <HumanStepInputView input={input} name={name} />}
+      </details>
+    );
+  });
 }
 
 /** A tool's text (such as a converter's findings) reads as Markdown; instance data in its one
  * view, the regest (F154); a change set as its review shows it, a corpus import's as a link to
- * its proposal; everything else as the text the server rendered. */
-function HumanStepInputView({ input }: { input: HumanStepInput }) {
+ * its proposal; everything else as the text the server rendered, under the input's `name`. */
+function HumanStepInputView({ input, name }: { input: HumanStepInput; name: string }) {
   const { t } = useTranslation();
   const { overview, threadId } = useThreadContext();
   const value = input.value;
@@ -146,7 +153,7 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
         <ReleaseRequestSummary projectId={overview.projectId} request={release} />
         <details>
           <summary className="app-link cursor-pointer text-xs">{t("threads.turn.details")}</summary>
-          <SourceView label={inputName(input, t)} language="plaintext" value={input.text} />
+          <SourceView label={name} language="plaintext" value={input.text} />
         </details>
       </div>
     );
@@ -154,7 +161,7 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
   // A change set shows in place, as its review does (ADR-0031 D4); a corpus import's proposal is listed under import proposals.
   if (value?.output_kind === "change_set" && value.collection !== "corpus") return <ReviewedChangeSet changeSetId={value.change_set_id} />;
   if (value?.output_kind === "change_set") return <p className="mt-1 text-sm">{t("threads.output.changeSetProposed")}</p>;
-  return <SourceView label={inputName(input, t)} language="plaintext" value={input.text} className="mt-1" />;
+  return <SourceView label={name} language="plaintext" value={input.text} className="mt-1" />;
 }
 
 /** A check report as the review's checks read it; `null` where the value is none, so its text shows instead. */
