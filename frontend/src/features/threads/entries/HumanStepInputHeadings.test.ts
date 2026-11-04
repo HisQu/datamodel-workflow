@@ -58,7 +58,7 @@ async function rendered(language: string, payload: HumanStepRequestedPayload): P
     links: [...container.querySelectorAll("a[href]")].filter((link): link is HTMLAnchorElement => link instanceof HTMLAnchorElement),
     tabOrder: controls
       .filter((control) => control.tagName === "SUMMARY" || control.closest("details:not([open])") === null)
-      .map((control) => [control.tagName, control.textContent ?? ""]),
+      .map((control) => [control.tagName, control.textContent]),
   };
   await act(async () => { root.unmount(); await Promise.resolve(); });
   await i18n.changeLanguage("en");
