@@ -2365,6 +2365,11 @@ At 09:33:
 > WHERE IS THE REGEST VIEWER; WHY IT HAS NOT BEEN DONE SINCE YESTERDAY OR THE DAYS BEFORE; WHY IS THE ACTUAL VIEW PORT OF THAT NOT INCLUDED SINCE NOW!
 > which tool is the repalcement for the old haiu branch, i asked for multiple times, can you give me its name and how it was used and is used by the agent to reduce the overall ontology context if needed, or is that not needed right now. No need to add/change anything, just explain to me
 
+On the live 3/57 final review (screenshot: "Gliederung", "Review-Übersicht" and "Kontext" inside the Run's column, the empty margins left and right marked in red), at 09:34:
+
+> Thread formatting is wrong too, pelase fix asap
+> The review ansicht thing i already explained multiple times has different rules for how its rendered where the two parts that are outside of the main thread go to its sides next to the thread element rendering that part
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
