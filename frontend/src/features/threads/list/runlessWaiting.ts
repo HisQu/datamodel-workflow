@@ -1,6 +1,6 @@
 import type { Inbox, InboxEntry, KnowledgeInboxEntry } from "../../../api/content/reviewCollaborationApi";
-import { appPaths } from "../../../shared/routing/appPaths";
 import { proposalPath } from "../../knowledgeData";
+import { reviewAddress, waitingReviewStep } from "../../reviews";
 
 /** A waiting item no shown Run row covers: a row of its own in the sidebar, as a Run's row (`WaitingItemRow`). */
 export interface RunlessItem {
@@ -12,42 +12,51 @@ export interface RunlessItem {
   readonly at: string;
 }
 
+/** A Run row in view that presents a change set: its open person step decides it (`presenting(run, changeSet)`). */
+export function presenting(threadId: string, changeSetId: string): string {
+  return `${threadId} ${changeSetId}`;
+}
+
 /**
- * What waits for the person and no shown Run row covers (IM-THREADS: reviews waiting for you show in the sidebar's Input
- * group; Johannes, 4 Nov 23:04: "one run is one thread like in t3 code, we don't dublicate jobs"). `shown`: the Runs whose
- * rows are in view, pinned or active; a Run folded under Snoozed or Settled leaves its waiting review or result a row of
- * its own, the one entrance to the decision. A change set belongs to the Run whose step decides it, or to the Runs it came
- * from; a result to the Run that made it.
+ * What waits for the person and no Run row in view presents (IM-THREADS: reviews waiting for you show in the sidebar's
+ * Input group; Johannes, 4 Nov 23:04: "one run is one thread like in t3 code, we don't dublicate jobs"). A review is that
+ * Run's row only while the Run's row is in view (pinned or active) and its open step decides that change set
+ * (`waitingReviewStep`); a Run folded away, a change set a Run only made, a review sent back and a result keep a row that
+ * opens the decision (Sol r1 S1, S2).
  */
-export function runlessWaiting(inbox: Inbox, shown: ReadonlySet<string>): readonly RunlessItem[] {
-  return itemsWithout([...inbox.waitingForMe, ...inbox.sentBackToMe], inbox.knowledgeData.waitingForMe, shown);
+export function runlessWaiting(inbox: Inbox, presented: ReadonlySet<string>): readonly RunlessItem[] {
+  const covered = (entry: InboxEntry) => {
+    const step = waitingReviewStep(entry.review);
+    return step !== null && presented.has(presenting(step.threadId, entry.review.changeSet.changeSetId));
+  };
+  return [...reviewItems([...inbox.waitingForMe, ...inbox.sentBackToMe].filter((entry) => !covered(entry))), ...resultItems(inbox.knowledgeData.waitingForMe)];
 }
 
 /** The person's own open proposals no listed Run made: a folded shelf, so nothing is lost (23:17, 23:27). */
 export function runlessProposals(inbox: Inbox, listed: ReadonlySet<string>): readonly RunlessItem[] {
-  return itemsWithout(inbox.myOpenProposals, inbox.knowledgeData.myProposals, listed);
+  const unlisted = (runs: readonly string[]) => !runs.some((run) => listed.has(run));
+  return [
+    ...reviewItems(inbox.myOpenProposals.filter((entry) => unlisted(madeBy(entry)))),
+    ...resultItems(inbox.knowledgeData.myProposals.filter((entry) => unlisted([runOf(entry.source)]))),
+  ];
 }
 
-/** The Runs whose review or result waits for the person: never folded away under Shared (`threadSections`). */
+/** The Runs whose waiting step decides a review for the person: never folded away under Shared (`threadSections`). */
 export function runsWaitingForMe(inbox: Inbox): ReadonlySet<string> {
-  const runs = [...inbox.waitingForMe, ...inbox.sentBackToMe].flatMap(runsOf);
-  return new Set([...runs, ...inbox.knowledgeData.waitingForMe.map((entry) => runOf(entry.source))]);
+  return new Set([...inbox.waitingForMe, ...inbox.sentBackToMe].flatMap((entry) => waitingReviewStep(entry.review)?.threadId ?? []));
 }
 
-function itemsWithout(reviews: readonly InboxEntry[], results: readonly KnowledgeInboxEntry[], runs: ReadonlySet<string>): readonly RunlessItem[] {
-  const uncovered = (owners: readonly string[]) => !owners.some((run) => runs.has(run));
-  const changeSets = reviews
-    .filter((entry) => uncovered(runsOf(entry)))
-    .map(({ review }) => ({ key: review.changeSet.changeSetId, title: review.changeSet.title, document: null, href: appPaths.review(review.changeSet.changeSetId), at: review.lastDecisionAt ?? review.changeSet.openedAt }));
-  const made = results
-    .filter((entry) => uncovered([runOf(entry.source)]))
-    .map((entry) => ({ key: entry.source, title: null, document: entry.document, href: proposalPath(entry.source), at: entry.recordedAt }));
-  return [...changeSets, ...made];
+function reviewItems(entries: readonly InboxEntry[]): RunlessItem[] {
+  return entries.map(({ review }) => ({ key: review.changeSet.changeSetId, title: review.changeSet.title, document: null, href: reviewAddress(review), at: review.lastDecisionAt ?? review.changeSet.openedAt }));
 }
 
-function runsOf({ review }: InboxEntry): readonly string[] {
-  const deciding = review.reviewSubject?.threadId;
-  return [...(deciding === undefined ? [] : [deciding]), ...review.changeSet.originThreadEntries.map(runOf)];
+function resultItems(entries: readonly KnowledgeInboxEntry[]): RunlessItem[] {
+  return entries.map((entry) => ({ key: entry.source, title: null, document: entry.document, href: proposalPath(entry.source), at: entry.recordedAt }));
+}
+
+/** The Runs a proposal came from: the Run whose step decides it, and those it was made in. */
+function madeBy({ review }: InboxEntry): readonly string[] {
+  return [...(review.reviewSubject === null ? [] : [review.reviewSubject.threadId]), ...review.changeSet.originThreadEntries.map(runOf)];
 }
 
 /** The Run of a Thread entry reference, `<thread>#<entry>`. */
