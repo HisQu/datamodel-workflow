@@ -182,7 +182,9 @@ async def test_a_turn_requested_before_a_stop_is_cancelled_when_the_head_moves(
 ) -> None:
     """Spec: R-INV-2, R-INV-3; Sol round 1, S2. A stop between a turn's request and its
     record leaves the record without the turn; the Thread's log still names it, so a head
-    that moves cancels it."""
+    that moves cancels it. The runner keeps nothing between sweeps, so the record as a stop
+    leaves it is the witness; the sweep runs where the connector is connected, as after a
+    restart its connector reconnects (a cancel recorded elsewhere is sent on reconnect)."""
     rebuilt, view, connector = await _changed(world)
 
     async with connected(world, connector_id=connector, features=[TOOL_RUNS]) as socket:
@@ -195,7 +197,7 @@ async def test_a_turn_requested_before_a_stop_is_cancelled_when_the_head_moves(
         stored = world.threads.storage.maintained_rebuilds
         assert await stored.replace(replace(forgotten, revision=record.revision + 1))
         await _moved(world, rebuilt, view)
-        await world.restarted().maintained_rebuilds.sweep()
+        await world.threads.maintained_rebuilds.sweep()
         await socket.wait_for("turn.cancel")
         cancelled = {at(cancel, "payload", "turn_id") for cancel in socket.of_type("turn.cancel")}
 
