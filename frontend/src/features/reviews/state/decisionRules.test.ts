@@ -23,9 +23,17 @@ describe("decision rules", () => {
     const ready = fictionalReview();
     const review = fictionalReview({ summary: { ...ready.summary, uncovered: [{ kind: "ontology_module", itemId: "core" }] } });
     expect(actionAvailable("merge", review, loaded)).toBe(true);
-    expect(primaryAction(offeredActions(review), review, loaded)).toBe("approve");
+    expect(primaryAction(offeredActions(review), review, loaded, 0)).toBe("approve");
     // The approval settles coverage; merge becomes the next action without changing its rule.
-    expect(primaryAction(offeredActions(ready), ready, loaded)).toBe("merge");
+    expect(primaryAction(offeredActions(ready), ready, loaded, 0)).toBe("merge");
+  });
+  // Spec: Johannes, 4 Nov 19:22, of Daniel on live: "he didn't get guided clearly": with 12 open decisions, merge was the
+  // primary action. While decisions are open, the next open decision leads (the bar's "Next open"), no decision does.
+  it("names no decision primary while decisions are open, and merge again once none is", () => {
+    const ready = fictionalReview();
+    expect(primaryAction(offeredActions(ready), ready, loaded, 12)).toBeNull();
+    expect(primaryAction(offeredActions(ready), ready, loaded, 0)).toBe("merge");
+    expect(actionAvailable("merge", ready, loaded)).toBe(true);
   });
   // Spec: reviews.md R-3: a blocked head cannot merge even acknowledged; send-back leads.
   it("leads with send-back and refuses a blocked merge despite acknowledgement", () => {
@@ -33,7 +41,7 @@ describe("decision rules", () => {
     expect(offeredActions(review)).toContain("merge");
     expect(actionAvailable("merge", review, loaded)).toBe(false);
     expect(actionReady("merge", review, acknowledged, typed("Merge", "Acknowledged"))).toBe(false);
-    expect(primaryAction(offeredActions(review), review, loaded)).toBe("request_changes");
+    expect(primaryAction(offeredActions(review), review, loaded, 0)).toBe("request_changes");
     expect(actionReady("request_changes", review, loaded, typed("Revise the shapes"))).toBe(true);
   });
 
@@ -42,9 +50,9 @@ describe("decision rules", () => {
     const blocks = fictionalBlockedReview().mergeBlocks;
     const review = fictionalReview({ mergeBlocks: { ...blocks, blocked: false } });
     expect(actionAvailable("merge", review, loaded)).toBe(true);
-    expect(primaryAction(offeredActions(review), review, loaded)).toBe("merge");
+    expect(primaryAction(offeredActions(review), review, loaded, 0)).toBe("merge");
     const nonCurator = fictionalBlockedReview();
-    expect(primaryAction([], nonCurator, loaded)).toBeNull();
+    expect(primaryAction([], nonCurator, loaded, 0)).toBeNull();
   });
   it("offers a covering curator every decision and the merge on an open change set", () => {
     expect(offeredActions(fictionalReview())).toEqual(["request_changes", "approve", "merge", "scrap"]);
@@ -99,9 +107,9 @@ describe("decision rules", () => {
 
   it("weights merge once possible, else approve, and resubmit when sent back", () => {
     const review = fictionalReview();
-    expect(primaryAction(offeredActions(review), review, loaded)).toBe("merge");
+    expect(primaryAction(offeredActions(review), review, loaded, 0)).toBe("merge");
     const waiting = fictionalReview({ actions: servedActions({ merge: "approvals_missing" }) });
-    expect(primaryAction(offeredActions(waiting), waiting, loaded)).toBe("approve");
-    expect(primaryAction(offeredActions(sentBack(true)), sentBack(true), loaded)).toBe("resubmit");
+    expect(primaryAction(offeredActions(waiting), waiting, loaded, 0)).toBe("approve");
+    expect(primaryAction(offeredActions(sentBack(true)), sentBack(true), loaded, 0)).toBe("resubmit");
   });
 });

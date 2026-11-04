@@ -55,9 +55,9 @@ export default function DecisionBar({
   if (changeSet.state === "merged" || changeSet.state === "scrapped") {
     return <p className="app-text-muted text-sm">{t(`reviews.summary.closed.${changeSet.state}`)}</p>;
   }
-  const primary = primaryAction(actions, review, state);
-  const blocking = blockingCount(review);
   const open = openCount;
+  const primary = primaryAction(actions, review, state, open);
+  const blocking = blockingCount(review);
   const busy = submission.state.status === "submitting";
   const uncovered = review.summary.uncovered.length;
   // Merge says the reason its command refuses with first (module B's order).
@@ -76,12 +76,15 @@ export default function DecisionBar({
             {review.mergeBlocks.blocked ? t("reviews.mergeBlocks.title") : blocking > 0 ? t("reviews.summary.blocking", { count: blocking }) : t("reviews.summary.nothingBlocking")}
           </span>
           {uncovered > 0 ? <span className="app-text-muted">. {t("reviews.summary.approvalsMissing", { count: uncovered })}</span> : null}
-          <Chip tone={open > 0 ? "warning" : "success"} className="ml-2 whitespace-nowrap">{t("reviews.curation.openDecisions", { count: open })}</Chip>
+          {/* While decisions are open, their count stands on the way to them, below; once none is, here. */}
+          {open > 0 ? null : <Chip tone="success" className="ml-2 whitespace-nowrap">{t("reviews.curation.openDecisions", { count: open })}</Chip>}
         </p>
         <div className="ml-auto flex flex-wrap justify-end gap-2">
-          {/* The one way to the next open decision (OW-10); `n` does the same. */}
-          <AppButton size="sm" variant="ghost" disabled={open === 0} aria-keyshortcuts="n" title={t("reviews.summary.openItems", { count: open })} onClick={onNextOpen}>
+          {/* The one way to the next open decision (OW-10); `n` does the same. While decisions are open it is the primary
+              action, with their count, and no decision is (`primaryAction`; Johannes, 4 Nov 19:22: "guided clearly"). */}
+          <AppButton size="sm" variant={open > 0 ? "primary" : "ghost"} disabled={open === 0} aria-keyshortcuts="n" title={t("reviews.summary.openItems", { count: open })} onClick={onNextOpen}>
             {t("reviews.curation.nextUnresolved")}
+            {open > 0 ? <span className="tabular-nums">· {open}</span> : null}
           </AppButton>
           {actions.map((action) => (
             <AppButton
