@@ -21,7 +21,7 @@ import { useThreadContext } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
 import ChangeStepMenu from "./ChangeStepMenu";
 import RunsWithCard from "../../llmChoice/RunsWithCard";
-import MarkdownRenderer from "../../../../ui/content/MarkdownRenderer";
+import RunMarkdown from "../../entries/RunMarkdown";
 import { requestTranslation } from "../../entries/humanStepResponse";
 import EntryQuestion from "./EntryQuestion";
 import { stepInputs } from "./stepInputs";
@@ -157,7 +157,7 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
             {labelled === null ? null : <Chip tone={STEP_STATE_TONE[labelled]} size="compact">{stepStateText(labelled, t)}</Chip>}
           </div>
           {asks !== null && asks !== "" ? (
-            <MarkdownRenderer content={asks} className="app-markdown text-sm" />
+            <RunMarkdown content={asks} className="app-markdown text-sm" />
           ) : summary === null || summary.description === "" ? null : (
             <p className="text-sm">{summary.description}</p>
           )}

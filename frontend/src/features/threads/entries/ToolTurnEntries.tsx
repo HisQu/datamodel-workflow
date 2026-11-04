@@ -9,7 +9,7 @@ import { readableJsonText } from "../../../shared/formatting/readableJson";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import CopyReference from "../../../ui/content/CopyReference";
-import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
+import RunMarkdown from "./RunMarkdown";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import CheckResultList from "../../reviews/checks/CheckResultList";
 import { useThreadContext } from "../page/threadPageContext";
@@ -207,7 +207,7 @@ export function ToolValuePreview({ output, summary = false, entry }: { output: T
   const preview = valuePreview(output.value_kind, output.value);
   return (
     <>
-      {preview.kind === "text" && output.value_kind === "text" ? <LongTextFold text={preview.text} show={(text) => <MarkdownRenderer content={text} className="app-markdown text-xs" />} /> : null}
+      {preview.kind === "text" && output.value_kind === "text" ? <LongTextFold text={preview.text} show={(text) => <RunMarkdown content={text} className="app-markdown text-xs" />} /> : null}
       {preview.kind === "text" && output.value_kind !== "text" ? <LongTextFold text={preview.text} show={(text) => <p className="whitespace-pre-wrap text-xs">{text}</p>} /> : null}
       {preview.kind === "documents" ? <p className="text-xs">{t("threads.toolTurn.documents", { count: preview.count })}</p> : null}
       {output.value_kind === "release" ? <ReleaseMade value={output.value} /> : null}
