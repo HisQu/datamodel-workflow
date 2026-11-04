@@ -26,7 +26,7 @@
     }
   ],
   "derived_from": ["01a15806-d722-75c5-a78e-28ba8305c95a@6c9fc1dc9437558e510be12181871c821333cb2b"],
-  "description": "Demo: from one RG entry the data model cannot express yet, an agent proposes new classes and properties, checked, for a curator to review and merge.",
+  "description": "Demo: from one RG entry the data model cannot express yet, an agent proposes questions and new terms in one checked change set, which waits only for the curator's final review.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a1a349-8fbc-72d2-abd5-ec8efddce73d",
@@ -54,21 +54,25 @@
     },
     {
       "input_bindings": {
-        "annotations": {"from_step": "annotate", "part": "result"}
+        "evidence": {"from_step": "annotate", "part": "result"}
       },
-      "key": "review_annotations",
+      "key": "draft",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b7e115c966@eb30f85585b49c5dba931a8935d9a9e4616e6c56"
-    },
-    {
-      "key": "questions",
-      "role": "main",
-      "workflow": "01a19d9d-f145-73fd-a634-177c6cf5f293@90e9ef2ea7a06f9287d77aa0cfa23a9c4bd7a34a"
+      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@d59440824cca12816d2d4b6d2b21726bd94214dc"
     },
     {
       "input_bindings": {
-        "annotations": {"from_step": "review_annotations", "part": "result"}
+        "candidates": {"from_step": "draft", "part": "result"}
+      },
+      "key": "consolidate",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a19d9d-f145-73fd-a634-177e58df9da6@abef196e0983e2c672471e32b5005b80d9a90878"
+    },
+    {
+      "input_bindings": {
+        "annotations": {"from_step": "annotate", "part": "result"}
       },
       "key": "term_candidates",
       "role": "main",
@@ -77,7 +81,7 @@
     },
     {
       "input_bindings": {
-        "annotations": {"from_step": "review_annotations", "part": "result"}
+        "annotations": {"from_step": "annotate", "part": "result"}
       },
       "key": "slice",
       "role": "main",
@@ -86,10 +90,9 @@
     },
     {
       "input_bindings": {
-        "annotations": {"from_step": "review_annotations", "part": "result"},
+        "annotations": {"from_step": "annotate", "part": "result"},
         "candidates": {"from_step": "term_candidates", "part": "candidates"},
-        "review_comment": {"from_step": "review_annotations", "part": "comment"},
-        "reviewed_questions": {"from_step": "questions", "part": "questions"},
+        "reviewed_questions": {"from_step": "consolidate", "part": "consolidated"},
         "slice": {"from_step": "slice", "part": "slice"}
       },
       "key": "propose",
@@ -99,7 +102,7 @@
     },
     {
       "input_bindings": {
-        "annotations": {"from_step": "review_annotations", "part": "result"},
+        "annotations": {"from_step": "annotate", "part": "result"},
         "change_set": {"from_step": "propose", "part": "result"}
       },
       "key": "save",
@@ -127,12 +130,15 @@
     },
     {
       "input_bindings": {
-        "change_set": {"from_step": "propose", "part": "result"}
+        "annotation_check": {"from_step": "check_annotations", "part": "report"},
+        "annotations": {"from_step": "annotate", "part": "result"},
+        "change_set": {"from_step": "propose", "part": "result"},
+        "question_flags": {"from_step": "coverage", "part": "report"}
       },
       "key": "review",
       "role": "main",
       "start": "automatic",
-      "step": "01a17d13-e087-7305-8655-076154dd7a86@0271e63a5dd6f151ef171e7b3b91bf8f34f8383e"
+      "step": "01a1a523-2a46-7736-a333-b5d58656ecf6@fadfb296f9b85aac5c205ff324e15f4e9af49267"
     },
     {
       "input_bindings": {
@@ -148,12 +154,12 @@
   "theme": "ontology",
   "translations": {
     "de": {
-      "description": "Demo: Aus einem RG-Eintrag, den das Datenmodell noch nicht ausdrücken kann, schlägt ein Agent neue Klassen und Eigenschaften vor, geprüft, zur Kuration.",
+      "description": "Demo: Aus einem RG-Eintrag, den das Datenmodell noch nicht ausdrücken kann, schlägt ein Agent Fragen und neue Begriffe in einem geprüften Änderungssatz vor, der nur auf die letzte Kuration wartet.",
       "input_labels": {"intent": "Forschungsanliegen", "subject": "Regesteneintrag"},
       "name": "Einen neuen Regesteneintrag modellieren (Demo)"
     },
     "en": {
-      "description": "Demo: from one RG entry the data model cannot express yet, an agent proposes new classes and properties, checked, for a curator to review and merge.",
+      "description": "Demo: from one RG entry the data model cannot express yet, an agent proposes questions and new terms in one checked change set, which waits only for the curator's final review.",
       "input_labels": {"intent": "Research intent", "subject": "Regest entry"},
       "name": "Model a new regest entry (demo)"
     }

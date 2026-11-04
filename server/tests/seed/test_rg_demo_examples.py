@@ -86,7 +86,7 @@ def _demo_step() -> tuple[VersionRef, AgentStepDefinition]:
     [(reference, content)] = [
         (reference, content)
         for reference, content in definitions_of(loaded_items(DEMO_ITEMS)).items()
-        if isinstance(content, StepContent)
+        if isinstance(content, StepContent) and isinstance(content.definition, AgentStepDefinition)
     ]
     assert isinstance(content.definition, AgentStepDefinition)
     return reference, content.definition
@@ -119,8 +119,8 @@ def test_the_seed_only_adds_items_to_rg() -> None:
 def test_each_item_is_stored_as_written_so_the_pins_to_it_resolve() -> None:
     codec = item_file_codec()
     items = loaded_items(DEMO_ITEMS)
-    assert len(items) == len(DANIELS_VITAE) + 4, (
-        "three examples, the step, its skill, two Workflows"
+    assert len(items) == len(DANIELS_VITAE) + 5, (
+        "three examples, the extraction step, its skill, Demo 1's review step, two Workflows"
     )
     for item in items:
         assert isinstance(item.version, FewShotExampleVersion | ProcessItemVersion)
