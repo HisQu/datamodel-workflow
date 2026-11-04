@@ -50,7 +50,7 @@ class ErasureKeptKind(StrEnum):
     RECORDED_SINCE = "recorded_since"
     """Results recorded since the list."""
     ALREADY_ERASED = "already_erased"
-    """Results an earlier call of the same erasure already erased."""
+    """Results or scrapped proposals an earlier step of the same erasure already erased."""
 
 
 type Kept = dict[ErasureKeptKind, tuple[str, ...]]
@@ -109,6 +109,9 @@ class ErasureOperation:
     boundary: dict[ThreadId, int]
     """Each Run's last entry the confirmed list holds: the fence closes on exactly that one,
     so an entry written since refuses (Sol r2 S7)."""
+    proposals: tuple[str, ...] = ()
+    """The scrapped change sets the Runs themselves proposed, by ID: module B erases them with
+    the Runs (Johannes, 3 Nov 23:42: "remove that accident of a run completely")."""
     closed: tuple[ThreadId, ...] = ()
     """The Runs this erasure closes or closed, written before each close; reopen them after a
     refusal."""

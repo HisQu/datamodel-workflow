@@ -50,12 +50,17 @@ class RunErasureSummary(_Body):
     runs: int = Field(description="The named Runs and the Runs their batches started.")
     batches: int
     results: int
+    proposals: int = Field(description="The Runs' own scrapped change sets, which go with them.")
     kept: dict[ErasureKeptKind, int] = Field(description="What keeps the Runs, by kind.")
 
     @classmethod
     def of(cls, summary: ErasureSummary) -> Self:
         return cls(
-            runs=summary.runs, batches=summary.batches, results=summary.results, kept=summary.kept
+            runs=summary.runs,
+            batches=summary.batches,
+            results=summary.results,
+            proposals=summary.proposals,
+            kept=summary.kept,
         )
 
 
