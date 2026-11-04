@@ -96,8 +96,8 @@ it("puts an entity in the group that names its class before one that names a cla
 
 it("reaches an entity only through what stands for it, so a text that names its archive joins nothing to the archive", () => {
   // Spec: Daniel's render_entity reaches an entity through its attestations (mentions) and evidence sets (claims),
-  // fco:attestsEntity and fco:evidencesEntity (the profile's entity links), never through the source text the claims
-  // are anchored in, which in RG names its archival unit (rgo:hasLocationInArchive; Demo 2, VII 00441: Daniel's
+  // attestsEntity and evidencesEntity (the profile's entity links), never through the source text the claims are
+  // anchored in, which in the register names its archival unit (hasLocationInArchive; Demo 2, VII 00441: Daniel's
   // viewer and these rules compared, regest-entities.logs/compare-d2-1.log). The same passage shows once.
   const archive = statement(10, [triple("head", "locationInArchive", "arch12")], [span("subentry.2", 90, "Arch. 12")]);
   const groups = entityGroups(sourceOf([...STATEMENTS, archive]), [{ classes: [`${EX}Person`] }]);

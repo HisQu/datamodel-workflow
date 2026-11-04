@@ -156,6 +156,7 @@ export default function TextWithStatements({ document, project, results, annotat
           placement={placement}
           askInProject={askInProject}
           extra={statementExtra}
+          readings={readings}
         />
       )}
     </div>
