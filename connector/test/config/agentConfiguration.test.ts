@@ -141,7 +141,7 @@ describe("the one writer of connector.toml (F49, F57)", () => {
   });
 
   it("points an agent at the program its owner chose, in the agent's env table the adapter reads, as their own, and forgets it again (4 Nov)", () => {
-    const file = fileWith(`# my notes\n[agents.claude-code]\nprogram = "bundled" # mine\n`);
+    const file = fileWith(`# my notes\n[agents.claude-code]\nprofile = "dedicated" # mine\nprogram = "bundled"\n`);
     const writer = new ConfigurationWriter(file);
     const chosen = "C:\\Users\\Fictional\\Tools\\claude.exe";
     expect(writer.setAgentProgramPath("claude-code", "CLAUDE_CODE_EXECUTABLE", chosen)).toBe("changed");
