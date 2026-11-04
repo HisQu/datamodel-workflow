@@ -81,6 +81,7 @@ from dmw.threads.services.turns.runner_parts import RunnerParts
 from dmw.threads.services.turns.sessions import SessionPolicy
 from dmw.threads.services.turns.turn_access import TurnAccess
 from dmw.threads.services.turns.turn_results import TurnResults
+from dmw.threads.services.turns.wakes import RunnerWakes
 from dmw.threads.workflow_saving.service import WorkflowSaving
 
 if TYPE_CHECKING:
@@ -247,11 +248,13 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         now=now,
     )
     runner.connect_server_tools(builtin_tools)
+    wakes = RunnerWakes(runner)
     presence = ConnectorPresence(started_at=now())
     context = ServiceContext(
         storage=storage,
         log=log,
         runner=runner,
+        wakes=wakes,
         results=results,
         outlines=outlines,
         content=content,
@@ -438,6 +441,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             )
         ),
         runner=runner,
+        wakes=wakes,
         results=results,
         tool_uploads=tool_uploads,
         source_inputs=source_inputs,

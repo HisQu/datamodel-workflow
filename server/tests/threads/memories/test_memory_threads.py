@@ -244,6 +244,8 @@ async def test_an_agents_proposal_waits_in_a_thread_of_its_own(world: World) -> 
     kept_at_once = await _save(world, entry)
     completed = await world.threads.memory_threads.ensure_keep_thread(kept_at_once)
     assert completed.kept_in is not None
+    # Its review step is skipped by a workflow action, which wakes the runner (F162).
+    await world.threads.wakes.settled()
     assert (await world.threads.runner.load(completed.kept_in)).view.workflow_completed
 
     # Only its owner answers the review, also in the saved Thread; nobody else learns of

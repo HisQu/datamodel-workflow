@@ -8,6 +8,7 @@ import asyncio
 from contextlib import closing
 from typing import TYPE_CHECKING, Final, Protocol
 
+from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.domain.lifecycles import TurnState
@@ -59,9 +60,6 @@ FROZEN_SCOPE_SELECTORS: Final = frozenset(
     }
 )
 """The selectors whose value is a frozen scope (`source_read` pages its units)."""
-DOCUMENT_FILE_CHUNK: Final = 4000
-"""Document files read and named per opening of the corpus's repository while a whole corpus
-is frozen: few openings, and only that many files' bytes held at once."""
 
 
 class RunningTurnAccess(Protocol):
@@ -107,9 +105,10 @@ class SourceInputs:
     ) -> FrozenScope:
         """The bound corpus version as its document files (`corpus_documents@1`, F162): one
         `corpus_document` unit each, listed from the version's tree, without those holding a
-        record of `without_records` (one records query), their stored files read in chunks
-        from one opened repository each and named by their SHA-256. No document is opened on
-        its own, however large the corpus."""
+        record of `without_records` (one records query), their stored files read in batches of
+        a few MiB from one opened repository and named by their SHA-256 in a worker thread. No
+        document is opened on its own, and no more than about two batches are held, however
+        large the corpus."""
         if bindings.corpus_version is None:
             raise DmwError(
                 ErrorCode.DEFINITION_INVALID, "The corpus documents need a bound corpus version."
@@ -125,11 +124,10 @@ class SourceInputs:
         manifest = ManifestBuilder(self._directory, self._maximum_units)
         try:
             table = manifest.table()
-            for start in range(0, len(documents), DOCUMENT_FILE_CHUNK):
-                chunk = documents[start : start + DOCUMENT_FILE_CHUNK]
-                files = await corpora.document_files(version, chunk)
-                for reference, data in zip(chunk, files, strict=True):
-                    manifest.add(table, str(reference), "corpus_document", data.decode("utf-8"))
+            async for files in corpora.document_files(version, documents):
+                # Cancelled, the worker still finishes before `close` removes the manifest.
+                adding = asyncio.to_thread(_add_document_files, manifest, table, files)
+                await finish_despite_cancellation(adding)
             scope = CorpusDocumentsScope(
                 without_records=selector.without_records, segments=selector.segments
             )
@@ -148,8 +146,8 @@ class SourceInputs:
         if holds_corpus_documents(scope.scope) and scope.corpus_version is not None:
             version = CollectionVersionRef.parse(scope.corpus_version)
             references = [VersionRef.parse(unit.unit) for unit in units]
-            files = await self._content.corpora.document_files(version, references)
-            return [data.decode("utf-8") for data in files]
+            files = self._content.corpora.document_files(version, references)
+            return [data.decode("utf-8") async for batch in files for _, data in batch]
         return [await self.unit_text(scope, unit) for unit in units]
 
     async def freeze_accepted(
@@ -381,6 +379,15 @@ async def _published(
         content_version=bindings.content_version,
         corpus_version=bindings.corpus_version,
     )
+
+
+def _add_document_files(
+    manifest: ManifestBuilder, table: str, files: Sequence[tuple[VersionRef, bytes]]
+) -> None:
+    """A batch of a corpus's document files into the manifest, named by their SHA-256; runs
+    in a thread, so hashing a corpus never holds up the server's other requests."""
+    for reference, data in files:
+        manifest.add(table, str(reference), "corpus_document", data.decode("utf-8"))
 
 
 def _checked_version(

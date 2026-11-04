@@ -8,9 +8,9 @@ is the record's bytes in base64, given again by B from a complete set
 (`DerivedRecordsScope`). A whole corpus is `corpus_document`s, each document's stored file
 (`CorpusDocumentsScope`)."""
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from dmw.kernel.reference_texts import CollectionVersionRefText, VersionRefText
 from dmw.threads.protocol.values import Sha256Digest
@@ -18,6 +18,9 @@ from dmw.threads.protocol.values import Sha256Digest
 PAGE_UNITS = 128
 PAGE_BYTES = 4 * 1024 * 1024
 UNIT_BYTES = 1024 * 1024
+"""The most a text unit holds, so that it fits a text page as JSON. A `corpus_document` is a
+stored file, read only as a file of a file set, alone if larger than a contents page: the
+corpus's own limits bound it, not this (Sol r1 P1)."""
 # The units' JSON a text page holds, beside the page's own.
 TEXT_PAGE_ROOM = PAGE_BYTES - 32
 
@@ -132,11 +135,26 @@ def holds_statements(value: JsonValue) -> bool:
     )
 
 
+UnitKind = Literal["document", "segment", "item", "term", "statement", "record", "corpus_document"]
+
+
+def exceeds_its_unit(kind: UnitKind, size_bytes: int) -> bool:
+    """Whether a unit of `kind` is too large to freeze: a text unit over `UNIT_BYTES`."""
+    return kind != "corpus_document" and size_bytes > UNIT_BYTES
+
+
 class FrozenUnit(SourceInputModel):
     unit: str
-    kind: Literal["document", "segment", "item", "term", "statement", "record", "corpus_document"]
+    kind: UnitKind
     text_sha256: Sha256Digest
-    size_bytes: Annotated[int, Field(ge=0, le=UNIT_BYTES)]
+    size_bytes: Annotated[int, Field(ge=0)]
+
+    @model_validator(mode="after")
+    def _within_its_unit(self) -> Self:
+        if exceeds_its_unit(self.kind, self.size_bytes):
+            msg = "A text unit holds at most 1 MiB."
+            raise ValueError(msg)
+        return self
 
 
 class UnitPage(SourceInputModel):

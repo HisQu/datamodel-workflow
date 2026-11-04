@@ -1,11 +1,11 @@
 """The runner: folds the path, decides, prepares and records the decision (threads.md T-7).
 
-`advance(thread)` runs after every append that can change what is due, and for every
-open Thread at startup. Each round loads the path, writes the projection, makes sure the
-open turn has its record, and calls the pure `decide`. A decision is written as a
-conditional append on the folded path's last number: if another writer got there first,
-the round starts again from the new log. Preparation failures become `problem` entries
-that name the candidate, so the same thing is not tried again until something changes.
+`advance(thread)` runs after every append that can change what is due, and for every open
+Thread at startup, woken in the background (`wakes.py`, F162). Each round loads the path,
+writes the projection, makes sure the open turn has its record, and calls the pure
+`decide`. A decision is a conditional append on the folded path's last number: if another
+writer got there first, the round starts again from the new log. Preparation failures
+become `problem` entries that name the candidate, not tried again until something changes.
 """
 
 from __future__ import annotations

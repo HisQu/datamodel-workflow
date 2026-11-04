@@ -35,7 +35,7 @@ import os
 import re
 from functools import cache
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, TypedDict
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -152,9 +152,19 @@ class _CorpusDocumentUnits:
                     )
 
 
+class _StoredSegment(TypedDict):
+    """A segment as a stored document file holds it (`dmw-corpus-document/1`)."""
+
+    type: str
+    ordinal: int | None
+    start: int
+    end: int
+    children: list[_StoredSegment]
+
+
 def _segments_of(
-    segment: dict[str, Any], prefix: tuple[str, ...]
-) -> Iterator[tuple[str, dict[str, Any]]]:
+    segment: _StoredSegment, prefix: tuple[str, ...]
+) -> Iterator[tuple[str, _StoredSegment]]:
     """Each segment below `segment` with its path, as the server names it: `type`, or
     `type.ordinal` for a repeated type, steps joined by `/`."""
     for child in segment["children"]:
