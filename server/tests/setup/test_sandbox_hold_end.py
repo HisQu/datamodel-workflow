@@ -48,7 +48,7 @@ def started_with(port: int) -> object:
 
 
 def fleet_calls(monkeypatch: pytest.MonkeyPatch, wait: object) -> list[list[str]]:
-    """The fleet CLI calls the teardown makes (`cancel`, `results`), recorded, and `wait` as given."""
+    """The fleet CLI calls the teardown makes (`cancel`, `results`), recorded; `wait` as given."""
     calls: list[list[str]] = []
     monkeypatch.setattr(session, "capture", lambda argv, **_: calls.append(list(argv)))
     monkeypatch.setattr(session.fleet, "wait", wait)
@@ -69,7 +69,8 @@ def test_down_asks_the_hold_step_to_end_itself_and_fetches_its_results(
         def wait(_cli: str, job_id: str, _deadline: float) -> dict[str, str]:
             assert job_id == JOB
             if not ended.is_set():
-                raise common.GateError("still holding")
+                message = "still holding"
+                raise common.GateError(message)
             return {"state": "done"}
 
         calls = fleet_calls(monkeypatch, wait)
@@ -132,8 +133,8 @@ def test_only_a_request_naming_the_job_ends_the_hold() -> None:
         assert not ended.is_set()
         assert session.asked_to_end(port, JOB)
         assert ended.wait(5)
-    with pytest.raises(OSError):
-        socket.create_connection(("127.0.0.1", port), timeout=2).close()
+    with pytest.raises(ConnectionRefusedError):
+        socket.create_connection(("127.0.0.1", port), timeout=10).close()
 
 
 # Spec: the design note's attack A2: a control port the host has taken leaves the hold holding;

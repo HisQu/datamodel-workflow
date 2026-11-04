@@ -6,18 +6,22 @@ ended, fetches the seed's accounts, forwards that port to the job's host (`fleet
 ends with the job), pairs and runs the walkers' connectors (connectors.py), and keeps them
 running until `down`, the job's end or the forward's. Run it as a background task: it stays in
 the foreground until then. Whatever ended it, the connectors forget the stack, the forward
-stops, the job is cancelled, and the job's logs come back into the run folder.
+stops, the hold step is asked to end itself through a second forward (its control port), so the
+fleet fetches its outputs, and the job is cancelled only when it can't be asked or doesn't end
+in time (a cancelled step's outputs are released unfetched). The job's logs then come back into
+the run folder, its server.log through the hold's end among them.
 
 The run folder, `.local/sandbox.runs/<run>/` beside the shared checkout, has the layout the walk
 helpers read: state.json (origin, worktree, connector_exe, phase, job), accounts.json,
-connectors/<role>/, logs/ (connector-<role>.log, forward.log, the job's server.log and
-web.log at the end)."""
+connectors/<role>/, logs/ (connector-<role>.log, forward.log, control-forward.log), and job/<id>/
+(the job's results at the end: up.json, hold.json, logs/server.log and web.log)."""
 
 from __future__ import annotations
 
 import json
 import os
 import shutil
+import socket
 import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
@@ -27,7 +31,7 @@ from gate_runner.common import ROOT, GateError, capture
 from gate_runner.snapshot import try_lock
 from worktree_guards import SHARED_BRANCH, worktree_root, worktrees
 
-from . import SandboxError, connectors, job, seeds
+from . import ENDING, SandboxError, connectors, job, seeds
 from .connectors import ROLES
 from .stack import Service, free_port, ready
 
@@ -141,6 +145,9 @@ class Started:
     origin: str
     job_id: str | None = None
     forward: Service | None = None
+    # The forward to the hold step's control port, which `ended` asks the hold to end on.
+    control: Service | None = None
+    control_port: int | None = None
     executable: Path | None = None
     # Every connector that tried to pair, paired or not, so none keeps a key for the stack.
     attempted: dict[Role, connectors.Connector] = field(default_factory=dict)
@@ -152,9 +159,18 @@ def held(cli: str, session: Session, queue_deadline: float) -> int:
     stop at any point (`down`, Ctrl-C, a failure) ends what was started so far."""
     run = session.run
     port = free_port()
-    started = Started(origin=f"http://127.0.0.1:{port}")
+    while (control_port := free_port()) == port:
+        pass
+    started = Started(origin=f"http://127.0.0.1:{port}", control_port=control_port)
     try:
-        spec = job.held_spec(session.seed, session.sources, port, session.minutes, session.decides)
+        spec = job.held_spec(
+            session.seed,
+            session.sources,
+            port,
+            control_port,
+            minutes=session.minutes,
+            decides=session.decides,
+        )
         # The spec names the job, so a stop while it is submitted, or an answer that can't be
         # read, still cancels it.
         started.job_id = str(spec["id"])
@@ -172,13 +188,8 @@ def held(cli: str, session: Session, queue_deadline: float) -> int:
         for seed_file in seeds.SEED_FILES:
             if (run.folder / "job" / job_id / seed_file).is_file():
                 shutil.copyfile(run.folder / "job" / job_id / seed_file, run.folder / seed_file)
-        forward = [cli, "forward", job_id, str(port), "--local", str(port)]
-        started.forward = Service(
-            [*forward, "--deadline", str(session.minutes)],
-            run.folder,
-            dict(os.environ),
-            run.logs / "forward.log",
-        )
+        started.forward = forwarded(cli, job_id, port, session, "forward.log")
+        started.control = forwarded(cli, job_id, control_port, session, "control-forward.log")
         answered(started.origin, started.forward, run)
         connected(session, started)
         run.update(phase="ready")
@@ -226,10 +237,45 @@ def ended(cli: str, run: Run, started: Started) -> None:
         started.forward.stop()
     job_state = "not submitted"
     if started.job_id is not None:
-        job_state = ended_job(cli, started.job_id)
+        job_state = held_ended(cli, started.job_id, started)
         copy_results(cli, started.job_id, run)
+    if started.control is not None:
+        started.control.stop()
     run.update(phase="down", job_state=job_state)
     run.stop_file.unlink(missing_ok=True)
+
+
+def forwarded(cli: str, job_id: str, port: int, session: Session, log: str) -> Service:
+    """This PC's `port` forwarded to the same port on the job's host, until the job's end or the
+    session's minutes; its output into the run's `logs/<log>`."""
+    deadline = str(session.minutes)
+    argv = [cli, "forward", job_id, str(port), "--local", str(port), "--deadline", deadline]
+    return Service(argv, session.run.folder, dict(os.environ), session.run.logs / log)
+
+
+def held_ended(cli: str, job_id: str, started: Started) -> str:
+    """The job's end state: the hold step asked to end itself, so the fleet fetches its outputs
+    as its step lands, then waited for; cancelled (ended_job) when it can't be asked or hasn't
+    ended within DOWN_SECONDS."""
+    control, port = started.control, started.control_port
+    reachable = control is not None and control.running()
+    if reachable and port is not None and asked_to_end(port, job_id):
+        try:
+            return fleet.wait(cli, job_id, time.monotonic() + DOWN_SECONDS)["state"]
+        except GateError as error:
+            print(f"{job_id} was asked to end but has not ({error}); cancelling it", flush=True)
+    return ended_job(cli, job_id)
+
+
+def asked_to_end(port: int, job_id: str) -> bool:
+    """Whether the hold step behind this PC's `port` answered the request to end, naming its job
+    (held.end_requests)."""
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=10) as connection:
+            connection.sendall(f"{job_id}\n".encode())
+            return connection.makefile("rb").readline(len(ENDING)) == ENDING
+    except OSError:
+        return False
 
 
 def holding(cli: str, job_id: str, deadline: float, run: Run) -> None:
