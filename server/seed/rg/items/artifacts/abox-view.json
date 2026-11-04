@@ -77,7 +77,7 @@
     }
   },
   "derived_from": [],
-  "description": "How RG's instance data reads in the regest viewer: its evidence layer, folded under each statement; its statement cards; dates and amounts as one value; each text's date and archive reference; the groups of entity cards; and conclusions with their premises.",
+  "description": "How RG's instance data reads in the regest viewer: evidence layer, statement cards, dates and amounts, each text's date and archive, entity groups and conclusions.",
   "format": "dmw-artifact/1",
   "item_id": "01a1a52c-5cd0-79f9-abe8-a30d5fd8a645",
   "media_type": "application/json",
