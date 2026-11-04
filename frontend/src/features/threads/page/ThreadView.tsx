@@ -163,6 +163,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const order = useMemo(() => Object.keys(workflowProgress), [workflowProgress]);
   // Module C names the step the Run is at, and none once its Workflow was left or completed (W-22).
   const focus = useStepFocus({ threadId, process: loadedProcess, order, current: projection.current_step ?? null, entries, openHumanStepEntry, plans });
+  const requestInStep = followsWorkflow && focus.current?.state === "waitingForYou" ? focus.waitingRequest : null;
+  const outputsInStep = useMemo(() => new Set(requestInStep?.payload.kind === "human_step_requested" ? requestInStep.payload.inputs.flatMap((input) => input.from_entry ?? []) : []), [requestInStep]);
   const context: ThreadContextValue = {
     threadId,
     overview,
@@ -173,7 +175,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     addressedHostOffer: hostOfferId,
     onForkAt: mayFork ? forkAt : null,
     openHumanStepEntry,
-    requestInStep: followsWorkflow && focus.current?.state === "waitingForYou" ? (focus.waitingRequest?.number ?? null) : null,
+    requestInStep: requestInStep?.number ?? null,
+    outputsInStep,
     supersededRequests: superseded,
     openTurn,
     openRuns,

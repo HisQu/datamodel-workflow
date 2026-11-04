@@ -15,13 +15,16 @@ import { HumanStepRequestedBody } from "./HumanStepEntries";
 import { StepOutputBody } from "./TurnEntries";
 
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
+// The Run's project binds no view profile and its terms read empty (AB-5): every row shows, by local names.
+vi.mock("../../../api/content/itemsApi", async (original) => ({ ...await original(), getRoleItem: vi.fn().mockRejectedValue(new Error("no role bound")) }));
+vi.mock("../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: null, selectProject: () => undefined }) }));
 vi.mock("../../../api/content/authoring/processAuthoringApi", () => ({ readAuthoredItem: vi.fn() }));
 vi.mock("../../../api/content/versionsApi", async (original) => ({ ...await original(), getVersionLabels: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../api/content/workflowsApi", async (original) => ({ ...await original(), listContentVersions: vi.fn().mockResolvedValue([
   { reference: "c0de0000-0000-4000-8000-000000000003@d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5", commit: "d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5", committedAt: "2026-10-19T12:00:00Z", message: "Fictional version" },
 ]) }));
-const threadContext = vi.hoisted(() => ({ overview: { projectId: "fictional-project", viewer: { actions: [] }, projection: {} }, nameOf: () => "Hanna", openHumanStepEntry: null as number | null, requestInStep: null as number | null, supersededRequests: new Set<number>() }));
+const threadContext = vi.hoisted(() => ({ overview: { projectId: "fictional-project", viewer: { actions: [] }, projection: {} }, nameOf: () => "Hanna", openHumanStepEntry: null as number | null, requestInStep: null as number | null, outputsInStep: new Set<number>(), currentStep: { current: null }, supersededRequests: new Set<number>() }));
 vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => threadContext }));
 
 const documentRef = "0d0c0000-0000-4000-8000-000000000001@a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2";
@@ -74,6 +77,7 @@ beforeEach(async () => {
   });
   threadContext.openHumanStepEntry = null;
   threadContext.requestInStep = null;
+  threadContext.outputsInStep = new Set();
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -136,6 +140,16 @@ describe("Thread annotation entries", () => {
     expect(host.querySelectorAll("ul[aria-label^='Annotations in']")).toHaveLength(0);
     expect(readSourceDocument).not.toHaveBeenCalled();
     expect(host.querySelector("button")?.textContent).toBe(i18n.t("threads.humanStep.inCurrentStep"));
+  });
+
+  it("leaves a step's result to the current step that shows it, and points there (F104)", async () => {
+    // Spec: F104, "nothing twice between the log and the step card": on Demo 2's accept step (4 Nov) the log drew the
+    // result in full above the step that shows it to be accepted, the same statements twice. The log points there.
+    threadContext.outputsInStep = new Set([4]);
+    await render(createElement(StepOutputBody, { payload: { kind: "step_output", turn_id: "turn-1", part: "result", output }, entry: 4 }));
+    expect(host.querySelectorAll("ul[aria-label^='Annotations in']")).toHaveLength(0);
+    expect(readSourceDocument).not.toHaveBeenCalled();
+    expect(host.querySelector("button")?.textContent).toBe(i18n.t("threads.output.inCurrentStep"));
   });
 
   it("reads a document version once for a result and the review that shows it again", async () => {

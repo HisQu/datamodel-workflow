@@ -439,6 +439,7 @@
     "annotations_one": "{{count}} Annotation von <document/> mit Labels aus <labels/>",
     "annotations_other": "{{count}} Annotationen von <document/> mit Labels aus <labels/>",
     "changeSetProposed": "Hat einen Änderungssatz vorgeschlagen.",
+    "inCurrentStep": "Im aktuellen Schritt gezeigt",
     "instanceDataAbout": "Zu <document/> nach dem Datenmodell <model/>",
     "openReview": "Review öffnen",
     "stepResult": "{{step}}: Ergebnis",
