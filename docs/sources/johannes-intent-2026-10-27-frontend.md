@@ -2762,3 +2762,12 @@ On a colleague's report about agent accounts on the connector (21:06):
 > Patrick said, its not possible to 'disconnect' an account in the DMW, is that possible to fix? Like being able to disconnect an accoiunt or does that already work?
 
 > i mean for ChatGFPT or ClaudeCode
+
+On the agent sign-out button being left for after the workshop (21:11):
+
+> Ok :)
+> people will do for the workshop just on the connector itself and do manage their own apps themselves thats fine
+
+On the regest view's profile and its relation to the ontology (the profile points at ontology terms by IRI, holds no words, is versioned through change sets, and is optional) (21:16):
+
+> Does that mean the viewer though is a tool that could be a result of a workflow or refinement within the DMW based on the ontology? If so we might be able to add that as a todo for after the workshop, it soudns a lot like there is a directional relationship between semantics, the ontology at its core and the outcome of that the view profile
