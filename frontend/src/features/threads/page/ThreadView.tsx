@@ -201,7 +201,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
           actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} runner={runner} />}
         />
         <div ref={log} className="flex-1">
-          <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} />
+          <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} followEnd={requestInStep === null} />
         </div>
         {followsWorkflow ? (
           <WorkflowSteps focus={focus} progress={workflowProgress} runTo={detail.run_to ?? null} runner={runner} listing={listing} lastEntryNumber={lastEntryNumber} />
