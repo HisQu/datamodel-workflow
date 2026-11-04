@@ -34,8 +34,8 @@ The newest is chosen by default.
 
 - **Runs on: ‹PC›**: sets which PC runs the agent.
 - **Run graph**: opens the Run in the graph view.
-- **Fork**: makes a copy of the Run up to this step. The copy of the Run
-  runs on your PC.
+- **Fork**: makes a copy of the Run from this step. The copy of the Run
+  from this step runs on your PC.
 - **Create a process schema from this Run**: makes a new process schema based on this Run.
 - **Hand off…**: offers other people to let the Run run on their PC
   or to run a fork from this step on their PC.
@@ -77,10 +77,6 @@ before they are adopted.
 You can talk to the agent at any time with the message box at the bottom of the Run view.
 Type **@** to insert a document, an artifact, a tool or one of your memories,
 and **/** for a skill or prompt, or use **Add…**.
-
-In a Run that runs on someone else's PC, your message waits until you
-choose **Run on your PC**; it then runs on your own agent.
-
 Below each answer, **Details** shows the LLM, its usage and the cost, where the
 provider reports them.
 

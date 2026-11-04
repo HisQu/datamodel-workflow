@@ -90,7 +90,7 @@ ResearchSpace.
 
 ## Fork {#fork}
 
-A copy of a Run up to a chosen step, continued on its own. The
+A copy of a Run from a chosen step, continued on its own. The
 original stays as it is. Forks can be handed off to other people.
 
 ## Where a Run runs {#host}
