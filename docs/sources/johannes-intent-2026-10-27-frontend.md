@@ -2410,6 +2410,11 @@ On his screenshot of a Run's final review (a change set's review inside the Run:
 
 > when is this view done?
 
+On a screenshot of Daniel's own regest viewer for RG III 01482 (Petentenvita des Johannes Zadelman): a source line "QUELLE 29. Juli 1413 (Julianischer Kalender) · Archiv Reg. Lat. 174, fol. 277v"; the regest text with labelled span bars (#1 Provision … #8 Dispens, "Non-Obstanz zu Aussage #1"); statement cards two side by side, each with its quote, "Hat Beteiligung", "Inhaltsdatum", "Erkennt an", "Leitet ein", "Non-Obstanz", "Zusammenfassung", "Redaktionelle Anmerkungen" and "Erstellt von"; a switch "Wesentliches / Details / Technisch" and a checkbox "Entitätsannotation", at 11:42:
+
+> if the regest viewer does not run right now in the DMW and is still not implemented
+> Then we can do a service for https where we do a link so that the regest viewer gets the ttl and can jsut view it. Like have you checked what the discrepecny is? Becaue right now i only saw annotations in the last step rather than the full ontology
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
