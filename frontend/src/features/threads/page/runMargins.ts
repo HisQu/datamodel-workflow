@@ -1,22 +1,31 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
-/** The space between the Run's column and a margin; a margin's narrowest and widest. */
-const GAP_REM = 1;
-const MARGIN_MIN_REM = 15;
-const MARGIN_MAX_REM = 22;
-
-export const RUN_MARGIN_GAP = `${String(GAP_REM)}rem`;
 /**
- * A margin beside the Run's column, positioned against it: as wide as the pane leaves beside
- * the centred column (`100%` is the column, `100cqw` the pane), up to the width a side pane
- * needs; none in a pane no wider than the column.
+ * The Run page's widths while a step puts side panes in its margins (Johannes, 4 Nov 09:34 and 11:11): the Run's
+ * column gives up width down to its narrowest, so each margin gets at least its narrowest; in a wide pane the column
+ * keeps its usual width (ThreadPage's 56rem) and the margins take up to their widest.
  */
-export const RUN_MARGIN_WIDTH = `min(${String(MARGIN_MAX_REM)}rem, calc((100cqw - 100%) / 2 - ${RUN_MARGIN_GAP}))`;
+const GAP_REM = 1;
+const MARGIN_MIN_REM = 13;
+const MARGIN_MAX_REM = 22;
+const COLUMN_MIN_REM = 34;
+const COLUMN_MAX_REM = 56;
+/** The narrowest pane with room for both margins beside a narrowed column. */
+const PANE_MIN_REM = COLUMN_MIN_REM + 2 * (MARGIN_MIN_REM + GAP_REM);
+
+export const RUN_MARGINS_GAP = `${String(GAP_REM)}rem`;
+/** The steps' grid while they have margins: margin, column, margin. */
+export const RUN_MARGINS_COLUMNS = `minmax(${String(MARGIN_MIN_REM)}rem, ${String(MARGIN_MAX_REM)}rem) minmax(${String(COLUMN_MIN_REM)}rem, ${String(COLUMN_MAX_REM)}rem) minmax(${String(MARGIN_MIN_REM)}rem, ${String(MARGIN_MAX_REM)}rem)`;
+
+/** Whether a pane `paneWidth` px wide has room for both margins beside the Run's column, at `rem` px to the rem. */
+export function runMarginsFit(paneWidth: number, rem: number): boolean {
+  return paneWidth >= PANE_MIN_REM * rem;
+}
 
 /**
- * The Run page's margins beside its column, where the step in view puts its side panes: a
- * change set's review its outline left and its context right (Johannes, 4 Nov). `null`
- * while they are too narrow for a pane; the step then keeps its panes in the column.
+ * The Run page's margins beside its column, where the step in view puts its side panes: a change set's review its
+ * outline left and its context right. `null` while the pane is too narrow; the step then keeps its panes in the
+ * column.
  */
 export interface RunMargins {
   readonly left: HTMLElement;
@@ -24,27 +33,31 @@ export interface RunMargins {
 }
 
 export const RunMarginsContext = createContext<RunMargins | null>(null);
+/** How a step asks the Run page for margins while it is shown: the call returns its release. */
+export const RunMarginsRequestContext = createContext<(() => () => void) | null>(null);
 
-/** The margins of the Run page this view is in, or `null`. */
+/** The margins of the Run page this view is in, or `null`; asking for them, while mounted, makes the page give them room. */
 export function useRunMargins(): RunMargins | null {
+  const request = useContext(RunMarginsRequestContext);
+  useEffect(() => request?.(), [request]);
   return useContext(RunMarginsContext);
 }
 
-/** Whether a margin is wide enough for a side pane, as the pane's width changes. */
-export function useMarginRoom(margin: HTMLElement | null): boolean {
+/** Whether the pane `measure` spans has room for the margins, as its width changes. */
+export function useRunMarginsRoom(measure: HTMLElement | null): boolean {
   const [room, setRoom] = useState(false);
   useEffect(() => {
-    if (margin === null || typeof ResizeObserver === "undefined") return undefined;
-    const measure = () => {
+    if (measure === null || typeof ResizeObserver === "undefined") return undefined;
+    const update = () => {
       const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      setRoom(margin.clientWidth >= MARGIN_MIN_REM * rem);
+      setRoom(runMarginsFit(measure.clientWidth, rem));
     };
-    const observer = new ResizeObserver(measure);
-    observer.observe(margin);
-    measure();
+    const observer = new ResizeObserver(update);
+    observer.observe(measure);
+    update();
     return () => {
       observer.disconnect();
     };
-  }, [margin]);
+  }, [measure]);
   return room;
 }
