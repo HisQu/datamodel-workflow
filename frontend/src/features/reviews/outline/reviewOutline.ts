@@ -45,9 +45,14 @@ export interface OutlineInputs {
   readonly viewerCanEdit: boolean;
   /** The reader's language, in which a term is named (R3-1). */
   readonly language: string;
+  /** The review's term names in that language (`useReviewTermNames`): the conflict check's, then the data model's. */
+  readonly termNames: Readonly<Record<string, string>>;
   /** The name of a term with neither a label nor a definition, in the reader's language. */
   readonly unnamedTerm: string;
 }
+
+/** What names a unit. */
+export type UnitNameSources = Pick<OutlineInputs, "review" | "language" | "termNames" | "unnamedTerm">;
 
 const RDF_TYPE = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>";
 const OWL = "http://www.w3.org/2002/07/owl#";
@@ -105,22 +110,23 @@ function definitionStart(text: string): string {
 }
 
 /**
- * A readable name: the term's label in the reader's language, from the conflict check or the
- * unit's own triples, added or removed; else the start of its definition; else `unnamed`, never
- * the end of its IRI (P-F; usability round 4). An item by its name, a check by its item's or its summary.
+ * A readable name: the term's name among the review's term names (the conflict check's, then the
+ * data model's at the change set's head), else a label among the unit's own triples, added or
+ * removed; else the start of its definition; else `unnamedTerm`, never the end of its IRI (P-F;
+ * usability round 4). An item by its name, a check by its item's or its summary.
  */
-export function unitName(unit: ReviewUnit, review: Review, language: string, unnamed: string): string {
+export function unitName(unit: ReviewUnit, { review, language, termNames, unnamedTerm }: UnitNameSources): string {
   if (unit.kind === "conversation") {
     return "";
   }
   if (unit.term !== null) {
     const term = unit.term;
-    const label = labelIn(review.conflictCheck?.termLabels[term] ?? [], language)
+    const label = termNames[term]
       ?? labelIn(ownLiterals(unit, term, ["label"]), language)
       ?? labelIn(ownLiterals(unit, term, ["altLabel"]), language);
     if (label !== undefined) return label;
     const definition = labelIn(ownLiterals(unit, term, ["definition", "comment"]), language);
-    return definition === undefined ? unnamed : definitionStart(definition);
+    return definition === undefined ? unnamedTerm : definitionStart(definition);
   }
   const id = unit.key.slice(unit.key.indexOf(":") + 1);
   if (unit.kind === "check") {
@@ -162,7 +168,7 @@ export function outlineRows(inputs: OutlineInputs): readonly OutlineRow[] {
       key: unit.key,
       unit,
       group: groupOf(unit),
-      name: unitName(unit, inputs.review, inputs.language, inputs.unnamedTerm),
+      name: unitName(unit, inputs),
       level: unitLevel(unit, inputs.review),
       openCandidates,
       myMark: mine?.verdict ?? null,

@@ -9,7 +9,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import ConflictLevelBadge from "../page/ConflictLevelBadge";
 import { allows } from "../state/decisionRules";
 import ConflictRowView from "./ConflictRowView";
-import { useConflictTermNames } from "./conflictTermNames";
+import { useReviewTermNames } from "./conflictTermNames";
 import { conflictRows } from "./conflictRows";
 
 /**
@@ -30,7 +30,7 @@ export default function ConflictsPanel({
   const headingId = useId();
   const rerun = useSubmission();
   const check = review.conflictCheck;
-  const termNames = useConflictTermNames(check);
+  const termNames = useReviewTermNames(review);
   const changedIds = new Set(review.items.map((item) => item.itemId));
   return (
     <section className="app-card space-y-3 p-3" aria-labelledby={headingId}>

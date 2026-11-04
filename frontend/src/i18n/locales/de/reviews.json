@@ -314,8 +314,7 @@
       "label": "Gliederung des Reviews",
       "needsMe": "braucht Sie",
       "search": "Abschnitte filtern",
-      "units": "Review-Abschnitte",
-      "unnamed": "Ohne Label"
+      "units": "Review-Abschnitte"
     },
     "rename": {
       "explain": "Schreibt die neue IRI in jedes Ontologiemodul und in die Beispiele, Fragen und Labellisten dieses Änderungssatzes, als eine neue Version.",
@@ -580,5 +579,6 @@
     "renamed": "umbenannt",
     "signature_changed": "Domäne, Wertebereich oder Einschränkung geändert"
   },
+  "unnamedTerm": "Ohne Label",
   "you": "Sie"
 }

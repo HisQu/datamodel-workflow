@@ -309,8 +309,7 @@
       "label": "Review outline",
       "needsMe": "needs you",
       "search": "Filter sections",
-      "units": "Review sections",
-      "unnamed": "No label"
+      "units": "Review sections"
     },
     "rename": {
       "explain": "Writes the new IRI in every ontology module and in this change set's own examples, questions and label lists, as one new version.",
@@ -571,5 +570,6 @@
     "renamed": "renamed",
     "signature_changed": "domain, range or restriction changed"
   },
+  "unnamedTerm": "No label",
   "you": "you"
 }
