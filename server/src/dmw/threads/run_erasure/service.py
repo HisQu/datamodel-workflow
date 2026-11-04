@@ -290,17 +290,17 @@ class RunErasure:
             if error.code is not ErrorCode.ILLEGAL_STATE_TRANSITION:
                 raise
             details = error.details or {}
-            return await self._refuse(
-                operation,
-                {
-                    kind: tuple(str(value) for value in values)
-                    for detail, kind in (
-                        ("releases", ErasureKeptKind.RELEASES),
-                        ("built_on", ErasureKeptKind.LINEAGE),
-                    )
-                    if isinstance(values := details.get(detail), list) and values
-                },
-            )
+            kept: Kept = {
+                kind: tuple(str(value) for value in values)
+                for detail, kind in (
+                    ("releases", ErasureKeptKind.RELEASES),
+                    ("built_on", ErasureKeptKind.LINEAGE),
+                )
+                if isinstance(values := details.get(detail), list) and values
+            }
+            if operation.proposals:  # module B erased them all just before
+                kept[ErasureKeptKind.ALREADY_ERASED] = operation.proposals
+            return await self._refuse(operation, kept)
         return await self._records.move(operation, ErasureState.REMOVING_RUNS)
 
     async def _remove_runs(self, operation: ErasureOperation, actor: UserId) -> ErasureOperation:
