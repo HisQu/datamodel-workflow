@@ -94,6 +94,40 @@ async def test_an_own_workflow_derived_under_its_own_name_is_its_next_version(
 
 
 @pytest.mark.asyncio
+async def test_an_own_workflow_the_bindings_run_derived_under_its_own_name_is_its_next_version(
+    content_module: ContentModule,
+) -> None:
+    """Spec: as above, for the project's own Workflow its bindings run (ADR-0037 D2), as the
+    project's copy of a library root is once derived: the derivation would switch the bindings to
+    its copy, but under its own name it is the Workflow's next version, so the bindings keep
+    running the same Workflow and nothing else changes (Sol r1 S1)."""
+    library, version = await library_with_root(content_module)
+    project = await pinning_project(
+        content_module, library, version, runs=(str(library.root.item_id),)
+    )
+    root = await content_module.process_items.open_workflow(library.root)
+    own_id = ItemId.generate()
+    view = await merged(
+        content_module,
+        project,
+        [DeriveItem(source=library.root, content=root, within=library.root, item_id=own_id)],
+    )
+    (own,) = (item.new for item in view.diff.items if item.item_id == own_id)
+    assert own is not None
+    changed = root.model_copy(update={"description": "Runs the annotation, then stops."})
+
+    view = await proposed(
+        content_module,
+        project,
+        [DeriveItem(source=own, content=changed, within=own, item_id=ItemId.generate())],
+    )
+
+    assert [(item.item_id, item.change) for item in view.diff.items] == [
+        (own_id, FileChangeKind.MODIFIED)
+    ]
+
+
+@pytest.mark.asyncio
 async def test_an_own_workflow_derived_under_a_new_name_is_a_separate_copy(
     content_module: ContentModule,
 ) -> None:
