@@ -12193,6 +12193,16 @@
         "title": "MountPolicy",
         "type": "string"
       },
+      "NamespaceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "namespace": {"title": "Namespace", "type": "string"},
+          "prefix": {"title": "Prefix", "type": "string"}
+        },
+        "required": ["prefix", "namespace"],
+        "title": "NamespaceBody",
+        "type": "object"
+      },
       "NewReviewRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -12416,6 +12426,12 @@
             "title": "Modules",
             "type": "array"
           },
+          "namespaces": {
+            "description": "The namespaces the modules read declare (their @prefix declarations), a namespace with no term yet too; each prefix once, the first module's; by prefix.",
+            "items": {"$ref": "#/components/schemas/NamespaceBody"},
+            "title": "Namespaces",
+            "type": "array"
+          },
           "terms": {
             "description": "By kind, then IRI.",
             "items": {"$ref": "#/components/schemas/TermCardBody"},
@@ -12428,7 +12444,7 @@
             "type": "string"
           }
         },
-        "required": ["version", "modules", "terms"],
+        "required": ["version", "modules", "terms", "namespaces"],
         "title": "OntologyTermListingBody",
         "type": "object"
       },

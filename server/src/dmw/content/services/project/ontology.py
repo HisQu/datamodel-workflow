@@ -11,6 +11,7 @@ parsed modules of the few most recent versions are kept in memory.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.conflicts.item_usage import connected_item_usages
@@ -90,6 +91,10 @@ class OntologyTermListing:
     modules: tuple[OntologyModuleSummary, ...]
     """The modules read, in listing order."""
     terms: tuple[OntologyTerm, ...]
+    namespaces: Mapping[str, str]
+    """Prefix → namespace, as the modules read declare them (`ModelGraph.prefixes`), a namespace
+    with no term yet too: which addresses are the model's own (Johannes, 4 Nov: "we should not
+    assume things that aren't there yet")."""
 
     @property
     def modules_read(self) -> tuple[VersionRef, ...]:
@@ -209,6 +214,7 @@ class OntologyService:
                 for module in model.modules
             ),
             terms=tuple(term for term in model.terms.values() if term.kind in term_kinds),
+            namespaces=MappingProxyType(model.prefixes),
         )
 
     async def slice(

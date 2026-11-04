@@ -86,10 +86,19 @@ class OntologyModuleBody(_Body):
     )
 
 
+class NamespaceBody(_Body):
+    prefix: str
+    namespace: str
+
+
 class OntologyTermListingBody(_Body):
     version: str = Field(description="Model version reference: <collection id>@<commit>.")
     modules: list[OntologyModuleBody] = Field(description="The modules read, in listing order.")
     terms: list[TermCardBody] = Field(description="By kind, then IRI.")
+    namespaces: list[NamespaceBody] = Field(
+        description="The namespaces the modules read declare (their @prefix declarations), "
+        "a namespace with no term yet too; each prefix once, the first module's; by prefix."
+    )
 
     @classmethod
     def of(cls, listing: OntologyTermListing) -> Self:
@@ -112,6 +121,10 @@ class OntologyTermListingBody(_Body):
                 for module in listing.modules
             ],
             terms=[TermCardBody.of(term) for term in listing.terms],
+            namespaces=[
+                NamespaceBody(prefix=prefix, namespace=namespace)
+                for prefix, namespace in sorted(listing.namespaces.items())
+            ],
         )
 
 

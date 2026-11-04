@@ -12707,6 +12707,13 @@ export interface components {
          * @enum {string}
          */
         MountPolicy: "automatic" | "on_demand";
+        /** NamespaceBody */
+        NamespaceBody: {
+            /** Namespace */
+            namespace: string;
+            /** Prefix */
+            prefix: string;
+        };
         /** NewReviewRequestBody */
         NewReviewRequestBody: {
             /**
@@ -12855,6 +12862,11 @@ export interface components {
              * @description The modules read, in listing order.
              */
             modules: components["schemas"]["OntologyModuleBody"][];
+            /**
+             * Namespaces
+             * @description The namespaces the modules read declare (their @prefix declarations), a namespace with no term yet too; each prefix once, the first module's; by prefix.
+             */
+            namespaces: components["schemas"]["NamespaceBody"][];
             /**
              * Terms
              * @description By kind, then IRI.
