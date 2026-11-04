@@ -10,9 +10,10 @@ import { runLinkKind } from "./runLinks";
 /**
  * A link in a Run's text (Johannes, 4 Nov 15:59: "we should not assume things that aren't there
  * yet"): a term the data model knows at the Run's version opens DMW's own term card, by its name
- * or by the words the link was written with; an address DMW can't vouch for, or any address
- * before the model says what it is, stays plain, copyable text with the link's words, never a
- * link that may lead nowhere; any other link stays a link. Outside a Run, every link stays a link.
+ * or by the words the link was written with; an address DMW can't vouch for (`runLinkKind`: one
+ * written bare that isn't a known term, built provisionally), or any address before the model
+ * says what it is, stays plain, copyable text with the link's words, never a link that may lead
+ * nowhere; a link written with its own words stays a link. Outside a Run, every link stays a link.
  */
 function RunLink({ href = "", children, node: _node, ...anchorProps }: AnchorHTMLAttributes<HTMLAnchorElement> & { node?: unknown }) {
   const thread = useContext(ThreadContext);
@@ -21,7 +22,7 @@ function RunLink({ href = "", children, node: _node, ...anchorProps }: AnchorHTM
   // An address written bare, autolinked: its words are the address itself.
   const words = Children.toArray(children);
   const bare = words.length === 1 && words[0] === href;
-  switch (commit === null ? "web" : runLinkKind(href, cards)) {
+  switch (commit === null ? "web" : runLinkKind(href, cards, bare)) {
     case "term":
       return <TermLink iri={href} commit={commit} cards={cards}>{bare ? undefined : children}</TermLink>;
     case "unvouched":

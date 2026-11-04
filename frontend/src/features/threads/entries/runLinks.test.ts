@@ -24,7 +24,7 @@ describe("a link in a Run's text", () => {
   });
 
   // The orchestrator's decision of 4 Nov 16:21 (option 2, built provisionally): no model data declares a namespace
-  // such as the RG extension's, so an address the agent wrote bare that isn't a known term is plain text, wherever it
+  // such as a project's own unregistered extension, so an address the agent wrote bare that isn't a known term is plain text, wherever it
   // points. The cost: a bare docs address loses its click; written with its own words, it stays a link.
   it("is an address DMW can't vouch for when written bare and not a known term, in any namespace", () => {
     expect(runLinkKind("https://example.invalid/unregistered-extension#ProposedTerm", CARDS, BARE)).toBe("unvouched");
