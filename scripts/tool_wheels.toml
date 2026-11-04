@@ -11,12 +11,18 @@
 # a build of any other digest is refused, here and when a connector release is packaged, which
 # carries these wheels (plan CI-4.6). A change to the package moves its digest here, in a
 # reviewed commit (`just tool-wheels` prints the new one).
+#
+# A Git package may name the sha256 of its reviewed wheel too: then a release carries it, those
+# bytes only, passed in with `--carry-wheels` because a release job can't reach the repository
+# and its builds aren't reproducible (docs/connector-release.md RE-2). A new commit needs a new
+# reviewed wheel and its digest here. `just tool-wheels` checks only its version.
 
 [[packages]]
 name = "embedding"
 version = "0.5.1"
 git = "ssh://git@github.com/HisQu/Embedding.git"
 commit = "803a4617e3afebee08c1a5cc4f6edb46afae8177"
+sha256 = "4fd2edd73100548974746690c6771d2baa9234be0ccff5bd7b003c37a7552f31"
 # Tools pin `embedding[encode,faiss]==0.5.1` (vector-search.md, As built: the framework).
 
 [[packages]]

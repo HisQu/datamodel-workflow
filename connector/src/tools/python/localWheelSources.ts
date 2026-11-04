@@ -12,6 +12,8 @@ const normalize = (name: string): string => name.toLowerCase().replaceAll(/[-_.]
 interface LocalWheel {
   readonly version: string;
   readonly file: string;
+  /** Carried by the release: the reviewed bytes, which win over a wheel folder's file of the same version. */
+  readonly carried: boolean;
   /** Hashed only for a wheel the tool's pin selects. */
   readonly sha256: () => string;
 }
@@ -22,26 +24,30 @@ interface LocalWheel {
  * hash check; a wheel in a `find_links` folder to the digest of the file as it is. */
 export function localWheelConstraints(folders: readonly string[], carried: readonly CarriedWheel[], dependencies: readonly string[]): string {
   const wheels = new Map<string, LocalWheel[]>();
-  const add = (file: string, sha256: () => string): void => {
+  const add = (file: string, sha256: () => string, isCarried: boolean): void => {
     const match = /^([^-]+)-([^-]+)-.*\.whl$/.exec(path.basename(file));
     if (match?.[1] === undefined || match[2] === undefined) return;
     const name = normalize(match[1]);
     const entries = wheels.get(name) ?? [];
-    entries.push({ version: match[2], file: path.resolve(file), sha256 });
+    entries.push({ version: match[2], file: path.resolve(file), carried: isCarried, sha256 });
     wheels.set(name, entries);
   };
-  for (const wheel of carried) add(wheel.file, () => wheel.sha256);
+  for (const wheel of carried) add(wheel.file, () => wheel.sha256, true);
   for (const folder of folders) {
     if (!fs.existsSync(folder)) continue;
-    for (const file of fs.readdirSync(folder)) add(path.join(folder, file), () => createHash("sha256").update(fs.readFileSync(path.join(folder, file))).digest("hex"));
+    for (const file of fs.readdirSync(folder)) add(path.join(folder, file), () => createHash("sha256").update(fs.readFileSync(path.join(folder, file))).digest("hex"), false);
   }
   return [...new Set([...firstPartyNames, ...wheels.keys()])].sort().map((name) => {
     const declared = dependencies.find((dependency) => normalize(dependency.split(/[[=]/)[0] ?? "") === name);
     const version = declared?.split("==")[1];
     const matching = (wheels.get(name) ?? []).filter((wheel) => version === undefined || wheel.version === version);
+    // A version the release carries comes from the release: its reviewed bytes, not another build
+    // of that version in a wheel folder (those builds aren't reproducible, connector-release.md RE-2).
+    const carriedVersions = new Set(matching.filter((wheel) => wheel.carried).map((wheel) => wheel.version));
+    const preferred = matching.filter((wheel) => wheel.carried || !carriedVersions.has(wheel.version));
     // The same bytes carried and in a wheel folder are one candidate: the carried one, listed first.
     const byDigest = new Map<string, { readonly file: string; readonly sha256: string }>();
-    for (const wheel of matching) {
+    for (const wheel of preferred) {
       const sha256 = wheel.sha256();
       if (!byDigest.has(sha256)) byDigest.set(sha256, { file: wheel.file, sha256 });
     }
