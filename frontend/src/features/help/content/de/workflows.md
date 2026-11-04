@@ -51,7 +51,6 @@ Schritt startet, und wählen Sie **Prozessschema vorschlagen**. Es geht ins Revi
 Wenn ein bestimmtes Prozessschema genau zu den Ergebnissen führt, die Sie erwarten, können Sie
 mit ihm eine Stapelverarbeitung starten, um es effizient auf eine große Menge von Dokumenten anzuwenden.
 Für jedes Dokument wird ein einzelner Durchlauf erstellt, der in Ihrem Menü **Durchläufe** erscheint.
-Wie das geht, steht unter [Auf viele Dokumente anwenden](/help/batches).
 
 Idealerweise sollten Sie bei Prozessschemata, die Sie für Stapelverarbeitungen verwenden wollen, so
 wenige Arbeitsschritte, die menschliche Eingaben benötigen, wie möglich verwenden.

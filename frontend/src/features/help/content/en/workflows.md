@@ -48,7 +48,7 @@ when each step starts, and press **Propose the process schema**. It goes to revi
 
 When a process schema gives exactly the results you expect, you can start a batch with it to
 apply it to many documents at once. Each document gets a Run of its own, which shows under
-**Runs**. How to do it is in [Run on many documents](/help/batches).
+**Runs**.
 
 Process schemas you want to run as a batch work best with as few steps that need a person as
 possible.
