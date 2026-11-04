@@ -406,7 +406,6 @@ class Hosting:
         await self._system_hosting_entry(
             loaded, HostingChange.WENT_LIVE, HostingReason.CONNECTOR_RETURNED, connector_id
         )
-        await self._context.runner.advance(thread_id)
 
     async def _hosting_entry(
         self,
@@ -448,7 +447,8 @@ class Hosting:
         except DmwError as error:
             if error.code is not ErrorCode.THREAD_LOG_CONFLICT:
                 raise
-            # Someone wrote meanwhile; the next sweep or reconnect looks again.
+        # On a conflict the next sweep looks again; as `_after`, refresh the list's record (W-22).
+        await self._context.runner.advance(loaded.thread.thread_id)
 
     async def _after(self, thread_id: ThreadId) -> LoadedThread:
         await self._context.runner.advance(thread_id)
