@@ -1,5 +1,7 @@
 """Item edits planned as tree changes on a commit of a project's content (D-11, D-12):
-derivations expanded into ordinary edits first (ADR-0037 D7), the kinds they write admitted,
+derivations expanded into ordinary edits first (ADR-0037 D7), then a new Workflow under a held
+name made that Workflow's next version (`named_versions.py`, workflow-names WN-3), the kinds
+they write admitted,
 then new pins admitted and checked, no required library unpinned (ADR-0037 D2), every edit
 validated against the bindings the commit leaves, no new item may take an ID another
 project's content holds (D-3), and every pin a definition writes is one the project may name
@@ -11,16 +13,19 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from dmw.content.project.bindings_edits import bindings_changes, pins_dropped, pins_written
-from dmw.content.project.edit_operations import edited_kind
+from dmw.content.project.edit_operations import CarryCopies, DeriveItem, edited_kind
 from dmw.content.project.item_derivations import derived_edits
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.maintained_edits import checked_maintained_edits
+from dmw.content.project.named_versions import TreeWorkflows, named_edits
 from dmw.content.project.project_repository import held_derivations, ontology_module_files
 from dmw.content.services.change_sets.pin_admission import require_admitted_edits
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import version_types
+from dmw.content.services.process.process_listing import ListedModule, module_workflows
 from dmw.content.services.process.project_libraries import (
+    bindings_closure,
     library_closure,
     read_bindings,
     searched_modules,
@@ -31,8 +36,10 @@ from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Sequence
+    from collections.abc import Awaitable, Callable, Iterable, Sequence
 
+    from dmw.content.process.bindings import BindingsAt
+    from dmw.content.process.workflow_offers import ListedWorkflow
     from dmw.content.project.edit_operations import ItemEdit, ProjectEdit
     from dmw.content.project.item_edits import PlannedItemEdits
     from dmw.content.services.context import ContentContext
@@ -78,10 +85,14 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
     admit_pins: PinAdmission,
     admit_kinds: KindAdmission = ANY_ITEM_KIND,
     rebuilt: frozenset[ItemId] = frozenset(),
+    exact_items: bool = False,
 ) -> PlannedItemEdits:
     """The edits as tree changes on `at_commit`; raises if any edit is invalid, or
     creates an item whose ID another project holds. A derivation is expanded into the
-    ordinary edits it makes before anything is checked, so every rule below sees them;
+    ordinary edits it makes before anything is checked, so every rule below sees them; then
+    a new Workflow under a name a current one holds becomes its next version (`named_edits`),
+    unless the caller keeps every item as declared (`exact_items`: a seed's load replaying
+    its recorded history, which its route admits, WN-3f);
     `admit_kinds` is asked about the kinds they write. Pins next: definitions may use them.
     `admit_pins` is asked about the pins the edits write anew compared with `at_commit`,
     the commit they are written on, so a pin kept at its version is not asked again. An edit
@@ -107,7 +118,11 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
             ontology_modules=lambda: ontology_module_files(store, at_commit),
             held_derivations=cache(lambda: held_derivations(store, at_commit, context.item_files)),
         )
-        return edit_context, derived_edits(edits, edit_context)
+        expanded = derived_edits(edits, edit_context)
+        if exact_items:
+            return edit_context, expanded
+        tree = _tree_workflows(context, own[0], edit_context.stored_bindings)
+        return edit_context, named_edits(expanded, tree, origins=_origins(edits, len(expanded)))
 
     edit_context, item_edits = await in_worker_thread(expand)
     await admit_kinds(frozenset(edited_kind(edit) for edit in item_edits))
@@ -142,6 +157,36 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
         context, collection_id, edit_context, item_edits, plan.created_item_ids
     )
     return plan
+
+
+def _tree_workflows(
+    context: ContentContext, version: CollectionVersionRef, stored: BindingsAt | None
+) -> TreeWorkflows:
+    """The Workflows of the tree at `version` and of the libraries its bindings pin, each
+    read only when the commit writes a Workflow. Synchronous."""
+
+    def listed(modules: Iterable[ListedModule]) -> list[ListedWorkflow]:
+        return [named for named, _ in module_workflows(context, modules)]
+
+    pinned = None if stored is None else stored.bindings
+    return TreeWorkflows(
+        own=lambda: listed((ListedModule(version, None),)),
+        libraries=lambda: listed(
+            ListedModule(library.version, library.project_id)
+            for library in bindings_closure(context, pinned, version.collection_id)
+        ),
+    )
+
+
+def _origins(edits: Sequence[ProjectEdit], expanded: int) -> tuple[int, ...]:
+    """The caller's edit each expanded edit came from: `derived_edits` keeps each edit in its
+    place and puts the ones a derivation or carry moves after them, which come from the
+    first of those."""
+    moving = next(
+        (index for index, edit in enumerate(edits) if isinstance(edit, DeriveItem | CarryCopies)),
+        max(len(edits) - 1, 0),
+    )
+    return (*range(len(edits)), *(moving,) * (expanded - len(edits)))
 
 
 async def _held_by_a_pinned_library(

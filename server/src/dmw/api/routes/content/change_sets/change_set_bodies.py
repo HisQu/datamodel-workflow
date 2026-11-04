@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Literal, Self
+from typing import TYPE_CHECKING, Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -29,6 +29,13 @@ class _Body(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
+EXACT_ITEMS_DESCRIPTION: Final = (
+    "Keep every item as declared: a new Workflow under a name a current Workflow holds stays a "
+    "new item instead of becoming that Workflow's next version, and no name rule refuses an "
+    "edit. For loaders replaying recorded history; needs `manage_project_settings` in the project."
+)
+
+
 class ChangeSetProposalBody(_Body):
     client_key: str | None = Field(
         default=None,
@@ -43,6 +50,7 @@ class ChangeSetProposalBody(_Body):
     edits: list[ChangeSetEditBody] = Field(
         description="Item edits of the first commit; edits that change nothing open no change set."
     )
+    exact_items: bool = Field(default=False, description=EXACT_ITEMS_DESCRIPTION)
 
 
 class ChangeSetCommitBody(_Body):
@@ -55,6 +63,7 @@ class ChangeSetCommitBody(_Body):
         description="Key of this write. The change set keeps its last keyed write with the "
         "head it left, so a caller resuming its own commits sees whether anyone else committed.",
     )
+    exact_items: bool = Field(default=False, description=EXACT_ITEMS_DESCRIPTION)
 
 
 class TransitionBody(_Body):

@@ -6976,6 +6976,12 @@ export interface components {
             /** Edits */
             edits: components["schemas"]["ChangeSetEditBody"][];
             /**
+             * Exact Items
+             * @description Keep every item as declared: a new Workflow under a name a current Workflow holds stays a new item instead of becoming that Workflow's next version, and no name rule refuses an edit. For loaders replaying recorded history; needs `manage_project_settings` in the project.
+             * @default false
+             */
+            exact_items: boolean;
+            /**
              * Expected Head
              * @description The head the edits were made on.
              */
@@ -7034,6 +7040,12 @@ export interface components {
              * @description Item edits of the first commit; edits that change nothing open no change set.
              */
             edits: components["schemas"]["ChangeSetEditBody"][];
+            /**
+             * Exact Items
+             * @description Keep every item as declared: a new Workflow under a name a current Workflow holds stays a new item instead of becoming that Workflow's next version, and no name rule refuses an edit. For loaders replaying recorded history; needs `manage_project_settings` in the project.
+             * @default false
+             */
+            exact_items: boolean;
             /** Title */
             title: string;
         };

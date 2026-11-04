@@ -49,12 +49,16 @@ const readProposalOutcome = (body: unknown): ProposalOutcome =>
     ? { kind: "nothingToChange" }
     : { kind: "proposed", changeSetId: readChangeSetId(body) };
 
-/** Open a change set with the edits as its first commit, unless they change nothing. */
+/**
+ * Open a change set with the edits as its first commit, unless they change nothing. A new
+ * Workflow under a name a current one holds saves as its next version (`exact_items` is a
+ * seed loader's, never the app's).
+ */
 export function proposeItemEdits(projectId: string, title: string, edits: readonly ItemEdit[]): Promise<ProposalOutcome> {
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/content/change-sets`,
-    body: jsonBody({ title, description: "", edits: [...edits] } satisfies ApiSchema<"ChangeSetProposalBody">),
+    body: jsonBody({ title, description: "", edits: [...edits], exact_items: false } satisfies ApiSchema<"ChangeSetProposalBody">),
     decodeResponse: readProposalOutcome,
   });
 }
@@ -64,7 +68,7 @@ export function commitItemEdits(changeSetId: string, expectedHead: string, edits
   return requestJson({
     method: "POST",
     path: `/content/change-sets/${encodeURIComponent(changeSetId)}/commits`,
-    body: jsonBody({ expected_head: expectedHead, edits: [...edits] } satisfies ApiSchema<"ChangeSetCommitBody">),
+    body: jsonBody({ expected_head: expectedHead, edits: [...edits], exact_items: false } satisfies ApiSchema<"ChangeSetCommitBody">),
     decodeResponse: () => undefined,
   });
 }

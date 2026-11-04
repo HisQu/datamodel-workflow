@@ -3190,6 +3190,12 @@
             "title": "Edits",
             "type": "array"
           },
+          "exact_items": {
+            "default": false,
+            "description": "Keep every item as declared: a new Workflow under a name a current Workflow holds stays a new item instead of becoming that Workflow's next version, and no name rule refuses an edit. For loaders replaying recorded history; needs `manage_project_settings` in the project.",
+            "title": "Exact Items",
+            "type": "boolean"
+          },
           "expected_head": {
             "description": "The head the edits were made on.",
             "title": "Expected Head",
@@ -3290,6 +3296,12 @@
             "items": {"$ref": "#/components/schemas/ChangeSetEditBody"},
             "title": "Edits",
             "type": "array"
+          },
+          "exact_items": {
+            "default": false,
+            "description": "Keep every item as declared: a new Workflow under a name a current Workflow holds stays a new item instead of becoming that Workflow's next version, and no name rule refuses an edit. For loaders replaying recorded history; needs `manage_project_settings` in the project.",
+            "title": "Exact Items",
+            "type": "boolean"
           },
           "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
         },

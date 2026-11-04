@@ -56,7 +56,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Awaitable, Callable, Sequence
     from datetime import date
 
     from dmw.content.conflicts.conflict_checker import ConflictChecker
@@ -77,6 +77,11 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import GitObjectId
 
 _EDITABLE_STATES: Final = frozenset({ChangeSetState.OPEN, ChangeSetState.SENT_BACK})
+
+type _Planning = Callable[
+    [CollectionId, GitObjectId, Sequence[ProjectEdit]], Awaitable[PlannedItemEdits]
+]
+"""A proposal's edits planned on a base, with the proposal's admissions."""
 
 
 @final
@@ -123,6 +128,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         client_key: str | None = None,
         admit_pins: PinAdmission,
         admit_kinds: KindAdmission = ANY_ITEM_KIND,
+        exact_items: bool = False,
     ) -> ChangeSetView | NothingToChange:
         """Open a change set on the latest model version with `edits`, and check it.
 
@@ -130,8 +136,12 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         leave nothing behind, and edits that would store what the version holds open none:
         `NothingToChange`. If `main` moved in between, they are planned again on the
         change set's base. `admit_pins` and `admit_kinds` are asked on each base they are
-        planned on (JD-2)."""
+        planned on (JD-2). `exact_items` keeps every item as declared, a new Workflow under
+        a held name included (`plan_project_edits`); its caller admits it."""
         collection = await self._project_content.open_project_content(project_id, actor)
+        planning = partial(
+            self._planned, admit_pins=admit_pins, admit_kinds=admit_kinds, exact_items=exact_items
+        )
         if client_key is not None:
             if not 1 <= len(client_key) <= 200:
                 raise DmwError(ErrorCode.INVALID_VALUE, "A client key needs 1 to 200 characters.")
@@ -140,11 +150,9 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             )
             if existing is not None:
                 await ensure_proposal_branch(self._context, existing)
-                return await self._resume_proposal(existing, edits, actor, admit_pins, admit_kinds)
+                return await self._resume_proposal(existing, edits, actor, planning)
         main_head = await self._project_content.latest_version(project_id)
-        plan = await self._planned(
-            collection.collection_id, main_head.commit, edits, admit_pins, admit_kinds
-        )
+        plan = await planning(collection.collection_id, main_head.commit, edits)
         if not plan.changes:
             return NothingToChange(version=main_head)
         if client_key is not None:
@@ -158,7 +166,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
                 description=description,
                 origin=origin,
             )
-            return await self._resume_proposal(record, edits, actor, admit_pins, admit_kinds)
+            return await self._resume_proposal(record, edits, actor, planning)
         record = await self._change_sets.open_change_set(
             collection_id=collection.collection_id,
             title=title,
@@ -167,9 +175,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             origin=origin,
         )
         if record.base_commit != main_head.commit:
-            plan = await self._planned(
-                collection.collection_id, record.base_commit, edits, admit_pins, admit_kinds
-            )
+            plan = await planning(collection.collection_id, record.base_commit, edits)
         if await self._commit_plan(record, record.base_commit, plan, actor) is None:
             if not await scrap_unchanged(self._change_sets, record, actor):
                 return await self.change_set_view(record.change_set_id)
@@ -191,6 +197,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         client_key: str | None = None,
         admit_pins: PinAdmission,
         admit_kinds: KindAdmission = ANY_ITEM_KIND,
+        exact_items: bool = False,
     ) -> ChangeSetView:
         """`propose` for edits that always change something; `INVALID_VALUE` if not."""
         proposed = await self.propose(
@@ -203,6 +210,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             client_key=client_key,
             admit_pins=admit_pins,
             admit_kinds=admit_kinds,
+            exact_items=exact_items,
         )
         if isinstance(proposed, NothingToChange):
             raise DmwError(ErrorCode.INVALID_VALUE, "These edits change nothing.")
@@ -213,16 +221,13 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         record: ChangeSetRecord,
         edits: Sequence[ProjectEdit],
         actor: UserId,
-        admit_pins: PinAdmission,
-        admit_kinds: KindAdmission,
+        planning: _Planning,
     ) -> ChangeSetView:
         view = await self.change_set_view(record.change_set_id)
         if view.record.proposal_ready:
             return view
         if record.state is ChangeSetState.OPEN and view.diff.head == record.base_commit:
-            plan = await self._planned(
-                record.collection_id, record.base_commit, edits, admit_pins, admit_kinds
-            )
+            plan = await planning(record.collection_id, record.base_commit, edits)
             # Locations first: every committed item can be found by its bare reference (D-3).
             await self._context.records.item_locations.register(
                 record.collection_id, plan.created_item_ids
@@ -250,6 +255,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         admit_kinds: KindAdmission = ANY_ITEM_KIND,
         rebuilt: frozenset[ItemId] = frozenset(),
         message: str | None = None,
+        exact_items: bool = False,
     ) -> ChangeSetView:
         """Commit `edits` on `expected_head` and check the new head. Edits that change
         nothing make no commit and no new check run. Without `run_checks` the caller runs
@@ -258,11 +264,17 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         about the pins the edits write anew on `expected_head` (JD-2), `admit_kinds` about
         the kinds they write. `rebuilt`: the maintained items the edits rebuild, given only
         by `MaintainedItemService.commit_rebuilt` (ADR-0044). `message` says what the commit
-        is for; by default, what the edits do."""
+        is for; by default, what the edits do. `exact_items`: as `propose` takes it."""
         record, _ = await self.project_change_set(change_set_id)
         await self._require_head(record, expected_head)
         plan = await self._planned(
-            record.collection_id, expected_head, edits, admit_pins, admit_kinds, rebuilt
+            record.collection_id,
+            expected_head,
+            edits,
+            admit_pins=admit_pins,
+            admit_kinds=admit_kinds,
+            rebuilt=rebuilt,
+            exact_items=exact_items,
         )
         if message is not None:
             plan = replace(plan, message=message)
@@ -442,14 +454,16 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             )
         return run
 
-    async def _planned(  # noqa: PLR0913, PLR0917 - one plan and its admissions
+    async def _planned(  # noqa: PLR0913 - one plan and its admissions
         self,
         collection_id: CollectionId,
         at_commit: GitObjectId,
         edits: Sequence[ProjectEdit],
+        *,
         admit_pins: PinAdmission,
         admit_kinds: KindAdmission,
         rebuilt: frozenset[ItemId] = frozenset(),
+        exact_items: bool = False,
     ) -> PlannedItemEdits:
         return await plan_project_edits(
             self._context,
@@ -460,6 +474,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
             admit_pins=admit_pins,
             admit_kinds=admit_kinds,
             rebuilt=rebuilt,
+            exact_items=exact_items,
         )
 
     async def _commit_plan(
