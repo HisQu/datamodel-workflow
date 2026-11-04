@@ -7,7 +7,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
-import { useConflictTermNames } from "../conflicts/conflictTermNames";
+import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import { checkNames } from "../state/mergeBlockReport";
 import CheckFindingView from "../checks/CheckFindingView";
 import { withItemNames } from "../checks/checkFindings";
@@ -17,7 +17,7 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
   const { t } = useTranslation();
   const blocks = review.mergeBlocks;
   const shapes = blocks.shapeViolations;
-  const labels = withItemNames(useConflictTermNames(review.conflictCheck), review.items, [...shapes.introduced, ...shapes.preExisting]);
+  const labels = withItemNames(useReviewTermNames(review), review.items, [...shapes.introduced, ...shapes.preExisting]);
   const checks = checkNames(review, blocks.inconsistencyCheckIds, t);
   const uncompared = checkNames(review, shapes.uncomparedCheckIds, t);
   const revise = checks.length > 0 || shapes.introduced.length > 0 || shapes.unlistedIntroduced > 0;

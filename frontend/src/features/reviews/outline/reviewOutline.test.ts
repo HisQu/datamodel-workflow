@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { CandidateView, ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
 import type { TermLabel } from "../../../api/content/ontologyApi";
+import type { Review } from "../../../api/content/reviewDecoders";
+import { reviewTermNames } from "../conflicts/conflictTermNames";
 import { EX, fictionalReview } from "../state/reviewFixtures";
 import { nextUnresolved, openDecisionCount, outlineRows, reviewOutline, unitName } from "./reviewOutline";
 
 const TYPE = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>";
 const LABEL = "<http://www.w3.org/2000/01/rdf-schema#label>";
+const UNNAMED = "Without a label";
 
 function termUnit(name: string, type: string): ReviewUnit {
   return {
@@ -36,7 +39,7 @@ const ABBEY_CANDIDATE = {
 } as unknown as CandidateView;
 
 function inputs(marks: readonly ReviewMark[] = []) {
-  return { review: fictionalReview(), units: UNITS, marks, candidates: [ABBEY_CANDIDATE], viewer: "ada", viewerCanEdit: true, language: "en" };
+  return { review: fictionalReview(), units: UNITS, marks, candidates: [ABBEY_CANDIDATE], viewer: "ada", viewerCanEdit: true, language: "en", termNames: {}, unnamedTerm: UNNAMED };
 }
 
 describe("reviewOutline", () => {
@@ -76,6 +79,11 @@ describe("reviewOutline", () => {
   });
 });
 
+/** What `unitName` reads: the review, the review's term names in `language` (the conflict check's and the data model's), the fallback. */
+function named(review: Review, language: string, termNames = reviewTermNames(review.conflictCheck, null, language)) {
+  return { review, language, termNames, unnamedTerm: UNNAMED };
+}
+
 // R3-1: a term is named in the reader's language, from the conflict check or the added triples.
 describe("unitName", () => {
   const monk: ReviewUnit = {
@@ -89,15 +97,15 @@ describe("unitName", () => {
 
   it("takes the conflict check's label in the reader's language, then English", () => {
     const review = checked([{ text: "Mönch", language: "de" }, { text: "Monk", language: "en" }]);
-    expect(unitName(monk, review, "en")).toBe("Monk");
-    expect(unitName(monk, review, "de")).toBe("Mönch");
-    expect(unitName(monk, review, "fr")).toBe("Monk");
+    expect(unitName(monk, named(review, "en"))).toBe("Monk");
+    expect(unitName(monk, named(review, "de"))).toBe("Mönch");
+    expect(unitName(monk, named(review, "fr"))).toBe("Monk");
   });
 
   it("reads the added triples' labels the same way when the check names none", () => {
     const review = checked([]);
-    expect(unitName(monk, review, "en")).toBe("Monk");
-    expect(unitName(monk, review, "de")).toBe("Mönch");
+    expect(unitName(monk, named(review, "en"))).toBe("Monk");
+    expect(unitName(monk, named(review, "de"))).toBe("Mönch");
   });
 });
 
@@ -105,5 +113,43 @@ describe("unitName", () => {
 it("reads an added label with escaped quotes as its text", () => {
   const abbey: ReviewUnit = { ...termUnit("Abbey", "Class"), addedTriples: [`<${EX}Abbey> ${LABEL} "Abtei \\"Nord\\""@de .`] };
   const review = fictionalReview();
-  expect(unitName(abbey, { ...review, conflictCheck: null }, "de")).toBe('Abtei "Nord"');
+  expect(unitName(abbey, named({ ...review, conflictCheck: null }, "de"))).toBe('Abtei "Nord"');
+});
+
+// Usability round 4 (P1, P-F, his "raw iris"): "trigger_bearer" in the outline is a raw identifier. "Show labels;
+// with no label, a readable fallback, never the local name."
+describe("a term without a label in the conflict check", () => {
+  const DEFINITION = "<http://www.w3.org/2004/02/skos/core#definition>";
+  const PREFERRED = "<http://www.w3.org/2004/02/skos/core#prefLabel>";
+  const removed = (triples: readonly string[]): ReviewUnit => ({
+    ...termUnit("trigger_bearer", "NamedIndividual"),
+    change: "removed",
+    addedTriples: [],
+    removedTriples: [`<${EX}trigger_bearer> ${TYPE} <http://www.w3.org/2002/07/owl#NamedIndividual> .`, ...triples],
+    addedCount: 0,
+    removedCount: triples.length + 1,
+  });
+  const unchecked = { ...fictionalReview(), conflictCheck: null };
+
+  // The orchestrator, 4 Nov: a project's terms can carry their labels in its pinned core modules, not in the change
+  // set; the review's term names hold the data model's label at the change set's model version.
+  it("is named by the data model's label the review's term names hold", () => {
+    expect(unitName(removed([]), named(unchecked, "en", { [`${EX}trigger_bearer`]: "Holder trigger" }))).toBe("Holder trigger");
+  });
+
+  it("is named by a label among its removed triples, any label property", () => {
+    expect(unitName(removed([`<${EX}trigger_bearer> ${PREFERRED} "Pfründeninhaber"@de .`]), named(unchecked, "de"))).toBe("Pfründeninhaber");
+  });
+
+  it("is named by the start of its definition, never its IRI's end", () => {
+    const definition = "The trigger that names who holds the benefice before the petition, as the register's formulas give it.";
+    const name = unitName(removed([`<${EX}trigger_bearer> ${DEFINITION} "${definition}"@en .`]), named(unchecked, "en"));
+    expect(name.startsWith("The trigger that names who holds the benefice")).toBe(true);
+    expect(name.endsWith("…")).toBe(true);
+    expect(name).not.toContain("trigger_bearer");
+  });
+
+  it("with neither, says it has no label", () => {
+    expect(unitName(removed([]), named(unchecked, "en"))).toBe(UNNAMED);
+  });
 });

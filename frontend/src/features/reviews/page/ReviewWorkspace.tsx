@@ -20,6 +20,7 @@ import PresenceBar from "../context/PresenceBar";
 import { othersAt } from "../context/presenceNames";
 import DownloadMenu from "../decide/DownloadMenu";
 import FocusPane from "../focus/FocusPane";
+import { useReviewTermNames } from "../conflicts/conflictTermNames";
 import OutlinePane from "../outline/OutlinePane";
 import { adjacentUnit, nextUnresolved, openDecisionCount, outlineRows, reviewOutline, type OutlineFilter } from "../outline/reviewOutline";
 import { allows, type DecisionAction } from "../state/decisionRules";
@@ -131,12 +132,13 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
   const changeSetOpen = loaded !== null && (loaded.changeSet.state === "open" || loaded.changeSet.state === "sent_back");
   // Decided by module B on the change set's own project, not on the one chosen above.
   const canEdit = loaded !== null && allows(loaded, "edit");
+  const termNames = useReviewTermNames(loaded);
   const inputs = useMemo(
     () =>
       loaded === null || unitsValue === null
         ? null
-        : { review: loaded, units: unitsValue.units, marks: unitsValue.marks, candidates: listing?.candidates ?? [], viewer: people.currentUserId, viewerCanEdit: canEdit, language },
-    [loaded, unitsValue, listing, people.currentUserId, canEdit, language],
+        : { review: loaded, units: unitsValue.units, marks: unitsValue.marks, candidates: listing?.candidates ?? [], viewer: people.currentUserId, viewerCanEdit: canEdit, language, termNames, unnamedTerm: t("reviews.unnamedTerm") },
+    [loaded, unitsValue, listing, people.currentUserId, canEdit, language, termNames, t],
   );
   const groups = useMemo(() => (inputs === null ? [] : reviewOutline(inputs, filter, text)), [inputs, filter, text]);
   const rows = useMemo(() => (inputs === null ? [] : outlineRows(inputs)), [inputs]);
@@ -453,7 +455,6 @@ export default function ReviewWorkspace({ changeSetId, place }: ReviewWorkspaceP
               marks={unitsValue?.marks ?? []}
               discussion={preloaded}
               canEdit={canEdit}
-              canMark={canMark}
               requests={requests.state.status === "loaded" ? requests.state.value : []}
               canAsk={allows(value, "request_review")}
               onEdit={setEditing}

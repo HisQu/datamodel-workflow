@@ -67,9 +67,12 @@ it("hides an empty discussion, frame and all, from someone who can't comment (P-
   expect(host.textContent).toBe("");
 });
 
-it("shows someone who may comment an empty discussion in its frame", async () => {
+// Spec: F145 ("Empty sections go") and usability round 4 (P2, the review's Context panel): the way to comment, in its
+// frame, without a "No comments yet." filler above it.
+it("gives someone who may comment the way to comment, without a filler sentence", async () => {
   may.comment = true;
   await showEmpty();
   expect(host.textContent).toContain("frame title");
-  expect(host.textContent).toContain("discussion.empty");
+  expect(host.querySelector("textarea")).not.toBeNull();
+  expect(host.textContent).not.toContain("discussion.empty");
 });
