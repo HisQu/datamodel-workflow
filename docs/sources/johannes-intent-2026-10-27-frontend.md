@@ -2222,6 +2222,10 @@ On 0.1.8's risk note (a test setup holding a separately built embedding 0.5.1 wo
 >
 > Also does it work on mac? We have the target buildnon git ci for it, don't waste git ci but it should have tokens for specifically started runs just for that
 
+At 07:07:
+
+> If the github ci is out of credits on the hisqu org can we try set it up on my own github as a workaround under Krarilotus?
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
