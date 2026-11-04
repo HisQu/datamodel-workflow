@@ -73,8 +73,34 @@ rgd:no-expression a rgo:Regesta ; fcx:dateRecord rgd:no-expression-date .
 rgd:no-expression-date time:hasTRS fcx:julianCalendar ; time:year "1411"^^time:generalYear .
 
 rgd:no-year a rgo:Regesta ; fcx:dateRecord rgd:no-year-date .
-rgd:no-year-date fcx:originalExpression "22. oct." ; time:hasTRS fcx:julianCalendar ;
+rgd:no-year-date fcx:originalExpression "22. oct." ; fcx:dateRole rgo:terminal-date ;
+    time:hasTRS fcx:julianCalendar ;
     time:month "--10"^^time:generalMonth ; time:day "---22"^^time:generalDay .
+
+rgd:year-dropped a rgo:Regesta ; fcx:dateRecord rgd:year-dropped-date .
+rgd:year-dropped-date fcx:originalExpression "3 mai. 1411" ; fcx:dateRole rgo:terminal-date ;
+    time:hasTRS fcx:julianCalendar ;
+    time:month "--05"^^time:generalMonth ; time:day "---03"^^time:generalDay .
+
+rgd:month-dropped a rgo:Regesta ; fcx:dateRecord rgd:month-dropped-date .
+rgd:month-dropped-date fcx:originalExpression "3 mai. 1411" ; fcx:dateRole rgo:terminal-date ;
+    time:hasTRS fcx:julianCalendar ;
+    time:year "1411"^^time:generalYear ; time:day "---03"^^time:generalDay .
+
+rgd:day-dropped a rgo:Regesta ; fcx:dateRecord rgd:day-dropped-date .
+rgd:day-dropped-date fcx:originalExpression "3. mai. 1411" ; fcx:dateRole rgo:terminal-date ;
+    time:hasTRS fcx:julianCalendar ;
+    time:year "1411"^^time:generalYear ; time:month "--05"^^time:generalMonth .
+
+rgd:no-role a rgo:Regesta ; fcx:dateRecord rgd:no-role-date .
+rgd:no-role-date fcx:originalExpression "3 mai. 1411" ; time:hasTRS fcx:julianCalendar ;
+    time:year "1411"^^time:generalYear ; time:month "--05"^^time:generalMonth ;
+    time:day "---03"^^time:generalDay .
+
+rgd:two-days a rgo:Regesta ; fcx:dateRecord rgd:two-days-date .
+rgd:two-days-date fcx:originalExpression "21 (26) iul. 1414" ; fcx:dateRole rgo:terminal-date ;
+    time:hasTRS fcx:julianCalendar ; time:year "1414"^^time:generalYear ;
+    time:month "--07"^^time:generalMonth ; time:day "---21"^^time:generalDay .
 
 rgd:month-precision a rgo:Regesta ; fcx:dateRecord rgd:month-precision-date .
 rgd:month-precision-date fcx:originalExpression "<oct. 1411>" ; fcx:dateRole rgo:terminal-date ;
@@ -152,6 +178,18 @@ def _date_findings(report: CheckReport) -> dict[str, set[FindingSeverity]]:
     return findings
 
 
+def _violation_messages(report: CheckReport) -> dict[str, set[str]]:
+    """The date shapes' violation messages by focus node (`rgd:` names)."""
+    messages: dict[str, set[str]] = {}
+    for result in report.results:
+        if result.kind is CheckKind.SHAPES and result.check_id.startswith(DATE_SHAPES):
+            for finding in result.findings:
+                if finding.severity is FindingSeverity.VIOLATION:
+                    focus = (finding.focus or "").strip("<>").removeprefix(DATA)
+                    messages.setdefault(focus, set()).add(finding.message)
+    return messages
+
+
 def test_a_date_written_without_its_parts_or_as_a_stated_date_fails(
     reports: dict[str, CheckReport],
 ) -> None:
@@ -165,8 +203,23 @@ def test_a_date_written_without_its_parts_or_as_a_stated_date_fails(
         "gregorian-year-date": {violation},
         "no-expression-date": {violation},
         "no-year-date": {warning},
+        "year-dropped-date": {violation, warning},
+        "month-dropped-date": {violation},
+        "day-dropped-date": {violation},
+        "no-role-date": {violation},
         "undated": {warning},
     }
+
+
+def test_a_part_the_date_gives_is_never_dropped(reports: dict[str, CheckReport]) -> None:
+    # Spec: rule 2.9 "only the components the expression gives (time:year, time:month,
+    # time:day), never filled in", and with the date record its fcx:dateRole. A part the
+    # expression gives is required: "3 mai. 1411" has its year, its month and its day.
+    violations = _violation_messages(reports["fictional dates"])
+    assert [m for m in violations["year-dropped-date"] if "year" in m] != []
+    assert [m for m in violations["month-dropped-date"] if "month" in m] != []
+    assert [m for m in violations["day-dropped-date"] if "day" in m] != []
+    assert [m for m in violations["no-role-date"] if "fcx:dateRole" in m] != []
 
 
 def test_a_partial_date_gives_only_the_parts_its_expression_gives(
@@ -177,6 +230,7 @@ def test_a_partial_date_gives_only_the_parts_its_expression_gives(
     findings = _date_findings(reports["fictional dates"])
     assert "month-precision" not in findings
     assert "month-precision-date" not in findings
+    assert "two-days-date" not in findings, "'21 (26) iul.' gives two days: one record each"
     assert findings["no-year-date"] == {FindingSeverity.WARNING}, "a date without a year warns"
 
 
