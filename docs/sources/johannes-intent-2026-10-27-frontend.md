@@ -2908,6 +2908,12 @@ On the orchestrator putting "a short Workflow name" on the after-workshop list (
 
 > We donÄt put it on the lsit i jsut said how it works on t3 code just do as i asaid for now i defined it pretty clear what my intent is
 
+On connector 0.1.9's release run coming out without update signatures (23:21):
+
+> Can you jsut do the approval i donÄT get why i need to do that and how i am at khaleesi right now can i do that from here?
+
+> and did we not by now have our own signing process for the DMW being the author and signing thigns with its key?
+
 > ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
 
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
