@@ -41,19 +41,27 @@ export default function RegestSections({ document, lines, conclusions, labels, n
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? "en";
   const shown = useMemo(() => [...lines, ...conclusions.map((conclusion) => conclusion.line)], [lines, conclusions]);
+  // A text's archive reference stands in its head (`regestFacts`); no entity card names it again (usability round 5:
+  // "keep each archive reference once").
+  const archived = useMemo(() => {
+    const archive = profile.texts?.archive ?? new Set<string>();
+    return new Set(shown.flatMap((line) => line.layout.said.flatMap((description) => description.rows
+      .filter((row) => archive.has(row.property))
+      .flatMap((row) => row.values.flatMap((value) => (value.kind === "individual" ? [value.individual.iri] : []))))));
+  }, [shown, profile]);
   const groups = useMemo(() => {
     // A class's parents from the first model version shown that knows it.
     const parentsOf = (iri: string) => [...cards.values()].find((terms) => terms?.has(iri) === true)?.get(iri)?.parents ?? [];
     return entityGroups({
       document,
       lines: shown,
-      individuals,
+      individuals: individuals.filter((individual) => !archived.has(individual.iri)),
       isEvidence: (individual) => isEvidenceIndividual(individual, profile, parentsOf),
       classesAbove: (classes) => classesAbove(classes, parentsOf),
       links: profile.entityLinks,
       partOf: new Map([...placement.parts].flatMap(([segmentPath, placed]) => placed.map((statement) => [statement.key, segmentPath] as const))),
     }, profile.entities);
-  }, [document, shown, individuals, profile, cards, placement]);
+  }, [document, shown, individuals, archived, profile, cards, placement]);
   const lineOf = new Map(shown.map((line) => [line.shown.key, line]));
   // A line without a number, such as a relation, by what it says: the label of its first property.
   const labelOf = (key: string) => {

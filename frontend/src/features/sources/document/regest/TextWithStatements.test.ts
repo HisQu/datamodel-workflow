@@ -194,6 +194,40 @@ it("heads the regest with its counts and years, and each text with its date and 
   }
 });
 
+it("names a text's archive reference once, in its head, not again as an entity card", async () => {
+  // Spec: usability round 5 (4 Nov), P3: "Archive references show three times: in the header, in the text and as an
+  // 'Other' card · keep each archive reference once". As in the extraction, a statement of its own introduces it.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  Element.prototype.scrollIntoView = vi.fn();
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: {
+    evidence: { classes: [`${MODEL}Attestation`] },
+    texts: { classes: [`${MODEL}Regest`], archive: [`${MODEL}inArchive`] },
+    entities: [{ classes: [`${MODEL}Person`], title: [{ language: "en", text: "Persons" }] }],
+  } } }));
+  const regest = statement(1, [triple("regest1", TYPE, `<${MODEL}Regest>`), triple("regest1", `${MODEL}inArchive`, `<${ENTITY}archive1>`)]);
+  const archive = statement(2, [triple("archive1", TYPE, `<${MODEL}Unit>`), triple("archive1", LABEL, '"S 9 99vs."')]);
+  const person = { ...named, number: 3 };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: source, project: "project-archive", results: [{ source: "result-archive", model: `model@${"c".repeat(40)}`, accepted: true, statements: [regest, archive, person] }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(container.querySelector('section[aria-label="Paragraph 1"] p')?.textContent).toContain("S 9 99vs.");
+    const cards = container.querySelector("#regest-entities");
+    expect(cards?.textContent).toContain("Ada Fictional");
+    expect(cards?.textContent).not.toContain("S 9 99vs.");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
 it("colours a statement's bars by its kind's class, the same in every language, and draws them in its own part only", async () => {
   // Spec: usability round 4 (4 Nov), P2: "Colour does not follow the kind … the colour seems to follow the label text ·
   // Give each class one fixed colour in every language"; and "Six stacked bars under 'Cristianus Brugge' … push" the text
