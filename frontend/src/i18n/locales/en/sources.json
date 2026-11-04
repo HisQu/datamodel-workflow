@@ -68,6 +68,8 @@
     "regest": {
       "acceptedCount": "{{count}} accepted",
       "dated": "dated {{years}}",
+      "moreLines_one": "{{count}} more",
+      "moreLines_other": "{{count}} more",
       "proposed": "Proposed",
       "proposedCount": "{{count}} proposed",
       "textCount_one": "{{count}} text",

@@ -92,3 +92,24 @@ it("opens the evidence fold again for a chosen line when the level returns to de
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
 });
+
+it("keeps only statements in the column where the profile shapes cards; a line that only names an entity folds away", async () => {
+  // Spec: usability round 4 (4 Nov), P2: "Keep only statements in the column. Put each date and archive reference on the
+  // statement or text head it belongs to. Leave the entities to the end cards." Daniel's viewer lists statements only.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const claim = { ...item, shown: { ...item.shown, key: "r#9" }, layout: { said: [{ individual: ortwin, rows: [{ property: `${MODEL}petitions`, values: [{ kind: "text" as const, text: "for a benefice" }] }] }], evidence: [] } };
+  const shape = { content: new Set([`${MODEL}asserts`]), participation: null };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(PartStatements, { items: [item, claim], cards: new Map(), askInProject: undefined, extra: undefined, numbers: new Map([["r#9", 1]]), shape, focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() } }));
+      await Promise.resolve();
+    });
+    const top = [...container.querySelectorAll(":scope > ul > li")];
+    expect(top[0]?.getAttribute("data-statements")).toBe("r#9");
+    expect(top[1]?.querySelector(":scope > details li[data-statements]")?.getAttribute("data-statements")).toBe("r#1");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});

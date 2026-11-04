@@ -38,11 +38,13 @@ interface PartStatementsProps {
  */
 export default function PartStatements({ items, cards, focus, askInProject, extra, numbers, shape, readings }: PartStatementsProps) {
   const { t } = useTranslation();
-  // Lines that are only evidence, such as the entry's structure, follow under one fold, after what is said (usability
-  // round 3, 4 Nov: no line of its own named by class names).
-  // Daniel's levels: the essentials leave the evidence out, technical opens it.
+  // Only statements stand in the column, as in Daniel's viewer. The rest follow under one fold, after them: lines that
+  // are only evidence, such as the entry's structure, and, where the profile shapes cards, lines that only describe an
+  // entity, a date or an archive reference, which the entity cards and the text heads show (usability rounds 3 and 4).
+  // Daniel's levels: the essentials leave the fold out, technical opens it.
   const level = useContext(DetailLevelContext);
-  const evidenceOnly = items.filter((item) => item.layout.said.length === 0);
+  const isStatement = (item: (typeof items)[number]) => item.layout.said.length > 0 && (shape === null || numbers.has(item.shown.key));
+  const evidenceOnly = items.filter((item) => !isStatement(item));
   // A line chosen from its words in the text opens the fold that holds it, so the other side is in view (O-1; Sol R7).
   const evidenceFold = useRef<HTMLDetailsElement>(null);
   const chosenInFold = evidenceOnly.some((item) => itemKeys(item).some((key) => focus.selected.has(key)));
@@ -92,11 +94,11 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
       });
   return (
     <ul className="space-y-1 text-sm">
-      {lines(items.filter((item) => item.layout.said.length > 0))}
+      {lines(items.filter(isStatement))}
       {evidenceOnly.length === 0 || level === "essentials" ? null : (
         <li>
           <details ref={evidenceFold} className="space-y-1" open={level === "technical" ? true : undefined}>
-            <summary className="app-text-muted w-fit cursor-pointer px-2 text-xs">{t("data.abox.evidence")}</summary>
+            <summary className="app-text-muted w-fit cursor-pointer px-2 text-xs">{t("sources.document.regest.moreLines", { count: evidenceOnly.length })}</summary>
             <ul className="space-y-1">{lines(evidenceOnly)}</ul>
           </details>
         </li>
