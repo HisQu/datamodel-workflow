@@ -32,7 +32,7 @@ export function NodePorts({ node, geometry, connectable = false }: { node: Graph
         <TopTab key={tab.port.id} node={node} port={tab.port} x={tab.x} width={tab.width} connectable={connectable} />
       ))}
       {geometry.bottom.map((dot) => (
-        <BottomDot key={dot.port.id} node={node} port={dot.port} at={{ x: dot.x, y: geometry.height }} width={dot.width} connectable={connectable} />
+        <BottomDot key={dot.port.id} node={node} port={dot.port} at={{ x: dot.x, y: geometry.height }} connectable={connectable} />
       ))}
     </>
   );
@@ -132,7 +132,7 @@ function SideRow({ node, row, side, cardWidth, connectable }: { node: GraphNode;
   return (
     <>
       <div className={classNames("app-flow-port-row", side === "right" ? "justify-end" : "", port.direction === "output" && !port.connected ? "app-flow-port-unused" : "")} style={style} title={tooltip}>
-        {portNamed(node, port) ? <PortWords node={node} port={port} /> : null}
+        <PortWords node={node} port={port} />
         <span className="sr-only">{`; ${portFacts(port, t)}`}</span>
       </div>
       <Handle
@@ -170,10 +170,11 @@ function TopTab({ node, port, x, width, connectable }: { node: GraphNode; port: 
   );
 }
 
-/** `width`: its words' share of the bottom edge, centred under it (a turned card); `null`: beside the dot (a frame). */
-function BottomDot({ node, port, at: point, width = null, connectable = false }: { node: GraphNode; port: GraphPort; at: Point; width?: number | null; connectable?: boolean }) {
+function BottomDot({ node, port, at: point, connectable = false }: { node: GraphNode; port: GraphPort; at: Point; connectable?: boolean }) {
   const { t } = useTranslation();
-  const words = portNamed(node, port) ? <PortWords node={node} port={port} /> : null;
+  // A source's one output needs no words: its card says its type (F61); a sub-workflow's exports need their names and types.
+  const named = isPlacementNode(node);
+  const words = named ? <PortWords node={node} port={port} /> : null;
   return (
     <>
       <Handle
@@ -186,28 +187,15 @@ function BottomDot({ node, port, at: point, width = null, connectable = false }:
         title={portTooltip(node, port, t)}
         data-port={port.id}
       >
-        {/* Read from the band above where its side is the bottom; a turned step's output keeps the plain mark (Sol r1 S1). */}
-        <PortMark mark={portMarkOf(port, port.side === "bottom")} />
+        <PortMark mark={portMarkOf(port, true)} />
       </Handle>
       {words === null ? null : (
-        <span
-          className={classNames("app-flow-port-below", width === null ? "" : "justify-center overflow-hidden")}
-          style={width === null ? { left: point.x + 8, top: point.y + 2 } : { left: point.x - width / 2, top: point.y + 6, width }}
-        >
+        <span className="app-flow-port-below" style={{ left: point.x + 8, top: point.y + 2 }}>
           {words}
         </span>
       )}
     </>
   );
-}
-
-/**
- * Whether a port shows its words: a source's one output needs none, its card says its type
- * (F61); a sub-workflow's exports and a step's ports need their names and types, wherever the
- * layout draws them.
- */
-function portNamed(node: GraphNode, port: GraphPort): boolean {
-  return isPlacementNode(node) || port.direction === "input";
 }
 
 /** A handle centred on `point`, relative to the card; React Flow's own placement is undone. */
