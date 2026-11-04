@@ -2,8 +2,10 @@
   "abox": {
     "asRole": "als",
     "counts": "{{statements}} · {{individuals}}",
+    "detailLevel": "Detailgrad",
     "download": "N-Quads herunterladen",
     "evidence": "Belege",
+    "levels": {"details": "Details", "essentials": "Wesentliches", "technical": "Technisch"},
     "overview": "Übersicht",
     "provenance": "Herkunft",
     "sourceUnavailable": "Diese Dokumentreferenz ist nicht verfügbar.",

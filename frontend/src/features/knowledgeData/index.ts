@@ -6,3 +6,14 @@ export { RELEASE_ACTION } from "./releases/releasePermission";
 /** The one view of instance data (F154), and a set not recorded as a result as it draws it. */
 export { default as ABoxView } from "./abox/ABoxView";
 export { proposedStatements, type UnrecordedInstanceData } from "./abox/aboxViewModel";
+/** How the instance-data view lays statements out, for the regest's sections drawn from the same layout (C-B7 AB-5). */
+export { absorbNamedIndividuals, classesAbove, describeStatement, groupIndividuals, isEvidenceIndividual, layOutStatement, mostSpecificClasses, NO_VIEW_PROFILE, type AboxViewProfile, type EntityGroupShape, type Individual, type ShownStatement, type StatementCardShape, type StatementLayout, viewProfileOf } from "./abox/aboxViewModel";
+/** A term a statement uses, opening on the Data model beside (F75). */
+export { default as TermLink } from "./abox/TermLink";
+/** How a statement's dates and amounts read as one value, by the project's profile. */
+export type { ValueReadings } from "./abox/StatementSummary";
+/** A date as one date, for each text's date in the regest's heads (Daniel's viewer). */
+export { readDate, type ReadDate } from "./abox/valueReadings";
+export type { NestedDescription, StatementDescription } from "./abox/aboxViewModel";
+/** Daniel's three levels of detail, one choice for the whole regest. */
+export { DETAIL_LEVELS, DetailLevelContext, useDetailLevel, type DetailLevel } from "./abox/detailLevel";

@@ -8,10 +8,10 @@ import i18n from "../../../../i18n";
 import TextWithStatements from "./TextWithStatements";
 
 // The project menu's choice, which a Run's page keeps while the menu moves on (useOpenedProject).
-const { chosen, readRole } = vi.hoisted(() => ({ chosen: { project: "project-a" }, readRole: vi.fn() }));
+const { chosen, readRole, termsShown } = vi.hoisted(() => ({ chosen: { project: "project-a" }, readRole: vi.fn(), termsShown: { list: [] as unknown[] } }));
 vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: chosen.project }) }));
 vi.mock("../../../../api/content/itemsApi", () => ({ getRoleItem: readRole }));
-vi.mock("../../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: [] }) }));
+vi.mock("../../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: termsShown.list }) }));
 vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children), useWorkspace: () => ({ open: vi.fn() }) }));
 vi.mock("../../../chatReferences", () => ({ SelectionToChat: ({ children }: { children: ReactNode }) => children, AskInChatButton: () => null }));
 
@@ -121,6 +121,146 @@ it("reveals the evidence-only line when its words are selected", async () => {
     const selectedLine = container.querySelector("li[data-statements].app-evidence-focused");
     expect(selectedLine).not.toBeNull();
     expect(selectedLine?.closest("details")?.hasAttribute("open") ?? true).toBe(true);
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("shows the regest's sections after its text: the entity cards the profile groups", async () => {
+  // Spec: Daniel's viewer, the bar (4 Nov): after a vita's texts, its conclusions and the cards of persons, places
+  // and benefices (render_vita), built by the entities coder's RegestSections from the project's profile (AB-5).
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  Element.prototype.scrollIntoView = vi.fn();
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, entities: [{ classes: [`${MODEL}Person`], title: [{ language: "en", text: "Persons" }] }] } } }));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: source, project: "project-e", results: [{ source: "result-e", model: `model@${"e".repeat(40)}`, accepted: true, statements: [named, attested] }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    const section = container.querySelector("#regest-entities");
+    expect(section).not.toBeNull();
+    expect(section?.textContent).toContain("Ada Fictional");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("heads the regest with its counts and years, and each text with its date and archive reference", async () => {
+  // Spec: Daniel's viewer, the bar (4 Nov): render_vita's header ("N source texts · dated Y1–Y2 · M statements", with
+  // the review status) and render_source's meta (the text's date and archive reference); orchestrator 11:02: "those
+  // are what a historian sees first". Which classes and properties give them is the project's profile (AB-5).
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  Element.prototype.scrollIntoView = vi.fn();
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: {
+    evidence: { classes: [`${MODEL}Attestation`] },
+    texts: { classes: [`${MODEL}Regest`], date: [`${MODEL}dateRecord`], archive: [`${MODEL}inArchive`] },
+    dates: { classes: [`${MODEL}DateRecord`], year: `${MODEL}year`, month: `${MODEL}month`, day: `${MODEL}day` },
+  } } }));
+  const regest = statement(1, [
+    triple("regest1", TYPE, `<${MODEL}Regest>`), triple("regest1", `${MODEL}dateRecord`, `<${ENTITY}date1>`), triple("regest1", `${MODEL}inArchive`, `<${ENTITY}archive1>`),
+    triple("date1", TYPE, `<${MODEL}DateRecord>`), triple("date1", `${MODEL}year`, '"1455"'), triple("date1", `${MODEL}month`, '"--08"'), triple("date1", `${MODEL}day`, '"---26"'),
+    triple("archive1", TYPE, `<${MODEL}Unit>`), triple("archive1", LABEL, '"S 484 184vs."'),
+  ]);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: source, project: "project-h", results: [{ source: "result-h", model: `model@${"f".repeat(40)}`, accepted: true, statements: [regest] }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(container.querySelector("p")?.textContent).toBe("1 text · dated 1455 · 1 statement · 1 accepted");
+    const head = container.querySelector('section[aria-label="Paragraph 1"] p');
+    expect(head?.textContent).toContain("Aug 26, 1455");
+    expect(head?.textContent).toContain("S 484 184vs.");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("colours a statement's bars by its kind's class, the same in every language, and draws them in its own part only", async () => {
+  // Spec: usability round 4 (4 Nov), P2: "Colour does not follow the kind … the colour seems to follow the label text ·
+  // Give each class one fixed colour in every language"; and "Six stacked bars under 'Cristianus Brugge' … push" the text
+  // apart: a statement's words in another part keep the plain highlight, its bars stand in the part its line sits beside.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  Element.prototype.scrollIntoView = vi.fn();
+  termsShown.list = [{ iri: `${MODEL}Petition`, kind: "class", labels: [{ text: "Supplik", language: "de" }, { text: "Petition", language: "en" }], definition: null, parents: [], domain: [], range: [], module: "m@c" }];
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] }, statements: { content: [`${MODEL}asserts`] } } } }));
+  const twoParts = { ...source, fullText: ["Ada petitions.", "Ada again."].join(String.fromCharCode(10)), segments: [{ segmentPath: "paragraph.1", segmentType: "paragraph", start: 0, end: 14, text: "Ada petitions." }, { segmentPath: "paragraph.2", segmentType: "paragraph", start: 15, end: 25, text: "Ada again." }] };
+  const claim: InstanceStatement = {
+    number: 1, iri: "", note: "",
+    triples: [triple("f1", TYPE, `<${MODEL}Factoid>`), triple("f1", `${MODEL}asserts`, `<${ENTITY}petition>`), triple("petition", TYPE, `<${MODEL}Petition>`)],
+    evidence: [{ segment: "document@version#paragraph.1", segmentIri: "", start: 0, end: 3, quote: "Ada" }, { segment: "document@version#paragraph.2", segmentIri: "", start: 15, end: 18, quote: "Ada" }, { segment: "document@version#paragraph.2", segmentIri: "", start: 19, end: 25, quote: "again." }],
+  };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const show = async (language: string) => {
+    await i18n.changeLanguage(language);
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: twoParts, project: "project-t", results: [{ source: "result-t", model: `model@${"d".repeat(40)}`, accepted: true, statements: [claim] }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    const tags = (path: string) => [...container.querySelectorAll(`section[aria-label="${path}"] [data-annotation-source] ~ span.select-none`)] as HTMLElement[];
+    return { first: tags("Paragraph 1"), second: tags("Paragraph 2") };
+  };
+  try {
+    const english = await show("en");
+    expect(english.first).toHaveLength(0);
+    expect(english.second).toHaveLength(2);
+    // Read now: the German render updates these same elements (Sol review 5, P3: the comparison was with itself).
+    const englishColour = english.second[0]?.style.backgroundColor;
+    expect(englishColour).toBeTruthy();
+    const german = await show("de");
+    expect(german.second).toHaveLength(2);
+    expect(german.second[0]?.style.backgroundColor).toBe(englishColour);
+  } finally {
+    termsShown.list = [];
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("draws a statement's bars where its words are shown, when its evidence names an enclosing segment", async () => {
+  // Spec: Sol review R12 (4 Nov): the server anchors a quote on an enclosing segment (`#entry.1`) while the text shows
+  // its leaf parts; the numbered statement still carries its labelled bars on its words (Johannes, 06:51: "the
+  // annotation view is a must with the spans").
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  Element.prototype.scrollIntoView = vi.fn();
+  readRole.mockImplementation(() => Promise.resolve({ definition: { schema: "dmw-abox-view/1", content: { evidence: { classes: [`${MODEL}Attestation`] } } } }));
+  const nested = { ...source, fullText: "Ada petitions.", segments: [{ segmentPath: "entry.1/paragraph.1", segmentType: "paragraph", start: 0, end: 14, text: "Ada petitions." }] };
+  const claim: InstanceStatement = {
+    number: 1, iri: "", note: "",
+    triples: [triple("petition", TYPE, `<${MODEL}Petition>`), triple("petition", `${MODEL}by`, '"Ada"')],
+    evidence: [{ segment: "document@version#entry.1", segmentIri: "", start: 0, end: 3, quote: "Ada" }],
+  };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(TextWithStatements, {
+        document: nested, project: "project-r12", results: [{ source: "result-r12", model: `model@${"a".repeat(40)}`, accepted: true, statements: [claim] }],
+        annotations: null, askInProject: undefined, askWith: null,
+      })));
+      await Promise.resolve();
+    });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(container.querySelector("li[data-statements]")?.textContent).toContain("#1");
+    expect(container.querySelectorAll("[data-annotation-source] ~ span.select-none")).toHaveLength(1);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }

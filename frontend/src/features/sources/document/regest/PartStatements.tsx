@@ -1,11 +1,12 @@
 import { EyeIcon } from "@heroicons/react/24/outline";
-import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { useContext, useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../annotation/textEvidence";
 import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
 import type { ShownStatement, StatementCardShape } from "../../../knowledgeData/abox/aboxViewModel";
+import { DetailLevelContext } from "../../../knowledgeData";
 import type { TermCards } from "../../../ontology";
-import StatementSummary from "../../../knowledgeData/abox/StatementSummary";
+import StatementSummary, { type ValueReadings } from "../../../knowledgeData/abox/StatementSummary";
 import IconButton from "../../../../ui/buttons/IconButton";
 import { classNames } from "../../../../ui/styles/classNames";
 import { itemKeys, type PlacedStatement } from "./regestParts";
@@ -24,6 +25,8 @@ interface PartStatementsProps {
   readonly numbers: ReadonlyMap<string, number>;
   /** How the project's profile reads one statement (Daniel's card); `null` shows it as written. */
   readonly shape: StatementCardShape | null;
+  /** How its dates and amounts read as one value; without, as written. */
+  readonly readings?: ValueReadings;
 }
 
 /**
@@ -33,22 +36,27 @@ interface PartStatementsProps {
  * keeps them highlighted, and a kept statement offers to ask about its result (F96).
  * `data-statements` lets a click on the words find it again.
  */
-export default function PartStatements({ items, cards, focus, askInProject, extra, numbers, shape }: PartStatementsProps) {
+export default function PartStatements({ items, cards, focus, askInProject, extra, numbers, shape, readings }: PartStatementsProps) {
   const { t } = useTranslation();
-  // Lines that are only evidence, such as the entry's structure, follow under one fold, after what is said (usability
-  // round 3, 4 Nov: no line of its own named by class names).
-  const evidenceOnly = items.filter((item) => item.layout.said.length === 0);
+  // Only statements stand in the column, as in Daniel's viewer. The rest follow under one fold, after them: lines that
+  // are only evidence, such as the entry's structure, and, where the profile shapes cards, lines that only describe an
+  // entity, a date or an archive reference, which the entity cards and the text heads show (usability rounds 3 and 4).
+  // Daniel's levels: the essentials leave the fold out, technical opens it.
+  const level = useContext(DetailLevelContext);
+  const isStatement = (item: (typeof items)[number]) => item.layout.said.length > 0 && (shape === null || numbers.has(item.shown.key));
+  const evidenceOnly = items.filter((item) => !isStatement(item));
   // A line chosen from its words in the text opens the fold that holds it, so the other side is in view (O-1; Sol R7).
   const evidenceFold = useRef<HTMLDetailsElement>(null);
   const chosenInFold = evidenceOnly.some((item) => itemKeys(item).some((key) => focus.selected.has(key)));
+  // Again whenever the fold comes back, as when the level returns from the essentials (Sol R11).
   useEffect(() => {
     if (chosenInFold && evidenceFold.current !== null) evidenceFold.current.open = true;
-  }, [chosenInFold]);
+  }, [chosenInFold, level]);
   const lines = (shown: typeof items) => shown.map((item) => {
         const keys = itemKeys(item);
         const highlighted = keys.some((key) => focus.highlighted.has(key));
         const kept = keys.some((key) => focus.selected.has(key));
-        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={numbers.get(item.shown.key) ?? null} shape={shape} />;
+        const summary = <StatementSummary layout={item.layout} note={item.shown.statement.note} modelCommit={item.shown.modelCommit} cards={cards.get(item.shown.modelCommit) ?? null} number={numbers.get(item.shown.key) ?? null} shape={shape} readings={readings} />;
         const subject = { reference: item.shown.source, name: t("chatReferences.statements") };
         // A click on the line keeps it; one on a term, an action or the evidence's fold inside it does only that.
         const keepOnClick = (event: MouseEvent) => {
@@ -86,11 +94,11 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
       });
   return (
     <ul className="space-y-1 text-sm">
-      {lines(items.filter((item) => item.layout.said.length > 0))}
-      {evidenceOnly.length === 0 ? null : (
+      {lines(items.filter(isStatement))}
+      {evidenceOnly.length === 0 || level === "essentials" ? null : (
         <li>
-          <details ref={evidenceFold} className="space-y-1">
-            <summary className="app-text-muted w-fit cursor-pointer px-2 text-xs">{t("data.abox.evidence")}</summary>
+          <details ref={evidenceFold} className="space-y-1" open={level === "technical" ? true : undefined}>
+            <summary className="app-text-muted w-fit cursor-pointer px-2 text-xs">{t("sources.document.regest.moreLines", { count: evidenceOnly.length })}</summary>
             <ul className="space-y-1">{lines(evidenceOnly)}</ul>
           </details>
         </li>

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { formatDocumentVersionRef } from "../../../../shared/references/contentReferences";
@@ -7,9 +7,14 @@ import type { ChatReference } from "../../../chatReferences";
 import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, mostSpecificClasses, nestSaid, saidFirst, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
 import { useAboxViewProfile } from "../../../knowledgeData/abox/aboxViewProfile";
 import { statementCard } from "../../../knowledgeData/abox/statementCard";
+import { DetailLevelContext, useDetailLevel } from "../../../knowledgeData";
 import { termName, useTermCardsByCommit } from "../../../ontology";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
+import { conclusionsOf } from "./conclusions/regestConclusions";
 import PartStatements from "./PartStatements";
+import { partFacts, regestSummary, type TextFacts } from "./regestFacts";
+import RegestHeader, { TextHead } from "./RegestHeader";
+import RegestSections from "./RegestSections";
 import { itemKeys, regestParts, type PlacedStatement, type RegestResult } from "./regestParts";
 
 interface TextWithStatementsProps {
@@ -67,28 +72,58 @@ export default function TextWithStatements({ document, project, results, annotat
     };
   }, [placement, commits, individuals, cards, profile]);
   // Every statement key leads to all the keys of the line that shows it.
-  const lineKeys = useMemo(() => new Map([...byPart.values(), unplaced].flat().flatMap((item) => itemKeys(item).map((key) => [key, itemKeys(item)] as const))), [byPart, unplaced]);
+  const allLines = useMemo(() => [...byPart.values(), unplaced].flat(), [byPart, unplaced]);
+  const lineKeys = useMemo(() => new Map(allLines.flatMap((item) => itemKeys(item).map((key) => [key, itemKeys(item)] as const))), [allLines]);
+  // Conclusions (Daniel's "erschlossen") leave the parts for their own section after the texts, by the entities
+  // coder's one rule (`conclusionsOf`), numbered after the text's statements as in his viewer.
+  const conclusions = useMemo(() => (profile === null ? [] : conclusionsOf(allLines, profile.conclusions)), [allLines, profile]);
+  const { partLines, unplacedLines, sectionLines } = useMemo(() => {
+    const concluded = new Set(conclusions.map((conclusion) => conclusion.line));
+    const kept = (items: readonly ShownStatement<PlacedStatement>[]) => items.filter((item) => !concluded.has(item));
+    const parts = new Map([...byPart].map(([segmentPath, items]) => [segmentPath, kept(items)] as const));
+    const rest = kept(unplaced);
+    return { partLines: parts, unplacedLines: rest, sectionLines: [...parts.values(), rest].flat() };
+  }, [byPart, unplaced, conclusions]);
   // Statements are numbered in reading order, as in Daniel's viewer. Where the profile shapes a card, only a line
   // that reads as one is a statement; one that only names an entity is not numbered (usability round 3).
-  const lines = useMemo(() => [...byPart.values(), unplaced].flat().filter((item) => item.layout.said.length > 0
-    && (profile?.statements == null || statementCard(nestSaid(item.layout.said)[0], profile.statements) !== null)), [byPart, unplaced, profile]);
+  const lines = useMemo(() => [...sectionLines, ...conclusions.map((conclusion) => conclusion.line)].filter((item) => item.layout.said.length > 0
+    && (profile?.statements == null || statementCard(nestSaid(item.layout.said)[0], profile.statements) !== null)), [sectionLines, conclusions, profile]);
   const numbers = useMemo(() => new Map(lines.map((item, index) => [item.shown.key, index + 1])), [lines]);
-  const marks = useMemo((): EvidenceMark[] => {
-    const drawn = results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence
-      .filter((span) => span.segment.split("#")[0] === shown)
-      .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end }))));
-    // Each span of a numbered statement is drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 06:51:
-    // "the annotation view is a must with the spans, similar to the regest viewer"; 10:46: "I don'T see the spans").
+  // "#n kind" by statement key: the bars on the text and the references in the sections after it read the same label.
+  // Each bar's colour follows its kind's class, the same in every language (usability round 4).
+  const { statementLabels, statementTones } = useMemo(() => {
     const labelOf = new Map<string, string>();
+    const toneOf = new Map<string, string>();
     lines.forEach((item, index) => {
       const terms = cards.get(item.shown.modelCommit) ?? null;
       const about = statementCard(nestSaid(item.layout.said)[0], profile?.statements ?? null)?.about.individual;
-      const kinds = about === undefined ? [] : mostSpecificClasses(about.classes, (iri) => terms?.get(iri)?.parents ?? []).map((iri) => termName(iri, terms, language));
-      const label = [`#${String(index + 1)}`, ...kinds].join(" ");
-      for (const key of itemKeys(item)) if (!labelOf.has(key)) labelOf.set(key, label);
+      const classes = about === undefined ? [] : mostSpecificClasses(about.classes, (iri) => terms?.get(iri)?.parents ?? []);
+      const label = [`#${String(index + 1)}`, ...classes.map((iri) => termName(iri, terms, language))].join(" ");
+      for (const key of itemKeys(item)) {
+        if (!labelOf.has(key)) labelOf.set(key, label);
+        if (!toneOf.has(key) && classes[0] !== undefined) toneOf.set(key, classes[0]);
+      }
     });
-    return drawn.map((mark) => (labelOf.has(mark.key) ? { ...mark, label: labelOf.get(mark.key) } : mark));
-  }, [results, shown, lines, cards, profile, language]);
+    return { statementLabels: labelOf, statementTones: toneOf };
+  }, [lines, cards, profile, language]);
+  // The part each statement's line sits beside; a conclusion or an unplaced line sits in none.
+  const partOf = useMemo(() => new Map([...partLines].flatMap(([segmentPath, items]) => items.flatMap((item) => itemKeys(item).map((key) => [key, segmentPath] as const)))), [partLines]);
+  const marks = useMemo((): EvidenceMark[] => {
+    const drawn = results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence
+      .filter((span) => span.segment.split("#")[0] === shown)
+      .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end, segmentPath: displayedPart(document.segments, span.start) }))));
+    // Each span of a numbered statement is drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 06:51:
+    // "the annotation view is a must with the spans, similar to the regest viewer"; 10:46: "I don'T see the spans"), in
+    // the part its line sits beside; its words in other parts keep the plain highlight, so a name that several texts'
+    // statements cite doesn't stack their bars (usability round 4).
+    return drawn.map(({ segmentPath, ...mark }) => {
+      const label = statementLabels.get(mark.key);
+      const part = partOf.get(mark.key);
+      if (label === undefined || (part !== undefined && part !== segmentPath)) return mark;
+      const tone = statementTones.get(mark.key);
+      return { ...mark, label, ...(tone === undefined ? {} : { tone }) };
+    });
+  }, [results, shown, document.segments, statementLabels, statementTones, partOf]);
 
   const linesOf = (keys: readonly string[]) => [...new Set(keys.flatMap((key) => lineKeys.get(key) ?? [key]))];
   const focus = {
@@ -107,23 +142,62 @@ export default function TextWithStatements({ document, project, results, annotat
       });
     },
   };
-  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} />;
+  const [level, setLevel] = useDetailLevel();
+  const readings = useMemo(() => ({ dates: profile?.dates ?? null, amounts: profile?.amounts ?? null }), [profile]);
+  // The regest's header and each text's head (Daniel's render_vita and render_source), from the profile's `texts`.
+  const nameOf = useCallback((iri: string) => {
+    const terms = [...cards.values()].find((each) => each?.has(iri) === true) ?? null;
+    return termName(iri, terms, language);
+  }, [cards, language]);
+  const facts = useMemo(() => (profile === null ? new Map<string, TextFacts>() : partFacts(byPart, profile, (iri) => [...cards.values()].find((each) => each?.has(iri) === true)?.get(iri)?.parents ?? [], language)), [byPart, profile, cards, language]);
+  const summary = useMemo(() => regestSummary(Math.max(document.segments.length, 1), lines, facts), [document.segments.length, lines, facts]);
+  const heads = useMemo(() => new Map([...facts].map(([segmentPath, fact]) => [segmentPath, <TextHead key={segmentPath} facts={fact} nameOf={nameOf} />] as const)), [facts, nameOf]);
+  const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} />;
   return (
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
+      <DetailLevelContext.Provider value={level}>
+      {profile === null ? null : <RegestHeader summary={lines.length === 0 ? null : summary} level={level} onLevel={setLevel} />}
       <DocumentParts
+        heads={heads}
         document={document}
         annotations={annotations}
         evidence={marks.length === 0 ? null : { marks, ...focus }}
-        asides={new Map([...byPart].map(([segmentPath, items]) => [segmentPath, statementsOf(segmentPath, items)]))}
+        asides={new Map([...partLines].map(([segmentPath, items]) => [segmentPath, statementsOf(segmentPath, items)]))}
         askInProject={askInProject}
         askWith={askWith}
       />
-      {unplaced.length === 0 ? null : (
+      {unplacedLines.length === 0 ? null : (
         <section className="space-y-1 py-3">
           <h4 className="app-label text-xs">{t("sources.document.regest.unplaced")}</h4>
-          {statementsOf("unplaced", unplaced)}
+          {statementsOf("unplaced", unplacedLines)}
         </section>
       )}
+      {profile === null ? null : (
+        <RegestSections
+          document={shown}
+          lines={sectionLines}
+          conclusions={conclusions}
+          labels={statementLabels}
+          numbers={numbers}
+          focus={focus}
+          profile={profile}
+          cards={cards}
+          individuals={individuals}
+          placement={placement}
+          askInProject={askInProject}
+          extra={statementExtra}
+          readings={readings}
+        />
+      )}
+      </DetailLevelContext.Provider>
     </div>
   );
+}
+
+/**
+ * The displayed part a span starts in, by its offsets, as `regestParts` places statements: evidence may name an
+ * enclosing segment (`#entry.1`) while the text shows its leaf parts (Sol R12). `""` for a text without parts.
+ */
+function displayedPart(segments: readonly { readonly segmentPath: string; readonly start: number; readonly end: number }[], start: number): string {
+  return segments.find((segment) => segment.start <= start && start < segment.end)?.segmentPath ?? "";
 }

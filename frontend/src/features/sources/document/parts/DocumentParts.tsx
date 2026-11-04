@@ -32,6 +32,8 @@ interface DocumentPartsProps {
   readonly evidence: EvidenceLayer | null;
   /** What sits beside each part, by segment path (`""` for a document without segments). */
   readonly asides?: ReadonlyMap<string, ReactNode>;
+  /** What each part's head also says, by segment path, such as its date and archive reference. */
+  readonly heads?: ReadonlyMap<string, ReactNode>;
   /** Where selecting a part's text asks the agent about it (F96); `undefined` without a project. */
   readonly askInProject: string | undefined;
   /** What such a selection also sends: the annotation set on screen, so the agent reads the labels the reader saw (PC-6). */
@@ -63,17 +65,17 @@ function labelledBars(text: string, marks: readonly EvidenceMark[]): SpannedAnno
  * in a column next to its part; in a narrow pane it follows the part's text. The Documents
  * page's one view of the text: no second copy of it (F94).
  */
-export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, askInProject, askWith = null }: DocumentPartsProps) {
+export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null }: DocumentPartsProps) {
   const { t } = useTranslation();
   const placement = useMemo(() => placeAnnotations(document, annotations?.annotations ?? []), [document, annotations]);
   const evidenceMarks = evidence?.marks;
   const evidenceByPart = useMemo(() => placeEvidence(document, evidenceMarks ?? []), [document, evidenceMarks]);
   const pages = useMemo(() => pageMapOf(document.metadata), [document.metadata]);
-  // A labelled statement's bars take the colour of its kind ("#3 Litigation" as "Litigation"), the annotations' own.
+  // A labelled statement's bars take the colour of its tone (its kind's class), the same in every language.
   const labelOptions = useMemo(() => [
     ...(annotations?.labelOptions ?? []),
-    ...[...new Set((evidenceMarks ?? []).flatMap((mark) => (mark.label === undefined ? [] : [mark.label])))]
-      .map((label) => ({ ...getAnnotationLabelOption(label.replace(/^#\d+\s*/, "") || label), name: label })),
+    ...[...new Map((evidenceMarks ?? []).flatMap((mark) => (mark.label === undefined ? [] : [[mark.label, mark.tone ?? mark.label] as const])))]
+      .map(([label, tone]) => ({ ...getAnnotationLabelOption(tone), name: label })),
   ], [annotations, evidenceMarks]);
   if (document.fullText === "") {
     return <EmptyState className="px-4 py-6 sm:px-0">{t("sources.document.noFullText")}</EmptyState>;
@@ -97,6 +99,7 @@ export default function DocumentParts({ document, annotations, evidence, asides 
                 <p className="flex flex-wrap items-baseline gap-x-3 text-xs">
                   <Link to={appPaths.sourceDocument(document.ref, part.segmentPath)} className="app-link font-semibold">{name}</Link>
                   <SegmentPages pages={pages} sourceUrl={document.metadata[SOURCE_URL_METADATA_KEY]} start={part.start} end={end} />
+                  {heads.get(part.segmentPath)}
                 </p>
               )}
               <AskAboutSegment projectId={askInProject} version={document.ref} segmentPath={part.segmentPath} name={name} enclosing={askWith}>

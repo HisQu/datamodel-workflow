@@ -1,10 +1,12 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import Chip from "../../../ui/feedback/Chip";
 import { classNames } from "../../../ui/styles/classNames";
 import { termName, type TermCards } from "../../ontology/terms/termNames";
-import { mostSpecificClasses, nestSaid, type Individual, type NestedDescription, type StatementCardShape, type StatementLayout, type StatementValue } from "./aboxViewModel";
+import { classesAbove, mostSpecificClasses, nestSaid, type Individual, type NestedDescription, type StatementCardShape, type StatementLayout, type StatementValue } from "./aboxViewModel";
+import { DetailLevelContext } from "./detailLevel";
 import { statementCard, type StatementCard } from "./statementCard";
+import { readAmount, readDate, type AmountReadingShape, type DateReadingShape } from "./valueReadings";
 import TermLink from "./TermLink";
 
 interface StatementSummaryProps {
@@ -20,7 +22,18 @@ interface StatementSummaryProps {
   readonly number: number | null;
   /** How the project's profile reads one statement (Daniel's card); `null` shows it as written. */
   readonly shape: StatementCardShape | null;
+  /** How its dates and amounts read as one value (the profile's `dates` and `amounts`); without, as written. */
+  readonly readings?: ValueReadings;
 }
+
+/** The profile's readings of dates and amounts, for every value of one statement. */
+export interface ValueReadings {
+  readonly dates: DateReadingShape | null;
+  readonly amounts: AmountReadingShape | null;
+}
+
+const NO_READINGS: ValueReadings = { dates: null, amounts: null };
+const ReadingsContext = createContext<ValueReadings>(NO_READINGS);
 
 /**
  * One statement as a historian reads it (F94, O-1): the class of what it is about and its name,
@@ -29,7 +42,11 @@ interface StatementSummaryProps {
  * the text, such as its mentions and attestations, follows closed (AB-5), with the note when the
  * statement itself only names things.
  */
-export default function StatementSummary({ layout, note, modelCommit, cards, number, shape }: StatementSummaryProps) {
+export default function StatementSummary({ readings = NO_READINGS, ...props }: StatementSummaryProps) {
+  return <ReadingsContext.Provider value={readings}><Summary {...props} /></ReadingsContext.Provider>;
+}
+
+function Summary({ layout, note, modelCommit, cards, number, shape }: Omit<StatementSummaryProps, "readings">) {
   const { t } = useTranslation();
   // What it says, as one whole: each part under the value that names it (`nestSaid`).
   const [main, ...others] = nestSaid(layout.said);
@@ -40,21 +57,23 @@ export default function StatementSummary({ layout, note, modelCommit, cards, num
       <Described description={description} cards={cards} commit={modelCommit} />
     </div>
   );
-  const noteText = note === "" ? null : <p className="app-text-muted text-xs">{note}</p>;
-  // A note on what a statement says shows with it; on one that only names things, it is about the evidence.
-  const noteWithEvidence = layout.evidence.length > 0 && layout.said.every((description) => description.rows.length === 0);
-  const evidence = <>{layout.evidence.map(separated)}{noteWithEvidence ? noteText : null}</>;
+  // Daniel's levels: the essentials show what it says only; details add the evidence, folded, with the agent's note in
+  // it; technical opens the fold. The note is the agent's reasoning, not what the data says, so it never stands open
+  // beside the claim (usability round 4: "Move it under Evidence (Details) or Technical"); a statement without evidence
+  // shows its note at the technical level only.
+  const level = useContext(DetailLevelContext);
+  const noteText = note === "" || level === "essentials" ? null : <p className="app-text-muted text-xs">{note}</p>;
+  const evidence = <>{layout.evidence.map(separated)}{noteText}</>;
   return (
     <div className="space-y-1">
       {card !== null ? <Card card={card} number={numbered} cards={cards} commit={modelCommit} participation={shape?.participation?.property ?? null} />
-        : main === undefined ? null : <Described description={main} cards={cards} commit={modelCommit} number={numbered} />}
+        : main === undefined ? null : <NestedValue description={main} cards={cards} commit={modelCommit} number={numbered} top />}
       {others.map(separated)}
-      {noteWithEvidence ? null : noteText}
-      {layout.evidence.length === 0 ? null : main === undefined ? (
+      {layout.evidence.length === 0 ? (level === "technical" ? noteText : null) : (level === "essentials" && main !== undefined) ? null : main === undefined ? (
         // A line that is only evidence sits in its part's one evidence fold (PartStatements): shown as it is, no label.
         <div className="space-y-1 text-xs">{evidence}</div>
       ) : (
-        <details className="space-y-1 text-xs">
+        <details className="space-y-1 text-xs" open={level === "technical"}>
           <summary className="app-text-muted w-fit cursor-pointer">{t("data.abox.evidence")}</summary>
           {evidence}
         </details>
@@ -104,7 +123,7 @@ function Card({ card, number, participation, cards, commit }: Named & { card: St
               {card.participants.map((participant, index) => (
                 <div key={index}>
                   {participant.actor === null ? "?" : <Value value={participant.actor} cards={cards} commit={commit} />}
-                  {participant.role === null ? null : <><span className="app-text-muted"> {t("data.abox.asRole")} </span><Value value={participant.role} cards={cards} commit={commit} /></>}
+                  {participant.role === null ? null : <Role role={participant.role} cards={cards} commit={commit} asRole={t("data.abox.asRole")} />}
                 </div>
               ))}
             </dd>
@@ -112,6 +131,24 @@ function Card({ card, number, participation, cards, commit }: Named & { card: St
         )}
         <Rows rows={card.rows} cards={cards} commit={commit} />
       </dl>
+    </>
+  );
+}
+
+/**
+ * A participant's role. A role from the data model, such as petitioner, reads "as petitioner"; one the data itself
+ * describes, such as a benefice, is named by its class instead, "· benefice: …": "X as <benefice>" misreads as X
+ * being the church (Daniel's viewer, `participant`).
+ */
+function Role({ role, cards, commit, asRole }: Named & { role: NonNullable<StatementCard["participants"][number]["role"]>; asRole: string }) {
+  const { i18n } = useTranslation();
+  const individual = role.kind === "individual" ? role.individual : role.kind === "nested" ? role.description.individual : null;
+  if (individual === null) return <><span className="app-text-muted"> {asRole} </span><Value value={role} cards={cards} commit={commit} /></>;
+  const kind = kindsOf(individual, cards).map((iri) => termName(iri, cards, i18n.resolvedLanguage ?? "en")).join(", ");
+  return (
+    <>
+      <span className="app-text-muted"> · {kind === "" ? asRole : `${kind}:`} </span>
+      <NameOf individual={individual} />
     </>
   );
 }
@@ -142,14 +179,65 @@ function Rows({ rows, cards, commit }: Named & { rows: NestedDescription["rows"]
       <dt className="app-text-muted"><TermLink iri={row.property} commit={commit} cards={cards} /></dt>
       <dd className="min-w-0">
         {row.values.map((value, index) => (value.kind === "nested" ? (
-          // A part this statement describes reads under the value that names it.
-          <div key={index} className="border-l-2 border-[var(--app-border)] pl-2">
-            <Described description={value.description} cards={cards} commit={commit} />
-          </div>
+          <NestedValue key={index} description={value.description} cards={cards} commit={commit} />
         ) : <span key={index}>{index === 0 ? null : ", "}<Value value={value} cards={cards} commit={commit} /></span>))}
       </dd>
     </div>
   ));
+}
+
+/**
+ * A part this statement describes, under the value that names it. A date or an amount reads as one value by the
+ * profile ("Aug 26, 1455 (Julian calendar)", "8 mark of silver"), with the source's words on hover and any row the
+ * reading doesn't use beneath it; anything else as written.
+ */
+function NestedValue({ description, cards, commit, number = null, top = false }: Named & { description: NestedDescription; number?: ReactNode; top?: boolean }) {
+  const { i18n } = useTranslation();
+  const readings = useContext(ReadingsContext);
+  const classes = [...description.individual.classes, ...classesAbove(description.individual.classes, (iri) => cards?.get(iri)?.parents ?? [])];
+  const isOf = (shape: readonly string[]) => classes.some((iri) => shape.includes(iri));
+  const date = readDate(description, readings.dates, isOf, i18n.resolvedLanguage ?? "en");
+  const amount = date === null ? readAmount(description, readings.amounts, isOf) : null;
+  // At the technical level a read value also shows all its own rows, the structure under the reading (Sol R10).
+  const level = useContext(DetailLevelContext);
+  const read = date ?? amount;
+  const rest = read === null ? null : level === "technical" ? description.rows : read.rest;
+  if (rest === null) {
+    // What a statement itself is about stands at its top; a part it describes sits under the value that names it.
+    return top ? <Described description={description} cards={cards} commit={commit} number={number} /> : (
+      <div className="border-l-2 border-[var(--app-border)] pl-2">
+        <Described description={description} cards={cards} commit={commit} />
+      </div>
+    );
+  }
+  const reading = (
+    <>
+      {date === null ? null : (
+        <span title={date.original ?? undefined}>
+          {date.text}
+          {date.calendar === null ? null : <span className="app-text-muted"> (<Value value={date.calendar} cards={cards} commit={commit} />)</span>}
+        </span>
+      )}
+      {amount === null ? null : <span>{amount.value} <Value value={amount.unit} cards={cards} commit={commit} /></span>}
+    </>
+  );
+  return (
+    <div>
+      {/* A statement that is itself a date or an amount reads as one too, under its number and kind. */}
+      {top ? (
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+          {number}
+          {kindsOf(description.individual, cards).map((iri) => <Chip key={iri}><TermLink iri={iri} commit={commit} cards={cards} /></Chip>)}
+          {reading}
+        </p>
+      ) : reading}
+      {rest.length === 0 ? null : (
+        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs">
+          <Rows rows={rest} cards={cards} commit={commit} />
+        </dl>
+      )}
+    </div>
+  );
 }
 
 function Value({ value, cards, commit }: Named & { value: StatementValue | { readonly kind: "nested"; readonly description: NestedDescription } }) {

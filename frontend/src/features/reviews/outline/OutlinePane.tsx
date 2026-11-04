@@ -77,7 +77,8 @@ export default function OutlinePane({
                       onSelect(row.key);
                     }}
                   >
-                    <span className="min-w-0 flex-1 truncate font-medium" title={row.unit.term ?? row.name}>
+                    {/* The whole name, wrapped, even in a narrow margin (usability round 4: "D…", "Dispensat…" said nothing). */}
+                    <span className="min-w-[8rem] flex-1 font-medium [overflow-wrap:anywhere]" title={row.unit.term ?? row.name}>
                       {row.unit.kind === "conversation" ? t("reviews.curation.outline.conversation") : row.name}
                     </span>
                     {row.unit.change !== null ? <span className="app-text-muted text-xs">{t(`reviews.curation.changes.${row.unit.change}`)}</span> : null}

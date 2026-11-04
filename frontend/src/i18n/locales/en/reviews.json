@@ -520,6 +520,8 @@
     "changes_other": "{{count}} changed items",
     "copyHead": "Copy the commit of this version",
     "discussion": "Discussion of the whole change set",
+    "mergedInto": "Merged into {{project}}",
+    "mergesInto": "Merges into {{project}}",
     "proposed": "Proposed by {{name}} {{time}}",
     "proposedByYou": "Proposed by you {{time}}",
     "savedFrom": "Saved from Run",

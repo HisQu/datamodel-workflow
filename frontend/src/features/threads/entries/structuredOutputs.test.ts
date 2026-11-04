@@ -121,7 +121,8 @@ describe("Thread annotation entries", () => {
     await render(element);
     expect(vi.mocked(readSourceDocument).mock.calls.map(([version]) => version)).toEqual([{ documentId: "0d0c0000-0000-4000-8000-000000000001", version: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2" }]);
     const heading = host.querySelector("section > p")?.textContent;
-    expect(heading).toBe("2 annotations of V12/0003 with labels from Fictional labels @b2c3d4");
+    // By names, the label list's without a hash (usability round 4, P1; IM-RULES: "labels and useful names replace hashes").
+    expect(heading).toBe("2 annotations of V12/0003 with labels from Fictional labels");
     expect([...host.querySelectorAll("h4")].map((name) => name.textContent)).toEqual(["Head", "Petition 1"]);
     // Each span reads as "label: quote", with its note; the bars and tags are hidden from screen readers.
     expect([...host.querySelectorAll("ul[aria-label^='Annotations in'] li")].map((item) => item.textContent)).toEqual(["Person: Ada Curator Fictional petitioner", "Diözese: Valdorien."]);

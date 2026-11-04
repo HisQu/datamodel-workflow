@@ -4,6 +4,7 @@ import type { Review } from "../../../api/content/reviewDecoders";
 import { appPaths, entryNumberOfFragment } from "../../../shared/routing/appPaths";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import CopyReference from "../../../ui/content/CopyReference";
+import { useProjects } from "../../../projects/projectContext";
 import { readableChangeSetTitle } from "../../changeSets/changeSetTitle";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import ReviewStateBadge from "../list/ReviewStateBadge";
@@ -17,6 +18,11 @@ export default function ReviewHeader({ review, compact = false }: { review: Revi
   const people = useMemberNames(review.changeSet.projectId);
   const changeSet = review.changeSet;
   const time = formatTimeAgo(changeSet.openedAt, i18n.resolvedLanguage);
+  // What merges where (IM-THREAD, the final review's content): the project it merges into, by its name, never an id.
+  const { projects } = useProjects();
+  const projectName = projects.status === "loaded" ? (projects.value.find((project) => project.projectId === changeSet.projectId)?.name ?? null) : null;
+  const destination = projectName === null || changeSet.state === "scrapped" ? null
+    : t(changeSet.state === "merged" ? "reviews.page.mergedInto" : "reviews.page.mergesInto", { project: projectName });
   return (
     <header className="space-y-1">
       <div className="flex flex-wrap items-start gap-2">
@@ -33,6 +39,7 @@ export default function ReviewHeader({ review, compact = false }: { review: Revi
           : t("reviews.page.proposed", { name: review.proposerName ?? people.nameOf(changeSet.openedBy), time })}
         <CopyReference value={review.head} label={t("reviews.page.copyHead")} />
       </p>
+      {destination === null ? null : <p className="app-text-muted text-sm">{destination}</p>}
       {changeSet.originThreadEntries.length > 0 ? (
         <p className="app-text-muted text-sm">
           {t("reviews.page.savedFrom")}{" "}

@@ -22,6 +22,7 @@ from pydantic import Field, model_validator
 
 from dmw.content.process.definition_values import DefinitionModel
 from dmw.content.process.label_lists import AbsoluteIri
+from dmw.content.process.translations import LanguageTag
 
 ABOX_VIEW_SCHEMA: Final = "dmw-abox-view/1"
 MAXIMUM_EVIDENCE_TERMS: Final = 50
@@ -68,6 +69,91 @@ class StatementCard(DefinitionModel):
         return self
 
 
+MAXIMUM_ENTITY_GROUPS: Final = 20
+MAXIMUM_TITLE_LANGUAGES: Final = 10
+
+
+class GroupTitle(DefinitionModel):
+    language: LanguageTag
+    text: str = Field(min_length=1, max_length=80)
+
+
+class EntityGroup(DefinitionModel):
+    """A group of the cards of persons, places and the like after the texts (Daniel's viewer):
+    the individuals of `classes`, or of a class under one, under `title` in the reader's
+    language."""
+
+    classes: tuple[AbsoluteIri, ...] = Field(min_length=1, max_length=MAXIMUM_EVIDENCE_TERMS)
+    title: tuple[GroupTitle, ...] = Field(default=(), max_length=MAXIMUM_TITLE_LANGUAGES)
+
+    @model_validator(mode="after")
+    def _names_each_class_and_language_once(self) -> Self:
+        if len(set(self.classes)) != len(self.classes):
+            message = "an entity group names a class twice"
+            raise ValueError(message)
+        languages = [title.language for title in self.title]
+        if len(set(languages)) != len(languages):
+            message = "an entity group has two titles in one language"
+            raise ValueError(message)
+        return self
+
+
+class Conclusions(DefinitionModel):
+    """Statements concluded from others (Daniel's *erschlossen*): a row of `premises` names what
+    another statement says."""
+
+    premises: AbsoluteIri
+
+
+class TextFacts(DefinitionModel):
+    """What heads each text of a document (Daniel's viewer): an individual of `classes` described
+    in a part's statements is that part's text; its `date` and `archive` rows are its date and
+    its archive reference."""
+
+    classes: tuple[AbsoluteIri, ...] = Field(min_length=1, max_length=MAXIMUM_EVIDENCE_TERMS)
+    date: tuple[AbsoluteIri, ...] = Field(default=(), max_length=MAXIMUM_EVIDENCE_TERMS)
+    archive: tuple[AbsoluteIri, ...] = Field(default=(), max_length=MAXIMUM_EVIDENCE_TERMS)
+
+
+class DateReading(DefinitionModel):
+    """A value of one of `classes` reads as one date from its year, month and day rows, with its
+    calendar's name and its original words."""
+
+    classes: tuple[AbsoluteIri, ...] = Field(min_length=1, max_length=MAXIMUM_EVIDENCE_TERMS)
+    year: AbsoluteIri
+    month: AbsoluteIri | None = None
+    day: AbsoluteIri | None = None
+    calendar: AbsoluteIri | None = None
+    expression: AbsoluteIri | None = None
+
+
+class AmountReading(DefinitionModel):
+    """A value of one of `classes` reads as one amount: its `value` row and its `unit`'s name."""
+
+    classes: tuple[AbsoluteIri, ...] = Field(min_length=1, max_length=MAXIMUM_EVIDENCE_TERMS)
+    value: AbsoluteIri
+    unit: AbsoluteIri
+
+
 class AboxView(DefinitionModel):
     evidence: EvidenceLayer
     statements: StatementCard | None = None
+    texts: TextFacts | None = None
+    dates: DateReading | None = None
+    amounts: AmountReading | None = None
+    entities: tuple[EntityGroup, ...] = Field(default=(), max_length=MAXIMUM_ENTITY_GROUPS)
+    entity_links: tuple[AbsoluteIri, ...] = Field(default=(), max_length=MAXIMUM_ENTITY_GROUPS)
+    """The properties by which an evidence individual (an attestation, an evidence set) stands
+    for one entity: how a mention, or a claim that names only its evidence, reaches the entity."""
+    conclusions: Conclusions | None = None
+
+    @model_validator(mode="after")
+    def _puts_each_class_in_one_group(self) -> Self:
+        grouped = [iri for group in self.entities for iri in group.classes]
+        if len(set(grouped)) != len(grouped):
+            message = "a class belongs to two entity groups"
+            raise ValueError(message)
+        if len(set(self.entity_links)) != len(self.entity_links):
+            message = "the entity links name a property twice"
+            raise ValueError(message)
+        return self

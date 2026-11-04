@@ -9,6 +9,8 @@ export interface EvidenceMark {
   readonly end: number;
   /** What its words are labelled with, drawn as the annotations' bar under them, such as "#3 Litigation". */
   readonly label?: string;
+  /** What its bar's colour follows, the same in every language, such as its statement's kind (a class IRI). */
+  readonly tone?: string;
 }
 
 /**
