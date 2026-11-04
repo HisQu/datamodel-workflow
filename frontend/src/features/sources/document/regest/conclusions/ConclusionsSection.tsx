@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../../annotation";
-import type { StatementCardShape } from "../../../../knowledgeData";
+import type { StatementCardShape, ValueReadings } from "../../../../knowledgeData";
 import type { TermCards } from "../../../../ontology";
 import { chipClassName } from "../../../../../ui/styles/chipStyles";
 import PartStatements from "../PartStatements";
@@ -21,6 +21,8 @@ interface ConclusionsSectionProps {
   readonly extra: ((statement: PlacedStatement) => ReactNode) | undefined;
   /** How the project's profile reads one statement (Daniel's card). */
   readonly statementShape: StatementCardShape | null;
+  /** How dates and amounts read, the same as beside the text. */
+  readonly readings: ValueReadings | undefined;
 }
 
 /**
@@ -28,7 +30,7 @@ interface ConclusionsSectionProps {
  * each read as any statement is, with the statements it rests on, which follow into the text. None,
  * no section, as in his viewer.
  */
-export default function ConclusionsSection({ conclusions, shape, labelOf, numbers, cards, focus, askInProject, extra, statementShape }: ConclusionsSectionProps) {
+export default function ConclusionsSection({ conclusions, shape, labelOf, numbers, cards, focus, askInProject, extra, statementShape, readings }: ConclusionsSectionProps) {
   const { t } = useTranslation();
   if (conclusions.length === 0) return null;
   const premisesOf = new Map(conclusions.map((conclusion) => [conclusion.line.shown.key, conclusion.premises]));
@@ -56,6 +58,7 @@ export default function ConclusionsSection({ conclusions, shape, labelOf, number
         extra={basedOn}
         numbers={numbers}
         shape={statementShape}
+        readings={readings}
       />
     </section>
   );

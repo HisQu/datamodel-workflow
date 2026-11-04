@@ -38,7 +38,7 @@ async function rendered(conclusions: Parameters<typeof ConclusionsSection>[0]["c
   await act(async () => {
     root.render(createElement(ConclusionsSection, {
       conclusions, shape: { premises: DERIVED_FROM }, labelOf: (key: string) => labels.get(key) ?? key, numbers: new Map([["r#4", 3]]),
-      cards: new Map(), askInProject: undefined, extra: undefined, statementShape: null,
+      cards: new Map(), askInProject: undefined, extra: undefined, statementShape: null, readings: undefined,
       focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect },
     }));
     await Promise.resolve();

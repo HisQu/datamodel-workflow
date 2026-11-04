@@ -10,3 +10,5 @@ export { proposedStatements, type UnrecordedInstanceData } from "./abox/aboxView
 export { absorbNamedIndividuals, classesAbove, describeStatement, groupIndividuals, isEvidenceIndividual, layOutStatement, mostSpecificClasses, NO_VIEW_PROFILE, type AboxViewProfile, type EntityGroupShape, type Individual, type ShownStatement, type StatementCardShape, type StatementLayout, viewProfileOf } from "./abox/aboxViewModel";
 /** A term a statement uses, opening on the Data model beside (F75). */
 export { default as TermLink } from "./abox/TermLink";
+/** How a statement's dates and amounts read as one value, by the project's profile. */
+export type { ValueReadings } from "./abox/StatementSummary";

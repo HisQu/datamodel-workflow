@@ -49,7 +49,7 @@ it("draws the profile's entity cards from the regest's lines: words reached thro
       root.render(createElement(RegestSections, {
         document: DOCUMENT, lines, conclusions: [], labels: new Map([["r#3", "#1 Provision"]]), numbers: new Map([["r#3", 1]]),
         focus: { highlighted: new Set<string>(), selected: new Set<string>(), onPoint: vi.fn(), onSelect: vi.fn() },
-        profile: PROFILE, cards: new Map([["commit", null]]), individuals, placement, askInProject: undefined, extra: undefined,
+        profile: PROFILE, cards: new Map([["commit", null]]), individuals, placement, askInProject: undefined, extra: undefined, readings: undefined,
       }));
       await Promise.resolve();
     });
