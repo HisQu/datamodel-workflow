@@ -2216,6 +2216,12 @@ At 07:01, after that:
 
 > I ll tell you before deployment avoidance you can reign freely until 10
 
+On 0.1.8's risk note (a test setup holding a separately built embedding 0.5.1 would have its tool refused; the sandboxes' connector stays at 0.1.7 until those owners give the all-clear), at 07:03:
+
+> No blockers or extra approvals needed please, would be good if it just lands i approved it
+>
+> Also does it work on mac? We have the target buildnon git ci for it, don't waste git ci but it should have tokens for specifically started runs just for that
+
 On two questions, (1) may the orchestrator install 0.1.7 silently on his real DMW Connector on Kraris-GPTler tonight and start "Embed the corpus" in RG on it, and (2) may it keep his two login card files for tonight's later steps and delete them by 08:30, at 21:37:
 
 > Yes yes
