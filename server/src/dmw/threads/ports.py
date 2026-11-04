@@ -19,6 +19,7 @@ if TYPE_CHECKING:
         DecidedExtraction,
         ExtractionRecord,
         ResultReference,
+        RunResults,
     )
     from dmw.kernel.action_decisions import AccessRemedy
     from dmw.kernel.checks import ReasoningProfile
@@ -113,6 +114,21 @@ class ChangeSetCuration(Protocol):
         ...
 
 
+class RunResultErasure(Protocol):
+    """Module D's results a set of Runs recorded, for their erasure (F158 part 3)."""
+
+    async def results_of_runs(
+        self, project_id: ProjectId, thread_ids: Sequence[ThreadId]
+    ) -> RunResults:
+        """Their results, and what keeps them: a release that holds one, or a result of
+        another Run in their lineages."""
+        ...
+
+    async def erase(self, project_id: ProjectId, results: Sequence[str]) -> int:
+        """Exactly these results, with their graphs; how many went."""
+        ...
+
+
 class ResultDecisions(Protocol):
     """Module D's results as an acceptance step decides them (ADR-0026 slice 3a)."""
 
@@ -204,6 +220,13 @@ class PeoplePermissions(Protocol):
         self, project_id: ProjectId, people: Collection[UserId]
     ) -> frozenset[UserId]:
         """The active ones among `people` who may propose changes in the project."""
+        ...
+
+    async def may_remove(
+        self, project_id: ProjectId, people: Collection[UserId]
+    ) -> frozenset[UserId]:
+        """The active ones among `people` who may erase the project's Runs with everything
+        they wrote, as the erasure route admits them (F158 part 3)."""
         ...
 
     async def missing_remedies(

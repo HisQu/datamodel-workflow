@@ -19,6 +19,7 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
+from dmw.api.threads_people import RUN_ERASURE_NEEDS
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.threads import (
@@ -87,11 +88,13 @@ class ThreadCaller:
 
     async def viewer(self, overview: ThreadOverview) -> ThreadViewer:
         """What the caller may do in the Run now (W-22 slices 2 and 4), by its rules and the
-        caller's COMMENT and PROPOSE_CHANGE permissions; built for this caller only."""
+        caller's COMMENT, PROPOSE_CHANGE and erasure (`RUN_ERASURE_NEEDS`) permissions; built
+        for this caller only."""
         project = ProjectResource(overview.loaded.thread.project_id)
-        commenting, proposing = await self.accounts.access.served_decisions(
-            self.principal, project, (Action.COMMENT, Action.PROPOSE_CHANGE)
+        commenting, proposing, *erasing = await self.accounts.access.served_decisions(
+            self.principal, project, (Action.COMMENT, Action.PROPOSE_CHANGE, *RUN_ERASURE_NEEDS)
         )
+        refused_erasing = next((decision for decision in erasing if not decision.allowed), None)
         return thread_viewer(
             overview.loaded.view,
             str(self.principal.user_id),
@@ -99,11 +102,19 @@ class ThreadCaller:
             permissions=ViewerPermissions(
                 may_comment=commenting.allowed,
                 may_propose=proposing.allowed,
+                may_remove=refused_erasing is None,
                 comment_remedy=commenting.remedy,
                 propose_remedy=proposing.remedy,
+                remove_remedy=None if refused_erasing is None else refused_erasing.remedy,
             ),
             serves_participants=overview.serves_participants,
         )
+
+    async def require_erasing_runs(self, project_id: ProjectId) -> None:
+        """The erasure route's guard (F158 part 3): module A's refusal of the first action of
+        `RUN_ERASURE_NEEDS` the caller lacks; the Run's viewer offers Remove by the same."""
+        for action in RUN_ERASURE_NEEDS:
+            await self.require(action, project_id)
 
     async def administers(self, project_id: ProjectId) -> bool:
         return await self.accounts.access.can(

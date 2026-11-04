@@ -3999,6 +3999,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/threads/erasures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** List, then erase, Runs with everything they produced (a confirmed list) */
+        post: operations["erase_runs_api_projects__project_id__threads_erasures_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/threads/imports": {
         parameters: {
             query?: never;
@@ -9235,6 +9252,13 @@ export interface components {
             /** Equals */
             equals: boolean | number | string;
         };
+        /**
+         * ErasureKeptKind
+         * @description What keeps Runs from their erasure: the dry run's, a refusal's and the record's one
+         *     vocabulary, which the screen names (Johannes, 3 Nov 23:45: a Run is removed in the app).
+         * @enum {string}
+         */
+        ErasureKeptKind: "running" | "forks" | "memories" | "named_elsewhere" | "comments" | "change_sets" | "releases" | "lineage" | "written_since" | "moved" | "started_since" | "recorded_since" | "already_erased";
         /**
          * EvidenceKind
          * @enum {string}
@@ -15847,6 +15871,80 @@ export interface components {
              */
             rules: string[];
         };
+        /** RunErasureBody */
+        RunErasureBody: {
+            /**
+             * Backup
+             * @description The database backup taken right before, kept in the erasure's record; a removal in the app names none, and the record says so.
+             */
+            backup?: string | null;
+            /**
+             * Confirmed
+             * @description The digest of the dry run a person confirmed; required to erase.
+             */
+            confirmed?: string | null;
+            /**
+             * Dry Run
+             * @description Only list what would go and what keeps them.
+             */
+            dry_run: boolean;
+            /**
+             * Thread Ids
+             * @description The Runs to erase; the Runs their batches started go with them.
+             */
+            thread_ids: string[];
+        };
+        /** RunErasureResultBody */
+        RunErasureResultBody: {
+            /**
+             * Digest
+             * @description Of the inventory: what a person confirms.
+             */
+            digest: string;
+            /**
+             * Erasable
+             * @description Nothing keeps the Runs and the project holds them all.
+             */
+            erasable: boolean;
+            /**
+             * Erased
+             * @description What went, by kind; `null` for a dry run.
+             */
+            erased: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Inventory
+             * @description What the Runs hold and what keeps them: kinds, counts and IDs, no content.
+             */
+            inventory: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            summary: components["schemas"]["RunErasureSummary"];
+        };
+        /**
+         * RunErasureSummary
+         * @description What would go and what keeps it, counted by kind: what the screen shows before a
+         *     person confirms; not part of the digest.
+         */
+        RunErasureSummary: {
+            /** Batches */
+            batches: number;
+            /**
+             * Kept
+             * @description What keeps the Runs, by kind.
+             */
+            kept: {
+                [key: string]: number;
+            };
+            /** Results */
+            results: number;
+            /**
+             * Runs
+             * @description The named Runs and the Runs their batches started.
+             */
+            runs: number;
+        };
         /**
          * RunValues
          * @description The values typed for one step's inputs, by name, sent with a run to a step (PC-3).
@@ -19676,7 +19774,7 @@ export interface components {
          * ViewerActionName
          * @enum {string}
          */
-        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to" | "reopen" | "offer_hosting" | "request_hosting" | "attach" | "move_hosting" | "accept_hosting" | "approve_hosting" | "rename" | "change_settings" | "leave_workflow" | "resume_workflow" | "switch_workflow" | "run_on_many" | "fork" | "save_as_workflow";
+        ViewerActionName: "post_message" | "request_reply" | "cancel_turn" | "answer_request" | "run_step" | "skip_step" | "run_to" | "stop_run_to" | "reopen" | "offer_hosting" | "request_hosting" | "attach" | "move_hosting" | "accept_hosting" | "approve_hosting" | "rename" | "change_settings" | "leave_workflow" | "resume_workflow" | "switch_workflow" | "run_on_many" | "fork" | "save_as_workflow" | "remove";
         /**
          * WaitKind
          * @enum {string}
@@ -40721,6 +40819,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    erase_runs_api_projects__project_id__threads_erasures_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunErasureBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunErasureResultBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

@@ -1,8 +1,9 @@
 """Project-wide live updates of the Thread list (Q-62).
 
 A browser that follows a project first gets the project's list (`thread_list`), then the
-new list line of each Thread that is started, forked or changes (`thread_listed`). A
-reconnect is the same subscription, so the list comes again and nothing is missed.
+new list line of each Thread that is started, forked or changes (`thread_listed`), and the
+removal of each it listed (`thread_unlisted`). A reconnect is the same subscription, so the
+list comes again and nothing is missed.
 
 Each project's sends are serialised, and each line is read from the database inside that
 order, so a later message never carries an older line than an earlier one. A line equal
@@ -19,6 +20,7 @@ from dmw.threads.live.messages import (
     ThreadListedMessage,
     ThreadListMessage,
     ThreadPlacementsChangedMessage,
+    ThreadUnlistedMessage,
 )
 
 if TYPE_CHECKING:
@@ -62,12 +64,14 @@ class ProjectFeed:
     async def thread_changed(
         self, connections: Sequence[LiveConnection], thread_id: ThreadId, project_id: ProjectId
     ) -> None:
-        """Push the Thread's line to every connection following its project."""
+        """Push the Thread's line to every connection following its project; once it is gone,
+        tell each connection that listed it, once."""
         if not any(project_id in connection.projects for connection in connections):
             return
         async with self._locks.held(project_id):
             listing = await self._reads.listing(thread_id)
             if listing is None:
+                self._unlisted(connections, thread_id, project_id)
                 return
             for connection in connections:
                 sent = connection.projects.get(project_id)
@@ -80,6 +84,20 @@ class ProjectFeed:
                         type="thread_listed", project_id=str(project_id), thread=listing
                     ),
                 )
+
+    def _unlisted(
+        self, connections: Sequence[LiveConnection], thread_id: ThreadId, project_id: ProjectId
+    ) -> None:
+        for connection in connections:
+            sent = connection.projects.get(project_id)
+            if sent is None or sent.pop(str(thread_id), None) is None:
+                continue
+            self._send(
+                connection,
+                ThreadUnlistedMessage(
+                    type="thread_unlisted", project_id=str(project_id), thread_id=str(thread_id)
+                ),
+            )
 
     async def placements_changed(
         self,

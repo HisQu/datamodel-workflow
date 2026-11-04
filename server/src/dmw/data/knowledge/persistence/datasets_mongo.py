@@ -25,7 +25,10 @@ from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, Sor
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.data.knowledge.domain.exports import ExportEvent
+    from dmw.data.knowledge.domain.result_keys import ResultReference
     from dmw.data.knowledge.domain.values import DatasetId
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
@@ -160,6 +163,14 @@ class MongoDatasetVersionRecords:
             {"dataset_id": dataset_id.value}, sort=[("number", SortDirection.DESCENDING)], limit=1
         )
         return _VersionDocument.from_document(documents[0]).number if documents else 0
+
+    async def holding(self, sources: Sequence[ResultReference]) -> list[DatasetVersion]:
+        documents = await self._collection.find_many(
+            {"version.release.members.extraction": {"$in": [str(source) for source in sources]}},
+            sort=[("_id", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [_version(document) for document in documents]
 
     async def list_of(self, dataset_id: DatasetId) -> list[DatasetVersion]:
         documents = await self._collection.find_many(

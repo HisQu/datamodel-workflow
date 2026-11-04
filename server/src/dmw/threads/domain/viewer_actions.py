@@ -82,6 +82,10 @@ class ViewerActionName(StrEnum):
     """Fork the Run at an entry into a new Run of the same project; needs PROPOSE_CHANGE there."""
     SAVE_AS_WORKFLOW = "save_as_workflow"
     """Propose a Workflow made from the Run's path; needs PROPOSE_CHANGE in its project."""
+    REMOVE = "remove"
+    """Remove the Run with everything it wrote, through the erasure of Runs (F158 part 3;
+    Johannes, 3 Nov 23:45); by the erasure route's own guard. What keeps the Run, its dry run
+    says."""
 
 
 class ViewerAction(ActionDecision[ViewerActionName, ActionRefusal | PermissionRefusal]):
@@ -105,8 +109,11 @@ class ViewerPermissions:
     the Workflow actions' route requires reading only."""
     may_propose: bool
     """PROPOSE_CHANGE, which running a Run on one's own PC requires."""
+    may_remove: bool
+    """Every action the erasure of Runs requires (`RUN_ERASURE_NEEDS`, its route's guard)."""
     comment_remedy: AccessRemedy | None = None
     propose_remedy: AccessRemedy | None = None
+    remove_remedy: AccessRemedy | None = None
 
     @property
     def commenting(self) -> _Lacking | None:
@@ -115,6 +122,10 @@ class ViewerPermissions:
     @property
     def proposing(self) -> _Lacking | None:
         return None if self.may_propose else _Lacking(self.propose_remedy)
+
+    @property
+    def removing(self) -> _Lacking | None:
+        return None if self.may_remove else _Lacking(self.remove_remedy)
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,6 +200,7 @@ def thread_viewer(
     actions += [
         _action(ViewerActionName.FORK, proposing),
         _action(ViewerActionName.SAVE_AS_WORKFLOW, proposing),
+        _action(ViewerActionName.REMOVE, permissions.removing),
     ]
     return ThreadViewer(actions=actions)
 

@@ -223,6 +223,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 settings.threads,
                 content=content,
                 events=events,
+                run_results=data.knowledge.result_erasure,
                 identity=AccountsConnectorIdentity(accounts),
                 tokens=session_tokens,
                 upload_tokens=AccountsToolUploadTokens(

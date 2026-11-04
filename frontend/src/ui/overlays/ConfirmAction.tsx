@@ -19,6 +19,9 @@ interface ConfirmActionProps {
   /** For what is hardest to undo, such as deleting a project (F121, GitHub's pattern): the
    * button works only once this text, such as the project's name, is typed exactly. */
   typedConfirmation?: string;
+  /** Why it can't be confirmed now (P-B), such as while what it acts on is still being read: the button stays and
+   * says why, as an unavailable `AppButton` does. */
+  unavailable?: ReactNode;
   /** The action itself; the dialog closes once it succeeds and stays open with the error if not. */
   onConfirm: () => Promise<unknown>;
   onClose: () => void;
@@ -29,7 +32,7 @@ interface ConfirmActionProps {
  * dialog shows it pending, keeps a second press from running it twice, and shows a failure
  * where it happened.
  */
-export default function ConfirmAction({ title, children, confirmLabel, tone = "primary", typedConfirmation, onConfirm, onClose }: ConfirmActionProps) {
+export default function ConfirmAction({ title, children, confirmLabel, tone = "primary", typedConfirmation, unavailable, onConfirm, onClose }: ConfirmActionProps) {
   const { t } = useTranslation();
   const { state, submit } = useSubmission();
   const [typed, setTyped] = useState("");
@@ -49,6 +52,7 @@ export default function ConfirmAction({ title, children, confirmLabel, tone = "p
             variant={tone}
             size="sm"
             disabled={pending || !confirmed}
+            unavailable={unavailable}
             onClick={() => {
               submit(async () => {
                 await onConfirm();

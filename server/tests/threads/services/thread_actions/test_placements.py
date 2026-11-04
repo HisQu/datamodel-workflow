@@ -15,11 +15,13 @@ from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, ThreadState, TurnEvent, TurnState
+from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.placements import (
     PlacementEvent,
     PlacementState,
     ThreadActivity,
     active_placement,
+    activity_of,
     can_settle_or_snooze,
     placed,
     require_idle_for,
@@ -37,7 +39,7 @@ from tests.content.mongo_support import (
     mongo_test_connection,
     mongo_test_settings,
 )
-from tests.threads.log_builder import LogBuilder
+from tests.threads.log_builder import OUTLINE, LogBuilder
 from tests.threads.services.thread_actions.placement_support import (
     LATER,
     NOW,
@@ -321,6 +323,27 @@ def test_a_working_thread_or_one_waiting_for_input_cant_be_settled_or_snoozed(
     assert can_settle_or_snooze(IDLE)
 
 
+def test_a_run_closed_while_its_person_step_waits_asks_no_one_and_can_be_settled() -> None:
+    """Johannes (3 Nov, 18:13 and 21:32): broken Runs are closed and put away. A closed Run's
+    guards refuse every answer (`request_audience`), so a request left open when it closed asks
+    no one, and the Run settles like any idle one; while it is open, the request still keeps it
+    from settling (F44)."""
+    log = LogBuilder().started(workflow=True).attached()
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key="annotate"))
+    log.human_step("review")
+
+    def activity() -> ThreadActivity:
+        view = fold_path(log.entries, OUTLINE, first_own_number=1)
+        assert view.open_human_step is not None
+        return activity_of(view, turn_awaits_approval=False)
+
+    assert not can_settle_or_snooze(activity())
+    log.closed()
+    assert activity() == IDLE
+    require_idle_for(PlacementEvent.SETTLE, activity())
+
+
 @pytest.mark.asyncio
 async def test_the_service_decides_from_the_folded_log_under_the_threads_lock() -> None:
     """Sol S2 and S4: the route's record may be older; the service reads the folded log under
@@ -333,7 +356,9 @@ async def test_the_service_decides_from_the_folded_log_under_the_threads_lock() 
         "ThreadRecord", SimpleNamespace(thread_id=thread_id, project_id=PROJECT)
     )
     working_now = SimpleNamespace(
-        open_turn=SimpleNamespace(turn_id=str(TurnId.generate())), open_human_step=None
+        state=ThreadState.LIVE,
+        open_turn=SimpleNamespace(turn_id=str(TurnId.generate())),
+        open_human_step=None,
     )
     open_turn = SimpleNamespace(awaiting_approval=False)
 

@@ -9,10 +9,16 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from dmw.content.impact.model import ImpactAcknowledgementRecord, ImpactRecord
 from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.content.in_memory_derived_records import InMemoryDerivedRecordRecords
+from tests.content.in_memory_review_records import (
+    InMemoryImpactDecisionRecords,
+    InMemoryReviewDecisionRecords,
+    InMemoryReviewMarkRecords,
+    InMemoryReviewRequestRecords,
+    InMemoryReviewSubjectRecords,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -27,16 +33,11 @@ if TYPE_CHECKING:
         Issue,
         IssueId,
         IssueState,
-        ReviewDecision,
         ReviewDecisionId,
-        ReviewMark,
-        ReviewRequest,
-        ReviewRequestId,
-        ReviewSubject,
         TermCandidate,
     )
     from dmw.content.public.versioning import ChangeSetRecord, ChangeSetState, CollectionRecord
-    from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
+    from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, ThreadId, UserId
     from dmw.kernel.refs import GitObjectId
 
 
@@ -106,6 +107,17 @@ class InMemoryChangeSetRecords:
 
     async def find(self, change_set_id: ChangeSetId) -> ChangeSetRecord | None:
         return self.records.get(change_set_id)
+
+    async def list_from_threads(self, thread_ids: Sequence[ThreadId]) -> list[ChangeSetRecord]:
+        return sorted(
+            (
+                record
+                for record in self.records.values()
+                if record.origin is not None
+                and any(entry.thread_id in thread_ids for entry in record.origin.thread_entries)
+            ),
+            key=lambda record: str(record.change_set_id),
+        )
 
     async def find_by_client_key(
         self, collection_id: CollectionId, actor: UserId, client_key: str
@@ -234,57 +246,6 @@ class InMemoryConflictCheckRecords:
         return matching[-1] if matching else None
 
 
-class InMemoryReviewDecisionRecords:
-    def __init__(self) -> None:
-        self.decisions: list[ReviewDecision] = []
-
-    async def insert(self, decision: ReviewDecision) -> None:
-        if all(d.decision_id != decision.decision_id for d in self.decisions):
-            self.decisions.append(decision)
-
-    async def find_by_answer_key(
-        self, change_set_id: ChangeSetId, answer_key: str
-    ) -> ReviewDecision | None:
-        return next(
-            (
-                d
-                for d in self.decisions
-                if d.change_set_id == change_set_id and d.answer_key == answer_key
-            ),
-            None,
-        )
-
-    async def list_for(self, change_set_id: ChangeSetId) -> list[ReviewDecision]:
-        return [decision for decision in self.decisions if decision.change_set_id == change_set_id]
-
-
-class InMemoryImpactDecisionRecords:
-    def __init__(self) -> None:
-        self.decisions: list[ImpactRecord] = []
-
-    async def insert(self, decision: ImpactRecord) -> None:
-        def key(record: ImpactRecord) -> tuple[str, ...]:
-            if isinstance(record, ImpactAcknowledgementRecord):
-                return (str(record.change_set_id), "acknowledgement", str(record.head))
-            return (
-                str(record.change_set_id),
-                "decision",
-                record.module,
-                record.kind,
-                record.identifier,
-            )
-
-        if any(key(d) == key(decision) for d in self.decisions):
-            raise DmwError(ErrorCode.RESOURCE_ALREADY_EXISTS, "This impact decision is recorded.")
-        self.decisions.append(decision)
-
-    async def list_for(self, change_set_id: ChangeSetId) -> list[ImpactRecord]:
-        return sorted(
-            (d for d in self.decisions if d.change_set_id == change_set_id),
-            key=lambda d: d.decided_at,
-        )
-
-
 class InMemoryCommentRecords:
     def __init__(self) -> None:
         self.comments: list[Comment] = []
@@ -362,65 +323,6 @@ class InMemoryTermCandidateRecords:
         if stored is None or stored.revision != candidate.revision - 1:
             raise DmwError(ErrorCode.CONTENT_VERSION_CONFLICT, "Moved.")
         self.candidates[candidate.candidate_id] = candidate
-
-
-class InMemoryReviewMarkRecords:
-    def __init__(self) -> None:
-        self.marks: dict[tuple[ChangeSetId, UserId, str], ReviewMark] = {}
-
-    async def store(self, mark: ReviewMark) -> None:
-        self.marks[mark.change_set_id, mark.reviewer, mark.unit_key] = mark
-
-    async def find(
-        self, change_set_id: ChangeSetId, reviewer: UserId, unit_key: str
-    ) -> ReviewMark | None:
-        return self.marks.get((change_set_id, reviewer, unit_key))
-
-    async def list_for(self, change_set_id: ChangeSetId) -> list[ReviewMark]:
-        return sorted(
-            (m for m in self.marks.values() if m.change_set_id == change_set_id),
-            key=lambda m: m.at,
-        )
-
-
-class InMemoryReviewRequestRecords:
-    def __init__(self) -> None:
-        self.requests: dict[ReviewRequestId, ReviewRequest] = {}
-
-    async def insert(self, request: ReviewRequest) -> None:
-        if request.request_id in self.requests:
-            raise DmwError(ErrorCode.RESOURCE_ALREADY_EXISTS, "Taken.")
-        self.requests[request.request_id] = request
-
-    async def find(self, request_id: ReviewRequestId) -> ReviewRequest | None:
-        return self.requests.get(request_id)
-
-    async def list_for(self, change_set_id: ChangeSetId) -> list[ReviewRequest]:
-        return sorted(
-            (r for r in self.requests.values() if r.change_set_id == change_set_id),
-            key=lambda r: r.at,
-        )
-
-    async def list_open_to(self, user: UserId, limit: int) -> list[ReviewRequest]:
-        open_to = [r for r in self.requests.values() if r.asked == user and r.state == "open"]
-        return sorted(open_to, key=lambda r: r.at, reverse=True)[:limit]
-
-    async def replace(self, request: ReviewRequest) -> None:
-        stored = self.requests.get(request.request_id)
-        if stored is None or stored.revision != request.revision - 1:
-            raise DmwError(ErrorCode.CONTENT_VERSION_CONFLICT, "Moved.")
-        self.requests[request.request_id] = request
-
-
-class InMemoryReviewSubjectRecords:
-    def __init__(self) -> None:
-        self.subjects: dict[ChangeSetId, ReviewSubject] = {}
-
-    async def claim(self, subject: ReviewSubject) -> ReviewSubject:
-        return self.subjects.setdefault(subject.change_set_id, subject)
-
-    async def find(self, change_set_id: ChangeSetId) -> ReviewSubject | None:
-        return self.subjects.get(change_set_id)
 
 
 class InMemoryContentRecords:

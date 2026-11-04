@@ -342,7 +342,7 @@ class LiveHub:
             if overview is None or not followers:
                 return
             facts = thread_facts(overview)
-            commenters, proposers = await self._permitted(overview, followers)
+            commenters, proposers, removers = await self._permitted(overview, followers)
             comment_remedies, propose_remedies = await self._remedies(
                 overview, followers, commenters, proposers
             )
@@ -354,6 +354,7 @@ class LiveHub:
                     permissions=ViewerPermissions(
                         may_comment=connection.user_id in commenters,
                         may_propose=connection.user_id in proposers,
+                        may_remove=connection.user_id in removers,
                         comment_remedy=comment_remedies.get(connection.user_id),
                         propose_remedy=propose_remedies.get(connection.user_id),
                     ),
@@ -368,16 +369,18 @@ class LiveHub:
 
     async def _permitted(
         self, overview: ThreadOverview, followers: Sequence[LiveConnection]
-    ) -> tuple[frozenset[UserId], frozenset[UserId]]:
-        """The followers module A lets comment, and those it lets propose changes; without its
-        port, everyone, as placements count them."""
+    ) -> tuple[frozenset[UserId], frozenset[UserId], frozenset[UserId]]:
+        """The followers module A lets comment, those it lets propose changes, and those it
+        lets erase the project's Runs; without its port, everyone comments and proposes, as
+        placements count them, and no one removes."""
         people = frozenset(connection.user_id for connection in followers)
         if self._permissions is None:
-            return people, people
+            return people, people, frozenset()
         project_id = overview.loaded.thread.project_id
         return (
             await self._permissions.may_comment(project_id, people),
             await self._permissions.may_propose(project_id, people),
+            await self._permissions.may_remove(project_id, people),
         )
 
     async def _remedies(

@@ -7,6 +7,7 @@ from typing import Final
 
 from dmw.api.routes.threads.batches import batches_router
 from dmw.api.routes.threads.conversation import threads_router
+from dmw.api.routes.threads.erasures import erasures_router
 from dmw.api.routes.threads.hosting import hosting_router
 from dmw.api.routes.threads.html_pages import html_pages_router
 from dmw.api.routes.threads.imports import imports_router
@@ -19,6 +20,7 @@ THREADS_ROUTERS: Final = (
     threads_router,
     hosting_router,
     imports_router,
+    erasures_router,
     live_router,
     batches_router,
     memories_router,

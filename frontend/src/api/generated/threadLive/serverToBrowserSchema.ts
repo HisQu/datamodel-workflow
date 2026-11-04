@@ -2881,6 +2881,18 @@ export const serverToBrowserSchema: object = {
       "title": "ThreadStateMessage",
       "type": "object"
     },
+    "ThreadUnlistedMessage": {
+      "additionalProperties": false,
+      "description": "A Thread of a followed project was removed (F158 part 3's erasure): its line goes.",
+      "properties": {
+        "project_id": {"title": "Project Id", "type": "string"},
+        "thread_id": {"title": "Thread Id", "type": "string"},
+        "type": {"const": "thread_unlisted", "title": "Type", "type": "string"}
+      },
+      "required": ["type", "project_id", "thread_id"],
+      "title": "ThreadUnlistedMessage",
+      "type": "object"
+    },
     "ThreadViewer": {
       "additionalProperties": false,
       "description": "What the person reading may do now, by the Run's rules and their project permission.",
@@ -4580,7 +4592,8 @@ export const serverToBrowserSchema: object = {
         "switch_workflow",
         "run_on_many",
         "fork",
-        "save_as_workflow"
+        "save_as_workflow",
+        "remove"
       ],
       "title": "ViewerActionName",
       "type": "string"
@@ -4720,6 +4733,7 @@ export const serverToBrowserSchema: object = {
     {"$ref": "#/$defs/TurnSnapshotMessage"},
     {"$ref": "#/$defs/ThreadListMessage"},
     {"$ref": "#/$defs/ThreadListedMessage"},
+    {"$ref": "#/$defs/ThreadUnlistedMessage"},
     {"$ref": "#/$defs/ThreadPlacementsChangedMessage"},
     {"$ref": "#/$defs/LiveErrorMessage"}
   ],
