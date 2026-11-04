@@ -15,6 +15,7 @@ import { nameOfStep, NO_STEP_NAMES, stepNamesOf, withEarlierNames } from "../dat
 import { useThreadOverview } from "../data/useThreadOverview";
 import { useEarlierProcesses, useThreadProcess } from "../data/useThreadProcess";
 import EntryLog from "../entries/EntryLog";
+import { changeSetReviews } from "../entries/changeSetReviews";
 import { startInputsDeclared } from "../entries/startInputs";
 import { awaitedToolApproval } from "../entries/toolApproval";
 import { useThreadLiveClient, useLiveThread } from "../live/threadLiveContext";
@@ -185,6 +186,9 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
     },
     [loadedProcess, focus.steps, i18n.resolvedLanguage],
   );
+  // The review that draws each change set: earlier steps' results link there instead of drawing it again (round 6).
+  const changeSetReviewByIds = useMemo(() => changeSetReviews(entries), [entries]);
+  const changeSetReviewAt = useCallback((changeSetId: string) => changeSetReviewByIds.get(changeSetId) ?? null, [changeSetReviewByIds]);
   const requestInStep = followsWorkflow && focus.current?.state === "waitingForYou" ? focus.waitingRequest : null;
   const outputsInStep = useMemo(() => new Set(requestInStep?.payload.kind === "human_step_requested" ? requestInStep.payload.inputs.flatMap((input) => input.from_entry ?? []) : []), [requestInStep]);
   const context: ThreadContextValue = {
@@ -209,6 +213,7 @@ function LoadedThreadView({ threadId, highlightedEntry, addressKey, hostOfferId,
     workflowNameOf,
     workflowInputsOf,
     stepInputIn,
+    changeSetReviewAt,
     stepNameIn,
     currentStep,
   };

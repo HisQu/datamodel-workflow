@@ -188,11 +188,22 @@ export function StepOutputBody({ payload, entry }: { payload: StepOutputPayload;
 
 function StepOutputContent({ payload, entry }: { payload: StepOutputPayload; entry: number | undefined }) {
   const { t } = useTranslation();
+  const { changeSetReviewAt, requestInStep } = useThreadContext();
   const output = payload.output;
+  const reviewAt = output.output_kind === "change_set" ? changeSetReviewAt(output.change_set_id) : null;
   if (output.output_kind === "value") {
     return <ToolValueBody part={payload.part} output={output} entry={entry} />;
   }
   if (output.output_kind === "change_set") {
+    // A later review draws the change set: this step's result is one line that links there (usability round 6).
+    if (reviewAt !== null && (entry === undefined || reviewAt > entry)) {
+      return (
+        <p className="flex flex-wrap items-center gap-x-2 text-sm">
+          <span>{t("threads.output.changeSetProposed")}</span>
+          {requestInStep === reviewAt ? <CurrentStepLink purpose="look" /> : <EntryLink entry={reviewAt}>{t("threads.output.reviewedIn", { entry: reviewAt })}</EntryLink>}
+        </p>
+      );
+    }
     // What the change set models shows in place, as its review step shows it (F163); a corpus import's proposal is listed under import proposals.
     return (
       <div>

@@ -10,6 +10,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { HumanStepRequestedPayload, StepOutputPayload, ThreadEntry } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../shared/routing/appPaths";
 import i18n from "../../../i18n";
+import { ThreadContext, type ThreadContextValue } from "../page/threadPageContext";
 import { changeSetReviews } from "./changeSetReviews";
 import { entry, THREAD } from "./logFixtures";
 import { StepOutputBody } from "./TurnEntries";
@@ -54,7 +55,8 @@ afterEach(async () => {
 
 async function show(): Promise<void> {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(StepOutputBody, { payload: SAVED, entry: 77 })));
+    // The Run view provides its context to every entry; the entry link reads it as the view does.
+    root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context as unknown as ThreadContextValue }, createElement(StepOutputBody, { payload: SAVED, entry: 77 }))));
     await Promise.resolve();
   });
 }
