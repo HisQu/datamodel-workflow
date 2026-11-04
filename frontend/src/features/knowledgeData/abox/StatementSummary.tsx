@@ -4,6 +4,7 @@ import Chip from "../../../ui/feedback/Chip";
 import { classNames } from "../../../ui/styles/classNames";
 import { termName, type TermCards } from "../../ontology/terms/termNames";
 import { classesAbove, mostSpecificClasses, nestSaid, type Individual, type NestedDescription, type StatementCardShape, type StatementLayout, type StatementValue } from "./aboxViewModel";
+import { DetailLevelContext } from "./detailLevel";
 import { statementCard, type StatementCard } from "./statementCard";
 import { readAmount, readDate, type AmountReadingShape, type DateReadingShape } from "./valueReadings";
 import TermLink from "./TermLink";
@@ -56,7 +57,10 @@ function Summary({ layout, note, modelCommit, cards, number, shape }: Omit<State
       <Described description={description} cards={cards} commit={modelCommit} />
     </div>
   );
-  const noteText = note === "" ? null : <p className="app-text-muted text-xs">{note}</p>;
+  // Daniel's levels: the essentials show what it says only; details add the agent's note and the evidence, folded;
+  // technical opens the evidence.
+  const level = useContext(DetailLevelContext);
+  const noteText = note === "" || level === "essentials" ? null : <p className="app-text-muted text-xs">{note}</p>;
   // A note on what a statement says shows with it; on one that only names things, it is about the evidence.
   const noteWithEvidence = layout.evidence.length > 0 && layout.said.every((description) => description.rows.length === 0);
   const evidence = <>{layout.evidence.map(separated)}{noteWithEvidence ? noteText : null}</>;
@@ -66,11 +70,11 @@ function Summary({ layout, note, modelCommit, cards, number, shape }: Omit<State
         : main === undefined ? null : <Described description={main} cards={cards} commit={modelCommit} number={numbered} />}
       {others.map(separated)}
       {noteWithEvidence ? null : noteText}
-      {layout.evidence.length === 0 ? null : main === undefined ? (
+      {layout.evidence.length === 0 || (level === "essentials" && main !== undefined) ? null : main === undefined ? (
         // A line that is only evidence sits in its part's one evidence fold (PartStatements): shown as it is, no label.
         <div className="space-y-1 text-xs">{evidence}</div>
       ) : (
-        <details className="space-y-1 text-xs">
+        <details className="space-y-1 text-xs" open={level === "technical"}>
           <summary className="app-text-muted w-fit cursor-pointer">{t("data.abox.evidence")}</summary>
           {evidence}
         </details>

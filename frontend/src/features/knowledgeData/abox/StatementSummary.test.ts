@@ -6,6 +6,7 @@ import type { TermCard } from "../../../api/content/ontologyApi";
 import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import i18n from "../../../i18n";
 import { describeStatement, groupIndividuals, layOutStatement, NO_VIEW_PROFILE, type AboxViewProfile } from "./aboxViewModel";
+import { DetailLevelContext, type DetailLevel } from "./detailLevel";
 import StatementSummary from "./StatementSummary";
 
 // A fictional model in the shape of a factoid ontology and a register's (factoid, event, participation, date
@@ -249,6 +250,36 @@ it("reads a date as one date and an amount as one amount by the profile, keeping
     expect(container.textContent).toContain("8 marks of silver");
     expect([...container.querySelectorAll("dt")].map((term) => term.textContent)).not.toContain("date (XSD)");
     expect(container.textContent).not.toContain("---01");
+  } finally {
+    await act(async () => { root.unmount(); await Promise.resolve(); });
+  }
+});
+
+it("shows the essentials, the details or the technical view, as Daniel's three levels do", async () => {
+  // Spec: Daniel's viewer, the bar (4 Nov): "Three levels of detail, switched globally": the essentials (what each
+  // statement says), details (notes and the evidence), technical (the structure). Details is today's view.
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  const profile: AboxViewProfile = { ...NO_VIEW_PROFILE, evidenceClasses: new Set([`${FACTOIDS}Attestation`]) };
+  const claimed: InstanceStatement = { ...factoid, note: "The petition is granted.", triples: [...factoid.triples, line("f1", `${FACTOIDS}usesAttestation`, `<${ENTITY}att>`), line("att", TYPE, `<${FACTOIDS}Attestation>`)] };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const show = async (level: DetailLevel) => {
+    await act(async () => {
+      root.render(createElement(DetailLevelContext.Provider, { value: level }, createElement(StatementSummary, { layout: laidOut(claimed, profile), note: claimed.note, modelCommit: COMMIT, cards: TERMS, number: 1, shape: null })));
+      await Promise.resolve();
+    });
+  };
+  try {
+    await show("essentials");
+    expect(container.textContent).toContain("Petition");
+    expect(container.textContent).not.toContain("The petition is granted.");
+    expect(container.querySelector("details")).toBeNull();
+    await show("details");
+    expect(container.textContent).toContain("The petition is granted.");
+    expect(container.querySelector("details")?.open).toBe(false);
+    await show("technical");
+    expect(container.querySelector("details")?.open).toBe(true);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }

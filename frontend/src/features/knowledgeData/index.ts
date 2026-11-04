@@ -15,3 +15,5 @@ export type { ValueReadings } from "./abox/StatementSummary";
 /** A date as one date, for each text's date in the regest's heads (Daniel's viewer). */
 export { readDate, type ReadDate } from "./abox/valueReadings";
 export type { NestedDescription, StatementDescription } from "./abox/aboxViewModel";
+/** Daniel's three levels of detail, one choice for the whole regest. */
+export { DETAIL_LEVELS, DetailLevelContext, useDetailLevel, type DetailLevel } from "./abox/detailLevel";

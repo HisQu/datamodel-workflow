@@ -7,6 +7,7 @@ import type { ChatReference } from "../../../chatReferences";
 import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, mostSpecificClasses, nestSaid, saidFirst, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
 import { useAboxViewProfile } from "../../../knowledgeData/abox/aboxViewProfile";
 import { statementCard } from "../../../knowledgeData/abox/statementCard";
+import { DetailLevelContext, useDetailLevel } from "../../../knowledgeData";
 import { termName, useTermCardsByCommit } from "../../../ontology";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
 import { conclusionsOf } from "./conclusions/regestConclusions";
@@ -126,6 +127,7 @@ export default function TextWithStatements({ document, project, results, annotat
       });
     },
   };
+  const [level, setLevel] = useDetailLevel();
   const readings = useMemo(() => ({ dates: profile?.dates ?? null, amounts: profile?.amounts ?? null }), [profile]);
   // The regest's header and each text's head (Daniel's render_vita and render_source), from the profile's `texts`.
   const nameOf = useCallback((iri: string) => {
@@ -138,7 +140,8 @@ export default function TextWithStatements({ document, project, results, annotat
   const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} />;
   return (
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
-      {profile === null || lines.length === 0 ? null : <RegestHeader summary={summary} />}
+      <DetailLevelContext.Provider value={level}>
+      {profile === null ? null : <RegestHeader summary={lines.length === 0 ? null : summary} level={level} onLevel={setLevel} />}
       <DocumentParts
         heads={heads}
         document={document}
@@ -171,6 +174,7 @@ export default function TextWithStatements({ document, project, results, annotat
           readings={readings}
         />
       )}
+      </DetailLevelContext.Provider>
     </div>
   );
 }

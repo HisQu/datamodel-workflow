@@ -1,9 +1,10 @@
 import { EyeIcon } from "@heroicons/react/24/outline";
-import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { useContext, useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { EvidenceFocus } from "../../../annotation/textEvidence";
 import { AskInChatButton, SelectionToChat } from "../../../chatReferences";
 import type { ShownStatement, StatementCardShape } from "../../../knowledgeData/abox/aboxViewModel";
+import { DetailLevelContext } from "../../../knowledgeData";
 import type { TermCards } from "../../../ontology";
 import StatementSummary, { type ValueReadings } from "../../../knowledgeData/abox/StatementSummary";
 import IconButton from "../../../../ui/buttons/IconButton";
@@ -39,6 +40,8 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
   const { t } = useTranslation();
   // Lines that are only evidence, such as the entry's structure, follow under one fold, after what is said (usability
   // round 3, 4 Nov: no line of its own named by class names).
+  // Daniel's levels: the essentials leave the evidence out, technical opens it.
+  const level = useContext(DetailLevelContext);
   const evidenceOnly = items.filter((item) => item.layout.said.length === 0);
   // A line chosen from its words in the text opens the fold that holds it, so the other side is in view (O-1; Sol R7).
   const evidenceFold = useRef<HTMLDetailsElement>(null);
@@ -89,9 +92,9 @@ export default function PartStatements({ items, cards, focus, askInProject, extr
   return (
     <ul className="space-y-1 text-sm">
       {lines(items.filter((item) => item.layout.said.length > 0))}
-      {evidenceOnly.length === 0 ? null : (
+      {evidenceOnly.length === 0 || level === "essentials" ? null : (
         <li>
-          <details ref={evidenceFold} className="space-y-1">
+          <details ref={evidenceFold} className="space-y-1" open={level === "technical" ? true : undefined}>
             <summary className="app-text-muted w-fit cursor-pointer px-2 text-xs">{t("data.abox.evidence")}</summary>
             <ul className="space-y-1">{lines(evidenceOnly)}</ul>
           </details>
