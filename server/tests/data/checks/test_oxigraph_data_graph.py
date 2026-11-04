@@ -1,5 +1,5 @@
 """The Oxigraph data graph pySHACL validates (check-engines.md SE-1, guards on
-`pyshacl_oxigraph`): writing a validation result reads none of the checked graph.
+`pyshacl_oxigraph`): writing a validation result counts none of the checked graph.
 Fictional vocabularies only."""
 
 from __future__ import annotations
@@ -84,7 +84,7 @@ async def _findings_and_counts(items: int, counted: list[int]) -> tuple[int, int
 
 
 @pytest.mark.asyncio
-async def test_writing_a_result_reads_none_of_the_checked_graph(
+async def test_writing_a_result_counts_none_of_the_checked_graph(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """pySHACL 0.40.1 asked the data graph's truth value for every result it wrote, and the

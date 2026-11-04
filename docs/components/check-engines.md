@@ -36,12 +36,13 @@ triples name the run's own blank nodes. N-Triples are read leniently: the histor
 taxonomy holds an IRI rdflib accepts and Oxigraph's strict parser refuses. A SPARQL
 constraint resolves the prefixes rdflib would: its `sh:prefixes`, else those of the graph
 the rdflib path queries (a shape that leans on the data's prefixes runs, or fails, alike).
-String literals in native results take rdflib's form (`shacl/literal_forms.py`): Oxigraph
-and rudof write `"a"^^xsd:string` where rdflib keeps `"a"`, which would name another term
-and mark an asserted triple as inferred. Writing a result reads none of the checked graph:
-pySHACL 0.40.1 asked the data graph's truth value for every result, which its Oxigraph
-graph answered by counting the whole store; DMW requires 0.40.2, which does not (as built,
-2026-11-04).
+String literals in native results take the form the run's graphs hold
+(`shacl/literal_forms.py`): rudof writes `"a"^^xsd:string` and pySHACL on Oxigraph (from
+0.40.2) writes `"a"`, where rdflib keeps the form it parsed; either would otherwise name
+another term and mark an asserted triple as inferred. Writing a result counts none of the
+checked graph: pySHACL 0.40.1 asked the data graph's truth value for every result, which its
+Oxigraph graph answered by counting the whole store; DMW requires 0.40.2, which does not
+(as built, 2026-11-04).
 
 ## SE-2 · What DMW's shapes use
 
@@ -142,7 +143,7 @@ The data model run is 12 to 17 times faster and its peak 27 MiB lower. PERF-2's 
 API run spent 33.5–34.3 s in the data model engine and 9.2–10.3 s in the process engine, both
 mostly SHACL-SPARQL; the end-to-end API figure after the change was not measured.
 
-## As built (2026-11-04): a result reads none of the graph
+## As built (2026-11-04): no whole-store count per result
 
 Merge gates failed three times on the DMW library's install (batches 74, 77b and 80: "not
 installed in time" past its 600 s window under four workers). A profile of one cold install
@@ -161,6 +162,9 @@ the checked graph as often as one with a single finding (100 against 2 on 0.40.1
 graph of the store is empty, a result's focus node is now taken from the data graph, not
 the shapes graph. That changes pySHACL's text report, which DMW discards, and from which
 graph a blank focus node's description is copied into the results graph, which DMW does not
-read: a finding's focus (`n3()`), path, value, rule and messages stay the same. Its other
-fixes (Oxigraph `xsd:string` literals read back as plain ones, a lock on shared shapes
-graphs) leave `literal_forms.py` needed for rudof.
+read: a finding's focus (`n3()`), path, value, rule and messages stay the same. 0.40.2 also
+reads every Oxigraph `xsd:string` literal back as a plain one, also a value the data holds
+typed; `literal_forms.py` now turns such a value back into the form the data holds, so its
+finding names that term and stays asserted (Sol round 1, S1; the cross-engine string test
+in `test_check_engine.py` runs on both forms). Its lock on shared shapes graphs and its
+mixin fix leave DMW's path as it was.
