@@ -626,12 +626,14 @@
     "goes": {
       "results_one": "{{count}} Ergebnis",
       "results_other": "{{count}} Ergebnisse",
+      "proposals_one": "{{count}} verworfener Änderungssatz",
+      "proposals_other": "{{count}} verworfene Änderungssätze",
       "runs_one": "{{count}} Durchlauf",
       "runs_other": "{{count}} Durchläufe"
     },
     "kept": {
-      "already_erased_one": "{{count}} Ergebnis bereits entfernt",
-      "already_erased_other": "{{count}} Ergebnisse bereits entfernt",
+      "already_erased_one": "{{count}} bereits entfernt",
+      "already_erased_other": "{{count}} bereits entfernt",
       "change_sets_one": "{{count}} Änderungssatz",
       "change_sets_other": "{{count}} Änderungssätze",
       "comments_one": "{{count}} Kommentar oder Issue",
