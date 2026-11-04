@@ -25,8 +25,10 @@ if TYPE_CHECKING:
 # The fleet's owner set DMW's band: at or below 550, after OWL-RS's work (26 Oct 2026).
 DMW_PRIORITY_CEILING: Final = 550
 plan: ModuleType = importlib.import_module("gate_runner.plan")
+levels: ModuleType = importlib.import_module("gate_runner.levels")
+common: ModuleType = importlib.import_module("gate_runner.common")
 mongo_search: ModuleType = importlib.import_module("mongo_search")
-EXCHANGE_TEST: Final = importlib.import_module("gate_runner.common").EXCHANGE_TEST
+EXCHANGE_TEST: Final = common.EXCHANGE_TEST
 # The server tests that start containers of their own beside the MongoDB stack, as the rest
 # shard's runs show them (dmw-gate-server-rest-fae790cb-b2c2, 4 Nov 2026): the F144 proof's
 # mongod and the backup proof's one-shot containers, whose limits no declaration can name.
@@ -82,6 +84,33 @@ def test_a_builders_gate_runs_the_static_lane_and_what_the_change_selects(
     assert {(unit.revision, unit.workers, unit.purpose) for unit in units} == {
         (FICTIONAL_COMMIT, 3, None)
     }
+
+
+# Spec: the orchestrator, 4 Nov 2026, from the workflow-names coder: at 1ad3a5349 the focused lane
+# named tests/mvp3/test_round_trip.py, which imports the changed test_change_set_routes.py; pytest
+# collects a file it is named despite its --ignore, the test skipped without its stack, and the
+# gate failed (dmw-gate-focused-1ad3a534-8ffb). A builder's gate names no opt-in exclusion, reached
+# or changed; what else the change reaches it still runs; reaching only one runs no focused lane.
+@pytest.mark.parametrize("excluded", sorted(common.OPT_IN_EXCLUSIONS))
+def test_a_builders_gate_names_no_opt_in_exclusion(excluded: str) -> None:
+    plumbing, other = "tests/content/plumbing.py", "tests/content/test_other.py"
+    tests = frozenset({excluded, plumbing, other})
+    source = "from tests.content import plumbing\n"
+    imports = levels.test_imports({f"server/{test}": source for test in (excluded, other)}, tests)
+
+    def focused(*changed: str) -> tuple[list[tuple[str, ...]], str]:
+        files = tuple(levels.ChangedFile(f"server/{path}", 1) for path in changed)
+        found = levels.classify(
+            levels.Change("base", "head", files), levels.PathRules({}, {}), tests, imports
+        )
+        units = plan.units_for(plan.Request(), FICTIONAL_COMMIT, found)
+        return [unit.tests for unit in units if unit.lane == "focused"], levels.plan_text(found)
+
+    reached, text = focused(plumbing)
+    assert reached == [(other,)]
+    assert excluded not in text
+    assert focused(excluded)[0] == []
+    assert focused(excluded, other)[0] == [(other,)]
 
 
 # Spec: the signed-off shape, BV-7 Purpose and slice 3: a full gate (build or merge) runs the
