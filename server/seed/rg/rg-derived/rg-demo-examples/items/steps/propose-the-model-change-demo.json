@@ -102,7 +102,7 @@
     }
   ],
   "derived_from": ["01a15806-d722-75c5-a78e-28b5c3d2a8e7@a61c52142bed9515190132e6914f34b8a1d1dd01"],
-  "description": "Demo: model the entries as the library's step does, reading Daniel Motz's three worked vitae on demand through RG's skill as the modelling examples.",
+  "description": "Demo: propose data model changes as the library's step does, with Daniel Motz's three worked vitae as examples, read on demand.",
   "format": "dmw-step/2",
   "inputs": {
     "annotations": {
@@ -141,7 +141,7 @@
   "item_id": "01a1a5c4-51fd-7235-90de-df0dd6bf33a2",
   "kind": "agent",
   "limits": {"maximum_tool_rounds": 30, "maximum_tool_runs": 0, "timeout_seconds": 1800},
-  "name": "Propose the model change (demo)",
+  "name": "Propose data model changes (demo)",
   "output": {
     "allowed_item_kinds": ["artifact", "few_shot_example", "ontology_module"],
     "kind": "change_set",
@@ -213,7 +213,7 @@
       "use": "requested"
     },
     {
-      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@168a06bbd5f614eaa130cc0f46efecc9af3097df",
+      "skill": "01a1a362-d9a7-721c-b2c5-e7d70c2c49df@372ab949728940dff5366b27e8261207314787e4",
       "use": "requested"
     }
   ],
@@ -243,7 +243,7 @@
   },
   "translations": {
     "de": {
-      "description": "Demo: Modelliert die Einträge wie der Schritt der Bibliothek und liest Daniel Motz' drei ausgearbeitete Viten über RGs Skill bei Bedarf als Modellierungsbeispiele.",
+      "description": "Demo: Schlägt wie der Schritt der Bibliothek Änderungen am Datenmodell vor, mit Daniel Motz' drei ausgearbeiteten Viten als Beispielen, bei Bedarf gelesen.",
       "input_labels": {
         "annotations": "Annotationen",
         "candidates": "Begriffsvorschläge",
@@ -256,10 +256,10 @@
         "slice": "Datenmodellausschnitt",
         "subject": "Dokument oder Auswahl"
       },
-      "name": "Die Modelländerung vorschlagen (Demo)"
+      "name": "Änderungen am Datenmodell vorschlagen (Demo)"
     },
     "en": {
-      "description": "Demo: model the entries as the library's step does, reading Daniel Motz's three worked vitae on demand through RG's skill as the modelling examples.",
+      "description": "Demo: propose data model changes as the library's step does, with Daniel Motz's three worked vitae as examples, read on demand.",
       "input_labels": {
         "annotations": "Annotations",
         "candidates": "Suggested terms",
@@ -272,7 +272,7 @@
         "slice": "Data-model excerpt",
         "subject": "Document or selection"
       },
-      "name": "Propose the model change (demo)"
+      "name": "Propose data model changes (demo)"
     }
   }
 }
