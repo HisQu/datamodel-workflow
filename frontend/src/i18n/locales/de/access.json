@@ -86,6 +86,11 @@
   },
   "itemCurator_one": "Kuratiert {{count}} Element",
   "itemCurator_other": "Kuratiert {{count}} Elemente",
+  "kept": {
+    "installation_account": "Das Konto der Installation bleibt",
+    "last_administrator": "Die letzte Administration muss bleiben",
+    "last_project_administrator": "Die letzte Projektadministration muss bleiben"
+  },
   "kind": {"installation": "Gruppe der Installation", "project": "Gruppe dieses Projekts"},
   "kinds": {
     "every": "Jede Art",

@@ -1,8 +1,7 @@
 import { XMarkIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
-import type { AccessList, ListedGroup } from "../../../api/access/accessModel";
+import type { AccessList, PersonGroupChanges } from "../../../api/access/accessModel";
 import AppButton from "../../../ui/buttons/AppButton";
-import IconButton from "../../../ui/buttons/IconButton";
 import Chip from "../../../ui/feedback/Chip";
 import MenuButton, { type MenuItem } from "../../../ui/overlays/MenuButton";
 import { memberAdded, memberRemoved } from "../changes/accessChanges";
@@ -13,26 +12,42 @@ interface PersonGroupsProps {
   list: AccessList;
   person: { readonly userId: string; readonly name: string };
   namer: GroupNamer;
+  /** What the server says the viewer may change of the person's groups here. */
+  offers: PersonGroupChanges;
   changes: AccessChanges;
 }
 
 /**
  * A person's groups here, which give them what they may do (Johannes, 4 Nov: "i would expect i can
- * add their permissions here or groups"). The viewer puts them into a group whose members the
- * server lets them change, an included installation group too, and takes them out of one it lists
- * them as removable from; each change applies at once, with Undo.
+ * add their permissions here or groups"). The viewer puts them into a group, an included
+ * installation group too, or takes them out of one, exactly as the member routes would accept
+ * (`offers`); a group that keeps them whoever asks says why (F12). Each change applies at once,
+ * with Undo.
  */
-export default function PersonGroups({ list, person, namer, changes }: PersonGroupsProps) {
+export default function PersonGroups({ list, person, namer, offers, changes }: PersonGroupsProps) {
   const { t } = useTranslation();
   const reaching = list.people.find((listed) => listed.userId === person.userId)?.groupIds ?? [];
+  const installationGroups = new Set(list.groups.filter((group) => group.projectId === null).map((group) => group.groupId));
   const named = (groupId: string) => ({ groupId, name: namer.name(groupId) });
-  const offered = list.groups.filter((group) => group.membersManageable && !reaching.includes(group.groupId));
-  const addItem = (group: ListedGroup): MenuItem => ({
-    id: group.groupId,
-    label: namer.name(group.groupId),
-    action: { kind: "select", onSelect: () => { changes.run(memberAdded(t, named(group.groupId), person)); } },
+  const addItem = (groupId: string): MenuItem => ({
+    id: groupId,
+    label: namer.name(groupId),
+    action: { kind: "select", onSelect: () => { changes.run(memberAdded(t, named(groupId), person)); } },
   });
-  const removable = new Set(list.groups.filter((group) => group.removableMemberIds.includes(person.userId)).map((group) => group.groupId));
+  const removable = new Set(offers.removable);
+  const takeOut = (groupId: string) => {
+    const label = t("access.takeOut", { name: person.name, group: namer.name(groupId) });
+    const kept = offers.kept.get(groupId);
+    if (kept !== undefined) {
+      return <AppButton variant="ghost" size="sm" aria-label={label} unavailable={t(`access.kept.${kept}`)}><XMarkIcon className="h-4 w-4" aria-hidden="true" /></AppButton>;
+    }
+    if (!removable.has(groupId)) return null;
+    return (
+      <AppButton variant="ghost" size="sm" aria-label={label} disabled={changes.busy} onClick={() => { changes.run(memberRemoved(t, named(groupId), person)); }}>
+        <XMarkIcon className="h-4 w-4" aria-hidden="true" />
+      </AppButton>
+    );
+  };
 
   return (
     <div className="space-y-1">
@@ -41,8 +56,8 @@ export default function PersonGroups({ list, person, namer, changes }: PersonGro
         <MenuButton
           align="right"
           sections={[
-            { id: "project", items: offered.filter((group) => group.projectId !== null).map(addItem) },
-            { id: "installation", heading: t("access.installationGroups"), items: offered.filter((group) => group.projectId === null).map(addItem) },
+            { id: "project", items: offers.addable.filter((groupId) => !installationGroups.has(groupId)).map(addItem) },
+            { id: "installation", heading: t("access.installationGroups"), items: offers.addable.filter((groupId) => installationGroups.has(groupId)).map(addItem) },
           ]}
           renderTrigger={(trigger) => (
             <AppButton {...trigger} variant="secondary" size="sm" disabled={changes.busy}>{t("access.panel.addToGroup")}</AppButton>
@@ -54,12 +69,7 @@ export default function PersonGroups({ list, person, namer, changes }: PersonGro
         {reaching.map((groupId) => (
           <span key={groupId} className="inline-flex items-center gap-0.5">
             <Chip>{namer.name(groupId)}</Chip>
-            {removable.has(groupId) ? (
-              <IconButton label={t("access.takeOut", { name: person.name, group: namer.name(groupId) })} disabled={changes.busy}
-                onClick={() => { changes.run(memberRemoved(t, named(groupId), person)); }}>
-                <XMarkIcon className="h-4 w-4" aria-hidden="true" />
-              </IconButton>
-            ) : null}
+            {takeOut(groupId)}
           </span>
         ))}
       </p>

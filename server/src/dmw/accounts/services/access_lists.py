@@ -12,7 +12,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
-from dmw.accounts.domain.access_views import Viewer, access_list, panel_grants, person_panel
+from dmw.accounts.domain.access_views import access_list, panel_grants, person_panel
+from dmw.accounts.domain.group_management import KEPT_ACTIVE_GROUPS, active_person, scope_list
+from dmw.accounts.domain.member_changes import AccountStanding, Viewer
 from dmw.accounts.domain.permission_sets import PERMISSION_ACTIONS, STARTER_GROUP_NAMES
 from dmw.accounts.domain.permissions import (
     Action,
@@ -34,6 +36,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.groups import Group
     from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.permission_sets import Grant, GrantSet, SystemGroup
+    from dmw.accounts.domain.permission_state import PermissionState
     from dmw.accounts.domain.users import User
     from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.persistence.ports import AccountRecords
@@ -91,12 +94,8 @@ class AccessListService:
         await self._access.require(principal, Action.READ_PROJECT, resource)
         await existing_project(self._storage.projects, project_id)
         may_manage = await self._access.can(principal, Action.MANAGE_MEMBERS, resource)
-        may_manage_accounts = await self._access.can(
-            principal, Action.MANAGE_ACCOUNTS, InstallationResource()
-        )
-        return await self._view(
-            principal, project_id, may_manage=may_manage, may_manage_accounts=may_manage_accounts
-        )
+        viewer = await self._viewer(principal, may_manage=may_manage)
+        return await self._view(project_id, viewer)
 
     def starter_groups(self) -> tuple[StarterGroupView, ...]:
         """The groups every new project starts with and what each allows (GS-5), in their
@@ -112,14 +111,15 @@ class AccessListService:
     async def installation_list(self, principal: Principal) -> AccessListView:
         """The installation's groups, Administrators on top and Everyone last."""
         await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
-        return await self._view(principal, None, may_manage=True, may_manage_accounts=True)
+        return await self._view(None, await self._viewer(principal, may_manage=True))
 
     async def person_panel(
         self, principal: Principal, project_id: ProjectId, user_id: UserId
     ) -> PersonPanelView:
         """Every project permission of one person, with the groups and paths that give it or
-        would (R3-2). Needs `read_project`."""
-        await self._access.require(principal, Action.READ_PROJECT, ProjectResource(project_id))
+        would (R3-2), and what the viewer may change of their groups. Needs `read_project`."""
+        resource = ProjectResource(project_id)
+        await self._access.require(principal, Action.READ_PROJECT, resource)
         await existing_project(self._storage.projects, project_id)
         user = await existing_user(self._storage.users, user_id)
         subject = Principal(user_id=user.id, account_role=user.account_role)
@@ -131,7 +131,18 @@ class AccessListService:
         )
         decisions: dict[Grant, AccessDecision] = dict(zip(grants, answers, strict=True))
         state = await self._reader.whole(item_curations_in=project_id)
-        panel = person_panel(state, project_id, user.id, decisions)
+        viewer = await self._viewer(
+            principal, may_manage=await self._access.can(principal, Action.MANAGE_MEMBERS, resource)
+        )
+        panel = person_panel(
+            state,
+            project_id,
+            user.id,
+            decisions,
+            viewer=viewer,
+            standing=await self._standing(state, scope_list(state, project_id)),
+            joinable=await self._storage.users.find_joinable(user.id) is not None,
+        )
         reached = {person for group in panel.managers for person in state.people_in(group)}
         return PersonPanelView(
             panel=panel,
@@ -154,7 +165,7 @@ class AccessListService:
         await self._access.require(principal, Action.READ_PROJECT, resource)
         await existing_project(self._storage.projects, project_id)
         item = ItemResource(project_id=project_id, item_kind=item_kind, item_id=item_id)
-        view = await self._view(principal, project_id, may_manage=False, may_manage_accounts=False)
+        view = await self._view(project_id, await self._viewer(principal, may_manage=False))
         reached = {person.user_id for person in view.access.people}
         return [
             user
@@ -168,14 +179,34 @@ class AccessListService:
             )
         ]
 
-    async def _view(
-        self,
-        principal: Principal,
-        project_id: ProjectId | None,
-        *,
-        may_manage: bool,
-        may_manage_accounts: bool,
-    ) -> AccessListView:
+    async def _viewer(self, principal: Principal, *, may_manage: bool) -> Viewer:
+        """Who reads, with the scope's manage permission and the installation's."""
+        return Viewer(
+            user_id=principal.user_id,
+            administrator=principal.account_role is AccountRole.ADMINISTRATOR,
+            may_manage=may_manage,
+            may_manage_accounts=await self._access.can(
+                principal, Action.MANAGE_ACCOUNTS, InstallationResource()
+            ),
+        )
+
+    async def _standing(self, state: PermissionState, groups: Iterable[GroupId]) -> AccountStanding:
+        """What taking people out of `groups` reads of their accounts (`kept_member`)."""
+        installation = await self._storage.users.find_installation()
+        kept = {
+            user_id
+            for group_id in groups
+            if (record := state.permissions.get(group_id)) is not None
+            and record.system in KEPT_ACTIVE_GROUPS
+            for user_id in state.members.get(group_id, frozenset())
+        }
+        users = await self._storage.users.find_by_ids(kept)
+        return AccountStanding(
+            active=frozenset(user.id for user in users.values() if active_person(user)),
+            installation=installation.id if installation is not None else None,
+        )
+
+    async def _view(self, project_id: ProjectId | None, viewer: Viewer) -> AccessListView:
         state = await self._reader.whole(item_curations_in=project_id)
         installation = await self._storage.users.find_installation()
         accounts = [
@@ -184,13 +215,11 @@ class AccessListService:
         ]
         # The installation's own account is in its project's groups too, and lists say so.
         users = {user.id: user for user in accounts}
-        viewer = Viewer(
-            user_id=principal.user_id,
-            administrator=principal.account_role is AccountRole.ADMINISTRATOR,
-            may_manage=may_manage,
-            may_manage_accounts=may_manage_accounts,
+        standing = AccountStanding(
+            active=frozenset(user.id for user in accounts if active_person(user)),
+            installation=installation.id if installation is not None else None,
         )
-        listed = access_list(state, project_id, viewer, accounts=users)
+        listed = access_list(state, project_id, viewer, accounts=users, standing=standing)
         named = _named_people(listed)
         return AccessListView(
             access=listed,

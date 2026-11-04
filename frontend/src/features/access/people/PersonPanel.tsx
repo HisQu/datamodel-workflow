@@ -59,7 +59,7 @@ export default function PersonPanel({ projectId, userId, list, changes, onClose 
         const namer = groupNamer(t, list, state.value.namedGroups);
         return (
           <>
-            <PersonGroups list={list} person={{ userId, name: state.value.person.displayName }} namer={namer} changes={changes} />
+            <PersonGroups list={list} person={{ userId, name: state.value.person.displayName }} namer={namer} offers={state.value.groupChanges} changes={changes} />
             <div className="space-y-1">
               <h4 className="app-label text-xs">{t("access.panel.inThisProject")}</h4>
               <ul className="space-y-1.5 text-sm">

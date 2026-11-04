@@ -46,6 +46,10 @@ export const BLOCKS = enumMembers<Block>({ project_not_active: true, not_deletab
 
 export const ALLOWED_BY = enumMembers<AllowedBy>({ every_signed_in_person: true, administrators: true, item_curator: true });
 
+export type KeptMember = ApiSchema<"KeptMember">;
+
+const KEPT_MEMBERS = enumMembers<KeptMember>({ installation_account: true, last_administrator: true, last_project_administrator: true });
+
 /** One thing a group lets its people do: a permission, and for Curate one item kind. */
 export interface Grant {
   readonly permission: Permission;
@@ -161,9 +165,20 @@ export interface PanelLine {
   readonly withIt: readonly string[];
 }
 
+/** What the viewer may change of one person's groups here, as the member routes decide it. */
+export interface PersonGroupChanges {
+  /** The groups they may be put into, first on top. */
+  readonly addable: readonly string[];
+  /** The groups they may be taken out of. */
+  readonly removable: readonly string[];
+  /** The groups the viewer could take them out of but that keep them whoever asks, and why. */
+  readonly kept: ReadonlyMap<string, KeptMember>;
+}
+
 export interface PersonPanel {
   readonly person: AccessPerson;
   readonly lines: readonly PanelLine[];
+  readonly groupChanges: PersonGroupChanges;
   /** Who may change this person's access here, by name (Sol critique C12); `null` for an account gone since. */
   readonly managers: readonly (string | null)[];
   readonly namedGroups: ReadonlyMap<string, NamedGroup>;
@@ -192,6 +207,7 @@ export function decodePersonPanel(body: unknown): PersonPanel {
   return {
     person: decodeAccessPerson(readObject(panel["person"], "person")),
     lines: readArray(panel["lines"], "lines", (item) => decodeLine(readObject(item, "line"))),
+    groupChanges: decodeGroupChanges(readObject(panel["group_changes"], "group changes")),
     managers: readArray(panel["managers"], "managers", (item) => readNullableString(readObject(item, "manager"), "display_name")),
     namedGroups: decodeNamedGroups(panel),
   };
@@ -247,6 +263,17 @@ function decodeLine(line: JsonObject): PanelLine {
       return { groupId: readString(source, "group_id"), path: readStringList(source, "path"), here: readBoolean(source, "here") };
     }),
     withIt: readStringList(line, "with_it"),
+  };
+}
+
+function decodeGroupChanges(changes: JsonObject): PersonGroupChanges {
+  return {
+    addable: readStringList(changes, "addable_group_ids"),
+    removable: readStringList(changes, "removable_group_ids"),
+    kept: new Map(readArray(changes["kept"], "kept", (item) => {
+      const kept = readObject(item, "kept group");
+      return [readString(kept, "group_id"), readOneOf(kept, "reason", KEPT_MEMBERS)] as const;
+    })),
   };
 }
 

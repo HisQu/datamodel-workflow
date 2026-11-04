@@ -15,8 +15,15 @@ from dmw.accounts.domain.group_management import (
     ScopedGrant,
     may_give,
     may_manage_group,
-    may_manage_person,
     scope_list,
+)
+from dmw.accounts.domain.member_changes import (
+    AccountStanding,
+    PersonGroupChanges,
+    Viewer,
+    members_manageable,
+    person_group_changes,
+    removable_members,
 )
 from dmw.accounts.domain.permission_sets import (
     FIXED_PROJECT_ADMINISTRATOR_GRANTS,
@@ -41,18 +48,6 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Viewer:
-    user_id: UserId
-    administrator: bool
-    """In the installation's Administrators."""
-    may_manage: bool
-    """Holds the scope's manage permission (the permission check's answer)."""
-    may_manage_accounts: bool
-    """Holds the installation's: who is in an installation group changes by it, in a project's
-    list too (the permission check's answer)."""
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
 class ListedGroup:
     group: Group
     system: SystemGroup | None
@@ -71,7 +66,7 @@ class ListedGroup:
     manageable: bool
     """The viewer may change it and its set in this list."""
     members_manageable: bool
-    """The viewer may put people into it (`_member_changes`)."""
+    """The viewer may put people into it (`member_changes`)."""
     removable_members: frozenset[UserId]
     """Its members the viewer may take out."""
 
@@ -123,6 +118,8 @@ class PersonPanel:
     lines: tuple[PanelLine, ...]
     managers: tuple[GroupId, ...]
     """The groups whose people may change this person's access here."""
+    group_changes: PersonGroupChanges
+    """What the viewer may change of their groups here."""
 
 
 def access_list(
@@ -131,11 +128,15 @@ def access_list(
     viewer: Viewer,
     *,
     accounts: Iterable[UserId],
+    standing: AccountStanding,
 ) -> AccessList:
     """The scope's list as its screen shows it. `accounts`: the accounts it may name."""
     order = scope_list(state, project_id)
     known = frozenset(accounts)
-    groups = tuple(_listed(state, group_id, project_id, viewer, known) for group_id in order)
+    groups = tuple(
+        _listed(state, group_id, project_id, viewer, accounts=known, standing=standing)
+        for group_id in order
+    )
     return AccessList(
         project_id=project_id,
         revision=_revision(state, project_id),
@@ -146,14 +147,19 @@ def access_list(
     )
 
 
-def person_panel(
+def person_panel(  # noqa: PLR0913 - the person, their answers, and who asks
     state: PermissionState,
     project_id: ProjectId,
     user_id: UserId,
     decisions: Mapping[Grant, AccessDecision],
+    *,
+    viewer: Viewer,
+    standing: AccountStanding,
+    joinable: bool,
 ) -> PersonPanel:
     """One person's access in a project: each permission with `assess`'s answer, the groups
-    and paths that give it, or the groups that would; and who may change their access."""
+    and paths that give it, or the groups that would; who may change their access; and what
+    the viewer may change of their groups (`person_group_changes`)."""
     order = scope_list(state, project_id)
     lines = tuple(
         PanelLine(
@@ -166,7 +172,14 @@ def person_panel(
         )
         for grant, decision in decisions.items()
     )
-    return PersonPanel(user_id=user_id, lines=lines, managers=_managers(state, project_id, user_id))
+    return PersonPanel(
+        user_id=user_id,
+        lines=lines,
+        managers=_managers(state, project_id, user_id),
+        group_changes=person_group_changes(
+            state, project_id, user_id, viewer, standing, joinable=joinable
+        ),
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -208,12 +221,14 @@ def panel_grants(curatable_kinds: Iterable[ItemKindName]) -> tuple[Grant, ...]:
     )
 
 
-def _listed(
+def _listed(  # noqa: PLR0913 - the group, its scope, who asks and what the routes read
     state: PermissionState,
     group_id: GroupId,
     project_id: ProjectId | None,
     viewer: Viewer,
+    *,
     accounts: frozenset[UserId],
+    standing: AccountStanding,
 ) -> ListedGroup:
     group = state.groups[group_id]
     record = state.permissions.get(group_id)
@@ -228,7 +243,6 @@ def _listed(
         effective = state.grants_in(group_id, project_id)
     people = frozenset() if system is SystemGroup.EVERYONE else state.people_in(group_id) & accounts
     members = state.members.get(group_id, frozenset()) & accounts
-    members_manageable, removable = _member_changes(state, group_id, viewer, members)
     return ListedGroup(
         group=group,
         system=system,
@@ -248,34 +262,8 @@ def _listed(
             actor=viewer.user_id,
             administrator=viewer.administrator,
         ),
-        members_manageable=members_manageable,
-        removable_members=removable,
-    )
-
-
-def _member_changes(
-    state: PermissionState, group_id: GroupId, viewer: Viewer, members: frozenset[UserId]
-) -> tuple[bool, frozenset[UserId]]:
-    """Whether the viewer may put people into the group, and which of `members` they may take
-    out, as the member routes decide it (`GroupMemberService`): by the group's own scope, so an
-    installation group's members by the installation's manage permission and list, also in a
-    project's list. Everyone, which is every account, has no members to change."""
-    record = state.permissions.get(group_id)
-    if record is not None and record.system is SystemGroup.EVERYONE:
-        return False, frozenset()
-    scope = state.groups[group_id].project_id
-    holds = viewer.may_manage_accounts if scope is None else viewer.may_manage
-    actor, administrator = viewer.user_id, viewer.administrator
-    if not holds or not may_manage_group(
-        state, group_id, project_id=scope, actor=actor, administrator=administrator
-    ):
-        return False, frozenset()
-    return True, frozenset(
-        user_id
-        for user_id in members
-        if may_manage_person(
-            state, user_id, project_id=scope, actor=actor, administrator=administrator
-        )
+        members_manageable=members_manageable(state, group_id, viewer),
+        removable_members=removable_members(state, group_id, viewer, standing, members),
     )
 
 

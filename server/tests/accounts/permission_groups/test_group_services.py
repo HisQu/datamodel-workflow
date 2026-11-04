@@ -256,7 +256,9 @@ async def test_the_list_never_offers_to_take_out_whom_the_member_route_keeps(
 
     view = await accounts.access_lists.project_list(admin, project.id)
     listed = next(group for group in view.access.groups if group.group.id == administrators)
-    refused = await refusal_code(accounts.group_members.remove_member(admin, administrators, ada.id))
+    refused = await refusal_code(
+        accounts.group_members.remove_member(admin, administrators, ada.id)
+    )
 
     assert ada.id in listed.members
     assert ada.id not in listed.removable_members
