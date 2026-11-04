@@ -5,12 +5,15 @@ import { parseContentAddress } from "../../../shared/references/contentReference
 export interface ToolCallLink {
   readonly label: string;
   readonly href: string;
-  /** An entry of this Run, up the page; otherwise another page (F164: the link says which). */
+  /** An entry of the Run shown, up the page; otherwise another page (F164: the link says which). */
   readonly inThisRun: boolean;
 }
 
-/** Recorded item keys link generically, independent of the tool name (web-app.md WA-4). */
-export function toolCallLinks(payload: ToolCallPayload, threadId: string | undefined, _shownThreadId?: string): readonly ToolCallLink[] {
+/**
+ * Recorded item keys link generically, independent of the tool name (web-app.md WA-4). `threadId` is the call's Run,
+ * `shownThreadId` the Run on screen: a fork shows its parent's calls, whose entries are the parent's.
+ */
+export function toolCallLinks(payload: ToolCallPayload, threadId: string | undefined, shownThreadId?: string): readonly ToolCallLink[] {
   const links = new Map<string, ToolCallLink>();
   function visit(value: unknown): void {
     if (value === null || typeof value !== "object") return;
@@ -22,7 +25,7 @@ export function toolCallLinks(payload: ToolCallPayload, threadId: string | undef
     for (const [key, child] of Object.entries(value)) {
       let link: ToolCallLink | null = null;
       if (key === "change_set_id" && typeof child === "string") link = { label: child, href: appPaths.review(child), inThisRun: false };
-      if (key === "output_entry" && threadId !== undefined && typeof child === "number" && Number.isSafeInteger(child) && child > 0) link = { label: `#${String(child)}`, href: appPaths.thread(threadId, child), inThisRun: true };
+      if (key === "output_entry" && threadId !== undefined && typeof child === "number" && Number.isSafeInteger(child) && child > 0) link = { label: `#${String(child)}`, href: appPaths.thread(threadId, child), inThisRun: threadId === shownThreadId };
       if (link !== null) links.set(link.href + link.label, link);
       visit(child);
     }

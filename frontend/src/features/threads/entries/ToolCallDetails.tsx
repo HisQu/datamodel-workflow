@@ -1,6 +1,8 @@
+import { useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ToolCallPayload } from "../../../api/threads/liveMessages";
+import { ThreadContext } from "../page/threadPageContext";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
 import CopyReference from "../../../ui/content/CopyReference";
 import { toolCallProblemDetail } from "./toolCallLines";
@@ -13,6 +15,8 @@ import SourceView from "../../../ui/content/source/SourceView";
 /** Exact recorded input and output, shared by both call views (web-app.md WA-4). */
 export default function ToolCallDetails({ payload, threadId }: { payload: ToolCallPayload; threadId?: string }) {
   const { t } = useTranslation();
+  // The Run on screen, where there is one: a fork shows its parent's calls (F164's cues tell their entries apart).
+  const shownThreadId = useContext(ThreadContext)?.threadId;
   const detail = toolCallProblemDetail(payload);
   return (
     <div className="mt-2 space-y-2">
@@ -25,7 +29,7 @@ export default function ToolCallDetails({ payload, threadId }: { payload: ToolCa
         {payload.references_read.map((reference) => (
           <Chip key={reference} className="break-all">{reference}<CopyReference value={reference} /></Chip>
         ))}
-        {toolCallLinks(payload, threadId).map((link) => (
+        {toolCallLinks(payload, threadId, shownThreadId).map((link) => (
           <Link key={link.href + link.label} to={link.href} className={classNames(chipClassName(), "app-link", link.inThisRun ? "app-link-cue-up" : "app-link-cue-away")}>{link.label}</Link>
         ))}
       </div>
