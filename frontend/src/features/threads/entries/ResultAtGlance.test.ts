@@ -14,7 +14,7 @@ const context = vi.hoisted(() => ({
   threadId: "fictional-thread",
   overview: { projectId: "fictional-project", viewer: { actions: [] }, projection: {} },
   outputsInStep: new Set<number>([9]),
-  requestInStep: 12 as number | null,
+  requestInStep: 12,
   currentStep: { current: null },
   changeSetReviewAt: () => null,
 }));

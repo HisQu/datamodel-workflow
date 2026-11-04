@@ -17,6 +17,7 @@ import CurrentStepLink from "../page/currentStep/CurrentStepLink";
 import { useThreadContext } from "../page/threadPageContext";
 import { AgentSetupSummary, TryWithDmwOnly } from "./AgentSetupView";
 import EntryLink from "./EntryLink";
+import { resultGlance } from "./resultGlance";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { SelectionToChat } from "../../chatReferences";
 import { ReviewedChangeSet } from "../../reviews";
@@ -177,10 +178,17 @@ export function AskAboutEntry({ entry, children }: { entry: number; children: Re
 
 /** A step's output; with its entry number, selecting text in it asks the agent about that entry. */
 export function StepOutputBody({ payload, entry }: { payload: StepOutputPayload; entry?: number }) {
+  const { t } = useTranslation();
   const { outputsInStep } = useThreadContext();
-  // The current step shows what it reads, such as the result it asks to accept: the log points there, once (F104).
+  // The current step shows what it reads, such as the result it asks to accept: the log names it and points there,
+  // once (F104; hill climb round 1, C2).
   if (entry !== undefined && outputsInStep.has(entry)) {
-    return <CurrentStepLink purpose="look" />;
+    return (
+      <p className="flex flex-wrap items-center gap-x-2 text-sm">
+        <span>{resultGlance(payload.output, t)}</span>
+        <CurrentStepLink purpose="look" />
+      </p>
+    );
   }
   const body = <StepOutputContent payload={payload} entry={entry} />;
   return entry === undefined ? body : <AskAboutEntry entry={entry}>{body}</AskAboutEntry>;
