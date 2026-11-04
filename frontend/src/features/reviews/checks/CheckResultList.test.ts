@@ -84,7 +84,7 @@ describe("the one list of check results", () => {
   });
 
   it("shows a finding by its terms' names, without its shape's code or full IRIs", () => {
-    const finding = "AL-5: term https://w3id.org/hisqu/rg-extension#BirthImpedimentState has an exact/close mapping to reference concept http://hisqu.de/rg_ontology/ontology/Eheliche_Geburt_Mangel but lacks trigger forms: def. natalium.";
+    const finding = "AL-5: term https://example.org/fictional/model#BirthImpedimentState has an exact/close mapping to reference concept http://example.org/fictional/reference/Eheliche_Geburt_Mangel but lacks trigger forms: def. natalium.";
     const markup = text([{ ...question("pass", "DMW term alignment shapes", "The checked graphs conform to the shapes."), kind: "shapes", findingMessages: [finding], findingCount: 1 }]);
 
     expect(markup).toContain("term BirthImpedimentState has an exact/close mapping to reference concept Eheliche_Geburt_Mangel but lacks trigger forms: def. natalium.");
