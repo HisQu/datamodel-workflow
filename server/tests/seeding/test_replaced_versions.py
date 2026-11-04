@@ -103,9 +103,10 @@ def test_a_targeted_seed_naming_an_item_its_folders_lack_is_refused(tmp_path: Pa
 def test_the_versions_it_replaces_or_its_own_let_the_load_go_on(tmp_path: Path) -> None:
     seed = _targeted_seed(tmp_path, {REPINNED: EARLIER, ADDED: None})
 
-    require_replaced_versions(_Api({REPINNED: f"{REPINNED}@{EARLIER}"}), PROJECT, seed)  # type: ignore[arg-type]
+    own = seed_versions(seed)
+    require_replaced_versions(_Api({REPINNED: f"{REPINNED}@{EARLIER}"}), PROJECT, seed, own)  # type: ignore[arg-type]
     loaded_before = {REPINNED: _reference(seed, REPINNED), ADDED: _reference(seed, ADDED)}
-    require_replaced_versions(_Api(loaded_before), PROJECT, seed)  # type: ignore[arg-type]
+    require_replaced_versions(_Api(loaded_before), PROJECT, seed, own)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize(
@@ -203,4 +204,4 @@ def test_a_targeted_load_run_again_finds_its_stored_versions_its_own(tmp_path: P
     }
     assert set(stored.values()) != {_reference(seed, REPINNED), _reference(seed, ADDED)}
 
-    require_replaced_versions(_Api(stored), PROJECT, seed)  # type: ignore[arg-type]
+    require_replaced_versions(_Api(stored), PROJECT, seed, seed_versions(seed))  # type: ignore[arg-type]

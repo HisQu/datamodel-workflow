@@ -36,7 +36,7 @@ from dmw.seeding.project_curators import curate_seeded_kinds
 from dmw.seeding.retired_items import retired_item_removals
 from dmw.seeding.retired_runs import RunsRetiredReport, retire_runs
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs
-from dmw.seeding.shipped_versions import SeedVersions, seed_versions
+from dmw.seeding.shipped_versions import SeedVersions, layer_versions, seed_versions
 from dmw.seeding.targeted_seed import require_replaced_version, require_replaced_versions
 
 if TYPE_CHECKING:
@@ -156,17 +156,19 @@ def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, thro
     project_id, project_created = (
         (project_id, False) if project_id is not None else _project(api, project_name)
     )
-    require_replaced_versions(api, project_id, seed)  # a targeted seed, before any write
+    targeted = any(layer.replaces is not None for layer in seed.layers)
+    # A project load, and a targeted one, keep what people changed on the server since the seed
+    # (F158 part 2c), in every writer but the core, which must match this server (M-4); the
+    # installation's own library load (`project_id`) replaces as before.
+    own = seed_versions(seed) if loads_by_name or targeted else None
+    if own is not None:
+        require_replaced_versions(api, project_id, seed, own)  # a targeted seed, before writes
     curated_kinds_added = _make_curator(api, project_id, user, seed)
     corpus = (
         None
         if seed.corpus is None
         else import_corpus(api, project_id, seed.corpus, move_source=move_corpus_source)
     )
-    # A project load keeps what people changed on the server since the seed (F158 part 2c),
-    # in every writer but the core, which must match this server (M-4); the installation's own
-    # library load (`project_id`) replaces as before.
-    own = seed_versions(seed) if loads_by_name else None
     seed, loaded = loaded_seed(api, seed, None if corpus is None else corpus.corpus_version)
     if own is not None:  # every version as the load maps it, earlier ones too (Sol r4 S9)
         versions = {} if loaded is None else loaded.by_recorded_version
@@ -307,7 +309,8 @@ def _layer_edits(
     planned = _LayerEdits(edits=[], written=[], added=0, replaced=0)
     for item in layer.items:
         reference = api.item_reference(project_id, str(item.file.item_id))
-        require_replaced_version(layer, item, reference)  # the edit's base, as checked
+        # the edit's base, as checked
+        require_replaced_version(api, layer, item, reference, own or layer_versions(layer))
         if reference is None:
             planned.edits.append(_edit(item, "create"))
             planned.written.append(item)

@@ -14,7 +14,9 @@ now, those its history and saved runs record, and every earlier version of its i
 the Git history of the checkout the loader runs from. The bindings are the seed's when they are
 a shipped version but for their library pins, which the loader writes itself (`library_pins`).
 A version made by a server whose canonical form has since changed counts as a person's: the
-load keeps it and names it, never the other way round.
+load keeps it and names it, never the other way round. A targeted seed's `replaces` names the
+versions it was made to replace; they count as the seed's too, so one rule decides every load
+(the core-pin coder and the orchestrator, 3 Nov).
 """
 
 from __future__ import annotations
@@ -35,7 +37,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.seeding.api_client import DmwApiClient
-    from dmw.seeding.process_seed import ProcessSeed
+    from dmw.seeding.process_seed import ProcessSeed, SeedLayer
     from dmw.seeding.saved_runs import ReplayedChangeSet
 
 _ITEM_FILES: Final = ":(glob)**/items/**"
@@ -48,11 +50,12 @@ class SeedVersions:
     when a version is not one of those blobs (the first such question computes them), and
     those this load made that no file holds (`made`)."""
 
-    __slots__ = ("_bindings", "_blobs", "_files", "_made", "_stored")
+    __slots__ = ("_bindings", "_blobs", "_files", "_made", "_replaced", "_stored")
 
-    def __init__(self, files: Iterable[bytes]) -> None:
+    def __init__(self, files: Iterable[bytes], *, replaced: Iterable[str] = ()) -> None:
         self._files = tuple(dict.fromkeys(files))
-        self._blobs = frozenset(git_blob_id(file) for file in self._files)
+        self._replaced = frozenset(replaced)
+        self._blobs = frozenset(git_blob_id(file) for file in self._files) | self._replaced
         self._stored: frozenset[str] | None = None
         self._bindings: frozenset[str] | None = None
         self._made: set[str] = set()
@@ -66,6 +69,8 @@ class SeedVersions:
         version = str(VersionRef.parse(reference).version)
         if version in self._blobs or version in self._made or version in self._stored_blobs():
             return True
+        if not self._shipped_bindings():  # no bindings shipped: nothing more to compare
+            return False
         bindings = _bindings_but_pins(api.item_file(reference))
         return bindings is not None and bindings in self._shipped_bindings()
 
@@ -76,7 +81,7 @@ class SeedVersions:
 
     def including(self, files: Iterable[bytes]) -> SeedVersions:
         """These versions with `files`; call it before the load writes anything."""
-        return SeedVersions((*self._files, *files))
+        return SeedVersions((*self._files, *files), replaced=self._replaced)
 
     def _stored_blobs(self) -> frozenset[str]:
         if self._stored is None:
@@ -98,7 +103,20 @@ def seed_versions(seed: ProcessSeed) -> SeedVersions:
     earlier = seed.shipped
     if earlier is None:
         earlier = () if seed.directory is None else tuple(_files_in_git(seed.directory))
-    return SeedVersions((*(item.content for item in seed.items), *_recorded(seed), *earlier))
+    return SeedVersions(
+        (*(item.content for item in seed.items), *_recorded(seed), *earlier),
+        replaced=(version for layer in seed.layers for version in replaced_versions(layer)),
+    )
+
+
+def layer_versions(layer: SeedLayer) -> SeedVersions:
+    """What a layer alone wrote: its files and the versions it replaces."""
+    return SeedVersions((item.content for item in layer.items), replaced=replaced_versions(layer))
+
+
+def replaced_versions(layer: SeedLayer) -> tuple[str, ...]:
+    """The versions a targeted layer names in `replaces`; none for any other layer."""
+    return tuple(version for version in (layer.replaces or {}).values() if version is not None)
 
 
 def _recorded(seed: ProcessSeed) -> Iterator[bytes]:
