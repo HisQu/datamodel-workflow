@@ -32,6 +32,7 @@ from dmw.threads.events import (
 )
 from dmw.threads.frozen_scopes.file_sets import FileSets
 from dmw.threads.frozen_scopes.service import SourceInputs
+from dmw.threads.import_retirements.persistence.records import ImportedRunRecords
 from dmw.threads.knowledge_recording.wiring import build_knowledge_recording
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.memories import MEMORY_REPLY_TOOLS, build_thread_memories
@@ -46,6 +47,8 @@ from dmw.threads.preparation.selector_values import SelectorValueReader
 from dmw.threads.preparation.tool_turns import ToolPreparationPolicy, ToolTurnBuilder
 from dmw.threads.preparation.turn_builder import TurnBuilder
 from dmw.threads.preparation.turn_policy import PreparationPolicy
+from dmw.threads.run_erasure.persistence.records import ErasureRecords
+from dmw.threads.run_removal.persistence.records import RunRecords
 from dmw.threads.screening import SecretScreening
 from dmw.threads.services.dependencies import ServiceContext, ThreadsPolicy
 from dmw.threads.services.mcp_calls.annotation_proposals import ContentAnnotationProposals
@@ -411,7 +414,9 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
     batches.scheduler.connect_parent(builtin_tools)
     removals = build_run_removals(
         context,
-        connection,
+        run_records=RunRecords(connection),
+        erasure_records=ErasureRecords(connection),
+        imported_records=ImportedRunRecords(connection),
         hosting=hosting,
         knowledge=knowledge,
         run_results=run_results,
