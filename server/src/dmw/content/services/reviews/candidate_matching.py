@@ -2,7 +2,10 @@
 (curation-ui.md CU-6), and the merging of proposals of the same term and target.
 
 An open proposal stays open across heads while its term and target exist. It is
-superseded when the term is gone at a later head, and dismissed when the target is.
+superseded when the term is gone at a later head, and dismissed when the target is. The
+terms a pinned upstream module brings in the change that adds or moves its pin are the
+upstream owner's (OMQ-8, `aligned_new_terms`): never proposed, and superseded if proposed at
+an earlier head.
 """
 
 from __future__ import annotations
@@ -21,6 +24,8 @@ from dmw.content.candidates.model import (
     StateChange,
     TermCandidate,
 )
+from dmw.content.services.context import in_worker_thread
+from dmw.content.services.project.term_alignments import aligned_new_terms
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
@@ -119,17 +124,36 @@ class CandidateMatcher:
         head: GitObjectId,
     ) -> None:
         settings = self._context.candidates
-        base_model = await self._ontology.model_graph(CollectionVersionRef(collection_id, base))
-        head_model = await self._ontology.model_graph(CollectionVersionRef(collection_id, head))
-        matches = lexical_matches(
-            base_model,
-            head_model,
-            settings=MatcherSettings(
-                proposal_threshold=settings.proposal_threshold,
-                maximum_per_term=settings.maximum_per_term,
-                structural_bonus=settings.structural_bonus,
-            ),
+        base_version = CollectionVersionRef(collection_id, base)
+        head_version = CollectionVersionRef(collection_id, head)
+        base_model = await self._ontology.model_graph(base_version)
+        head_model = await self._ontology.model_graph(head_version)
+        # A pinned upstream module's own terms are the upstream owner's in the change that
+        # adds or moves its pin (OMQ-8): no duplicate proposals, as no alignment rules.
+        proposable = frozenset(
+            await in_worker_thread(
+                lambda: aligned_new_terms(
+                    self._context,
+                    base_version,
+                    head_version,
+                    base_model=base_model,
+                    head_model=head_model,
+                )
+            )
         )
+        matches = [
+            match
+            for match in lexical_matches(
+                base_model,
+                head_model,
+                settings=MatcherSettings(
+                    proposal_threshold=settings.proposal_threshold,
+                    maximum_per_term=settings.maximum_per_term,
+                    structural_bonus=settings.structural_bonus,
+                ),
+            )
+            if match.term in proposable
+        ]
         records = self._context.records.term_candidates
         existing = {(c.term, c.target): c for c in await records.list_for(change_set_id)}
         now = self._context.now()
@@ -162,6 +186,8 @@ class CandidateMatcher:
                 continue
             if candidate.term not in new_terms:
                 event, reason = CandidateEvent.SUPERSEDE, "the term is gone at this head"
+            elif candidate.term not in proposable:
+                event, reason = CandidateEvent.SUPERSEDE, "a pinned upstream module brings it"
             elif (
                 candidate.target not in base_model.terms or candidate.target not in head_model.terms
             ):

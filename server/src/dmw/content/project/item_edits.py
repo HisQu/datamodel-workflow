@@ -33,14 +33,16 @@ from dmw.content.process.definition_rules import (
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.vocabulary_types import class_parents
 from dmw.content.project.bindings_edits import SECOND_BINDINGS, bindings_after
+from dmw.content.project.competency_question_files import parse_competency_question
 from dmw.content.project.edit_operations import (
     CreateItem,
     PatchRdfItem,
     RemoveItem,
     ReplaceItem,
 )
-from dmw.content.project.item_contents import OntologyModuleContent
+from dmw.content.project.item_contents import CompetencyQuestionContent, OntologyModuleContent
 from dmw.content.project.item_kinds import ProjectItemKind, item_path, item_paths
+from dmw.content.project.question_folds import with_kept_history
 from dmw.content.project.rdf_patches import patched_rdf_content
 from dmw.content.versioning.ports import RemoveFile, WriteFile
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -148,6 +150,7 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
                 )
             case ReplaceItem(item_id=item_id, content=content, based_on=based_on):
                 stored = _existing(context, plan, content.item_kind, item_id, based_on)
+                content = _with_held_history(context, content, stored.blob)
                 path = item_path(content.item_kind, item_id, _suffix_of(content))
                 if path != stored.path:
                     plan.changes.append(RemoveFile(stored.path))
@@ -365,6 +368,16 @@ def _types_after(context: ItemEditContext, plan: _Plan) -> TypeModel:
 def _suffix_of(content: AnyItemContent) -> str | None:
     """The file suffix a content needs where its kind has several (artifacts, tools)."""
     return content.file_suffix if isinstance(content, ArtifactContent | ToolContent) else None
+
+
+def _with_held_history(
+    context: ItemEditContext, content: AnyItemContent, stored_blob: GitObjectId
+) -> AnyItemContent:
+    """A replaced question keeps the history its stored version records (D6 fold)."""
+    if not isinstance(content, CompetencyQuestionContent):
+        return content
+    held = parse_competency_question(_required(context, stored_blob))
+    return with_kept_history(content, held.content)
 
 
 def _required(context: ItemEditContext, blob: GitObjectId) -> bytes:

@@ -30,7 +30,7 @@ from tests.content.process.maintained_support import (
 from tests.support import admit_any_pins, at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS
-from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
+from tests.threads.tool_run_support import finish_run, request_of
 from tests.threads.waiting import wait_until
 
 if TYPE_CHECKING:
@@ -124,12 +124,12 @@ async def test_a_change_that_moves_what_an_item_reads_rebuilds_it_by_itself_once
         await world.restarted().maintained_rebuilds.sweep()
         (message,) = socket.of_type("turn.start")
         start = at(message, "payload")
-        assert at(start, "tool", "parameters") == {"language": "de"}, "the declared parameters"
+        assert at(request_of(start), "parameters") == {"language": "de"}, "the declared ones"
         loaded = await world.threads.runner.load(ThreadId.parse(str(at(start, "thread_id"))))
         assert loaded.view.bindings.content_version == str(
             CollectionVersionRef(view.record.collection_id, view.diff.head)
         )
-        await _finish(socket, start, {"guideline": _value("item", _guideline(BUILT_TEXT))})
+        await finish_run(socket, start, {"guideline": _guideline(BUILT_TEXT)})
         await _finished(world, start)
         await rebuilds.sweep()
 
@@ -168,7 +168,7 @@ async def test_a_head_that_moves_while_its_rebuild_runs_cancels_it_and_rebuilds_
         assert at(second, "thread_id") != at(first, "thread_id")
 
         # The connector's result for the old head arrives anyway; it is never committed.
-        await _finish(socket, first, {"guideline": _value("item", _guideline("# Old head"))})
+        await finish_run(socket, first, {"guideline": _guideline("# Old head")})
         await _finished(world, first)
         await rebuilds.sweep()
 

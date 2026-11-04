@@ -41,6 +41,7 @@ from dmw.threads.protocol.server_messages import (
     TurnFinishedAck,
     TurnFinishedAckMessage,
     TurnStartMessage,
+    UpdateInstallMessage,
     WorkspaceChangedMessage,
     WorkspaceSourceMovedMessage,
 )
@@ -56,7 +57,7 @@ if TYPE_CHECKING:
     from dmw.kernel.errors import DmwError
     from dmw.threads.protocol.page_messages import PageSection
     from dmw.threads.protocol.tool_approval_messages import ToolApprovalAnswer
-    from dmw.threads.protocol.tool_turns import ToolTurnStart
+    from dmw.threads.protocol.tool_runs import ToolRunStart
     from dmw.threads.protocol.turns import TurnStart
     from dmw.threads.protocol.workspace_messages import (
         WorkspaceChanged,
@@ -164,7 +165,7 @@ def heartbeat_ack(now: datetime, in_reply_to: str) -> str:
     )
 
 
-def turn_start(now: datetime, payload: TurnStart | ToolTurnStart, message_id: str) -> str:
+def turn_start(now: datetime, payload: TurnStart | ToolRunStart, message_id: str) -> str:
     """`message_id` is the one the turn's record granted the frame under (`last_start`)."""
     envelope = {**_envelope(now, None), "message_id": message_id}
     return encode_server_message(
@@ -243,6 +244,14 @@ def workspace_source_moved(now: datetime, payload: WorkspaceSourceMoved) -> str:
     return encode_server_message(
         WorkspaceSourceMovedMessage.model_validate(
             {**_envelope(now, None), "type": "workspace.source_moved", "payload": payload}
+        )
+    )
+
+
+def update_install(now: datetime) -> str:
+    return encode_server_message(
+        UpdateInstallMessage.model_validate(
+            {**_envelope(now, None), "type": "update.install", "payload": EMPTY}
         )
     )
 

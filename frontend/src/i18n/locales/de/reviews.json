@@ -409,6 +409,13 @@
     "resubmitReason": "Änderungen wie erbeten vorgenommen.",
     "title": "Entscheidungen"
   },
+  "fold": {
+    "fold": "Darin zusammenfassen",
+    "keep": "Behalten",
+    "open": "Zusammenfassen…",
+    "question": "Wortlaut",
+    "submit": "Zusammenfassen"
+  },
   "graphDiff": {
     "abstractStep": "abstrakter Schritt",
     "binding": "Verbindung {{target}} ← {{source}}",

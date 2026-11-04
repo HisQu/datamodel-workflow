@@ -13,10 +13,10 @@
           "shot": "mo-01-workflows-side-by-side",
           "wait": 4000
         },
-        {"hover": "Modelling mode: annotate and model (new)"},
+        {"hover": "Modelling mode: annotate and model"},
         {"exact": true, "hover": "Modelling mode: annotate and model"},
         {
-          "click": "Modelling mode: annotate and model (new)",
+          "click": "Modelling mode: annotate and model",
           "dump": true,
           "full": true,
           "shot": "mo-02-new-root",
@@ -52,7 +52,7 @@
           "shot": "mo-04-workflows-de",
           "wait": 4000
         },
-        {"hover": "Modellierungsmodus: annotieren und modellieren (neu)"}
+        {"hover": "Modellierungsmodus: annotieren und modellieren"}
       ],
       "as": "historian",
       "locale": "de-DE"

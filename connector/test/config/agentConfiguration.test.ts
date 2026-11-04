@@ -27,13 +27,13 @@ describe("the agents a connector offers without configuration (F49)", () => {
     expect(agents["opencode"]).toBeUndefined();
   });
 
-  it("still load from a file written before tool approval followed the agent's permission mode (TA-3)", () => {
+  it("still load from a file written before tool approval followed the agent's permission mode (TA-3) or became a web app setting", () => {
     const configuration = parseConfiguration(
-      `[agents.codex]\nrestrictive_mode = "read-only"\n\n[tool_consent]\nmode = "never"\ntrusted_projects = []\n\n[tool_consent.page]\nopen_browser = "never"\n`,
+      `[agents.codex]\nrestrictive_mode = "read-only"\n\n[tool_consent]\nmode = "never"\ntrusted_projects = []\nweb_app_answers = "off"\n\n[tool_consent.page]\nopen_browser = "never"\n`,
       "before.toml",
     );
     expect(configuration.agents["codex"]?.permission_mode).toBe("read-only");
-    expect(configuration.tool_consent).toEqual({ page: { enabled: true, port: 0, open_browser: "never" }, web_app_answers: "accepted" });
+    expect(configuration.tool_consent).toEqual({ page: { enabled: true, port: 0, open_browser: "never" } });
   });
 
   it("read a [limits] table written before agents_at_once into it: a limit the owner changed is kept, unchanged ones give the default (CN-14)", () => {

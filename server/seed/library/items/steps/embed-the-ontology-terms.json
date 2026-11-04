@@ -24,7 +24,7 @@
   "parameters": {"expand_abbreviations": false},
   "propose": null,
   "requirements": [],
-  "tool": "01a159ea-48b7-716d-9e8f-6f6cea96c77e@285c3d94213c2c264ed55f6f356819088ccd4ddc",
+  "tool": "01a159ea-48b7-716d-9e8f-6f6cea96c77e@26696d90e3c9dbc655f4e5501ca542cb84814fe0",
   "translations": {
     "de": {
       "description": "Indexiert die gebundenen Begriffskarten für die Ähnlichkeitssuche.",

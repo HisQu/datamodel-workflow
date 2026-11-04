@@ -5,11 +5,11 @@
 
 [[tools]]
 path = "library/items/tools/embed-units.py"
-reason = "Pins embedding[encode,faiss]==0.5.0, built by `just tool-wheels` from HisQu/Embedding over the user's SSH, and runs a model whose files `just embedding-model-fetch` puts in the model folder; a test host has neither, and the CPU torch stack is gigabytes. Lifts when the check gets a provisioned wheel and model folder (the opt-in DMW_TEST_NUMERIC path of pythonNumericRuntime.test.ts)."
+reason = "Pins embedding[encode,faiss]==0.5.1, built by `just tool-wheels` from HisQu/Embedding over the user's SSH, and runs a model whose files `just embedding-model-fetch` puts in the model folder; a test host has neither, and the CPU torch stack is gigabytes. Lifts when the check gets a provisioned wheel and model folder (the opt-in DMW_TEST_NUMERIC path of pythonNumericRuntime.test.ts)."
 
 [[tools]]
 path = "library/items/tools/encode-corpus.py"
-reason = "As embed-units: pins embedding[encode]==0.5.0 and runs the model, which a test host has neither of; its pure core (one vector per subentry with its header, the record format) is tested in tests/seed/test_corpus_vector_tools.py. Lifts with embed-units."
+reason = "As embed-units: pins embedding[encode]==0.5.1 and runs the model, which a test host has neither of; its pure core (one vector per subentry with its header, the record format) is tested in tests/seed/test_corpus_vector_tools.py. Lifts with embed-units."
 
 [[tools]]
 path = "library/items/tools/vector-query.py"

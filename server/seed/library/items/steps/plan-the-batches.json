@@ -1,5 +1,5 @@
 {
-  "description": "Plan the units of the Run's one selected vita by code, with no LLM: whole if it fits the budget, else split with its head repeated; a second vita or one it cannot plan is refused with why.",
+  "description": "Plan the units of the Run's one selected document by code, with no LLM: whole if it fits the budget, else split with its head repeated; a second document or one it cannot plan is refused with why.",
   "format": "dmw-step/2",
   "input_slots": {},
   "inputs": {
@@ -22,13 +22,13 @@
   "tool": "builtin:plan_batches@1",
   "translations": {
     "de": {
-      "description": "Plant die Einheiten der einen ausgewählten Vita des Laufs durch Code ohne LLM: ganz, wenn sie ins Budget passt, sonst mit wiederholtem Kopf geteilt; eine zweite Vita wird mit Begründung abgelehnt.",
-      "input_labels": {"units": "Vita"},
+      "description": "Plant per Code ohne LLM die Einheiten des einen ausgewählten Dokuments: ganz, wenn es ins Budget passt, sonst mit wiederholtem Kopf geteilt; ein zweites Dokument wird mit Begründung abgelehnt.",
+      "input_labels": {"units": "Dokument"},
       "name": "Die Stapel planen"
     },
     "en": {
-      "description": "Plan the units of the Run's one selected vita by code, with no LLM: whole if it fits the budget, else split with its head repeated; a second vita or one it cannot plan is refused with why.",
-      "input_labels": {"units": "Vita"},
+      "description": "Plan the units of the Run's one selected document by code, with no LLM: whole if it fits the budget, else split with its head repeated; a second document or one it cannot plan is refused with why.",
+      "input_labels": {"units": "Document"},
       "name": "Plan the batches"
     }
   }

@@ -102,9 +102,7 @@ from dmw.threads.domain.turn_entries import (
 from dmw.threads.domain.turn_record import TurnRecord
 from dmw.threads.domain.viewer_actions import ThreadViewer, ViewerPermissions, thread_viewer
 from dmw.threads.domain.workflow_event_entries import WorkflowEventKind
-from dmw.threads.frozen_scopes.models import TextPage, TextRead, UnitPage
-from dmw.threads.frozen_scopes.schema_export import write_frozen_source_scope_schema
-from dmw.threads.frozen_scopes.versions import FrozenSourceVersion, SourceTreePage
+from dmw.threads.frozen_scopes.versions import FrozenSourceVersion
 from dmw.threads.import_retirements.service import RetirementReport
 from dmw.threads.knowledge_recording.service import KnowledgeDataIntake, KnowledgeHandoff
 from dmw.threads.live.hub import BrowserSocket, LiveConnection
@@ -153,6 +151,7 @@ from dmw.threads.ports import (
     ReleasePullRequest,
     RemovedProjects,
     SessionTokens,
+    ToolApprovalName,
     ToolUploadGrant,
     ToolUploadTokens,
 )
@@ -168,6 +167,12 @@ from dmw.threads.protocol.tool_approval_messages import (
     ToolApprovalChoice,
     ToolApprovalOutcome,
 )
+from dmw.threads.protocol.tool_runs import (
+    FILE_SET_PAGE_ENTRIES,
+    FileContentsPage,
+    FileContentsRead,
+    FileSetPage,
+)
 from dmw.threads.protocol.tool_turns import tool_value_digest
 from dmw.threads.protocol.turns import (
     AgentRoute,
@@ -178,6 +183,7 @@ from dmw.threads.protocol.turns import (
     TurnRoute,
     TurnTools,
 )
+from dmw.threads.protocol.update_messages import UpdateRequested
 from dmw.threads.protocol.values import WEBSOCKET_SUBPROTOCOL, LocalName
 from dmw.threads.protocol.workspace_messages import (
     MountPolicy,
@@ -243,6 +249,7 @@ from dmw.threads.workflow_saving.service import SavedStep, SavedWorkflow, Workfl
 
 __all__ = [
     "DMW_TOOLS",
+    "FILE_SET_PAGE_ENTRIES",
     "PERSON_PLACEMENT_EVENTS",
     "RUN_TOOL",
     "WEBSOCKET_SUBPROTOCOL",
@@ -289,6 +296,9 @@ __all__ = [
     "CuratorStanding",
     "EntryMention",
     "EvidenceDraft",
+    "FileContentsPage",
+    "FileContentsRead",
+    "FileSetPage",
     "ForkPreview",
     "ForkRequest",
     "FrozenSourceVersion",
@@ -380,7 +390,6 @@ __all__ = [
     "SessionTools",
     "SocketClosed",
     "SourceDraft",
-    "SourceTreePage",
     "SpendProvider",
     "StartRoutes",
     "StatementDraft",
@@ -394,8 +403,6 @@ __all__ = [
     "SwitchRefusal",
     "TalkRequest",
     "TextFrame",
-    "TextPage",
-    "TextRead",
     "ThreadBindings",
     "ThreadEntry",
     "ThreadFacts",
@@ -413,6 +420,7 @@ __all__ = [
     "ThreadsModule",
     "ThreadsStepCatalogue",
     "ToolApprovalChoice",
+    "ToolApprovalName",
     "ToolApprovalOutcome",
     "ToolCallLine",
     "ToolCallRecord",
@@ -431,9 +439,9 @@ __all__ = [
     "TurnSkill",
     "TurnState",
     "TurnTools",
-    "UnitPage",
     "Unsubscribe",
     "UnsubscribeProject",
+    "UpdateRequested",
     "UsageSum",
     "ViewerPermissions",
     "WorkflowEventKind",
@@ -456,6 +464,5 @@ __all__ = [
     "thread_viewer",
     "tool_value_digest",
     "write_connector_protocol_schemas",
-    "write_frozen_source_scope_schema",
     "write_thread_live_schemas",
 ]

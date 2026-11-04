@@ -11,12 +11,13 @@ and the conflict check (reviews.md R-5) follows each run on the same head.
 from __future__ import annotations
 
 from dataclasses import replace
+from functools import partial
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.project_items import ChangeSetView, NothingToChange
-from dmw.content.project.item_kinds import item_location_of_path
+from dmw.content.project.question_folds import fold_edits, fold_message, folded_questions_at
 from dmw.content.services.change_sets.change_set_heads import (
     touched_items,
 )
@@ -31,10 +32,12 @@ from dmw.content.services.change_sets.check_runs import (
 )
 from dmw.content.services.change_sets.edit_planning import (
     ANY_ITEM_KIND,
+    NO_LIBRARY_PINS,
     KindAdmission,
     PinAdmission,
     plan_project_edits,
 )
+from dmw.content.services.change_sets.main_updates import update_from_main_in_store
 from dmw.content.services.change_sets.project_change_set_reads import ProjectChangeSetReads
 from dmw.content.services.change_sets.proposal_retries import (
     FirstCommit,
@@ -47,10 +50,8 @@ from dmw.content.services.change_sets.proposal_retries import (
 )
 from dmw.content.services.change_sets.question_imports import propose_question_import
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.project_libraries import ProjectLibraryService, read_bindings
-from dmw.content.versioning.branch_operations import update_branch_from_target
+from dmw.content.services.process.project_libraries import ProjectLibraryService
 from dmw.content.versioning.ports import CommitDescription
-from dmw.content.versioning.repository_layout import change_set_branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
@@ -63,14 +64,15 @@ if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetOrigin, ChangeSetRecord
     from dmw.content.domain.collections import CollectionRecord
     from dmw.content.domain.project_items import CheckRun
+    from dmw.content.project.competency_question_files import StoredCompetencyQuestion
     from dmw.content.project.edit_operations import ProjectEdit
     from dmw.content.project.item_edits import PlannedItemEdits
     from dmw.content.project.item_kinds import ItemLocation
+    from dmw.content.project.question_folds import QuestionFold
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.services.reviews.candidate_matching import CandidateMatcher
-    from dmw.content.versioning.ports import RepositoryPath
     from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -247,6 +249,7 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         admit_pins: PinAdmission,
         admit_kinds: KindAdmission = ANY_ITEM_KIND,
         rebuilt: frozenset[ItemId] = frozenset(),
+        message: str | None = None,
     ) -> ChangeSetView:
         """Commit `edits` on `expected_head` and check the new head. Edits that change
         nothing make no commit and no new check run. Without `run_checks` the caller runs
@@ -254,18 +257,15 @@ class ProjectChangeSetService(ProjectChangeSetReads):
         record keeps a `client_key` with the head this write left. `admit_pins` is asked
         about the pins the edits write anew on `expected_head` (JD-2), `admit_kinds` about
         the kinds they write. `rebuilt`: the maintained items the edits rebuild, given only
-        by `MaintainedItemService.commit_rebuilt` (ADR-0044)."""
+        by `MaintainedItemService.commit_rebuilt` (ADR-0044). `message` says what the commit
+        is for; by default, what the edits do."""
         record, _ = await self.project_change_set(change_set_id)
-        current_head = await self._change_sets.change_set_head(change_set_id)
-        if current_head != expected_head:
-            raise DmwError(
-                ErrorCode.CONTENT_VERSION_CONFLICT,
-                "The change set has a newer head, or takes no commits; read it again.",
-                details={"change_set_id": str(change_set_id), "state": record.state.value},
-            )
+        await self._require_head(record, expected_head)
         plan = await self._planned(
             record.collection_id, expected_head, edits, admit_pins, admit_kinds, rebuilt
         )
+        if message is not None:
+            plan = replace(plan, message=message)
         head = await self._commit_plan(record, expected_head, plan, actor)
         await record_keyed_commit(self._context, record, client_key, head or expected_head)
         if head is not None and run_checks:
@@ -275,43 +275,61 @@ class ProjectChangeSetService(ProjectChangeSetReads):
     async def update_from_main(
         self, change_set_id: ChangeSetId, *, expected_head: GitObjectId, actor: UserId
     ) -> ChangeSetView:
-        """Merge `main` into the change set's branch, item by item (ADR-0044): what landed on
-        `main` since joins the change set, which is then checked; its maintained items are
-        rebuilt there. A conflict on a maintained item takes `main`'s side, for the rebuild
-        makes it anew; any other is `CHANGE_SET_MERGE_CONFLICT`. Nothing to take, no commit.
-        `CONTENT_VERSION_CONFLICT` if the head moved."""
+        """Merge `main` into the change set's branch, item by item (`main_updates`, ADR-0044):
+        what landed on `main` since joins the change set, which is then checked; its maintained
+        items are rebuilt there. Nothing to take, no commit. `CONTENT_VERSION_CONFLICT` if the
+        head moved."""
         record, _ = await self.project_change_set(change_set_id)
         record.require_takes_commits()
-        store = self._context.open_store(record.collection_id)
-
-        def update() -> GitObjectId | None:
-            target = store.read_reference(self._context.main_branch)
-            if target is None:
-                return None
-            maintained = {
-                item
-                for commit in (target, expected_head)
-                for found in (read_bindings(store, commit),)
-                if found is not None
-                for item in found.bindings.maintained_targets()
-            }
-
-            def take_main(path: RepositoryPath) -> bool:
-                location = item_location_of_path(path)
-                return location is not None and location.item_id in maintained
-
-            return update_branch_from_target(
-                store,
-                branch=change_set_branch_reference(change_set_id),
-                expected_head=expected_head,
-                target_head=target,
-                take_target=take_main,
-                description=CommitDescription(message="Update from main", author=actor),
-            )
-
+        update = partial(
+            update_from_main_in_store,
+            self._context.open_store(record.collection_id),
+            change_set_id=change_set_id,
+            expected_head=expected_head,
+            main_branch=self._context.main_branch,
+            actor=actor,
+        )
         if await in_worker_thread(update) is not None:
             await self.run_checks(change_set_id)
         return await self.change_set_view(change_set_id)
+
+    async def fold_questions(  # noqa: PLR0913 - one fold, by keyword
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        fold: QuestionFold,
+        reviewed_head: GitObjectId,
+        actor: UserId,
+        comment: str | None = None,
+        client_key: str | None = None,
+    ) -> ChangeSetView:
+        """Fold competency questions at `reviewed_head` into one (D6 fold): one commit at a
+        new head, checked again. Who may fold is the caller's to admit (ADR-0026-D6)."""
+        record, collection = await self.project_change_set(change_set_id)
+        await self._require_head(record, reviewed_head)
+
+        def read() -> tuple[StoredCompetencyQuestion, tuple[StoredCompetencyQuestion, ...]]:
+            store = self._context.open_store(collection.collection_id)
+            return folded_questions_at(store, reviewed_head, fold)
+
+        kept, folded = await in_worker_thread(read)
+        return await self.commit_item_edits(
+            change_set_id,
+            expected_head=reviewed_head,
+            edits=fold_edits(fold, kept, folded),
+            actor=actor,
+            client_key=client_key,
+            admit_pins=NO_LIBRARY_PINS,
+            message=fold_message(fold, comment),
+        )
+
+    async def _require_head(self, record: ChangeSetRecord, expected_head: GitObjectId) -> None:
+        if await self._change_sets.change_set_head(record.change_set_id) != expected_head:
+            raise DmwError(
+                ErrorCode.CONTENT_VERSION_CONFLICT,
+                "The change set has a newer head, or takes no commits; read it again.",
+                details={"change_set_id": str(record.change_set_id), "state": record.state.value},
+            )
 
     async def describe(self, change_set_id: ChangeSetId, *, description: str) -> None:
         """Say anew what an open change set proposes, as its proposer; one no longer open for

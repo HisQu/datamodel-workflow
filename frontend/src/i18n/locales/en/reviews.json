@@ -400,6 +400,13 @@
     "resubmitReason": "Changes made as requested.",
     "title": "Decisions"
   },
+  "fold": {
+    "fold": "Consolidate into it",
+    "keep": "Keep",
+    "open": "Consolidate…",
+    "question": "Wording",
+    "submit": "Consolidate"
+  },
   "graphDiff": {
     "abstractStep": "abstract step",
     "binding": "link {{target}} ← {{source}}",

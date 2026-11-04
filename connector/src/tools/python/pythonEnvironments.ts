@@ -50,6 +50,7 @@ export function pythonEnvironmentsOf(
     pythonPreference: python.python_preference,
     findLinks: (sources.findLinks ?? python.find_links).map((folder) => path.resolve(folder)),
     carriedWheels: sources.carriedWheels ?? [],
+    torchBackend: python.torch_backend,
     installTimeoutMilliseconds: python.install_timeout_seconds * 1000,
     uvCacheDirectory: python.uv_cache_directory === "" ? null : path.resolve(python.uv_cache_directory),
     directory,
@@ -76,6 +77,8 @@ export interface PythonEnvironmentOptions {
   readonly findLinks: readonly string[];
   /** The reviewed first-party wheels a packaged connector carries, each pinned to the carried bytes' digest. */
   readonly carriedWheels?: readonly CarriedWheel[];
+  /** uv's `--torch-backend` for tool environments: `auto` takes PyTorch's build for this PC's card, `cpu` opts out (GPU-1). */
+  readonly torchBackend: PythonRuntimeConfiguration["torch_backend"];
   readonly installTimeoutMilliseconds: number;
   /** `null`: uv's own default cache. */
   readonly uvCacheDirectory: string | null;
@@ -122,6 +125,38 @@ export function wheelOnlyRefusal(uvMessage: string): ToolEnvironmentRefused | nu
   return null;
 }
 
+/** The files one environment's lock is resolved from and into. */
+export interface LockFiles {
+  readonly requirements: string;
+  readonly lock: string;
+  readonly interpreter: string;
+  /** `--constraint` files: a tool's first-party wheels. */
+  readonly constraints: readonly string[];
+}
+
+/**
+ * uv's resolve of an environment's lock and its install of exactly that lock. Tools get binary
+ * wheels only (security review H-2) and PyTorch's packages for this PC's card from PyTorch's own
+ * index (`torch_backend`, GPU-1); every other package still comes from the package index or
+ * `find_links`, and every hash is checked as before.
+ */
+export function lockCommands(
+  options: Pick<PythonEnvironmentOptions, "purpose" | "findLinks" | "torchBackend">,
+  metadata: PythonEnvironmentSpecification,
+  files: LockFiles,
+): { readonly compile: readonly string[]; readonly sync: readonly string[] } {
+  const tools = options.purpose === "tools";
+  const binaryOnly = tools ? ["--only-binary", ":all:"] : [];
+  const torch = tools ? ["--torch-backend", options.torchBackend] : [];
+  const findLinks = options.findLinks.flatMap((directory) => ["--find-links", directory]);
+  const constraints = files.constraints.flatMap((file) => ["--constraint", file]);
+  const hashCheck = metadata.hashCheck === "verify" ? "--verify-hashes" : "--require-hashes";
+  return {
+    compile: ["pip", "compile", files.requirements, "--output-file", files.lock, "--python", files.interpreter, "--generate-hashes", "--exclude-newer", metadata.excludeNewer, "--no-header", "--no-config", "--quiet", ...binaryOnly, ...torch, ...findLinks, ...constraints],
+    sync: ["pip", "sync", files.lock, "--python", files.interpreter, hashCheck, "--compile-bytecode", "--no-config", "--quiet", ...binaryOnly, ...torch, ...findLinks],
+  };
+}
+
 /**
  * Locked, cached Python environments for tools (processes.md P-2, P-6). One environment per
  * distinct script block (and installer setting), keyed by the digest of both, so tools
@@ -139,7 +174,7 @@ export class PythonEnvironments {
 
   async ensure(metadata: PythonEnvironmentSpecification, signal: AbortSignal): Promise<PythonEnvironment> {
     const key = this.environmentKey(metadata);
-    const folder = path.join(this.options.directory, key.slice(0, 32));
+    const folder = this.folderOfKey(key);
     const ready = readReady(folder);
     if (ready !== null) return ready;
     let pending = this.installing.get(key);
@@ -150,11 +185,21 @@ export class PythonEnvironments {
     return pending;
   }
 
+  /** Where the environment of this block, with this PC's installer settings, lives. */
+  folderOf(metadata: PythonEnvironmentSpecification): string {
+    return this.folderOfKey(this.environmentKey(metadata));
+  }
+
+  private folderOfKey(key: string): string {
+    return path.join(this.options.directory, key.slice(0, 32));
+  }
+
   private environmentKey(metadata: PythonEnvironmentSpecification): string {
-    const { pythonPreference, findLinks } = this.options;
+    const { pythonPreference, findLinks, purpose, torchBackend } = this.options;
     const wheels = findLinks.map((directory) => ({ directory, files: wheelListing(directory) }));
     const carried = (this.options.carriedWheels ?? []).map((wheel) => [path.basename(wheel.file), wheel.sha256]);
-    const declared = { format: "dmw-python-environment/2", purpose: this.options.purpose, platform: `${process.platform}-${process.arch}`, python_preference: pythonPreference, find_links: wheels, ...(carried.length === 0 ? {} : { carried_wheels: carried }), requires_python: metadata.requiresPython, dependencies: [...metadata.dependencies].sort(), exclude_newer: metadata.excludeNewer };
+    // The backend is part of a tool environment: one made for the CPU is not reused for the card (GPU-1).
+    const declared = { format: "dmw-python-environment/2", purpose, platform: `${process.platform}-${process.arch}`, python_preference: pythonPreference, find_links: wheels, ...(carried.length === 0 ? {} : { carried_wheels: carried }), ...(purpose === "tools" ? { torch_backend: torchBackend } : {}), requires_python: metadata.requiresPython, dependencies: [...metadata.dependencies].sort(), exclude_newer: metadata.excludeNewer };
     return createHash("sha256").update(canonicalJsonText(declared)).digest("hex");
   }
 
@@ -166,8 +211,6 @@ export class PythonEnvironments {
     fs.mkdirSync(folder, { recursive: true });
     const venv = path.join(folder, "venv");
     const interpreter = process.platform === "win32" ? path.join(venv, "Scripts", "python.exe") : path.join(venv, "bin", "python");
-    const findLinks = this.options.findLinks.flatMap((directory) => ["--find-links", directory]);
-    const binaryOnly = this.options.purpose === "tools" ? ["--only-binary", ":all:"] : [];
     await this.uv(uv, ["venv", venv, "--python", metadata.requiresPython, "--python-preference", this.options.pythonPreference, "--no-project", "--no-config", "--quiet"], signal);
     const lockFile = path.join(folder, lockFileName);
     if (metadata.dependencies.length === 0) {
@@ -179,11 +222,11 @@ export class PythonEnvironments {
       if (this.options.purpose === "tools") {
         const sourcesFile = path.join(folder, "local-wheels.txt");
         fs.writeFileSync(sourcesFile, localWheelConstraints(this.options.findLinks, this.options.carriedWheels ?? [], metadata.dependencies), "utf8");
-        constraints.push("--constraint", sourcesFile);
+        constraints.push(sourcesFile);
       }
-      await this.uv(uv, ["pip", "compile", requirementsFile, "--output-file", lockFile, "--python", interpreter, "--generate-hashes", "--exclude-newer", metadata.excludeNewer, "--no-header", "--no-config", "--quiet", ...binaryOnly, ...findLinks, ...constraints], signal);
-      const hashCheck = metadata.hashCheck === "verify" ? "--verify-hashes" : "--require-hashes";
-      await this.uv(uv, ["pip", "sync", lockFile, "--python", interpreter, hashCheck, "--compile-bytecode", "--no-config", "--quiet", ...binaryOnly, ...findLinks], signal);
+      const commands = lockCommands(this.options, metadata, { requirements: requirementsFile, lock: lockFile, interpreter, constraints });
+      await this.uv(uv, commands.compile, signal);
+      await this.uv(uv, commands.sync, signal);
     }
     const environment: PythonEnvironment = {
       interpreter,

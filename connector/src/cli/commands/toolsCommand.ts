@@ -4,7 +4,7 @@ import { requestRows, toolRows, vouchOf, type DetailRow } from "../../tools/cons
 import { createCommandContext, selectServer, UsageError, type CommonFlags } from "../commandContext.js";
 import { ask, printLine } from "../terminal.js";
 
-const usage = "Usage: dmw-connector tools list | approve | page | forget <tool version>";
+const usage = "Usage: dmw-connector tools list | approve | page | forget <tool version | tool helpers digest>";
 
 /**
  * `dmw-connector tools`: the PC owner's consent to each tool version before it first runs
@@ -26,6 +26,11 @@ export async function toolsCommand(action: string | undefined, toolRef: string |
       return await openPage(server.directory, server.origin);
     case "forget":
       if (toolRef === undefined) throw new UsageError(usage);
+      // An SDK version is named by its digest; a tool version by its VersionRef.
+      if (toolRef.startsWith("sha256-jcs:")) {
+        printLine(store.forgetSdk(toolRef) ? "Forgotten: the next run that brings these tool helpers asks again." : "No answer for those tool helpers.");
+        return 0;
+      }
       printLine(store.forget(toolRef) ? "Forgotten: the next step that uses it asks again." : "No answer for that tool version.");
       return 0;
     default:
@@ -42,6 +47,9 @@ function list(store: ToolConsentStore, origin: string): number {
   for (const record of store.answers()) {
     printLine(`  ${record.answer.padEnd(8)}  ${record.tool_name}  ${record.tool_ref}  ${record.answered_at}  ${record.via ?? "terminal"}${record.note === undefined ? "" : `: ${record.note}`}`);
   }
+  for (const record of store.sdkAnswers()) {
+    printLine(`  ${record.answer.padEnd(8)}  tool helpers ${record.sdk_version}  ${record.sdk_digest}  ${record.answered_at}  ${record.via}`);
+  }
   return 0;
 }
 
@@ -55,10 +63,11 @@ async function approve(store: ToolConsentStore): Promise<number> {
   for (const request of open) {
     printLine();
     for (const line of describeRequest(request)) printLine(line);
-    const answer = await ask("Run this tool version on this PC? [y]es, [n]o and do not ask again, Enter to decide later: ");
+    const what = request.sdk === undefined || request.sdk === null ? "this tool version" : request.target.tool_ref === undefined ? "these tool helpers" : "this tool version with these tool helpers";
+    const answer = await ask(`Run ${what} on this PC? [y]es, [n]o and do not ask again, Enter to decide later: `);
     if (answer !== "y" && answer !== "n") continue;
     // The first answer wins (TA-6): the page or the web app may have answered while this one waited.
-    if (!store.answerWhileWaiting(request.tool_ref, request.tool_name, answer === "y" ? "approved" : "denied", new Date(), "terminal")) {
+    if (!store.answerWhileWaiting(request.target, answer === "y" ? "approved" : "denied", new Date(), "terminal", request.request_id)) {
       printLine("It was answered meanwhile, on the approval page or in the web app; this answer is not recorded.");
       continue;
     }

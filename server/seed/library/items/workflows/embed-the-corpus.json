@@ -22,7 +22,7 @@
       "key": "index",
       "role": "main",
       "start": "automatic",
-      "step": "01a19dc1-de5d-7be8-8beb-2e4260784974@06e000b722d30451ee0d13fb9add651eb4a84920"
+      "step": "01a19dc1-de5d-7be8-8beb-2e4260784974@ddda2b1f1a12f5f446ddaa1783344a9224ca122b"
     },
     {
       "input_bindings": {
@@ -38,7 +38,7 @@
   "theme": "corpus",
   "translations": {
     "de": {
-      "description": "Erweitert und kodiert einmal die Einträge der Korpusversion ohne Vektoren und veröffentlicht sie, sobald jeder Eintrag sie hat, sodass Läufe sie lesen und nichts kodieren.",
+      "description": "Erweitert und kodiert einmal die Einträge der Korpusversion ohne Vektoren und veröffentlicht sie, sobald jeder Eintrag sie hat, sodass Durchläufe sie lesen und nichts kodieren.",
       "name": "Korpus einbetten"
     },
     "en": {

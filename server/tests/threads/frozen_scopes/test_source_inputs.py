@@ -1,8 +1,10 @@
-"""Fictional corpus scopes: freezing, paged bodies and turn authorization."""
+"""Fictional corpus scopes: freezing, paged bodies and turn authorization. A running tool run's
+connector reads a scope as a file set (`tool_runs/2`); `test_tool_runs.py` reads the files."""
 
 from __future__ import annotations
 
 import asyncio
+import hashlib
 from typing import TYPE_CHECKING
 
 import pytest
@@ -24,7 +26,7 @@ from tests.support import at
 from tests.threads.connector_hub.test_connector_hub import _turn_state
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS, Proposal, expand_tool, tool_step, use, workflow
-from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
+from tests.threads.tool_run_support import finish_run, input_value
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -93,9 +95,11 @@ async def test_three_thousand_units_freeze_and_page_at_exact_versions(
         assert len(page.units) <= 128
         assert not seen.intersection(unit.unit for unit in page.units)
         seen.update(unit.unit for unit in page.units)
-        bodies = await sources.texts(frozen, tuple(unit.unit for unit in page.units))
-        assert len(bodies.units) == len(page.units)
-        body_bytes += sum(len(unit.text.encode()) for unit in bodies.units)
+        for unit in page.units:
+            # Each body as the file sets read it, given again by its module at read time.
+            body = (await sources.unit_text(frozen, unit)).encode()
+            assert f"sha256:{hashlib.sha256(body).hexdigest()}" == unit.text_sha256
+            body_bytes += len(body)
         if page.next_offset is None:
             break
         offset = page.next_offset
@@ -151,8 +155,6 @@ async def test_limits_unknown_and_unbound_scopes(processes_world: World, tmp_pat
     frozen = await world.threads.source_inputs.freeze(selector({"corpus": "bound"}), world.bindings)
     with pytest.raises(DmwError):
         await world.threads.source_inputs.page(frozen, offset=0, limit=129)
-    with pytest.raises(DmwError, match="outside"):
-        await world.threads.source_inputs.texts(frozen, ("urn:fictional:outside",))
 
 
 async def _scope_thread(world: World) -> LoadedThread:
@@ -188,22 +190,24 @@ async def test_workflow_scope_is_recorded_and_only_its_running_connector_can_rea
 ) -> None:
     world = processes_world
     loaded = await _scope_thread(world)
-    async with connected(world, features=[TOOL_RUNS, "source_inputs/1"]) as socket:
+    sources = world.threads.source_inputs
+    async with connected(world, features=[TOOL_RUNS]) as socket:
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
         start = at(socket.of_type("turn.start")[0], "payload")
         turn_id = TurnId.parse(str(at(start, "turn_id")))
-        access = at(start, "source_read")
+        access = at(start, "file_read")
         grant = await world.upload_tokens.authenticate(str(at(access, "token")))
         assert grant is not None
         assert grant.turn_id == turn_id
-        scope = await world.threads.source_inputs.allowed(turn_id, world.connector_id, "units")
+        scope = await sources.allowed_input(turn_id, world.connector_id, "units")
+        assert isinstance(scope, FrozenScope)
         assert scope.unit_count == 1
-        assert FrozenScope.model_validate(at(start, "tool", "inputs", "units", "value")) == scope
+        assert FrozenScope.model_validate(input_value(start, "units")) == scope
         with pytest.raises(DmwError):
-            await world.threads.source_inputs.allowed(turn_id, ConnectorId.generate(), "units")
+            await sources.allowed_input(turn_id, ConnectorId.generate(), "units")
         with pytest.raises(DmwError):
-            await world.threads.source_inputs.allowed(turn_id, world.connector_id, "outside")
+            await sources.allowed_input(turn_id, world.connector_id, "outside")
         entries = await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
         recorded = next(
             entry.payload
@@ -212,10 +216,10 @@ async def test_workflow_scope_is_recorded_and_only_its_running_connector_can_rea
         )
         assert recorded.run.inputs["units"].value == scope.model_dump(mode="json")
         assert recorded.versions_used.corpus_version == world.bindings.corpus_version
-        await _finish(socket, start, {"expanded": _value("text_units", [])})
+        await finish_run(socket, start, {"expanded": []})
         await asyncio.sleep(0.1)
         with pytest.raises(DmwError):
-            await world.threads.source_inputs.allowed(turn_id, world.connector_id, "units")
+            await sources.allowed_input(turn_id, world.connector_id, "units")
         assert await world.upload_tokens.authenticate(str(at(access, "token"))) is None
 
 
@@ -227,25 +231,25 @@ async def test_a_source_read_after_the_hosts_access_ended_is_refused_and_ends_th
     world = processes_world
     loaded = await _scope_thread(world)
     sources = world.threads.source_inputs
-    async with connected(world, features=[TOOL_RUNS, "source_inputs/1"]) as socket:
+    async with connected(world, features=[TOOL_RUNS]) as socket:
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start")
         start = at(socket.of_type("turn.start")[0], "payload")
         turn_id = TurnId.parse(str(at(start, "turn_id")))
-        await sources.allowed(turn_id, world.connector_id, "units")  # a reader reads as today
+        await sources.allowed_input(turn_id, world.connector_id, "units")  # a reader reads
         world.project_readers.ended.add(world.host)
         world.removed_projects.removed.add(world.project_id)
         with pytest.raises(DmwError) as held:
-            await sources.allowed(turn_id, world.connector_id, "units")
+            await sources.allowed_input(turn_id, world.connector_id, "units")
         assert held.value.code is ErrorCode.RESOURCE_NOT_FOUND
         assert await _turn_state(world.threads, str(turn_id)) is TurnState.DISPATCHED, "held"
         world.removed_projects.removed.clear()  # restored; the host still may not read
         with pytest.raises(DmwError) as refused:
-            await sources.allowed(turn_id, world.connector_id, "units")
+            await sources.allowed_input(turn_id, world.connector_id, "units")
         await socket.wait_for("turn.cancel")  # it may run on at the connector
     assert refused.value.code is ErrorCode.PERMISSION_DENIED
     assert refused.value.details == {"reason": "project_access_ended"}
-    token = str(at(start, "source_read", "token"))
+    token = str(at(start, "file_read", "token"))
     assert await world.upload_tokens.authenticate(token) is None, "its token is revoked"
     entries = await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
     (finished,) = (e.payload for e in entries if isinstance(e.payload, ToolTurnFinishedPayload))
@@ -310,8 +314,7 @@ async def test_composable_segments_items_and_terms(processes_world: World) -> No
     )
     page = await sources.page(terms, offset=0, limit=128)
     assert terms.unit_count == 1
-    text = await sources.texts(terms, (page.units[0].unit,))
-    assert text.units[0].text.startswith("Lantern")
+    assert (await sources.unit_text(terms, page.units[0])).startswith("Lantern")
 
 
 _TAXONOMY = (
@@ -383,7 +386,7 @@ async def test_bound_reference_vocabularies_go_by_reference_as_their_turtle(
     assert (len(units) > 1) == (turtle is _LARGE_TAXONOMY)
     texts = []
     for unit in page.units:
-        (text,) = (await sources.texts(frozen, (unit.unit,))).units
-        assert text.text_sha256 == unit.text_sha256
-        texts.append(text.text)
+        text = await sources.unit_text(frozen, unit)
+        assert f"sha256:{hashlib.sha256(text.encode()).hexdigest()}" == unit.text_sha256
+        texts.append(text)
     assert "".join(texts) == turtle

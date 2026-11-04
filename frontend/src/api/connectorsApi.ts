@@ -12,6 +12,8 @@ import { readArray, readBoolean, readNullableString, readObject, readOneOf, read
 
 export type DeviceAuthorizationState = ApiSchema<"DeviceAuthorizationState">;
 export type ConnectorState = ApiSchema<"ConnectorDeviceState">;
+/** Whether new tool versions run on a PC without asking, or are asked in the web app's Run. */
+export type ToolApprovalMode = ApiSchema<"ToolApprovalMode">;
 
 /** What a connector says about the PC it runs on. Shown before approval (RFC 8628 §5.4). */
 export interface ConnectorDeviceDescription {
@@ -44,6 +46,8 @@ export interface Connector {
   readonly name: string;
   /** The name its owner gave it; `null` until renamed. */
   readonly givenName: string | null;
+  /** Its owner's tool approval setting (Johannes, 3 Nov 18:47). */
+  readonly toolApproval: ToolApprovalMode;
   /** What the connector says about itself; `device.label` is the computer's own name. */
   readonly device: ConnectorDeviceDescription;
   /** ISO 8601. */
@@ -67,6 +71,8 @@ const DEVICE_AUTHORIZATION_STATES = enumMembers<DeviceAuthorizationState>({
 });
 
 const CONNECTOR_STATES = enumMembers<ConnectorState>({ active: true, revoked: true });
+
+const TOOL_APPROVAL_MODES =enumMembers<ToolApprovalMode>({ automatic: true, ask_in_app: true });
 
 /** The device behind a user code, to show before the user decides. */
 export function lookUpDeviceAuthorization(userCode: string, signal?: AbortSignal): Promise<DeviceAuthorization> {
@@ -132,6 +138,16 @@ export function renameConnector(connectorId: string, name: string | null): Promi
     method: "PATCH",
     path: `/connectors/${encodeURIComponent(connectorId)}`,
     body: jsonBody({ name }),
+    decodeResponse: (body) => decodeConnector(readObject(body, "connector")),
+  });
+}
+
+/** Set whether new tool versions run on one of your PCs without asking, or are asked in the Run. */
+export function setToolApproval(connectorId: string, toolApproval: ToolApprovalMode): Promise<Connector> {
+  return requestJson({
+    method: "PATCH",
+    path: `/connectors/${encodeURIComponent(connectorId)}`,
+    body: jsonBody({ tool_approval: toolApproval }),
     decodeResponse: (body) => decodeConnector(readObject(body, "connector")),
   });
 }
@@ -245,6 +261,23 @@ export function openConnectorPage(connectorId: string, section: ConnectorPageSec
   });
 }
 
+export type ConnectorUpdateOutcome = ApiSchema<"ConnectorUpdateBody">["outcome"];
+const UPDATE_OUTCOMES = enumMembers<ConnectorUpdateOutcome>({ sent: true, no_answer: true, update_needed: true });
+
+/**
+ * Ask a connected connector of yours to have its tray install the newer release (F159); the
+ * tray checks, downloads, verifies and installs it once the turns end. `update_needed`: it has
+ * no tray, or predates it, so its installer is the way. Fails with `connector_offline` when it
+ * is not connected.
+ */
+export function installConnectorUpdate(connectorId: string): Promise<ConnectorUpdateOutcome> {
+  return requestJson({
+    method: "POST",
+    path: `/connectors/${encodeURIComponent(connectorId)}/update`,
+    decodeResponse: (body) => readOneOf(readObject(body, "update request"), "outcome", UPDATE_OUTCOMES),
+  });
+}
+
 function decodeDeviceAuthorization(authorization: JsonObject): DeviceAuthorization {
   return {
     userCode: readString(authorization, "user_code"),
@@ -262,6 +295,7 @@ function decodeConnector(connector: JsonObject): Connector {
     state: readOneOf(connector, "state", CONNECTOR_STATES),
     name: readString(connector, "name"),
     givenName: readNullableString(connector, "given_name"),
+    toolApproval: readOneOf(connector, "tool_approval", TOOL_APPROVAL_MODES),
     device: decodeDevice(readObject(connector["device"], "device")),
     pairedAt: readString(connector, "paired_at"),
     revokedAt: readNullableString(connector, "revoked_at"),

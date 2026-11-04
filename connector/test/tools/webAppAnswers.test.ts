@@ -4,10 +4,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { applyPageAction } from "../../src/approvalPage/pageView.js";
-import type { PendingToolApproval, ToolApprovalAnswer, ToolTurnStart } from "../../src/protocol/messages.js";
-import { ToolConsentStore } from "../../src/tools/consent/consentStore.js";
+import type { PendingToolApproval, ToolApprovalAnswer, ToolRunStart } from "../../src/protocol/messages.js";
+import { ToolConsentStore, type ConsentTarget } from "../../src/tools/consent/consentStore.js";
 import { toolConsentGate, type ToolConsentCheck } from "../../src/tools/consent/toolConsent.js";
 import { answerFromWebApp, webAppAnswerLifetimeMilliseconds, type WebAppAnswerContext } from "../../src/tools/consent/webAppAnswers.js";
+import { sdkDigestOf } from "../../src/tools/sdkIdentity.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 import { holdLock } from "../support/heldLock.js";
 import { toolTurnStartMessage } from "../support/toolTurnFixtures.js";
@@ -22,11 +23,11 @@ function pendingOf(check: ToolConsentCheck): PendingToolApproval {
 }
 
 /** A store and gate on this PC, and the first turn's waiting request. */
-function waitingVersion(webAppAnswers: "accepted" | "off" = "accepted") {
+function waitingVersion() {
   const directory = temporaryDirectory("web-app-answers");
   const store = new ToolConsentStore(directory);
   let now = askedAt;
-  const gate = toolConsentGate(store, { onRequest: () => undefined }, webAppAnswers, () => now);
+  const gate = toolConsentGate(store, { onRequest: () => undefined }, () => now);
   const turn = toolTurnStartMessage().payload;
   const pending = pendingOf(gate.check(turn, "asks"));
   const later = (milliseconds: number): Date => {
@@ -36,18 +37,23 @@ function waitingVersion(webAppAnswers: "accepted" | "off" = "accepted") {
   return { directory, store, gate, turn, pending, later };
 }
 
-function answerTo(turn: ToolTurnStart, pending: PendingToolApproval, answer: "approved" | "denied" = "approved", answeredBy = owner): ToolApprovalAnswer {
+function answerTo(turn: ToolRunStart, pending: PendingToolApproval, answer: "approved" | "denied" = "approved", answeredBy = owner): ToolApprovalAnswer {
   return { request_id: pending.request_id, turn_id: turn.turn_id, tool_ref: pending.tool.tool_ref, input_digest: pending.input_digest, answer, answered_by: answeredBy };
 }
 
+/** What the first request for `turn` asks about: its tool version and its SDK, both new on this PC. */
+function targetOf(turn: ToolRunStart): ConsentTarget {
+  return { tool_ref: turn.run.tool.ref, sdk_digest: sdkDigestOf(turn.run.sdk.files) };
+}
+
 function context(now: Date, overrides: Partial<WebAppAnswerContext> = {}): WebAppAnswerContext {
-  return { webAppAnswers: "accepted", pairedUserId: owner, now, ...overrides };
+  return { pairedUserId: owner, now, ...overrides };
 }
 
 describe("answering a waiting tool version in the web app (connector.md TA-6)", () => {
   it("reports the waiting request with each attempt: one ID while it waits, renewed for the turn that asks", () => {
     const { gate, turn, pending, later } = waitingVersion();
-    expect(pending).toMatchObject({ input_digest: turn.input_digest, web_app_answers: "accepted", tool: { tool_ref: turn.tool.tool.ref, tool_name: "fake_tool" } });
+    expect(pending).toMatchObject({ input_digest: turn.input_digest, tool: { tool_ref: turn.run.tool.ref, tool_name: "fake_tool" } });
     expect(Date.parse(pending.expires_at) - askedAt.getTime()).toBe(webAppAnswerLifetimeMilliseconds);
     later(5000);
     const again = pendingOf(gate.check({ ...turn, attempt: 2 }, "asks"));
@@ -59,7 +65,7 @@ describe("answering a waiting tool version in the web app (connector.md TA-6)", 
     const { store, gate, turn, pending, later } = waitingVersion();
     const answer = answerTo(turn, pending);
     expect(answerFromWebApp(store, answer, context(later(1000)))).toBe("recorded");
-    expect(store.answers()).toEqual([expect.objectContaining({ tool_ref: turn.tool.tool.ref, answer: "approved", via: "web_app" })]);
+    expect(store.answers()).toEqual([expect.objectContaining({ tool_ref: turn.run.tool.ref, answer: "approved", via: "web_app" })]);
     expect(gate.check({ ...turn, attempt: 2 }, "asks")).toEqual({ decision: "run" });
     expect(answerFromWebApp(store, answer, context(later(2000)))).toBe("not_pending");
   });
@@ -77,14 +83,10 @@ describe("answering a waiting tool version in the web app (connector.md TA-6)", 
     expect(store.openRequests()).toHaveLength(1);
   });
 
-  it("takes nothing when the owner turned web app answers off, or from another account than the paired one", () => {
-    const off = waitingVersion("off");
-    expect(off.pending.web_app_answers).toBe("off");
-    expect(answerFromWebApp(off.store, answerTo(off.turn, off.pending), context(off.later(1000), { webAppAnswers: "off" }))).toBe("off");
+  it("takes nothing from another account than the paired one", () => {
     const { store, turn, pending, later } = waitingVersion();
     expect(answerFromWebApp(store, answerTo(turn, pending, "approved", someoneElse), context(later(1000)))).toBe("not_owner");
     expect(answerFromWebApp(store, answerTo(turn, pending), context(later(1000), { pairedUserId: null }))).toBe("not_owner");
-    expect(off.store.answers()).toEqual([]);
     expect(store.answers()).toEqual([]);
   });
 
@@ -106,31 +108,31 @@ describe("answering a waiting tool version in the web app (connector.md TA-6)", 
   it("lets the first answer win: the page's waiting card comes too late after the web app, and the other way round", () => {
     const first = waitingVersion();
     expect(answerFromWebApp(first.store, answerTo(first.turn, first.pending), context(first.later(1000)))).toBe("recorded");
-    expect(applyPageAction(first.store, { kind: "answer", tool_ref: first.turn.tool.tool.ref, answer: "denied", waiting_only: true }, first.later(2000))).toBe("answered_meanwhile");
-    expect(first.store.answerFor(first.turn.tool.tool.ref)).toBe("approved");
+    expect(applyPageAction(first.store, { kind: "answer_waiting", target: targetOf(first.turn), answer: "denied" }, first.later(2000))).toBe("answered_meanwhile");
+    expect(first.store.answerFor(first.turn.run.tool.ref)).toBe("approved");
 
     const second = waitingVersion();
-    expect(applyPageAction(second.store, { kind: "answer", tool_ref: second.turn.tool.tool.ref, answer: "denied", waiting_only: true }, second.later(1000))).toBe("applied");
+    expect(applyPageAction(second.store, { kind: "answer_waiting", target: targetOf(second.turn), answer: "denied" }, second.later(1000))).toBe("applied");
     expect(answerFromWebApp(second.store, answerTo(second.turn, second.pending), context(second.later(2000)))).toBe("not_pending");
-    expect(second.store.answerFor(second.turn.tool.tool.ref)).toBe("denied");
+    expect(second.store.answerFor(second.turn.run.tool.ref)).toBe("denied");
   });
 
   it("lets an answer another process gives while holding the store's lock win over the web app's (S1)", async () => {
     const directory = temporaryDirectory("web-app-answers-race");
     const store = new ToolConsentStore(directory);
-    const gate = toolConsentGate(store, { onRequest: () => undefined }, "accepted", () => askedAt);
+    const gate = toolConsentGate(store, { onRequest: () => undefined }, () => askedAt);
     const turn = toolTurnStartMessage().payload;
     const pending = pendingOf(gate.check(turn, "asks"));
     // The `tools` command in another terminal: it holds the lock, records a decline after the
     // web app's answer has seen the version waiting, and releases the lock.
-    const declined = { format: "dmw-tool-consent/1", answers: [{ tool_ref: turn.tool.tool.ref, tool_name: "fake_tool", answer: "denied", answered_at: askedAt.toISOString(), via: "terminal" }] };
+    const declined = { format: "dmw-tool-consent/1", answers: [{ tool_ref: turn.run.tool.ref, tool_name: "fake_tool", answer: "denied", answered_at: askedAt.toISOString(), via: "terminal" }] };
     const terminal = await holdLock(path.join(directory, "tool-consent-lock.sqlite"), {
       afterMilliseconds: 300,
       script: `fs.writeFileSync(${JSON.stringify(path.join(directory, "tool-consent.json"))}, ${JSON.stringify(JSON.stringify(declined))})`,
     });
     expect(answerFromWebApp(store, answerTo(turn, pending), context(new Date(askedAt.getTime() + 1000)))).toBe("not_pending");
     await terminal.ended;
-    expect(store.answerFor(turn.tool.tool.ref)).toBe("denied");
+    expect(store.answerFor(turn.run.tool.ref)).toBe("denied");
   });
 
   it("never takes the lock from a holder, however long it holds it; a holder that ends releases it (C3-11)", async () => {
@@ -142,7 +144,7 @@ describe("answering a waiting tool version in the web app (connector.md TA-6)", 
       const hourAgo = new Date(Date.now() - 3_600_000);
       fs.utimesSync(lockFile, hourAgo, hourAgo);
       expect(() => answerFromWebApp(store, answerTo(turn, pending), context(later(1000)))).toThrow(/try again/);
-      expect(store.answerFor(turn.tool.tool.ref)).toBeNull();
+      expect(store.answerFor(turn.run.tool.ref)).toBeNull();
     } finally {
       await paused.kill();
     }
@@ -152,7 +154,7 @@ describe("answering a waiting tool version in the web app (connector.md TA-6)", 
   it("asks with a new request once the owner forgets an answer, so an answer to the old one finds nothing", () => {
     const { store, gate, turn, pending, later } = waitingVersion();
     expect(answerFromWebApp(store, answerTo(turn, pending), context(later(1000)))).toBe("recorded");
-    expect(store.forget(turn.tool.tool.ref)).toBe(true);
+    expect(store.forget(turn.run.tool.ref)).toBe(true);
     const asked = pendingOf(gate.check({ ...turn, attempt: 3 }, "asks"));
     expect(asked.request_id).not.toBe(pending.request_id);
     expect(answerFromWebApp(store, answerTo(turn, pending), context(later(3000)))).toBe("not_pending");

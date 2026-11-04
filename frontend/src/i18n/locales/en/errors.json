@@ -361,8 +361,8 @@
       "title": "Too many tool calls"
     },
     "tool_consent_required": {
-      "message": "This version of the tool has not run on the PC this Run runs on before. Its owner approves it on that PC's approval page; then the step continues by itself.",
-      "title": "Approve this tool on the PC this Run runs on"
+      "message": "This version of the tool has not run on the PC this Run runs on before. Its owner approves it in the Run; then the step continues by itself.",
+      "title": "Approve this tool"
     },
     "tool_environment_failed": {
       "message": "Check that PC’s internet connection, then run the step again.",

@@ -1,9 +1,9 @@
 import type { ToolJournalTurnRecord } from "../journal/journalTypes.js";
 import { turnInputDigest } from "../protocol/canonicalJson.js";
 import { protocolTimestamp } from "../protocol/identifiers.js";
-import type { Problem, ToolRuntimeIdentity, ToolRunUsage, ToolTurnFinished, ToolTurnStart, ToolValue } from "../protocol/messages.js";
+import type { Problem, ToolRunFinished, ToolRunOutput, ToolRunRuntimeIdentity, ToolRunStart, ToolRunUsage } from "../protocol/messages.js";
 import { createProblem } from "../protocol/problems.js";
-import type { JsonValue, ToolRunResult } from "../tools/toolRunTypes.js";
+import type { JsonValue, RuntimeIdentity, ToolRunResult } from "../tools/toolRunTypes.js";
 
 const noUsage: ToolRunUsage = {
   records: [],
@@ -11,39 +11,39 @@ const noUsage: ToolRunUsage = {
 };
 
 export interface ToolTurnConclusion {
-  readonly turn: ToolTurnStart;
+  readonly turn: ToolRunStart;
   /** `null` when the connector itself failed around the run. */
   readonly result: ToolRunResult | null;
   /** The runtime without a tool, for a run that got no further. */
-  readonly runtime: ToolRuntimeIdentity;
+  readonly runtime: RuntimeIdentity;
   readonly startMessageId: string;
   readonly startedAt: Date;
   readonly finishedAt?: Date;
 }
 
 type Ending =
-  | { readonly outcome: "completed"; readonly outputs: Record<string, ToolValue> }
+  | { readonly outcome: "completed"; readonly outputs: Record<string, ToolRunOutput> }
   | { readonly outcome: "cancelled" }
   | { readonly outcome: "failed"; readonly problem: Problem };
 
 /**
- * The `turn.finished` payload of a tool turn (processes.md P-6). Every declared output, and
- * no other, comes back as a value of its declared kind with its digest; anything else
- * fails the turn. A tool contacts no provider: it uses no model, or an embedding model it
- * loads from the model folder (vector-search.md V-4). A run the connector stopped (a
- * cancel, or the connector stopping) is `cancelled`. The report names the runtime that
- * ran the tool (with a Python tool's environment and an embedding tool's model) and the
- * SHA-256 of every workspace file it read.
+ * The `turn.finished` payload of a tool run (processes.md P-6, `tool_runs/2`). Every declared
+ * output, and no other, comes back as its value with its digest; its kind is the server's to
+ * apply and check. A tool contacts no provider: it uses no model, or an embedding model it
+ * loads from the model folder (vector-search.md V-4). A run the connector stopped (a cancel,
+ * or the connector stopping) is `cancelled`. The report names the runtime that ran the tool
+ * (with a Python tool's environment and an embedding tool's model), the SDK it staged by
+ * version and digest, and the SHA-256 of every workspace file it read.
  */
-export function toolTurnFinished(conclusion: ToolTurnConclusion): ToolTurnFinished {
+export function toolTurnFinished(conclusion: ToolTurnConclusion): ToolRunFinished {
   const ending = endingOf(conclusion);
   return {
     turn_id: conclusion.turn.turn_id,
     attempt: conclusion.turn.attempt,
     outcome: ending.outcome,
-    tool_run: {
-      runtime: withModel(conclusion.result?.runtime ?? conclusion.runtime, conclusion.turn),
-      run_digest: conclusion.turn.tool.run_digest,
+    run_report: {
+      runtime: runIdentity(conclusion.result?.runtime ?? conclusion.runtime, conclusion.turn, conclusion.result?.sdkDigest ?? null),
+      run_digest: conclusion.turn.run.run_digest,
       memoized: false,
       outputs: ending.outcome === "completed" ? ending.outputs : {},
       usage: noUsage,
@@ -56,10 +56,15 @@ export function toolTurnFinished(conclusion: ToolTurnConclusion): ToolTurnFinish
   };
 }
 
-/** The runtime identity with the turn's embedding model, if it names one. */
-export function withModel(runtime: ToolRuntimeIdentity, turn: ToolTurnStart): ToolRuntimeIdentity {
-  const model = turn.tool.model ?? null;
-  return model === null ? runtime : { ...runtime, model };
+/** The runtime identity a run reports: the runtime's, the SDK the turn brought and, once staged, its digest, and the turn's embedding model if it names one. */
+export function runIdentity(runtime: RuntimeIdentity, turn: ToolRunStart, sdkDigest: string | null): ToolRunRuntimeIdentity {
+  const model = turn.run.model ?? null;
+  return {
+    ...runtime,
+    sdk_version: turn.run.sdk.version,
+    ...(sdkDigest === null ? {} : { sdk_digest: sdkDigest }),
+    ...(model === null ? {} : { model }),
+  };
 }
 
 function endingOf({ turn, result, startMessageId }: ToolTurnConclusion): Ending {
@@ -91,7 +96,7 @@ function endingOf({ turn, result, startMessageId }: ToolTurnConclusion): Ending 
         return failed(createProblem("tool_model_unavailable", outcome.detail ?? "The embedding model the tool needs isn't on this PC yet.", startMessageId));
       }
       if (outcome.reason === "input_unavailable") {
-        return failed(createProblem("tool_input_unavailable", outcome.detail ?? "A workspace file the tool needs is not available.", startMessageId));
+        return failed(createProblem("tool_input_unavailable", outcome.detail ?? "An input the tool needs could not be staged on this PC.", startMessageId));
       }
       if (outcome.reason === "upload_failed") {
         return failed(createProblem("tool_output_upload_failed", outcome.detail ?? "An output could not be uploaded.", startMessageId));
@@ -105,10 +110,9 @@ function endingOf({ turn, result, startMessageId }: ToolTurnConclusion): Ending 
   }
 }
 
-function completedEnding(turn: ToolTurnStart, outputs: Readonly<Record<string, JsonValue>>, startMessageId: string): Ending {
-  const declared = Object.entries(turn.tool.outputs).flatMap(([name, declaration]) => (declaration === undefined ? [] : [{ name, kind: declaration.kind }]));
+function completedEnding(turn: ToolRunStart, outputs: Readonly<Record<string, JsonValue>>, startMessageId: string): Ending {
+  const declaredNames = Object.entries(turn.run.outputs).flatMap(([name, declaration]) => (declaration === undefined ? [] : [name])).sort();
   const returnedNames = Object.keys(outputs).sort();
-  const declaredNames = declared.map((output) => output.name).sort();
   if (returnedNames.join("\n") !== declaredNames.join("\n")) {
     return {
       outcome: "failed",
@@ -120,25 +124,25 @@ function completedEnding(turn: ToolTurnStart, outputs: Readonly<Record<string, J
     };
   }
   const values = Object.fromEntries(
-    declared.map(({ name, kind }) => {
+    declaredNames.map((name) => {
       const value = outputs[name] ?? null;
-      return [name, { kind, value, digest: turnInputDigest(value) } satisfies ToolValue];
+      return [name, { value, digest: turnInputDigest(value) } satisfies ToolRunOutput];
     }),
   );
   return { outcome: "completed", outputs: values };
 }
 
 /**
- * The result of a tool turn that was accepted but not finished when the connector
- * stopped (CN-12). Its process died with the connector; nothing of it is kept. A tool
- * that calls no model never contacted a provider.
+ * The result of a tool run that was accepted but not finished when the connector stopped
+ * (CN-12). Its process died with the connector; nothing of it is kept. A tool that calls no
+ * model never contacted a provider.
  */
-export function interruptedToolTurnResult(record: ToolJournalTurnRecord, now: Date = new Date()): ToolTurnFinished {
+export function interruptedToolTurnResult(record: ToolJournalTurnRecord, now: Date = new Date()): ToolRunFinished {
   return {
     turn_id: record.turn_id,
     attempt: record.attempt,
     outcome: "failed",
-    tool_run: { runtime: record.runtime, run_digest: record.run_digest, memoized: false, outputs: {}, usage: noUsage, input_files: {} },
+    run_report: { runtime: record.runtime, run_digest: record.run_digest, memoized: false, outputs: {}, usage: noUsage, input_files: {} },
     provider_contact: record.provider_contact,
     problem: createProblem("turn_interrupted", "The connector stopped during the tool run.", record.start_message_id),
     started_at: record.accepted_at,

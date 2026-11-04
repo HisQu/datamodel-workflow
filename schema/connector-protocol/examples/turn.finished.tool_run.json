@@ -1,0 +1,52 @@
+{
+  "in_reply_to": null,
+  "message_id": "0192f0d0-0000-7000-8000-000000000082",
+  "payload": {
+    "attempt": 1,
+    "finished_at": "2026-11-03T12:00:01.000Z",
+    "outcome": "completed",
+    "problem": null,
+    "provider_contact": "none",
+    "run_report": {
+      "input_files": {},
+      "memoized": false,
+      "outputs": {
+        "expanded": {
+          "digest": "sha256-jcs:af546c18621d02a04cb0bfdce241a7c3c91620f0b060cecedccadf863840c130",
+          "value": [
+            {
+              "source_map": null,
+              "text": "Gerold Erdacht, Mönch in Kloster Sonstwo.",
+              "text_sha256": "sha256:a48a41a048c3fff0e58d260c4d55a27737d8e53b0b32e52695607b7c63e32487",
+              "unit": "0192f0d0-6666-7000-8000-000000000006@1111111111111111111111111111111111111111"
+            }
+          ]
+        }
+      },
+      "run_digest": "sha256-jcs:ddc4310fdc04fd26b5e8c6a9dcdf78db9b0228d6f61021ba9c7846d7d5aaa655",
+      "runtime": {
+        "environment_digest": null,
+        "runtime": "node",
+        "runtime_version": "24.3.0",
+        "sdk_digest": "sha256-jcs:dfd2f5217218aa32f5c27fc662ce015c9500cdf360d7fc25929493fbf092400f",
+        "sdk_version": "dmw-tool-sdk/2"
+      },
+      "usage": {
+        "records": [],
+        "total": {
+          "cache_write_input_tokens": null,
+          "cached_input_tokens": null,
+          "cost": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "reasoning_tokens": null
+        }
+      }
+    },
+    "started_at": "2026-11-03T12:00:00.000Z",
+    "turn_id": "0192f0d0-8888-7000-8000-000000000081"
+  },
+  "protocol": "dmw-connector/1",
+  "sent_at": "2026-11-03T12:00:00.000Z",
+  "type": "turn.finished"
+}

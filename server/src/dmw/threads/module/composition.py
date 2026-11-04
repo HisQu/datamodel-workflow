@@ -30,6 +30,7 @@ from dmw.threads.events import (
     ThreadStateChanged,
     TurnProgressed,
 )
+from dmw.threads.frozen_scopes.file_sets import FileSets
 from dmw.threads.frozen_scopes.service import SourceInputs
 from dmw.threads.import_retirements.persistence.records import ImportedRunRecords
 from dmw.threads.import_retirements.service import ImportRetirements
@@ -165,6 +166,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         maximum_units=settings.tools.maximum_scope_units,
         knowledge=accepted_instance_data,
     )
+    file_sets = FileSets(source_inputs, content, directory=source_inputs.manifest_directory)
     saving_permissions = memory_permissions if settings.memories.enabled else None
     builder = TurnBuilder(
         content,
@@ -295,6 +297,8 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         events,
         tool_files=content.process_items,
         participants=participants,
+        connectors=identity,
+        file_sets=file_sets,
         upload_tokens=upload_tokens,
         upload_url=f"{hub_settings.public_origin}{settings.tools.upload_path}",
         upload_limits=upload_limits,
@@ -438,6 +442,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         results=results,
         tool_uploads=tool_uploads,
         source_inputs=source_inputs,
+        file_sets=file_sets,
         tool_upload_tokens=upload_tokens,
         workflow_saving=WorkflowSaving(context),
         imports=ThreadImports(context),

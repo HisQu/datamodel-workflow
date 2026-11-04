@@ -23,8 +23,7 @@
         "tool_name": "expand_abbreviations",
         "tool_ref": "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@d7c3e53bb31c4a4ed9ae5aede3c02e9fa63bb497",
         "workspace_files": []
-      },
-      "web_app_answers": "accepted"
+      }
     },
     "problem": {
       "code": "tool_consent_required",

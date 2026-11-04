@@ -1,4 +1,4 @@
-import type { ToolTurnStart } from "../../protocol/messages.js";
+import type { ToolRunStart } from "../../protocol/messages.js";
 import { matchesGitBlobId } from "../gitBlobId.js";
 import type { LibraryOffer } from "./consentStore.js";
 import { toolDetailsOfFile, type ToolDetails } from "./toolDetails.js";
@@ -9,7 +9,7 @@ import { toolDetailsOfFile, type ToolDetails } from "./toolDetails.js";
  * its version reference, and its header must read, so the details shown come from the
  * exact bytes that would run; the turn's own tool must be among them.
  */
-export function libraryOfferOf(turn: ToolTurnStart, offeredAt: Date): LibraryOffer | null {
+export function libraryOfferOf(turn: ToolRunStart, offeredAt: Date): LibraryOffer | null {
   const library = turn.library ?? null;
   if (library === null) return null;
   const tools: ToolDetails[] = [];
@@ -19,6 +19,6 @@ export function libraryOfferOf(turn: ToolTurnStart, offeredAt: Date): LibraryOff
     if (details === null) return null;
     tools.push(details);
   }
-  if (!tools.some((tool) => tool.tool_ref === turn.tool.tool.ref)) return null;
+  if (!tools.some((tool) => tool.tool_ref === turn.run.tool.ref)) return null;
   return { project_id: library.project_id, name: library.name, version: library.version, offered_at: offeredAt.toISOString(), tools };
 }

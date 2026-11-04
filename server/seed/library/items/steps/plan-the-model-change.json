@@ -61,7 +61,7 @@
       "required": false
     }
   ],
-  "description": "Plan the model change in text, in SUGGEST mode: reuse existing terms and suggest new ones only where none fits; only the build-out Workflow runs it.",
+  "description": "Plan the model change in text, in SUGGEST mode: reuse existing terms and suggest new ones only where none fits.",
   "format": "dmw-step/2",
   "inputs": {
     "annotations": {
@@ -154,7 +154,7 @@
   },
   "translations": {
     "de": {
-      "description": "Plant die Modelländerung als Text im Modus SUGGEST: vorhandene Begriffe wiederverwenden und nur bei Bedarf neue vorschlagen; nur der Ausbau-Workflow führt sie aus.",
+      "description": "Plant die Modelländerung als Text im Modus SUGGEST: vorhandene Begriffe wiederverwenden und nur bei Bedarf neue vorschlagen.",
       "input_labels": {
         "annotations": "Annotationen",
         "candidates": "Begriffsvorschläge",
@@ -165,7 +165,7 @@
       "name": "Die Modelländerung planen"
     },
     "en": {
-      "description": "Plan the model change in text, in SUGGEST mode: reuse existing terms and suggest new ones only where none fits; only the build-out Workflow runs it.",
+      "description": "Plan the model change in text, in SUGGEST mode: reuse existing terms and suggest new ones only where none fits.",
       "input_labels": {
         "annotations": "Annotations",
         "candidates": "Suggested terms",

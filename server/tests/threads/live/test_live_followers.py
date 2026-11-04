@@ -14,7 +14,6 @@ from dmw.api.mcp.tools.item_tools import RunTool, RunToolInput
 from dmw.kernel.action_decisions import AccessRemedy, PermissionRefusal
 from dmw.kernel.events import EventBus
 from dmw.kernel.ids import AgentSessionKey, UserId
-from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.threads.domain.entries import user_author
 from dmw.threads.domain.message_entries import MessagePayload
 from dmw.threads.events import ThreadEntryAppended, ThreadStateChanged
@@ -32,8 +31,8 @@ from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
 from tests.threads.process_support import TOOL_RUNS
 from tests.threads.services.mcp_calls.run_tool_support import (
-    finish_run,
     nth_turn_start,
+    push_finished_run,
     reached,
     tool_context,
     tool_thread,
@@ -162,11 +161,7 @@ async def test_a_late_follower_gets_the_progress_of_a_tool_run_the_agent_asked_f
         hub.close(connection)
         assert tool_turn in late.snapshot_turns()
 
-        finish_run(
-            socket,
-            tool_start,
-            {"expanded": {"kind": "text_units", "value": expanded, "digest": jcs_digest(expanded)}},
-        )
+        push_finished_run(socket, tool_start, {"expanded": expanded})
         await asyncio.wait_for(call, timeout=10)
 
 

@@ -36,8 +36,9 @@ from dmw.api.routes.connectors.bodies import (
     ConnectorListItemBody,
     ConnectorPageOpenBody,
     ConnectorPageOpenRequestBody,
-    ConnectorRenameRequestBody,
     ConnectorServerAddressBody,
+    ConnectorUpdateBody,
+    ConnectorUpdateRequestBody,
     DeviceAuthorizationBody,
     DeviceAuthorizationRequestBody,
     DeviceAuthorizationStartedBody,
@@ -321,6 +322,29 @@ async def open_connector_page(
 
 
 @connectors_router.post(
+    "/{connector_id}/update",
+    summary="Ask your connected connector's tray to install the newer connector release",
+    description=(
+        "The connector passes it to its tray (F159), which asks this server's release channel, "
+        "checks the newer release's signature against the key it was built with, and installs "
+        "it once the connector's turns ended. The server chooses neither the release nor the "
+        "moment. A connector without a tray answers `update_needed`: its installer is the way."
+    ),
+    responses={
+        **AUTHENTICATED_ROUTE_RESPONSES,
+        404: problem_response_documentation("`resource_not_found`: no connector of yours."),
+        409: problem_response_documentation("`connector_offline`: it is not connected now."),
+    },
+)
+async def install_connector_update(
+    connector_id: str, request: Request, accounts: Accounts, principal: CurrentPrincipal
+) -> ConnectorUpdateBody:
+    connector = await accounts.connector_pairing.owned(principal, ConnectorId.parse(connector_id))
+    hub = application_resources(request).threads.connector_hub
+    return ConnectorUpdateBody(outcome=await hub.ask_to_install_update(connector.id))
+
+
+@connectors_router.post(
     "/{connector_id}/agents/{agent_id}/sign-in",
     summary="Ask your connected connector to start an agent's own sign-in on its PC",
     description=(
@@ -349,7 +373,8 @@ async def start_connector_agent_sign_in(
 
 @connectors_router.patch(
     "/{connector_id}",
-    summary="Rename one of your PCs (F78); a null name goes back to the computer's own",
+    summary="Rename one of your PCs (F78; a null name goes back to the computer's own) or set "
+    "its tool approval",
     responses={
         **AUTHENTICATED_ROUTE_RESPONSES,
         404: problem_response_documentation("`resource_not_found`: not one of your PCs."),
@@ -357,15 +382,19 @@ async def start_connector_agent_sign_in(
         422: problem_response_documentation("`invalid_value`: not one line of printable text."),
     },
 )
-async def rename_connector(
+async def update_connector(
     connector_id: str,
-    body: ConnectorRenameRequestBody,
+    body: ConnectorUpdateRequestBody,
     accounts: Accounts,
     principal: CurrentPrincipal,
 ) -> ConnectorBody:
-    connector = await accounts.connector_pairing.rename(
-        principal, ConnectorId.parse(connector_id), body.name
-    )
+    pairing = accounts.connector_pairing
+    target = ConnectorId.parse(connector_id)
+    connector = await pairing.owned(principal, target)
+    if "name" in body.model_fields_set:
+        connector = await pairing.rename(principal, target, body.name)
+    if body.tool_approval is not None:
+        connector = await pairing.set_tool_approval(principal, target, body.tool_approval)
     return ConnectorBody.of(connector)
 
 

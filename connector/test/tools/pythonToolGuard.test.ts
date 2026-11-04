@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { toolEnvironment } from "../../src/tools/toolEnvironment.js";
 import { temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
 
-const launcher = fileURLToPath(new URL("../../tool-sdk/python/dmw_tool_launcher.py", import.meta.url));
+const launcher = fileURLToPath(new URL("../../tool-launchers/python/dmw_tool_launcher.py", import.meta.url));
 const probeTool = fileURLToPath(new URL("../fakes/guardProbeTool.py", import.meta.url));
 
 /** A plain Python 3.13 interpreter from uv; the launcher needs no packages. */
