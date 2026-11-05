@@ -19864,6 +19864,8 @@ export interface components {
              * @description The installation's level per agent, read-only here: Standard's level for an agent you set none for.
              */
             installation_reasoning_levels: components["schemas"]["ReasoningLevelBody"][];
+            /** Open Content In New Tab */
+            open_content_in_new_tab: boolean;
             /** Open Help In New Tab */
             open_help_in_new_tab: boolean;
             /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
@@ -19889,6 +19891,8 @@ export interface components {
             auto_settle_after?: components["schemas"]["AutoSettleAfter"] | null;
             /** @description Star or unstar one Workflow; the others stay as they are. */
             favourite_workflow?: components["schemas"]["FavouriteWorkflowChangeBody"] | null;
+            /** Open Content In New Tab */
+            open_content_in_new_tab?: boolean | null;
             /** Open Help In New Tab */
             open_help_in_new_tab?: boolean | null;
             personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;

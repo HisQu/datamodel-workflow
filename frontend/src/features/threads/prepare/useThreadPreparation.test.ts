@@ -31,7 +31,7 @@ it("starts work on a document with the shared content placement (Johannes, 5 Nov
 // Spec: Johannes, 5 Nov 17:51: an explicitly named beside command keeps its placement.
 it("keeps the explicit New run beside command beside", () => {
   workspaceOpen.mockClear();
-  preparation().prepare({ kind: "run", projectId: "fictional-project", returnTo: "/documents/letter-1@v1", workflow: null, entries: [letter], corpusVersion: null }, { placement: "beside" });
+  preparation().prepare({ kind: "run", projectId: "fictional-project", returnTo: "/documents/letter-1@v1", workflow: null, entries: [], corpusVersion: null }, { placement: "beside" });
   expect(workspaceOpen).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^\/threads\/new\?/), { placement: "beside", replace: false });
 });
 
