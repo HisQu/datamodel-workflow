@@ -16,7 +16,7 @@ from dmw.api.mcp.tool_framework import (
     TypedTool,
 )
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckRunBody
-from dmw.kernel.checks import ClaimKind
+from dmw.kernel.checks import CheckStatus, ClaimKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import VersionRef
@@ -25,9 +25,13 @@ from dmw.threads import (
     AnnotationSet,
     EvidenceDraft,
     StatementDraft,
+    ToolCallLine,
+    check_call_line,
 )
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.api.mcp.tool_framework import ToolContext
 
 
@@ -57,6 +61,25 @@ class RunChecks(TypedTool[RunChecksInput]):
         return CheckRunOutput
 
     @override
+    def summarize(
+        self, arguments: dict[str, JsonValue], result_summary: dict[str, JsonValue]
+    ) -> ToolCallLine | None:
+        counts, status = result_summary.get("counts"), result_summary.get("status")
+        if not isinstance(counts, dict) or not isinstance(status, str) or status not in CheckStatus:
+            return super().summarize(arguments, result_summary)
+        phrase = check_call_line(
+            CheckStatus(status),
+            {key: count for key in CheckStatus if isinstance(count := counts.get(key), int)},
+        )
+        return (
+            ToolCallLine(
+                en=f"Ran the checks → {phrase.en}", de=f"Prüfungen ausgeführt → {phrase.de}"
+            )
+            if phrase is not None
+            else None
+        )
+
+    @override
     async def run(self, context: ToolContext, arguments: RunChecksInput) -> ToolResult:
         change_set_id = ChangeSetId.parse(arguments.change_set_id)
         change_sets = context.content.project_change_sets
@@ -72,7 +95,13 @@ class RunChecks(TypedTool[RunChecksInput]):
         return ToolResult(
             output=CheckRunOutput(check_run=body),
             recorded_arguments={"change_set_id": arguments.change_set_id},
-            result_summary={"status": run.status.value},
+            result_summary={
+                "status": run.status.value,
+                "counts": {
+                    status.value: sum(result.status == status for result in run.results)
+                    for status in CheckStatus
+                },
+            },
             references_read=(str(run.version),),
         )
 
