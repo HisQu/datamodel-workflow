@@ -148,6 +148,27 @@ it("puts a shared Run waiting for this person's input in Active, not under Share
   expect(sections.shared.map((placed) => placed.summary.threadId)).toEqual(["their-other"]);
 });
 
+// Spec: Johannes, 5 Nov 08:45: "i don'T see why it shoudn'T jsut be in a run, as when there is action to do, it halts the
+// run anyways". A Run that waits work for the person is in Active wherever it was placed, snoozed or settled too, so its
+// row is the one entrance; a pin keeps its place, which is in view.
+it("puts a snoozed or settled Run waiting for this person in Active; a pinned one stays pinned", () => {
+  const sections = threadSections(
+    [waitingAt("snoozed", "cs-1"), waitingAt("settled", "cs-2"), waitingAt("pinned", "cs-3"), thread("quiet-settled")],
+    new Map([
+      ["snoozed", placement("snoozed", { snoozedAt: "2026-11-04T09:00:00Z", snoozedUntil: "2026-11-30T09:00:00Z" })],
+      ["settled", placement("settled", { settledAt: "2026-11-04T09:00:00Z" })],
+      ["pinned", placement("pinned", { pinnedAt: "2026-11-04T09:00:00Z" })],
+      ["quiet-settled", placement("quiet-settled", { settledAt: "2026-11-04T09:00:00Z" })],
+    ]),
+    NOW,
+    "ada",
+    new Set(["snoozed", "settled", "pinned"]),
+  );
+  expect(sections.active.map((placed) => placed.summary.threadId).sort()).toEqual(["settled", "snoozed"]);
+  expect(sections.pinned.map((placed) => placed.summary.threadId)).toEqual(["pinned"]);
+  expect(sections.settled.map((placed) => placed.summary.threadId)).toEqual(["quiet-settled"]);
+});
+
 /** A Run whose open person step, keyed `review` in every Workflow here, decides `changeSetId` (`null`: a text step). */
 function waitingAt(threadId: string, changeSetId: string | null, facts: Partial<ThreadSummary> = {}): ThreadSummary {
   const step = { request_entry: 7, step_key: "review", response_kind: changeSetId === null ? "text" : "review_change_set", audience: "change_set_curators" as const, change_set_id: changeSetId };
