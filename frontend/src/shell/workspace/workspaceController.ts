@@ -139,9 +139,9 @@ export class WorkspaceController {
   }
 
   /** The `Workspace` a component in tab `tab` gets. */
-  workspaceOf(tab: TabId, isActive: boolean): Workspace {
+  workspaceOf(tab: TabId, isActive: boolean, contentPlacement = this.snapshot.contentPlacement): Workspace {
     return {
-      contentPlacement: this.snapshot.contentPlacement,
+      contentPlacement,
       tab,
       isActive,
       open: (route, options) => { this.open(tab, route, options?.placement ?? "active", options?.replace === true); },

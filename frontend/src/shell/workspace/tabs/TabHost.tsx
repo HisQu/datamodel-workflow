@@ -31,7 +31,7 @@ export default function TabHost({ controller, tabId, route, tabRoutes }: TabHost
   useEffect(() => controller.mountTab(tabId, router), [controller, tabId, router]);
   const isActive = useSyncExternalStore(controller.subscribe, () => controller.getSnapshot().activeTab === tabId);
   const contentPlacement = useSyncExternalStore(controller.subscribe, () => controller.getSnapshot().contentPlacement);
-  const workspace = useMemo(() => controller.workspaceOf(tabId, isActive), [controller, tabId, isActive, contentPlacement]);
+  const workspace = useMemo(() => controller.workspaceOf(tabId, isActive, contentPlacement), [controller, tabId, isActive, contentPlacement]);
   return (
     <WorkspaceContext.Provider value={workspace}>
       <RouterProvider router={router} />

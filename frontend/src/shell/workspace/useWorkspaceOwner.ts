@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { useUserPreferences } from "../../features/profile/preferences/userPreferences";
+import { useUserPreferences } from "../../features/profile";
 import { WorkspaceController, type WorkspaceWindow } from "./workspaceController";
 import type { Workspace, WorkspaceSnapshot } from "./workspaceTypes";
 
@@ -31,6 +31,6 @@ export function useWorkspaceOwner(browser: WorkspaceWindow, accountId: string): 
   const wide = useSyncExternalStore(subscribeToWidth, isWide);
   useEffect(() => { controller.setNarrow(!wide); }, [controller, wide]);
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
-  const chrome = useMemo(() => controller.workspaceOf(snapshot.activeTab, true), [controller, snapshot.activeTab, snapshot.contentPlacement]);
+  const chrome = useMemo(() => controller.workspaceOf(snapshot.activeTab, true, snapshot.contentPlacement), [controller, snapshot.activeTab, snapshot.contentPlacement]);
   return { controller, snapshot, chrome, wide };
 }
