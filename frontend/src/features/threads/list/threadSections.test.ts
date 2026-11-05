@@ -155,10 +155,10 @@ it("puts a snoozed or settled Run waiting for this person in Active; a pinned on
   const sections = threadSections(
     [waitingAt("snoozed", "cs-1"), waitingAt("settled", "cs-2"), waitingAt("pinned", "cs-3"), thread("quiet-settled")],
     new Map([
-      ["snoozed", placement("snoozed", { snoozedAt: "2026-11-04T09:00:00Z", snoozedUntil: "2026-11-30T09:00:00Z" })],
-      ["settled", placement("settled", { settledAt: "2026-11-04T09:00:00Z" })],
-      ["pinned", placement("pinned", { pinnedAt: "2026-11-04T09:00:00Z" })],
-      ["quiet-settled", placement("quiet-settled", { settledAt: "2026-11-04T09:00:00Z" })],
+      ["snoozed", placement("snoozed", { state: "snoozed", snoozedAt: "2026-10-26T09:00:00Z", snoozedUntil: "2026-11-30T09:00:00Z" })],
+      ["settled", placement("settled", { state: "settled", settledAt: "2026-10-26T09:00:00Z" })],
+      ["pinned", placement("pinned", { pinnedAt: "2026-10-26T09:00:00Z" })],
+      ["quiet-settled", placement("quiet-settled", { state: "settled", settledAt: "2026-10-26T09:00:00Z" })],
     ]),
     NOW,
     "ada",
