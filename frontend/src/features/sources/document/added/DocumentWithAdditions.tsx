@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { listDocumentAnnotationSets } from "../../../../api/content/documentAnnotationsApi";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
-import { listAcceptedStatements, listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
+import { listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
+import { getRegest } from "../../../../api/knowledgeData/regestApi";
 import { THREAD_LIST_LIMIT } from "../../../../api/threads/threadsApi";
 import type { AnnotationSet } from "../../../../api/threads/liveMessages";
 import { isAllowed } from "../../../../api/access/decisions";
@@ -25,8 +26,7 @@ import { proposalPath } from "../../../knowledgeData/extractions/proposalPath";
 import OpenReview from "../../../knowledgeData/results/OpenReview";
 import { useLiveProject } from "../../../threads/live/threadLiveContext";
 import DocumentVersionName from "../DocumentVersionName";
-import type { RegestResult } from "../regest/regestParts";
-import TextWithStatements from "../regest/TextWithStatements";
+import ProjectedRegest from "../regest/ProjectedRegest";
 import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStatements, type AddedTarget } from "./addedItems";
 import AnnotationSetEdit from "./AnnotationSetEdit";
 import { documentActivity } from "./documentActivity";
@@ -56,12 +56,12 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
   const shown = formatDocumentVersionRef(document.ref);
   const { documentId } = document.ref;
   const load = useCallback(async (signal: AbortSignal) => {
-    const [sets, results, accepted] = await Promise.all([
+    const [sets, results, projection] = await Promise.all([
       listDocumentAnnotationSets(projectId, documentId, signal),
       listDocumentResults(projectId, documentId, signal),
-      listAcceptedStatements(projectId, shown, signal),
+      getRegest(projectId, { kind: "recorded", document: shown }, signal),
     ]);
-    return { ...addedToDocument(sets, results), accepted: accepted.map((result): RegestResult => ({ ...result, accepted: true })) };
+    return { ...addedToDocument(sets, results), projection };
   }, [projectId, documentId, shown]);
   const { state, reload, refresh } = useLoad(load);
   // A Thread about this document moved (a render, an acceptance): read what it shows again.
@@ -94,7 +94,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     }),
     [chosen, shown, labels],
   );
-  const accepted = loaded?.accepted ?? NO_ACCEPTED;
+  const accepted = (loaded?.statements ?? NO_STATEMENTS).filter((result) => result.state === "accepted" && result.document === shown);
 
   if (opened !== null) {
     // Chat asks about the version on screen: while editing, the one the editor opened on (Sol S6).
@@ -165,21 +165,19 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
           {otherResults.map((item) => <StatementsItem key={item.source} item={item} shown={shown} />)}
         </ul>
       )}
-      <TextWithStatements
+      {loaded === null ? null : <ProjectedRegest
         document={document}
-        project={projectId}
-        results={accepted}
+        view={loaded.projection}
         annotations={drawn}
         askInProject={projectId}
         askWith={chosen === null ? null : { reference: chosen.key, name: t("chatReferences.annotations") }}
-      />
+      />}
     </div>
   );
 }
 
 const NO_ANNOTATIONS: readonly AddedAnnotations[] = [];
 const NO_STATEMENTS: readonly AddedStatements[] = [];
-const NO_ACCEPTED: readonly RegestResult[] = [];
 const NO_LABEL_NAMES: ReadonlyMap<string, string> = new Map();
 const NO_LABEL_OPTIONS: AnnotationLabelOption[] = [];
 
