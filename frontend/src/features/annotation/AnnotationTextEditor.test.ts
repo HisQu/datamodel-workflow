@@ -14,6 +14,8 @@ const entities = [
 const labelNames = new Map([["person", "Person"], ["place", "Ort"]]);
 let host: HTMLDivElement;
 let root: Root;
+let columns = 14;
+let resize: () => void;
 
 async function render(props: Partial<ComponentProps<typeof AnnotationTextEditor>>) {
   await act(async () => {
@@ -27,16 +29,86 @@ async function render(props: Partial<ComponentProps<typeof AnnotationTextEditor>
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   host = document.createElement("div");
+  host.style.lineHeight = "32px";
   document.body.append(host);
   root = createRoot(host);
+  columns = 14;
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => columns * 10);
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(callback: () => void) { resize = callback; }
+    observe() {}
+    disconnect() {}
+  });
+  // Independent fictional font: each character is 10px wide, lines are 32px apart.
+  vi.spyOn(Range.prototype, "getClientRects").mockImplementation(function (this: Range) {
+    const words = [...host.querySelectorAll("[data-annotation-source]")];
+    const index = words.findIndex((word) => word.firstChild === this.startContainer);
+    const offset = words.slice(0, index).reduce((sum, word) => sum + word.textContent.length, 0);
+    const rects = [];
+    for (let at = offset + this.startOffset; at < offset + this.endOffset;) {
+      const end = Math.min(offset + this.endOffset, (Math.floor(at / columns) + 1) * columns);
+      const lineHeight = words.length === 1 ? Number.parseFloat(words[index]?.getAttribute("style")?.match(/line-height:\s*([\d.]+)/)?.[1] ?? "32") : 32;
+      rects.push({ left: (at % columns) * 10, right: ((at % columns) + end - at) * 10, top: Math.floor(at / columns) * lineHeight, bottom: Math.floor(at / columns) * lineHeight + 16, width: (end - at) * 10, height: 16 });
+      at = end;
+    }
+    return rects as unknown as DOMRectList;
+  });
 });
 afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
   host.remove();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("the span editor", () => {
+  it("keeps a numbered statement on every wrapped line and follows the same evidence by pointer and keyboard after resize", async () => {
+    // Spec: P3: multiline anchored statements retain identity across resize; both inputs choose the same statement/text.
+    const label = "#1 Petition";
+    const evidence = { marks: [{ key: "r#1", start: 0, end: text.length, label }], highlighted: new Set(["r#1"]), selected: new Set(["r#1"]), onPoint: vi.fn(), onSelect: vi.fn() };
+    await render({ entities: [{ id: "r#1", type: label, value: text, start: 0, end: text.length, unlisted: true }], evidence });
+    const bars = [...host.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")];
+    expect(bars.length).toBe(2);
+    expect(bars.every((bar) => bar.textContent === label && bar.getAttribute("aria-pressed") === "true")).toBe(true);
+    expect(host.querySelectorAll(".app-evidence-highlighted").length).toBeGreaterThan(0);
+    await act(async () => { bars[0]?.click(); await Promise.resolve(); });
+    expect(evidence.onSelect).toHaveBeenLastCalledWith(["r#1"]);
+    await act(async () => { bars[1]?.focus(); bars[1]?.click(); await Promise.resolve(); });
+    expect(evidence.onPoint).toHaveBeenLastCalledWith(["r#1"]);
+    expect(evidence.onSelect).toHaveBeenLastCalledWith(["r#1"]);
+    columns = 8;
+    await act(async () => { resize(); await Promise.resolve(); });
+    const resized = [...host.querySelectorAll("button[aria-pressed]")];
+    expect(resized.length).toBe(3);
+    expect(resized.every((bar) => bar.textContent === label && bar.getAttribute("aria-pressed") === "true")).toBe(true);
+    expect(document.activeElement).toBe(bars[1]);
+    await act(async () => { resized[0]?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
+    expect(evidence.onPoint).toHaveBeenLastCalledWith(["r#1"]);
+    await act(async () => { host.querySelector("[data-evidence-at='0']")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await Promise.resolve(); });
+    expect(evidence.onSelect).toHaveBeenLastCalledWith(["r#1"]);
+    await act(async () => { (resized[2] as HTMLElement).focus(); await Promise.resolve(); });
+    columns = 40;
+    await act(async () => { resize(); await Promise.resolve(); });
+    const surviving = host.querySelector("button[aria-pressed]");
+    expect(host.querySelectorAll("button[aria-pressed]")).toHaveLength(1);
+    expect(document.activeElement).toBe(surviving);
+  });
+  it("leaves room for bars between the internal lines of a long token in a narrow pane", async () => {
+    // Spec: P3/S1: wrapping inside a word cannot put its bars over the next text line.
+    columns = 8;
+    const token = "FictionalArchiveIdentifier";
+    const label = "#1 Identifier";
+    await render({ text: token, entities: [{ id: "long", type: label, value: token, start: 0, end: token.length, unlisted: true }], evidence: { marks: [{ key: "long", start: 0, end: token.length, label }], highlighted: new Set(), selected: new Set(), onPoint: vi.fn(), onSelect: vi.fn() } });
+    const source = host.querySelector("[data-annotation-source]");
+    const range = document.createRange();
+    range.selectNodeContents(source?.firstChild ?? document.createTextNode(""));
+    const lines = [...range.getClientRects()];
+    const bars = [...host.querySelectorAll<HTMLElement>("button[aria-pressed]")];
+    expect(bars).toHaveLength(4);
+    for (let i = 0; i < lines.length - 1; i++) {
+      expect(Number.parseFloat(bars[i]?.style.top ?? "NaN") + Number.parseFloat(bars[i]?.style.height ?? "NaN")).toBeLessThanOrEqual(lines[i + 1]?.top ?? 0);
+    }
+  });
   it("is read-only by default: no edit controls, spans read as label and quote in text order", async () => {
     await render({ entities: [...entities].reverse() });
     expect(host.querySelectorAll("select, [data-annotation-control]")).toHaveLength(0);

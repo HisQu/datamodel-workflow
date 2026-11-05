@@ -19,6 +19,14 @@ export interface AnnotationTextSegment<T extends AnnotationEntityLike> {
 
 export interface AnnotationSpanLane<T extends AnnotationEntityLike> {
   annotation: SpannedAnnotationEntity<T>;
+  /** Measured text and label bounds in the text container, in pixels. */
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+  labelLeft: number;
+  labelWidth: number;
+  label: string;
   lane: number;
 }
 
@@ -95,64 +103,21 @@ export function buildAnnotationTextSegments<T extends AnnotationEntityLike>(
   return segments;
 }
 
-function annotationSpansOverlap<T extends AnnotationEntityLike>(
-  left: SpannedAnnotationEntity<T>,
-  right: SpannedAnnotationEntity<T>
-): boolean {
-  return left.start < right.end && left.end > right.start;
-}
-
-function annotationSpanLength<T extends AnnotationEntityLike>(
-  annotation: SpannedAnnotationEntity<T>
-): number {
-  return annotation.end - annotation.start;
-}
-
-/**
- * Assign visual lanes so that longer overlapping annotations are closer to the text
- * and shorter annotations stack farther away.
- */
+/** Pack each rendered line shortest-first; both the bar and its clamped label occupy a lane. */
 export function assignAnnotationSpanLanes<T extends AnnotationEntityLike>(
-  annotations: readonly SpannedAnnotationEntity<T>[]
+  pieces: readonly Omit<AnnotationSpanLane<T>, "lane">[]
 ): Array<AnnotationSpanLane<T>> {
-  const sortedAnnotations = [...annotations].sort((left, right) => {
-    // sort by length first, then by start index, then by end index, then by type
-    const lengthDifference = annotationSpanLength(right) - annotationSpanLength(left);
-    if (lengthDifference !== 0) {
-      return lengthDifference;
-    }
-
-    if (left.start !== right.start) {
-      return left.start - right.start;
-    }
-
-    if (left.end !== right.end) {
-      return right.end - left.end;
-    }
-
-    return left.type.localeCompare(right.type);
-  });
-  const placedAnnotations: Array<AnnotationSpanLane<T>> = [];
-  const laneByAnnotation = new Map<SpannedAnnotationEntity<T>, number>();
-
-  // Iterate through the sorted annotations and assign lanes based on overlapping annotations. The first annotation is assigned to lane 0, and subsequent annotations are assigned to the next available lane that does not overlap with any previously placed annotations.
-  sortedAnnotations.forEach((annotation) => {
-    const overlappingAnnotations = placedAnnotations.filter((placed) =>
-      annotationSpansOverlap(annotation, placed.annotation)
-    );
-    const minimumLane =
-      overlappingAnnotations.length > 0
-        ? Math.max(...overlappingAnnotations.map((placed) => placed.lane)) + 1
-        : 0;
-    const lane = minimumLane;
-
-    const placed = { annotation, lane };
-    placedAnnotations.push(placed);
-    laneByAnnotation.set(annotation, lane); // allows to later ask which lane this specific annotation belongs to
-  });
-
-  return annotations.map((annotation) => ({
-    annotation,
-    lane: laneByAnnotation.get(annotation) || 0,
-  }));
+  const placed: Array<AnnotationSpanLane<T>> = [];
+  for (const piece of [...pieces].sort((a, b) =>
+    (a.annotation.end - a.annotation.start) - (b.annotation.end - b.annotation.start)
+    || a.left - b.left || a.annotation.type.localeCompare(b.annotation.type))) {
+    const left = Math.min(piece.left, piece.labelLeft);
+    const right = Math.max(piece.right, piece.labelLeft + piece.labelWidth);
+    let lane = 0;
+    while (placed.some((other) => Math.abs(other.top - piece.top) < 2 && other.lane === lane
+      && left < Math.max(other.right, other.labelLeft + other.labelWidth) + 4
+      && Math.min(other.left, other.labelLeft) < right + 4)) lane++;
+    placed.push({ ...piece, lane });
+  }
+  return placed;
 }
