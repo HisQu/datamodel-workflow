@@ -14,6 +14,8 @@ const entities = [
 const labelNames = new Map([["person", "Person"], ["place", "Ort"]]);
 let host: HTMLDivElement;
 let root: Root;
+let columns = 14;
+let resize: () => void;
 
 async function render(props: Partial<ComponentProps<typeof AnnotationTextEditor>>) {
   await act(async () => {
@@ -29,14 +31,54 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  columns = 14;
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(callback: () => void) { resize = callback; }
+    observe() {}
+    disconnect() {}
+  });
+  // Independent fictional font: each character is 10px wide, lines are 32px apart.
+  vi.spyOn(Range.prototype, "getClientRects").mockImplementation(function (this: Range) {
+    const words = [...host.querySelectorAll("[data-annotation-source]")];
+    const index = words.findIndex((word) => word.firstChild === this.startContainer);
+    const offset = words.slice(0, index).reduce((sum, word) => sum + (word.textContent?.length ?? 0), 0);
+    const rects = [];
+    for (let at = offset + this.startOffset; at < offset + this.endOffset;) {
+      const end = Math.min(offset + this.endOffset, (Math.floor(at / columns) + 1) * columns);
+      rects.push({ left: (at % columns) * 10, right: ((at % columns) + end - at) * 10, top: Math.floor(at / columns) * 32, bottom: Math.floor(at / columns) * 32 + 16, width: (end - at) * 10, height: 16 });
+      at = end;
+    }
+    return rects as unknown as DOMRectList;
+  });
 });
 afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
   host.remove();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("the span editor", () => {
+  it("keeps a numbered statement on every wrapped line and follows the same evidence by pointer and keyboard after resize", async () => {
+    // Spec: P3: multiline anchored statements retain identity across resize; both inputs choose the same statement/text.
+    const label = "#1 Petition";
+    const evidence = { marks: [{ key: "r#1", start: 0, end: text.length, label }], highlighted: new Set(["r#1"]), selected: new Set(["r#1"]), onPoint: vi.fn(), onSelect: vi.fn() };
+    await render({ entities: [{ id: "r#1", type: label, value: text, start: 0, end: text.length, unlisted: true }], evidence });
+    const bars = [...host.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")];
+    expect(bars.length).toBe(2);
+    expect(bars.every((bar) => bar.textContent === label && bar.getAttribute("aria-pressed") === "true")).toBe(true);
+    expect(host.querySelectorAll(".app-evidence-highlighted").length).toBeGreaterThan(0);
+    await act(async () => { bars[0]?.click(); });
+    expect(evidence.onSelect).toHaveBeenLastCalledWith(["r#1"]);
+    await act(async () => { bars[1]?.focus(); bars[1]?.click(); });
+    expect(evidence.onPoint).toHaveBeenLastCalledWith(["r#1"]);
+    expect(evidence.onSelect).toHaveBeenLastCalledWith(["r#1"]);
+    columns = 8;
+    await act(async () => { resize(); });
+    const resized = [...host.querySelectorAll("button[aria-pressed]")];
+    expect(resized.length).toBe(3);
+    expect(resized.every((bar) => bar.textContent === label && bar.getAttribute("aria-pressed") === "true")).toBe(true);
+  });
   it("is read-only by default: no edit controls, spans read as label and quote in text order", async () => {
     await render({ entities: [...entities].reverse() });
     expect(host.querySelectorAll("select, [data-annotation-control]")).toHaveLength(0);

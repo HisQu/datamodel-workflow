@@ -6,6 +6,17 @@ import {
 } from "./annotationSpans";
 
 describe("annotation span utilities", () => {
+  it("puts the contained fictional claim closest to its words", () => {
+    // Spec: P3 and Daniel's measure(): shorter contained spans sit nearest the text.
+    const spans = [
+      { type: "Petition", value: "Ada asks for a post", start: 0, end: 19 },
+      { type: "Person", value: "Ada", start: 0, end: 3 },
+      { type: "Post", value: "a post", start: 13, end: 19 },
+    ];
+    const lanes = assignAnnotationSpanLanes(spans);
+    expect(lanes[1]?.lane).toBeLessThan(lanes[0]?.lane ?? 0);
+    expect(lanes[2]?.lane).toBeLessThan(lanes[0]?.lane ?? 0);
+  });
   it("preserves existing valid spans", () => {
     const entity = { type: "Person", value: "Abardus", start: 0, end: 7 };
 
