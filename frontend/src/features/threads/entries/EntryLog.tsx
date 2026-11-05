@@ -156,7 +156,7 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
       {openProgress === undefined ? null : <LiveTurnProgress progress={openProgress} />}
       {live.delivery === "refilling" ? <LoadingIndicator label={t("threads.log.refilling")} /> : null}
       {hasNewEntries ? (
-        <div className="sticky bottom-2 flex justify-center">
+        <div className="sticky bottom-[calc(var(--run-composer-height,0px)_+_0.5rem)] flex justify-center">
           <AppButton variant="secondary" size="xs" onClick={() => {
             followingEnd.current = true;
             setHasNewEntries(false);
