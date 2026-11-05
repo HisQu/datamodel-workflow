@@ -13,7 +13,7 @@ import HostOfferInbox from "../hosting/HostOfferInbox";
 import { useNewThread } from "../prepare";
 import NewThreadBlocked, { CoreReadOnlyReason } from "./NewThreadBlocked";
 import { revalidateReviewInbox, useReviewInbox } from "../../reviews";
-import { presenting, runlessProposals, runlessWaiting, runsWaitingForMe } from "./runlessWaiting";
+import { runlessProposals, runlessWaiting, runsWaitingForMe } from "./runlessWaiting";
 import WaitingItemRow from "./WaitingItemRow";
 import SidebarShelf from "./SidebarShelf";
 import ThreadListRow from "./ThreadListRow";
@@ -119,11 +119,8 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const read = inbox?.status === "loaded" ? inbox.value : null;
   const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, read === null ? undefined : runsWaitingForMe(read));
-  // What waits for the person is always in view: a row of its own unless a Run row in view presents it (Sol r1 S1, S2).
-  const inView = [...sections.pinned, ...sections.active].flatMap(({ summary }) => {
-    const changeSet = summary.projection.open_human_step?.change_set_id;
-    return changeSet == null ? [] : [presenting(summary.threadId, changeSet)];
-  });
+  // What waits for the person is always in view: a row of its own unless its Run's row is in view (5 Nov 08:32).
+  const inView = [...sections.pinned, ...sections.active].map(({ summary }) => summary.threadId);
   const runless = read === null ? [] : runlessWaiting(read, new Set(inView));
   const waiting = runless.length === 0 ? null : <ul className="space-y-0.5">{runless.map((item) => <WaitingItemRow key={item.key} item={item} />)}</ul>;
   const proposals = read === null ? [] : runlessProposals(read, new Set(state.value.map((run) => run.threadId)));
