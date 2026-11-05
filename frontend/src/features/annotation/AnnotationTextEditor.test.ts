@@ -46,7 +46,8 @@ beforeEach(() => {
     const rects = [];
     for (let at = offset + this.startOffset; at < offset + this.endOffset;) {
       const end = Math.min(offset + this.endOffset, (Math.floor(at / columns) + 1) * columns);
-      rects.push({ left: (at % columns) * 10, right: ((at % columns) + end - at) * 10, top: Math.floor(at / columns) * 32, bottom: Math.floor(at / columns) * 32 + 16, width: (end - at) * 10, height: 16 });
+      const lineHeight = Number.parseFloat(words[index]?.getAttribute("style")?.match(/line-height:\s*([\d.]+)/)?.[1] ?? "32");
+      rects.push({ left: (at % columns) * 10, right: ((at % columns) + end - at) * 10, top: Math.floor(at / columns) * lineHeight, bottom: Math.floor(at / columns) * lineHeight + 16, width: (end - at) * 10, height: 16 });
       at = end;
     }
     return rects as unknown as DOMRectList;
@@ -84,6 +85,28 @@ describe("the span editor", () => {
     expect(evidence.onPoint).toHaveBeenLastCalledWith(["r#1"]);
     await act(async () => { host.querySelector("[data-evidence-at='0']")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
     expect(evidence.onSelect).toHaveBeenLastCalledWith(["r#1"]);
+    await act(async () => { (resized[2] as HTMLElement).focus(); });
+    columns = 40;
+    await act(async () => { resize(); });
+    const surviving = host.querySelector("button[aria-pressed]");
+    expect(host.querySelectorAll("button[aria-pressed]")).toHaveLength(1);
+    expect(document.activeElement).toBe(surviving);
+  });
+  it("leaves room for bars between the internal lines of a long token in a narrow pane", async () => {
+    // Spec: P3/S1: wrapping inside a word cannot put its bars over the next text line.
+    columns = 8;
+    const token = "FictionalArchiveIdentifier";
+    const label = "#1 Identifier";
+    await render({ text: token, entities: [{ id: "long", type: label, value: token, start: 0, end: token.length, unlisted: true }], evidence: { marks: [{ key: "long", start: 0, end: token.length, label }], highlighted: new Set(), selected: new Set(), onPoint: vi.fn(), onSelect: vi.fn() } });
+    const source = host.querySelector("[data-annotation-source]");
+    const range = document.createRange();
+    range.selectNodeContents(source?.firstChild ?? document.createTextNode(""));
+    const lines = [...range.getClientRects()];
+    const bars = [...host.querySelectorAll<HTMLElement>("button[aria-pressed]")];
+    expect(bars).toHaveLength(4);
+    for (let i = 0; i < lines.length - 1; i++) {
+      expect(Number.parseFloat(bars[i]?.style.top ?? "NaN") + Number.parseFloat(bars[i]?.style.height ?? "NaN")).toBeLessThanOrEqual(lines[i + 1]?.top ?? 0);
+    }
   });
   it("is read-only by default: no edit controls, spans read as label and quote in text order", async () => {
     await render({ entities: [...entities].reverse() });
