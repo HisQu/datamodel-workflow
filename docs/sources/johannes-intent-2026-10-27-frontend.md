@@ -2986,6 +2986,8 @@ On two rows in the live sidebar that look like Runs (a sent-back change set, a k
 
 > ok but if its no run it shoudn'T have the look of a run
 
+> what would be preferred would be that everything is in runs, if thats not feasable until the workshop we need to make sure that non runs still are styled in a way we can distinguish it. But honestly i don'T see why it shoudn'T jsut be in a run, as when there is action to do, it halts the run anyways, else there is a missmatch in how the system works to my intent. Wecan fix thigns after the workshop if there is fundamental missmatch, jsut make sure if there isn't its cleaned up, and if there is the styling is corrected
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
