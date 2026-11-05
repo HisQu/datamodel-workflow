@@ -15,7 +15,7 @@ import type { GraphEdge, GraphNode, WorkflowGraph } from "./workflowGraph";
  * which the layout made room for; an input's edge curves down into its tab; `then` is a
  * straight line between the cards' sides at header height. In the vertical layout (F59) an
  * edge between pipeline steps leaves its source's bottom, where the vertical layout puts the
- * outputs (`drawnSide`), runs under their words to a channel left of the column, and down it
+ * output dots (`cardGeometry`), runs below them to a channel left of the column, and down it
  * into its target from the left; an input's line runs
  * down a channel between the column and the inputs and drops into its tab from the gap above
  * the step it feeds, so it passes no card on the way (`columnRoute`).
@@ -211,7 +211,7 @@ type ColumnChannel =
       readonly crossing: number;
     };
 
-/** In the vertical layout, how far below a pipeline card its outputs' words reach (`NodePorts`): lines run under them. */
+/** In the vertical layout, how far below a pipeline card its outgoing lines turn, clear of its output dots. */
 const OUTPUT_WORDS = 24;
 
 /**

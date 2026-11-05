@@ -32,7 +32,7 @@ export function NodePorts({ node, geometry, connectable = false }: { node: Graph
         <TopTab key={tab.port.id} node={node} port={tab.port} x={tab.x} width={tab.width} connectable={connectable} />
       ))}
       {geometry.bottom.map((dot) => (
-        <BottomDot key={dot.port.id} node={node} port={dot.port} at={{ x: dot.x, y: geometry.height }} width={dot.width} labelled={dot.labelled} connectable={connectable} />
+        <BottomDot key={dot.port.id} node={node} port={dot.port} at={{ x: dot.x, y: geometry.height }} connectable={connectable} />
       ))}
     </>
   );
@@ -138,10 +138,11 @@ function SideRow({ node, row, side, cardWidth, connectable }: { node: GraphNode;
       <Handle
         type={port.direction === "input" ? "target" : "source"}
         id={port.id}
-        position={side === "left" ? Position.Left : Position.Right}
+        position={row.dot !== undefined ? Position.Bottom : side === "left" ? Position.Left : Position.Right}
         isConnectable={connectable && port.bindable}
         className={classNames("app-flow-port-anchor", connectable && port.bindable ? "app-flow-port-bindable" : "")}
-        style={at({ x: side === "left" ? 0 : cardWidth, y })}
+        // Its dot beside the row, or on the bottom edge where the vertical layout puts a step's outputs (its row keeps the name).
+        style={at(row.dot ?? { x: side === "left" ? 0 : cardWidth, y })}
         title={tooltip}
         data-port={port.id}
       >
@@ -170,26 +171,10 @@ function TopTab({ node, port, x, width, connectable }: { node: GraphNode; port: 
   );
 }
 
-/** Its words beside the dot; `width`: an output the vertical layout moved to the bottom, its words kept within its slot. */
-function BottomDot({
-  node,
-  port,
-  at: point,
-  width = null,
-  labelled = true,
-  connectable = false,
-}: {
-  node: GraphNode;
-  port: GraphPort;
-  at: Point;
-  width?: number | null;
-  /** `false`: a wired output the vertical layout moved here, which its fed input names; its tooltip still does. */
-  labelled?: boolean;
-  connectable?: boolean;
-}) {
+function BottomDot({ node, port, at: point, connectable = false }: { node: GraphNode; port: GraphPort; at: Point; connectable?: boolean }) {
   const { t } = useTranslation();
   // A source's one output needs no words: its card says its type (F61); a sub-workflow's exports need their names and types.
-  const named = isPlacementNode(node) && labelled;
+  const named = isPlacementNode(node);
   const words = named ? <PortWords node={node} port={port} /> : null;
   return (
     <>
@@ -203,11 +188,10 @@ function BottomDot({
         title={portTooltip(node, port, t)}
         data-port={port.id}
       >
-        {/* Read from the band above where its own side is the bottom; a step's output moved there keeps the plain mark. */}
-        <PortMark mark={portMarkOf(port, port.side === "bottom")} />
+        <PortMark mark={portMarkOf(port, true)} />
       </Handle>
       {words === null ? null : (
-        <span className={classNames("app-flow-port-below", width === null ? "" : "overflow-hidden")} style={{ left: point.x + 8, top: point.y + 2, ...(width === null ? {} : { width: width - 8 }) }}>
+        <span className="app-flow-port-below" style={{ left: point.x + 8, top: point.y + 2 }}>
           {words}
         </span>
       )}

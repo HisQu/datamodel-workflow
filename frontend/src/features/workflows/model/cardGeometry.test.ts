@@ -18,20 +18,24 @@ function words(card: GraphNode, header: number, chips: number[], names: Record<s
 }
 
 describe("cardGeometry's outputs in the vertical layout", () => {
-  // Johannes, 4 Nov 23:36: "can we jsut only put labels there for the ones that actually have no routing to a next input where it
-  // gets repeated being redundant?"
-  it("puts a step's outputs on its bottom edge, words only on those no wire leaves, and leaves horizontal as it was", () => {
-    const steps = graph.nodes.filter((candidate) => candidate.band === "main" && candidate.kind === "step");
-    const outputs = steps.flatMap((step) => step.ports.filter((port) => port.direction === "output" && port.side === "right"));
+  // Johannes, 5 Nov 06:32: "The text that was easier to place and read at the inputs, why it got removed?"; his choice at 07:26:
+  // the readable output name rows inside the card come back, the dots stay on the bottom edge. Sub-schema cards name no inputs, so
+  // a wired output's name must stay on its own card.
+  it("names every output of a pipeline card in a row inside it, wired or not, its dot on the bottom edge; horizontal as it was", () => {
+    const cards = graph.nodes.filter((candidate) => candidate.band === "main");
+    const outputs = cards.flatMap((card) => card.ports.filter((port) => port.direction === "output" && port.side === "right"));
     expect(outputs.some((port) => port.connected)).toBe(true);
-    expect(outputs.some((port) => !port.connected)).toBe(true);
-    for (const step of steps) {
-      const vertical = cardGeometry(step, { density: "standard", open: false, orientation: "vertical" });
-      const horizontal = cardGeometry(step, { density: "standard", open: false });
-      const own = step.ports.filter((port) => port.direction === "output" && port.side === "right");
-      expect(vertical.right).toEqual([]);
-      expect(vertical.bottom.map((dot) => [dot.port.id, dot.labelled])).toEqual(own.map((port) => [port.id, !port.connected]));
-      expect(horizontal.right.map((row) => row.port.id)).toEqual(own.map((port) => port.id));
+    expect(cards.some((card) => card.kind !== "step" && card.ports.some((port) => port.direction === "output" && port.connected))).toBe(true);
+    for (const card of cards) {
+      const vertical = cardGeometry(card, { density: "standard", open: false, orientation: "vertical" });
+      const horizontal = cardGeometry(card, { density: "standard", open: false });
+      const own = card.ports.filter((port) => port.direction === "output" && port.side === "right").map((port) => port.id);
+      expect(vertical.right.map((row) => row.port.id)).toEqual(own);
+      expect(vertical.right.map(({ port, y, width }) => ({ port, y, width }))).toEqual(horizontal.right);
+      for (const row of vertical.right) {
+        expect(vertical.anchors.get(row.port.id)?.y, `${row.port.id}'s dot is on the bottom edge`).toBe(vertical.height);
+      }
+      expect(horizontal.right.every((row) => row.dot === undefined)).toBe(true);
     }
   });
 });
