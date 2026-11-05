@@ -316,33 +316,36 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
 
   return (
     <div className={place.kind === "address" ? "mx-auto max-w-[110rem] space-y-3 py-4" : "space-y-3"}>
-      <div className="flex flex-wrap items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <ReviewHeader review={value} compact={place.kind === "step"} />
-          {place.kind === "address" && subject !== null ? (
-            <p className="text-sm">
-              <Link to={appPaths.thread(subject.threadId)} className="app-link underline">{t("reviews.inThread.decidedIn")}</Link>
-            </p>
-          ) : null}
+      <details open={place.kind === "address"}>
+        <summary className={place.kind === "address" ? "hidden" : "app-text-muted cursor-pointer text-xs"}>{t("reviews.page.details")}</summary>
+        <div className="flex flex-wrap items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <ReviewHeader review={value} compact={place.kind === "step"} />
+            {place.kind === "address" && subject !== null ? (
+              <p className="text-sm">
+                <Link to={appPaths.thread(subject.threadId)} className="app-link underline">{t("reviews.inThread.decidedIn")}</Link>
+              </p>
+            ) : null}
+          </div>
+          <PresenceBar
+            present={presence.present}
+            people={people}
+            unitName={(key) => (key === null ? "" : key === "conversation" ? t("reviews.curation.outline.conversation") : (rows.find((entry) => entry.key === key)?.name ?? key))}
+          />
+          <DownloadMenu review={value} units={unitsValue?.units ?? []} candidates={listing} />
+          <button
+            type="button"
+            className={chipClassName()}
+            aria-expanded={helpOpen}
+            aria-keyshortcuts="?"
+            onClick={() => {
+              setHelpOpen(!helpOpen);
+            }}
+          >
+            {t("reviews.curation.keys.title")}
+          </button>
         </div>
-        <PresenceBar
-          present={presence.present}
-          people={people}
-          unitName={(key) => (key === null ? "" : key === "conversation" ? t("reviews.curation.outline.conversation") : (rows.find((entry) => entry.key === key)?.name ?? key))}
-        />
-        <DownloadMenu review={value} units={unitsValue?.units ?? []} candidates={listing} />
-        <button
-          type="button"
-          className={chipClassName()}
-          aria-expanded={helpOpen}
-          aria-keyshortcuts="?"
-          onClick={() => {
-            setHelpOpen(!helpOpen);
-          }}
-        >
-          {t("reviews.curation.keys.title")}
-        </button>
-      </div>
+      </details>
       {helpOpen ? (
         <section className="app-card p-3" aria-label={t("reviews.curation.keys.title")}>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
