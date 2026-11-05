@@ -359,19 +359,15 @@ async def test_run_checks_records_counts_from_content_and_process(*, process_onl
         )
         for number, status in enumerate(statuses)
     )
-    report = CheckReport(
-        engine="fictional", asserted_triple_count=0, inferred_triple_count=None, results=results
-    )
-    empty = CheckReport(
-        engine="fictional", asserted_triple_count=0, inferred_triple_count=None, results=()
-    )
+    report = CheckReport("fictional", 0, None, () if process_only else results[:8])
+    process = CheckReport("fictional", 0, None, results if process_only else results[8:])
     run = CheckRun(
         check_run_id=CheckRunId.parse(ITEM),
         change_set_id=ChangeSetId.parse(ITEM),
         version=CollectionVersionRef.parse(REFERENCE),
         ran_at=datetime(2026, 11, 5, tzinfo=UTC),
-        report=empty if process_only else report,
-        process_report=report if process_only else empty,
+        report=report,
+        process_report=process,
     )
     context = cast(
         "ToolContext",
