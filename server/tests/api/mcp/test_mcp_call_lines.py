@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from dmw.api.mcp.tool_framework import McpTool, ToolContext
+from dmw.api.mcp.tool_framework import McpTool
 from dmw.api.mcp.tools.corpus import ReadSourceText
 from dmw.api.mcp.tools.outputs import RunChecks, RunChecksInput
 from dmw.api.mcp.tools.registry import MCP_TOOLS
@@ -21,6 +21,8 @@ from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
+
+    from dmw.api.mcp.tool_framework import ToolContext
 
 
 IRI = "https://example.org/Harbour"
@@ -372,7 +374,7 @@ async def test_run_checks_records_counts_from_content_and_process(*, process_onl
         process_report=report if process_only else empty,
     )
     context = cast(
-        ToolContext,
+        "ToolContext",
         SimpleNamespace(
             content=SimpleNamespace(
                 project_change_sets=SimpleNamespace(
