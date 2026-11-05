@@ -41,7 +41,11 @@ each statement's segment, the quote that says it, and its Turtle."""
 
 
 def extract_instance_data(
-    demo: Demo, connector: WebSocketTestSession, start: dict[str, JsonValue]
+    demo: Demo,
+    connector: WebSocketTestSession,
+    start: dict[str, JsonValue],
+    *,
+    extracted: tuple[tuple[str, str, str], ...] = EXTRACTED,
 ) -> set[str]:
     """The extraction agent tries to declare a term of its own, which is refused, then states
     the entry's facts (`EXTRACTED`) and finishes; the tools its turn was offered."""
@@ -58,7 +62,7 @@ def extract_instance_data(
     )
     assert "never data model terms" in _problems(refused)
     statements: list[JsonValue] = [
-        _statement(turtle, path, quote) for path, quote, turtle in EXTRACTED
+        _statement(turtle, path, quote) for path, quote, turtle in extracted
     ]
     call(demo, start, "submit_instance_data", {"prefixes": PREFIXES, "statements": statements})
     finish_agent(connector, start, "Stated Ortwin, his benefice and its diocese.")
