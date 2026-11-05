@@ -42,6 +42,15 @@ class TurtleRegestInput(DataBody):
     profile: AboxView
 
 
+class RegestResultBody(DataBody):
+    source: str | None
+    view: RegestView
+
+
+class RegestDocumentBody(DataBody):
+    views: list[RegestResultBody]
+
+
 def bridged_profile(profile: AboxView, assertion_class: str) -> AboxView:
     """Provisional bridge until seed profiles declare roles and their D-7 migration lands.
 
@@ -65,16 +74,23 @@ async def read_regest(
     caller: Caller,
     content: ContentCaller,
     language: RequestLanguage,
-) -> RegestView:
+) -> RegestDocumentBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     if isinstance(body, TurtleRegestInput):
-        return project_regest_turtle(
-            body.abox.encode(),
-            body.tbox.encode(),
-            body.profile,
-            language or "en",
-            maximum_triples=MAXIMUM_REGEST_TRIPLES,
+        return RegestDocumentBody(
+            views=[
+                RegestResultBody(
+                    source=None,
+                    view=project_regest_turtle(
+                        body.abox.encode(),
+                        body.tbox.encode(),
+                        body.profile,
+                        language or "en",
+                        maximum_triples=MAXIMUM_REGEST_TRIPLES,
+                    ),
+                )
+            ]
         )
     document = VersionRef.parse(body.document)
     # A source document may belong to a different project: admit it before reading text.
@@ -92,7 +108,7 @@ async def read_regest(
         raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No result belongs to this project.")
     source = await ContentReleaseSources(content.content).source_document(document)
     source_quads = source_graph_quads(source, knowledge.iris)
-    views: list[RegestView] = []
+    views: list[RegestResultBody] = []
     for record in records:
         instance = record.facts.instance_data
         if instance is None:
@@ -122,12 +138,17 @@ async def read_regest(
         ontology = await content.content.ontology.model_graph(version)
         syntax = OxigraphRdfSyntax()
         abox = syntax.parse_turtle(
-            canonical_n_triples([*source_quads, *knowledge.extractions.graphs(record).assertion]),
+            canonical_n_triples(
+                [*source_quads, *knowledge.accepted_data.assertions_on_document(record, document)]
+            ),
             maximum_triples=MAXIMUM_REGEST_TRIPLES,
         )
         views.append(
-            project_regest(
-                canonical_graph(abox.triples, syntax), ontology, profile, language or "en"
+            RegestResultBody(
+                source=str(record.facts.key),
+                view=project_regest(
+                    canonical_graph(abox.triples, syntax), ontology, profile, language or "en"
+                ),
             )
         )
     if not views:
@@ -135,17 +156,16 @@ async def read_regest(
         empty = AboxView.model_validate(
             {"evidence": {"properties": ["http://www.w3.org/1999/02/22-rdf-syntax-ns#type"]}}
         )
-        return project_regest_turtle(
-            canonical_n_triples(source_quads),
-            b"",
-            empty,
-            language or "en",
-            maximum_triples=MAXIMUM_REGEST_TRIPLES,
+        views.append(
+            RegestResultBody(
+                source=None,
+                view=project_regest_turtle(
+                    canonical_n_triples(source_quads),
+                    b"",
+                    empty,
+                    language or "en",
+                    maximum_triples=MAXIMUM_REGEST_TRIPLES,
+                ),
+            )
         )
-    return RegestView(
-        views[0].sources,
-        tuple(node for view in views for node in view.nodes),
-        tuple(dict.fromkeys(edge for view in views for edge in view.relations)),
-        tuple(dict.fromkeys(triple for view in views for triple in view.triples)),
-        tuple(dict(label for view in views for label in view.labels).items()),
-    )
+    return RegestDocumentBody(views=views)

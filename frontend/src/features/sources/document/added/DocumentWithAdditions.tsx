@@ -94,7 +94,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     }),
     [chosen, shown, labels],
   );
-  const accepted = (loaded?.statements ?? NO_STATEMENTS).filter((result) => result.state === "accepted" && result.document === shown);
+  const accepted = loaded?.projection.views.flatMap(({ source }) => source === null ? [] : [{ source }]) ?? [];
 
   if (opened !== null) {
     // Chat asks about the version on screen: while editing, the one the editor opened on (Sol S6).

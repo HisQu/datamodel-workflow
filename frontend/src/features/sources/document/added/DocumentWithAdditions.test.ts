@@ -64,8 +64,8 @@ const ACCEPTED: RegestView = { ...EMPTY,
   labels: [["https://example.invalid/in", "in"], ["https://example.invalid/place", "Sonstwo"]],
 };
 function withClaim() {
-  vi.mocked(getRegest).mockResolvedValue(ACCEPTED);
-  vi.mocked(listDocumentResults).mockResolvedValue([{ source: "thread#4", iri: "", state: "accepted", kind: "instance_data", document: SHOWN, labelList: null, statements: 1, generation: "human_review", recordedAt: "2026-11-05T12:00:00Z", review: null, annotationSet: null }]);
+  vi.mocked(getRegest).mockResolvedValue({ views: [{ source: "thread#4", view: ACCEPTED }] });
+  vi.mocked(listDocumentResults).mockResolvedValue([{ source: "thread#4", iri: "", state: "accepted", kind: "instance_data", document: "another@version", labelList: null, statements: 1, generation: "human_review", recordedAt: "2026-11-05T12:00:00Z", review: null, annotationSet: null }]);
 }
 let host: HTMLDivElement;
 let root: Root;
@@ -93,7 +93,7 @@ beforeEach(() => {
   root = createRoot(host);
   vi.mocked(listDocumentAnnotationSets).mockResolvedValue([]);
   vi.mocked(listDocumentResults).mockResolvedValue([]);
-  vi.mocked(getRegest).mockResolvedValue(EMPTY);
+  vi.mocked(getRegest).mockResolvedValue({ views: [{ source: null, view: EMPTY }] });
   vi.mocked(chosenProjectDecision).mockReturnValue(ALLOWED);
   activity = "first";
 });
@@ -113,6 +113,19 @@ it("shows the text once, and each statement once, beside its part, without its q
   expect(host.querySelector("q, blockquote")).toBeNull();
   // Usability round 5 (4 Nov), P3: "'Statements · Open' doesn't say where it leads"; a link says where it leads (IM-THREAD).
   expect([...host.querySelectorAll("a")].map((link) => link.textContent)).toContain("Open their result");
+});
+
+it("keeps each result's pinned wording while showing their shared source text once", async () => {
+  // Spec: R4-R1-02/04: exact selected result keys and vocabulary contexts come from D.
+  const first = ACCEPTED.nodes[0];
+  if (first === undefined) throw new Error("fictional claim missing");
+  vi.mocked(getRegest).mockResolvedValue({ views: ["requested", "granted"].map((label) => ({ source: label, view: { ...ACCEPTED, nodes: [{ ...first, key: label }], labels: [["https://example.invalid/in", label]] } })) });
+  await render();
+  const lines = [...host.querySelectorAll("[data-statements]")];
+  expect(lines.map((line) => line.textContent?.includes("requested"))).toEqual([true, false]);
+  expect(lines.map((line) => line.textContent?.includes("granted"))).toEqual([false, true]);
+  expect(occurrences("cleric.")).toBe(1);
+  expect([...host.querySelectorAll("a")].map((link) => link.textContent)).toEqual(expect.arrayContaining(["Result 1", "Result 2"]));
 });
 
 // Spec: O-1, "two blocks linked both ways" (AB-6): pointing at a statement highlights its words; clicking

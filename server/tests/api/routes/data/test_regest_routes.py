@@ -47,7 +47,7 @@ e:member rdf:subject e:ada ; rdf:predicate e:action ; rdf:object "petitions" ; d
             },
         },
     )
-    body = ok(response)
+    body = at(ok(response), "views", 0, "view")
     assert at(body, "sources", 0, "text") == "Ada petitions."
     assert [at(node, "label") for node in each(at(body, "nodes"))] == ["Clause", "Petition"]
     assert {

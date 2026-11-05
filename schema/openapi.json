@@ -2367,6 +2367,7 @@
         "type": "object"
       },
       "BlankNode": {
+        "additionalProperties": false,
         "properties": {
           "label": {"title": "Label", "type": "string"}
         },
@@ -10417,6 +10418,7 @@
         "type": "object"
       },
       "Iri": {
+        "additionalProperties": false,
         "properties": {
           "value": {"title": "Value", "type": "string"}
         },
@@ -11541,6 +11543,7 @@
         "type": "object"
       },
       "Literal": {
+        "additionalProperties": false,
         "description": "A literal with its exact lexical form. Language strings have datatype\n`rdf:langString` and a language tag; all others have no tag.",
         "properties": {
           "datatype": {"$ref": "#/components/schemas/Iri"},
@@ -15823,6 +15826,7 @@
         "type": "object"
       },
       "RdfTriple": {
+        "additionalProperties": false,
         "properties": {
           "object": {"$ref": "#/components/schemas/Term"},
           "predicate": {"$ref": "#/components/schemas/Iri"},
@@ -16342,6 +16346,7 @@
         "type": "string"
       },
       "RegestAnchor": {
+        "additionalProperties": false,
         "properties": {
           "end": {
             "anyOf": [
@@ -16389,7 +16394,21 @@
         "title": "RegestAnchor",
         "type": "object"
       },
+      "RegestDocumentBody": {
+        "additionalProperties": false,
+        "properties": {
+          "views": {
+            "items": {"$ref": "#/components/schemas/RegestResultBody"},
+            "title": "Views",
+            "type": "array"
+          }
+        },
+        "required": ["views"],
+        "title": "RegestDocumentBody",
+        "type": "object"
+      },
       "RegestNode": {
+        "additionalProperties": false,
         "properties": {
           "anchors": {
             "items": {"$ref": "#/components/schemas/RegestAnchor"},
@@ -16429,6 +16448,7 @@
         "type": "object"
       },
       "RegestRelation": {
+        "additionalProperties": false,
         "properties": {
           "label": {
             "anyOf": [
@@ -16445,7 +16465,24 @@
         "title": "RegestRelation",
         "type": "object"
       },
+      "RegestResultBody": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Source"
+          },
+          "view": {"$ref": "#/components/schemas/RegestView"}
+        },
+        "required": ["source", "view"],
+        "title": "RegestResultBody",
+        "type": "object"
+      },
       "RegestSource": {
+        "additionalProperties": false,
         "properties": {
           "end": {
             "anyOf": [
@@ -16474,6 +16511,7 @@
         "type": "object"
       },
       "RegestView": {
+        "additionalProperties": false,
         "properties": {
           "labels": {
             "default": [],
@@ -44759,7 +44797,7 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/RegestView"}
+                "schema": {"$ref": "#/components/schemas/RegestDocumentBody"}
               }
             },
             "description": "Successful Response"

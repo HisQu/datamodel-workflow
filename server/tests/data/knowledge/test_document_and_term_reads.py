@@ -332,9 +332,10 @@ async def test_a_result_of_several_documents_gives_each_only_what_is_said_on_it(
     # Spec: R4-R1-01: the regest uses exactly the same document-scoped assertion graph.
     record = await knowledge.extractions.view(facts.key)
     graph = canonical_n_triples(
-        knowledge.extractions.assertions_on_document(record, VersionRef.parse(fictional.DOCUMENT))
+        knowledge.accepted_data.assertions_on_document(record, VersionRef.parse(fictional.DOCUMENT))
     ).decode()
-    assert '"ada"' in graph and '"cy"' in graph
+    assert '"ada"' in graph
+    assert '"cy"' in graph
     assert '"bo"' not in graph
     assert "/statements/3/targets/2" not in graph
 

@@ -15341,6 +15341,11 @@ export interface components {
             /** Target */
             target: string | null;
         };
+        /** RegestDocumentBody */
+        RegestDocumentBody: {
+            /** Views */
+            views: components["schemas"]["RegestResultBody"][];
+        };
         /** RegestNode */
         RegestNode: {
             /** Anchors */
@@ -15366,6 +15371,12 @@ export interface components {
             source: string;
             /** Target */
             target: string;
+        };
+        /** RegestResultBody */
+        RegestResultBody: {
+            /** Source */
+            source: string | null;
+            view: components["schemas"]["RegestView"];
         };
         /** RegestSource */
         RegestSource: {
@@ -39245,7 +39256,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegestView"];
+                    "application/json": components["schemas"]["RegestDocumentBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
