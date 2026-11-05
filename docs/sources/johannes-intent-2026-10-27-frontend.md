@@ -3052,6 +3052,20 @@ With a screenshot of the Runs sidebar showing other people's Runs among his own,
 
 > That is wrong, plenarablass and remissionary event are two different things and i would not want any reference to the taxonomy as stated above its only for reference for suggesting terms for the actual ontology
 
+On where to edit the check rules (shapes) in the web app (15:36–16:33):
+
+> So what can i do in this step now in the review step to add the remissionevent to the ontology as wanted
+
+> That shape should be changeable as an extra step no? In the review?
+
+> Ah is that a formal inconsistancy?
+
+> Where do i edit this in the frontend like should i go to edit process schema or sth? Or some process step?
+
+With a photo of DMW's regest view (a regest with many stacked span bars: Ort, Institution, Pfründe, #n statements) (16:39):
+
+> Daniels regest viewer still looks superior to what we have in the DMW now should be sth we need to focus on
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
