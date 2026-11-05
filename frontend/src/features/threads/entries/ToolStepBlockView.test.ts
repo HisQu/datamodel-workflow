@@ -58,14 +58,55 @@ beforeEach(async () => {
 });
 
 describe("a tool step's block", () => {
-  it("shows a built-in tool's supplied line in the selected language", async () => {
+  it("shows a non-check output's supplied line in the selected language", async () => {
     const result = toolFinished(46, "t1", "completed", [45]);
-    const summary = { en: "Ran the checks → pass", de: "Prüfungen ausgeführt → bestanden" };
+    const summary = { en: "Proposed a change", de: "Änderung vorgeschlagen" };
     const finished = { ...result, payload: { ...result.payload, summary } };
-    const entries = [toolRequested(44, "t1"), checkOutput(45, "t1", ["pass"]), finished];
+    const entries = [toolRequested(44, "t1", "render"), changeSetOutput(45, "t1"), finished];
     expect(text(render(entries))).toContain(summary.en);
     await i18n.changeLanguage("de");
     expect(text(render(entries))).toContain(summary.de);
+  });
+
+  // Spec: P3, IM-THREAD/F104/F145: one visible count summary; unchecked results and findings stay.
+  it("shows the rich check counts once and keeps the recorded line in Details", async () => {
+    await i18n.changeLanguage("de");
+    const summary = { en: "8 passed · 13 not run", de: "8 bestanden · 13 nicht ausgeführt" };
+    const results = Array.from({ length: 21 }, (_, index) => ({
+      check_id: `check-${String(index)}`, kind: "consistency", status: index < 8 ? "pass" : "not_checked",
+      summary: `Fictional check ${String(index)}`,
+      findings: index === 8 ? [{ message: "Fictional retained finding" }] : [], finding_count: index === 8 ? 1 : 0,
+    }));
+    const output = entry(45, { kind: "step_output", turn_id: "t1", part: "report", output: {
+      output_kind: "value", value_kind: "check_report", digest: "sha256:fictional",
+      value: { check_run_id: "run-1", status: "not_checked", results: results.slice(0, 8), process_results: results.slice(8) },
+    } });
+    const result = toolFinished(46, "t1", "completed", [45]);
+    const entries = [toolRequested(44, "t1"), output, { ...result, payload: { ...result.payload, summary } }];
+    const markup = render(entries);
+    const visible = text(markup.slice(0, markup.indexOf("<details")));
+    expect(visible.match(/8 bestanden/g)).toHaveLength(1);
+    expect(visible).toContain("13 nicht geprüft");
+    expect(visible).not.toContain("13 nicht ausgeführt");
+    expect(visible.match(/Fictional check \d+/g)).toHaveLength(13);
+    expect(visible).toContain("Fictional retained finding");
+    context.highlightedEntry = 46;
+    const expanded = render(entries);
+    expect(text(expanded.slice(expanded.indexOf("<details")))).toContain(summary.de);
+    expect(expanded).toContain('id="entry-46"');
+  });
+
+  // Spec: P3: absent or malformed reports cannot replace the recorded summary.
+  it.each([
+    { outputs: [] },
+    { outputs: [entry(45, { kind: "step_output", turn_id: "t1", part: "report", output: {
+      output_kind: "value", value_kind: "check_report", digest: "sha256:fictional", value: { status: "pass" },
+    } })] },
+  ])("keeps the supplied line without a usable report ($outputs)", ({ outputs }) => {
+    const result = toolFinished(46, "t1", "completed", outputs.map((output) => output.number));
+    const finished = { ...result, payload: { ...result.payload, summary: { en: "Recorded check result", de: "Erfasstes Ergebnis" } } };
+    const markup = render([toolRequested(44, "t1"), ...outputs, finished]);
+    expect(text(markup.slice(0, markup.indexOf("<details")))).toContain("Recorded check result");
   });
 
   it("reads as the step's name and its checks' counts, with no link to a separate review (F163)", () => {
