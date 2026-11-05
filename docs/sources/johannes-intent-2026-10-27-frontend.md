@@ -3109,3 +3109,9 @@ On small fixes tonight (17:18):
 On building the regest view plan tonight on Codex or tomorrow with Opus (17:37):
 
 > Yes do it with sol tonight
+
+On search results and the default language (about 17:45):
+
+> Another bug: the search for example just a symptom, when you search for a number or so for documents, you open a new view even if you selected open in the same view and not on a split view in the settings
+
+> Also for germans it would be preferable if the standard (default) usage language is german
