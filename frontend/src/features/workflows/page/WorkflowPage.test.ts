@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -22,7 +23,7 @@ vi.mock("../data/useProcess", () => ({
 }));
 vi.mock("../data/useWorkflowPlans", () => ({ useWorkflowPlans: () => new Map() }));
 vi.mock("./WorkflowActions", () => ({ default: () => null }));
-vi.mock("../../../shell/workspace", () => ({ useTabTitle: () => undefined, usePaneRedirect: () => (route: string) => { shown.replaced.push(route); } }));
+vi.mock("../../../shell/workspace", async (original) => ({ ...await original(), useTabTitle: () => undefined, usePaneRedirect: () => (route: string) => { shown.replaced.push(route); } }));
 vi.mock("../view/ProcessView", () => ({
   default: ({ density, layout }: { density: WorkflowGraphDensity; layout: WorkflowGraphLayout }) => { shown.views.push({ view: "read", density, layout }); return null; },
 }));
@@ -59,7 +60,7 @@ describe("the Workflow page's density", () => {
     const router = createMemoryRouter([{ path: ROUTE_PATTERNS.workflow, element: createElement(WorkflowPage) }], {
       initialEntries: [`/workflows/${REFERENCE}?density=detailed`],
     });
-    await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
+    await act(async () => { root.render(withWorkspace(createElement(RouterProvider, { router }), router)); await Promise.resolve(); });
     expect(lastShown()).toMatchObject({ view: "read", density: "detailed" });
   });
 });
@@ -71,7 +72,7 @@ describe("the Workflow page's direction", () => {
       initialEntries: [`/workflows/${REFERENCE}?layout=vertical`, `/workflows/${REFERENCE}`],
       initialIndex: 0,
     });
-    await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
+    await act(async () => { root.render(withWorkspace(createElement(RouterProvider, { router }), router)); await Promise.resolve(); });
     expect(lastShown()).toMatchObject({ view: "read", layout: "vertical" });
     await act(async () => { await router.navigate(`/workflows/${REFERENCE}`); await Promise.resolve(); });
     expect(lastShown()).toMatchObject({ view: "read", layout: "horizontal" });
@@ -83,7 +84,7 @@ it("opens edit mode's old address as the edit's preparation, with the item it ca
   const router = createMemoryRouter([{ path: ROUTE_PATTERNS.workflow, element: createElement(WorkflowPage) }], {
     initialEntries: [`/workflows/${REFERENCE}?mode=edit&add=step-1@a`],
   });
-  await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
+  await act(async () => { root.render(withWorkspace(createElement(RouterProvider, { router }), router)); await Promise.resolve(); });
   expect(shown.redirects).toEqual([{ reference: REFERENCE, carry: "step-1@a" }]);
   expect(shown.views).toEqual([]);
 });
@@ -93,7 +94,7 @@ it("opens a Run's old address on the Workflow page as that Run's graph, without 
   const router = createMemoryRouter([{ path: ROUTE_PATTERNS.workflow, element: createElement(WorkflowPage) }], {
     initialEntries: [`/workflows/${REFERENCE}?thread=fictional-run`],
   });
-  await act(async () => { root.render(createElement(RouterProvider, { router })); await Promise.resolve(); });
+  await act(async () => { root.render(withWorkspace(createElement(RouterProvider, { router }), router)); await Promise.resolve(); });
   expect(shown.replaced).toEqual(["/threads/fictional-run/graph"]);
   expect(shown.views).toEqual([]);
 });

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -9,7 +10,7 @@ import SliceBar from "./SliceBar";
 // Spec: provisional-choices proposal PC-7 (Johannes, 28 Oct night). The slice's second version is
 // the data model as the run's change set proposes it, not a merge DMW didn't compute.
 
-vi.mock("../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }) }));
+vi.mock("../../../shell/workspace", async (original) => ({ ...await original(), useWorkspace: () => ({ open: vi.fn() }) }));
 
 let host: HTMLDivElement;
 let root: Root;
@@ -36,7 +37,7 @@ it("names the change set's version of the data model as proposed", async () => {
     proposed: { changeSetId: "cs-1", head: "d".repeat(40) },
   };
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(SliceBar, { slice, commit: "c".repeat(40) })));
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(SliceBar, { slice, commit: "c".repeat(40) }))));
     await Promise.resolve();
   });
   const versions = [...host.querySelectorAll("button[aria-pressed]")].map((button) => button.textContent);

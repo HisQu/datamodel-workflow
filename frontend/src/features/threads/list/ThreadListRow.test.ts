@@ -1,3 +1,4 @@
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -18,14 +19,14 @@ vi.mock("../data/useThreadRowFacts", () => ({ useThreadRowFacts: () => ({ status
 
 it("shows the pinned segment subject independently of the Thread title", async () => {
   await i18n.changeLanguage("en");
-  const markup = renderToStaticMarkup(createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(MemoryRouter, null, createElement(ThreadListRow, {
+  const markup = renderToStaticMarkup(withWorkspace(createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(MemoryRouter, null, createElement(ThreadListRow, {
     summary: {
       threadId: "thread", projectId: "project", title: "Review", attachedConnector: null, parent: null, state: "saved", host: "host",
       lastEntryNumber: 1, lastEntryAt: "2026-10-20T12:00:00Z", projection: { revision: 1, through_entry: 1, display_status: "done" },
       canSettleOrSnooze: true, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null, subject: "play@old-blob#act.1/scene.2",
     },
     hostName: "Ada", selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined,
-  }))));
+  })))));
   expect(markup).toContain("Review");
   expect(markup).toContain("The Tempest");
   expect(markup).toContain("#act.1/scene.2");
@@ -39,13 +40,13 @@ it("shows the pinned segment subject independently of the Thread title", async (
 it("offers Settle and Snooze only when the list line says the Thread can take them", async () => {
   await i18n.changeLanguage("en");
   const row = (canSettleOrSnooze: boolean) =>
-    renderToStaticMarkup(createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(MemoryRouter, null, createElement(ThreadListRow, {
+    renderToStaticMarkup(withWorkspace(createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(MemoryRouter, null, createElement(ThreadListRow, {
       summary: {
         threadId: "thread", projectId: "project", title: "Review", attachedConnector: null, parent: null, state: "live", host: "host", lastEntryNumber: 1,
         lastEntryAt: "2026-10-20T12:00:00Z", projection: { revision: 1, through_entry: 1, display_status: "done" }, subject: null, canSettleOrSnooze, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
       },
       hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined,
-    }))));
+    })))));
   expect(row(true)).toContain("Snooze “Review”");
   expect(row(true)).toContain('aria-label="Settle"');
   expect(row(false)).not.toContain("Snooze “Review”");

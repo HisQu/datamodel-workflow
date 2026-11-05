@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -39,7 +40,7 @@ let root: Root;
 
 async function render(payload: HumanInputPayload, withReviewed = true) {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(HumanInputBody, { payload, reviewed: withReviewed ? reviewed : undefined })));
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(HumanInputBody, { payload, reviewed: withReviewed ? reviewed : undefined }))));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); }); // the label list loads

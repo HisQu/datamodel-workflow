@@ -1,3 +1,4 @@
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -41,8 +42,8 @@ it.each([
   for (const workflow of [bound, unbound]) {
     const entry = contextEntries({ workflow, catalogue }, sources).find((candidate) => candidate.nodeId === "review_annotations");
     if (entry === undefined || entry.context === null) throw new Error("fixture has context");
-    const text = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ItemNameContext.Provider, { value: names },
-      createElement(StepContextDetails, { context: entry.context, node: entry.node, graph: entry.graph })))).replace(/<[^>]+>/g, " ");
+    const text = renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(ItemNameContext.Provider, { value: names },
+      createElement(StepContextDetails, { context: entry.context, node: entry.node, graph: entry.graph }))))).replace(/<[^>]+>/g, " ");
     expect(text).toContain(label);
   }
   const node = workflowGraph(bound, catalogue, new Set()).nodes.find((candidate) => candidate.id === "review_annotations");

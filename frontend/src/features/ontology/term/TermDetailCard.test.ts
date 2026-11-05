@@ -1,3 +1,4 @@
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -8,7 +9,7 @@ import i18n from "../../../i18n";
 import { ProjectContext, type ProjectContextValue } from "../../../projects/projectContext";
 import { TermDetailsView } from "./TermDetailCard";
 
-vi.mock("../../../shell/workspace", () => ({ useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
+vi.mock("../../../shell/workspace", async (original) => ({ ...await original(), useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
 
 const OWN: OntologyModule = { reference: "own@1", itemId: "own", name: "Fictional draft", graph: "model", core: false, library: null };
 const BASIS: OntologyModule = {
@@ -48,7 +49,7 @@ const projects = {
 function shown(declaredIn: readonly string[], labelIn: readonly string[] = declaredIn): string {
   const lookup = { entitiesByIri: new Map(), entityTypeByIri: new Map(), onSelectRelatedEntity: () => undefined };
   const view = createElement(TermDetailsView, { projectId: "fictional", details: details(declaredIn, labelIn), canPropose: true, knownIris: [], modules: [OWN, BASIS], lookup, editStep: "beforeThread" });
-  return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: projects }, view)));
+  return renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: projects }, view))));
 }
 
 /** The in-place edit of a label (F96), by its accessible name. */

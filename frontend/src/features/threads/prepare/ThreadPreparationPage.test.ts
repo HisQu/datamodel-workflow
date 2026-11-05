@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement, useContext } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -12,7 +13,7 @@ import ThreadPreparationPage from "./ThreadPreparationPage";
 
 const workspace = vi.hoisted(() => ({ query: new URLSearchParams(), open: vi.fn(), close: vi.fn(), back: vi.fn(), tabTitle: vi.fn() }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
-vi.mock("../../../shell/workspace", () => ({
+vi.mock("../../../shell/workspace", async (original) => ({ ...await original(),
   usePaneQuery: () => [workspace.query, vi.fn()],
   useTabTitle: workspace.tabTitle,
   useWorkspace: () => ({ tab: "tab-1", isActive: true, open: workspace.open, close: workspace.close, back: workspace.back, setTitle: vi.fn() }),
@@ -64,7 +65,7 @@ async function show(intent: ThreadIntent, requestKey = "request-1"): Promise<voi
   const path = preparationPath({ intent, requestKey });
   workspace.query = new URLSearchParams(path.slice(path.indexOf("?")));
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(ThreadPreparationPage)));
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadPreparationPage))));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }

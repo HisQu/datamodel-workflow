@@ -1,3 +1,4 @@
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -31,8 +32,8 @@ const before: WorkflowContent = {
   exports: {},
 };
 const names = { nameOf: () => Promise.resolve(null) } as unknown as ItemNameCache;
-const show = (child: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(MemoryRouter, null,
-  createElement(ItemNameContext.Provider, { value: names }, child)));
+const show = (child: ReturnType<typeof createElement>) => renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null,
+  createElement(ItemNameContext.Provider, { value: names }, child))));
 
 // Spec: vocabulary review row 16, Johannes "as recommended": names come from the pinned
 // step and its declared ports; an address must not stand in for either name.

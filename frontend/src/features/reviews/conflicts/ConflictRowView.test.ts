@@ -1,3 +1,4 @@
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -15,7 +16,7 @@ const finding = termUsedFinding("example", "conflict");
 const reliesOn = (terms: readonly { iri: string; renamedTo: string | null }[]): ConflictRow =>
   ({ kind: "item_relies_on", level: "conflict", item: finding.item, terms, changeKinds: ["removed"], via: [] }) as unknown as ConflictRow;
 const text = (row: ConflictRow, labels: Readonly<Record<string, string>>) =>
-  renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ConflictRowView, { row, labels, changedItemIds: new Set<string>(), onFocusItem: () => undefined })))
+  renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(ConflictRowView, { row, labels, changedItemIds: new Set<string>(), onFocusItem: () => undefined }))))
     .replace(/<[^>]+>/gu, " ")
     .replace(/\s+/gu, " ");
 

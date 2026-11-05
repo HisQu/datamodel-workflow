@@ -1,13 +1,12 @@
 // @vitest-environment happy-dom
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { createMemoryRouter, MemoryRouter } from "react-router";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import "../../../../i18n";
 import { readAuthoredItem, type AuthoredItem } from "../../../../api/content/authoring/processAuthoringApi";
 import type { AnnotationSet } from "../../../../api/threads/liveMessages";
-import { WorkspaceController } from "../../../../shell/workspace/workspaceController";
-import { WorkspaceContext } from "../../../../shell/workspace/workspaceContext";
+import { withWorkspace } from "../../../../shell/workspace/workspaceTestFixture";
 import { withLabel } from "../../../annotation/annotationEditing";
 import { DraftGuardContext } from "../../../processAuthoring/draft/draftGuardContext";
 import AnnotationSetEdit from "./AnnotationSetEdit";
@@ -43,21 +42,16 @@ const STORED: AuthoredItem = {
 
 let host: HTMLDivElement;
 let root: Root;
-let router: ReturnType<typeof createMemoryRouter>;
-let controller: WorkspaceController;
-const page = (children: ReactNode) => createElement(WorkspaceContext.Provider, { value: controller.workspaceOf(controller.getSnapshot().activeTab, true) },
-  createElement(MemoryRouter, null, children));
+const page = (children: ReactNode) => withWorkspace(createElement(MemoryRouter, null, children));
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
-  controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "fictional-annotation-editor");
   save.mockReset().mockResolvedValue({ kind: "committed", changeSetId: "change-set-1" });
   vi.mocked(readAuthoredItem).mockResolvedValue(STORED);
 });
-afterEach(() => { act(() => { root.unmount(); }); host.remove(); router.dispose(); });
+afterEach(() => { act(() => { root.unmount(); }); host.remove(); });
 
 // Spec: W-15 (F88, F96; ADR-0031 D2): a merged annotation set is edited in place on Documents, and
 // one Save proposes the edited set through the "Edit an item" step as a replace of the artifact.

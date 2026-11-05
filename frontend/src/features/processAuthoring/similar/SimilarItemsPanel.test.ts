@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -35,7 +36,7 @@ afterEach(() => { act(() => { root.unmount(); }); container.remove(); });
 
 /** The panel beside a step form whose name reads `name`; `excludeItemId`: the item being edited. */
 const render = (name: string, excludeItemId?: string) => {
-  act(() => { root.render(createElement(MemoryRouter, {}, createElement(SimilarItemsPanel, { projectId: "project", kind: "step", name, excludeItemId }))); });
+  act(() => { root.render(withWorkspace(createElement(MemoryRouter, {}, createElement(SimilarItemsPanel, { projectId: "project", kind: "step", name, excludeItemId })))); });
 };
 const answer = (state: SimilarSearch.SimilarSearchState) => { act(() => { searches.at(-1)?.receive(state); }); };
 const asked = () => searches.map((search) => [search.query, search.stopped]);

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -43,7 +44,7 @@ it("offers the Workflows module B would start that give a release or a kind of o
   try {
     const intent = { kind: "release", projectId: "fictional-project", returnTo: null } as const;
     await act(async () => {
-      root.render(createElement(MemoryRouter, null, createElement(ReleasePreparation, { intent, requestKey: "request-1", onStarted: () => undefined })));
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ReleasePreparation, { intent, requestKey: "request-1", onStarted: () => undefined }))));
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(container.textContent).toContain("Release a module");
@@ -67,7 +68,7 @@ it("tells someone who may not release what is missing, and asks for no Workflows
   try {
     const intent = { kind: "release", projectId: "fictional-project", returnTo: null } as const;
     await act(async () => {
-      root.render(createElement(MemoryRouter, null, createElement(ReleasePreparation, { intent, requestKey: "request-1", onStarted: () => undefined })));
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ReleasePreparation, { intent, requestKey: "request-1", onStarted: () => undefined }))));
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(container.textContent).toContain("refusals.blocked.need");

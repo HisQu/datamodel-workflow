@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -40,7 +41,7 @@ afterEach(async () => {
 });
 
 it("names the working state and links the newer proposal with its author and time", async () => {
-  await act(async () => { await Promise.resolve(); root.render(createElement(MemoryRouter, {}, createElement(LineageNotice, { extraction }))); });
+  await act(async () => { await Promise.resolve(); root.render(withWorkspace(createElement(MemoryRouter, {}, createElement(LineageNotice, { extraction })))); });
   expect(container.textContent).toContain("Working state of Ada Fictional");
   expect(container.textContent).toContain("There is a newer proposal (by Bo Fictional,");
   expect(container.querySelector("a")?.getAttribute("href")).toBe("/data-model/instances/thread/9");
@@ -48,7 +49,7 @@ it("names the working state and links the newer proposal with its author and tim
 
 it("requires confirmation with the newer count before merging", async () => {
   const merge = vi.fn();
-  await act(async () => { await Promise.resolve(); root.render(createElement(MergeActions, { newerCount: 2, disabled: false, onMerge: merge })); });
+  await act(async () => { await Promise.resolve(); root.render(withWorkspace(createElement(MergeActions, { newerCount: 2, disabled: false, onMerge: merge }))); });
   await act(async () => { await Promise.resolve(); container.querySelector("button")?.click(); });
   expect(merge).not.toHaveBeenCalled();
   expect(container.textContent).toContain("will close 2 newer proposals");
@@ -60,14 +61,14 @@ it("requires confirmation with the newer count before merging", async () => {
 // to warn about, so Merge merges at once, without a second click.
 it("merges at once when it would close no newer proposal", async () => {
   const merge = vi.fn();
-  await act(async () => { await Promise.resolve(); root.render(createElement(MergeActions, { newerCount: 0, disabled: false, onMerge: merge })); });
+  await act(async () => { await Promise.resolve(); root.render(withWorkspace(createElement(MergeActions, { newerCount: 0, disabled: false, onMerge: merge }))); });
   await act(async () => { await Promise.resolve(); container.querySelector("button")?.click(); });
   expect(merge).toHaveBeenCalledOnce();
   expect(container.textContent).not.toContain("will close");
 });
 
 it("shows closed results after merging and omits the working state", async () => {
-  await act(async () => { await Promise.resolve(); root.render(createElement(MemoryRouter, {}, createElement(LineageNotice, { extraction: { ...extraction, state: "accepted", superseded: ["thread#9"] } }))); });
+  await act(async () => { await Promise.resolve(); root.render(withWorkspace(createElement(MemoryRouter, {}, createElement(LineageNotice, { extraction: { ...extraction, state: "accepted", superseded: ["thread#9"] } })))); });
   expect(container.textContent).not.toContain("Working state");
   expect(container.textContent).toContain("data.lineage.closed");
   expect(container.textContent).toContain("thread#9");

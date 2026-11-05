@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -39,7 +40,7 @@ it("names the Run, the step and the review in place of IDs, which only Technical
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
-    await act(async () => { root.render(createElement(MemoryRouter, null, createElement(ProvenancePanel, { extraction }))); await Promise.resolve(); });
+    await act(async () => { root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ProvenancePanel, { extraction })))); await Promise.resolve(); });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     const technical = container.querySelector("details");
     // Each row's label and value apart, as a reader sees them.

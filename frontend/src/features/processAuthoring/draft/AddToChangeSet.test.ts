@@ -1,4 +1,5 @@
 ﻿// @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement, createRef } from "react";
 import { createRoot } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -23,7 +24,7 @@ it("uses the same change set when a previously saved form is saved again", async
     ref: saver, projectId: "fictional-project", defaultTitle: "Fictional draft", commits: () => [], blockedBy: null, onAdded,
   }) }]);
   try {
-    await act(async () => { await Promise.resolve(); root.render(createElement(RouterProvider, { router })); });
+    await act(async () => { await Promise.resolve(); root.render(withWorkspace(createElement(RouterProvider, { router }), router)); });
     await act(async () => { expect(await saver.current?.save()).toBe(true); });
     await act(async () => { expect(await saver.current?.save()).toBe(true); });
     expect(vi.mocked(commitToChangeSet).mock.calls.map((call) => call[1])).toEqual([
@@ -48,7 +49,7 @@ it("answers the Thread step it is shown in with the change set it saved, and fai
   const form = createElement(AddToChangeSet, { ref: saver, projectId: "fictional-project", defaultTitle: "Fictional edit", commits: () => [], blockedBy: null, onAdded: vi.fn() });
   const router = createMemoryRouter([{ path: "/", element: createElement(ChangeSetStepContext.Provider, { value: answeringStep(answer, "thread-1") }, form) }]);
   try {
-    await act(async () => { await Promise.resolve(); root.render(createElement(RouterProvider, { router })); });
+    await act(async () => { await Promise.resolve(); root.render(withWorkspace(createElement(RouterProvider, { router }), router)); });
     await act(async () => { expect(await saver.current?.save()).toBe(true); });
     expect(answer).toHaveBeenCalledExactlyOnceWith("fictional-change-set");
     expect(container.textContent).toContain("authoring.changeSet.reviewedHere");
@@ -77,7 +78,7 @@ it("says there was nothing to change and opens no change set when the draft matc
   const form = createElement(AddToChangeSet, { ref: saver, projectId: "fictional-project", defaultTitle: "Fictional edit", commits: () => [], blockedBy: null, onSaved, onAdded });
   const router = createMemoryRouter([{ path: "/", element: createElement(ChangeSetStepContext.Provider, { value: answeringStep(answer, null) }, form) }]);
   try {
-    await act(async () => { await Promise.resolve(); root.render(createElement(RouterProvider, { router })); });
+    await act(async () => { await Promise.resolve(); root.render(withWorkspace(createElement(RouterProvider, { router }), router)); });
     await act(async () => { expect(await saver.current?.save()).toBe(true); });
     expect(container.textContent).toContain("authoring.changeSet.nothingToChange");
     expect(container.textContent).not.toContain("authoring.changeSet.added");

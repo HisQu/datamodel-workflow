@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -12,7 +13,7 @@ import i18n from "../../../i18n";
 import { ProjectContext, type ProjectContextValue } from "../../../projects/projectContext";
 import { TermDetailsView } from "./TermDetailCard";
 
-vi.mock("../../../shell/workspace", () => ({ useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
+vi.mock("../../../shell/workspace", async (original) => ({ ...await original(), useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
 vi.mock("../../changeSets/ChangeSetPicker", () => ({ default: () => null }));
 vi.mock("../../discussion/DiscussionPanel", () => ({ default: () => null }));
 vi.mock("../../../api/content/changeSetsApi", async (original) => ({
@@ -64,7 +65,7 @@ beforeEach(async () => {
   const lookup = { entitiesByIri: new Map(), entityTypeByIri: new Map(), onSelectRelatedEntity: () => undefined };
   const view = createElement(TermDetailsView, { projectId: "fictional", details: DETAILS, canPropose: true, knownIris: [TERM], modules: [OWN], lookup, editStep: "beforeThread" });
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: PROJECTS }, view)));
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: PROJECTS }, view))));
     await Promise.resolve();
   });
 });

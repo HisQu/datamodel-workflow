@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -18,7 +19,7 @@ async function render(): Promise<{ container: HTMLElement; unmount: () => Promis
   const root = createRoot(container);
   const router = createMemoryRouter([{ path: "/", element: createElement(ReplacementLine, { projectId: "fictional-project", itemId: ITEM_ID }) }]);
   await act(async () => {
-    root.render(createElement(RouterProvider, { router }));
+    root.render(withWorkspace(createElement(RouterProvider, { router }), router));
     await Promise.resolve();
   });
   return { container, unmount: () => act(async () => { root.unmount(); await Promise.resolve(); }) };

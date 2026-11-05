@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -46,8 +47,8 @@ let root: Root;
 async function render(element: ReactElement) {
   await act(async () => {
     // As in the app: one document cache for the session.
-    root.render(createElement(ItemNameContext.Provider, { value: new ItemNameCache(null, null) },
-      createElement(SourceDocumentContext.Provider, { value: new SourceDocumentCache() }, createElement(MemoryRouter, null, element))));
+    root.render(withWorkspace(createElement(ItemNameContext.Provider, { value: new ItemNameCache(null, null) },
+      createElement(SourceDocumentContext.Provider, { value: new SourceDocumentCache() }, createElement(MemoryRouter, null, element)))));
     await Promise.resolve();
   });
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
