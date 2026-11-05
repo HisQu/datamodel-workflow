@@ -3011,6 +3011,10 @@ On a Workflow for users' implicit knowledge (12:01):
 > Things like formulating: Nach dem tod kann man nichts mehr besitzen
 > And tzen getting that added in the datamodel
 
+On the Run view's scrolling (14:47):
+
+> Feedback: when not scrolled to the end, in the run view, don't scroll to the end when a new thing has been submitted, keep the current view and attach to the end, so we can keep the view and read there what has been processed
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
