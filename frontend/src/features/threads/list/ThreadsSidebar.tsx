@@ -126,7 +126,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
   const proposals = read === null ? [] : runlessProposals(read, new Set(state.value.map((run) => run.threadId)));
   const mine = proposals.length === 0 ? null : (
     <SidebarShelf storageKey="dmw.threads.shelf.myOpenProposals" title={t("reviews.collaboration.inbox.sections.myOpenProposals.shelf", { count: proposals.length })}>
-      {(open) => (open ? <ul className="space-y-0.5">{proposals.map((item) => <WaitingItemRow key={item.key} item={item} waitsForMe={false} />)}</ul> : null)}
+      {(open) => (open ? <ul className="space-y-0.5">{proposals.map((item) => <WaitingItemRow key={item.key} item={item} />)}</ul> : null)}
     </SidebarShelf>
   );
   if (state.value.length === 0) {

@@ -4,6 +4,8 @@ import { reviewAddress } from "../../reviews";
 
 /** A waiting item no shown Run row covers: a row of its own in the sidebar, as a Run's row (`WaitingItemRow`). */
 export interface RunlessItem {
+  /** What it is, named where a Run's name would sit (Johannes, 5 Nov 08:44: no Run's look for what isn't a Run). */
+  readonly kind: "changeSet" | "knowledgeData";
   readonly key: string;
   /** A change set's title; `null` for a knowledge data result, named by its document. */
   readonly title: string | null;
@@ -43,11 +45,11 @@ export function runsWaitingForMe(inbox: Inbox): ReadonlySet<string> {
 }
 
 function reviewItems(entries: readonly InboxEntry[]): RunlessItem[] {
-  return entries.map(({ review }) => ({ key: review.changeSet.changeSetId, title: review.changeSet.title, document: null, href: reviewAddress(review), at: review.lastDecisionAt ?? review.changeSet.openedAt }));
+  return entries.map(({ review }) => ({ kind: "changeSet" as const, key: review.changeSet.changeSetId, title: review.changeSet.title, document: null, href: reviewAddress(review), at: review.lastDecisionAt ?? review.changeSet.openedAt }));
 }
 
 function resultItems(entries: readonly KnowledgeInboxEntry[]): RunlessItem[] {
-  return entries.map((entry) => ({ key: entry.source, title: null, document: entry.document, href: proposalPath(entry.source), at: entry.recordedAt }));
+  return entries.map((entry) => ({ kind: "knowledgeData" as const, key: entry.source, title: null, document: entry.document, href: proposalPath(entry.source), at: entry.recordedAt }));
 }
 
 /** The Runs a proposal came from: the Run whose step decides it, and those it was made in. */
