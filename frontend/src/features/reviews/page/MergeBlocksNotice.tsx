@@ -33,7 +33,7 @@ export default function MergeBlocksNotice({ review, technical, onChanged }: { re
     </ul>
   );
   return (
-    <StatusMessage tone={blocks.blocked ? "error" : "info"} title={blocks.blocked ? t("reviews.mergeBlocks.title") : undefined} className="space-y-2 text-sm">
+    <StatusMessage tone={blocks.blocked ? "error" : "info"} className="space-y-2 text-sm">
       {blocks.blocked ? (
         <div className="space-y-2">
           {revise ? <p>{t("reviews.mergeBlocks.explanation")}</p> : null}

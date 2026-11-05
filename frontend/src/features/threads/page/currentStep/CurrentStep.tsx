@@ -22,7 +22,7 @@ import type { StepRunner } from "../useStepRunner";
 import ChangeStepMenu from "./ChangeStepMenu";
 import RunsWithCard from "../../llmChoice/RunsWithCard";
 import RunMarkdown from "../../entries/RunMarkdown";
-import { requestTranslation } from "../../entries/humanStepResponse";
+import { requestTranslation, responseDefinition } from "../../entries/humanStepResponse";
 import EntryQuestion from "./EntryQuestion";
 import { stepInputs } from "./stepInputs";
 import type { RunDraft } from "./useRunDraft";
@@ -139,6 +139,8 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
   // (run-frame P1; IM-THREAD, each fact said once).
   const request = current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? focus.waitingRequest.payload : null;
   const asks = request === null ? null : (requestTranslation(request, i18n.resolvedLanguage)?.instructions ?? request.instructions);
+  const instructions = asks !== null && asks !== "" ? <RunMarkdown content={asks} className="app-markdown text-sm" />
+    : summary === null || summary.description === "" ? null : <p className="text-sm">{summary.description}</p>;
   const filledParts = parts?.parts.filter((part) => part.source === "selector" && part.input === null && part.text !== null).length ?? 0;
   // Stopped before this agent step (O4), it waits for Run: what it will send is shown open, to review first.
   const stopped = agentStep && overview.settings.stop_before_agent_steps === true && current.state === "ready";
@@ -156,11 +158,12 @@ export default function CurrentStep({ focus, runner, draft, earlier }: CurrentSt
             {step?.start === "on_request" ? <OptionalChip text={t("workflows.node.onRequest")} /> : null}
             {labelled === null ? null : <Chip tone={STEP_STATE_TONE[labelled]} size="compact">{stepStateText(labelled, t)}</Chip>}
           </div>
-          {asks !== null && asks !== "" ? (
-            <RunMarkdown content={asks} className="app-markdown text-sm" />
-          ) : summary === null || summary.description === "" ? null : (
-            <p className="text-sm">{summary.description}</p>
-          )}
+          {instructions !== null && request !== null && responseDefinition(request.response).kind === "review_change_set" ? (
+            <details>
+              <summary className="app-text-muted cursor-pointer text-xs">{t("reviews.page.instructions")}</summary>
+              {instructions}
+            </details>
+          ) : instructions}
           {step === undefined ? null : <StepReads reads={step.reads} node={step} bindings={focus.bindings} />}
           {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
             <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />

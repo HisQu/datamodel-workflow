@@ -3,6 +3,40 @@
   "segments": [
     {
       "actions": [
+        {"goto": "@model-review", "shot": "p2-06-clean-review", "wait": 6000},
+        {"click": true, "selector": "details:has(header) > summary"},
+        {
+          "click": "Herunterladen",
+          "exact": true,
+          "role": "button",
+          "shot": "p2-07-download-overlap"
+        },
+        {"click": "/als Turtle$/", "role": "button", "shot": "p2-08-downloaded", "wait": 1500}
+      ],
+      "as": "administrator",
+      "height": 800
+    },
+    {
+      "actions": [
+        {"dump": true, "goto": "@blocked-review", "shot": "p2-01-review-head", "wait": 6000},
+        {
+          "click": "Zurücksenden",
+          "exact": true,
+          "role": "button",
+          "shot": "p2-02-feedback-open",
+          "wait": 1000
+        },
+        {"press": "Shift+Tab"},
+        {"press": "PageDown", "shot": "p2-03-overlap", "wait": 1000},
+        {"click": true, "selector": "textarea[aria-label='Was soll sich ändern?']"},
+        {"dump": true, "press": "P", "shot": "p2-04-feedback-typed"},
+        {"click": "Abbrechen", "exact": true, "role": "button", "shot": "p2-05-feedback-cancelled"}
+      ],
+      "as": "administrator",
+      "height": 800
+    },
+    {
+      "actions": [
         {
           "dump": true,
           "full": true,

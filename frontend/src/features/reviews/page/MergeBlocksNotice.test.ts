@@ -5,6 +5,8 @@ import { MemoryRouter } from "react-router";
 import type { MaintainedBlock, MergeBlocks } from "../../../api/content/mergeBlockDecoders";
 import i18n from "../../../i18n";
 import { EX, fictionalBlockedReview, fictionalReview } from "../state/reviewFixtures";
+import { INITIAL_REVIEW_PAGE_STATE } from "../state/reviewPageState";
+import DecisionBar from "./DecisionBar";
 import MergeBlocksNotice from "./MergeBlocksNotice";
 
 beforeEach(async () => { await i18n.changeLanguage("en"); });
@@ -14,7 +16,8 @@ const onChanged = (): void => undefined;
 // Spec: FR-MODEL-2 / CU-7: the page names checks, shapes, focus and message before deciding.
 it("lists introduced violations and keeps the base's violations collapsed and explicitly non-blocking", () => {
   const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review: fictionalBlockedReview(), technical: false, onChanged }));
-  expect(markup).toContain("This version cannot be merged");
+  // P2: the decision bar owns this sentence; the notice retains the reasons and fixes.
+  expect(markup).not.toContain("This version cannot be merged");
   expect(markup).toContain("<li>Consistency</li>");
   expect(markup).toContain("Fictional shapes");
   expect(markup).toContain("Benefice");
@@ -44,15 +47,20 @@ it("shows a non-blocking baseline alone, and no notice for a clean head", () => 
 
 // Spec: ADR-0044, reviews.md "As built: a merge waits for the items it keeps up to date": each
 // item is named with its fix, and the shapes advice to revise is not shown when only they block.
+// P2 / Johannes, 5 Nov17:01: the blocking title appears once across the real decision and reasons.
 it("names each kept-up-to-date item the merge waits for, with its fix", () => {
   const review = fictionalReview({ mergeBlocks: { ...fictionalReview().mergeBlocks, blocked: true, maintainedItems: [
     { itemId: "guideline-id", name: "Fictional guideline", fix: "rebuild", problem: null },
     { itemId: "summary-id", name: "Fictional summary", fix: "update_from_main", problem: null },
   ] } });
-  const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review, technical: false, onChanged }));
-  expect(markup).toContain("This version cannot be merged");
+  const markup = renderToStaticMarkup(createElement(MemoryRouter, null,
+    createElement(DecisionBar, { review, state: INITIAL_REVIEW_PAGE_STATE, dispatch: onChanged, openCount: 0, unmarked: 0, prefill: "", requested: null, onNextOpen: onChanged, onChanged }),
+    createElement(MergeBlocksNotice, { review, technical: false, onChanged })));
+  expect(markup.match(/This version cannot be merged/g)).toHaveLength(1);
   expect(markup).toContain("Fictional guideline: waits for its rebuild.");
   expect(markup).toContain("Fictional summary: the main version changed what it is built from.");
+  expect(markup).toContain("Rebuild on my PC");
+  expect(markup).toContain("Update from main");
   expect(markup).not.toContain("Revise the data model");
 });
 

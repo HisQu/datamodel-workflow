@@ -268,8 +268,23 @@ it("shows a waiting person step's instructions in place of its description", asy
   await show({ current: { stepKey: "review", position: 1, state: "waitingForYou", shown: "input" }, steps: new Map([["review", review]]), waitingRequest: request });
 
   expect(container.textContent).toContain(instructions);
+  expect(container.querySelector("details")).toBeNull();
   expect(container.textContent).not.toContain("The person reviews what the step before proposed.");
   expect(container.textContent).toContain("the-waiting-view");
+});
+
+// Spec: P2 / Johannes, 5 Nov 17:01: generic review-change-set instructions fold, without losing their text.
+it("folds a Run review's instructions and reveals them on request", async () => {
+  const instructions = "Review the fictional change set.";
+  const request = { number: 7, payload: { kind: "human_step_requested", step: "review@1", step_key: "review", instructions, inputs: [], translations: null, response: { kind: "review_change_set", input: "change_set" } } } as unknown as StepFocusView["waitingRequest"];
+  await show({ current: { stepKey: "review", position: 1, state: "waitingForYou", shown: "input" }, waitingRequest: request });
+  const fold = container.querySelector("details");
+  expect(fold).not.toBeNull();
+  expect(fold?.open).toBe(false);
+  expect(fold?.textContent).toContain(instructions);
+  expect(container.textContent).toContain("the-waiting-view");
+  await act(async () => { fold?.querySelector("summary")?.click(); await Promise.resolve(); });
+  expect(fold?.open).toBe(true);
 });
 
 it("opens a step that waits for you at its top, once for each request, not at the log's end above it", async () => {

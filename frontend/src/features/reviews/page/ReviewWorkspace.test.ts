@@ -8,10 +8,10 @@ import type { ChangeSetState, ReviewSubject } from "../../../api/content/reviewD
 import { RunMarginsContext, type RunMargins } from "../../threads";
 import ReviewWorkspace, { type ReviewPlace } from "./ReviewWorkspace";
 
-interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState; refused: Partial<Record<ReviewActionName, ReviewRefusal>>; units: boolean; unitsHead: string; fails: boolean }
+interface FictionalReview { subject: ReviewSubject | null; state: ChangeSetState; refused: Partial<Record<ReviewActionName, ReviewRefusal>>; units: boolean; unitsHead: string; fails: boolean; blocked: boolean }
 
 const { redirect, review, unit, pending, focusMounts } = vi.hoisted(() => {
-  const shown: FictionalReview = { subject: null, state: "open", refused: {}, units: false, unitsHead: "h1", fails: false };
+  const shown: FictionalReview = { subject: null, state: "open", refused: {}, units: false, unitsHead: "h1", fails: false, blocked: false };
   const unit = { key: "item:core", kind: "item", digest: "d", items: [{ kind: "ontology_module", itemId: "core" }], change: null, term: null, addedTriples: [], removedTriples: [], addedCount: 0, removedCount: 0, bulkRefusal: null };
   return { redirect: vi.fn(), review: shown, unit, pending: () => new Promise<never>(() => undefined), focusMounts: { count: 0 } };
 });
@@ -23,8 +23,8 @@ vi.mock("../../../api/content/reviewsApi", async () => {
   return {
     getReview: () => {
       if (review.fails) return Promise.reject(new Error("the review could not be read"));
-      const base = fixtures.fictionalReview({ reviewSubject: review.subject, actions: fixtures.servedActions(review.refused) });
-      return Promise.resolve({ ...base, changeSet: { ...base.changeSet, state: review.state } });
+      const base = review.blocked ? fixtures.fictionalBlockedReview() : fixtures.fictionalReview({ actions: fixtures.servedActions(review.refused) });
+      return Promise.resolve({ ...base, reviewSubject: review.subject, changeSet: { ...base.changeSet, state: review.state, originThreadEntries: ["thread-1#4"] } });
     },
   };
 });
@@ -33,10 +33,8 @@ vi.mock("../../../api/content/discussionsApi", () => ({ getReviewDiscussion: pen
 vi.mock("../../../api/content/reviewCollaborationApi", () => ({ listReviewRequests: pending }));
 vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ currentUserId: "u", nameOf: (id: string) => id, members: [] }) }));
 vi.mock("../state/useReviewPresence", () => ({ useReviewPresence: () => ({ present: [], newHead: false }) }));
-vi.mock("./ReviewHeader", () => ({ default: () => "header" }));
-vi.mock("./DecisionBar", () => ({ default: () => "decision" }));
+vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ projects: { status: "loaded", value: [{ projectId: "p", name: "Fictional Register" }] } }) }));
 vi.mock("../context/PresenceBar", () => ({ default: () => null }));
-vi.mock("../decide/DownloadMenu", () => ({ default: () => null }));
 vi.mock("../outline/OutlinePane", () => ({ default: () => "outline" }));
 vi.mock("../focus/FocusPane", async () => {
   const { useEffect } = await import("react");
@@ -64,8 +62,48 @@ async function show(place: ReviewPlace, margins: RunMargins | null = null): Prom
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   redirect.mockClear();
+  review.blocked = false;
   container = document.createElement("div");
   root = createRoot(container);
+});
+
+// Spec: P2 / Johannes, 5 Nov 17:01: one blocking sentence; the Run opens on the review and its actions,
+// with metadata and downloads preserved in a fold. Real DecisionBar and MergeBlocksNotice catch the duplicate.
+it("says the block once and folds Run context while keeping the decision and next-open available", async () => {
+  review.subject = { threadId: "thread-1", stepKey: "review" };
+  review.blocked = true;
+  review.units = true;
+  await show({ kind: "step", threadId: "thread-1" });
+  review.units = false;
+  expect(container.textContent.match(/reviews\.mergeBlocks\.title/g)).toHaveLength(1);
+  expect(container.textContent).toContain("Name a diocese.");
+  const bar = container.querySelector('section[aria-label="reviews.decisions.barLabel"]');
+  expect(bar?.closest("details")).toBeNull();
+  expect(bar?.querySelector<HTMLButtonElement>('[aria-keyshortcuts="n"]')?.disabled).toBe(false);
+  expect(bar?.textContent).toContain("reviews.decisions.actions.request_changes");
+  const header = container.querySelector("header");
+  const fold = header?.closest("details");
+  expect(fold).not.toBeNull();
+  expect(fold?.open).toBe(false);
+  expect(header?.querySelector("h4")?.textContent).toBe("Rename monks");
+  for (const text of ["reviews.page.proposedByYou", "reviews.page.mergesInto", "reviews.page.savedFrom", "reviews.curation.download.open"]) {
+    expect(fold?.textContent).toContain(text);
+  }
+  await act(async () => { fold?.querySelector("summary")?.click(); await Promise.resolve(); });
+  expect(fold?.open).toBe(true);
+  await act(async () => { [...fold?.querySelectorAll("button") ?? []].find((button) => button.textContent === "reviews.curation.download.open")?.click(); await Promise.resolve(); });
+  expect(fold?.textContent).toContain("reviews.curation.download.markdown");
+});
+
+// Spec: P2: a standalone/address review retains its initial context.
+it("keeps standalone context visible", async () => {
+  review.subject = null;
+  await show({ kind: "address" });
+  const header = container.querySelector("header");
+  expect(header?.querySelector("h2")?.textContent).toBe("Rename monks");
+  expect(header?.closest("details")?.open ?? true).toBe(true);
+  expect(header?.textContent).toContain("reviews.page.proposedByYou");
+  expect(header?.textContent).toContain("reviews.page.mergesInto");
 });
 
 afterEach(async () => {
