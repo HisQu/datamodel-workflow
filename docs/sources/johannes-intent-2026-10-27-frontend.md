@@ -3015,6 +3015,20 @@ On the Run view's scrolling (14:47):
 
 > Feedback: when not scrolled to the end, in the run view, don't scroll to the end when a new thing has been submitted, keep the current view and attach to the end, so we can keep the view and read there what has been processed
 
+On the live 3/710 Run (15:01–15:06):
+
+> Check the live run it kinda stalled, please help quick and unstuck the current run on 3/710
+> We approved the changeset in the background. We expected no human input intil the review step
+
+> Help the agent to get it done
+> We depend that this run runs through
+
+> Ok i trust you to get us unstuck
+
+With a screenshot of the sidebar showing "Änderungssatz · Model remission as a distinct papal grace with the supporting RG entry · in 58 Min." as its own row:
+
+> Add to the bug reports also that this is even shown when its not supposed to be used it must have slipped through. I wouldnhave expected it to just work!
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
