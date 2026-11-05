@@ -109,14 +109,14 @@ it("binds after loading, keeps an away reader still, and offers one jump that re
   await show(live(1, 5), null, "opened", true);
   expect(observedEnds).toHaveLength(1);
   const end = observedEnds[0];
-  await act(() => { observeEnd(false); });
+  await act(async () => { observeEnd(false); await Promise.resolve(); });
   scroll.mockClear();
   await show(live(1, 6), null, "opened", true);
   await show(live(1, 7), null, "opened", true);
   expect(scroll).not.toHaveBeenCalled();
   const buttons = [...host.querySelectorAll("button")].filter((button) => /New entries|Neue Einträge/.test(button.textContent));
   expect(buttons).toHaveLength(1);
-  await act(() => { buttons[0]?.click(); });
+  await act(async () => { buttons[0]?.click(); await Promise.resolve(); });
   expect(scroll.mock.contexts.at(-1)).toBe(end);
   expect(host.textContent).not.toMatch(/New entries|Neue Einträge/);
   scroll.mockClear();
@@ -126,19 +126,19 @@ it("binds after loading, keeps an away reader still, and offers one jump that re
 
 it("follows at the end, clears the offer on reaching it, and never offers for a prepend", async () => {
   await show(live(6, 9), null, "opened", true);
-  await act(() => { observeEnd(true); });
+  await act(async () => { observeEnd(true); await Promise.resolve(); });
   scroll.mockClear();
   await show(live(6, 10), null, "opened", true);
   expect(scroll.mock.contexts.at(-1)).toBe(observedEnds[0]);
   expect(host.textContent).not.toMatch(/New entries|Neue Einträge/);
-  await act(() => { observeEnd(false); });
+  await act(async () => { observeEnd(false); await Promise.resolve(); });
   scroll.mockClear();
   await show(live(1, 10), null, "opened", true);
   expect(scroll).not.toHaveBeenCalled();
   expect(host.textContent).not.toMatch(/New entries|Neue Einträge/);
   await show(live(1, 11), null, "opened", true);
   expect(host.textContent).toMatch(/New entries|Neue Einträge/);
-  await act(() => { observeEnd(true); });
+  await act(async () => { observeEnd(true); await Promise.resolve(); });
   expect(host.textContent).not.toMatch(/New entries|Neue Einträge/);
 });
 
