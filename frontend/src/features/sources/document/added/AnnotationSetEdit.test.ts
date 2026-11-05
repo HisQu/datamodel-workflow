@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
-import { act, createElement } from "react";
+import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter } from "react-router";
+import { createMemoryRouter, MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import "../../../../i18n";
 import { readAuthoredItem, type AuthoredItem } from "../../../../api/content/authoring/processAuthoringApi";
 import type { AnnotationSet } from "../../../../api/threads/liveMessages";
+import { WorkspaceController } from "../../../../shell/workspace/workspaceController";
+import { WorkspaceContext } from "../../../../shell/workspace/workspaceContext";
 import { withLabel } from "../../../annotation/annotationEditing";
 import { DraftGuardContext } from "../../../processAuthoring/draft/draftGuardContext";
 import AnnotationSetEdit from "./AnnotationSetEdit";
@@ -41,21 +43,27 @@ const STORED: AuthoredItem = {
 
 let host: HTMLDivElement;
 let root: Root;
+let router: ReturnType<typeof createMemoryRouter>;
+let controller: WorkspaceController;
+const page = (children: ReactNode) => createElement(WorkspaceContext.Provider, { value: controller.workspaceOf(controller.getSnapshot().activeTab, true) },
+  createElement(MemoryRouter, null, children));
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
+  controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "fictional-annotation-editor");
   save.mockReset().mockResolvedValue({ kind: "committed", changeSetId: "change-set-1" });
   vi.mocked(readAuthoredItem).mockResolvedValue(STORED);
 });
-afterEach(() => { act(() => { root.unmount(); }); host.remove(); });
+afterEach(() => { act(() => { root.unmount(); }); host.remove(); router.dispose(); });
 
 // Spec: W-15 (F88, F96; ADR-0031 D2): a merged annotation set is edited in place on Documents, and
 // one Save proposes the edited set through the "Edit an item" step as a replace of the artifact.
 it("saves the edited set through the edit step as the artifact's new content", async () => {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(AnnotationSetEdit, { projectId: "project", reference: `${ITEM}@${BLOB}`, name: "Annotations of a fictional entry", set: SET, onClose })));
+    root.render(page(createElement(AnnotationSetEdit, { projectId: "project", reference: `${ITEM}@${BLOB}`, name: "Annotations of a fictional entry", set: SET, onClose })));
     await Promise.resolve();
   });
   const relabel = async (index: number) => {
@@ -80,7 +88,7 @@ it("saves the edited set through the edit step as the artifact's new content", a
 // Spec: Sol S2: a second save starts from what the first saved, so it never undoes it.
 it("keeps a saved edit in the next save", async () => {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(AnnotationSetEdit, { projectId: "project", reference: `${ITEM}@${BLOB}`, name: "Annotations of a fictional entry", set: SET, onClose })));
+    root.render(page(createElement(AnnotationSetEdit, { projectId: "project", reference: `${ITEM}@${BLOB}`, name: "Annotations of a fictional entry", set: SET, onClose })));
     await Promise.resolve();
   });
   const click = async (text: string) => {
@@ -103,7 +111,7 @@ it("keeps a saved edit in the next save", async () => {
 // about another editor's on the page.
 it("closes through the draft guard, about this editor only", async () => {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(DraftGuardContext.Provider, { value: { register: () => () => undefined, requestClose } },
+    root.render(page(createElement(DraftGuardContext.Provider, { value: { register: () => () => undefined, requestClose } },
       createElement(AnnotationSetEdit, { projectId: "project", reference: `${ITEM}@${BLOB}`, name: "Annotations of a fictional entry", set: SET, onClose }))));
     await Promise.resolve();
   });
@@ -123,7 +131,7 @@ it("never writes from the draft guard while a save is running", async () => {
   const register = (_id: string, editor: { save: () => Promise<boolean> }) => { editors.push(editor); return () => undefined; };
   save.mockReturnValue(new Promise(() => undefined));
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(DraftGuardContext.Provider, { value: { register, requestClose } },
+    root.render(page(createElement(DraftGuardContext.Provider, { value: { register, requestClose } },
       createElement(AnnotationSetEdit, { projectId: "project", reference: `${ITEM}@${BLOB}`, name: "Annotations of a fictional entry", set: SET, onClose }))));
     await Promise.resolve();
   });

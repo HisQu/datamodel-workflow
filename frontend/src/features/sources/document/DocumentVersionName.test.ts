@@ -1,15 +1,24 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router";
+import { createMemoryRouter, MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import "../../../i18n";
 import { appPaths } from "../../../shared/routing/appPaths";
+import { WorkspaceController } from "../../../shell/workspace/workspaceController";
+import { WorkspaceContext } from "../../../shell/workspace/workspaceContext";
 import DocumentVersionName from "./DocumentVersionName";
 
 vi.mock("./useSourceDocument", () => ({ useDocumentName: () => "10700441" }));
 
 const VERSION = "0de5a51a".repeat(5);
-const render = (reference: string) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(DocumentVersionName, { reference })));
+const render = (reference: string) => {
+  const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
+  const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "fictional-document-name");
+  try {
+    return renderToStaticMarkup(createElement(WorkspaceContext.Provider, { value: controller.workspaceOf(controller.getSnapshot().activeTab, true) },
+      createElement(MemoryRouter, null, createElement(DocumentVersionName, { reference }))));
+  } finally { router.dispose(); }
+};
 const visibleText = (markup: string) => markup.replace(/<[^>]*>/g, "");
 
 // F163 (Daniel, 4 Nov): "belegt in" names the document and the part, linked to it; the raw address shows nowhere.
