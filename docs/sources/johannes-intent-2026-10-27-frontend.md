@@ -2960,6 +2960,18 @@ Choosing option 1 for the vertical graph's labels (07:26):
 >
 > I ll see it when its built
 
+On Run history round 2 (07:53–07:56):
+
+> Nice so it is all done what we wanted done tonight? How does the run history look like?
+
+> What failure
+
+> And you did a sol diagnoses of the error?
+
+> We are still at 5% tokens so we can probably do that Now
+
+> Ok agreed, if it might fi ish before 10 we can push it still as the tool is not being looked at durin first hour but ye we ll be fine
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
