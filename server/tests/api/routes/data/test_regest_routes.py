@@ -1,4 +1,4 @@
-"""Spec: R4 / IM-DOCUMENTS, 5 Nov: one TTL pair supplies the whole regest view."""
+"""Spec: R4 / IM-DOCUMENTS: read an exact example paired with its pinned TBox."""
 
 from __future__ import annotations
 
@@ -7,6 +7,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests.api.routes.data.knowledge_world import ok
+from tests.api.test_pinned_library_reads import _merged
+from tests.api.test_role_item_reads import _created
+from tests.data.knowledge.test_regest_view import ABOX, PREFIXES, PROFILE, TBOX
 from tests.support import at, each
 
 if TYPE_CHECKING:
@@ -14,47 +17,84 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.mongo_integration
 
-PREFIXES = """
-@prefix e: <https://example.invalid/> .
-@prefix oa: <http://www.w3.org/ns/oa#> .
-@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix dct: <http://purl.org/dc/terms/> .
-@prefix schema: <https://schema.org/> .
-"""
 
-
-def test_paired_ttl_is_a_readable_regest_without_extraction_records(api_world: ApiWorld) -> None:
-    response = api_world.client.post(
-        f"/api/projects/{api_world.project_id}/knowledge-data/regest-view",
-        headers=api_world.headers,
-        json={
-            "kind": "turtle",
-            "abox": PREFIXES
-            + """
-e:doc schema:text "Ada petitions." .
-e:s a e:Claim ; e:contains e:p .
-e:p a e:Part ; e:contains e:s .
-e:member rdf:subject e:ada ; rdf:predicate e:action ; rdf:object "petitions" ; dct:isPartOf e:s .
-""",
-            "tbox": PREFIXES + 'e:Claim rdfs:label "Petition" . e:Part rdfs:label "Clause" .',
-            "profile": {
-                "evidence": {"classes": ["https://example.invalid/Claim"]},
-                "roles": {
-                    "statement": ["https://example.invalid/Claim"],
-                    "part": ["https://example.invalid/Part"],
+def test_a_pinned_example_is_readable_without_extraction_records(api_world: ApiWorld) -> None:
+    client, headers, project = api_world.client, api_world.headers, api_world.project_id
+    actor = str(at(ok(client.get("/api/accounts/sessions/current", headers=headers)), "user", "id"))
+    profile = _merged(
+        client,
+        headers,
+        project,
+        actor,
+        [
+            _created(
+                {
+                    "name": "View",
+                    "schema": "dmw-abox-view/1",
+                    "content": PROFILE.model_dump(mode="json"),
+                }
+            )
+        ],
+    )
+    profile_ref = str(at(each(profile, "items")[0], "new"))
+    view = _merged(
+        client,
+        headers,
+        project,
+        actor,
+        [
+            _created(
+                {
+                    "name": "Bindings",
+                    "schema": "dmw-bindings/1",
+                    "content": {
+                        "module": "project",
+                        "libraries": {},
+                        "roles": {"abox_view": profile_ref.split("@", maxsplit=1)[0]},
+                    },
+                }
+            ),
+            {
+                "operation": "create",
+                "content": {
+                    "kind": "ontology_module",
+                    "name": "Fictional terms",
+                    "turtle": PREFIXES + TBOX,
                 },
             },
-        },
+            {
+                "operation": "create",
+                "content": {
+                    "kind": "few_shot_example",
+                    "name": "Ada's petition",
+                    "input_text": "A\U0001f600 echo echo",
+                    "source": None,
+                    "notes": "",
+                    "tags": [],
+                    "output_turtle": PREFIXES + ABOX,
+                },
+            },
+        ],
+    )
+    example = next(
+        str(at(item, "new"))
+        for item in each(view, "items")
+        if at(item, "kind") == "few_shot_example"
+    )
+    response = client.get(
+        f"/api/projects/{project}/knowledge-data/regest-view/examples/{example}",
+        headers=headers,
+        params={"version": str(view["head"])},
     )
     body = at(ok(response), "views", 0, "view")
-    assert at(body, "sources", 0, "text") == "Ada petitions."
-    assert [at(node, "label") for node in each(at(body, "nodes"))] == ["Clause", "Petition"]
+    assert at(body, "sources", 0, "text") == "A\U0001f600 echo echo"
+    assert [at(node, "label") for node in each(at(body, "nodes"))] == ["Clause", None, "Claim"]
     assert {
         (at(edge, "source"), at(edge, "target"))
         for edge in each(at(body, "relations"))
         if at(edge, "predicate") == "https://example.invalid/contains"
     } == {
         ("https://example.invalid/s", "https://example.invalid/p"),
+        ("https://example.invalid/t", "https://example.invalid/p"),
         ("https://example.invalid/p", "https://example.invalid/s"),
     }
