@@ -14,7 +14,8 @@ const onChanged = (): void => undefined;
 // Spec: FR-MODEL-2 / CU-7: the page names checks, shapes, focus and message before deciding.
 it("lists introduced violations and keeps the base's violations collapsed and explicitly non-blocking", () => {
   const markup = renderToStaticMarkup(createElement(MergeBlocksNotice, { review: fictionalBlockedReview(), technical: false, onChanged }));
-  expect(markup).toContain("This version cannot be merged");
+  // P2: the decision bar owns this sentence; the notice retains the reasons and fixes.
+  expect(markup).not.toContain("This version cannot be merged");
   expect(markup).toContain("<li>Consistency</li>");
   expect(markup).toContain("Fictional shapes");
   expect(markup).toContain("Benefice");
