@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.content.public.project import (
+    SKOS_NAMESPACE,
     BlankNode,
     ModelGraph,
     OxigraphRdfSyntax,
@@ -15,7 +16,7 @@ from dmw.content.public.project import (
 )
 from dmw.data.knowledge.graphs.regest_anchors import GraphIndex, anchors_for, sources_in
 from dmw.data.knowledge.graphs.regest_values import RegestNode, RegestRelation, RegestView
-from dmw.kernel.rdf_vocabularies import DCTERMS, RDF, RDF_TYPE, RDFS, SKOS
+from dmw.kernel.rdf_vocabularies import DCTERMS, RDF, RDF_TYPE, RDFS
 
 if TYPE_CHECKING:
     from dmw.content.public.process import AboxView
@@ -37,7 +38,7 @@ def project_regest_turtle(
 def _label(index: GraphIndex, key: str, language: str) -> str | None:
     labels = [
         v
-        for p in (RDFS["label"], SKOS["prefLabel"])
+        for p in (RDFS["label"], RdfIri(SKOS_NAMESPACE + "prefLabel"))
         for v in index.objects(key, p)
         if isinstance(v, RdfLiteral)
     ]

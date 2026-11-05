@@ -33,7 +33,7 @@ class GraphIndex:
             return value.value
         return "_:" + value.label if isinstance(value, BlankNode) else ""
 
-    def objects(self, key: str, predicate: Iri) -> tuple[Value, ...]:
+    def objects(self, key: str, predicate: Iri | RdfIri) -> tuple[Value, ...]:
         return self.rows.get(key, {}).get(predicate.value, ())
 
     def one(self, key: str, predicate: Iri) -> Value | None:
