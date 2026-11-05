@@ -25,6 +25,7 @@ let field: HTMLTextAreaElement;
 let root: Root;
 let observeEnd: (visible: boolean) => void;
 let observedEnds: Element[];
+let scroll: ReturnType<typeof vi.fn>;
 // The log has loaded, so its live socket is open; one state object, as the client keeps it between reads.
 const OPEN: LiveConnectionState = { status: "open" };
 const client = { loadEarlier: vi.fn(() => Promise.resolve()), connectionState: () => OPEN, subscribe: () => () => undefined } as unknown as ThreadLiveClient;
@@ -50,13 +51,14 @@ beforeEach(() => {
   observedEnds = [];
   vi.stubGlobal("IntersectionObserver", class {
     constructor(callback: IntersectionObserverCallback) {
-      observeEnd = (isIntersecting) => callback([{ isIntersecting } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+      observeEnd = (isIntersecting) => { callback([{ isIntersecting } as IntersectionObserverEntry], this as unknown as IntersectionObserver); };
     }
     observe(element: Element) { observedEnds.push(element); }
     disconnect() { /* nothing to stop */ }
   });
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
-  HTMLElement.prototype.scrollIntoView = vi.fn();
+  scroll = vi.fn();
+  HTMLElement.prototype.scrollIntoView = scroll;
   host = document.createElement("div");
   field = document.createElement("textarea");
   document.body.append(host, field);
@@ -107,15 +109,14 @@ it("binds after loading, keeps an away reader still, and offers one jump that re
   await show(live(1, 5), null, "opened", true);
   expect(observedEnds).toHaveLength(1);
   const end = observedEnds[0];
-  const scroll = vi.mocked(HTMLElement.prototype.scrollIntoView);
-  await act(async () => { observeEnd(false); });
+  await act(() => { observeEnd(false); });
   scroll.mockClear();
   await show(live(1, 6), null, "opened", true);
   await show(live(1, 7), null, "opened", true);
   expect(scroll).not.toHaveBeenCalled();
-  const buttons = [...host.querySelectorAll("button")].filter((button) => /New entries|Neue Einträge/.test(button.textContent ?? ""));
+  const buttons = [...host.querySelectorAll("button")].filter((button) => /New entries|Neue Einträge/.test(button.textContent));
   expect(buttons).toHaveLength(1);
-  await act(async () => { buttons[0]?.click(); });
+  await act(() => { buttons[0]?.click(); });
   expect(scroll.mock.contexts.at(-1)).toBe(end);
   expect(host.textContent).not.toMatch(/New entries|Neue Einträge/);
   scroll.mockClear();
@@ -125,26 +126,24 @@ it("binds after loading, keeps an away reader still, and offers one jump that re
 
 it("follows at the end, clears the offer on reaching it, and never offers for a prepend", async () => {
   await show(live(6, 9), null, "opened", true);
-  await act(async () => { observeEnd(true); });
-  const scroll = vi.mocked(HTMLElement.prototype.scrollIntoView);
+  await act(() => { observeEnd(true); });
   scroll.mockClear();
   await show(live(6, 10), null, "opened", true);
   expect(scroll.mock.contexts.at(-1)).toBe(observedEnds[0]);
   expect(host.textContent).not.toMatch(/New entries|Neue Einträge/);
-  await act(async () => { observeEnd(false); });
+  await act(() => { observeEnd(false); });
   scroll.mockClear();
   await show(live(1, 10), null, "opened", true);
   expect(scroll).not.toHaveBeenCalled();
   expect(host.textContent).not.toMatch(/New entries|Neue Einträge/);
   await show(live(1, 11), null, "opened", true);
   expect(host.textContent).toMatch(/New entries|Neue Einträge/);
-  await act(async () => { observeEnd(true); });
+  await act(() => { observeEnd(true); });
   expect(host.textContent).not.toMatch(/New entries|Neue Einträge/);
 });
 
 it("keeps the address and followEnd=false ahead of automatic end following", async () => {
   await show(live(1, 5), null, "opened", true);
-  const scroll = vi.mocked(HTMLElement.prototype.scrollIntoView);
   scroll.mockClear();
   await show(live(1, 6), 3, "entry link", true);
   expect(scroll.mock.contexts).toEqual([entryElement(3)]);
