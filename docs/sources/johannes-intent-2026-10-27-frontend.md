@@ -3068,6 +3068,8 @@ With a photo of Daniel's regest viewer (RG III 01482/1: the regest text with sta
 
 > The image is the regest viewer from daniel not the one in dmw in the review
 
+> And the view should be ttl agnostic, the spans and whole view should work purely on the ttl
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
