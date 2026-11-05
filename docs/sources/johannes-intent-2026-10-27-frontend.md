@@ -2972,6 +2972,20 @@ On Run history round 2 (07:53–07:56):
 
 > Ok agreed, if it might fi ish before 10 we can push it still as the tool is not being looked at durin first hour but ye we ll be fine
 
+On two rows in the live sidebar that look like Runs (a sent-back change set, a knowledge-data result "10300710"), with a screenshot (08:32–08:44):
+
+> can you tell me what these are?
+
+> because i can't rename them and they don'T appear to be regular runs
+
+> and why they don'T live in runs, are there no runs that produce them, whats the issue here, or are they doubled with the repsective run threads on the left and we shoudn'T actually show these extra
+
+> i thought that was supposed to be fixed over night, did that not run through review?
+
+> If there is a changeset though, is there a review step for it?
+
+> ok but if its no run it shoudn'T have the look of a run
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
