@@ -283,7 +283,7 @@ it("folds a Run review's instructions and reveals them on request", async () => 
   expect(fold?.open).toBe(false);
   expect(fold?.textContent).toContain(instructions);
   expect(container.textContent).toContain("the-waiting-view");
-  await act(async () => { fold?.querySelector("summary")?.click(); });
+  await act(async () => { fold?.querySelector("summary")?.click(); await Promise.resolve(); });
   expect(fold?.open).toBe(true);
 });
 

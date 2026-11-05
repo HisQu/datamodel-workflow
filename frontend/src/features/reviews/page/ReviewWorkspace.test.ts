@@ -89,9 +89,9 @@ it("says the block once and folds Run context while keeping the decision and nex
   for (const text of ["reviews.page.proposedByYou", "reviews.page.mergesInto", "reviews.page.savedFrom", "reviews.curation.download.open"]) {
     expect(fold?.textContent).toContain(text);
   }
-  await act(async () => { fold?.querySelector("summary")?.click(); });
+  await act(async () => { fold?.querySelector("summary")?.click(); await Promise.resolve(); });
   expect(fold?.open).toBe(true);
-  await act(async () => { [...fold?.querySelectorAll("button") ?? []].find((button) => button.textContent === "reviews.curation.download.open")?.click(); });
+  await act(async () => { [...fold?.querySelectorAll("button") ?? []].find((button) => button.textContent === "reviews.curation.download.open")?.click(); await Promise.resolve(); });
   expect(fold?.textContent).toContain("reviews.curation.download.markdown");
 });
 
