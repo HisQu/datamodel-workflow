@@ -25,7 +25,7 @@ let field: HTMLTextAreaElement;
 let root: Root;
 let observeEnd: (visible: boolean) => void;
 let observedEnds: Element[];
-let scroll: ReturnType<typeof vi.fn>;
+let scroll: ReturnType<typeof vi.fn<HTMLElement["scrollIntoView"]>>;
 // The log has loaded, so its live socket is open; one state object, as the client keeps it between reads.
 const OPEN: LiveConnectionState = { status: "open" };
 const client = { loadEarlier: vi.fn(() => Promise.resolve()), connectionState: () => OPEN, subscribe: () => () => undefined } as unknown as ThreadLiveClient;
@@ -57,7 +57,7 @@ beforeEach(() => {
     disconnect() { /* nothing to stop */ }
   });
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
-  scroll = vi.fn();
+  scroll = vi.fn<HTMLElement["scrollIntoView"]>();
   HTMLElement.prototype.scrollIntoView = scroll;
   host = document.createElement("div");
   field = document.createElement("textarea");
