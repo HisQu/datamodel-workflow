@@ -131,6 +131,8 @@ export type ThreadIntentKind = ThreadIntent["kind"];
  * the view's Start does.
  */
 export interface PrepareOptions {
+  /** A command explicitly named Open beside keeps that placement instead of the content preference. */
+  readonly placement?: "beside";
   /** Become the tab's current place instead of a step after it, as `/threads` does (F108). */
   readonly inPlace?: boolean;
 }

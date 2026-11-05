@@ -76,6 +76,7 @@ class UserPreferencesBody(ResponseBody):
     )
     workflow_graph_layout: WorkflowGraphLayout
     open_help_in_new_tab: bool
+    open_content_in_new_tab: bool
     auto_settle_after: AutoSettleAfter = Field(
         description="After how long without activity a Thread settles itself in your list."
     )
@@ -104,6 +105,7 @@ class UserPreferencesBody(ResponseBody):
             personal_memory_policy=preferences.personal_memory_policy,
             workflow_graph_layout=preferences.workflow_graph_layout,
             open_help_in_new_tab=preferences.open_help_in_new_tab,
+            open_content_in_new_tab=preferences.open_content_in_new_tab,
             auto_settle_after=preferences.auto_settle_after,
             favourite_workflows=sorted(preferences.favourite_workflows),
             starred_llms=[StarredLlmBody.of(star) for star in preferences.starred_llms],
@@ -140,6 +142,7 @@ class UserPreferencesChangeBody(RequestBody):
     personal_memory_policy: PersonalMemoryPolicy | None = None
     workflow_graph_layout: WorkflowGraphLayout | None = None
     open_help_in_new_tab: bool | None = None
+    open_content_in_new_tab: bool | None = None
     auto_settle_after: AutoSettleAfter | None = None
     favourite_workflow: FavouriteWorkflowChangeBody | None = Field(
         default=None, description="Star or unstar one Workflow; the others stay as they are."
@@ -171,6 +174,7 @@ async def change_preferences(
         personal_memory_policy=body.personal_memory_policy,
         workflow_graph_layout=body.workflow_graph_layout,
         open_help_in_new_tab=body.open_help_in_new_tab,
+        open_content_in_new_tab=body.open_content_in_new_tab,
         auto_settle_after=body.auto_settle_after,
         favourite_workflow=(
             None

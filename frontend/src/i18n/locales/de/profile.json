@@ -43,6 +43,7 @@
     "title": "Verbindungen"
   },
   "displayName": "Name",
+  "contentView": {"opens": "Inhalte öffnen sich"},
   "email": "E-Mail",
   "helpView": {
     "newTab": "In einem neuen Tab",

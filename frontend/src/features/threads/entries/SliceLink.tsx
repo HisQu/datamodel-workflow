@@ -21,7 +21,7 @@ export default function SliceLink({ value, entry }: { value: unknown; entry: num
       {commit === null ? null : (
         <>
           {" "}
-          <WorkspaceLink route={slicePath(commit, { threadId, entry })} placement="beside" className="app-link app-link-cue-away underline">
+          <WorkspaceLink route={slicePath(commit, { threadId, entry })} placement="content" className="app-link app-link-cue-away underline">
             {t("threads.toolTurn.browseTerms")}
           </WorkspaceLink>
         </>

@@ -184,10 +184,10 @@ describe("Documents sidebar with several corpora", () => {
     await render();
     await search("charter");
     expect(vi.mocked(searchApi.searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "charter", scope: { corpusIds: ["letters"] } });
-    // F140: a plain click opens the whole document beside, and this pane stays where it is.
+    // F140, Johannes 5 Nov 17:51: the whole document follows the workspace's content preference.
     const row = [...host.querySelectorAll<HTMLAnchorElement>("li a")].find((link) => link.textContent.includes("charter"));
     await act(async () => { row?.click(); await Promise.resolve(); });
-    expect(workspaceOpen.mock.lastCall).toEqual(["/documents/letters-1@d1", { placement: "beside" }]);
+    expect(workspaceOpen.mock.lastCall).toEqual(["/documents/letters-1@d1", { placement: "content" }]);
     expect(shownPath).toBe("/documents");
   });
 

@@ -45,6 +45,7 @@ async def test_a_new_account_reads_the_defaults(accounts: AccountsModule) -> Non
     assert UserPreferences().workflow_graph_density is WorkflowGraphDensity.STANDARD
     assert UserPreferences().workflow_graph_layout is WorkflowGraphLayout.HORIZONTAL
     assert UserPreferences().open_help_in_new_tab is True
+    assert UserPreferences().open_content_in_new_tab is True
     # D-4 / PK-10: agents may not save until their host chooses otherwise.
     assert UserPreferences().personal_memory_policy is PersonalMemoryPolicy.OFF
     assert (
@@ -235,6 +236,34 @@ async def test_each_setting_changes_on_its_own(accounts: AccountsModule) -> None
     assert changed == UserPreferences(
         workflow_graph_density=WorkflowGraphDensity.DETAILED, open_help_in_new_tab=False
     )
+    # Spec: Johannes, 5 Nov 17:51: change Content opens independently of Help opens.
+    changed = await accounts.preferences.change(
+        principal, UserPreferencesChange(open_content_in_new_tab=False)
+    )
+    assert changed.open_content_in_new_tab is False
+    assert changed.open_help_in_new_tab is False
+    changed = await accounts.preferences.change(
+        principal, UserPreferencesChange(open_help_in_new_tab=True)
+    )
+    assert changed.open_content_in_new_tab is False
+
+
+async def test_older_preferences_default_content_to_new_tab_without_rewriting(
+    accounts: AccountsModule, mongo_accounts_settings: DmwSettings
+) -> None:
+    """Spec: Johannes, 5 Nov 17:51: older records keep working, with no migration."""
+    administrator = await set_up_administrator(accounts)
+    async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
+        users = connection.document_collection(USERS_COLLECTION_NAME)
+        assert await users.update_one(
+            {"_id": administrator.id.value},
+            {"$set": {"preferences": {"open_help_in_new_tab": False}}},
+        )
+        before = await users.find_one({"_id": administrator.id.value})
+        preferences = await accounts.preferences.read(principal_of(administrator))
+        assert preferences.open_content_in_new_tab is True
+        assert preferences.open_help_in_new_tab is False
+        assert await users.find_one({"_id": administrator.id.value}) == before
 
 
 async def test_an_account_stored_before_the_settings_existed_reads_the_defaults(

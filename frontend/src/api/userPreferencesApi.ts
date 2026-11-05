@@ -43,6 +43,8 @@ export interface UserPreferences {
   readonly workflowGraphLayout: WorkflowGraphLayout;
   /** Whether help opens in its own tab, or in place of the page (web-app.md WA-6). */
   readonly openHelpInNewTab: boolean;
+  /** Content links open a new tab by default; explicit placement commands keep their place. */
+  readonly openContentInNewTab: boolean;
   /** After how long without activity a Thread settles itself in the person's list (F69). */
   readonly autoSettleAfter: AutoSettleAfter;
   /** The Workflows the person starred, by item ID: every version of each (F97). */
@@ -82,7 +84,7 @@ export function sameStarredLlm(left: StarredLlm, right: StarredLlm): boolean {
 export type UserPreferencesChange = Partial<Omit<UserPreferences, "favouriteWorkflows" | "starredLlms" | "reasoningLevels" | "installationReasoningLevels">> & { readonly favouriteWorkflow?: FavouriteWorkflowChange; readonly starredLlm?: StarredLlmChange; readonly reasoningLevel?: ReasoningLevelChange };
 
 /** What an account without stored settings reads as; the server's defaults. The installation's levels are the server's to say. */
-export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "off", openHelpInNewTab: true, autoSettleAfter: "off", favouriteWorkflows: new Set(), starredLlms: [], reasoningLevels: {}, installationReasoningLevels: {} };
+export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "off", openHelpInNewTab: true, openContentInNewTab: true, autoSettleAfter: "off", favouriteWorkflows: new Set(), starredLlms: [], reasoningLevels: {}, installationReasoningLevels: {} };
 
 function decodeLevels(preferences: JsonObject, member: string): Readonly<Record<string, string>> {
   const levels = readArray(preferences[member] ?? [], "reasoning levels", (item) => {
@@ -101,6 +103,7 @@ function decodePreferences(body: unknown): UserPreferences {
     personalMemoryPolicy: readOneOf(preferences, "personal_memory_policy", PERSONAL_MEMORY_POLICIES),
     workflowGraphLayout: readOneOf(preferences, "workflow_graph_layout", WORKFLOW_GRAPH_LAYOUTS),
     openHelpInNewTab: readBoolean(preferences, "open_help_in_new_tab"),
+    openContentInNewTab: readBoolean(preferences, "open_content_in_new_tab"),
     autoSettleAfter: readOneOf(preferences, "auto_settle_after", AUTO_SETTLE_CHOICES),
     favouriteWorkflows: new Set(readStringList(preferences, "favourite_workflows")),
     starredLlms: readArray(preferences["starred_llms"] ?? [], "starred LLMs", (item) => {
@@ -122,6 +125,7 @@ export function changeUserPreferences(change: UserPreferencesChange): Promise<Us
     ...(change.personalMemoryPolicy === undefined ? {} : { personal_memory_policy: change.personalMemoryPolicy }),
     ...(change.workflowGraphLayout === undefined ? {} : { workflow_graph_layout: change.workflowGraphLayout }),
     ...(change.openHelpInNewTab === undefined ? {} : { open_help_in_new_tab: change.openHelpInNewTab }),
+    ...(change.openContentInNewTab === undefined ? {} : { open_content_in_new_tab: change.openContentInNewTab }),
     ...(change.autoSettleAfter === undefined ? {} : { auto_settle_after: change.autoSettleAfter }),
     ...(change.favouriteWorkflow === undefined ? {} : { favourite_workflow: change.favouriteWorkflow }),
     ...(change.starredLlm === undefined ? {} : { starred_llm: { llm: { route_kind: change.starredLlm.llm.routeKind, route: change.starredLlm.llm.route, model_id: change.starredLlm.llm.modelId }, starred: change.starredLlm.starred } }),

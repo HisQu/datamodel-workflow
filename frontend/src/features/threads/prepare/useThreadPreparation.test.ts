@@ -23,8 +23,15 @@ function preparation(): ThreadPreparation {
 
 const letter = { document: { documentId: "letter-1", version: "v1" }, label: "Letter 1" };
 
-it("starts work on a document beside it: the preparation, and so the Thread its Start opens there, sits next to the document (F31, WA-10)", () => {
+it("starts work on a document with the shared content placement (Johannes, 5 Nov 17:51; F31, WA-10)", () => {
   preparation().prepare({ kind: "run", projectId: "fictional-project", returnTo: "/documents/letter-1@v1", workflow: null, entries: [letter], corpusVersion: "letters@c1" });
+  expect(workspaceOpen).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^\/threads\/new\?/), { placement: "content", replace: false });
+});
+
+// Spec: Johannes, 5 Nov 17:51: an explicitly named beside command keeps its placement.
+it("keeps the explicit New run beside command beside", () => {
+  workspaceOpen.mockClear();
+  preparation().prepare({ kind: "run", projectId: "fictional-project", returnTo: "/documents/letter-1@v1", workflow: null, entries: [letter], corpusVersion: null }, { placement: "beside" });
   expect(workspaceOpen).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^\/threads\/new\?/), { placement: "beside", replace: false });
 });
 

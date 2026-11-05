@@ -84,7 +84,7 @@ export class WorkspaceController {
   /** The second route of an old split or `beside` link, opened beside once on start. */
   private pendingSide: AppPath | { readonly subjectOfThread: string } | null = null;
 
-  constructor(private readonly browser: WorkspaceWindow, private readonly storageKey: string) {
+  constructor(private readonly browser: WorkspaceWindow, private readonly storageKey: string, private openContentInNewTab = true) {
     const { pathname, search, hash } = browser.router.state.location;
     this.lastEntry = entryStateOf(browser.router.state.location).dmwEntry ?? 0;
     const legacy = translateLegacyLink({ pathname, search, hash });
@@ -143,6 +143,7 @@ export class WorkspaceController {
   /** The `Workspace` a component in tab `tab` gets. */
   workspaceOf(tab: TabId, isActive: boolean): Workspace {
     return {
+      contentPlacement: this.snapshot.contentPlacement,
       tab,
       isActive,
       open: (route, options) => { this.open(tab, route, options?.placement ?? "active", options?.replace === true); },
@@ -213,6 +214,11 @@ export class WorkspaceController {
 
   // ---- Commands -------------------------------------------------------------------------
 
+  setContentOpensInNewTab(inNewTab: boolean): void {
+    this.openContentInNewTab = inNewTab;
+    this.refresh();
+  }
+
   open(from: TabId, route: AppPath, placement: Placement, replace = false): void {
     if (!this.browser.isWorkspacePath(route)) {
       this.leaveFor(route, false, null);
@@ -220,7 +226,7 @@ export class WorkspaceController {
     }
     const tab = tabById(this.model, from) ?? activeTab(this.model);
     if (tab === null) return;
-    switch (placement) {
+    switch (placement === "content" ? this.snapshot.contentPlacement : placement) {
       case "active":
         this.navigateTab(tab, route, replace);
         break;
@@ -457,6 +463,7 @@ export class WorkspaceController {
     const tab = activeTab(this.model);
     const route = tab === null ? START_PAGE : this.routeOf(tab);
     return {
+      contentPlacement: this.openContentInNewTab ? "newTab" : "active",
       activeTab: tab?.getId() ?? "",
       activeLocation: pathParts(route),
       activeMatches: matchesOf(tab === null ? undefined : this.routers.get(tab.getId())),
@@ -471,6 +478,7 @@ export class WorkspaceController {
     const next = this.readSnapshot();
     const current = this.snapshot;
     if (
+      next.contentPlacement === current.contentPlacement &&
       next.activeTab === current.activeTab &&
       createPath(next.activeLocation) === createPath(current.activeLocation) &&
       next.activeMatches.map(({ route }) => route.id).join() === current.activeMatches.map(({ route }) => route.id).join() &&

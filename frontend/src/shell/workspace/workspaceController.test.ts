@@ -67,6 +67,26 @@ describe("the workspace owner (F90)", () => {
     expect(groupCount(controller)).toBe(2);
   });
 
+  // Spec: the account choice applies to existing tabs, while in-place opens retain draft guards.
+  it("uses an updated content choice and keeps an unsaved draft until its guard agrees", async () => {
+    const { controller, active, address, tabRouter } = start("/documents");
+    const caller = active();
+    controller.setContentOpensInNewTab(false);
+    const tab = tabRouter(caller);
+    tab.getBlocker("draft", () => true);
+    controller.workspaceOf(caller, true).open("/items/read@v1", { placement: "content" });
+    await settle();
+    expect(address()).toBe("/documents");
+    tab.state.blockers.get("draft")?.proceed?.();
+    await settle();
+    tab.deleteBlocker("draft");
+    expect(address()).toBe("/items/read@v1");
+    expect(controller.listTabs()).toHaveLength(1);
+    controller.setContentOpensInNewTab(true);
+    controller.workspaceOf(caller, true).open("/documents/letter@v1", { placement: "content" });
+    expect(controller.listTabs()).toHaveLength(2);
+  });
+
   // Spec: SH-1a accepted design: closed routes persist with the layout and reopen in the chosen group.
   it("remembers a guarded close only when accepted, saves it, and reopens its exact route in the caller's group", () => {
     const { controller, active, detach } = start("/documents/example@v1?view=source#entry-2");

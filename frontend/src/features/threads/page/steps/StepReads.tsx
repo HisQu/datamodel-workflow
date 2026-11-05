@@ -39,7 +39,7 @@ export default function StepReads({ reads, node, bindings }: StepReadsProps) {
           <WorkspaceLink
             key={`${read.slot}:${read.reference}`}
             route={appPaths.item(read.reference)}
-            placement="beside"
+            placement="content"
             className="app-link app-link-cue-away underline"
             title={read.role === null ? slot : t("threads.steps.boundBy", { slot, role: spaced(read.role) })}
           >

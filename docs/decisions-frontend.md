@@ -3535,6 +3535,8 @@ rule).**
 
 ### F140 · A hit opens the whole document, in a new tab
 
+**Updated (Johannes, 5 Nov 17:51; [his choice](sources/johannes-intent-2026-10-27-frontend.md)).** Search hits and other content links follow the account's **Content opens: In a new tab / In place of the page** setting, beside Help opens in Personal preferences. Default: a new tab. Explicit Open beside stays beside. Existing accounts read the default without a migration. This supersedes the fixed beside placement described below.
+
 **His request.** Clicking a result opens the whole document, "not … the head only", and "always open in new tab"; the
 split icon's behaviour "should be the default".
 **What the code does.** In the sidebar a hit links to the document at its best-matching segment:

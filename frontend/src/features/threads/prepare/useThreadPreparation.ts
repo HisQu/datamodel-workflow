@@ -7,8 +7,8 @@ import type { PrepareOptions, ThreadIntent, ThreadPreparation } from "./threadIn
 /**
  * `threads.prepare(intent)` (WA-11): the one way a feature starts work. It opens the Thread
  * view in preparation through the workspace (WA-10) and does nothing else: no model call, no
- * Thread on the server. Work that has a context to keep in view (`returnTo`) opens beside it,
- * in the neighbouring tab group, so the document or item stays visible (F31, F90). Work
+ * Thread on the server. Work with a context (`returnTo`) follows the account's content-opening
+ * choice (Johannes, 5 Nov 17:51); an explicitly named beside command keeps its placement. Work
  * started from the Threads section itself opens in place.
  */
 export function useThreadPreparation(): ThreadPreparation {
@@ -16,7 +16,7 @@ export function useThreadPreparation(): ThreadPreparation {
   return useMemo(
     () => ({
       prepare: (intent: ThreadIntent, options?: PrepareOptions) => {
-        workspace.open(preparationPath({ intent, requestKey: newClientKey() }), { placement: intent.returnTo === null ? "active" : "beside", replace: options?.inPlace === true });
+        workspace.open(preparationPath({ intent, requestKey: newClientKey() }), { placement: options?.placement ?? (intent.returnTo === null ? "active" : "content"), replace: options?.inPlace === true });
       },
     }),
     [workspace],

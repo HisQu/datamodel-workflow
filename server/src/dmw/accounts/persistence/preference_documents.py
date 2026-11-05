@@ -43,6 +43,7 @@ class PreferencesDocument(StoredDocument):
     personal_memory_policy: PersonalMemoryPolicy = PersonalMemoryPolicy.OFF
     workflow_graph_layout: WorkflowGraphLayout = WorkflowGraphLayout.HORIZONTAL
     open_help_in_new_tab: bool = True
+    open_content_in_new_tab: bool = True
     auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
     favourite_workflows: list[str] = Field(default_factory=list)
     starred_llms: list[_StarredLlmDocument] = Field(default_factory=list)
@@ -59,6 +60,7 @@ class PreferencesDocument(StoredDocument):
             personal_memory_policy=self.personal_memory_policy,
             workflow_graph_layout=self.workflow_graph_layout,
             open_help_in_new_tab=self.open_help_in_new_tab,
+            open_content_in_new_tab=self.open_content_in_new_tab,
             auto_settle_after=self.auto_settle_after,
             favourite_workflows=frozenset(self.favourite_workflows),
             starred_llms=tuple(

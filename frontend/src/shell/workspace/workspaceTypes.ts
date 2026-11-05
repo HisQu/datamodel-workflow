@@ -20,6 +20,7 @@ export type TabId = string;
 
 /** What the window's chrome and the tabs read: the tab worked in, where it is, what is open, and which tabs' sidebars are closed. */
 export interface WorkspaceSnapshot {
+  readonly contentPlacement: "active" | "newTab";
   readonly activeTab: TabId;
   readonly activeLocation: Path;
   /** The active tab's matched routes, whose `handle` names the page's help (WA-6) and more. */
@@ -35,8 +36,9 @@ export interface WorkspaceSnapshot {
  * Where `open` puts a route: `active` replaces the calling tab's page, as a link does;
  * `newTab` opens a tab beside it in its group; `beside` opens it in the neighbouring group,
  * creating one to the right if there is none. A route already open there is focused.
+ * `content` follows the account's Content opens preference, resolved by the workspace owner.
  */
-export type Placement = "active" | "newTab" | "beside";
+export type Placement = "active" | "newTab" | "beside" | "content";
 
 export interface OpenOptions {
   readonly placement: Placement;
@@ -45,6 +47,8 @@ export interface OpenOptions {
 }
 
 export interface Workspace {
+  /** The resolved content default, for the shared open-action buttons' offer filtering. */
+  readonly contentPlacement: "active" | "newTab";
   /** The tab the calling component renders in; outside the tabs, the active one. */
   readonly tab: TabId;
   /** Whether the calling tab is the one worked in: only it answers window-wide keys. */

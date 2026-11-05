@@ -45,6 +45,7 @@
   "displayName": "Name",
   "email": "Email",
   "helpView": {"newTab": "In a new tab", "opens": "Help opens", "samePage": "In place of the page"},
+  "contentView": {"opens": "Content opens"},
   "logout": "Sign out",
   "memories": {
     "personalPolicy": "Agents may save memories",

@@ -72,6 +72,13 @@ export default function PersonalPreferences() {
           onChange={(opening) => void changePreferences({ openHelpInNewTab: opening === "newTab" })}
           disabled={busy}
         />
+        <OptionCard
+          label={t("profile.contentView.opens")}
+          value={preferences.openContentInNewTab ? "newTab" : "samePage"}
+          options={HELP_OPENINGS.map((opening) => ({ value: opening, label: t(`profile.helpView.${opening}`) }))}
+          onChange={(opening) => void changePreferences({ openContentInNewTab: opening === "newTab" })}
+          disabled={busy}
+        />
         {administrator ? <SignUpNotifications /> : null}
       </div>
       {error === null ? null : <ErrorNotice error={error} compact={true} className="mt-3" />}

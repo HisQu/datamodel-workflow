@@ -32,6 +32,7 @@ DEFAULTS = {
     "workflow_graph_layout": "horizontal",
     "personal_memory_policy": "off",
     "open_help_in_new_tab": True,
+    "open_content_in_new_tab": True,
     "auto_settle_after": "off",
     "favourite_workflows": [],
     "starred_llms": [],
@@ -79,6 +80,15 @@ def test_each_user_reads_and_changes_only_their_own_settings(tmp_path: Path) -> 
         )
         assert help_in_place.json()["open_help_in_new_tab"] is False
         assert help_in_place.json()["workflow_graph_layout"] == "vertical"
+        # Johannes, 5 Nov 17:51: content has its own account setting; Help stays as chosen.
+        content_in_place = client.patch(
+            PATH, headers=_bearer(member), json={"open_content_in_new_tab": False}
+        )
+        assert content_in_place.status_code == 200, content_in_place.text
+        assert content_in_place.json()["open_content_in_new_tab"] is False
+        assert content_in_place.json()["open_help_in_new_tab"] is False
+        assert client.get(PATH, headers=_bearer(member)).json() == content_in_place.json()
+        assert client.get(PATH, headers=_bearer(administrator)).json() == DEFAULTS
         # Their own reasoning level for one agent, over the installation's.
         level = {"agent_id": "codex", "effort_id": "high"}
         leveled = client.patch(PATH, headers=_bearer(member), json={"reasoning_level": level})
