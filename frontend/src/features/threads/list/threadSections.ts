@@ -96,8 +96,9 @@ export function threadSections(
     const placement = placements.get(summary.threadId);
     const thread = { summary, placement, place: inboxPlace(placement, now) };
     const section = sectionOf(thread, currentUserId);
-    // What waits for this person's input is never folded away under Shared (23:23, on Johannes's 23:04 words).
-    sections[section === "shared" && waitingForMe.has(summary.threadId) ? "active" : section].push(thread);
+    // A Run that waits work for this person is in view, never folded under Shared, Working, Snoozed or Settled: when there
+    // is action to do, it halts the Run (Johannes, 5 Nov 08:45); a pin keeps its place.
+    sections[section !== "pinned" && waitingForMe.has(summary.threadId) ? "active" : section].push(thread);
   }
   for (const section of THREAD_SECTIONS) sections[section].sort(ORDER[section](now));
   return sections;
