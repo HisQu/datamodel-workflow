@@ -3070,6 +3070,8 @@ With a photo of Daniel's regest viewer (RG III 01482/1: the regest text with sta
 
 > And the view should be ttl agnostic, the spans and whole view should work purely on the ttl
 
+> Like the end of the modelling workflow, produces a selfcontained working tbox abox pair anyways, why not present the merge set for tbox alongside the abox in the regestviewer?
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
