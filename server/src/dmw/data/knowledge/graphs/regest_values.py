@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import Literal
 
-if TYPE_CHECKING:
-    from dmw.content.public.project import RdfTriple
+from dmw.content.public.project import RdfTriple  # noqa: TC001 - TypeAdapter needs this at runtime.
 
 
 @dataclass(frozen=True, slots=True)
