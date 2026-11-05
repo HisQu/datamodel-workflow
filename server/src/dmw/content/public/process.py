@@ -1,6 +1,7 @@
 """Process definitions: prompts, label lists, steps, Workflows, tools, skills and artifacts, with
 their value kinds, selectors and step catalogue (public, Q-132)."""
 
+from dmw.content.process.abox_view import ABOX_VIEW_SCHEMA, AboxView
 from dmw.content.process.artifacts import (
     ANNOTATION_SET_SCHEMA,
     ArtifactContent,
@@ -267,6 +268,7 @@ from dmw.content.process.workflows import (
 from dmw.kernel.released_ontologies import ReleasedOntology, released_ontology
 
 __all__ = [
+    "ABOX_VIEW_SCHEMA",
     "ANNOTATION_SET_SCHEMA",
     "BINDINGS_SCHEMA",
     "DESTINATION_SEPARATOR",
@@ -287,6 +289,7 @@ __all__ = [
     "TERM_PROPERTIES_SCHEMA",
     "UPLOADED_VALUE_KINDS",
     "AboxBatchContent",
+    "AboxView",
     "AcceptedInstanceDataSelector",
     "AgentStepDefinition",
     "AnnotationDestination",

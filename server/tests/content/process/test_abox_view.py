@@ -8,7 +8,10 @@ from typing import TYPE_CHECKING, Final
 import pytest
 from pydantic import ValidationError
 
+from dmw.content.ontology.model_graph import ModelGraph
 from dmw.content.process.artifacts import ArtifactContent
+from dmw.content.public.process import ABOX_VIEW_SCHEMA, AboxView, artifact_content_as
+from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -220,3 +223,61 @@ def test_a_profile_that_names_text_facts_dates_and_amounts_is_kept_as_written() 
 def test_text_facts_dates_and_amounts_that_do_not_fit_are_refused(content: JsonValue) -> None:
     with pytest.raises(ValidationError):
         _artifact(content)
+
+
+@pytest.mark.parametrize("namespace", ["https://example.invalid/one#", "urn:fictional:two:"])
+def test_class_roles_follow_only_subclasses_and_ignore_label_edits(namespace: str) -> None:
+    # Spec: regest-view-plan-2026-11-05 P1 + clarification: two unrelated profiles classify
+    # their statements/parts transitively, with cycle protection, unchanged by label edits.
+    written: JsonValue = {
+        "evidence": {"classes": [MENTION]},
+        "roles": {"statement": [f"{namespace}Claim"], "part": [f"{namespace}Piece"]},
+    }
+    profile = artifact_content_as(_artifact(written), ABOX_VIEW_SCHEMA, AboxView)
+    other = "urn:fictional:other:"
+    syntax = OxigraphRdfSyntax()
+    for label in ("Original", "Renamed"):
+        parsed = syntax.parse_turtle(
+            f'''@prefix x: <{namespace}> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+x:Specific rdfs:subClassOf x:Middle .
+x:Middle rdfs:subClassOf x:Claim, x:Specific .
+x:Small rdfs:subClassOf x:Piece .
+x:Both rdfs:subClassOf x:Specific, x:Small .
+x:Misleading rdfs:subPropertyOf x:Claim .
+x:Claim rdfs:label "{label}" .
+<{other}Claim> rdfs:label "{label}" .
+'''.encode(),
+            maximum_triples=50,
+        )
+        ontology = ModelGraph(modules=(), triples=frozenset(parsed.triples), terms={})
+
+        assert profile.classify([f"{namespace}Specific"], ontology) == frozenset({"statement"})
+        assert profile.classify([f"{namespace}Small"], ontology) == frozenset({"part"})
+        assert profile.classify([f"{namespace}Both"], ontology) == frozenset({"statement", "part"})
+        assert profile.classify([f"{namespace}Claim"], ontology) == frozenset({"statement"})
+        assert (
+            profile.classify([f"{namespace}Misleading", f"{other}Claim"], ontology) == frozenset()
+        )
+        assert profile.classify([], ontology) == frozenset()
+
+
+@pytest.mark.parametrize(
+    "roles",
+    [{"section": [MENTION]}, {"statement": ["not an IRI"]}, {"part": []}, {"label": "Claim"}],
+)
+def test_class_roles_reject_unknown_keys_words_and_invalid_classes(roles: JsonValue) -> None:
+    # Spec: P1's approved class-only slice accepts only statement/part class IRIs.
+    with pytest.raises(ValidationError):
+        _artifact({"evidence": {"classes": [MENTION]}, "roles": roles})
+
+
+def test_an_existing_profile_needs_no_roles_and_keeps_its_stored_shape() -> None:
+    # Spec: P1 revised contract preserves existing profiles and readers without migration.
+    artifact = _artifact({"evidence": {"classes": [MENTION]}})
+    profile = artifact_content_as(artifact, ABOX_VIEW_SCHEMA, AboxView)
+
+    assert "roles" not in profile.model_dump(mode="json")
+    assert (
+        profile.classify([MENTION], ModelGraph(modules=(), triples=frozenset(), terms={})) == set()
+    )
