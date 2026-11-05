@@ -381,6 +381,11 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - DMW's own design, with labels, not IDs, URNs or hashes;
   - annotations shown just like in v1, directly on the Documents page, from what the data model links to the
     document.
+- **Daniel's numbered line bars, the view built from the TTL alone, the candidate TBox beside the ABox** (5 Nov,
+  [sources/johannes-intent-2026-10-27-frontend.md](sources/johannes-intent-2026-10-27-frontend.md), 16:39–16:54):
+  "Daniels regest viewer still looks superior to what we have in the DMW now should be sth we need to focus on";
+  "the view should be ttl agnostic, the spans and whole view should work purely on the ttl"; "why not present the
+  merge set for tbox alongside the abox in the regestviewer?". Built in DMW's own view (F94), not as his page.
 - **Annotations:** select one to ask about it, or edit it and save ([F96](decisions-frontend.md#f96--work-directly-on-what-the-agents-made-select-it-ask-about-it-or-edit-it-then-save-or-discard)).
 - **One owner of instance data** (module D), two lenses. Documents is the per-document lens: a document's annotations
   and statements, linked through the data model ([F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design)). The Data model page is the overview lens. Neither repeats
