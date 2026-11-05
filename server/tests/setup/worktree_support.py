@@ -18,7 +18,9 @@ import pytest
 if TYPE_CHECKING:
     from types import ModuleType
 
-EXPIRES = datetime.date(2026, 11, 4)
+EXPIRES = datetime.datetime.now(tz=datetime.UTC).date() + datetime.timedelta(days=30)
+"""A package's expiry, a month after today as the tool reads it (UTC): a fixed date ran out on
+5 Nov 2026 and turned merged packages into expired ones, which `new` then retired."""
 
 
 @dataclass

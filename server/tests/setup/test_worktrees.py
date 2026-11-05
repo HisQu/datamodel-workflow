@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.setup.worktree_support import commit, git, link, made
+from tests.setup.worktree_support import EXPIRES, commit, git, link, made
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -31,7 +31,7 @@ def test_new_makes_the_tree_from_origin_v2_with_its_owner_file(
     assert git(tree, "rev-parse", "HEAD") == git(shared, "rev-parse", "origin/v2")
     owner = (tree.parent / "pkg.owner.toml").read_text(encoding="utf-8")
     assert 'owner = "a fictional builder (thread x)"' in owner
-    assert 'expires = "2026-11-04"' in owner
+    assert f'expires = "{EXPIRES.isoformat()}"' in owner
     assert not (tree / "node_modules").exists()
     with pytest.raises(worktrees.Refused, match="exists already"):
         made(worktrees, shared)
@@ -265,7 +265,7 @@ def test_list_stale_names_merged_expired_and_unreadable_owner_files(
     worktrees.listing(shared, stale_only=True)
 
     lines = capsys.readouterr().out.splitlines()
-    assert "merged-one: merged (expires 2026-11-04)" in lines
+    assert f"merged-one: merged (expires {EXPIRES.isoformat()})" in lines
     assert "expired-one: expired (expires 2026-10-01)" in lines
     assert any(line.startswith("unreadable-one: unreadable owner file") for line in lines)
 
