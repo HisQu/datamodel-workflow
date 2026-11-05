@@ -23,6 +23,8 @@ vi.mock("./ThreadEntryView", () => ({
 let host: HTMLDivElement;
 let field: HTMLTextAreaElement;
 let root: Root;
+let observeEnd: (visible: boolean) => void;
+let observedEnds: Element[];
 // The log has loaded, so its live socket is open; one state object, as the client keeps it between reads.
 const OPEN: LiveConnectionState = { status: "open" };
 const client = { loadEarlier: vi.fn(() => Promise.resolve()), connectionState: () => OPEN, subscribe: () => () => undefined } as unknown as ThreadLiveClient;
@@ -32,9 +34,9 @@ function live(first: number, last: number): LiveThreadSnapshot {
   return { log: appendEntries(emptyThreadLog(THREAD, first - 1), numbers.map(message)).log, state: null, progress: NO_PROGRESS, delivery: "following", error: null, loadingEarlier: false };
 }
 
-async function show(snapshot: LiveThreadSnapshot, highlightedEntry: number | null, addressKey: string): Promise<void> {
+async function show(snapshot: LiveThreadSnapshot | undefined, highlightedEntry: number | null, addressKey: string, followEnd = false): Promise<void> {
   await act(async () => {
-    root.render(createElement(ThreadLiveContext.Provider, { value: client }, createElement(EntryLog, { threadId: THREAD, live: snapshot, highlightedEntry, addressKey, followEnd: false })));
+    root.render(createElement(ThreadLiveContext.Provider, { value: client }, createElement(EntryLog, { threadId: THREAD, live: snapshot, highlightedEntry, addressKey, followEnd })));
     await Promise.resolve();
   });
   vi.advanceTimersToNextFrame();
@@ -45,9 +47,16 @@ const entryElement = (number: number) => host.querySelector(`[id="${entryAnchor(
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.useFakeTimers();
-  vi.stubGlobal("IntersectionObserver", class { observe() { /* the log's end is out of view */ } disconnect() { /* nothing to stop */ } });
+  observedEnds = [];
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(callback: IntersectionObserverCallback) {
+      observeEnd = (isIntersecting) => callback([{ isIntersecting } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+    }
+    observe(element: Element) { observedEnds.push(element); }
+    disconnect() { /* nothing to stop */ }
+  });
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query }));
-  HTMLElement.prototype.scrollIntoView = () => undefined;
+  HTMLElement.prototype.scrollIntoView = vi.fn();
   host = document.createElement("div");
   field = document.createElement("textarea");
   document.body.append(host, field);
@@ -89,4 +98,58 @@ it("lands on an entry before the log once the earlier entries are read in", asyn
   await show(live(1, 9), 3, "link to an earlier entry");
 
   expect(document.activeElement).toBe(entryElement(3));
+});
+
+// Spec: P1 and Johannes 5 Nov 14:47: a loaded Run follows only an already-following reader;
+// two new tails while away offer one jump. A prepend, progress or layout change is not a new tail.
+it("binds after loading, keeps an away reader still, and offers one jump that resumes following", async () => {
+  await show(undefined, null, "opened", true);
+  await show(live(1, 5), null, "opened", true);
+  expect(observedEnds).toHaveLength(1);
+  const end = observedEnds[0];
+  const scroll = vi.mocked(HTMLElement.prototype.scrollIntoView);
+  await act(async () => { observeEnd(false); });
+  scroll.mockClear();
+  await show(live(1, 6), null, "opened", true);
+  await show(live(1, 7), null, "opened", true);
+  expect(scroll).not.toHaveBeenCalled();
+  const buttons = [...host.querySelectorAll("button")].filter((button) => /New entries|Neue Einträge/.test(button.textContent ?? ""));
+  expect(buttons).toHaveLength(1);
+  await act(async () => { buttons[0]?.click(); });
+  expect(scroll.mock.contexts.at(-1)).toBe(end);
+  expect(host.textContent).not.toMatch(/New entries|Neue Einträge/);
+  scroll.mockClear();
+  await show(live(1, 8), null, "opened", true);
+  expect(scroll.mock.contexts.at(-1)).toBe(end);
+});
+
+it("follows at the end, clears the offer on reaching it, and never offers for a prepend", async () => {
+  await show(live(6, 9), null, "opened", true);
+  await act(async () => { observeEnd(true); });
+  const scroll = vi.mocked(HTMLElement.prototype.scrollIntoView);
+  scroll.mockClear();
+  await show(live(6, 10), null, "opened", true);
+  expect(scroll.mock.contexts.at(-1)).toBe(observedEnds[0]);
+  expect(host.textContent).not.toMatch(/New entries|Neue Einträge/);
+  await act(async () => { observeEnd(false); });
+  scroll.mockClear();
+  await show(live(1, 10), null, "opened", true);
+  expect(scroll).not.toHaveBeenCalled();
+  expect(host.textContent).not.toMatch(/New entries|Neue Einträge/);
+  await show(live(1, 11), null, "opened", true);
+  expect(host.textContent).toMatch(/New entries|Neue Einträge/);
+  await act(async () => { observeEnd(true); });
+  expect(host.textContent).not.toMatch(/New entries|Neue Einträge/);
+});
+
+it("keeps the address and followEnd=false ahead of automatic end following", async () => {
+  await show(live(1, 5), null, "opened", true);
+  const scroll = vi.mocked(HTMLElement.prototype.scrollIntoView);
+  scroll.mockClear();
+  await show(live(1, 6), 3, "entry link", true);
+  expect(scroll.mock.contexts).toEqual([entryElement(3)]);
+  expect(document.activeElement).toBe(entryElement(3));
+  scroll.mockClear();
+  await show(live(1, 7), null, "step", false);
+  expect(scroll).not.toHaveBeenCalled();
 });
