@@ -56,10 +56,15 @@ it("keeps a row for what waits on a Run whose row is folded away", () => {
   expect(items.map((item) => item.key)).toEqual(["cs-settled", "run-snoozed#2"]);
 });
 
-// A Run owning a waiting item is never folded under Shared: it moves to Active, where its row covers the item.
-it("moves out of Shared every Run a waiting review or result belongs to", () => {
+// Spec: P4, 5 Nov 15:35: shared Runs cover their waiting work inside their host's group.
+it("identifies every Run a waiting review or result belongs to", () => {
   const runs = runsWaitingForMe(inbox([review("cs-1", "run-1"), review("cs-made", null, { origins: ["run-2#3"] })], [result("run-3#5")]));
   expect([...runs].sort()).toEqual(["run-1", "run-2", "run-3"]);
+});
+
+// Spec: P4: a follow-on MCP proposal retains its producing Run before a review subject is claimed.
+it("leaves a linked proposal without a review subject to its producing Run's row", () => {
+  expect(runlessWaiting(inbox([review("second", null, { origins: ["run-1#7"] })]), new Set(["run-1"]))).toEqual([]);
 });
 
 // Spec: the orchestrator's decision, 4 Nov 23:17 and 23:27: the person's own open proposals with no Run behind them go in

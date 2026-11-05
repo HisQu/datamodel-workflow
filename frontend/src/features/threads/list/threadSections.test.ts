@@ -140,12 +140,11 @@ it("lists a Run waiting at its review in its own section, once", () => {
   expect(sections["shared"]).toEqual(["their-review"]);
 });
 
-// Spec: the orchestrator's decision, 4 Nov 23:23, on Johannes's 23:04 words: whatever waits for this person's input is
-// never folded away, never inside the collapsed Shared, even when someone else hosts the Run; it is where Input Runs are.
-it("puts a shared Run waiting for this person's input in Active, not under Shared", () => {
+// Spec: Johannes, 5 Nov 15:35 (P4): other people's waiting Runs stay under Shared, grouped by host.
+it("keeps a shared Run waiting for this person's input under Shared", () => {
   const sections = threadSections([waitingAt("their-review", "cs-2", { host: "bo" }), thread("their-other", { host: "bo" })], new Map(), NOW, "ada", new Set(["their-review"]));
-  expect(sections.active.map((placed) => placed.summary.threadId)).toEqual(["their-review"]);
-  expect(sections.shared.map((placed) => placed.summary.threadId)).toEqual(["their-other"]);
+  expect(sections.active.map((placed) => placed.summary.threadId)).toEqual([]);
+  expect(sections.shared.map((placed) => placed.summary.threadId)).toEqual(["their-other", "their-review"]);
 });
 
 // Spec: Johannes, 5 Nov 08:45: "i don'T see why it shoudn'T jsut be in a run, as when there is action to do, it halts the
