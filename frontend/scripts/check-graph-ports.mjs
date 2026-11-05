@@ -42,6 +42,9 @@ if (target === undefined || fixture === undefined || (fixture === null && !targe
 }
 const workflowPath = fixture === null ? target : `/workflows/${fixture.reference}${editor ? "?mode=edit" : ""}`;
 const origin = originOrExit(process.env.DMW_CHECK_ORIGIN ?? "http://127.0.0.1:5173");
+const language = process.env.DMW_CHECK_LANGUAGE ?? "en";
+const workflowUrl = new URL(origin + workflowPath);
+workflowUrl.searchParams.set("lng", language);
 const email = process.env.DMW_CHECK_EMAIL;
 const password = process.env.DMW_CHECK_PASSWORD;
 if (email === undefined || password === undefined) {
@@ -154,7 +157,6 @@ try {
     if (projectId !== null) {
       await context.addInitScript((id) => { localStorage.setItem("dmw.selectedProject", id); }, projectId);
     }
-    await context.addInitScript((language) => { localStorage.setItem("i18nextLng", language); }, process.env.DMW_CHECK_LANGUAGE ?? "en");
     for (const script of run.init) await context.addInitScript({ content: script });
     const login = await context.request.post(`${origin}/api/accounts/sessions`, { data: { email, password, transport: "cookie" } });
     if (!login.ok()) throw new Error(`Sign-in failed with HTTP ${String(login.status())}.`);
@@ -162,7 +164,8 @@ try {
     if (fixture !== null) {
       await page.route(`**/api/content/items/${fixture.reference}`, (route) => route.fulfill({ json: fixtureItem(fixture) }));
     }
-    await page.goto(origin + workflowPath, { waitUntil: "networkidle" });
+    await page.goto(workflowUrl.href, { waitUntil: "networkidle" });
+    await page.waitForFunction((expected) => document.documentElement.lang === expected, language, { timeout: 5000 });
     if (run.release) {
       await page.waitForTimeout(2000);
       await page.evaluate(() => { window.__releaseRendering(); });
