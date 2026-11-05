@@ -3,13 +3,21 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING
+from datetime import UTC, datetime
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
+from unittest.mock import AsyncMock
 
 import pytest
 
-from dmw.api.mcp.tool_framework import McpTool
+from dmw.api.mcp.tool_framework import McpTool, ToolContext
 from dmw.api.mcp.tools.corpus import ReadSourceText
+from dmw.api.mcp.tools.outputs import RunChecks, RunChecksInput
 from dmw.api.mcp.tools.registry import MCP_TOOLS
+from dmw.content.public.project import CheckRun, CheckRunId
+from dmw.kernel.checks import CheckKind, CheckReport, CheckResult, CheckStatus
+from dmw.kernel.ids import ChangeSetId
+from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -295,3 +303,97 @@ def test_long_recorded_values_stay_within_the_line_limit(name: str) -> None:
     assert line is not None
     assert len(line.en) <= 300
     assert len(line.de) <= 300
+
+
+@pytest.mark.parametrize(
+    ("status", "counts", "en", "de"),
+    [
+        (
+            "pass",
+            {"pass": 8, "not_checked": 13},
+            "8 passed · 13 not run",
+            "8 bestanden · 13 nicht ausgeführt",
+        ),
+        (
+            "cannot_run",
+            {"pass": 8, "cannot_run": 13},
+            "8 passed · 13 not run",
+            "8 bestanden · 13 nicht ausgeführt",
+        ),
+        (
+            "fail",
+            {"pass": 8, "fail": 2, "cannot_run": 6, "not_checked": 7},
+            "2 failed · 8 passed · 13 not run",
+            "2 fehlgeschlagen · 8 bestanden · 13 nicht ausgeführt",
+        ),
+        ("pass", {"pass": 8}, "Passed", "Bestanden"),
+        ("pass", {}, "0 passed", "0 bestanden"),
+    ],
+)
+def test_run_checks_counts_have_literal_bilingual_lines(
+    status: str, counts: dict[str, int], en: str, de: str
+) -> None:
+    summary: dict[str, JsonValue] = {"status": status, "counts": dict(counts)}
+    line = RunChecks().summarize({"change_set_id": ITEM}, summary)
+    assert line is not None
+    assert (line.en, line.de) == (f"Ran the checks → {en}", f"Prüfungen ausgeführt → {de}")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("process_only", [False, True])
+async def test_run_checks_records_counts_from_content_and_process(*, process_only: bool) -> None:
+    """P5: actual MCP execution counts every result, including process-only reports."""
+    statuses = [CheckStatus.PASSED] * 8 + [CheckStatus.NOT_CHECKED] * 13
+    results = tuple(
+        CheckResult(
+            check_id=f"fictional-{number}",
+            kind=CheckKind.COMPETENCY_QUESTION,
+            status=status,
+            summary="Fictional check",
+            cannot_run_reason=None,
+            findings=(),
+            finding_count=0,
+            solution_count=None,
+        )
+        for number, status in enumerate(statuses)
+    )
+    report = CheckReport(
+        engine="fictional", asserted_triple_count=0, inferred_triple_count=None, results=results
+    )
+    empty = CheckReport(
+        engine="fictional", asserted_triple_count=0, inferred_triple_count=None, results=()
+    )
+    run = CheckRun(
+        check_run_id=CheckRunId.parse(ITEM),
+        change_set_id=ChangeSetId.parse(ITEM),
+        version=CollectionVersionRef.parse(REFERENCE),
+        ran_at=datetime(2026, 11, 5, tzinfo=UTC),
+        report=empty if process_only else report,
+        process_report=report if process_only else empty,
+    )
+    context = cast(
+        ToolContext,
+        SimpleNamespace(
+            content=SimpleNamespace(
+                project_change_sets=SimpleNamespace(
+                    change_set_view=AsyncMock(return_value=SimpleNamespace(project_id=ITEM)),
+                    run_checks=AsyncMock(return_value=run),
+                )
+            ),
+            loaded=SimpleNamespace(thread=SimpleNamespace(project_id=ITEM)),
+        ),
+    )
+    tool = RunChecks()
+    recorded = await tool.run(context, RunChecksInput(change_set_id=ITEM))
+    line = tool.summarize(recorded.recorded_arguments, recorded.result_summary)
+    assert line is not None
+    assert (line.en, line.de) == (
+        "Ran the checks → 8 passed · 13 not run",
+        "Prüfungen ausgeführt → 8 bestanden · 13 nicht ausgeführt",
+    )
+    assert recorded.result_summary == {
+        "status": "pass",
+        "counts": {"pass": 8, "fail": 0, "cannot_run": 0, "not_checked": 13},
+    }
+    assert recorded.output.model_dump(mode="json")["check_run"]["status"] == "pass"
+    assert recorded.references_read == (REFERENCE,)
