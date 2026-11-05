@@ -3072,6 +3072,10 @@ With a photo of Daniel's regest viewer (RG III 01482/1: the regest text with sta
 
 > Like the end of the modelling workflow, produces a selfcontained working tbox abox pair anyways, why not present the merge set for tbox alongside the abox in the regestviewer?
 
+(17:00):
+
+> Another person tried to create a new workflow with an agent and that failed because the agent didn't retrieve any skill or had no skill for creating a new step let alone a new workflow
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
