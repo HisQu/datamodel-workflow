@@ -3046,6 +3046,12 @@ With a screenshot of the review step (15:18):
 
 > another problem, the labels are rendered over the zurückswnden chat that is openable for feedback
 
+With a screenshot of the Runs sidebar showing other people's Runs among his own, and on the orchestrator's proposed send-back comment (skos:closeMatch from RemissionEvent to Plenarablass "only as a reference") (15:35):
+
+> why are these runs/threads here when they aren't started by me, shouldn't they be under geteilty and can we make subcategories under geteilt for each persons threads so that it's easier to grasp and find things in a project
+
+> That is wrong, plenarablass and remissionary event are two different things and i would not want any reference to the taxonomy as stated above its only for reference for suggesting terms for the actual ontology
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
