@@ -2729,3 +2729,395 @@ On two optional points (18:57): (1) whether the interim role words "grantee of /
 > Can be done
 >
 > And rhe first one sounds like vocab specifica what is the context there?
+
+On the review's possible duplicates, with a screenshot of a change set's review (Plenarablassgewährung, "mögliche Dublette" of "grant of indulgence"; the "Änderungssatz übernehmen" confirmation open above the duplicate section, 12 open decisions) (19:21–19:22):
+
+> Can you explain the dubletten thing how to use it?
+
+> Ok daniel found it said the field above was big and he didn't get guided clearly
+
+On the plan's last step before the workshop ("a short check that live answers and the demos are in place") (20:40):
+
+> The runs we have in the current live version are the demo runs we ll present so keep them please don't remove them
+
+On the after-workshop list (labels for "Head"/"Subentry"; the duplicate choices above the comparison table; a few small review findings), on the offer to deploy b88 without his own review, and on the role-words question (21:01):
+
+> For that we should do corpus specific labeling for Head = Kopf in german
+> And Subentry gone completly and repalced by Regest
+>
+> that possible to include?
+> Also what are these can they be done now?
+>
+> or whats up with that and
+>
+> and i take that
+> > **No review from you (recommended).** I deploy b88 to live once the designer reports no serious finding and both demos have reached their review steps, about 21:15. Then I load the data and publish the connector. You see everything at tomorrow's 09:00 preview, when b89 is live too.
+>
+> Also just give me the jist whats left to include for over night, how is the regest viewer integrated in the ontolgoy review step, because i would have thought the regest viewer is used there too for the full modelled petentenvitae, but what actually do you mean by choice for these terms
+>
+> That soudns like a project specific thing, is that in a project specific tool? How are thigns set up that this is a question i should answer, where the ontology should be the soruce of truth? no? maybe i missunderstand thigns
+
+On a colleague's report about agent accounts on the connector (21:06):
+
+> Patrick said, its not possible to 'disconnect' an account in the DMW, is that possible to fix? Like being able to disconnect an accoiunt or does that already work?
+
+> i mean for ChatGFPT or ClaudeCode
+
+On the agent sign-out button being left for after the workshop (21:11):
+
+> Ok :)
+> people will do for the workshop just on the connector itself and do manage their own apps themselves thats fine
+
+On the regest view's profile and its relation to the ontology (the profile points at ontology terms by IRI, holds no words, is versioned through change sets, and is optional) (21:16):
+
+> Does that mean the viewer though is a tool that could be a result of a workflow or refinement within the DMW based on the ontology? If so we might be able to add that as a todo for after the workshop, it soudns a lot like there is a directional relationship between semantics, the ontology at its core and the outcome of that the view profile
+
+On the Run history cleanup (raw IDs behind technical details, the change set drawn once, step titles in German) (21:52):
+
+> Makes sense its good to hillclimb the run histroy with a sol loop to make sure information stays clear and visible for readability while being collapsed where it does not matter. So that for every single step thats done its clear, where a step started, where it ends, how the inputs and outputs are defined and what data is present at a given step so t hat forking from there is also clean and known what to expect from it, and the provenence thats tracked also matches this view
+
+Then, on the orchestrator's proposal to run that hill-climb after the workshop with a budget (21:53):
+
+> the hill blimbing is just the sol loop review skill that can run this in a sandbox and ask for better designs here and get them merged when sol is happy by the intent given and the task for tzhe review of the UI and UX and clarity experience for the run history. No need to be perfect but getting a 8/10 at least
+
+Then (21:54, 21:55, 21:57):
+
+> Yes sure, we have no tokens left for now, we can do it after the workshop, just the workshop version needs to be good enough for now
+
+> maybe we can do just a 3 round sol loop for thattask that should be on budget, that fine? for tonight? You think that can work?
+
+> ok so define a hard budget cap for opus sub being above 3% rest of usage lft and from then only the minimal fixes, anythign that is 100% necessary no more
+
+With a screenshot of the usage meter (21:58), then on the options (b89 only; one Sol round if budget allows after b89; three rounds) (21:59):
+
+> Right now we are at 10%
+
+> yes those thigns that we have on the todo list are priority onyl if usage left we can do a light hill climb, you got it from here and i ll meet you in the morning with it
+
+(22:04, 22:06):
+
+> it only depends on gate times if they tend to fail
+
+> ok i allow the hill climb to go up to 3 rounds, in case the tokens are still enough after the first and seocond round so above the 7% and 5% mark respectively, amkes sense?
+
+On F158 2c's final test lane (22:23, 22:25):
+
+> its fine if its not green until 23.20 you can have that still being worked on until 2 in the morning or so if it makes sense, waht is the actual blocker here btw?
+
+On round 1's Sol score (5/10 against his five points) (22:33):
+
+> but these criteria are just made up by my prompt, ebtter have it review on industry standards for good UI as well, ahve that be injected and steered for the second sol review, so it can actually have criteria for industry standard good UI UX standards for readability and focus etc. and Opus can make sure it stays in the intent of the app
+
+With a screenshot of the usage meter (22:35):
+
+> we moved marginally to 9% so the Opus Designer Coder and Implementation agent that is proposing good design could make some organization and visibility improvements based on sols feedback, don'T take sols feedback to implement exactly what sol marked, but thuink critically, what would be the best in the intent of the app itself, to make sure no inoframtion the user actualyl coudl need is lost while organizing it in a userfriendly and graspable way that explains how the underlying run and process schema work
+
+On the overnight plan for the redesign rounds, and the graph's vertical layout (22:39):
+
+> if you want to be safe just deploy whats done so far, and then do the rdesign stuff with the sandbox reviews and coding implementation roudns in between, ask the sol reviewer to take screenshots in the retro design and in the light design on each iteration, and not only go through the thead hsitory but also on other views of the main usage of that app
+> -> and give good feedback
+> -> i want screenshots with before and after on each round
+> -> i want the sol reviewer to make clear remarks and pass the critique is has neutrally by the design standards it rated with clear remarks on the exact things it thinks are poorly designed or at least have somethign that could be done better
+>
+> One such thing i would say is the vertical layout in the graph bivew: For vertical layout i would expet the tools and such that are feeding into a step from outside, to move from the top, to the right, and the inputs to be on top, while the outputs shoudl be at the bottom of the react flow nodes. I hope that isn't too difficult as it changes layout for vrtical for every node and the respective routing of the arrows, but it makes much mroe sense that way and is a good adaptation to be simialr to the horizontal view but practically adapted tothe verticality
+
+(22:40):
+
+> so you can do the review and sol hill climb at like 3 in the mornign when all the other packages have hit, it is probably the most effecitve way to clearly improve the UI/UX design and only clearly improved design counts
+
+On round 2's Sol scores (5/10) and what the reviews should judge (22:51):
+
+> information that you can't really grasp the semantic meaning of is hard to actually use, like the run SPARQL queries for the cqs is hard to grasp if you don't understand what it means, that is kinda the jist of good ui/ux. If the reviewers don't look for the semantics, the meaning behind things and make sure its understandable more than just some random numbers or nomenclature, the scoring isn't really useful :/
+> But overall the scores are bad and we can improve probably pretty easy with a little bit of Opus work here so we shoudl use that chance b4 the workshop
+
+> and no meaning is not clear by adding lots of text that adds mroe noise :)
+
+(22:53):
+
+> you can start the sol reviewer already, and maybe even design a combiend skill from all the requirements i voiced over the last hour for ui/ux criteria i would like to be judged, so that sol reviewers can use that ui/ux review skill, and make that skill very compact, not too verbose, just the overall idea of it, not too many explicit examples, that would often deminis hthe reviewers bility to look for the bigger pciture
+
+(22:55):
+
+> the 3:00 was just arbitrary, i just meant: All other packages finished first, then do the review sol round hill climbing and you can ofc give me screenshotslike asked back in the chat
+
+A bug report from live, with a screenshot of the error (23:01):
+
+> after removing a durchlauf i foudn an error, it still shows it in the left sidebar and when i click it i get this
+> If i then press ctrl + shift + r it is removed.
+
+With a screenshot of the left sidebar on live (sections "Eingabe" with a sent-back change set, "Wissensdaten" with "Review öffnen", "Meine offenen Vorschläge (1)", then the Runs, each with an "Eingabe" badge) (23:02):
+
+> Also i foud a problem where there is thigns redundantly doubled here, why is there a open vorschläge thing and an eignabe thing and a reivew öffnen and all the threads, is one of these redudnant? Why are they all there and have all different UI?
+
+On the proposal to unify the sidebar into one entry per piece of work, after the workshop or tonight (23:03):
+
+> are these thigns we can still fix tonight?
+
+(23:04):
+
+> the sidebar for all my concerns shoudl jsut be in sections for runs, one run is one thread like in t3 code, we don't dublicate jobs, we just make sureits tidy and neatly organized, and i would like to have geteilt threads to be hidden by default, so they are collapsed and you can focus on your own threads (runs) by default
+
+On the orchestrator's "a Run's row says what it waits for (review, accept, duplicates)" (23:06):
+
+> What are these categories, can you recall what my stated categories are that the left side can show?
+> -> its probably
+> - Input
+> - done
+> - error
+> - working
+
+With a screenshot of T3 Code's sidebar (23:07):
+
+> see how the t3 code sidebar works?
+> i don'T get why its so complicated?
+
+On why the sidebar got complicated although IM-THREADS names T3 Code as its reference (23:07, 23:09):
+
+> liek what are the reasons this hasnÄT actually been recorded as the intent yet what is the reason we overcomplicate those thigns
+
+> you can just state t3 as reference that should have been enough
+
+On the orchestrator writing "T3 Code for the Runs sidebar" into the ui-review skill (23:11):
+
+> no need to be literal, t3 code is open source, the intent is clearly stated, it shoudl have been pulled, reviewed and verified and the pstack type of way of teach and repeat in your own words reflects that. Maybe i was not thorough enough in reviewing. But hardcoding it in the ui ux skill is as false as the opposite. It just needs to be sure that we can#ät just go willy nilly with my intent and itnerpret it freely if it was clear, and was not asked to clarify for that
+
+On the orchestrator then writing "study the reference, say it back, ask" into the ui-review skill (23:12):
+
+> thatsn ot for the UI UX skill man th UI UX skill is just for reviewing UI UX for checking it meets the intent not needing to do the whole other thign, that woudl repeat work that shoudl ahve been already done up front wtf
+
+On the sidebar coder declining the unified sidebar for tonight's budget (23:13):
+
+> do the sidebar tonight please i think thats mroe than doable, just as stated above no need to overcomplciate it, it should be in the end less reight, its a unified design, that was asked at the bery start of designing it, i am very clear here, it was always mentioned that t3 code is the reference and the threads/runs state is the third row in the thread
+
+On the sidebar row, with a screenshot of a T3 Code sidebar entry (23:17):
+
+> It could be waiting too if its in a tool call. if we go by the T3 design we have actually 3 lines for one sidebar entry
+> 1st we have metainfo, and we can do hoverover too...
+> 2nd we have a name that gets ... and is a short form generated usually by a cheap model. It would be nice itf the workflows had a short name. Because we don't need the third line i propsoe that in our sidebar we have the first two lines be just the name
+> the last line bing the metainfo following the current design but what we should do is really make sure that we don't waste space by a full column inside the row that is reserved for a green dot that doesnt mean anything
+
+On the vertical graph layout (before/after shots of wt/graph-vertical-ports), with two screenshots (23:19):
+
+> from what i can tell the design got worse on the new vertical layout change
+> Sad, this is wrong :/
+> the inputs were previously on the lfet side as dots
+>  now they are in the top and shoudl just be the same dots, why did it not just rotate the previous horizontal design to be vertical now, why it can't understand my itnent here, why did it make thigns very weirdly layouted
+> What tha fuck is that right side input with the dots there, the dots were supposed to be the named cards i donÄt get it, whats the problem here now?!
+
+On the orchestrator putting "a short Workflow name" on the after-workshop list (23:20):
+
+> We donÄt put it on the lsit i jsut said how it works on t3 code just do as i asaid for now i defined it pretty clear what my intent is
+
+On connector 0.1.9's release run coming out without update signatures (23:21):
+
+> Can you jsut do the approval i donÄT get why i need to do that and how i am at khaleesi right now can i do that from here?
+
+> and did we not by now have our own signing process for the DMW being the author and signing thigns with its key?
+
+On the vertical graph layout again, with a screenshot (23:23):
+
+> This just goes to show its pretty abserd, maybe leave the input points on the left and the tools on the top but make the outputs go to the bottom of the card that shrinks the footprint and makes the written out datatypes that get pyped in the card still appear naturally aligned and well organized and the ards of steps being way smaller
+
+On the coder's mapping of Run statuses onto Input / Working / Done / Error (23:33):
+
+> Thts not the T3 way of doing these labels please send a SOL agent for reviewing this and proposing a better one
+
+On vertical cards with many outputs getting wider, because the output labels sit side by side along the bottom (23:36):
+
+> Ok thats a problem :/ I didnt think of that, but are output labels not repeated on the next input? Like do we need all output labels on vertical, or can we jsut only put labels there for the ones that actually have no routing to a next input where it gets repeated being redundant?
+
+(23:38):
+
+> i approve and i ll give you the lead for the rest of the tasks
+> As the tokens have been dropping to 5% now i would say after the current implementations have all hit (we ll probably be at 4 or 3%) we ll publish and deploy and then keep hands off for now.
+
+On "Geweckt" vs "Aufgewacht" (23:41), and on the vertical-outputs side-by-side shot (23:42):
+
+> Geweckt is fine, i mean the english words are all also fine, i think we don't care about those now we can optimize after the workshop
+
+> Right side is better but somehow the lines from t he right cards overlap that would be nice if its fixed till morning
+
+With a screenshot of the vertical layout (23:43):
+
+> Also would be nice if it does not position all those cards to far out vertically that it does not actually get a benefit fromthe vertical design to begin with
+
+(23:44):
+
+> ah actualyl we still are at 6& coding tokens, we have enough we can fit that!
+
+The morning of 5 Nov, with a phone screenshot of the live vertical graph (b90) (06:32):
+
+> The text that was easier to place and read at the inputs, why it got removed? While the non fitting textx at the outputs was kept?
+> Did you check the design against my intent? Seem exactly the wrong way of doing this
+
+On the after-workshop list (06:34):
+
+> I think you can fix 2. And 3. And 5. For now, we are still at 5%
+
+Choosing option 1 for the vertical graph's labels (07:26):
+
+> Back to the readable rows inside the card, as before (recommended). The output names stay legible, the new separate lines stay, and the dots still move to the bottom. Small and safe.
+>
+> I ll see it when its built
+
+On Run history round 2 (07:53–07:56):
+
+> Nice so it is all done what we wanted done tonight? How does the run history look like?
+
+> What failure
+
+> And you did a sol diagnoses of the error?
+
+> We are still at 5% tokens so we can probably do that Now
+
+> Ok agreed, if it might fi ish before 10 we can push it still as the tool is not being looked at durin first hour but ye we ll be fine
+
+On two rows in the live sidebar that look like Runs (a sent-back change set, a knowledge-data result "10300710"), with a screenshot (08:32–08:44):
+
+> can you tell me what these are?
+
+> because i can't rename them and they don'T appear to be regular runs
+
+> and why they don'T live in runs, are there no runs that produce them, whats the issue here, or are they doubled with the repsective run threads on the left and we shoudn'T actually show these extra
+
+> i thought that was supposed to be fixed over night, did that not run through review?
+
+> If there is a changeset though, is there a review step for it?
+
+> ok but if its no run it shoudn'T have the look of a run
+
+> what would be preferred would be that everything is in runs, if thats not feasable until the workshop we need to make sure that non runs still are styled in a way we can distinguish it. But honestly i don'T see why it shoudn'T jsut be in a run, as when there is action to do, it halts the run anyways, else there is a missmatch in how the system works to my intent. Wecan fix thigns after the workshop if there is fundamental missmatch, jsut make sure if there isn't its cleaned up, and if there is the styling is corrected
+
+Setting up agent sign-ins on workshop PCs (sus-ai: the sign-in opens no browser, Codex's login doesn't reach the connector's own profile; slop-fleet: Codex signed in with the wrong company account and no way to sign out in DMW) (09:56–10:46):
+
+> On this pc the sign in doesnt open i have chat gpt already logged in with its app
+
+> Can't i read the link of the button somehow I can not get that for opening it manually in firefox
+
+> his has the wrong account and i cant revoke the account here how to do that
+
+> Widerrufen and reconnect connects the same wrongly setup company account where the dual option was wrongly picked
+
+> This is such a mess this really needs to be doable without console
+
+On the connector's settings surviving an uninstall with data (11:06):
+
+> Ok that anwendungsdaten are not unified and together uninstalled is another bug that needs to be fixed i ll delete the folder manually and try again
+
+On a Workflow for users' implicit knowledge (12:01):
+
+> One workflow (after the workshop) is needed for creating rules for reasoning of implicit Knowledge of the users, that type of workflow might be something different than just tbox or abox that can be built in th dmw most likely
+>
+> Things like formulating: Nach dem tod kann man nichts mehr besitzen
+> And tzen getting that added in the datamodel
+
+On the Run view's scrolling (14:47):
+
+> Feedback: when not scrolled to the end, in the run view, don't scroll to the end when a new thing has been submitted, keep the current view and attach to the end, so we can keep the view and read there what has been processed
+
+On the live 3/710 Run (15:01–15:06):
+
+> Check the live run it kinda stalled, please help quick and unstuck the current run on 3/710
+> We approved the changeset in the background. We expected no human input intil the review step
+
+> Help the agent to get it done
+> We depend that this run runs through
+
+> Ok i trust you to get us unstuck
+
+With a screenshot of the sidebar showing "Änderungssatz · Model remission as a distinct papal grace with the supporting RG entry · in 58 Min." as its own row:
+
+> Add to the bug reports also that this is even shown when its not supposed to be used it must have slipped through. I wouldnhave expected it to just work!
+
+On the 3/710 review blocked by the "DMW term alignment shapes" violation (RemissionEvent matches the taxonomy concept Plenarablass but has no mapping) and the possible-duplicate flags (15:15):
+
+> Ok but it blocks on keine dubletten for the thing that is weak
+>
+> The plenarablass mapping was no requirement i asked for mapping it for reference not formally so i ment that it can take those form the rg_ontology file first before inventing new terms
+
+(15:15–15:16):
+
+> The time is off due to the windows being in the wrong time zone
+
+> And the requirement was we said no ablass it should be a nachlass
+> Ok just write it down for now we ll discuss things after the workshop
+
+With a screenshot of the review step (15:18):
+
+> another problem, the labels are rendered over the zurückswnden chat that is openable for feedback
+
+With a screenshot of the Runs sidebar showing other people's Runs among his own, and on the orchestrator's proposed send-back comment (skos:closeMatch from RemissionEvent to Plenarablass "only as a reference") (15:35):
+
+> why are these runs/threads here when they aren't started by me, shouldn't they be under geteilty and can we make subcategories under geteilt for each persons threads so that it's easier to grasp and find things in a project
+
+> That is wrong, plenarablass and remissionary event are two different things and i would not want any reference to the taxonomy as stated above its only for reference for suggesting terms for the actual ontology
+
+On where to edit the check rules (shapes) in the web app (15:36–16:33):
+
+> So what can i do in this step now in the review step to add the remissionevent to the ontology as wanted
+
+> That shape should be changeable as an extra step no? In the review?
+
+> Ah is that a formal inconsistancy?
+
+> Where do i edit this in the frontend like should i go to edit process schema or sth? Or some process step?
+
+With a photo of Daniel's regest viewer (RG III 01482/1: the regest text with statement bars beneath each line — #1 Provision, #2 Vakanz, #3–#6 Pfründenbesitz, #7 Rechtsstreit, #8 Dispens, Non-Obstanz zu Aussage #1 — and their parts Ort, Institution, Pfründe, Diözese) (16:39):
+
+> Daniels regest viewer still looks superior to what we have in the DMW now should be sth we need to focus on
+
+> The image is the regest viewer from daniel not the one in dmw in the review
+
+> And the view should be ttl agnostic, the spans and whole view should work purely on the ttl
+
+> Like the end of the modelling workflow, produces a selfcontained working tbox abox pair anyways, why not present the merge set for tbox alongside the abox in the regestviewer?
+
+(17:00):
+
+> Another person tried to create a new workflow with an agent and that failed because the agent didn't retrieve any skill or had no skill for creating a new step let alone a new workflow
+
+With a photo of the review step 11 (instructions paragraph, change-set title, proposer line, "Wird übernommen in RG", "Zurückgeschickt", Herunterladen, Tastenkürzel, a red box "Diese Version kann nicht übernommen werden" with the shapes finding, then the decision bar repeating "Diese Version kann nicht übernommen werden", then "Nächster offener · 7") (17:01):
+
+> almost all above the green button in this process step is redundant, useless for actually doing the review and takes focus away from the actual review...
+
+On the failed Workflow authoring (17:02):
+
+> Was done by Patrick Stahl
+
+(23:44, 23:51):
+
+> the rest of the fixes we discussed is possible with taht pretty sure :)
+
+> you can let sol Xhigh propose parts that might be bounded and very straight forward tasks  that don'T need optimal code and design expertise. If you think it woudn't fit otherwise
+
+> ok so i feel like thesetests blocking stuff is now beign repeatedand we already agreed that pre demo we cut on those tests that don'T actually test capabilities we don'T need to test no more before the workshop. We can focus on cleaning up afterwards
+
+On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
+
+> Yes that sounds very reasonable
+
+On small fixes tonight (17:18):
+
+> Can you maybe let sol 6.1 create plans for more sol 6.1 subagents that you review already, and get them working doing those minro patches and fixes of things we noticed please, maybe we can merge tonight if you just work on small SOL 6.1 coder subagents just for these bounded tasks today
+
+(17:19, 17:20):
+
+> We have a lot of codex tokens so delegating these tasks to a small fleet of sol 6.1 subagents could be worth it getting some quick fixes over the line now until tmr morning
+
+> Regest view is kinda the main thing though so please let one sol agent review and propose a plan to fulfil my intent
+
+On building the regest view plan tonight on Codex or tomorrow with Opus (17:37):
+
+> Yes do it with sol tonight
+
+On search results and the default language (between 17:37 and 17:42):
+
+> Another bug: the search for example just a symptom, when you search for a number or so for documents, you open a new view even if you selected open in the same view and not on a split view in the settings
+
+> Also for germans it would be preferable if the standard (default) usage language is german
+
+Asked (17:51) whether a search hit keeps F140's "always open in new tab" or follows a setting (the only one today is
+"Hilfe öffnet sich", for help only), he chose the option "One setting for all (Recommended)", described as: a new row
+beside "Hilfe öffnet sich": "Inhalte öffnen sich: In einem neuen Tab / Anstelle der Seite". Search hits and other
+content links follow it; the explicit "open beside" button stays beside. The default keeps F140 (new tab). Adds one
+account setting, with no change to stored records.

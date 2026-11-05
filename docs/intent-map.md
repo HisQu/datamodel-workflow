@@ -128,7 +128,11 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - settling replaces Close;
   - a snoozed Run shows a "Woke" badge when it wakes;
   - the auto-settle time is a user setting.
-- **State names** as in T3 Code: Input (Eingabe) and the rest ([F54](decisions-frontend.md#f54--thread-states-named-as-in-t3-code)).
+- **State names and when they show** as in T3 Code's sidebar ([F54](decisions-frontend.md#f54--thread-states-named-as-in-t3-code); 4 Nov 23:33 "Thts not the T3 way"): Freigabe (Approval), Eingabe (Input), Arbeitet (Working), Fehlgeschlagen (Failed), Aufgewacht (Woke), and Fertig (Done) only until the Run is seen. A quiet, seen Run shows no label, only its age. Checked against T3's source (upstream a21d7887, `SidebarThreadRow.tsx`, `Sidebar.logic.ts`).
+- **One row per piece of work** (4 Nov 23:04): "the sidebar for all my concerns shoudl jsut be in sections for runs,
+  one run is one thread like in t3 code, we don't dublicate jobs". A review, knowledge data or proposal that belongs
+  to a Run is that Run's row, never a second card. Something no Run belongs to is a row of its own in the same style.
+  "Geteilt" is collapsed by default ("so you can focus on your own threads (runs) by default").
 - **Rows.** Small buttons clear of the title, and renaming ([F68](decisions-frontend.md#f68--threads-list-smaller-row-buttons-and-renaming)).
 - **No overview page beside the sidebar,** and so no "Zuletzt übernommen" (recently merged) section: "I am not sure
   why there even is any such overview page on the threads page with these things … at all" ([F108](decisions-frontend.md#f108--the-threads-page-is-an-inbox-page-beside-the-sidebar-not-t3-codes-sidebar); settled with
@@ -377,6 +381,11 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   - DMW's own design, with labels, not IDs, URNs or hashes;
   - annotations shown just like in v1, directly on the Documents page, from what the data model links to the
     document.
+- **Daniel's numbered line bars, the view built from the TTL alone, the candidate TBox beside the ABox** (5 Nov,
+  [sources/johannes-intent-2026-10-27-frontend.md](sources/johannes-intent-2026-10-27-frontend.md), 16:39–16:54):
+  "Daniels regest viewer still looks superior to what we have in the DMW now should be sth we need to focus on";
+  "the view should be ttl agnostic, the spans and whole view should work purely on the ttl"; "why not present the
+  merge set for tbox alongside the abox in the regestviewer?". Built in DMW's own view (F94), not as his page.
 - **Annotations:** select one to ask about it, or edit it and save ([F96](decisions-frontend.md#f96--work-directly-on-what-the-agents-made-select-it-ask-about-it-or-edit-it-then-save-or-discard)).
 - **One owner of instance data** (module D), two lenses. Documents is the per-document lens: a document's annotations
   and statements, linked through the data model ([F94](decisions-frontend.md#f94--the-regest-viewer-on-the-document-page-wired-as-agreed-but-not-the-intended-design)). The Data model page is the overview lens. Neither repeats
