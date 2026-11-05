@@ -3062,9 +3062,11 @@ On where to edit the check rules (shapes) in the web app (15:36–16:33):
 
 > Where do i edit this in the frontend like should i go to edit process schema or sth? Or some process step?
 
-With a photo of DMW's regest view (a regest with many stacked span bars: Ort, Institution, Pfründe, #n statements) (16:39):
+With a photo of Daniel's regest viewer (RG III 01482/1: the regest text with statement bars beneath each line — #1 Provision, #2 Vakanz, #3–#6 Pfründenbesitz, #7 Rechtsstreit, #8 Dispens, Non-Obstanz zu Aussage #1 — and their parts Ort, Institution, Pfründe, Diözese) (16:39):
 
 > Daniels regest viewer still looks superior to what we have in the DMW now should be sth we need to focus on
+
+> The image is the regest viewer from daniel not the one in dmw in the review
 
 (23:44, 23:51):
 
