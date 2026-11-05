@@ -125,7 +125,7 @@ it.each([false, true])("groups shared waiting Runs by host ID, even with equal n
     state: "saved", attachedConnector: null, parent: null, canSettleOrSnooze: true,
     lastEntryNumber: 1, lastEntryAt: "2026-11-05T12:00:00Z", createdAt: `2026-11-05T12:00:0${index}Z`,
     latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null, subject: null,
-    projection: { revision: 1, through_entry: 1, display_status: "done" },
+    projection: { revision: 1, through_entry: 1, display_status: threadId === "bo-review" ? "ready" : "done" },
   }));
   chosen.placements.set("cy-pin", { pinnedAt: "2026-11-05T12:00:00Z" } as ThreadPlacement);
   chosen.waiting = [{ review: {
