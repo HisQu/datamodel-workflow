@@ -2,6 +2,13 @@ import { expect, it } from "vitest";
 import type { RegestView } from "../../../../api/knowledgeData/regestApi";
 import { adaptRegest } from "./regestProjection";
 
+it("renders ten sequential passages in offset order rather than identifier order", () => {
+  // Spec: R4-R1-03: source identifiers do not decide document reading order.
+  const sources = Array.from({ length: 10 }, (_, index) => ({ key: `subentry.${String(index + 1)}`, text: String(index + 1), start: index * 10, end: index * 10 + String(index + 1).length, parents: [] })).sort((a, b) => a.key.localeCompare(b.key));
+  const shown = adaptRegest({ sources, nodes: [], relations: [], triples: [], labels: [] }, { ref: { documentId: "fictional", version: "version" }, metadata: {} });
+  expect(shown.document.segments.map((part) => part.text)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+});
+
 it("uses TTL source text, keeps code-point anchors and leaves cyclic/shared nodes readable", () => {
   // Spec: R4 / IM-DOCUMENTS, 5 Nov. A placed span after a supplementary character
   // keeps its document code-point offsets; unplaced nodes and graph edges survive.
