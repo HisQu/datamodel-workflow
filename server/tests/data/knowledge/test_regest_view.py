@@ -101,6 +101,7 @@ def test_ttl_pair_carries_text_membership_and_shared_cyclic_edges(*, anonymous: 
         (("oa:hasSelector e:q, e:pos", "oa:hasSelector e:q"), "ambiguous", (None, None)),
         (("oa:hasSelector e:q, e:pos", "oa:hasSelector e:pos"), "placed", (8, 12)),
         (("oa:hasSelector e:q, e:pos", "e:unknown e:q"), "missing", (None, None)),
+        (('oa:exact "echo"', 'oa:exact "echo" ; oa:suffix " echo"'), "invalid", (None, None)),
     ],
 )
 def test_anchor_outcomes_are_explicit(
@@ -112,3 +113,19 @@ def test_anchor_outcomes_are_explicit(
     anchor = next(n for n in view.nodes if n.key.endswith("/s")).anchors[0]
     assert (anchor.start, anchor.end) == offsets
     assert anchor.status == status
+
+
+def test_quote_context_disambiguates_repeated_quotes() -> None:
+    text = ABOX.replace("oa:hasSelector e:q, e:pos", "oa:hasSelector e:q")
+    view = project(text + 'e:q oa:prefix "echo " .')
+    anchor = next(n for n in view.nodes if n.key.endswith("/s")).anchors[0]
+    assert (anchor.start, anchor.end) == (8, 12)
+    assert anchor.status == "placed"
+
+
+def test_segment_anchor_cannot_contradict_its_document() -> None:
+    text = ABOX.replace("dmwt:start 3 ; dmwt:end 12", "dmwt:start 13 ; dmwt:end 22")
+    text = text.replace("oa:start 8 ; oa:end 12", "oa:start 18 ; oa:end 22")
+    anchor = next(n for n in project(text).nodes if n.key.endswith("/s")).anchors[0]
+    assert (anchor.start, anchor.end) == (None, None)
+    assert anchor.status == "invalid"

@@ -95,7 +95,7 @@ from dmw.content.project.item_kinds import (
 from dmw.content.project.question_folds import QuestionFold
 from dmw.content.rdf.canonical_graphs import CanonicalGraph, canonical_graph
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
-from dmw.content.rdf.terms import BlankNode, RdfTriple
+from dmw.content.rdf.terms import SKOS_NAMESPACE, BlankNode, RdfTriple
 from dmw.content.rdf.terms import Iri as RdfIri
 from dmw.content.rdf.terms import Literal as RdfLiteral
 from dmw.content.services.project.ontology_releases import PreparedRelease
@@ -106,6 +106,7 @@ __all__ = [
     "ITEM_NAME_MAXIMUM_LENGTH",
     "PUBLICATION_TARGET_ROLE",
     "PUBLICATION_TARGET_SCHEMA",
+    "SKOS_NAMESPACE",
     "AnnotationEvidence",
     "AtLeastOneSolutionExpectedResult",
     "BlankNode",

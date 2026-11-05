@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from graphlib import CycleError, TopologicalSorter
 from typing import TYPE_CHECKING
 
 from dmw.content.public.project import BlankNode, CanonicalGraph, RdfIri, RdfLiteral
@@ -32,7 +33,7 @@ class GraphIndex:
             return value.value
         return "_:" + value.label if isinstance(value, BlankNode) else ""
 
-    def objects(self, key: str, predicate: Iri) -> tuple[Value, ...]:
+    def objects(self, key: str, predicate: Iri | RdfIri) -> tuple[Value, ...]:
         return self.rows.get(key, {}).get(predicate.value, ())
 
     def one(self, key: str, predicate: Iri) -> Value | None:
@@ -71,6 +72,56 @@ def anchors_for(
     return tuple(_anchor(index, index.key(t), sources) for t in targets) or (RegestAnchor(None),)
 
 
+def _source_valid(source: RegestSource, sources: dict[str, RegestSource]) -> bool:
+    parents: dict[str, tuple[str, ...]] = {}
+    pending = [source]
+    while pending:
+        child = pending.pop()
+        if child.key in parents:
+            continue
+        parents[child.key] = child.parents
+        if (
+            child.start is None
+            or child.end is None
+            or child.start < 0
+            or child.end - child.start != len(child.text)
+        ):
+            return False
+        for key in child.parents:
+            parent = sources.get(key)
+            if (
+                parent is None
+                or parent.start is None
+                or parent.end is None
+                or not parent.start <= child.start <= child.end <= parent.end
+                or child.text != parent.text[child.start - parent.start : child.end - parent.start]
+            ):
+                return False
+            pending.append(parent)
+    try:
+        tuple(TopologicalSorter(parents).static_order())
+    except CycleError:
+        return False
+    return True
+
+
+def _quote_matches(index: GraphIndex, selector: str, text: str, start: int, end: int) -> bool:
+    for name in ("exact", "prefix", "suffix"):
+        values = index.objects(selector, OA[name])
+        if not values and name != "exact":
+            continue
+        if len(values) != 1 or not isinstance(values[0], RdfLiteral):
+            return False
+        words = values[0].lexical_form
+        if (
+            (name == "exact" and text[start:end] != words)
+            or (name == "prefix" and not text.endswith(words, 0, start))
+            or (name == "suffix" and not text.startswith(words, end))
+        ):
+            return False
+    return True
+
+
 def _anchor(index: GraphIndex, target: str, sources: dict[str, RegestSource]) -> RegestAnchor:
     source_value = index.one(target, OA["hasSource"])
     source_key = index.key(source_value) if source_value is not None else None
@@ -99,12 +150,7 @@ def _anchor(index: GraphIndex, target: str, sources: dict[str, RegestSource]) ->
         return RegestAnchor(target, source_key, quote=quote, status="ambiguous")
     if source is None or not selectors:
         return outcome
-    if (
-        source.start is None
-        or source.end is None
-        or source.start < 0
-        or source.end - source.start != len(source.text)
-    ):
+    if source.start is None or source.end is None or not _source_valid(source, sources):
         return RegestAnchor(target, source_key, quote=quote, status="invalid")
     start, end = (
         (index.integer(positions[0], p) for p in (OA["start"], OA["end"]))
@@ -112,7 +158,12 @@ def _anchor(index: GraphIndex, target: str, sources: dict[str, RegestSource]) ->
         else (None, None)
     )
     if not positions and quote:
-        matches = [i for i in range(len(source.text)) if source.text.startswith(quote, i)]
+        matches = [
+            i
+            for i in range(len(source.text))
+            if source.text.startswith(quote, i)
+            and _quote_matches(index, quotes[0], source.text, i, i + len(quote))
+        ]
         if len(matches) > 1:
             return RegestAnchor(target, source_key, quote=quote, status="ambiguous")
         if matches:
@@ -124,7 +175,12 @@ def _anchor(index: GraphIndex, target: str, sources: dict[str, RegestSource]) ->
         or not source.start <= start < end <= source.end
         or (
             quotes
-            and (not quote or source.text[start - source.start : end - source.start] != quote)
+            and (
+                not quote
+                or not _quote_matches(
+                    index, quotes[0], source.text, start - source.start, end - source.start
+                )
+            )
         )
     ):
         return RegestAnchor(target, source_key, quote=quote, status="invalid")
