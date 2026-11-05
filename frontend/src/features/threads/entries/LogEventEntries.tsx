@@ -1,6 +1,7 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import type {
   ForkOfferedPayload,
   ForkOriginPayload,
@@ -60,9 +61,9 @@ export function ForkOriginBody({ payload }: { payload: ForkOriginPayload }) {
       {parent === null ? (
         payload.parent
       ) : (
-        <Link className="app-link app-link-cue-away" to={appPaths.thread(parent.threadId, parent.number)} title={payload.parent}>
+        <WorkspaceLink className="app-link app-link-cue-away" route={appPaths.thread(parent.threadId, parent.number)} title={payload.parent}>
           {t("threads.header.forkOfEntry", { number: parent.number })}
-        </Link>
+        </WorkspaceLink>
       )}
       <CopyReference value={payload.parent} className="ml-1 inline-flex align-middle" />
       {payload.offer_entry === null ? null : ` ${t("threads.events.fromOffer", { entry: payload.offer_entry })}`}

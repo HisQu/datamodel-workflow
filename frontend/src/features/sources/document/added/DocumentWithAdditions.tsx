@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { listDocumentAnnotationSets } from "../../../../api/content/documentAnnotationsApi";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { listAcceptedStatements, listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
@@ -227,12 +226,12 @@ function TargetLink({ target }: { target: AddedTarget }) {
     case "review":
       return (
         <>
-          <Link className="app-link text-xs" to={appPaths.review(target.changeSetId)}>{t("sources.document.added.openReview")}</Link>
-          {target.origin === null ? null : <Link className="app-link text-xs" to={threadEntryPath(target.origin)}>{t("sources.document.added.openThread")}</Link>}
+          <WorkspaceLink className="app-link text-xs" route={appPaths.review(target.changeSetId)}>{t("sources.document.added.openReview")}</WorkspaceLink>
+          {target.origin === null ? null : <WorkspaceLink className="app-link text-xs" route={threadEntryPath(target.origin)}>{t("sources.document.added.openThread")}</WorkspaceLink>}
         </>
       );
     case "item":
-      return <Link className="app-link text-xs" to={appPaths.item(target.reference)} title={t("sources.document.added.openItemHint")}>{t("sources.document.added.openItem")}</Link>;
+      return <WorkspaceLink className="app-link text-xs" route={appPaths.item(target.reference)} title={t("sources.document.added.openItemHint")}>{t("sources.document.added.openItem")}</WorkspaceLink>;
   }
 }
 

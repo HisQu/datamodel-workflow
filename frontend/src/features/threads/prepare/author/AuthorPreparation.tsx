@@ -1,6 +1,5 @@
 import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { itemKindClass, requireProcessTerms } from "../../../../api/content/processTermWords";
 import { listWorkflows, listWorkflowsGiving } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
@@ -8,7 +7,7 @@ import { useLoad } from "../../../../shared/loading/useLoad";
 import { parseCollectionVersionRef } from "../../../../shared/references/contentReferences";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { useSubmission } from "../../../../shared/state/useSubmission";
-import { useWorkspace } from "../../../../shell/workspace";
+import { WorkspaceLink, useWorkspace } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
 import ChoiceCard from "../../../../ui/forms/ChoiceCard";
@@ -104,7 +103,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
       {intent.kind === "edit" ? (
         <p className="text-sm">
           {t("threads.prepare.author.about", { kind: t(`authoring.ask.kinds.${intent.itemKind}`) })}{" "}
-          <Link to={appPaths.item(intent.item)} className="app-link" title={intent.item}>{intent.name}</Link>
+          <WorkspaceLink route={appPaths.item(intent.item)} className="app-link" title={intent.item}>{intent.name}</WorkspaceLink>
         </p>
       ) : null}
       {/* "Bearbeiten im Thread" (F116) asks for the agent: no choice of how, no list of Workflows. */}

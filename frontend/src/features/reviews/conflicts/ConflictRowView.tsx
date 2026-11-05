@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { FindingItem, TermChangeKind } from "../../../api/content/reviewDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
 import type { ConflictRow } from "./conflictRows";
@@ -53,9 +53,9 @@ export default function ConflictRowView({
           {row.via.map((reference) => (
             <span key={reference}>
               {" "}
-              <Link to={appPaths.item(reference)} className="app-link underline">
+              <WorkspaceLink route={appPaths.item(reference)} className="app-link underline">
                 {t("reviews.conflicts.via")}
-              </Link>
+              </WorkspaceLink>
             </span>
           ))}
         </p>
@@ -103,9 +103,9 @@ function ItemName({ item, inChangeSet, onFocusItem }: { item: FindingItem; inCha
       {item.name}
     </button>
   ) : (
-    <Link to={appPaths.item(item.reference)} className="app-link font-semibold underline">
+    <WorkspaceLink route={appPaths.item(item.reference)} className="app-link font-semibold underline">
       {item.name}
-    </Link>
+    </WorkspaceLink>
   );
 }
 

@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../shell/workspace";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { listBatches } from "../../api/threads/batchesApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
@@ -23,7 +23,7 @@ export default function ProjectBatches({ projectId }: { projectId: string }) {
       <ul className="space-y-1 text-sm">
         {state.value.map((batch) => (
           <li key={batch.batchId}>
-            <Link to={appPaths.batch(batch.batchId)} className="app-link underline">{batch.title}</Link>
+            <WorkspaceLink route={appPaths.batch(batch.batchId)} className="app-link underline">{batch.title}</WorkspaceLink>
             <span className="app-text-muted">
               {", "}
               {t(`batches.state.${batch.state}`)}

@@ -1,5 +1,5 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { Trans, useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { agentLimitsText, limitsText, readName, sizeText } from "./contextText";
 import type { ResourceAccess } from "./resourceAccess";
@@ -68,7 +68,7 @@ function ReadRow({ read, node, graph }: { read: ResourceAccess } & Pick<StepCont
       {read.reference === null ? (
         <span className="app-title font-medium">{read.access === "step_input" ? <PortName node={node} name={read.name} direction="input" /> : readName(read, t)}</span>
       ) : (
-        <Link to={appPaths.item(read.reference)} className="app-link font-medium underline">{readName(read, t)}</Link>
+        <WorkspaceLink route={appPaths.item(read.reference)} className="app-link font-medium underline">{readName(read, t)}</WorkspaceLink>
       )}
       <code className="app-text-muted">{`{${read.via}}`}</code>
       {from === null ? null : <span className="app-text-muted">{from}</span>}

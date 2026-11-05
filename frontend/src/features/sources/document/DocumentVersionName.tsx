@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { WorkspaceLink } from "../../../shell/workspace";
 import { parseContentAddress, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { segmentDisplayName } from "./documentNames";
@@ -21,8 +21,8 @@ export default function DocumentVersionName({ reference }: { reference: string }
     return <span>{name}</span>;
   }
   return (
-    <Link to={appPaths.sourceDocument(version, segmentPath)} className="app-link underline">
+    <WorkspaceLink route={appPaths.sourceDocument(version, segmentPath)} className="app-link underline">
       {name}
-    </Link>
+    </WorkspaceLink>
   );
 }

@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { connectionStatus, latestUpdateRequest } from "../connections/connectionState";
@@ -45,7 +45,7 @@ export default function ImportRunStatus({ projectId, sourceId, commit, onStarted
   return (
     <p role="status">
       {t("sources.import.run.started")}{" "}
-      <Link className="app-link font-medium underline" to={appPaths.thread(thread)}>{t("sources.import.run.open")}</Link>
+      <WorkspaceLink className="app-link font-medium underline" route={appPaths.thread(thread)}>{t("sources.import.run.open")}</WorkspaceLink>
       {status === null ? null : <span className="app-text-muted"> · {t(`sources.connections.states.${status}`)}</span>}
     </p>
   );

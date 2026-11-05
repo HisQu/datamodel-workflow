@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../shell/workspace";
 import { memo, useMemo, type ComponentProps } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { AnnotationSet } from "../../api/threads/liveMessages";
 import { formatSegmentRef, parseDocumentVersionRef } from "../../shared/references/contentReferences";
 import { appPaths } from "../../shared/routing/appPaths";
@@ -161,7 +161,7 @@ function AnnotatedDocument({ reference, annotations, labelNames, labelOptions, n
           <div key={segment.segmentPath}>
             {name === null || version === null ? null : (
               <h4 className="mb-1 text-xs font-semibold">
-                <Link to={appPaths.sourceDocument(version, segment.segmentPath)} title={`${reference}#${segment.segmentPath}`} className="app-link">{name}</Link>
+                <WorkspaceLink route={appPaths.sourceDocument(version, segment.segmentPath)} title={`${reference}#${segment.segmentPath}`} className="app-link">{name}</WorkspaceLink>
               </h4>
             )}
             <AskAboutSegment projectId={askInProject} version={version} segmentPath={segment.segmentPath} name={name}>

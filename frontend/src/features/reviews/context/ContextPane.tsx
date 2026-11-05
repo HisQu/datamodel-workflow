@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useId, type Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { ReviewMark, ReviewUnit } from "../../../api/content/curationApi";
 import type { ReviewRequest } from "../../../api/content/reviewCollaborationApi";
 import type { Discussion } from "../../../api/content/discussionsApi";
@@ -80,9 +80,9 @@ export default function ContextPane({
                   </p>
                   <p className="flex flex-wrap gap-2 text-xs">
                     {item.newReference !== null ? (
-                      <Link to={appPaths.item(item.newReference)} className="app-link underline">
+                      <WorkspaceLink route={appPaths.item(item.newReference)} className="app-link underline">
                         {t("reviews.item.openNew")}
-                      </Link>
+                      </WorkspaceLink>
                     ) : null}
                     {canEdit && item.newReference !== null && (item.kind === "ontology_module" || item.kind === "shapes") ? (
                       <AppButton

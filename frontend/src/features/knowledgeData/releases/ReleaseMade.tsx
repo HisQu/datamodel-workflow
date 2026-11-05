@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { isJsonObject } from "../../../api/http/jsonDecoding";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { notifyReleasesChanged } from "./releaseChanges";
@@ -20,9 +20,9 @@ export default function ReleaseMade({ value }: { value: unknown }) {
   }, [datasetId, number]);
   if (release === null) return null;
   return (
-    <Link to={appPaths.release(release.datasetId, release.version)} className="app-link text-xs underline">
+    <WorkspaceLink route={appPaths.release(release.datasetId, release.version)} className="app-link text-xs underline">
       {t("data.release.numberWithTitle", { number: release.version, title: release.title })}
-    </Link>
+    </WorkspaceLink>
   );
 }
 

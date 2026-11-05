@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
-import { useWorkspace } from "../../../shell/workspace";
+import { WorkspaceLink, useWorkspace } from "../../../shell/workspace";
 import AppButton from "../../../ui/buttons/AppButton";
 import { ONTOLOGY_SLICE_PARAMETER, slicePath, type SliceLens } from "./sliceLens";
 import { processTerm } from "../../../api/content/processTerms";
@@ -32,7 +32,7 @@ export default function SliceBar({ slice, commit }: SliceBarProps) {
     <div className="app-surface-muted flex flex-wrap items-center gap-x-3 gap-y-1 rounded px-3 py-2 text-sm">
       <span>
         {t("ontologyViewer.slice.of", { count: slice.iris.size })}{" "}
-        <Link to={appPaths.thread(slice.threadId, slice.entry)} className="app-link underline">{slice.title}</Link>
+        <WorkspaceLink route={appPaths.thread(slice.threadId, slice.entry)} className="app-link underline">{slice.title}</WorkspaceLink>
       </span>
       {slice.proposed === null || slice.baseCommit === null ? null : (
         <span className="app-page-switcher app-flow-display-tabs flex" role="group" aria-label={classText(processTerm("ContentVersion"), t)}>
@@ -54,7 +54,7 @@ export default function SliceBar({ slice, commit }: SliceBarProps) {
       )}
       <span className="ml-auto flex flex-wrap items-center gap-2">
         {slice.proposed === null ? null : (
-          <Link to={appPaths.review(slice.proposed.changeSetId)} className="app-link text-xs underline">{t("ontologyViewer.slice.editInReview")}</Link>
+          <WorkspaceLink route={appPaths.review(slice.proposed.changeSetId)} className="app-link text-xs underline">{t("ontologyViewer.slice.editInReview")}</WorkspaceLink>
         )}
         <AppButton variant="secondary" size="xs" onClick={() => { workspace.open(whole, { placement: "beside" }); }}>
           {t("ontologyViewer.slice.wholeBeside")}

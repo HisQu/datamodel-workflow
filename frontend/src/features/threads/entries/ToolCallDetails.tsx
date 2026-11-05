@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useContext } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { ToolCallPayload } from "../../../api/threads/liveMessages";
 import { ThreadContext } from "../page/threadPageContext";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
@@ -30,7 +30,7 @@ export default function ToolCallDetails({ payload, threadId }: { payload: ToolCa
           <Chip key={reference} className="break-all">{reference}<CopyReference value={reference} /></Chip>
         ))}
         {toolCallLinks(payload, (entry) => t("threads.log.entry", { entry }), threadId, shownThreadId).map((link) => (
-          <Link key={link.href + link.label} to={link.href} className={classNames(chipClassName(), "app-link", link.inThisRun ? "app-link-cue-up" : "app-link-cue-away")}>{link.label}</Link>
+          <WorkspaceLink key={link.href + link.label} route={link.href} placement={link.inThisRun ? "active" : "content"} className={classNames(chipClassName(), "app-link", link.inThisRun ? "app-link-cue-up" : "app-link-cue-away")}>{link.label}</WorkspaceLink>
         ))}
       </div>
     </div>

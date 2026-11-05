@@ -1,7 +1,7 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
 import ReferenceDisplay from "../../../ui/content/ReferenceDisplay";
 import EmptyState from "../../../ui/feedback/EmptyState";
-import { Link } from "react-router";
 import type { TermKind, TermUsage } from "../../../api/content/ontologyApi";
 import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -40,13 +40,13 @@ export default function TermUsageList({ usage, projectId, term }: TermUsageListP
                 <ul className="space-y-0.5">
                   {ofKind.map((entry) => (
                     <li key={entry.reference} className="text-sm">
-                      <Link className="app-action-link" to={appPaths.item(entry.reference)} title={entry.reference}>
+                      <WorkspaceLink className="app-action-link" route={appPaths.item(entry.reference)} title={entry.reference}>
                         {entry.name}
-                      </Link>
+                      </WorkspaceLink>
                       {entry.via !== null ? (
                         <span className="app-text-muted ml-2 text-xs">
                           {t("ontologyViewer.usage.via")}{" "}
-                          <ReferenceDisplay kind="itemId" value={entry.via} href={appPaths.item(entry.via)} copy={false} />
+                          <WorkspaceLink route={appPaths.item(entry.via)} className="app-action-link font-mono"><ReferenceDisplay kind="itemId" value={entry.via} copy={false} /></WorkspaceLink>
                         </span>
                       ) : null}
                     </li>

@@ -1,5 +1,5 @@
+import { WorkspaceLink } from "../../shell/workspace";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { changeMemory, deleteMemory, type Memory, type MemoryAction } from "../../api/threads/memoriesApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
@@ -44,7 +44,7 @@ export default function MemoryRow({ projectId, memory, onChanged, underReview = 
         {memory.keptIn === null ? null : (
           <>
             {" · "}
-            <Link to={appPaths.thread(memory.keptIn)} className="app-link underline">{t("memories.openThread")}</Link>
+            <WorkspaceLink route={appPaths.thread(memory.keptIn)} className="app-link underline">{t("memories.openThread")}</WorkspaceLink>
           </>
         )}
       </p>
@@ -53,9 +53,9 @@ export default function MemoryRow({ projectId, memory, onChanged, underReview = 
         {memory.sources.map((source) => (
           <li key={`${source.entry}:${source.text}`} className="text-sm">
             <q>{passagePreview(source.text)}</q>{" "}
-            <Link to={appPaths.thread(source.entry.split("#")[0] ?? "")} className="app-link text-xs underline">
+            <WorkspaceLink route={appPaths.thread(source.entry.split("#")[0] ?? "")} className="app-link text-xs underline">
               {source.threadTitle}
-            </Link>
+            </WorkspaceLink>
           </li>
         ))}
       </ul>

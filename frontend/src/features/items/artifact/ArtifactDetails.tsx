@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { readItemUsage, type ItemReader } from "../../../api/content/authoring/itemUsageApi";
 import { listProjectItems, readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -39,7 +39,7 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
       <p className="text-xs">
         <Chip tone={current ? "neutral" : "info"}>{current ? t("authoring.artifactPage.current") : t("authoring.artifactPage.notCurrent")}</Chip>
         {current || usage.versions[0] === undefined ? null : (
-          <Link to={appPaths.item(usage.versions[0].reference)} className="app-link ml-2 underline">{t("authoring.artifactPage.openCurrent")}</Link>
+          <WorkspaceLink route={appPaths.item(usage.versions[0].reference)} className="app-link ml-2 underline">{t("authoring.artifactPage.openCurrent")}</WorkspaceLink>
         )}
       </p>
       <section className="app-card space-y-2 p-3">
@@ -92,7 +92,7 @@ function ReaderLine({ reader }: { reader: ItemReader }) {
   return (
     <li className="flex flex-wrap items-center gap-2">
       <Chip>{itemKindText(reader.kind, t)}</Chip>
-      <Link to={path} className="app-link underline">{reader.name}</Link>
+      <WorkspaceLink route={path} className="app-link underline">{reader.name}</WorkspaceLink>
       <span className="app-text-muted text-xs">
         {t(`authoring.artifactPage.reads.${reader.readKind}`)}
         {reader.readKind === "selector" || reader.readKind === "bundled" ? `, ${reader.selectedVersion === null ? t("authoring.artifactPage.floating") : t("authoring.artifactPage.pinned")}` : ""}

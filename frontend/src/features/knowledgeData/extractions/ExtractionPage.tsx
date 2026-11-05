@@ -1,6 +1,7 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useCallback } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -63,9 +64,9 @@ function ExtractionHeader({ extraction }: { extraction: Extraction }) {
             time: formatTimeAgo(extraction.recordedAt, i18n.resolvedLanguage),
           })}
         </span>
-        <Link to={appPaths.thread(extraction.threadId, extraction.outputEntry)} className="app-link">
+        <WorkspaceLink route={appPaths.thread(extraction.threadId, extraction.outputEntry)} className="app-link">
           {t("data.extraction.openThread")}
-        </Link>
+        </WorkspaceLink>
         <OpenReview source={extraction.source} state={extraction.state} review={extraction.review} />
       </p>
     </header>

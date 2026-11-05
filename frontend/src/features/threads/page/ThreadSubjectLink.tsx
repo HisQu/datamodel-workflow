@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { WorkspaceLink } from "../../../shell/workspace";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { parseContentAddress } from "../../../shared/references/contentReferences";
 import { useDocumentLabel } from "../../sources";
@@ -11,5 +11,5 @@ export default function ThreadSubjectLink({ subject, link = true }: { subject: s
   const label = useDocumentLabel(address === null || version === null ? null : { documentId: address.document.documentId, version });
   if (address === null) return null;
   const text = `${label}${address.segmentPath === null ? "" : ` #${address.segmentPath}`}`;
-  return link ? <Link className="app-link app-link-cue-away block text-sm" to={appPaths.sourceDocument(address.document, address.segmentPath)}>{text}</Link> : <span className="app-text-muted block truncate text-xs" title={text}>{text}</span>;
+  return link ? <WorkspaceLink className="app-link app-link-cue-away block text-sm" route={appPaths.sourceDocument(address.document, address.segmentPath)}>{text}</WorkspaceLink> : <span className="app-text-muted block truncate text-xs" title={text}>{text}</span>;
 }

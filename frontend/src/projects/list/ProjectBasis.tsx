@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../shell/workspace";
 import { LockClosedIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { ProjectSummary } from "../../api/projectsApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import Chip from "../../ui/feedback/Chip";
@@ -28,9 +28,9 @@ export default function ProjectBasis({ project }: { project: ProjectSummary }) {
         {basis.release === null ? t("projects.basis.inherited") : t("projects.basis.inheritedRelease", { release: basis.release })}
       </Chip>
       {basis.updateChangeSetId === null ? null : (
-        <Link to={appPaths.review(basis.updateChangeSetId)} className="app-link text-xs">
+        <WorkspaceLink route={appPaths.review(basis.updateChangeSetId)} className="app-link text-xs">
           {t("projects.basis.update")}
-        </Link>
+        </WorkspaceLink>
       )}
     </span>
   );

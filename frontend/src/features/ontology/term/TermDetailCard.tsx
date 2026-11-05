@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useCallback, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { readOntologyTerm, type OntologyModule, type TermDetails, type TermStatement } from "../../../api/content/ontologyApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { isAllowed } from "../../../api/access/decisions";
@@ -127,9 +127,9 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
           {t("ontologyViewer.declaredIn")}
           {details.declaredIn.map((module) => (
             <span key={module} className="inline-flex items-center">
-              <Link className="app-action-link" to={appPaths.item(module)}>
+              <WorkspaceLink className="app-action-link" route={appPaths.item(module)}>
                 {modules.find((candidate) => candidate.reference === module)?.name ?? module}
-              </Link>
+              </WorkspaceLink>
               <CopyReference value={module} label={t("ontologyViewer.copyModule")} />
             </span>
           ))}

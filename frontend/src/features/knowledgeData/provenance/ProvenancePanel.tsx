@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import { processTerm } from "../../../api/content/processTerms";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
@@ -96,9 +96,9 @@ function Shown({ shown, projectId, runNamed, people, versionOf }: ShownProps) {
 /** A Run's entry, by the Run's title and the entry's number; `withRun` false: by number alone, in the Run already named. */
 function EntryName({ threadId, entry, withRun }: { threadId: string; entry: number; withRun: boolean }) {
   return (
-    <Link to={appPaths.thread(threadId, entry)} className="app-link">
+    <WorkspaceLink route={appPaths.thread(threadId, entry)} className="app-link">
       {withRun ? <RunEntryText threadId={threadId} entry={entry} /> : <EntryText entry={entry} />}
-    </Link>
+    </WorkspaceLink>
   );
 }
 

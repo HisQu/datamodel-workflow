@@ -1,6 +1,7 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useMatch } from "react-router";
+import { useMatch } from "react-router";
 import { listWorkflows, type WorkflowSummary } from "../../../api/content/workflowsApi";
 import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -45,7 +46,7 @@ function WorkflowRow({ workflow, current, marks }: { workflow: WorkflowSummary; 
   const { t } = useTranslation();
   return (
     <div className={classNames("app-card space-y-1 p-2 hover:shadow", current ? "app-nav-item-active" : "")}>
-      <Link to={appPaths.workflow(workflow.reference)} aria-current={current ? "page" : undefined} className="block space-y-1">
+      <WorkspaceLink route={appPaths.workflow(workflow.reference)} aria-current={current ? "page" : undefined} className="block space-y-1">
         <span className="flex items-start gap-2">
           <span className="app-title min-w-0 flex-1 text-sm font-semibold">{workflow.name}</span>
           <Chip size="compact" className="shrink-0">{t("workflows.node.steps", { count: workflow.stepCount })}</Chip>
@@ -54,7 +55,7 @@ function WorkflowRow({ workflow, current, marks }: { workflow: WorkflowSummary; 
           // Two lines, the whole text on hover.
           <span className="app-text-muted line-clamp-2 block text-xs" title={workflow.description}>{workflow.description}</span>
         )}
-      </Link>
+      </WorkspaceLink>
       <span className="flex min-w-0 flex-wrap items-center gap-1">{marks}</span>
     </div>
   );

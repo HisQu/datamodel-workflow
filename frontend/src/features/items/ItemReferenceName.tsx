@@ -1,5 +1,5 @@
+import { WorkspaceLink } from "../../shell/workspace";
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useItemNames } from "./itemNameContext";
 import type { ItemNameCache } from "./itemNameCache";
@@ -56,9 +56,9 @@ export default function ItemReferenceName({
     </>
   );
   return link ? (
-    <Link to={appPaths.item(reference)} className="app-link underline" title={reference}>
+    <WorkspaceLink route={appPaths.item(reference)} className="app-link underline" title={reference}>
       {text}
-    </Link>
+    </WorkspaceLink>
   ) : (
     <span title={reference}>{text}</span>
   );

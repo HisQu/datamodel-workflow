@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
-import { usePaneQuery, usePaneRedirect, useWorkspace } from "../../../shell/workspace";
+import { WorkspaceLink, usePaneQuery, usePaneRedirect, useWorkspace } from "../../../shell/workspace";
 import { getCandidates, getUnits, markUnit, type MarkVerdict } from "../../../api/content/curationApi";
 import { getReviewDiscussion } from "../../../api/content/discussionsApi";
 import { listReviewRequests } from "../../../api/content/reviewCollaborationApi";
@@ -304,7 +303,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
       <>
         <p className="text-sm">
           {t("reviews.inThread.elsewhere")}{" "}
-          <Link to={appPaths.threadStep(subject.threadId, subject.stepKey)} className="app-link underline">{t("reviews.inThread.openOwner")}</Link>
+          <WorkspaceLink route={appPaths.threadStep(subject.threadId, subject.stepKey)} className="app-link underline">{t("reviews.inThread.openOwner")}</WorkspaceLink>
         </p>
         {evidence ?? null}
       </>
@@ -321,7 +320,7 @@ export default function ReviewWorkspace({ changeSetId, place, evidence }: Review
           <ReviewHeader review={value} compact={place.kind === "step"} />
           {place.kind === "address" && subject !== null ? (
             <p className="text-sm">
-              <Link to={appPaths.thread(subject.threadId)} className="app-link underline">{t("reviews.inThread.decidedIn")}</Link>
+              <WorkspaceLink route={appPaths.thread(subject.threadId)} className="app-link underline">{t("reviews.inThread.decidedIn")}</WorkspaceLink>
             </p>
           ) : null}
         </div>

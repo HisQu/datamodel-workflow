@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../shell/workspace";
 import { useId, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { listImportProposals } from "../../api/content/importProposalsApi";
 import type { ChangeSetState } from "../../api/content/reviewDecoders";
 import { appPaths } from "../../shared/routing/appPaths";
@@ -25,13 +25,13 @@ export default function ImportProposalList({ projectId, state }: { projectId: st
       <ul className="space-y-2">
         {loaded.value.map((changeSet) => (
           <li key={changeSet.changeSetId}>
-            <Link to={appPaths.importProposal(changeSet.changeSetId)} className="app-card block space-y-1 p-3 hover:shadow">
+            <WorkspaceLink route={appPaths.importProposal(changeSet.changeSetId)} className="app-card block space-y-1 p-3 hover:shadow">
               <span className="flex items-center gap-2">
                 <span className="app-title flex-1 text-sm font-semibold">{changeSet.title}</span>
                 <ReviewStateBadge state={changeSet.state} />
               </span>
               <span className="app-text-muted block text-xs">{formatTimeAgo(changeSet.openedAt, i18n.resolvedLanguage)}</span>
-            </Link>
+            </WorkspaceLink>
           </li>
         ))}
       </ul>

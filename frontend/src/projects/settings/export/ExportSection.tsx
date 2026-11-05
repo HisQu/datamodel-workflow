@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useCallback, useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { isAllowed, type Decision } from "../../../api/access/decisions";
 import { projectCheckpointUrl } from "../../../api/content/hostingApi";
 import { listReleases } from "../../../api/knowledgeData/releasesApi";
@@ -69,9 +69,9 @@ function LatestRelease({ releases }: { releases: LoadHandle<ReleaseSummary[]> })
   return (
     <div className="space-y-1 text-sm">
       <p className="flex flex-wrap items-baseline gap-2">
-        <Link to={appPaths.release(latest.datasetId, latest.version.number)} className="app-link font-semibold">
+        <WorkspaceLink route={appPaths.release(latest.datasetId, latest.version.number)} className="app-link font-semibold">
           {t("data.release.numberWithTitle", { number: latest.version.number, title: latest.title })}
-        </Link>
+        </WorkspaceLink>
         <span className="app-text-muted text-xs">{formatTimeAgo(latest.version.createdAt, i18n.resolvedLanguage)}</span>
       </p>
       <ReleaseDownloads datasetId={latest.datasetId} version={latest.version} />

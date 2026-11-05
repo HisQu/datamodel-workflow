@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../shell/workspace";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useLoad } from "../../shared/loading/useLoad";
 import CopyReference from "../../ui/content/CopyReference";
@@ -21,9 +21,9 @@ export default function ReplacementLine({ projectId, itemId }: { projectId: stri
       {t("reviews.lifecycle.replacedBy")}
       {replacement !== null ? (
         <>
-          <Link to={appPaths.item(replacement.reference)} className="app-link underline">
+          <WorkspaceLink route={appPaths.item(replacement.reference)} className="app-link underline">
             {replacement.name}
-          </Link>
+          </WorkspaceLink>
           <CopyReference value={replacement.reference} />
         </>
       ) : state.status === "loading" ? (

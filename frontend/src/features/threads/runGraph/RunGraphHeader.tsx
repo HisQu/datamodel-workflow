@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { WorkspaceLink } from "../../../shell/workspace";
@@ -33,9 +32,9 @@ export default function RunGraphHeader({ overview, workflowName }: RunGraphHeade
       </h2>
       <ThreadStatusBadge status={overview.projection.display_status} />
       {overview.workflow === null || workflow === null ? null : (
-        <Link to={appPaths.workflow(overview.workflow)} className="app-link text-sm underline">
+        <WorkspaceLink route={appPaths.workflow(overview.workflow)} className="app-link text-sm underline">
           {t("threads.runGraph.workflow", { name: workflow })}
-        </Link>
+        </WorkspaceLink>
       )}
     </header>
   );

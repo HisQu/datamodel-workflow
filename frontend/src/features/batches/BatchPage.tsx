@@ -28,7 +28,7 @@ import ReferenceDisplay from "../../ui/content/ReferenceDisplay";
 import ProgressBar from "../../ui/feedback/ProgressBar";
 import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
 import LoadStatus from "../../ui/feedback/LoadStatus";
-import { useTabTitle } from "../../shell/workspace";
+import { WorkspaceLink, useTabTitle } from "../../shell/workspace";
 
 const REFRESH_MILLISECONDS = 3000;
 const ACTIVE_STATES = new Set(["planned", "running", "paused"]);
@@ -92,9 +92,9 @@ function BatchView({ batch, onChanged }: { batch: Batch; onChanged: () => void }
         </p>
         <p className="app-text-muted flex flex-wrap items-center gap-x-1 text-xs">
           {t("batches.workflow")}:{" "}
-          <Link to={appPaths.workflow(batch.workflow)} className="app-link underline">
+          <WorkspaceLink route={appPaths.workflow(batch.workflow)} className="app-link underline">
             <ItemReferenceName reference={batch.workflow} link={false} />
-          </Link>
+          </WorkspaceLink>
           {" · "}
           {t("batches.corpusVersion")}: <ReferenceDisplay kind="version" prefix="@" value={batch.corpusVersion} />
         </p>
@@ -134,7 +134,7 @@ function BatchView({ batch, onChanged }: { batch: Batch; onChanged: () => void }
               <li key={chunk.number}>
                 {t("batches.chunk", { number: chunk.number + 1, count: chunk.itemCount })} · {t(`batches.chunkState.${chunk.state}`)}
                 {chunk.changeSetId === null ? null : (
-                  <> · <Link to={appPaths.review(chunk.changeSetId)} className="app-link underline">{t("batches.review")}</Link></>
+                  <> · <WorkspaceLink route={appPaths.review(chunk.changeSetId)} className="app-link underline">{t("batches.review")}</WorkspaceLink></>
                 )}
                 {chunk.problem === null ? null : ` · ${chunk.problem.detail}`}
               </li>
@@ -220,7 +220,7 @@ function BatchItems({ batch, isStarter, onChanged }: { batch: Batch; isStarter: 
                 <td className="px-2 py-1">{item.attempt}</td>
                 <td className="px-2 py-1">{usageText(item.usage, "–")}</td>
                 <td className="space-x-2 px-2 py-1 text-right">
-                  {item.threadId === null ? null : <Link to={appPaths.thread(item.threadId)} className="app-link underline">{t("batches.openThread")}</Link>}
+                  {item.threadId === null ? null : <WorkspaceLink route={appPaths.thread(item.threadId)} className="app-link underline">{t("batches.openThread")}</WorkspaceLink>}
                   {isStarter && item.state === "failed" && batch.state !== "cancelled" ? (
                     <AppButton variant="secondary" size="sm" disabled={retry.state.status === "submitting"} onClick={() => { retryItem(item); }}>{t("batches.retry")}</AppButton>
                   ) : null}

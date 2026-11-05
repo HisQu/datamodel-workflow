@@ -1,5 +1,5 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import type { StepSave } from "./changeSetStep";
@@ -15,11 +15,11 @@ export default function StepSaveNotice({ saved, shownIn }: { saved: StepSave; sh
   return (
     <StatusMessage tone="success" title={t("authoring.changeSet.added")}>
       {saved.kind === "committed" ? (
-        <Link to={appPaths.review(saved.changeSetId)} className="app-link underline">{t("authoring.changeSet.openReview")}</Link>
+        <WorkspaceLink route={appPaths.review(saved.changeSetId)} className="app-link underline">{t("authoring.changeSet.openReview")}</WorkspaceLink>
       ) : saved.threadId === shownIn ? (
         <p>{t("authoring.changeSet.reviewedHere")}</p>
       ) : (
-        <Link to={appPaths.thread(saved.threadId)} className="app-link underline">{t("authoring.changeSet.openThread")}</Link>
+        <WorkspaceLink route={appPaths.thread(saved.threadId)} className="app-link underline">{t("authoring.changeSet.openThread")}</WorkspaceLink>
       )}
     </StatusMessage>
   );

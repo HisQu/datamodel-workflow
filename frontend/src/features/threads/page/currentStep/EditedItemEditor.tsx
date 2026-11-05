@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../../shell/workspace";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { readAuthoredItem, type AuthoredItem } from "../../../../api/content/authoring/processAuthoringApi";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import { appPaths } from "../../../../shared/routing/appPaths";
@@ -50,7 +50,7 @@ function ItemEditorOf({ reference, projectId, carry }: { reference: string; proj
     return (
       <p className="text-sm">
         {t("authoring.edit.withAgent")}{" "}
-        <Link to={appPaths.item(item.reference)} className="app-link app-link-cue-away underline">{t("authoring.edit.openItem")}</Link>
+        <WorkspaceLink route={appPaths.item(item.reference)} className="app-link app-link-cue-away underline">{t("authoring.edit.openItem")}</WorkspaceLink>
       </p>
     );
   }

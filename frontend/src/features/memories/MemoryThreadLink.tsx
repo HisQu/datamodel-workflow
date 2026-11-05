@@ -1,5 +1,5 @@
+import { WorkspaceLink } from "../../shell/workspace";
 import { useCallback } from "react";
-import { Link } from "react-router";
 import { readMemory } from "../../api/threads/memoriesApi";
 import { useLoad } from "../../shared/loading/useLoad";
 import { appPaths } from "../../shared/routing/appPaths";
@@ -9,5 +9,5 @@ export default function MemoryThreadLink({ projectId, memoryId, label }: { proje
   const load = useCallback((signal: AbortSignal) => readMemory(projectId, memoryId, signal), [projectId, memoryId]);
   const { state } = useLoad(load);
   const keptIn = state.status === "loaded" ? state.value.keptIn : null;
-  return keptIn === null ? null : <Link to={appPaths.thread(keptIn)} className="app-link text-xs underline">{label}</Link>;
+  return keptIn === null ? null : <WorkspaceLink route={appPaths.thread(keptIn)} className="app-link text-xs underline">{label}</WorkspaceLink>;
 }

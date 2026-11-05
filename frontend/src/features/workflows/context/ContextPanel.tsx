@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { itemIdOf } from "../../../api/content/processDefinitions";
 import type { ItemKind } from "../../../api/content/reviewDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -51,9 +51,9 @@ export default function ContextPanel({ projectId, entries }: { projectId: string
               </summary>
               <div className="space-y-2 pt-2 pl-1">
                 {entry.address === null ? null : (
-                  <Link to={entry.address} className="app-link text-xs underline" aria-label={t("workflows.context.stepPageNamed", { name: entry.name })}>
+                  <WorkspaceLink route={entry.address} className="app-link text-xs underline" aria-label={t("workflows.context.stepPageNamed", { name: entry.name })}>
                     {t("workflows.context.stepPage")}
-                  </Link>
+                  </WorkspaceLink>
                 )}
                 {entry.context === null ? <p className="app-text-muted text-xs">{t("workflows.context.unreadable")}</p> : <StepContextDetails context={entry.context} node={entry.node} graph={entry.graph} />}
               </div>
@@ -77,7 +77,7 @@ function FindArtifact({ projectId, entries }: { projectId: string; entries: read
       <LibraryPicker projectId={projectId} kinds={ARTIFACTS} buttonLabel={t("workflows.context.find.button")} searchLabel={t("workflows.context.find.search")} onPick={setFound} />
       {found === null ? null : (
         <p className="text-xs" aria-live="polite">
-          <Link to={appPaths.item(found.reference)} className="app-link font-semibold underline">{found.name}</Link>
+          <WorkspaceLink route={appPaths.item(found.reference)} className="app-link font-semibold underline">{found.name}</WorkspaceLink>
           {": "}
           {users.length === 0
             ? t("workflows.context.find.unused")
