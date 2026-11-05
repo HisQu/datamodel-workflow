@@ -119,7 +119,7 @@ it("says when the project couldn't be read, with a retry, instead of hiding New 
 // Spec: P4; Johannes, 5 Nov 15:35: Shared groups by person, including their waiting Runs;
 // one row per Run (IM-THREADS), selected rows accessible while collapsed, explicit pins retained.
 it.each([false, true])("groups shared waiting Runs by host ID, even with equal names (%s)", (sameName) => {
-  if (sameName) chosen.names.cy = "Bo";
+  if (sameName) chosen.names["cy"] = "Bo";
   chosen.threads = ["mine", "bo-review", "bo-other", "cy-run", "cy-pin"].map((threadId, index) => ({
     threadId, projectId: "project", title: threadId, host: index === 0 ? "ada" : index < 3 ? "bo" : "cy",
     state: "saved", attachedConnector: null, parent: null, canSettleOrSnooze: true,
@@ -128,10 +128,15 @@ it.each([false, true])("groups shared waiting Runs by host ID, even with equal n
     projection: { revision: 1, through_entry: 1, display_status: threadId === "bo-review" ? "ready" : "done" },
   }));
   chosen.placements.set("cy-pin", { pinnedAt: "2026-11-05T12:00:00Z" } as ThreadPlacement);
-  chosen.waiting = [{ review: {
-    changeSet: { changeSetId: "shared-proposal", title: "Review proposal", originThreadEntries: ["bo-review#7"] },
-    reviewSubject: null,
-  } } as InboxEntry];
+  chosen.waiting = [{
+    review: {
+      changeSet: { changeSetId: "shared-proposal", projectId: "project", title: "Review proposal", description: "",
+        state: "open", openedBy: "bo", openedAt: "2026-11-05T12:00:00Z", history: [], originThreadEntries: ["bo-review#7"] },
+      head: "head", touchedCount: 1, uncoveredCount: 1, checkStatus: null, conflictCounts: null,
+      callerApprovedHead: false, lastDecisionAt: null, reviewSubject: null,
+    },
+    toApprove: true, requests: [], openCandidateCount: 0, sentBack: null,
+  }];
   show(appPaths.thread("bo-review"));
   const shared = [...host.querySelectorAll("button")].find((button) => button.textContent.includes("threads.list.placement.shared"));
   expect(shared?.getAttribute("aria-expanded")).toBe("false");
