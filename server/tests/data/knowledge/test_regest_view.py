@@ -54,6 +54,27 @@ def project(text: str = ABOX, tbox: str = TBOX) -> RegestView:
     )
 
 
+@pytest.mark.parametrize(
+    ("language", "entity", "term"), [("de", "Beispiel", "Aussage"), ("en", "Example", "Claim")]
+)
+def test_projection_labels_select_abox_language_and_keep_tbox_terms(
+    language: str,
+    entity: str,
+    term: str,
+) -> None:
+    text = ABOX + 'e:person rdfs:label "Beispiel"@de, "Example"@en .'
+    view = project_regest_turtle(
+        (PREFIXES + text).encode(),
+        (PREFIXES + TBOX).encode(),
+        PROFILE,
+        language,
+        maximum_triples=1000,
+    )
+    labels = dict(view.labels)
+    assert labels.get("https://example.invalid/person") == entity
+    assert labels["https://example.invalid/Claim"] == term
+
+
 @pytest.mark.parametrize("anonymous", [False, True])
 def test_ttl_pair_carries_text_membership_and_shared_cyclic_edges(*, anonymous: bool) -> None:
     text = ABOX

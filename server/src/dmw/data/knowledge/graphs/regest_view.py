@@ -64,8 +64,8 @@ def project_regest(
     sources = sources_in(index)
     labels = tuple(
         (key, label)
-        for key in sorted(wording.rows)
-        if (label := _label(wording, key, language)) is not None
+        for key in sorted(wording.rows.keys() | index.rows.keys())
+        if (label := _label(wording, key, language) or _label(index, key, language)) is not None
     )
     names = dict(labels)
     nodes: list[RegestNode] = []
