@@ -10,11 +10,11 @@ export function adaptRegest(input: RegestDocument, document: Pick<SourceDocument
   const parts = (leaves.length === 0 ? view.sources : leaves).map((source) => ({ segmentPath: source.key, segmentType: "", text: source.text, start: source.start ?? 0, end: source.end ?? Array.from(source.text).length })).sort((a, b) => a.start - b.start);
   const nodes = input.views.flatMap(({ source, view }) => view.nodes.map((node) => ({ ...node, source, labels: view.labels, relations: view.relations }))).map((node, index) => ({ ...node, number: index + 1, title: `#${String(index + 1)}${node.label === null ? "" : ` ${node.label}`}` }));
   const sourceKeys = new Set(view.sources.map((source) => source.key));
-  const marks: EvidenceMark[] = nodes.flatMap((node) => node.anchors.flatMap((anchor) => anchor.status === "placed" && anchor.source !== null && sourceKeys.has(anchor.source) && anchor.start !== null && anchor.end !== null
+  const marks: EvidenceMark[] = nodes.flatMap((node) => node.anchors.flatMap((anchor) => anchor.status === "placed" && typeof anchor.source === "string" && sourceKeys.has(anchor.source) && typeof anchor.start === "number" && typeof anchor.end === "number"
     ? [{ key: node.key, start: anchor.start, end: anchor.end, label: node.title }] : []));
   const partOf = (node: (typeof nodes)[number]) => node.anchors.flatMap((anchor) => {
     const start = anchor.start;
-    if (anchor.status !== "placed" || start === null) return [];
+    if (anchor.status !== "placed" || typeof start !== "number") return [];
     return parts.filter((part) => part.start <= start && start < part.end).slice(0, 1);
   })[0];
   const byPart = new Map(parts.flatMap((part) => {
