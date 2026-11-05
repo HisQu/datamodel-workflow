@@ -28,6 +28,12 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     return clock
 
 
+# Spec: P9: an unrelated stdlib sleeper must not advance the readiness test's clock.
+def test_other_callers_cannot_advance_the_readiness_clock(clock: SimpleNamespace) -> None:
+    time.sleep(0.001)
+    assert clock.seconds == 0
+
+
 # Spec: sandbox readiness brief (4 Nov 2026): a first install ready at ten minutes succeeds;
 # a dead app fails at fifteen minutes, and a shorter forward or `down` still ends the wait.
 @pytest.mark.parametrize("outcome", ["ready", "timeout", "forward", "down"])
