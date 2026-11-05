@@ -86,14 +86,6 @@ def review_inbox(inputs: InboxInputs) -> ReviewInbox:
             mine = sent_back if review.record.state is ChangeSetState.SENT_BACK else proposals
             mine.append(entry)
             continue
-        if (
-            review.record.state is ChangeSetState.OPEN
-            and review.record.origin is not None
-            and review.record.origin.thread_entries
-            and review.subject is None
-        ):
-            # The Run is still preparing its proposal; its review step has not asked yet.
-            continue
         entry = InboxEntry(
             review=review,
             requests=tuple(request for request in requests if request.asked == caller),
