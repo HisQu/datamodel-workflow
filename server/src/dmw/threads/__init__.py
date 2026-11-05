@@ -51,7 +51,12 @@ from dmw.threads.connector_hub.transport import (
     SocketClosed,
     TextFrame,
 )
-from dmw.threads.domain.call_lines import CallLine, fill_call_line, found_call_line
+from dmw.threads.domain.call_lines import (
+    CallLine,
+    check_call_line,
+    fill_call_line,
+    found_call_line,
+)
 from dmw.threads.domain.capability_basis import (
     CapabilitySource,
     RequirementBasis,
@@ -461,6 +466,7 @@ __all__ = [
     "api_route_unavailability",
     "build_server_keys",
     "build_threads_module",
+    "check_call_line",
     "fill_call_line",
     "found_call_line",
     "is_release_version",

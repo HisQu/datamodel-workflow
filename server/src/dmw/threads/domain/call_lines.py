@@ -5,9 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, override
 
+from dmw.kernel.checks import CheckStatus
 from dmw.threads.domain.turn_entries import ToolCallLine
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from pydantic import JsonValue
 
 
@@ -109,4 +112,31 @@ def found_call_line(
         ),
         arguments,
         result_summary,
+    )
+
+
+def check_call_line(
+    status: CheckStatus | None, counts: Mapping[CheckStatus, int]
+) -> ToolCallLine | None:
+    """The shared result phrase, from adapter-normalized counts of every check."""
+    passed = counts.get(CheckStatus.PASSED, 0)
+    failed = counts.get(CheckStatus.FAILED, 0)
+    not_run = sum(counts.values()) - passed - failed
+    if passed and not failed and not not_run and status == CheckStatus.PASSED:
+        return fill_call_line(CallLine(en="Passed", de="Bestanden"), {}, {})
+    parts = [
+        line
+        for count, line in (
+            (failed, CallLine(en="{failed} failed", de="{failed} fehlgeschlagen")),
+            (passed, CallLine(en="{passed} passed", de="{passed} bestanden")),
+            (not_run, CallLine(en="{not_run} not run", de="{not_run} nicht ausgeführt")),
+        )
+        if count
+    ] or [CallLine(en="{passed} passed", de="{passed} bestanden")]
+    return fill_call_line(
+        CallLine(
+            en=" · ".join(line.en for line in parts), de=" · ".join(line.de for line in parts)
+        ),
+        {},
+        {"failed": failed, "passed": passed, "not_run": not_run},
     )

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.checks import CheckStatus
-from dmw.threads.domain.call_lines import CallLine, fill_call_line
+from dmw.threads.domain.call_lines import CallLine, check_call_line, fill_call_line
 from dmw.threads.preparation.step_catalogue.derived_records_catalogue import (
     derived_records_publication_status,
 )
@@ -142,24 +142,9 @@ def _check_call_line(report: dict[str, JsonValue]) -> ToolCallLine | None:
     if isinstance(process, list):
         results = [*results, *process]
     statuses = [result.get("status") for result in results if isinstance(result, dict)]
-    passed = statuses.count(CheckStatus.PASSED)
-    failed = statuses.count(CheckStatus.FAILED)
-    not_run = len(results) - passed - failed
-    if results and passed == len(results) and report.get("status") == CheckStatus.PASSED:
-        return fill_call_line(BUILTIN_CALL_LINES["builtin:run_checks@1"], {}, {})
-    parts = [
-        line
-        for count, line in (
-            (failed, CallLine(en="{failed} failed", de="{failed} fehlgeschlagen")),
-            (passed, CallLine(en="{passed} passed", de="{passed} bestanden")),
-            (not_run, CallLine(en="{not_run} not run", de="{not_run} nicht ausgeführt")),
-        )
-        if count
-    ] or [CallLine(en="{passed} passed", de="{passed} bestanden")]
-    return fill_call_line(
-        CallLine(
-            en=" · ".join(line.en for line in parts), de=" · ".join(line.de for line in parts)
-        ),
-        {},
-        {"failed": failed, "passed": passed, "not_run": not_run},
+    counts = {status: statuses.count(status) for status in CheckStatus}
+    counts[CheckStatus.NOT_CHECKED] += len(results) - sum(counts.values())
+    status = report.get("status")
+    return check_call_line(
+        CheckStatus(status) if isinstance(status, str) and status in CheckStatus else None, counts
     )
