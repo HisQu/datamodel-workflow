@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING
+from unittest.mock import Mock
 
 import pytest
 
@@ -65,6 +67,36 @@ def test_a_sandbox_job_names_its_owner_as_a_gate_job_does(
 
     for spec in specs:
         assert spec.get("owner") == expected
+
+
+# Spec: plan P6 (5 Nov 2026): application and control forwards inherit the job's resolved
+# fleet owner, preserving explicit overrides and absent identities without parent mutation.
+@OWNERS
+@pytest.mark.parametrize("log", ["forward.log", "forward-control.log"])
+def test_held_forwards_resolve_the_child_owner_without_changing_the_parent(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    owner: str | None,
+    thread_id: str | None,
+    expected: str | None,
+    log: str,
+) -> None:
+    _environment(monkeypatch, owner, thread_id)
+    parent = dict(os.environ)
+    session = importlib.import_module("sandbox_runner.session")
+    sources = session.job.Sources(tmp_path, FICTIONAL_COMMIT, FICTIONAL_COMMIT, None)
+    request = session.Session(session.Run(tmp_path), "empty", sources, 15, "fixture", tmp_path)
+    service = Mock()
+    monkeypatch.setattr(session, "Service", service)
+
+    session.forwarded("fleet", "dmw-sandbox-fixture", 20000, request, log)
+
+    child = service.call_args.args[2]
+    assert child.get("FLEET_OWNER") == expected
+    assert service.call_args.args[3] == request.run.logs / log
+    assert child is not os.environ
+    unchanged = dict(os.environ) == parent
+    assert unchanged
 
 
 # Spec: the fleet owner, 3 Nov 2026 00:45: a job that decides a deploy ranks in the deploy-check
