@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { chooseLanguage } from "../../i18n";
 import { useTheme } from "../../theme/themeContext";
 import type { AppTheme } from "../../theme/themeTypes";
 import { APP_THEMES } from "../../theme/themeTypes";
@@ -68,7 +69,7 @@ export default function LanguageThemeControls({
           { value: "de", label: t("app.german") },
           { value: "en", label: t("app.english") },
         ]}
-        onChange={(next) => void i18n.changeLanguage(next)}
+        onChange={(next) => void chooseLanguage(next)}
       />
       <OptionCard
         label={t("app.theme")}

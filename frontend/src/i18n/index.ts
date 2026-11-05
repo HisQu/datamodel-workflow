@@ -7,12 +7,20 @@ import { ENGLISH, GERMAN } from "./localeResources";
 export const SUPPORTED_LANGUAGES = ["en", "de"] as const;
 
 /** Where the chosen language is kept in the browser. */
-export const LANGUAGE_STORAGE_KEY = "i18nextLng";
+export const LANGUAGE_STORAGE_KEY = "dmw.language";
+
+const languageDetector = new LanguageDetector();
+
+/** Only a user's choice is saved; browser detection and query overrides stay temporary. */
+export function chooseLanguage(language: typeof SUPPORTED_LANGUAGES[number]) {
+  languageDetector.cacheUserLanguage(language, ["localStorage"]);
+  return i18n.changeLanguage(language);
+}
 
 // English is the fallback: a key missing in German then shows English text, never the raw
 // key (UX-23). Both locales hold the same keys; `locales.test.ts` checks that.
 void i18n
-  .use(LanguageDetector)
+  .use(languageDetector)
   .use(initReactI18next)
   .init({
     resources: {
@@ -29,7 +37,8 @@ void i18n
     react: { bindI18nStore: "added" },
     detection: {
       order: ["querystring", "localStorage", "navigator"],
-      caches: ["localStorage"],
+      // The old i18nextLng also cached automatic English; it cannot identify a user's choice.
+      caches: [],
       lookupLocalStorage: LANGUAGE_STORAGE_KEY,
     },
   });
