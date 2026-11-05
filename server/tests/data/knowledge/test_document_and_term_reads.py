@@ -27,7 +27,7 @@ from dmw.data import (
 )
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
-from dmw.kernel.rdf import Iri
+from dmw.kernel.rdf import Iri, canonical_n_triples
 from dmw.kernel.refs import VersionRef
 from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.data.knowledge import fictional_facts as fictional
@@ -328,6 +328,15 @@ async def test_a_result_of_several_documents_gives_each_only_what_is_said_on_it(
     assert '"bo"' not in read.n_triples, "said only on the other document"
     assert "/statements/3" in read.n_triples, "numbered as in the whole result"
     assert "/statements/3/targets/2" not in read.n_triples, "its span on the other document"
+
+    # Spec: R4-R1-01: the regest uses exactly the same document-scoped assertion graph.
+    record = await knowledge.extractions.view(facts.key)
+    graph = canonical_n_triples(
+        knowledge.extractions.assertions_on_document(record, VersionRef.parse(fictional.DOCUMENT))
+    ).decode()
+    assert '"ada"' in graph and '"cy"' in graph
+    assert '"bo"' not in graph
+    assert "/statements/3/targets/2" not in graph
 
 
 def _said_on(name: str, document: str) -> RecordedStatement:
