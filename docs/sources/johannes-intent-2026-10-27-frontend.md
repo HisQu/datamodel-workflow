@@ -2945,6 +2945,15 @@ With a screenshot of the vertical layout (23:43):
 
 > ah actualyl we still are at 6& coding tokens, we have enough we can fit that!
 
+The morning of 5 Nov, with a phone screenshot of the live vertical graph (b90) (06:32):
+
+> The text that was easier to place and read at the inputs, why it got removed? While the non fitting textx at the outputs was kept?
+> Did you check the design against my intent? Seem exactly the wrong way of doing this
+
+On the after-workshop list (06:34):
+
+> I think you can fix 2. And 3. And 5. For now, we are still at 5%
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
