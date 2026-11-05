@@ -3659,10 +3659,27 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** A document's recorded graphs with their pinned TBox and profile */
+        get: operations["read_regest_api_projects__project_id__knowledge_data_regest_view_get"];
         put?: never;
-        /** A regest from paired RDF, or recorded graphs with their pinned TBox and profile */
-        post: operations["read_regest_api_projects__project_id__knowledge_data_regest_view_post"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/knowledge-data/regest-view/examples/{example}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A pinned example's RDF paired with one exact data-model version */
+        get: operations["read_example_regest_api_projects__project_id__knowledge_data_regest_view_examples__example__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5161,29 +5178,6 @@ export interface components {
             /** Vita */
             vita: string;
         };
-        /** AboxView */
-        AboxView: {
-            amounts?: components["schemas"]["AmountReading"] | null;
-            conclusions?: components["schemas"]["Conclusions"] | null;
-            dates?: components["schemas"]["DateReading"] | null;
-            /**
-             * Entities
-             * @default []
-             */
-            entities: components["schemas"]["EntityGroup"][];
-            /**
-             * Entity Links
-             * @default []
-             */
-            entity_links: string[];
-            evidence: components["schemas"]["EvidenceLayer"];
-            /** Roles */
-            roles?: {
-                [key: string]: string[];
-            } | null;
-            statements?: components["schemas"]["StatementCard"] | null;
-            texts?: components["schemas"]["TextFacts"] | null;
-        };
         /**
          * AbstractStepText
          * @description An abstract step's label and description in one more language (ADR-0043 D1).
@@ -5876,18 +5870,6 @@ export interface components {
          * @enum {string}
          */
         AllowedBy: "every_signed_in_person" | "administrators" | "item_curator";
-        /**
-         * AmountReading
-         * @description A value of one of `classes` reads as one amount: its `value` row and its `unit`'s name.
-         */
-        AmountReading: {
-            /** Classes */
-            classes: string[];
-            /** Unit */
-            unit: string;
-            /** Value */
-            value: string;
-        };
         /**
          * AnchorImpact
          * @enum {string}
@@ -7684,15 +7666,6 @@ export interface components {
             /** State */
             state: string;
         };
-        /**
-         * Conclusions
-         * @description Statements concluded from others (Daniel's *erschlossen*): a row of `premises` names what
-         *     another statement says.
-         */
-        Conclusions: {
-            /** Premises */
-            premises: string;
-        };
         /** ConditionOutcome */
         ConditionOutcome: {
             /** @description The condition, as the Workflow declares it. */
@@ -8627,25 +8600,6 @@ export interface components {
             /** Package Quads */
             package_quads: number;
         };
-        /**
-         * DateReading
-         * @description A value of one of `classes` reads as one date from its year, month and day rows, with its
-         *     calendar's name and its original words.
-         */
-        DateReading: {
-            /** Calendar */
-            calendar?: string | null;
-            /** Classes */
-            classes: string[];
-            /** Day */
-            day?: string | null;
-            /** Expression */
-            expression?: string | null;
-            /** Month */
-            month?: string | null;
-            /** Year */
-            year: string;
-        };
         /** DecidableRequestBody */
         DecidableRequestBody: {
             /**
@@ -9395,21 +9349,6 @@ export interface components {
         EmailVerifiedBody: {
             account_state: components["schemas"]["AccountState"];
         };
-        /**
-         * EntityGroup
-         * @description A group of the cards of persons, places and the like after the texts (Daniel's viewer):
-         *     the individuals of `classes`, or of a class under one, under `title` in the reader's
-         *     language.
-         */
-        EntityGroup: {
-            /** Classes */
-            classes: string[];
-            /**
-             * Title
-             * @default []
-             */
-            title: components["schemas"]["GroupTitle"][];
-        };
         /** EntriesPageBody */
         EntriesPageBody: {
             /** Entries */
@@ -9472,19 +9411,6 @@ export interface components {
          * @enum {string}
          */
         EvidenceKind: "lexical" | "semantic" | "structural" | "usage" | "rationale";
-        /** EvidenceLayer */
-        EvidenceLayer: {
-            /**
-             * Classes
-             * @default []
-             */
-            classes: string[];
-            /**
-             * Properties
-             * @default []
-             */
-            properties: string[];
-        };
         /**
          * ExampleInclusion
          * @enum {string}
@@ -10364,13 +10290,6 @@ export interface components {
         GroupOrderResultBody: {
             /** Revision */
             revision: number;
-        };
-        /** GroupTitle */
-        GroupTitle: {
-            /** Language */
-            language: string;
-            /** Text */
-            text: string;
         };
         /**
          * GtaComponent
@@ -13267,20 +13186,6 @@ export interface components {
             /** Reference */
             reference: string;
         };
-        /**
-         * Participation
-         * @description Who takes part in what a statement says, in which role: read as one line, "actor as role".
-         *     `role_words` words a role given as an individual, for now (`RoleWords`).
-         */
-        Participation: {
-            /** Actor */
-            actor: string;
-            /** Property */
-            property: string;
-            /** Role */
-            role: string;
-            role_words?: components["schemas"]["RoleWords"] | null;
-        };
         /** PasswordResetConfirmationBody */
         PasswordResetConfirmationBody: {
             /**
@@ -15155,18 +15060,6 @@ export interface components {
             /** Title */
             title: string;
         };
-        /** RecordedRegestInput */
-        RecordedRegestInput: {
-            /** Document */
-            document: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "recorded";
-            /** Sources */
-            sources?: string[] | null;
-        };
         /**
          * RecordedRoute
          * @description How the host ran the turn: through an agent CLI or an API key on their PC.
@@ -16311,32 +16204,6 @@ export interface components {
         RoleItemSelector: {
             /** Role */
             role: string;
-        };
-        /**
-         * RoleWord
-         * @description The words for a role the data gives as an individual rather than a role term, in an event
-         *     of class `event`: "as <words> <the role's name>", such as "as previous holder of" a benefice
-         *     in a vacancy. One text per language.
-         */
-        RoleWord: {
-            /** Event */
-            event: string;
-            /** Role Class */
-            role_class: string;
-            /** Words */
-            words: components["schemas"]["GroupTitle"][];
-        };
-        /**
-         * RoleWords
-         * @description Built provisionally, awaiting acceptance (Johannes, 4 Nov 16:37-16:39): the words belong
-         *     to the data model, as labels of its role terms; until it has them, a project's profile words
-         *     a role the data gives as an individual, and `interim` says so in the profile itself.
-         */
-        RoleWords: {
-            /** Interim */
-            interim: string;
-            /** Words */
-            words: components["schemas"]["RoleWord"][];
         };
         /**
          * RouteAvailabilityBody
@@ -17530,17 +17397,6 @@ export interface components {
             start: number;
         };
         /**
-         * StatementCard
-         * @description How one statement reads (Daniel's statement card): `content` names the properties by which
-         *     a statement says what it is about, an event or a state, whose class is the statement's kind;
-         *     `participation` reads its participants as "actor as role".
-         */
-        StatementCard: {
-            /** Content */
-            content: string[];
-            participation?: components["schemas"]["Participation"] | null;
-        };
-        /**
          * StepAttempt
          * @description A step's latest attempt in the Workflow the Thread follows now (WD-4); what it shows
          *     is that attempt's own, never an earlier one's (W-22).
@@ -18396,26 +18252,6 @@ export interface components {
         /** TermsScope */
         TermsScope: {
             terms: components["schemas"]["TermsOf"];
-        };
-        /**
-         * TextFacts
-         * @description What heads each text of a document (Daniel's viewer): an individual of `classes` described
-         *     in a part's statements is that part's text; its `date` and `archive` rows are its date and
-         *     its archive reference.
-         */
-        TextFacts: {
-            /**
-             * Archive
-             * @default []
-             */
-            archive: string[];
-            /** Classes */
-            classes: string[];
-            /**
-             * Date
-             * @default []
-             */
-            date: string[];
         };
         /** TextOutput */
         TextOutput: {
@@ -19942,19 +19778,6 @@ export interface components {
             /** Records */
             records: components["schemas"]["UsageRecord"][];
             total: components["schemas"]["UsageTotals"];
-        };
-        /** TurtleRegestInput */
-        TurtleRegestInput: {
-            /** Abox */
-            abox: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "turtle";
-            profile: components["schemas"]["AboxView"];
-            /** Tbox */
-            tbox: string;
         };
         /** TypeLineageBody */
         TypeLineageBody: {
@@ -39233,9 +39056,12 @@ export interface operations {
             };
         };
     };
-    read_regest_api_projects__project_id__knowledge_data_regest_view_post: {
+    read_regest_api_projects__project_id__knowledge_data_regest_view_get: {
         parameters: {
-            query?: never;
+            query: {
+                document: string;
+                sources?: string[] | null;
+            };
             header?: {
                 "accept-language"?: string | null;
             };
@@ -39244,11 +39070,93 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RecordedRegestInput"] | components["schemas"]["TurtleRegestInput"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegestDocumentBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
             };
         };
+    };
+    read_example_regest_api_projects__project_id__knowledge_data_regest_view_examples__example__get: {
+        parameters: {
+            query: {
+                version: string;
+            };
+            header?: {
+                "accept-language"?: string | null;
+            };
+            path: {
+                project_id: string;
+                example: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

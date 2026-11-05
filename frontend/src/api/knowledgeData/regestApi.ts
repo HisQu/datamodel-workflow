@@ -1,5 +1,5 @@
 import type { ApiSchema } from "../apiSchema";
-import { jsonBody, requestJson } from "../http/httpClient";
+import { requestJson, withQuery } from "../http/httpClient";
 import { readArray, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
 
 export type RegestView = ApiSchema<"RegestView">;
@@ -48,8 +48,8 @@ export function readRegest(value: unknown): RegestView {
     }),
   };
 }
-export function getRegest(project: string, input: ApiSchema<"RecordedRegestInput"> | ApiSchema<"TurtleRegestInput">, signal?: AbortSignal): Promise<RegestDocument> {
-  return requestJson({ method: "POST", path: `/projects/${encodeURIComponent(project)}/knowledge-data/regest-view`, body: jsonBody(input), signal, decodeResponse: (value) => ({ views: readArray(readObject(value, "regest document")["views"], "views", (value) => {
+export function getRegest(project: string, document: string, signal?: AbortSignal, sources: readonly string[] | null = null): Promise<RegestDocument> {
+  return requestJson({ method: "GET", path: withQuery(`/projects/${encodeURIComponent(project)}/knowledge-data/regest-view`, { document, sources }), signal, decodeResponse: (value) => ({ views: readArray(readObject(value, "regest document")["views"], "views", (value) => {
     const item = readObject(value, "regest result");
     return { source: readNullableString(item, "source"), view: readRegest(item["view"]) };
   }) }) });

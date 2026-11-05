@@ -59,7 +59,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
     const [sets, results, projection] = await Promise.all([
       listDocumentAnnotationSets(projectId, documentId, signal),
       listDocumentResults(projectId, documentId, signal),
-      getRegest(projectId, { kind: "recorded", document: shown }, signal),
+      getRegest(projectId, shown, signal),
     ]);
     return { ...addedToDocument(sets, results), projection };
   }, [projectId, documentId, shown]);
