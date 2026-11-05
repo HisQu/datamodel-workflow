@@ -3029,6 +3029,12 @@ With a screenshot of the sidebar showing "Änderungssatz · Model remission as a
 
 > Add to the bug reports also that this is even shown when its not supposed to be used it must have slipped through. I wouldnhave expected it to just work!
 
+On the 3/710 review blocked by the "DMW term alignment shapes" violation (RemissionEvent matches the taxonomy concept Plenarablass but has no mapping) and the possible-duplicate flags (15:15):
+
+> Ok but it blocks on keine dubletten for the thing that is weak
+>
+> The plenarablass mapping was no requirement i asked for mapping it for reference not formally so i ment that it can take those form the rg_ontology file first before inventing new terms
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
