@@ -345,6 +345,8 @@ def test_run_checks_counts_have_literal_bilingual_lines(
 @pytest.mark.parametrize("process_only", [False, True])
 async def test_run_checks_records_counts_from_content_and_process(*, process_only: bool) -> None:
     """P5: actual MCP execution counts every result, including process-only reports."""
+    item = "11111111-1111-7111-8111-111111111111"
+    reference = f"{item}@{HEAD}"
     statuses = [CheckStatus.PASSED] * 8 + [CheckStatus.NOT_CHECKED] * 13
     results = tuple(
         CheckResult(
@@ -362,9 +364,9 @@ async def test_run_checks_records_counts_from_content_and_process(*, process_onl
     report = CheckReport("fictional", 0, None, () if process_only else results[:8])
     process = CheckReport("fictional", 0, None, results if process_only else results[8:])
     run = CheckRun(
-        check_run_id=CheckRunId.parse(ITEM),
-        change_set_id=ChangeSetId.parse(ITEM),
-        version=CollectionVersionRef.parse(REFERENCE),
+        check_run_id=CheckRunId.parse(item),
+        change_set_id=ChangeSetId.parse(item),
+        version=CollectionVersionRef.parse(reference),
         ran_at=datetime(2026, 11, 5, tzinfo=UTC),
         report=report,
         process_report=process,
@@ -382,7 +384,7 @@ async def test_run_checks_records_counts_from_content_and_process(*, process_onl
         ),
     )
     tool = RunChecks()
-    recorded = await tool.run(context, RunChecksInput(change_set_id=ITEM))
+    recorded = await tool.run(context, RunChecksInput(change_set_id=item))
     line = tool.summarize(recorded.recorded_arguments, recorded.result_summary)
     assert line is not None
     assert (line.en, line.de) == (
@@ -394,4 +396,4 @@ async def test_run_checks_records_counts_from_content_and_process(*, process_onl
         "counts": {"pass": 8, "fail": 0, "cannot_run": 0, "not_checked": 13},
     }
     assert recorded.output.model_dump(mode="json")["check_run"]["status"] == "pass"
-    assert recorded.references_read == (REFERENCE,)
+    assert recorded.references_read == (reference,)
