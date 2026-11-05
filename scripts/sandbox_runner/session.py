@@ -270,7 +270,10 @@ def forwarded(cli: str, job_id: str, port: int, session: Session, log: str) -> S
     session's minutes; its output into the run's `logs/<log>`."""
     deadline = str(session.minutes)
     argv = [cli, "forward", job_id, str(port), "--local", str(port), "--deadline", deadline]
-    return Service(argv, session.run.folder, dict(os.environ), session.run.logs / log)
+    environment = dict(os.environ)
+    if owner := fleet.owner():
+        environment["FLEET_OWNER"] = owner
+    return Service(argv, session.run.folder, environment, session.run.logs / log)
 
 
 def held_ended(cli: str, job_id: str, started: Started) -> str:
