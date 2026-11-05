@@ -3076,6 +3076,14 @@ With a photo of Daniel's regest viewer (RG III 01482/1: the regest text with sta
 
 > Another person tried to create a new workflow with an agent and that failed because the agent didn't retrieve any skill or had no skill for creating a new step let alone a new workflow
 
+With a photo of the review step 11 (instructions paragraph, change-set title, proposer line, "Wird übernommen in RG", "Zurückgeschickt", Herunterladen, Tastenkürzel, a red box "Diese Version kann nicht übernommen werden" with the shapes finding, then the decision bar repeating "Diese Version kann nicht übernommen werden", then "Nächster offener · 7") (17:01):
+
+> almost all above the green button in this process step is redundant, useless for actually doing the review and takes focus away from the actual review...
+
+On the failed Workflow authoring (17:02):
+
+> Was done by Patrick Stahl
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
