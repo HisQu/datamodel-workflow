@@ -3115,3 +3115,9 @@ On search results and the default language (between 17:37 and 17:42):
 > Another bug: the search for example just a symptom, when you search for a number or so for documents, you open a new view even if you selected open in the same view and not on a split view in the settings
 
 > Also for germans it would be preferable if the standard (default) usage language is german
+
+Asked (17:51) whether a search hit keeps F140's "always open in new tab" or follows a setting (the only one today is
+"Hilfe öffnet sich", for help only), he chose the option "One setting for all (Recommended)", described as: a new row
+beside "Hilfe öffnet sich": "Inhalte öffnen sich: In einem neuen Tab / Anstelle der Seite". Search hits and other
+content links follow it; the explicit "open beside" button stays beside. The default keeps F140 (new tab). Adds one
+account setting, with no change to stored records.
