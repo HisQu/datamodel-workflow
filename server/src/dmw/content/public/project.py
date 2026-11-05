@@ -19,7 +19,13 @@ from dmw.content.domain.project_items import (
     ProjectItemVersion,
     RdfItemVersion,
 )
-from dmw.content.ontology.model_graph import OntologyTerm, TermLabel
+from dmw.content.ontology.model_graph import (
+    ModelGraph,
+    ModuleGraph,
+    OntologyTerm,
+    TermLabel,
+    model_graph,
+)
 from dmw.content.ontology.reads import SliceContent, SliceWalk
 from dmw.content.ontology.schema_graph import Direction, Edge, Relation
 from dmw.content.ontology.slice.model import (
@@ -89,7 +95,10 @@ from dmw.content.project.item_kinds import (
     ProjectItemKind,
 )
 from dmw.content.project.question_folds import QuestionFold
+from dmw.content.rdf.canonical_graphs import CanonicalGraph, canonical_graph
+from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.rdf.terms import BlankNode, RdfTriple
+from dmw.content.rdf.terms import Iri as RdfIri
 from dmw.content.rdf.terms import Literal as RdfLiteral
 from dmw.content.services.project.ontology_releases import PreparedRelease
 
@@ -103,6 +112,7 @@ __all__ = [
     "AtLeastOneSolutionExpectedResult",
     "BlankNode",
     "BooleanExpectedResult",
+    "CanonicalGraph",
     "CarriedCopy",
     "CarriedCopyBody",
     "CarryCopies",
@@ -133,9 +143,12 @@ __all__ = [
     "ItemFile",
     "ItemLocation",
     "ListedTripleDiff",
+    "ModelGraph",
+    "ModuleGraph",
     "NothingToChange",
     "OntologyModuleContent",
     "OntologyTerm",
+    "OxigraphRdfSyntax",
     "PatchRdfItem",
     "PatchRdfItemBody",
     "PreparedRelease",
@@ -148,6 +161,7 @@ __all__ = [
     "PublicationTarget",
     "QuestionFold",
     "RdfItemVersion",
+    "RdfIri",
     "RdfLiteral",
     "RdfTriple",
     "Relation",
@@ -174,7 +188,9 @@ __all__ = [
     "TermStatement",
     "TextUnit",
     "annotation_set_basis",
+    "canonical_graph",
     "fitted_name",
+    "model_graph",
     "output_value_problems",
     "read_item_file",
 ]
