@@ -1,0 +1,131 @@
+"""OA anchors against the source text D's source graph carries; offsets are code points."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from typing import TYPE_CHECKING
+
+from dmw.content.public.project import BlankNode, CanonicalGraph, RdfIri, RdfLiteral
+from dmw.data.knowledge.graphs.regest_values import RegestAnchor, RegestSource
+from dmw.kernel.dmw_terms import END, START
+from dmw.kernel.rdf_vocabularies import DCTERMS, OA, RDF_TYPE, SCHEMA, XSD
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from dmw.content.public.project import RdfTriple
+    from dmw.kernel.rdf import Iri
+
+type Value = RdfIri | BlankNode | RdfLiteral
+
+
+class GraphIndex:
+    def __init__(self, triples: Iterable[RdfTriple]) -> None:
+        self.rows: dict[str, dict[str, tuple[Value, ...]]] = defaultdict(dict)
+        for t in CanonicalGraph(frozenset(triples)).sorted_triples():
+            row = self.rows[self.key(t.subject)]
+            row[t.predicate.value] = (*row.get(t.predicate.value, ()), t.object)
+
+    @staticmethod
+    def key(value: Value) -> str:
+        if isinstance(value, RdfIri):
+            return value.value
+        return "_:" + value.label if isinstance(value, BlankNode) else ""
+
+    def objects(self, key: str, predicate: Iri) -> tuple[Value, ...]:
+        return self.rows.get(key, {}).get(predicate.value, ())
+
+    def one(self, key: str, predicate: Iri) -> Value | None:
+        values = self.objects(key, predicate)
+        return values[0] if len(values) == 1 else None
+
+    def integer(self, key: str, predicate: Iri) -> int | None:
+        value = self.one(key, predicate)
+        if isinstance(value, RdfLiteral) and value.datatype.value in {
+            XSD["integer"].value,
+            XSD["nonNegativeInteger"].value,
+        }:
+            try:
+                return int(value.lexical_form)
+            except ValueError:
+                return None
+        return None
+
+
+def sources_in(index: GraphIndex) -> dict[str, RegestSource]:
+    sources: dict[str, RegestSource] = {}
+    for key in sorted(index.rows):
+        text = index.one(key, SCHEMA["text"])
+        if isinstance(text, RdfLiteral):
+            parents = tuple(index.key(v) for v in index.objects(key, DCTERMS["isPartOf"]))
+            sources[key] = RegestSource(
+                key, text.lexical_form, index.integer(key, START), index.integer(key, END), parents
+            )
+    return sources
+
+
+def anchors_for(
+    index: GraphIndex, node: str, sources: dict[str, RegestSource]
+) -> tuple[RegestAnchor, ...]:
+    targets = index.objects(node, OA["hasTarget"])
+    return tuple(_anchor(index, index.key(t), sources) for t in targets) or (RegestAnchor(None),)
+
+
+def _anchor(index: GraphIndex, target: str, sources: dict[str, RegestSource]) -> RegestAnchor:
+    source_value = index.one(target, OA["hasSource"])
+    source_key = index.key(source_value) if source_value is not None else None
+    source = sources.get(source_key or "")
+    pending = list(index.objects(target, OA["hasSelector"]))
+    selectors: set[str] = set()
+    while pending:
+        selector = index.key(pending.pop())
+        if selector not in selectors:
+            selectors.add(selector)
+            pending.extend(index.objects(selector, OA["refinedBy"]))
+    positions = [
+        s
+        for s in sorted(selectors)
+        if RdfIri(OA["TextPositionSelector"].value) in index.objects(s, RDF_TYPE)
+    ]
+    quotes = [
+        s
+        for s in sorted(selectors)
+        if RdfIri(OA["TextQuoteSelector"].value) in index.objects(s, RDF_TYPE)
+    ]
+    quote_value = index.one(quotes[0], OA["exact"]) if len(quotes) == 1 else None
+    quote = quote_value.lexical_form if isinstance(quote_value, RdfLiteral) else None
+    outcome = RegestAnchor(target, source_key, quote=quote)
+    if len(positions) > 1 or len(quotes) > 1 or len(index.objects(target, OA["hasSource"])) > 1:
+        return RegestAnchor(target, source_key, quote=quote, status="ambiguous")
+    if source is None or not selectors:
+        return outcome
+    if (
+        source.start is None
+        or source.end is None
+        or source.start < 0
+        or source.end - source.start != len(source.text)
+    ):
+        return RegestAnchor(target, source_key, quote=quote, status="invalid")
+    start, end = (
+        (index.integer(positions[0], p) for p in (OA["start"], OA["end"]))
+        if positions
+        else (None, None)
+    )
+    if not positions and quote:
+        matches = [i for i in range(len(source.text)) if source.text.startswith(quote, i)]
+        if len(matches) > 1:
+            return RegestAnchor(target, source_key, quote=quote, status="ambiguous")
+        if matches:
+            start = source.start + matches[0]
+            end = start + len(quote)
+    if (
+        start is None
+        or end is None
+        or not source.start <= start < end <= source.end
+        or (
+            quotes
+            and (not quote or source.text[start - source.start : end - source.start] != quote)
+        )
+    ):
+        return RegestAnchor(target, source_key, quote=quote, status="invalid")
+    return RegestAnchor(target, source_key, start, end, quote, "placed")

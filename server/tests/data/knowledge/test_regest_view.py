@@ -7,21 +7,15 @@ from typing import Final
 import pytest
 
 from dmw.content.public.process import AboxView
-from dmw.content.public.project import (
-    CanonicalGraph,
-    ModelGraph,
-    OxigraphRdfSyntax,
-    RdfLiteral,
-    canonical_graph,
-)
-from dmw.data import RegestView, project_regest
+from dmw.content.public.project import RdfLiteral
+from dmw.data import RegestView, project_regest_turtle
 
 PREFIXES: Final = """
 @prefix e: <https://example.invalid/> .
 @prefix oa: <http://www.w3.org/ns/oa#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix schema: <http://schema.org/> .
+@prefix schema: <https://schema.org/> .
 @prefix dct: <http://purl.org/dc/terms/> .
 @prefix dmwt: <https://w3id.org/hisqu/dmw/terms#> .
 """
@@ -54,26 +48,19 @@ PROFILE: Final = AboxView.model_validate(
 )
 
 
-def graph(text: str, *, alternate: bool = False) -> CanonicalGraph:
-    syntax = OxigraphRdfSyntax()
-    content = PREFIXES + text
-    if alternate:
-        content = content.replace("e:", "other:")
-    return canonical_graph(
-        syntax.parse_turtle(
-            content.encode(),
-            maximum_triples=1000,
-        ).triples,
-        syntax,
+def project(text: str = ABOX, tbox: str = TBOX) -> RegestView:
+    return project_regest_turtle(
+        (PREFIXES + text).encode(), (PREFIXES + tbox).encode(), PROFILE, "en", maximum_triples=1000
     )
 
 
-def project(text: str = ABOX, tbox: str = TBOX) -> RegestView:
-    return project_regest(graph(text), ModelGraph((), graph(tbox).triples, {}), PROFILE, "en")
-
-
-def test_ttl_pair_carries_text_membership_and_shared_cyclic_edges() -> None:
-    view = project()
+@pytest.mark.parametrize("anonymous", [False, True])
+def test_ttl_pair_carries_text_membership_and_shared_cyclic_edges(*, anonymous: bool) -> None:
+    text = ABOX
+    if anonymous:
+        for name in ("target", "q", "pos"):
+            text = text.replace("e:" + name, "_:" + name)
+    view = project(text)
     assert [(s.text, s.start, s.end) for s in view.sources] == [
         ("A😀 echo echo", 0, 12),
         ("echo echo", 3, 12),
@@ -93,12 +80,13 @@ def test_ttl_pair_carries_text_membership_and_shared_cyclic_edges() -> None:
     assert nodes["t"].label == "Claim"
     assert project(tbox=TBOX.replace('"Claim"@en', '"Petition"@en')).nodes != view.nodes
     # Canonical blank-node labels and ordering come from B's existing parser/encoder.
-    reordered = ".\n".join(reversed(ABOX.strip().removesuffix(".").split(".\n"))) + "."
-    assert view == project_regest(
-        graph(reordered, alternate=True),
-        ModelGraph((), graph(TBOX, alternate=True).triples, {}),
+    reordered = ".\n".join(reversed(text.strip().removesuffix(".").split(".\n"))) + "."
+    assert view == project_regest_turtle(
+        (PREFIXES + reordered).replace("e:", "other:").encode(),
+        (PREFIXES + TBOX).replace("e:", "other:").encode(),
         PROFILE,
         "en",
+        maximum_triples=1000,
     )
 
 
@@ -107,10 +95,12 @@ def test_ttl_pair_carries_text_membership_and_shared_cyclic_edges() -> None:
     [
         (("oa:start 8", "oa:start 3"), "invalid", (None, None)),
         (("oa:start 8", "oa:start -1"), "invalid", (None, None)),
+        (("oa:start 8", 'oa:start "8"'), "invalid", (None, None)),
         (("oa:end 12", "oa:end 99"), "invalid", (None, None)),
         (('oa:exact "echo"', 'oa:exact "wrong"'), "invalid", (None, None)),
         (("oa:hasSelector e:q, e:pos", "oa:hasSelector e:q"), "ambiguous", (None, None)),
         (("oa:hasSelector e:q, e:pos", "oa:hasSelector e:pos"), "placed", (8, 12)),
+        (("oa:hasSelector e:q, e:pos", "e:unknown e:q"), "missing", (None, None)),
     ],
 )
 def test_anchor_outcomes_are_explicit(
