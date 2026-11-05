@@ -3000,6 +3000,17 @@ Setting up agent sign-ins on workshop PCs (sus-ai: the sign-in opens no browser,
 
 > This is such a mess this really needs to be doable without console
 
+On the connector's settings surviving an uninstall with data (11:06):
+
+> Ok that anwendungsdaten are not unified and together uninstalled is another bug that needs to be fixed i ll delete the folder manually and try again
+
+On a Workflow for users' implicit knowledge (12:01):
+
+> One workflow (after the workshop) is needed for creating rules for reasoning of implicit Knowledge of the users, that type of workflow might be something different than just tbox or abox that can be built in th dmw most likely
+>
+> Things like formulating: Nach dem tod kann man nichts mehr besitzen
+> And tzen getting that added in the datamodel
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
