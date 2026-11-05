@@ -20,9 +20,12 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import Field, model_validator
 
+from dmw.content.ontology.model_graph import RDFS_SUBCLASS_OF
 from dmw.content.process.definition_values import DefinitionModel, is_unset
 from dmw.content.process.label_lists import AbsoluteIri
 from dmw.content.process.translations import LanguageTag
+from dmw.content.process.vocabulary_types import ancestors
+from dmw.content.rdf.terms import Iri
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -202,9 +205,19 @@ class AboxView(DefinitionModel):
     def classify(
         self, class_iris: Iterable[str], ontology: ModelGraph
     ) -> frozenset[Literal["statement", "part"]]:
-        """The display roles of these asserted classes in the supplied ontology version."""
-        del ontology  # Red-first baseline: exact classes only, before subclass matching.
+        """Roles of these classes or their transitive superclasses; labels play no part."""
+        parents: dict[str, tuple[str, ...]] = {}
+        for triple in ontology.triples:
+            if (
+                triple.predicate == RDFS_SUBCLASS_OF
+                and isinstance(triple.subject, Iri)
+                and isinstance(triple.object, Iri)
+            ):
+                child = triple.subject.value
+                parents[child] = (*parents.get(child, ()), triple.object.value)
         reached = set(class_iris)
+        for iri in tuple(reached):
+            reached.update(ancestors(iri, parents))
         return frozenset(
             role for role, classes in (self.roles or {}).items() if reached.intersection(classes)
         )

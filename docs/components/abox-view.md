@@ -174,6 +174,12 @@ everyone who uses the example sees it.
 `dmw-abox-view/1`, an artifact (no new item kind), says how a project's statements are
 grouped. The seed profile for RG follows Daniel's viewer:
 
+**As built (2026-11-05):** `AboxView` also carries optional `roles`,
+`{"statement": [class IRIs], "part": [class IRIs]}`, for class/subclass classification.
+This slice supplies no wording or anchors; existing profile fields remain supported.
+The sections below stay proposed. The later direction is an RDF display module
+(Johannes, 4 Nov 21:17: "Yes that sounds very reasonable").
+
 | Section | Selects | Sorted by | Row |
 |---|---|---|---|
 | Timeline | assertions about instances of `fco:Event` | a date property (configured) | date · input number · type badge (the class label) · statement; assertions that share an event nest under it |
