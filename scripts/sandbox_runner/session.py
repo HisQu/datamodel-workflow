@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import shutil
 import socket
 import time
@@ -44,6 +45,8 @@ if TYPE_CHECKING:
 RUNS_FOLDER: Final = "sandbox.runs"
 RELEASES_FOLDER: Final = "connector-releases"
 STEP_POLL_SECONDS: Final = 15
+# Below the Windows dynamic ports reserved for WSL and Linux's ephemeral ports.
+HELD_PORTS: Final = range(20_000, 30_000)
 # An asked hold's own end: its stack's teardown, the fleet's next look, and its outputs' fetch.
 END_SECONDS: Final = 180
 # A cancelled job's end.
@@ -159,13 +162,25 @@ class Started:
     running: dict[Role, Service] = field(default_factory=dict)
 
 
+def held_ports() -> tuple[int, int]:
+    selected: list[int] = []
+    for candidate in secrets.SystemRandom().sample(HELD_PORTS, len(HELD_PORTS)):
+        try:
+            port = free_port(candidate)
+        except OSError:
+            continue
+        selected.append(port)
+        if len(selected) == 2:
+            return selected[0], selected[1]
+    message = "no two free held sandbox ports in the relay range"
+    raise SandboxError(message)
+
+
 def held(cli: str, session: Session, queue_deadline: float) -> int:
     """Submit the held job, then everything up to `down` inside the teardown's protection, so a
     stop at any point (`down`, Ctrl-C, a failure) ends what was started so far."""
     run = session.run
-    port = free_port()
-    while (control_port := free_port()) == port:
-        pass
+    port, control_port = held_ports()
     started = Started(origin=f"http://127.0.0.1:{port}", control_port=control_port)
     try:
         spec = job.held_spec(

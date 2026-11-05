@@ -57,9 +57,9 @@ COPY_SECONDS: Final = 600
 PIPE_CHUNK_BYTES: Final = 65536
 
 
-def free_port() -> int:
+def free_port(port: int = 0) -> int:
     with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
+        probe.bind(("127.0.0.1", port))
         return int(probe.getsockname()[1])
 
 
