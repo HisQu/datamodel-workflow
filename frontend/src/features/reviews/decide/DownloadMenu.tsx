@@ -33,7 +33,7 @@ export default function DownloadMenu({ review, units, candidates }: { review: Re
         {t("reviews.curation.download.open")}
       </AppButton>
       {open ? (
-        <div className="app-dropdown-panel app-dropdown-popover app-dropdown-popover-right z-20 w-72 space-y-1 p-2">
+        <div className="app-dropdown-panel app-dropdown-popover app-dropdown-popover-right w-72 space-y-1 p-2">
           <AppButton
             size="sm"
             variant="ghost"
