@@ -120,8 +120,8 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
   const read = inbox?.status === "loaded" ? inbox.value : null;
   const waitingRuns = read === null ? undefined : runsWaitingForMe(read);
   const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, waitingRuns);
-  // Shared Runs cover their work even inside collapsed host groups (Johannes, 5 Nov 15:35).
-  const inView = [...sections.pinned, ...sections.active, ...sections.shared].map(({ summary }) => summary.threadId);
+  // What waits for the person is always in view: a row of its own unless its Run's row is in view (5 Nov 08:32).
+  const inView = [...sections.pinned, ...sections.active].map(({ summary }) => summary.threadId);
   const runless = read === null ? [] : runlessWaiting(read, new Set(inView));
   const waiting = runless.length === 0 ? null : <ul className="space-y-0.5">{runless.map((item) => <WaitingItemRow key={item.key} item={item} />)}</ul>;
   const proposals = read === null ? [] : runlessProposals(read, new Set(state.value.map((run) => run.threadId)));
@@ -200,11 +200,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
           selectedThreadId={selectedThreadId}
           dropZone={shelf === "settled" && dragged !== null ? dropZone("settled") : undefined}
         >
-          {(threads) => shelf === "shared" ? [...new Set(threads.map(({ summary }) => summary.host))].map((hostId) => (
-            <SidebarShelf key={hostId} storageKey={`dmw.threads.shelf.shared.${projectId}.${hostId}`} title={nameOf(hostId)}>
-              {(open) => rows(threads.filter(({ summary }) => summary.host === hostId && (open || summary.threadId === selectedThreadId)), shelf)}
-            </SidebarShelf>
-          )) : rows(threads, shelf)}
+          {(threads) => rows(threads, shelf)}
         </Shelf>
       ))}
     </nav>

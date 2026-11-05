@@ -11,10 +11,13 @@ import ThreadsSidebar from "./ThreadsSidebar";
 
 /** New Thread is never hidden without saying why (F107, P-B). Fictional data only. */
 
-const { chosen, prepare, retry } = vi.hoisted(() => ({ chosen: {
-  core: false, mayPropose: true, failed: false, threads: [] as ThreadSummary[],
-  placements: new Map<string, ThreadPlacement>(), waiting: [] as InboxEntry[], names: {} as Record<string, string>,
-}, prepare: vi.fn(), retry: vi.fn() }));
+const { chosen, prepare, retry } = vi.hoisted(() => {
+  const chosen: {
+    core: boolean; mayPropose: boolean; failed: boolean; threads: ThreadSummary[];
+    placements: Map<string, ThreadPlacement>; waiting: InboxEntry[]; names: Record<string, string>;
+  } = { core: false, mayPropose: true, failed: false, threads: [], placements: new Map(), waiting: [], names: {} };
+  return { chosen, prepare: vi.fn(), retry: vi.fn() };
+});
 
 vi.mock("react-i18next", async () => {
   const { createElement: element } = await import("react");
@@ -145,18 +148,18 @@ it.each([false, true])("groups shared waiting Runs by host ID, even with equal n
   expect(host.textContent).not.toContain("Review proposal");
   expect(host.querySelectorAll(`a[href="${appPaths.thread("cy-pin")}"]`)).toHaveLength(1);
   act(() => { shared?.click(); });
-  const groups = [...(shared?.parentElement?.querySelectorAll("button[aria-expanded]") ?? [])].filter((button) => button !== shared);
+  const groups = [...(shared?.parentElement?.querySelectorAll<HTMLButtonElement>("button[aria-expanded]") ?? [])].filter((button) => button !== shared);
   expect(groups.map((button) => button.textContent)).toEqual(sameName ? ["Bo", "Bo"] : ["Cy", "Bo"]);
   const bo = groups[1];
   expect(bo?.getAttribute("aria-expanded")).toBe("false");
   expect(bo?.parentElement?.textContent).toContain("threads.status.input.label");
-  for (const group of groups) act(() => { (group as HTMLButtonElement).click(); });
-  expect([...bo!.parentElement!.querySelectorAll("a")].map((row) => row.textContent)).toEqual([
+  for (const group of groups) act(() => { group.click(); });
+  expect([...(bo?.parentElement?.querySelectorAll("a") ?? [])].map((row) => row.textContent)).toEqual([
     expect.stringContaining("bo-other"), expect.stringContaining("bo-review"),
   ]);
   expect(host.querySelectorAll("a")).toHaveLength(5);
   // Collapse only Cy: the same display name must not merge host groups or their stored state.
-  act(() => { (groups[0] as HTMLButtonElement).click(); });
+  act(() => { groups[0]?.click(); });
   expect(host.querySelector(`a[href="${appPaths.thread("cy-run")}"]`)).toBeNull();
   expect(host.querySelector(`a[href="${appPaths.thread("bo-other")}"]`)).not.toBeNull();
 });
