@@ -30,8 +30,8 @@ from dmw.content.public.process import (
 from dmw.content.public.project import CreateItem, OntologyModuleContent
 from dmw.content.public.reviews import DiscussionSubject, SubjectKind
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, ChangeSetId, TurnId
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.ids import AgentSessionKey, ChangeSetId, TurnId, UserId
+from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolCallRecord
 from tests.content.fictional_definitions import LABELS
 from tests.content.process.test_project_libraries import (
@@ -39,6 +39,7 @@ from tests.content.process.test_project_libraries import (
     bindings_artifact,
     fictional_library,
 )
+from tests.content.reviews.test_review_collaboration import _curates_all
 from tests.support import FakePins, admit_any_pins, at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
@@ -173,6 +174,63 @@ async def _propose(context: ToolContext) -> str:
         ),
     )
     return str(result.result_summary["change_set_id"])
+
+
+async def test_follow_on_proposals_wait_for_the_review_request(world: World) -> None:
+    """Spec: P4; Johannes, 5 Nov 15:06: no input until the review step. Two proposals
+    in a still-active turn retain their Run; only a later subject claim asks the curator.
+    Standalone proposals and real send-backs remain actionable."""
+    context = await _context(world)
+    first, second = [ChangeSetId.parse(await _propose(context)) for _ in range(2)]
+    curator = UserId.generate()
+    inbox = world.content.review_inbox
+    before = await inbox.inbox(
+        world.project_id, caller=curator, coverage_of=_curates_all, limit=20
+    )
+    assert not before.waiting_for_me, "a producing turn has not asked for review"
+    for change_set in (first, second):
+        view = await world.content.project_change_sets.change_set_view(change_set)
+        assert view.record.origin is not None
+        assert view.record.origin.thread_entries == (
+            ThreadEntryRef(context.loaded.thread.thread_id, context.active.turn.request_entry),
+        )
+        assert await world.content.review_subjects.find(change_set) is None
+    own = await inbox.inbox(
+        world.project_id, caller=world.host, coverage_of=_curates_all, limit=20
+    )
+    assert {entry.review.record.change_set_id for entry in own.my_open_proposals} == {
+        first,
+        second,
+    }
+    standalone = await world.content.project_change_sets.propose_change_set(
+        project_id=world.project_id,
+        title="Standalone",
+        edits=[
+            CreateItem(OntologyModuleContent(kind="ontology_module", name="Places", turtle=PLACES))
+        ],
+        actor=world.host,
+        admit_pins=admit_any_pins,
+    )
+    await world.content.review_subjects.claim(
+        second, thread_id=context.loaded.thread.thread_id, step_key="review"
+    )
+    after = await inbox.inbox(
+        world.project_id, caller=curator, coverage_of=_curates_all, limit=20
+    )
+    assert {entry.review.record.change_set_id for entry in after.waiting_for_me} == {
+        second,
+        standalone.record.change_set_id,
+    }
+    assert len(after.waiting_for_me) == 2
+    view = await world.content.project_change_sets.change_set_view(first)
+    await world.content.change_sets.send_back_change_set(
+        first, reviewed_head=view.diff.head, actor=curator, reason="Clarify the houses."
+    )
+    returned = await inbox.inbox(
+        world.project_id, caller=world.host, coverage_of=_curates_all, limit=20
+    )
+    assert [entry.review.record.change_set_id for entry in returned.sent_back_to_me] == [first]
+    assert returned.sent_back_to_me[0].sent_back is not None
 
 
 async def test_an_agent_reads_its_change_set_and_resubmits_it_after_review(
