@@ -2,17 +2,23 @@
   "seed": "staged:tests.e2e.acceptance_world",
   "segments": [
     {
-      "as": "administrator",
-      "height": 800,
       "actions": [
-        {"goto": "@blocked-review", "shot": "p2-01-review-head", "dump": true, "wait": 6000},
-        {"click": "Zurücksenden", "role": "button", "exact": true, "shot": "p2-02-feedback-open", "wait": 1000},
+        {"dump": true, "goto": "@blocked-review", "shot": "p2-01-review-head", "wait": 6000},
+        {
+          "click": "Zurücksenden",
+          "exact": true,
+          "role": "button",
+          "shot": "p2-02-feedback-open",
+          "wait": 1000
+        },
         {"press": "Shift+Tab"},
         {"press": "PageDown", "shot": "p2-03-overlap", "wait": 1000},
         {"click": true, "selector": "textarea[aria-label='Was soll sich ändern?']"},
-        {"press": "P", "shot": "p2-04-feedback-typed", "dump": true},
-        {"click": "Abbrechen", "role": "button", "exact": true, "shot": "p2-05-feedback-cancelled"}
-      ]
+        {"dump": true, "press": "P", "shot": "p2-04-feedback-typed"},
+        {"click": "Abbrechen", "exact": true, "role": "button", "shot": "p2-05-feedback-cancelled"}
+      ],
+      "as": "administrator",
+      "height": 800
     },
     {
       "actions": [
