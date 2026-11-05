@@ -3,7 +3,7 @@
  * reviews feature; the baselined imports move onto it there.
  */
 export { revalidateReviewInbox, useReviewInbox } from "./inbox/useReviewInbox";
-export { reviewAddress, waitingReviewStep } from "./inbox/reviewAddress";
+export { reviewAddress } from "./inbox/reviewAddress";
 export { default as ReviewedChangeSet } from "./page/ReviewedChangeSet";
 export { default as CheckResultList } from "./checks/CheckResultList";
 export { default as CheckReportChip } from "./checks/CheckReportChip";

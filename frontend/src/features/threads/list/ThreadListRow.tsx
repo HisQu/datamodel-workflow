@@ -8,7 +8,7 @@ import Chip from "../../../ui/feedback/Chip";
 import { classNames } from "../../../ui/styles/classNames";
 import { useThreadRowFacts } from "../data/useThreadRowFacts";
 import ThreadConnectionSign from "../status/ThreadConnectionSign";
-import { outranksWoke } from "../status/runStateLabels";
+import { outranksWoke, rowStatus } from "../status/runStateLabels";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import type { InboxPlace } from "./inboxPlacement";
 import ThreadFiledUnder from "./ThreadFiledUnder";
@@ -30,6 +30,8 @@ interface ThreadListRowProps {
   onPlace: (event: PersonPlacementEvent, snoozedUntil?: Date) => void;
   /** Dragging, as in T3 Code's sidebar; absent for a row that doesn't move (a working Thread). */
   drag?: RowDrag;
+  /** A review or result of this Run waits for the viewer (the sidebar's inbox): a ready Run then shows Input. */
+  waitsForMe?: boolean;
 }
 
 export interface RowDrag {
@@ -51,12 +53,13 @@ export const THREAD_DRAG_TYPE = "application/x-dmw-thread";
  * (F44, F68, as in T3 Code), so they never cover the title; a woken Thread carries "Woke"
  * until it is opened.
  */
-export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, pinned, onPlace, drag }: ThreadListRowProps) {
+export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, pinned, onPlace, drag, waitsForMe = false }: ThreadListRowProps) {
   const { t, i18n } = useTranslation();
   const facts = useThreadRowFacts(summary);
   const unread = facts.unread && !selected;
   // T3 Code's precedence (23:36): Approval, Input, Working and Failed show over "Woke"; "Woke" shows over Done.
-  const woke = place === "woke" && !outranksWoke(facts.status);
+  const status = rowStatus(facts.status, waitsForMe);
+  const woke = place === "woke" && !outranksWoke(status);
   // The requests the line's waits carry, as the host's PC reports them (W-22).
   const approvals = (summary.projection.waits ?? []).flatMap((wait) => (wait.approval == null ? [] : [wait.approval]));
   const waiting = summary.projection.open_human_step;
@@ -115,7 +118,7 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
           {woke ? (
             <Chip tone="warning" size="compact" title={t("threads.list.placement.wokeTitle")}>{t("threads.list.placement.woke")}</Chip>
           ) : null}
-          {woke ? null : <ThreadStatusBadge status={facts.status} waiting={waiting ?? null} hostName={hostName} seen={!unread} compact={true} />}
+          {woke ? null : <ThreadStatusBadge status={status} waiting={waiting ?? null} hostName={hostName} seen={!unread} compact={true} />}
           {place === "snoozed" && snoozedUntil !== null ? (
             <span className="app-text-muted text-xs">{t("threads.list.placement.snoozedUntil", { time: formatDateTime(snoozedUntil, i18n.resolvedLanguage) })}</span>
           ) : null}
