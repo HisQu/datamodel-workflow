@@ -46,6 +46,7 @@ export default defineConfig(({ command, mode }) => {
     build: { outDir: "dist", sourcemap: true },
     test: {
       environment: "node",
+      setupFiles: ["./src/testBrowserSetup.ts"],
       include: ["src/**/*.test.ts", "scripts/**/*.test.mjs"],
       // No persistent module cache: its key doesn't cover the files an import.meta.glob finds
       // (localeResources.ts, helpContent.ts), so an added or removed locale or help file went
