@@ -219,9 +219,9 @@ export default function AnnotationTextEditor({
     layout();
     const observer = new ResizeObserver(() => { if (container.clientWidth !== width) layout(); });
     observer.observe(container);
-    void document.fonts?.ready.then(layout);
-    document.fonts?.addEventListener("loadingdone", layout);
-    return () => { active = false; observer.disconnect(); document.fonts?.removeEventListener("loadingdone", layout); };
+    void document.fonts.ready.then(layout);
+    document.fonts.addEventListener("loadingdone", layout);
+    return () => { active = false; observer.disconnect(); document.fonts.removeEventListener("loadingdone", layout); };
   }, [entities, labelNames, renderSegments]);
 
   useLayoutEffect(() => {
