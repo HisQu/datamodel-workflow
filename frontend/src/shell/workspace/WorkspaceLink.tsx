@@ -1,13 +1,11 @@
-import type { MouseEvent, ReactNode } from "react";
+import type { AnchorHTMLAttributes, MouseEvent, ReactNode } from "react";
 import { useWorkspace } from "./useWorkspace";
 import type { AppPath, Placement } from "./workspaceTypes";
 
-interface WorkspaceLinkProps {
+interface WorkspaceLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
   readonly route: AppPath;
-  /** Where a plain click opens it; `active` replaces this tab, as any link does. */
-  readonly placement: Placement;
-  readonly className?: string;
-  readonly title?: string;
+  /** Plain content follows the account preference; explicit commands name their placement. */
+  readonly placement?: Placement;
   /** Its accessible name where its text alone doesn't say what it opens. */
   readonly ariaLabel?: string;
   readonly children: ReactNode;
@@ -19,15 +17,16 @@ interface WorkspaceLinkProps {
  * tab and Alt+click beside, as every link does (F90 Q2, TR-B4-02); the workspace handles those
  * before this click.
  */
-export default function WorkspaceLink({ route, placement, className, title, ariaLabel, children }: WorkspaceLinkProps) {
+export default function WorkspaceLink({ route, placement = "content", ariaLabel, children, onClick, ...attributes }: WorkspaceLinkProps) {
   const workspace = useWorkspace();
   const openPlain = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    onClick?.(event);
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || (attributes.target !== undefined && attributes.target !== "_self")) return;
     event.preventDefault();
     workspace.open(route, { placement });
   };
   return (
-    <a href={route} className={className} title={title} aria-label={ariaLabel} onClick={openPlain}>
+    <a {...attributes} href={route} aria-label={ariaLabel ?? attributes["aria-label"]} onClick={openPlain}>
       {children}
     </a>
   );
