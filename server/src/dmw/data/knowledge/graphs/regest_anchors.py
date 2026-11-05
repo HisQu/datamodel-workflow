@@ -115,8 +115,8 @@ def _quote_matches(index: GraphIndex, selector: str, text: str, start: int, end:
         words = values[0].lexical_form
         if (
             (name == "exact" and text[start:end] != words)
-            or (name == "prefix" and not text[:start].endswith(words))
-            or (name == "suffix" and not text[end:].startswith(words))
+            or (name == "prefix" and not text.endswith(words, 0, start))
+            or (name == "suffix" and not text.startswith(words, end))
         ):
             return False
     return True
