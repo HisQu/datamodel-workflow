@@ -3095,3 +3095,7 @@ On the failed Workflow authoring (17:02):
 On the proposal that the view profile become an RDF display module (as Fresnel or SHACL/DASH do), stored and reviewed with the data model and separate from the domain terms, looked at together with the ResearchSpace connection (21:17):
 
 > Yes that sounds very reasonable
+
+On small fixes tonight (17:18):
+
+> Can you maybe let sol 6.1 create plans for more sol 6.1 subagents that you review already, and get them working doing those minro patches and fixes of things we noticed please, maybe we can merge tonight if you just work on small SOL 6.1 coder subagents just for these bounded tasks today
