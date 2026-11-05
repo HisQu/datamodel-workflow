@@ -31,10 +31,11 @@ from dmw.content.public.project import (
     RemoveItemBody,
     ReplaceItemBody,
 )
+from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.reference_texts import GitObjectIdText
-from dmw.kernel.refs import GitObjectId
+from dmw.kernel.refs import GitObjectId, ThreadEntryRef
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -200,6 +201,13 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
                 client_key=arguments.client_key,
                 edits=edits,
                 actor=actor,
+                origin=ChangeSetOrigin(
+                    (
+                        ThreadEntryRef(
+                            context.loaded.thread.thread_id, context.active.turn.request_entry
+                        ),
+                    )
+                ),
                 admit_pins=admit_pins,
                 admit_kinds=admit_kinds,
             )
