@@ -18,6 +18,7 @@ import RegestSections from "./RegestSections";
 import { itemKeys, regestParts, type PlacedStatement, type RegestResult } from "./regestParts";
 
 interface TextWithStatementsProps {
+  readonly segmentLinks?: "local";
   readonly document: Pick<SourceDocument, "ref" | "fullText" | "segments" | "metadata">;
   /**
    * The project the statements belong to, whose view profile lays them out and whose model
@@ -45,7 +46,7 @@ interface TextWithStatementsProps {
  * Pointing at a statement or its words highlights both; clicking keeps them highlighted and
  * brings the other side into view; Escape lets go.
  */
-export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra }: TextWithStatementsProps) {
+export default function TextWithStatements({ document, project, results, annotations, askInProject, askWith, statementExtra, segmentLinks }: TextWithStatementsProps) {
   const { t, i18n } = useTranslation();
   const [pointed, setPointed] = useState<readonly string[] | null>(null);
   const [selected, setSelected] = useState<readonly string[] | null>(null);
@@ -166,6 +167,7 @@ export default function TextWithStatements({ document, project, results, annotat
       <DetailLevelContext.Provider value={level}>
       {profile === null ? null : <RegestHeader summary={lines.length === 0 ? null : summary} level={level} onLevel={setLevel} />}
       <DocumentParts
+        segmentLinks={segmentLinks}
         heads={heads}
         document={document}
         annotations={annotations}

@@ -165,6 +165,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
         </ul>
       )}
       <TextWithStatements
+        segmentLinks="local"
         document={document}
         project={projectId}
         results={accepted}
