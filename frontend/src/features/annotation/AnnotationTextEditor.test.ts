@@ -43,7 +43,7 @@ beforeEach(() => {
   vi.spyOn(Range.prototype, "getClientRects").mockImplementation(function (this: Range) {
     const words = [...host.querySelectorAll("[data-annotation-source]")];
     const index = words.findIndex((word) => word.firstChild === this.startContainer);
-    const offset = words.slice(0, index).reduce((sum, word) => sum + (word.textContent?.length ?? 0), 0);
+    const offset = words.slice(0, index).reduce((sum, word) => sum + word.textContent.length, 0);
     const rects = [];
     for (let at = offset + this.startOffset; at < offset + this.endOffset;) {
       const end = Math.min(offset + this.endOffset, (Math.floor(at / columns) + 1) * columns);
@@ -71,24 +71,24 @@ describe("the span editor", () => {
     expect(bars.length).toBe(2);
     expect(bars.every((bar) => bar.textContent === label && bar.getAttribute("aria-pressed") === "true")).toBe(true);
     expect(host.querySelectorAll(".app-evidence-highlighted").length).toBeGreaterThan(0);
-    await act(async () => { bars[0]?.click(); });
+    await act(async () => { bars[0]?.click(); await Promise.resolve(); });
     expect(evidence.onSelect).toHaveBeenLastCalledWith(["r#1"]);
-    await act(async () => { bars[1]?.focus(); bars[1]?.click(); });
+    await act(async () => { bars[1]?.focus(); bars[1]?.click(); await Promise.resolve(); });
     expect(evidence.onPoint).toHaveBeenLastCalledWith(["r#1"]);
     expect(evidence.onSelect).toHaveBeenLastCalledWith(["r#1"]);
     columns = 8;
-    await act(async () => { resize(); });
+    await act(async () => { resize(); await Promise.resolve(); });
     const resized = [...host.querySelectorAll("button[aria-pressed]")];
     expect(resized.length).toBe(3);
     expect(resized.every((bar) => bar.textContent === label && bar.getAttribute("aria-pressed") === "true")).toBe(true);
     expect(document.activeElement).toBe(bars[1]);
-    await act(async () => { resized[0]?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); });
+    await act(async () => { resized[0]?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await Promise.resolve(); });
     expect(evidence.onPoint).toHaveBeenLastCalledWith(["r#1"]);
-    await act(async () => { host.querySelector("[data-evidence-at='0']")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    await act(async () => { host.querySelector("[data-evidence-at='0']")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await Promise.resolve(); });
     expect(evidence.onSelect).toHaveBeenLastCalledWith(["r#1"]);
-    await act(async () => { (resized[2] as HTMLElement).focus(); });
+    await act(async () => { (resized[2] as HTMLElement).focus(); await Promise.resolve(); });
     columns = 40;
-    await act(async () => { resize(); });
+    await act(async () => { resize(); await Promise.resolve(); });
     const surviving = host.querySelector("button[aria-pressed]");
     expect(host.querySelectorAll("button[aria-pressed]")).toHaveLength(1);
     expect(document.activeElement).toBe(surviving);
