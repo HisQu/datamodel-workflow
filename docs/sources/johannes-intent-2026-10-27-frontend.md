@@ -2988,6 +2988,18 @@ On two rows in the live sidebar that look like Runs (a sent-back change set, a k
 
 > what would be preferred would be that everything is in runs, if thats not feasable until the workshop we need to make sure that non runs still are styled in a way we can distinguish it. But honestly i don'T see why it shoudn'T jsut be in a run, as when there is action to do, it halts the run anyways, else there is a missmatch in how the system works to my intent. Wecan fix thigns after the workshop if there is fundamental missmatch, jsut make sure if there isn't its cleaned up, and if there is the styling is corrected
 
+Setting up agent sign-ins on workshop PCs (sus-ai: the sign-in opens no browser, Codex's login doesn't reach the connector's own profile; slop-fleet: Codex signed in with the wrong company account and no way to sign out in DMW) (09:56–10:46):
+
+> On this pc the sign in doesnt open i have chat gpt already logged in with its app
+
+> Can't i read the link of the button somehow I can not get that for opening it manually in firefox
+
+> his has the wrong account and i cant revoke the account here how to do that
+
+> Widerrufen and reconnect connects the same wrongly setup company account where the dual option was wrongly picked
+
+> This is such a mess this really needs to be doable without console
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
