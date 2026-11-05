@@ -118,7 +118,8 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const read = inbox?.status === "loaded" ? inbox.value : null;
-  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, read === null ? undefined : runsWaitingForMe(read));
+  const waitingRuns = read === null ? undefined : runsWaitingForMe(read);
+  const sections = threadSections(state.value, placements.byThread, placements.now, currentUserId, waitingRuns);
   // What waits for the person is always in view: a row of its own unless its Run's row is in view (5 Nov 08:32).
   const inView = [...sections.pinned, ...sections.active].map(({ summary }) => summary.threadId);
   const runless = read === null ? [] : runlessWaiting(read, new Set(inView));
@@ -147,6 +148,7 @@ function ProjectThreads({ projectId, currentUserId, nameOf }: ProjectThreadsProp
         <ThreadListRow
           key={summary.threadId}
           summary={summary}
+          waitsForMe={waitingRuns?.has(summary.threadId) === true}
           hostName={summary.host === currentUserId ? null : nameOf(summary.host)}
           selected={summary.threadId === selectedThreadId}
           place={place}
