@@ -3035,6 +3035,13 @@ On the 3/710 review blocked by the "DMW term alignment shapes" violation (Remiss
 >
 > The plenarablass mapping was no requirement i asked for mapping it for reference not formally so i ment that it can take those form the rg_ontology file first before inventing new terms
 
+(15:15–15:16):
+
+> The time is off due to the windows being in the wrong time zone
+
+> And the requirement was we said no ablass it should be a nachlass
+> Ok just write it down for now we ll discuss things after the workshop
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
