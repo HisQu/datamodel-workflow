@@ -12,6 +12,7 @@ import { toolApprovalOf } from "./toolApproval";
 import ThreadEntryView from "./ThreadEntryView";
 import ToolAbout from "./ToolAbout";
 import { ToolTurnOutcome, ToolValuePreview } from "./ToolTurnEntries";
+import { valuePreview } from "./toolValues";
 import { AskAboutEntry, StepOutputBody } from "./TurnEntries";
 
 /** A run's words while it is open, by what module C shows of it (its one turn rule, WD-4 L-2a, D2-6). */
@@ -45,6 +46,10 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   }
   const latest = entries.at(-1) ?? block.request;
   const finished = block.finished?.payload ?? null;
+  const recordedSummary = finished?.summary == null ? null : i18n.resolvedLanguage?.startsWith("de") === true ? finished.summary.de : finished.summary.en;
+  const hasCheckSummary = block.outputs.some(({ payload }) =>
+    payload.output.output_kind === "value" && valuePreview(payload.output.value_kind, payload.output.value).kind === "checks",
+  );
   const turnStep = { stepKey: block.request.payload.step_key, step: block.request.payload.step };
   const { run } = block.request.payload;
   // Module C's state of the run (D2-6): an approval (TA-6), the host offline, a free slot on the host's PC
@@ -78,9 +83,7 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
         <EntryTools entry={latest} />
       </div>
       <ToolAbout tool={run.tool} />
-      {finished?.summary == null ? null : (
-        <p className="text-sm">{i18n.resolvedLanguage?.startsWith("de") === true ? finished.summary.de : finished.summary.en}</p>
-      )}
+      {hasCheckSummary || recordedSummary === null ? null : <p className="text-sm">{recordedSummary}</p>}
       {block.outputs.map((output) => (
         <OutputSummary key={output.number} payload={output.payload} entry={output.number} />
       ))}
@@ -96,6 +99,7 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
       {finished === null ? null : <ToolTurnOutcome payload={finished} />}
       <details open={detailsOpen} onToggle={(event) => { setDetailsOpen(event.currentTarget.open); }}>
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
+        {hasCheckSummary && recordedSummary !== null ? <p className="text-sm">{recordedSummary}</p> : null}
         {detailsOpen ? (
           <ol className="mt-2 space-y-2">
             {entries.map((entry) => (
