@@ -265,7 +265,7 @@ The web app's top-level folders under src/, highest layer first. app/ composes f
 |---|---|
 | 3 | `app/` |
 | 2 | `features/`, `projects/`, `shell/` |
-| 1 | `api/`, `errors/`, `i18n/`, `serverStatus/`, `session/`, `shared/`, `theme/`, `ui/`, `vite-env.d.ts/` |
+| 1 | `api/`, `errors/`, `i18n/`, `serverStatus/`, `session/`, `shared/`, `testBrowserSetup.ts/`, `theme/`, `ui/`, `vite-env.d.ts/` |
 
 Baseline: 13 imports against the order, each with its reason. It only shrinks.
 

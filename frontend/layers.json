@@ -70,7 +70,18 @@
   "layers": [
     ["app"],
     ["features", "projects", "shell"],
-    ["api", "errors", "i18n", "serverStatus", "session", "shared", "testBrowserSetup.ts", "theme", "ui", "vite-env.d.ts"]
+    [
+      "api",
+      "errors",
+      "i18n",
+      "serverStatus",
+      "session",
+      "shared",
+      "testBrowserSetup.ts",
+      "theme",
+      "ui",
+      "vite-env.d.ts"
+    ]
   ],
   "siblings": "free",
   "sourceRoot": "src",
