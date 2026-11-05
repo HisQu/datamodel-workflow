@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -13,6 +13,7 @@ import { useLiveConnectionState, useThreadLiveClient } from "../live/threadLiveC
 import { lastNumberOf } from "../live/threadLog";
 import type { LiveThreadSnapshot } from "../live/threadLiveClient";
 import type { TurnProgressView } from "../live/turnProgress";
+import { scrollPaneOf } from "../page/runMargins";
 import { entryAnchor } from "./entryAnchors";
 import { logView, type AgentTurn, type TurnStep } from "./logBlocks";
 import ThreadEntryView from "./ThreadEntryView";
@@ -45,6 +46,7 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
   const endRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const followingEnd = useRef(true);
+  const [hasNewEntries, setHasNewEntries] = useState(false);
   // Each navigation to an entry jumps there once, also to the same address again; the address the Run opened at
   // shows its entry without taking focus from where the person is (F164; Sol r1 S2, S4).
   const jumpedFor = useRef<string | null>(null);
@@ -52,11 +54,13 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
   // Earlier entries read in for an address before the log change where it starts, not its last number (Sol r1 S3).
   const base = live?.log.base ?? 0;
   const lastNumber = live === undefined ? 0 : lastNumberOf(live.log);
+  const previous = useRef({ lastNumber, base });
   const entries = live?.log.entries;
   const view = useMemo(() => logView(entries ?? []), [entries]);
   // The open turn's own progress: the agent's text, plan and calls; its tool runs show theirs in their blocks (R3-2).
   const openTurnId = live?.state?.facts.detail.open_turn?.turn_id;
   const openProgress = openTurnId == null ? undefined : live?.progress.get(openTurnId);
+  const start = logStartOf(live, connection);
 
   useEffect(() => {
     const end = endRef.current;
@@ -65,14 +69,19 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
     }
     const observer = new IntersectionObserver(([observed]) => {
       followingEnd.current = observed?.isIntersecting ?? false;
-    });
+      if (followingEnd.current) setHasNewEntries(false);
+    }, { root: scrollPaneOf(end) });
     observer.observe(end);
     return () => {
       observer.disconnect();
     };
-  }, []);
+  }, [start]);
 
   useLayoutEffect(() => {
+    const appended = lastNumber > previous.current.lastNumber;
+    const prepended = base < previous.current.base && !appended;
+    previous.current = { lastNumber, base };
+    if (appended && !followingEnd.current) setHasNewEntries(true);
     if (highlightedEntry !== null && jumpedFor.current !== addressKey) {
       // In this log only: another tab may show another Thread with the same entry number (F90).
       const element = logRef.current?.querySelector<HTMLElement>(`[id="${entryAnchor(highlightedEntry)}"]`) ?? null;
@@ -82,7 +91,7 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
         return;
       }
     }
-    if (followingEnd.current && followEnd && highlightedEntry === null) {
+    if (!prepended && followingEnd.current && followEnd && highlightedEntry === null) {
       endRef.current?.scrollIntoView({ block: "end" });
     }
   }, [lastNumber, base, highlightedEntry, addressKey, openProgress, followEnd]);
@@ -93,7 +102,6 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
     }
   }, [threadId, lastNumber]);
 
-  const start = logStartOf(live, connection);
   if (live === undefined || start !== "started") {
     return start === "noConnection" ? (
       <StatusMessage tone="warning">
@@ -147,6 +155,17 @@ export default function EntryLog({ threadId, live, highlightedEntry, addressKey,
       </ol>
       {openProgress === undefined ? null : <LiveTurnProgress progress={openProgress} />}
       {live.delivery === "refilling" ? <LoadingIndicator label={t("threads.log.refilling")} /> : null}
+      {hasNewEntries ? (
+        <div className="sticky bottom-[calc(var(--run-composer-height,0px)_+_0.5rem)] flex justify-center">
+          <AppButton variant="secondary" size="xs" onClick={() => {
+            followingEnd.current = true;
+            setHasNewEntries(false);
+            if (endRef.current !== null) jumpTo(endRef.current, "end", { takeFocus: false });
+          }}>
+            {t("threads.log.newEntries")}
+          </AppButton>
+        </div>
+      ) : null}
       {/* The composer below sticks over the end; a large scroll margin scrolls past it. */}
       <div ref={endRef} aria-hidden="true" className="h-px scroll-mb-[100vh]" />
     </div>
