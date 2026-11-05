@@ -3099,3 +3099,9 @@ On the proposal that the view profile become an RDF display module (as Fresnel o
 On small fixes tonight (17:18):
 
 > Can you maybe let sol 6.1 create plans for more sol 6.1 subagents that you review already, and get them working doing those minro patches and fixes of things we noticed please, maybe we can merge tonight if you just work on small SOL 6.1 coder subagents just for these bounded tasks today
+
+(17:19, 17:20):
+
+> We have a lot of codex tokens so delegating these tasks to a small fleet of sol 6.1 subagents could be worth it getting some quick fixes over the line now until tmr morning
+
+> Regest view is kinda the main thing though so please let one sol agent review and propose a plan to fulfil my intent
