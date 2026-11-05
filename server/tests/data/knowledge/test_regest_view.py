@@ -82,7 +82,8 @@ def test_ttl_pair_carries_text_membership_and_shared_cyclic_edges() -> None:
     assert nodes["s"].roles == frozenset({"statement"})
     assert nodes["p"].roles == frozenset({"part"})
     value = nodes["s"].members[0].object
-    assert isinstance(value, RdfLiteral) and value.lexical_form == "Ada"
+    assert isinstance(value, RdfLiteral)
+    assert value.lexical_form == "Ada"
     edges = {(r.source, r.target) for r in view.relations if r.label == "contains"}
     base = "https://example.invalid/"
     assert edges == {(base + "s", base + "p"), (base + "t", base + "p"), (base + "p", base + "s")}
