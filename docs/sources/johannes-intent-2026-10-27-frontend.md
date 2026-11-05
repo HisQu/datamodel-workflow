@@ -3042,6 +3042,10 @@ On the 3/710 review blocked by the "DMW term alignment shapes" violation (Remiss
 > And the requirement was we said no ablass it should be a nachlass
 > Ok just write it down for now we ll discuss things after the workshop
 
+With a screenshot of the review step (15:18):
+
+> another problem, the labels are rendered over the zurückswnden chat that is openable for feedback
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
