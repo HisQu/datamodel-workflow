@@ -5,7 +5,12 @@
       "actions": [
         {"goto": "@model-review", "shot": "p2-06-clean-review", "wait": 6000},
         {"click": true, "selector": "details:has(header) > summary"},
-        {"click": "Herunterladen", "exact": true, "role": "button", "shot": "p2-07-download-overlap"},
+        {
+          "click": "Herunterladen",
+          "exact": true,
+          "role": "button",
+          "shot": "p2-07-download-overlap"
+        },
         {"click": "/als Turtle$/", "role": "button", "shot": "p2-08-downloaded", "wait": 1500}
       ],
       "as": "administrator",
