@@ -72,7 +72,7 @@ def test_a_sandbox_job_names_its_owner_as_a_gate_job_does(
 # Spec: plan P6 (5 Nov 2026): application and control forwards inherit the job's resolved
 # fleet owner, preserving explicit overrides and absent identities without parent mutation.
 @OWNERS
-@pytest.mark.parametrize("log", ["forward.log", "forward-control.log"])
+@pytest.mark.parametrize("log", ["forward.log", "control-forward.log"])
 def test_held_forwards_resolve_the_child_owner_without_changing_the_parent(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
