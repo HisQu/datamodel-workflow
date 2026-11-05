@@ -25,6 +25,8 @@ export interface DrawnAnnotations {
 }
 
 interface DocumentPartsProps {
+  /** Graph source keys carry identity, not a human segment name or a content address. */
+  readonly projected?: boolean;
   readonly document: Pick<SourceDocument, "ref" | "fullText" | "segments" | "metadata">;
   /** The spans drawn on the text; `null` draws none. */
   readonly annotations: DrawnAnnotations | null;
@@ -65,7 +67,7 @@ function labelledBars(text: string, marks: readonly EvidenceMark[]): SpannedAnno
  * in a column next to its part; in a narrow pane it follows the part's text. The Documents
  * page's one view of the text: no second copy of it (F94).
  */
-export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null }: DocumentPartsProps) {
+export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null, projected = false }: DocumentPartsProps) {
   const { t } = useTranslation();
   const placement = useMemo(() => placeAnnotations(document, annotations?.annotations ?? []), [document, annotations]);
   const evidenceMarks = evidence?.marks;
@@ -88,7 +90,7 @@ export default function DocumentParts({ document, annotations, evidence, asides 
   return (
     <div className="app-divide-y">
       {placement.segments.map((part) => {
-        const name = part.segmentPath === "" ? null : segmentDisplayName(part.segmentPath);
+        const name = projected || part.segmentPath === "" ? null : segmentDisplayName(part.segmentPath);
         const end = part.start + Array.from(part.text).length;
         return (
           <section
@@ -106,7 +108,7 @@ export default function DocumentParts({ document, annotations, evidence, asides 
                   {heads.get(part.segmentPath)}
                 </p>
               )}
-              <AskAboutSegment projectId={askInProject} version={document.ref} segmentPath={part.segmentPath} name={name} enclosing={askWith}>
+              <AskAboutSegment projectId={askInProject} version={document.ref} segmentPath={projected ? "" : part.segmentPath} name={name} enclosing={askWith}>
                 <AnnotationTextEditor
                   text={part.text}
                   entities={[...part.annotations, ...labelledBars(part.text, evidenceByPart.get(part.segmentPath) ?? NO_MARKS)]}
