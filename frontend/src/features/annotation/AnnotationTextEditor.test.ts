@@ -29,6 +29,7 @@ async function render(props: Partial<ComponentProps<typeof AnnotationTextEditor>
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   host = document.createElement("div");
+  host.style.lineHeight = "32px";
   document.body.append(host);
   root = createRoot(host);
   columns = 14;

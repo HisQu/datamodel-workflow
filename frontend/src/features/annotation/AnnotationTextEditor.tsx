@@ -103,6 +103,7 @@ export default function AnnotationTextEditor({
   const tooltip = useAnchoredTooltip<ReadonlyArray<SpannedAnnotationEntity<EditableAnnotationEntity>>>();
   const noteIdPrefix = useId();
   const [pieces, setPieces] = useState<Array<AnnotationSpanLane<EditableAnnotationEntity>>>([]);
+  const focusedBar = useRef<HTMLElement | null>(null);
   const textEvidence = useTextEvidence(editable ? undefined : evidence);
   const segments = useMemo(() => buildAnnotationTextSegments(text, entities, textEvidence.boundaries), [entities, textEvidence.boundaries, text]);
   const renderSegments = useMemo(() => splitAnnotationTextSegments(segments), [segments]);
@@ -147,7 +148,7 @@ export default function AnnotationTextEditor({
       if (!active) return;
       width = container.clientWidth;
       const sources = [...container.querySelectorAll<HTMLElement>("[data-annotation-source]")];
-      sources.forEach((source) => { source.style.paddingBottom = "0px"; });
+      sources.forEach((source) => { source.style.paddingBottom = "0px"; source.style.lineHeight = ""; });
       const style = getComputedStyle(container);
       const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
       const labelFont = `600 ${ANNOTATION_LABEL_FONT_PX}px ${style.fontFamily}`;
@@ -157,7 +158,13 @@ export default function AnnotationTextEditor({
       for (let pass = 0; pass < 2; pass++) {
         const box = container.getBoundingClientRect();
         const measured: Array<Omit<AnnotationSpanLane<EditableAnnotationEntity>, "lane">> = [];
-        const sourceLines = new Map<HTMLElement, number>();
+        const sourceLines = new Map<HTMLElement, number[]>();
+        for (const source of sources) {
+          const range = document.createRange();
+          if (source.firstChild === null) continue;
+          range.selectNodeContents(source.firstChild);
+          sourceLines.set(source, [...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top - box.top)));
+        }
         for (const annotation of entities) {
           const lines = new Map<number, { left: number; right: number; bottom: number }>();
           let offset = 0;
@@ -173,7 +180,6 @@ export default function AnnotationTextEditor({
               for (const rect of range.getClientRects()) {
                 if (rect.width <= 0) continue;
                 const top = Math.round(rect.top - box.top);
-                sourceLines.set(source, top);
                 const previous = lines.get(top);
                 lines.set(top, {
                   left: Math.min(previous?.left ?? Infinity, rect.left - box.left),
@@ -193,11 +199,20 @@ export default function AnnotationTextEditor({
           }
         }
         const packed = assignAnnotationSpanLanes(measured);
-        if (pass === 1) { setPieces(packed); break; }
+        if (pass === 1) {
+          const focused = document.activeElement;
+          focusedBar.current = focused instanceof HTMLElement && container.contains(focused) && focused.dataset["annotationId"] !== undefined ? focused : null;
+          setPieces(packed);
+          break;
+        }
         for (const source of sources) {
-          const top = sourceLines.get(source);
-          const lanes = packed.filter((piece) => piece.top === top);
-          if (lanes.length > 0) source.style.paddingBottom = `${(Math.max(...lanes.map((piece) => piece.lane)) + 1) * 20 + 6}px`;
+          const tops = sourceLines.get(source) ?? [];
+          const lanes = packed.filter((piece) => tops.includes(piece.top));
+          if (lanes.length === 0) continue;
+          const reserve = (Math.max(...lanes.map((piece) => piece.lane)) + 1) * 20 + 6;
+          source.style.paddingBottom = `${reserve}px`;
+          // A long token can wrap inside its inline box; each internal line needs the same space.
+          if (tops.length > 1) source.style.lineHeight = `${Number.parseFloat(style.lineHeight) + reserve}px`;
         }
       }
     };
@@ -208,6 +223,14 @@ export default function AnnotationTextEditor({
     document.fonts?.addEventListener("loadingdone", layout);
     return () => { active = false; observer.disconnect(); document.fonts?.removeEventListener("loadingdone", layout); };
   }, [entities, labelNames, renderSegments]);
+
+  useLayoutEffect(() => {
+    const previous = focusedBar.current;
+    focusedBar.current = null;
+    if (previous !== null && !previous.isConnected) {
+      containerRef.current?.querySelector<HTMLElement>(`[data-annotation-id=${JSON.stringify(previous.dataset["annotationId"])}]`)?.focus();
+    }
+  }, [pieces]);
 
   const defaultLabelName = labelOptions[0]?.name;
   if (defaultLabelName && pendingSelection && !pendingSelection.type) {
@@ -346,6 +369,7 @@ export default function AnnotationTextEditor({
           if (!interactive) return <span key={`${annotation.id}-${continuation}`} aria-hidden="true" style={style} className={className} {...hover}>{content}</span>;
           return <button
             key={`${annotation.id}-${continuation}`} type="button"
+            data-annotation-id={annotation.id}
             data-annotation-control={editable ? "true" : undefined}
             aria-label={describe(annotation)} aria-describedby={noteIdOf(annotation)}
             aria-pressed={mark === undefined ? undefined : Boolean(selected)}
