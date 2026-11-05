@@ -79,6 +79,7 @@ def test_held_forwards_resolve_the_child_owner_without_changing_the_parent(
     owner: str | None,
     thread_id: str | None,
     expected: str | None,
+    *,
     log: str,
 ) -> None:
     _environment(monkeypatch, owner, thread_id)
