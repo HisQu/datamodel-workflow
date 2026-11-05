@@ -32,6 +32,7 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
   columns = 14;
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => columns * 10);
   vi.stubGlobal("ResizeObserver", class {
     constructor(callback: () => void) { resize = callback; }
     observe() {}
@@ -78,6 +79,11 @@ describe("the span editor", () => {
     const resized = [...host.querySelectorAll("button[aria-pressed]")];
     expect(resized.length).toBe(3);
     expect(resized.every((bar) => bar.textContent === label && bar.getAttribute("aria-pressed") === "true")).toBe(true);
+    expect(document.activeElement).toBe(bars[1]);
+    await act(async () => { resized[0]?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); });
+    expect(evidence.onPoint).toHaveBeenLastCalledWith(["r#1"]);
+    await act(async () => { host.querySelector("[data-evidence-at='0']")?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(evidence.onSelect).toHaveBeenLastCalledWith(["r#1"]);
   });
   it("is read-only by default: no edit controls, spans read as label and quote in text order", async () => {
     await render({ entities: [...entities].reverse() });
