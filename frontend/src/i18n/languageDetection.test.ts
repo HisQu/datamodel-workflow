@@ -28,5 +28,37 @@ describe("the initial app language, also before sign-in", () => {
     expect(i18n.t("login.submit")).toBe(signIn);
     expect(i18n.t("app.guide")).toBe(guide);
     expect(document.documentElement.lang).toBe(language);
+    expect(window.localStorage.getItem("i18nextLng")).toBe(legacy);
+  });
+
+  it("follows browser language order without turning detection into a saved choice", async () => {
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US", "de-DE"]);
+    const { default: firstVisit } = await import(".");
+    expect(firstVisit.t("login.submit")).toBe("Sign in");
+
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["de-DE", "en-US"]);
+    vi.resetModules();
+    const { default: nextVisit } = await import(".");
+    expect(nextVisit.t("login.submit")).toBe("Anmelden");
+    expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull();
+  });
+
+  it("lets a query override the saved choice", async () => {
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, "en");
+    window.history.replaceState(null, "", "/login?lng=de");
+    const { default: i18n } = await import(".");
+    expect(i18n.t("login.submit")).toBe("Anmelden");
+    expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("en");
+  });
+
+  it("keeps an explicitly chosen English language on the next visit", async () => {
+    const { default: i18n, chooseLanguage } = await import(".");
+    expect(i18n.t("login.submit")).toBe("Anmelden");
+    await chooseLanguage("en");
+    expect(i18n.t("login.submit")).toBe("Sign in");
+
+    vi.resetModules();
+    const { default: nextVisit } = await import(".");
+    expect(nextVisit.t("login.submit")).toBe("Sign in");
   });
 });
