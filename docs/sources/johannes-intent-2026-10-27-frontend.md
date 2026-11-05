@@ -2954,6 +2954,12 @@ On the after-workshop list (06:34):
 
 > I think you can fix 2. And 3. And 5. For now, we are still at 5%
 
+Choosing option 1 for the vertical graph's labels (07:26):
+
+> Back to the readable rows inside the card, as before (recommended). The output names stay legible, the new separate lines stay, and the dots still move to the bottom. Small and safe.
+>
+> I ll see it when its built
+
 (23:44, 23:51):
 
 > the rest of the fixes we discussed is possible with taht pretty sure :)
