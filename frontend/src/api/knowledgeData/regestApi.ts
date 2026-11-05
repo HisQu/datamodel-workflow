@@ -1,6 +1,6 @@
 import type { ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson } from "../http/httpClient";
-import { readArray, readInteger, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readArray, readNullableInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
 
 export type RegestView = ApiSchema<"RegestView">;
 type Triple = RegestView["triples"][number];
@@ -41,7 +41,7 @@ export function readRegest(value: unknown): RegestView {
       return { source: readString(edge, "source"), predicate: readString(edge, "predicate"), target: readString(edge, "target"), label: readNullableString(edge, "label") };
     }),
     triples: readArray(row["triples"], "triples", triple),
-    labels: readArray(row["labels"], "labels", (value) => {
+    labels: readArray(row["labels"], "labels", (value): [string, string] => {
       const pair = readArray(value, "label pair", (item) => readString({ item }, "item"));
       return [readString({ key: pair[0] }, "key"), readString({ label: pair[1] }, "label")];
     }),

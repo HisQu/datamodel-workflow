@@ -103,10 +103,21 @@ async def read_regest(
         if admitted != version:
             raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No data model version matches.")
         items = content.content.process_items
-        reference = await items.item_reference(version, RoleItemSelector(role="abox_view"))
-        profile = artifact_content_as(
-            await items.open_artifact(reference), ABOX_VIEW_SCHEMA, AboxView
-        )
+        try:
+            reference = await items.item_reference(version, RoleItemSelector(role="abox_view"))
+        except DmwError as error:
+            if (
+                error.code is not ErrorCode.RESOURCE_NOT_FOUND
+                or error.details.get("resource_kind") != "role"
+            ):
+                raise
+            profile = AboxView.model_validate(
+                {"evidence": {"classes": [knowledge.extractions.statement_class(project_id)]}}
+            )
+        else:
+            profile = artifact_content_as(
+                await items.open_artifact(reference), ABOX_VIEW_SCHEMA, AboxView
+            )
         profile = bridged_profile(profile, knowledge.extractions.statement_class(project_id))
         ontology = await content.content.ontology.model_graph(version)
         syntax = OxigraphRdfSyntax()
@@ -134,7 +145,7 @@ async def read_regest(
     return RegestView(
         views[0].sources,
         tuple(node for view in views for node in view.nodes),
-        tuple(edge for view in views for edge in view.relations),
-        tuple(triple for view in views for triple in view.triples),
+        tuple(dict.fromkeys(edge for view in views for edge in view.relations)),
+        tuple(dict.fromkeys(triple for view in views for triple in view.triples)),
         tuple(dict(label for view in views for label in view.labels).items()),
     )

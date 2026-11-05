@@ -63,6 +63,83 @@
         "title": "AboxBatchContent",
         "type": "object"
       },
+      "AboxView": {
+        "additionalProperties": false,
+        "properties": {
+          "amounts": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AmountReading"},
+              {"type": "null"}
+            ]
+          },
+          "conclusions": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/Conclusions"},
+              {"type": "null"}
+            ]
+          },
+          "dates": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/DateReading"},
+              {"type": "null"}
+            ]
+          },
+          "entities": {
+            "default": [],
+            "items": {"$ref": "#/components/schemas/EntityGroup"},
+            "maxItems": 20,
+            "title": "Entities",
+            "type": "array"
+          },
+          "entity_links": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Entity Links",
+            "type": "array"
+          },
+          "evidence": {"$ref": "#/components/schemas/EvidenceLayer"},
+          "roles": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "propertyNames": {
+                  "enum": ["statement", "part"]
+                },
+                "type": "object"
+              },
+              {"type": "null"}
+            ],
+            "title": "Roles"
+          },
+          "statements": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/StatementCard"},
+              {"type": "null"}
+            ]
+          },
+          "texts": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/TextFacts"},
+              {"type": "null"}
+            ]
+          }
+        },
+        "required": ["evidence"],
+        "title": "AboxView",
+        "type": "object"
+      },
       "AbstractStepText": {
         "additionalProperties": false,
         "description": "An abstract step's label and description in one more language (ADR-0043 D1).",
@@ -1232,6 +1309,35 @@
         "title": "AllowedBy",
         "type": "string"
       },
+      "AmountReading": {
+        "additionalProperties": false,
+        "description": "A value of one of `classes` reads as one amount: its `value` row and its `unit`'s name.",
+        "properties": {
+          "classes": {
+            "items": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Classes",
+            "type": "array"
+          },
+          "unit": {
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": ["classes", "value", "unit"],
+        "title": "AmountReading",
+        "type": "object"
+      },
       "AnchorImpact": {
         "enum": ["unchanged", "moved", "changed", "removed"],
         "title": "AnchorImpact",
@@ -2258,6 +2364,14 @@
         },
         "required": ["vita", "head", "regests", "part", "parts"],
         "title": "BatchUnitVita",
+        "type": "object"
+      },
+      "BlankNode": {
+        "properties": {
+          "label": {"title": "Label", "type": "string"}
+        },
+        "required": ["label"],
+        "title": "BlankNode",
         "type": "object"
       },
       "Block": {
@@ -4140,6 +4254,20 @@
         "title": "CompletionBody",
         "type": "object"
       },
+      "Conclusions": {
+        "additionalProperties": false,
+        "description": "Statements concluded from others (Daniel's *erschlossen*): a row of `premises` names what\nanother statement says.",
+        "properties": {
+          "premises": {
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Premises",
+            "type": "string"
+          }
+        },
+        "required": ["premises"],
+        "title": "Conclusions",
+        "type": "object"
+      },
       "ConditionOutcome": {
         "additionalProperties": false,
         "properties": {
@@ -5647,6 +5775,58 @@
         "title": "DatasetVersionSummaryBody",
         "type": "object"
       },
+      "DateReading": {
+        "additionalProperties": false,
+        "description": "A value of one of `classes` reads as one date from its year, month and day rows, with its\ncalendar's name and its original words.",
+        "properties": {
+          "calendar": {
+            "anyOf": [
+              {"pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Calendar"
+          },
+          "classes": {
+            "items": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Classes",
+            "type": "array"
+          },
+          "day": {
+            "anyOf": [
+              {"pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Day"
+          },
+          "expression": {
+            "anyOf": [
+              {"pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Expression"
+          },
+          "month": {
+            "anyOf": [
+              {"pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Month"
+          },
+          "year": {
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Year",
+            "type": "string"
+          }
+        },
+        "required": ["classes", "year"],
+        "title": "DateReading",
+        "type": "object"
+      },
       "DecidableRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -6736,6 +6916,32 @@
         "title": "EmailVerifiedBody",
         "type": "object"
       },
+      "EntityGroup": {
+        "additionalProperties": false,
+        "description": "A group of the cards of persons, places and the like after the texts (Daniel's viewer):\nthe individuals of `classes`, or of a class under one, under `title` in the reader's\nlanguage.",
+        "properties": {
+          "classes": {
+            "items": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Classes",
+            "type": "array"
+          },
+          "title": {
+            "default": [],
+            "items": {"$ref": "#/components/schemas/GroupTitle"},
+            "maxItems": 10,
+            "title": "Title",
+            "type": "array"
+          }
+        },
+        "required": ["classes"],
+        "title": "EntityGroup",
+        "type": "object"
+      },
       "EntriesPageBody": {
         "additionalProperties": false,
         "properties": {
@@ -6890,6 +7096,33 @@
         "enum": ["lexical", "semantic", "structural", "usage", "rationale"],
         "title": "EvidenceKind",
         "type": "string"
+      },
+      "EvidenceLayer": {
+        "additionalProperties": false,
+        "properties": {
+          "classes": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Classes",
+            "type": "array"
+          },
+          "properties": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Properties",
+            "type": "array"
+          }
+        },
+        "title": "EvidenceLayer",
+        "type": "object"
       },
       "ExampleInclusion": {
         "enum": ["all", "matching_subject", "none"],
@@ -8312,6 +8545,20 @@
         },
         "required": ["revision"],
         "title": "GroupOrderResultBody",
+        "type": "object"
+      },
+      "GroupTitle": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$",
+            "title": "Language",
+            "type": "string"
+          },
+          "text": {"maxLength": 80, "minLength": 1, "title": "Text", "type": "string"}
+        },
+        "required": ["language", "text"],
+        "title": "GroupTitle",
         "type": "object"
       },
       "GtaComponent": {
@@ -10169,6 +10416,14 @@
         "title": "InvolvedTripleBody",
         "type": "object"
       },
+      "Iri": {
+        "properties": {
+          "value": {"title": "Value", "type": "string"}
+        },
+        "required": ["value"],
+        "title": "Iri",
+        "type": "object"
+      },
       "IriDescriptionBody": {
         "additionalProperties": false,
         "description": "What an IRI DMW issued names, and where its content is read (K-4).",
@@ -11283,6 +11538,23 @@
         },
         "required": ["user_id", "group_ids", "item_curations", "paths"],
         "title": "ListedPersonBody",
+        "type": "object"
+      },
+      "Literal": {
+        "description": "A literal with its exact lexical form. Language strings have datatype\n`rdf:langString` and a language tag; all others have no tag.",
+        "properties": {
+          "datatype": {"$ref": "#/components/schemas/Iri"},
+          "language": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Language"
+          },
+          "lexical_form": {"title": "Lexical Form", "type": "string"}
+        },
+        "required": ["lexical_form", "datatype", "language"],
+        "title": "Literal",
         "type": "object"
       },
       "LivenessReport": {
@@ -12834,6 +13106,36 @@
         },
         "required": ["reference", "name"],
         "title": "ParentWorkflowBody",
+        "type": "object"
+      },
+      "Participation": {
+        "additionalProperties": false,
+        "description": "Who takes part in what a statement says, in which role: read as one line, \"actor as role\".\n`role_words` words a role given as an individual, for now (`RoleWords`).",
+        "properties": {
+          "actor": {
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Actor",
+            "type": "string"
+          },
+          "property": {
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Property",
+            "type": "string"
+          },
+          "role": {
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Role",
+            "type": "string"
+          },
+          "role_words": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RoleWords"},
+              {"type": "null"}
+            ]
+          }
+        },
+        "required": ["property", "actor", "role"],
+        "title": "Participation",
         "type": "object"
       },
       "PasswordResetConfirmationBody": {
@@ -15520,6 +15822,16 @@
         "title": "RdfItemBody",
         "type": "object"
       },
+      "RdfTriple": {
+        "properties": {
+          "object": {"$ref": "#/components/schemas/Term"},
+          "predicate": {"$ref": "#/components/schemas/Iri"},
+          "subject": {"$ref": "#/components/schemas/Subject"}
+        },
+        "required": ["subject", "predicate", "object"],
+        "title": "RdfTriple",
+        "type": "object"
+      },
       "ReadinessReport": {
         "additionalProperties": false,
         "properties": {
@@ -15779,6 +16091,27 @@
         "title": "RecordedProblem",
         "type": "object"
       },
+      "RecordedRegestInput": {
+        "additionalProperties": false,
+        "properties": {
+          "document": {"title": "Document", "type": "string"},
+          "kind": {"const": "recorded", "title": "Kind", "type": "string"},
+          "sources": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "maxItems": 100,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "title": "Sources"
+          }
+        },
+        "required": ["kind", "document"],
+        "title": "RecordedRegestInput",
+        "type": "object"
+      },
       "RecordedRoute": {
         "additionalProperties": false,
         "description": "How the host ran the turn: through an agent CLI or an API key on their PC.",
@@ -16007,6 +16340,182 @@
         "enum": ["viewer", "prerequisite", "state"],
         "title": "RefusalConcern",
         "type": "string"
+      },
+      "RegestAnchor": {
+        "properties": {
+          "end": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "End"
+          },
+          "quote": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Quote"
+          },
+          "source": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Source"
+          },
+          "start": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Start"
+          },
+          "status": {
+            "default": "missing",
+            "enum": ["placed", "missing", "invalid", "ambiguous"],
+            "title": "Status",
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Target"
+          }
+        },
+        "required": ["target"],
+        "title": "RegestAnchor",
+        "type": "object"
+      },
+      "RegestNode": {
+        "properties": {
+          "anchors": {
+            "items": {"$ref": "#/components/schemas/RegestAnchor"},
+            "title": "Anchors",
+            "type": "array"
+          },
+          "classes": {
+            "items": {"type": "string"},
+            "title": "Classes",
+            "type": "array"
+          },
+          "key": {"title": "Key", "type": "string"},
+          "label": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Label"
+          },
+          "members": {
+            "items": {"$ref": "#/components/schemas/RdfTriple"},
+            "title": "Members",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "enum": ["statement", "part"],
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": ["key", "roles", "classes", "label", "anchors", "members"],
+        "title": "RegestNode",
+        "type": "object"
+      },
+      "RegestRelation": {
+        "properties": {
+          "label": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Label"
+          },
+          "predicate": {"title": "Predicate", "type": "string"},
+          "source": {"title": "Source", "type": "string"},
+          "target": {"title": "Target", "type": "string"}
+        },
+        "required": ["source", "predicate", "target", "label"],
+        "title": "RegestRelation",
+        "type": "object"
+      },
+      "RegestSource": {
+        "properties": {
+          "end": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "End"
+          },
+          "key": {"title": "Key", "type": "string"},
+          "parents": {
+            "items": {"type": "string"},
+            "title": "Parents",
+            "type": "array"
+          },
+          "start": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Start"
+          },
+          "text": {"title": "Text", "type": "string"}
+        },
+        "required": ["key", "text", "start", "end", "parents"],
+        "title": "RegestSource",
+        "type": "object"
+      },
+      "RegestView": {
+        "properties": {
+          "labels": {
+            "default": [],
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {"type": "string"},
+                {"type": "string"}
+              ],
+              "type": "array"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "nodes": {
+            "default": [],
+            "items": {"$ref": "#/components/schemas/RegestNode"},
+            "title": "Nodes",
+            "type": "array"
+          },
+          "relations": {
+            "default": [],
+            "items": {"$ref": "#/components/schemas/RegestRelation"},
+            "title": "Relations",
+            "type": "array"
+          },
+          "sources": {
+            "default": [],
+            "items": {"$ref": "#/components/schemas/RegestSource"},
+            "title": "Sources",
+            "type": "array"
+          },
+          "triples": {
+            "default": [],
+            "items": {"$ref": "#/components/schemas/RdfTriple"},
+            "title": "Triples",
+            "type": "array"
+          }
+        },
+        "title": "RegestView",
+        "type": "object"
       },
       "RegistrationBody": {
         "additionalProperties": false,
@@ -17437,6 +17946,49 @@
         },
         "required": ["role"],
         "title": "RoleItemSelector",
+        "type": "object"
+      },
+      "RoleWord": {
+        "additionalProperties": false,
+        "description": "The words for a role the data gives as an individual rather than a role term, in an event\nof class `event`: \"as <words> <the role's name>\", such as \"as previous holder of\" a benefice\nin a vacancy. One text per language.",
+        "properties": {
+          "event": {
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Event",
+            "type": "string"
+          },
+          "role_class": {
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Role Class",
+            "type": "string"
+          },
+          "words": {
+            "items": {"$ref": "#/components/schemas/GroupTitle"},
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": ["event", "role_class", "words"],
+        "title": "RoleWord",
+        "type": "object"
+      },
+      "RoleWords": {
+        "additionalProperties": false,
+        "description": "Built provisionally, awaiting acceptance (Johannes, 4 Nov 16:37-16:39): the words belong\nto the data model, as labels of its role terms; until it has them, a project's profile words\na role the data gives as an individual, and `interim` says so in the profile itself.",
+        "properties": {
+          "interim": {"maxLength": 200, "minLength": 1, "title": "Interim", "type": "string"},
+          "words": {
+            "items": {"$ref": "#/components/schemas/RoleWord"},
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": ["interim", "words"],
+        "title": "RoleWords",
         "type": "object"
       },
       "RouteAvailabilityBody": {
@@ -19384,6 +19936,31 @@
         "title": "StatementBody",
         "type": "object"
       },
+      "StatementCard": {
+        "additionalProperties": false,
+        "description": "How one statement reads (Daniel's statement card): `content` names the properties by which\na statement says what it is about, an event or a state, whose class is the statement's kind;\n`participation` reads its participants as \"actor as role\".",
+        "properties": {
+          "content": {
+            "items": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Content",
+            "type": "array"
+          },
+          "participation": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/Participation"},
+              {"type": "null"}
+            ]
+          }
+        },
+        "required": ["content"],
+        "title": "StatementCard",
+        "type": "object"
+      },
       "StepAttempt": {
         "additionalProperties": false,
         "description": "A step's latest attempt in the Workflow the Thread follows now (WD-4); what it shows\nis that attempt's own, never an earlier one's (W-22).",
@@ -19954,6 +20531,12 @@
         "title": "SubWorkflowUse",
         "type": "object"
       },
+      "Subject": {
+        "anyOf": [
+          {"$ref": "#/components/schemas/Iri"},
+          {"$ref": "#/components/schemas/BlankNode"}
+        ]
+      },
       "SubjectKind": {
         "enum": ["change_set", "item", "ontology_term", "thread_entry", "collection_version"],
         "title": "SubjectKind",
@@ -20346,6 +20929,13 @@
         ],
         "title": "TalkUse",
         "type": "object"
+      },
+      "Term": {
+        "anyOf": [
+          {"$ref": "#/components/schemas/Iri"},
+          {"$ref": "#/components/schemas/BlankNode"},
+          {"$ref": "#/components/schemas/Literal"}
+        ]
       },
       "TermAlignmentBody": {
         "additionalProperties": false,
@@ -20854,6 +21444,45 @@
         },
         "required": ["terms"],
         "title": "TermsScope",
+        "type": "object"
+      },
+      "TextFacts": {
+        "additionalProperties": false,
+        "description": "What heads each text of a document (Daniel's viewer): an individual of `classes` described\nin a part's statements is that part's text; its `date` and `archive` rows are its date and\nits archive reference.",
+        "properties": {
+          "archive": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Archive",
+            "type": "array"
+          },
+          "classes": {
+            "items": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Classes",
+            "type": "array"
+          },
+          "date": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Date",
+            "type": "array"
+          }
+        },
+        "required": ["classes"],
+        "title": "TextFacts",
         "type": "object"
       },
       "TextOutput": {
@@ -23492,6 +24121,18 @@
         },
         "required": ["records", "total"],
         "title": "TurnUsage",
+        "type": "object"
+      },
+      "TurtleRegestInput": {
+        "additionalProperties": false,
+        "properties": {
+          "abox": {"maxLength": 8000000, "title": "Abox", "type": "string"},
+          "kind": {"const": "turtle", "title": "Kind", "type": "string"},
+          "profile": {"$ref": "#/components/schemas/AboxView"},
+          "tbox": {"maxLength": 8000000, "title": "Tbox", "type": "string"}
+        },
+        "required": ["kind", "abox", "tbox", "profile"],
+        "title": "TurtleRegestInput",
         "type": "object"
       },
       "TypeLineageBody": {
@@ -44067,6 +44708,117 @@
           }
         },
         "summary": "The project's extraction results, newest first",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/projects/{project_id}/knowledge-data/regest-view": {
+      "post": {
+        "operationId": "read_regest_api_projects__project_id__knowledge_data_regest_view_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "recorded": "#/components/schemas/RecordedRegestInput",
+                    "turtle": "#/components/schemas/TurtleRegestInput"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {"$ref": "#/components/schemas/RecordedRegestInput"},
+                  {"$ref": "#/components/schemas/TurtleRegestInput"}
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RegestView"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "A regest from paired RDF, or recorded graphs with their pinned TBox and profile",
         "tags": ["knowledge data"]
       }
     },

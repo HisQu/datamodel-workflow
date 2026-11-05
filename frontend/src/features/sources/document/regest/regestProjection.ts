@@ -6,7 +6,7 @@ import type { EvidenceMark } from "../../../annotation/textEvidence";
 export function adaptRegest(view: RegestView, document: Pick<SourceDocument, "ref" | "metadata">) {
   const parents = new Set(view.sources.flatMap((source) => source.parents));
   const leaves = view.sources.filter((source) => !parents.has(source.key));
-  const parts = leaves.map((source) => ({ segmentPath: source.key, segmentType: "", text: source.text, start: source.start ?? 0, end: source.end ?? Array.from(source.text).length }));
+  const parts = (leaves.length === 0 ? view.sources : leaves).map((source) => ({ segmentPath: source.key, segmentType: "", text: source.text, start: source.start ?? 0, end: source.end ?? Array.from(source.text).length }));
   const nodes = view.nodes.map((node, index) => ({ ...node, number: index + 1, title: `#${String(index + 1)}${node.label === null ? "" : ` ${node.label}`}` }));
   const sourceKeys = new Set(view.sources.map((source) => source.key));
   const marks: EvidenceMark[] = nodes.flatMap((node) => node.anchors.flatMap((anchor) => anchor.status === "placed" && anchor.source !== null && sourceKeys.has(anchor.source) && anchor.start !== null && anchor.end !== null
@@ -16,7 +16,10 @@ export function adaptRegest(view: RegestView, document: Pick<SourceDocument, "re
     if (anchor.status !== "placed" || start === null) return [];
     return parts.filter((part) => part.start <= start && start < part.end).slice(0, 1);
   })[0];
-  const byPart = new Map(parts.map((part) => [part.segmentPath, nodes.filter((node) => partOf(node) === part)]));
+  const byPart = new Map(parts.flatMap((part) => {
+    const here = nodes.filter((node) => partOf(node) === part);
+    return here.length === 0 ? [] : [[part.segmentPath, here] as const];
+  }));
   const placed = new Set([...byPart.values()].flat().map((node) => node.key));
-  return { document: { ...document, fullText: view.sources.find((source) => source.parents.length === 0)?.text ?? "", segments: parts }, nodes, marks, byPart, unplaced: nodes.filter((node) => !placed.has(node.key)) };
+  return { document: { ...document, fullText: view.sources.find((source) => source.parents.length === 0)?.text ?? parts[0]?.text ?? "", segments: parts }, nodes, marks, byPart, unplaced: nodes.filter((node) => !placed.has(node.key)) };
 }

@@ -6,13 +6,15 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import "../../../../i18n";
 import { listDocumentAnnotationSets } from "../../../../api/content/documentAnnotationsApi";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
-import { listAcceptedStatements, listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
+import { listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
+import { getRegest, type RegestView } from "../../../../api/knowledgeData/regestApi";
 import { ALLOWED } from "../../../../api/access/decisionFixtures";
 import { chosenProjectDecision } from "../../../../projects/projectContext";
 import DocumentWithAdditions from "./DocumentWithAdditions";
 
 vi.mock("../../../../api/content/documentAnnotationsApi", async (original) => ({ ...await original(), listDocumentAnnotationSets: vi.fn() }));
-vi.mock("../../../../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...await original(), listDocumentResults: vi.fn(), listAcceptedStatements: vi.fn() }));
+vi.mock("../../../../api/knowledgeData/knowledgeDataApi", async (original) => ({ ...await original(), listDocumentResults: vi.fn() }));
+vi.mock("../../../../api/knowledgeData/regestApi", () => ({ getRegest: vi.fn() }));
 vi.mock("../../../threads/live/threadLiveContext", () => ({ useLiveProject: () => null }));
 vi.mock("../../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }), chosenProjectDecision: vi.fn() }));
 // Labels and terms are named by their owners; here by their keys and local names.
@@ -53,24 +55,18 @@ const merged = (blob: string) => ({
   reference: `${SET_ITEM}@${blob.repeat(40)}`, name: "Annotations of a fictional entry", state: "merged" as const, changeSetId: null, origin: [],
   annotationSet: { output_kind: "annotations" as const, document: SHOWN, label_list: `labels@${"b".repeat(40)}`, annotations: [] },
 });
-const EX = "http://fictional.example.invalid/model#";
-const ENTITY = "http://dmw.example.invalid/id/entities/";
-const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
-const at = (quote: string) => {
-  const start = DOCUMENT.fullText.indexOf(quote);
-  return { segment: `${SHOWN}#subentry.1`, segmentIri: "", start, end: start + quote.length, quote };
+const EMPTY: RegestView = {
+  sources: DOCUMENT.segments.map((segment) => ({ key: segment.segmentPath, text: segment.text, start: segment.start, end: segment.end, parents: [] })),
+  nodes: [], relations: [], triples: [], labels: [],
 };
-const ACCEPTED = [{
-  source: "thread#4",
-  model: `model@${"c".repeat(40)}`,
-  statements: [
-    { number: 1, iri: "", note: "", evidence: [at("Asks for a benefice")], triples: [
-      `<${ENTITY}petition> <${TYPE}> <${EX}Petition> .`,
-      `<${ENTITY}petition> <${EX}beneficeIn> <${ENTITY}sonstwo> .`,
-    ] },
-    { number: 2, iri: "", note: "", evidence: [at("Sonstwo")], triples: [`<${ENTITY}sonstwo> <${TYPE}> <${EX}Place> .`] },
-  ],
-}];
+const ACCEPTED: RegestView = { ...EMPTY,
+  nodes: [{ key: "thread#4#1", roles: ["statement"], classes: ["https://example.invalid/Claim"], label: "Petition", anchors: [{ target: "target", source: "subentry.1", start: HEAD.length + 4, end: HEAD.length + 34, quote: null, status: "placed" }], members: [{ subject: { value: "https://example.invalid/petition" }, predicate: { value: "https://example.invalid/in" }, object: { value: "https://example.invalid/place" } }] }],
+  labels: [["https://example.invalid/in", "in"], ["https://example.invalid/place", "Sonstwo"]],
+};
+function withClaim() {
+  vi.mocked(getRegest).mockResolvedValue(ACCEPTED);
+  vi.mocked(listDocumentResults).mockResolvedValue([{ source: "thread#4", iri: "", state: "accepted", kind: "instance_data", document: SHOWN, labelList: null, statements: 1, generation: "human_review", recordedAt: "2026-11-05T12:00:00Z", review: null, annotationSet: null }]);
+}
 let host: HTMLDivElement;
 let root: Root;
 
@@ -97,7 +93,7 @@ beforeEach(() => {
   root = createRoot(host);
   vi.mocked(listDocumentAnnotationSets).mockResolvedValue([]);
   vi.mocked(listDocumentResults).mockResolvedValue([]);
-  vi.mocked(listAcceptedStatements).mockResolvedValue([]);
+  vi.mocked(getRegest).mockResolvedValue(EMPTY);
   vi.mocked(chosenProjectDecision).mockReturnValue(ALLOWED);
   activity = "first";
 });
@@ -106,13 +102,14 @@ afterEach(() => { act(() => { root.unmount(); }); host.remove(); });
 // Spec: O-1, his words: "condense and nonredundant". The text shows once; a statement shows beside its
 // part without quoting it, and a place it names as a value is not repeated on a line of its own.
 it("shows the text once, and each statement once, beside its part, without its quote", async () => {
-  vi.mocked(listAcceptedStatements).mockResolvedValue(ACCEPTED);
+  withClaim();
   await render();
   expect(occurrences("cleric.")).toBe(1);
   expect(occurrences("Asks for a benefice")).toBe(1);
   const lines = [...host.querySelectorAll("[data-statements]")];
-  expect(lines.map((line) => line.getAttribute("data-statements"))).toEqual(["thread#4#1 thread#4#2"]);
-  expect(lines[0]?.textContent).toContain("beneficeIn");
+  expect(lines.map((line) => line.getAttribute("data-statements"))).toEqual(["thread#4#1"]);
+  expect(lines[0]?.textContent).toContain("#1 Petition");
+  expect(lines[0]?.textContent).toContain("in");
   expect(host.querySelector("q, blockquote")).toBeNull();
   // Usability round 5 (4 Nov), P3: "'Statements · Open' doesn't say where it leads"; a link says where it leads (IM-THREAD).
   expect([...host.querySelectorAll("a")].map((link) => link.textContent)).toContain("Open their result");
@@ -121,7 +118,7 @@ it("shows the text once, and each statement once, beside its part, without its q
 // Spec: O-1, "two blocks linked both ways" (AB-6): pointing at a statement highlights its words; clicking
 // its words chooses the statement.
 it("leads from a statement to its words and from the words back to the statement", async () => {
-  vi.mocked(listAcceptedStatements).mockResolvedValue(ACCEPTED);
+  withClaim();
   await render();
   const line = host.querySelector("[data-statements]");
   // React reads entering and leaving from mouseover and mouseout.
@@ -139,7 +136,7 @@ it("leads from a statement to its words and from the words back to the statement
 // keeps its words highlighted, shows it pressed and offers to ask about its result; Enter on the words
 // keeps their statement; Escape lets go.
 it("follows the link from the keyboard both ways, and offers to ask about a kept statement", async () => {
-  vi.mocked(listAcceptedStatements).mockResolvedValue(ACCEPTED);
+  withClaim();
   await render();
   const keep = () => host.querySelector("[data-statements] button[aria-pressed]");
   expect(keep()?.getAttribute("aria-pressed")).toBe("false");
