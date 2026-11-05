@@ -3,6 +3,7 @@ import { readThread } from "../../api/threads/threadsApi";
 import { ROUTE_PATTERNS } from "../../shared/routing/appPaths";
 import { readStoredString, writeStoredString } from "../../shared/storage/storedString";
 import { sectionOfPath } from "../appSections";
+import { ContentOpeningPreference } from "./contentOpening";
 import { subjectRoute, translateLegacyLink } from "./legacyLinks";
 import { readRecentlyClosed, rememberClosed, takeClosed, writeRecentlyClosed } from "./recentlyClosed";
 import {
@@ -56,15 +57,11 @@ function matchesOf(router: DataRouter | undefined): WorkspaceSnapshot["activeMat
 }
 
 /**
- * The workspace owner (WA-10, F90; built provisionally, awaiting acceptance). It places every
- * page in a tab, and is the one place where the tab layout, the tabs' own routers and the
- * window's history meet:
- * - each mounted tab has a memory router; what it shows is written back to its tab;
- * - the window's address is the active tab's route, and every move inside a tab or to another
- *   tab is one entry in the window's history, so Back returns to exactly the previous place;
- * - the layout is saved per person in this browser, and restored on start.
+ * Workspace owner (WA-10, F90; built provisionally, awaiting acceptance): tab routers write
+ * their routes to the layout; window history follows the active tab, so Back crosses tabs.
  */
 export class WorkspaceController {
+  private readonly contentOpening: ContentOpeningPreference;
   readonly model: TabLayoutModel;
   private readonly routers = new Map<TabId, DataRouter>();
   private readonly guards = new Map<TabId, CloseGuard>();
@@ -84,7 +81,8 @@ export class WorkspaceController {
   /** The second route of an old split or `beside` link, opened beside once on start. */
   private pendingSide: AppPath | { readonly subjectOfThread: string } | null = null;
 
-  constructor(private readonly browser: WorkspaceWindow, private readonly storageKey: string, private openContentInNewTab = true) {
+  constructor(private readonly browser: WorkspaceWindow, private readonly storageKey: string, openContentInNewTab = true) {
+    this.contentOpening = new ContentOpeningPreference(openContentInNewTab, () => { this.refresh(); });
     const { pathname, search, hash } = browser.router.state.location;
     this.lastEntry = entryStateOf(browser.router.state.location).dmwEntry ?? 0;
     const legacy = translateLegacyLink({ pathname, search, hash });
@@ -213,11 +211,7 @@ export class WorkspaceController {
   };
 
   // ---- Commands -------------------------------------------------------------------------
-
-  setContentOpensInNewTab(inNewTab: boolean): void {
-    this.openContentInNewTab = inNewTab;
-    this.refresh();
-  }
+  readonly setContentOpensInNewTab = (inNewTab: boolean): void => { this.contentOpening.set(inNewTab); };
 
   open(from: TabId, route: AppPath, placement: Placement, replace = false): void {
     if (!this.browser.isWorkspacePath(route)) {
@@ -226,7 +220,7 @@ export class WorkspaceController {
     }
     const tab = tabById(this.model, from) ?? activeTab(this.model);
     if (tab === null) return;
-    switch (placement === "content" ? this.snapshot.contentPlacement : placement) {
+    switch (this.contentOpening.resolve(placement)) {
       case "active":
         this.navigateTab(tab, route, replace);
         break;
@@ -463,7 +457,7 @@ export class WorkspaceController {
     const tab = activeTab(this.model);
     const route = tab === null ? START_PAGE : this.routeOf(tab);
     return {
-      contentPlacement: this.openContentInNewTab ? "newTab" : "active",
+      contentPlacement: this.contentOpening.placement,
       activeTab: tab?.getId() ?? "",
       activeLocation: pathParts(route),
       activeMatches: matchesOf(tab === null ? undefined : this.routers.get(tab.getId())),
