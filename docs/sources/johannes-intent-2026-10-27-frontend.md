@@ -3105,3 +3105,7 @@ On small fixes tonight (17:18):
 > We have a lot of codex tokens so delegating these tasks to a small fleet of sol 6.1 subagents could be worth it getting some quick fixes over the line now until tmr morning
 
 > Regest view is kinda the main thing though so please let one sol agent review and propose a plan to fulfil my intent
+
+On building the regest view plan tonight on Codex or tomorrow with Opus (17:37):
+
+> Yes do it with sol tonight
