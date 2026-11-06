@@ -56,7 +56,7 @@ MODEL: Final = (
 ex:Person a owl:Class ; rdfs:label "Person"@en .
 ex:Monastery a owl:Class ; rdfs:label "Monastery"@en .
 ex:livesIn a owl:ObjectProperty ; rdfs:domain ex:Person ; rdfs:range ex:Monastery .
-ex:name a owl:DatatypeProperty ; rdfs:domain ex:Person .
+ex:name a owl:DatatypeProperty ; rdfs:label "name"@en ; rdfs:domain ex:Person .
 """,
     ),
     ShapesContent(

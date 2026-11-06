@@ -1,6 +1,9 @@
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import type { RegestDocument } from "../../../../api/knowledgeData/regestApi";
+import { RDF_TYPE } from "../../../../shared/rdf/nTriples";
+import { iriLocalName } from "../../../../shared/references/shortReferences";
 import type { EvidenceMark } from "../../../annotation";
+import { segmentDisplayName } from "../documentNames";
 
 /** Geometry selects a display column only; graph edges retain semantic ownership. */
 export function adaptRegest(input: RegestDocument, document: Pick<SourceDocument, "ref" | "metadata">) {
@@ -8,7 +11,25 @@ export function adaptRegest(input: RegestDocument, document: Pick<SourceDocument
   const parents = new Set(view.sources.flatMap((source) => source.parents));
   const leaves = view.sources.filter((source) => !parents.has(source.key));
   const parts = (leaves.length === 0 ? view.sources : leaves).map((source) => ({ segmentPath: source.key, segmentType: "", text: source.text, start: source.start ?? 0, end: source.end ?? Array.from(source.text).length })).sort((a, b) => a.start - b.start);
-  const nodes = input.views.flatMap(({ source, view }) => view.nodes.map((node) => ({ ...node, source, labels: view.labels, relations: view.relations }))).map((node, index) => ({ ...node, number: index + 1, title: `#${String(index + 1)}${node.label === null ? "" : ` ${node.label}`}` }));
+  const metadata = new Map<string, Map<string, string>>();
+  for (const { view } of input.views) for (const triple of view.triples) {
+    if (!("lexical_form" in triple.object)) continue;
+    const key = "value" in triple.subject ? triple.subject.value : `_:${triple.subject.label}`;
+    const fields = metadata.get(key) ?? new Map<string, string>();
+    fields.set(triple.predicate.value, triple.object.lexical_form);
+    metadata.set(key, fields);
+  }
+  const names = new Map(parts.flatMap((part) => {
+    const fields = metadata.get(part.segmentPath), terms = "https://w3id.org/hisqu/dmw/terms#";
+    const kind = fields?.get(`${terms}segmentType`), ordinal = fields?.get(`${terms}ordinal`);
+    return kind === undefined ? [] : [[part.segmentPath, segmentDisplayName(`${kind}${ordinal === undefined ? "" : ` ${ordinal}`}`)] as const];
+  }));
+  const nodes = input.views.flatMap(({ source, view }) => view.nodes.map((node) => ({ ...node, source, labels: view.labels, relations: view.relations }))).map((node, index) => {
+    const labels = new Map(node.labels);
+    const types = [...new Set(node.members.flatMap((triple) => triple.predicate.value === RDF_TYPE && "value" in triple.object ? [labels.get(triple.object.value) ?? iriLocalName(triple.object.value)] : []))];
+    const kinds = types.length > 0 ? types : node.label === null ? [] : [node.label];
+    return { ...node, kinds, number: index + 1, title: `#${String(index + 1)}${kinds.length === 0 ? "" : ` ${kinds.join(", ")}`}` };
+  });
   const sourceKeys = new Set(view.sources.map((source) => source.key));
   const marks: EvidenceMark[] = nodes.flatMap((node) => node.anchors.flatMap((anchor) => anchor.status === "placed" && typeof anchor.source === "string" && sourceKeys.has(anchor.source) && typeof anchor.start === "number" && typeof anchor.end === "number"
     ? [{ key: node.key, start: anchor.start, end: anchor.end, label: node.title }] : []));
@@ -22,5 +43,5 @@ export function adaptRegest(input: RegestDocument, document: Pick<SourceDocument
     return here.length === 0 ? [] : [[part.segmentPath, here] as const];
   }));
   const placed = new Set([...byPart.values()].flat().map((node) => node.key));
-  return { document: { ...document, fullText: view.sources.find((source) => source.parents.length === 0)?.text ?? parts[0]?.text ?? "", segments: parts }, nodes, marks, byPart, unplaced: nodes.filter((node) => !placed.has(node.key)) };
+  return { document: { ...document, fullText: view.sources.find((source) => source.parents.length === 0)?.text ?? parts[0]?.text ?? "", segments: parts }, names, nodes, marks, byPart, unplaced: nodes.filter((node) => !placed.has(node.key)) };
 }
