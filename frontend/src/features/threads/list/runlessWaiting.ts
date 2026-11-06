@@ -17,8 +17,9 @@ export interface RunlessItem {
 /**
  * What waits for the person and no Run row in view owns (IM-THREADS: reviews waiting for you show in the sidebar's Input
  * group; Johannes, 4 Nov 23:04: "one run is one thread like in t3 code, we don't dublicate jobs"; the orchestrator, 5 Nov
- * 08:32: an item whose Run is listed is that Run's row). `inView`: the Runs whose rows are pinned or active. A review
- * belongs to its deciding Run and the Runs it came from, sent back too; a result to the Run that made it. A Run folded
+ * 08:32: an item whose Run is listed is that Run's row). `inView`: pinned, active and shared Runs, including collapsed
+ * host groups (5 Nov 15:35). A review belongs to its deciding Run and the Runs it came from, sent back too; a result to
+ * the Run that made it. A Run folded
  * under Working, Snoozed or Settled leaves its item a row of its own, the one entrance (4 Nov 23:27).
  */
 export function runlessWaiting(inbox: Inbox, inView: ReadonlySet<string>): readonly RunlessItem[] {
@@ -38,7 +39,7 @@ export function runlessProposals(inbox: Inbox, listed: ReadonlySet<string>): rea
   ];
 }
 
-/** The Runs a review or result waiting for the person belongs to: never folded away under Shared (`threadSections`). */
+/** The Runs a review or result waiting for the person belongs to, marked in their own section (`threadSections`). */
 export function runsWaitingForMe(inbox: Inbox): ReadonlySet<string> {
   const reviews = [...inbox.waitingForMe, ...inbox.sentBackToMe].flatMap(madeBy);
   return new Set([...reviews, ...inbox.knowledgeData.waitingForMe.map((entry) => runOf(entry.source))]);

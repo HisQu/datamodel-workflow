@@ -31,7 +31,7 @@ from dmw.content.public.project import CreateItem, OntologyModuleContent
 from dmw.content.public.reviews import DiscussionSubject, SubjectKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ChangeSetId, TurnId
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolCallRecord
 from tests.content.fictional_definitions import LABELS
 from tests.content.process.test_project_libraries import (
@@ -173,6 +173,20 @@ async def _propose(context: ToolContext) -> str:
         ),
     )
     return str(result.result_summary["change_set_id"])
+
+
+async def test_follow_on_proposals_keep_the_producing_run_reference(world: World) -> None:
+    """Spec: P4 accepted partial: two proposals in a still-active turn retain their
+    producing Run's request entry, without claiming a review subject early."""
+    context = await _context(world)
+    first, second = [ChangeSetId.parse(await _propose(context)) for _ in range(2)]
+    for change_set in (first, second):
+        view = await world.content.project_change_sets.change_set_view(change_set)
+        assert view.record.origin is not None
+        assert view.record.origin.thread_entries == (
+            ThreadEntryRef(context.loaded.thread.thread_id, context.active.turn.request_entry),
+        )
+        assert await world.content.review_subjects.find(change_set) is None
 
 
 async def test_an_agent_reads_its_change_set_and_resubmits_it_after_review(
