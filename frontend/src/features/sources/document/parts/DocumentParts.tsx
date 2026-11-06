@@ -10,7 +10,7 @@ import type { SpannedAnnotationEntity } from "../../../annotation/annotationSpan
 import AnnotationTextEditor, { type EditableAnnotationEntity } from "../../../annotation/AnnotationTextEditor";
 import type { EvidenceLayer, EvidenceMark } from "../../../annotation/textEvidence";
 import type { ChatReference } from "../../../chatReferences";
-import { placeAnnotations, placeEvidence, type IndexedAnnotation } from "../../../annotation/annotationPlacement";
+import { placeAnnotations, placeEvidence, type IndexedAnnotation } from "../../../annotation";
 import UnplacedAnnotations from "../../../annotation/UnplacedAnnotations";
 import { segmentDisplayName } from "../documentNames";
 import { pageMapOf, SOURCE_URL_METADATA_KEY } from "../pageMap";
