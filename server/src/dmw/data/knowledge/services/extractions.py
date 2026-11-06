@@ -392,6 +392,10 @@ class Extractions:
         ]
         return sorted(uses, key=lambda use: use.record.recorded_at, reverse=True)
 
+    def statement_class(self, project_id: str) -> str:
+        """The configured assertion class used by this project's graph encoder."""
+        return self._context.mapping_for(project_id).terms.assertion_class
+
     def graphs(self, record: ExtractionRecord) -> ExtractionGraphs:
         """The result's graphs under the mapping and IRI base in force."""
         return self._graphs(record.facts)

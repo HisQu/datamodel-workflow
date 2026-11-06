@@ -1,22 +1,16 @@
 import type React from "react";
 import type { AnnotationLabelOption } from "./annotationLabels";
-import type { AnnotationEntityLike, AnnotationTextSegment, SpannedAnnotationEntity } from "./annotationSpans";
+import type { AnnotationEntityLike, AnnotationTextSegment } from "./annotationSpans";
 
 /**
  * Layout of annotation labels over the text: lanes, label widths and abbreviations, and
  * their colours. Browser font metrics are measured on a canvas; character counts are only
  * the fallback before measuring.
  */
-export const ANNOTATION_LANE_GAP_REM = 1;
-export const ANNOTATION_LANE_OFFSET_REM = 2.05;
-export const ANNOTATION_LANE_PADDING_REM = 0.75;
 /** A label tag's text size: readable at a glance (O-1 R1-03; it was 9 px), and with its padding
  * (about 15 px) still within one lane's gap. */
 export const ANNOTATION_LABEL_FONT_PX = 11;
-/** How far a label tag sits above its bar's line, so the tag is centred on the bar. */
-export const ANNOTATION_LABEL_RISE_REM = 0.62;
 const ANNOTATION_RENDER_CHUNK_PATTERN = /\S+[^\S\r\n]*|[^\S\r\n]+|[\r\n]+/g;
-const LABEL_BAR_VISIBLE_GUTTER = "0.2rem";
 const LABEL_BAR_VISIBLE_GUTTER_PX = 3;
 let annotationMeasureCanvas: HTMLCanvasElement | null = null;
 
@@ -108,19 +102,6 @@ export function getAnnotationLabelDisplayName(
   return getAnnotationLabelAbbreviation(label, value);
 }
 
-export function getAnnotationLabelMaxWidth(value: string, font: string): string {
-  const spanText = value.trim();
-  if (!spanText) {
-    return "0px";
-  }
-
-  if (!font) {
-    return `max(0px, calc(${spanText.length}ch - ${LABEL_BAR_VISIBLE_GUTTER}))`;
-  }
-
-  return `max(0px, calc(${getTextWidth(spanText, font).toFixed(2)}px - ${LABEL_BAR_VISIBLE_GUTTER}))`;
-}
-
 // convenience function for splitting text segments into smaller chunks for rendering, so that long segments don't cause issues with label placement
 export function splitAnnotationTextSegments<T extends AnnotationEntityLike>(
   segments: Array<AnnotationTextSegment<T>>
@@ -164,60 +145,6 @@ function getTextWidth(text: string, font: string): number {
 
   context.font = font;
   return context.measureText(text).width;
-}
-
-/**
- * 
- * @param text the input text(span) for which the visual center offset should be calculated
- * @param font the font used to render the text
- * @returns the approximately calculated offset (in characters) of the visual center of the text, which can be used to position labels or other elements relative to the text span. Note: This is an approximation and may not be pixel-perfect, especially for complex scripts or fonts.
- */
-export function getVisualCenterOffset(text: string, font: string): number {
-  const targetWidth = getTextWidth(text, font) / 2;
-  let bestOffset = 0;
-  let bestDistance = Number.POSITIVE_INFINITY;
-
-  for (let offset = 0; offset <= text.length; offset += 1) {
-    const width = getTextWidth(text.slice(0, offset), font);
-    const distance = Math.abs(width - targetWidth);
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      bestOffset = offset;
-    }
-  }
-
-  return bestOffset;
-}
-
-/**
- * returns the percentage position of the anchor point within the given annotation text segment, based on the provided anchor offset and font. This way the label gets positioned at the visual center of the span instead of just the character center which is usually off due to punctaion or whitespace
- */
-export function getAnnotationLabelAnchorPercent<T extends AnnotationEntityLike>(
-  annotation: SpannedAnnotationEntity<T>,
-  segment: AnnotationTextSegment<T>,
-  anchorOffset: number,
-  font: string
-): number | null {
-  const absoluteAnchor = annotation.start + anchorOffset;
-  if (
-    segment.start === segment.end ||
-    absoluteAnchor < segment.start ||
-    absoluteAnchor > segment.end ||
-    (absoluteAnchor === segment.start && absoluteAnchor !== annotation.start)
-  ) {
-    return null;
-  }
-
-  const localAnchor = Math.min(
-    Math.max(absoluteAnchor - segment.start, 0),
-    segment.text.length
-  );
-  const segmentWidth = getTextWidth(segment.text, font);
-  if (segmentWidth <= 0) {
-    return ((absoluteAnchor - segment.start) / (segment.end - segment.start)) * 100;
-  }
-
-  return (getTextWidth(segment.text.slice(0, localAnchor), font) / segmentWidth) * 100;
 }
 
 export function getTextOffsetWithinContainer(

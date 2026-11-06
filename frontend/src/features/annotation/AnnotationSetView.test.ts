@@ -102,7 +102,13 @@ async function chooseLabel(label: string) {
 }
 
 beforeEach(() => {
+  // P3: these edit journeys use the measured shared renderer, with fictional single-line metrics.
+  vi.spyOn(Range.prototype, "getClientRects").mockImplementation(function (this: Range) {
+    const width = (this.endOffset - this.startOffset) * 10;
+    return (width > 0 ? [{ left: 0, right: width, top: 0, bottom: 16, width, height: 16 }] : []) as unknown as DOMRectList;
+  });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -113,6 +119,7 @@ afterEach(async () => {
   await act(async () => { root.unmount(); await Promise.resolve(); });
   host.remove();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("reviewing an annotation set in the span editor", () => {

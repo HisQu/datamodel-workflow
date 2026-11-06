@@ -27,6 +27,10 @@ export interface DrawnAnnotations {
 interface DocumentPartsProps {
   /** Only the document page opts into local segment navigation; embedded text opens content. */
   readonly segmentLinks?: "local";
+  /** Graph source keys carry identity, not a human segment name or a content address. */
+  readonly projected?: boolean;
+  /** Human part names from projected source facts; source keys remain opaque. */
+  readonly names?: ReadonlyMap<string, string>;
   readonly document: Pick<SourceDocument, "ref" | "fullText" | "segments" | "metadata">;
   /** The spans drawn on the text; `null` draws none. */
   readonly annotations: DrawnAnnotations | null;
@@ -67,7 +71,7 @@ function labelledBars(text: string, marks: readonly EvidenceMark[]): SpannedAnno
  * in a column next to its part; in a narrow pane it follows the part's text. The Documents
  * page's one view of the text: no second copy of it (F94).
  */
-export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null, segmentLinks }: DocumentPartsProps) {
+export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null, segmentLinks, projected = false, names = NO_LABEL_NAMES }: DocumentPartsProps) {
   const { t } = useTranslation();
   const placement = useMemo(() => placeAnnotations(document, annotations?.annotations ?? []), [document, annotations]);
   const evidenceMarks = evidence?.marks;
@@ -90,7 +94,7 @@ export default function DocumentParts({ document, annotations, evidence, asides 
   return (
     <div className="app-divide-y">
       {placement.segments.map((part) => {
-        const name = part.segmentPath === "" ? null : segmentDisplayName(part.segmentPath);
+        const name = projected ? names.get(part.segmentPath) ?? null : part.segmentPath === "" ? null : segmentDisplayName(part.segmentPath);
         const end = part.start + Array.from(part.text).length;
         return (
           <section
@@ -103,12 +107,12 @@ export default function DocumentParts({ document, annotations, evidence, asides 
             <div className={classNames("min-w-0", beside && "pane-lg:sticky pane-lg:top-2 pane-lg:self-start")}>
               {name === null ? null : (
                 <p className="flex flex-wrap items-baseline gap-x-3 text-xs">
-                  <WorkspaceLink route={appPaths.sourceDocument(document.ref, part.segmentPath)} placement={segmentLinks === "local" ? "active" : "content"} className="app-link font-semibold">{name}</WorkspaceLink>
+                  {projected ? <span className="font-semibold">{name}</span> : <WorkspaceLink route={appPaths.sourceDocument(document.ref, part.segmentPath)} placement={segmentLinks === "local" ? "active" : "content"} className="app-link font-semibold">{name}</WorkspaceLink>}
                   <SegmentPages pages={pages} sourceUrl={document.metadata[SOURCE_URL_METADATA_KEY]} start={part.start} end={end} />
                   {heads.get(part.segmentPath)}
                 </p>
               )}
-              <AskAboutSegment projectId={askInProject} version={document.ref} segmentPath={part.segmentPath} name={name} enclosing={askWith}>
+              <AskAboutSegment projectId={askInProject} version={document.ref} segmentPath={projected ? "" : part.segmentPath} name={name} enclosing={askWith}>
                 <AnnotationTextEditor
                   text={part.text}
                   entities={[...part.annotations, ...labelledBars(part.text, evidenceByPart.get(part.segmentPath) ?? NO_MARKS)]}

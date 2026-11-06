@@ -114,24 +114,20 @@ export default function TextWithStatements({ document, project, results, annotat
     });
     return { statementLabels: labelOf, statementTones: toneOf, aboutLabels: labelOfAbout, aboutKeys: keysOfAbout };
   }, [lines, cards, profile, language]);
-  // The part each statement's line sits beside; a conclusion or an unplaced line sits in none.
-  const partOf = useMemo(() => new Map([...partLines].flatMap(([segmentPath, items]) => items.flatMap((item) => itemKeys(item).map((key) => [key, segmentPath] as const)))), [partLines]);
   const marks = useMemo((): EvidenceMark[] => {
     const drawn = results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence
       .filter((span) => span.segment.split("#")[0] === shown)
-      .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end, segmentPath: displayedPart(document.segments, span.start) }))));
+      .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end }))));
     // Each span of a numbered statement is drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 06:51:
     // "the annotation view is a must with the spans, similar to the regest viewer"; 10:46: "I don'T see the spans"), in
-    // the part its line sits beside; its words in other parts keep the plain highlight, so a name that several texts'
-    // statements cite doesn't stack their bars (usability round 4).
-    return drawn.map(({ segmentPath, ...mark }) => {
+    // every part its words cross. Packing and identity belong to the shared annotation layout.
+    return drawn.map((mark) => {
       const label = statementLabels.get(mark.key);
-      const part = partOf.get(mark.key);
-      if (label === undefined || (part !== undefined && part !== segmentPath)) return mark;
+      if (label === undefined) return mark;
       const tone = statementTones.get(mark.key);
       return { ...mark, label, ...(tone === undefined ? {} : { tone }) };
     });
-  }, [results, shown, document.segments, statementLabels, statementTones, partOf]);
+  }, [results, shown, statementLabels, statementTones]);
 
   const linesOf = (keys: readonly string[]) => [...new Set(keys.flatMap((key) => lineKeys.get(key) ?? [key]))];
   const focus = {
@@ -203,12 +199,4 @@ export default function TextWithStatements({ document, project, results, annotat
       </DetailLevelContext.Provider>
     </div>
   );
-}
-
-/**
- * The displayed part a span starts in, by its offsets, as `regestParts` places statements: evidence may name an
- * enclosing segment (`#entry.1`) while the text shows its leaf parts (Sol R12). `""` for a text without parts.
- */
-function displayedPart(segments: readonly { readonly segmentPath: string; readonly start: number; readonly end: number }[], start: number): string {
-  return segments.find((segment) => segment.start <= start && start < segment.end)?.segmentPath ?? "";
 }

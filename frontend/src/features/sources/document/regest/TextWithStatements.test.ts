@@ -2,7 +2,7 @@
 import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { InstanceStatement } from "../../../../api/knowledgeData/knowledgeDataDecoders";
 import i18n from "../../../../i18n";
 import TextWithStatements from "./TextWithStatements";
@@ -14,6 +14,17 @@ vi.mock("../../../../api/content/itemsApi", () => ({ getRoleItem: readRole }));
 vi.mock("../../../../api/content/ontologyApi", async (original) => ({ ...await original(), listOntologyTerms: () => Promise.resolve({ terms: termsShown.list }) }));
 vi.mock("../../../../shell/workspace", () => ({ WorkspaceLink: ({ children }: { children: ReactNode }) => createElement("a", null, children), useWorkspace: () => ({ open: vi.fn() }) }));
 vi.mock("../../../chatReferences", () => ({ SelectionToChat: ({ children }: { children: ReactNode }) => children, AskInChatButton: () => null }));
+
+// Spec: P3/S3 exercises the measured renderer with a fictional single-line font.
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000);
+  vi.spyOn(Range.prototype, "getClientRects").mockImplementation(function (this: Range) {
+    const width = (this.endOffset - this.startOffset) * 10;
+    return (width > 0 ? [{ left: this.startOffset * 10, right: this.endOffset * 10, top: 0, bottom: 16, width, height: 16 }] : []) as unknown as DOMRectList;
+  });
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+});
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 // A fictional person and their attestation; no real person, source or term.
 const MODEL = "https://example.invalid/fictional#";
@@ -93,8 +104,8 @@ it("numbers only the statements a card reads, not a line that only names someone
     expect(fold?.textContent).toBe("1 more line: evidence and names");
     expect(fold?.closest("li[data-statements]")).toBeNull();
     // Its words are drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 10:46: "I don'T see the spans"):
-    // one label tag on the text, for the numbered statement only (the tag's text is shortened to its room here).
-    const tags = [...container.querySelectorAll("[data-annotation-source] ~ span.select-none")];
+    // one interactive bar on the text, for the numbered statement only.
+    const tags = [...container.querySelectorAll("button[data-annotation-id][aria-pressed] > span:last-child")];
     expect(tags).toHaveLength(1);
     expect(tags[0]?.textContent.startsWith("#")).toBe(true);
   } finally {
@@ -229,10 +240,10 @@ it("names a text's archive reference once, in its head, not again as an entity c
   }
 });
 
-it("colours a statement's bars by its kind's class, the same in every language, and draws them in its own part only", async () => {
+it("colours a statement's bars by its kind's class, the same in every language, and keeps them on every part with its words", async () => {
   // Spec: usability round 4 (4 Nov), P2: "Colour does not follow the kind … the colour seems to follow the label text ·
-  // Give each class one fixed colour in every language"; and "Six stacked bars under 'Cristianus Brugge' … push" the text
-  // apart: a statement's words in another part keep the plain highlight, its bars stand in the part its line sits beside.
+  // Give each class one fixed colour in every language". P3 replaces owning-part suppression: identity and colour
+  // follow a statement through all parts that contain its anchors.
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   Element.prototype.scrollIntoView = vi.fn();
   termsShown.list = [{ iri: `${MODEL}Petition`, kind: "class", labels: [{ text: "Supplik", language: "de" }, { text: "Petition", language: "en" }], definition: null, parents: [], domain: [], range: [], module: "m@c" }];
@@ -255,12 +266,12 @@ it("colours a statement's bars by its kind's class, the same in every language, 
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    const tags = (path: string) => [...container.querySelectorAll(`section[aria-label="${path}"] [data-annotation-source] ~ span.select-none`)] as HTMLElement[];
+    const tags = (path: string) => [...container.querySelectorAll(`section[aria-label="${path}"] button[data-annotation-id][aria-pressed] > span:last-child`)] as HTMLElement[];
     return { first: tags("Paragraph 1"), second: tags("Paragraph 2") };
   };
   try {
     const english = await show("en");
-    expect(english.first).toHaveLength(0);
+    expect(english.first).toHaveLength(1);
     expect(english.second).toHaveLength(2);
     // Read now: the German render updates these same elements (Sol review 5, P3: the comparison was with itself).
     const englishColour = english.second[0]?.style.backgroundColor;
@@ -297,7 +308,7 @@ it("gives two kinds on one text colours far apart, not two near-identical greens
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    const hues = [...container.querySelectorAll<HTMLElement>("[data-annotation-source] ~ span.select-none")].map((tag) => Number(/hsl\((\d+)/.exec(tag.style.backgroundColor)?.[1]));
+    const hues = [...container.querySelectorAll<HTMLElement>("button[data-annotation-id][aria-pressed] > span:last-child")].map((tag) => Number(/hsl\((\d+)/.exec(tag.style.backgroundColor)?.[1]));
     expect(hues).toHaveLength(2);
     const [first = 0, second = 0] = hues;
     const apart = Math.min(Math.abs(first - second), 360 - Math.abs(first - second));
@@ -333,7 +344,7 @@ it("draws a statement's bars where its words are shown, when its evidence names 
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(container.querySelector("li[data-statements]")?.textContent).toContain("#1");
-    expect(container.querySelectorAll("[data-annotation-source] ~ span.select-none")).toHaveLength(1);
+    expect(container.querySelectorAll("button[data-annotation-id][aria-pressed] > span:last-child")).toHaveLength(1);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
