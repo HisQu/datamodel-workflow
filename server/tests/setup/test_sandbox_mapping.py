@@ -116,3 +116,19 @@ def test_mapping_identity_tracks_bytes_and_absence(tmp_path: Path) -> None:
     assert seeds.snapshot_key(recipe, ROOT, "HEAD", ROOT, first) != seeds.snapshot_key(
         recipe, ROOT, "HEAD", ROOT
     )
+
+
+# Spec: declared input must not escape through a linked mapping or descriptor ancestor.
+def test_mapping_links_refused(tmp_path: Path) -> None:
+    fixture_input(tmp_path)
+    mapping = tmp_path / "server/seed/rg/provenance-mapping.toml"
+    target = tmp_path / "outside.toml"
+    mapping.rename(target)
+    mapping.symlink_to(target)
+    with pytest.raises(inputs.SandboxError, match="links"):
+        inputs.read_mapping(tmp_path, "tests.e2e.world")
+    tests = tmp_path / "server/tests/e2e"
+    tests.rename(tmp_path / "linked-fixtures")
+    tests.symlink_to(tmp_path / "linked-fixtures", target_is_directory=True)
+    with pytest.raises(inputs.SandboxError, match="links"):
+        inputs.read_mapping(tmp_path, "tests.e2e.world")

@@ -60,8 +60,7 @@ SEED_FILES: Final = (ACCOUNTS_FILE, PAGES_FILE)
 # people, and the stack's configuration. Nothing else of the tool's (its commands, the walk
 # driver, the README) changes a seed, so changing it rebuilds none. Each recipe adds the app's.
 SEED_WRITERS: Final = tuple(
-    f"scripts/sandbox_runner/{name}"
-    for name in ("seeds.py", "accounts.py", "stack.py", "mapping_input.py")
+    f"scripts/sandbox_runner/{name}" for name in ("seeds.py", "accounts.py", "stack.py", "mapping_input.py")
 )
 RG_SOURCE: Final = "server/seed/rg/corpus/source.json"
 # A staged seed's command writes the seed files into this folder.
@@ -122,13 +121,9 @@ RECIPES: Final[dict[str, SeedRecipe]] = {
     "rg-texts": ApiSeed(
         name="rg-texts",
         projects=(
+            SeededProject(recipe="seed-rg", project="RG", historian_group="contributors"),
             SeededProject(
-                recipe="seed-rg", project="RG", historian_group="contributors"
-            ),
-            SeededProject(
-                recipe="seed-text-corpus",
-                project="texts",
-                historian_group="contributors",
+                recipe="seed-text-corpus", project="texts", historian_group="contributors"
             ),
         ),
         rg_source=RG_SOURCE,
@@ -221,9 +216,7 @@ def stored(recipe: SeedRecipe, key: str) -> Snapshot | None:
     """The recipe's snapshot for this key, unless there is none or it is past MOST_AGE_HOURS."""
     folder = SEED_CACHE.expanduser() / folder_name(recipe, key)
     try:
-        made = float(
-            json.loads((folder / MANIFEST_FILE).read_text(encoding="utf-8"))["made"]
-        )
+        made = float(json.loads((folder / MANIFEST_FILE).read_text(encoding="utf-8"))["made"])
     except (OSError, ValueError, KeyError, TypeError):
         return None
     return Snapshot(folder) if time.time() - made < MOST_AGE_HOURS * 3600 else None
@@ -242,17 +235,12 @@ def restore(stack: Stack, snapshot: Snapshot, seed_files: Path) -> None:
         tar.extractall(stack.data_directory, filter="data")
 
 
-def build(
-    recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files: Path
-) -> None:
+def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files: Path) -> None:
     """Seed the stack, its app stopped again, write the seed files, and store the snapshot.
     `rg_data` is a git object source holding the RG_data commit (`just seed-rg`'s rg_data)."""
     match recipe:
         case StagedSeed(over_api=False):
-            environment = {
-                **stack.server_environment(),
-                SEED_OUT_VARIABLE: str(seed_files),
-            }
+            environment = {**stack.server_environment(), SEED_OUT_VARIABLE: str(seed_files)}
             run_seed_command(recipe.command, stack.files, stack.logs, environment, None)
         case StagedSeed(over_api=True):
             stack.start_app()
@@ -267,9 +255,7 @@ def build(
         case ApiSeed(projects=projects):
             stack.start_app()
             accounts = create(stack.origin, stack.setup_token)
-            (seed_files / ACCOUNTS_FILE).write_text(
-                accounts.to_json(), encoding="utf-8"
-            )
+            (seed_files / ACCOUNTS_FILE).write_text(accounts.to_json(), encoding="utf-8")
             environment = {
                 **own_environment(),
                 "LOCAL_ORIGIN": stack.origin,
@@ -277,23 +263,12 @@ def build(
             }
             just = shutil.which("just") or "just"
             for seeded in projects:
-                argv = [
-                    just,
-                    seeded.recipe,
-                    accounts.administrator.email,
-                    seeded.project,
-                ]
+                argv = [just, seeded.recipe, accounts.administrator.email, seeded.project]
                 password = accounts.administrator.password + "\n"
                 run_seed_command(
-                    [*argv, "--password-stdin"],
-                    stack.files,
-                    stack.logs,
-                    environment,
-                    password,
+                    [*argv, "--password-stdin"], stack.files, stack.logs, environment, password
                 )
-                add_member(
-                    stack.origin, accounts, seeded.project, seeded.historian_group
-                )
+                add_member(stack.origin, accounts, seeded.project, seeded.historian_group)
             stack.stop_app()
     if not (seed_files / ACCOUNTS_FILE).is_file():
         message = f"{recipe.name}'s staging wrote no {ACCOUNTS_FILE}; see logs/seed.log"
@@ -302,11 +277,7 @@ def build(
 
 
 def run_seed_command(
-    argv: list[str],
-    files: Path,
-    logs: Path,
-    environment: dict[str, str],
-    stdin_text: str | None,
+    argv: list[str], files: Path, logs: Path, environment: dict[str, str], stdin_text: str | None
 ) -> None:
     """One seed command in the app's `files`, logged to `logs`/seed.log, with all it starts:
     stopped together when it runs past SEED_SECONDS or the job stops, so nothing of it outlives
@@ -314,7 +285,7 @@ def run_seed_command(
     with (logs / "seed.log").open("a", encoding="utf-8") as sink:
         sink.write(f"\n$ {' '.join(argv)}\n")
         sink.flush()
-        process = subprocess.Popen(
+        process = subprocess.Popen(  # noqa: S603 - the repo's own seed commands
             argv,
             cwd=files,
             env=environment,
@@ -328,9 +299,7 @@ def run_seed_command(
             process.communicate(stdin_text, timeout=SEED_SECONDS)
         except subprocess.TimeoutExpired as error:
             stop_group(process)
-            message = (
-                f"`{' '.join(argv[:2])}` ran past {SEED_SECONDS} s; see logs/seed.log"
-            )
+            message = f"`{' '.join(argv[:2])}` ran past {SEED_SECONDS} s; see logs/seed.log"
             raise SandboxError(message) from error
         except BaseException:
             stop_group(process)
@@ -366,7 +335,7 @@ def store(recipe: SeedRecipe, key: str, stack: Stack, seed_files: Path) -> None:
             if (seed_files / name).is_file():
                 shutil.copyfile(seed_files / name, building / name)
         manifest = {"recipe": recipe.name, "key": key, "made": time.time()}
-        (building / MANIFEST_FILE).write_text(json.dumps(manifest), encoding="utf-8")
+        (building / MANIFEST_FILE).write_text(json.dumps(manifest), encoding="utf-8")  # noqa: TID251
         if final.exists() and stored(recipe, key) is None:
             shutil.rmtree(final, ignore_errors=True)
         if not final.exists():

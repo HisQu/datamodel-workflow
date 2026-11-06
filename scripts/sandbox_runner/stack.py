@@ -68,18 +68,14 @@ def own_environment() -> dict[str, str]:
     """The job's environment for the stack's processes and its seed commands, without
     OUTSIDE_SETTINGS."""
     return {
-        name: value
-        for name, value in os.environ.items()
-        if not name.startswith(OUTSIDE_SETTINGS)
+        name: value for name, value in os.environ.items() if not name.startswith(OUTSIDE_SETTINGS)
     }
 
 
 class Service:
     """A long-running command of the stack: its output into its log, stopped with all it started."""
 
-    def __init__(
-        self, argv: list[str], cwd: Path, env: dict[str, str], log: Path
-    ) -> None:
+    def __init__(self, argv: list[str], cwd: Path, env: dict[str, str], log: Path) -> None:
         self.argv = argv
         self.log = log
         self._tree = ProcessTree(argv, cwd, env)
@@ -121,7 +117,7 @@ class Stack:
     and the second attaches to them by their name and URL (`started_url`), on the same scratch
     folder and web port, and removes them when it ends."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         files: Path,
         scratch: Path,
@@ -175,23 +171,14 @@ class Stack:
         """The databases a job's earlier step kept, still running. A stop between the job's
         steps (an eviction) lets the fleet's sweep take them."""
         containers = [self.search.mongo, self.search.mongot]
-        inspected = subprocess.run(
-            [
-                self.docker,
-                "container",
-                "inspect",
-                "--format",
-                "{{.State.Running}}",
-                *containers,
-            ],
+        inspected = subprocess.run(  # noqa: S603 - argv built here
+            [self.docker, "container", "inspect", "--format", "{{.State.Running}}", *containers],
             capture_output=True,
             text=True,
             check=False,
         )
         if inspected.returncode != 0 or inspected.stdout.split() != ["true", "true"]:
-            message = (
-                f"the databases the job's up step kept ({self.search.mongo}) are gone"
-            )
+            message = f"the databases the job's up step kept ({self.search.mongo}) are gone"
             raise SandboxError(message)
 
     def keep_databases(self) -> None:
@@ -224,23 +211,16 @@ class Stack:
     def start_app(self, *, ready_seconds: int = READY_SECONDS) -> None:
         """The server and the web app on the databases, until both answer through the web app.
         Each is registered as it starts, so a start stopped part way still stops it."""
-        web = {
-            **own_environment(),
-            "DMW_DEV_SERVER_URL": f"http://127.0.0.1:{self.server_port}",
-        }
+        web = {**own_environment(), "DMW_DEV_SERVER_URL": f"http://127.0.0.1:{self.server_port}"}
         server = [tool("uv"), "run", "--no-sync", "--directory", "server", "dmw-server"]
         vite = [
             tool("node"), "node_modules/vite/bin/vite.js",
             "--host", "127.0.0.1", "--port", str(self.web_port), "--strictPort",
         ]  # fmt: skip
         self._services.append(
-            Service(
-                server, self.files, self.server_environment(), self.logs / "server.log"
-            )
+            Service(server, self.files, self.server_environment(), self.logs / "server.log")
         )
-        self._services.append(
-            Service(vite, self.files / "frontend", web, self.logs / "web.log")
-        )
+        self._services.append(Service(vite, self.files / "frontend", web, self.logs / "web.log"))
         deadline = time.monotonic() + ready_seconds
         while not ready(self.origin):
             if not all(service.running() for service in self._services):
@@ -285,20 +265,14 @@ class Stack:
         return rendered
 
     def default_cookie_name(self) -> str:
-        defaults = tomllib.loads(
-            (self.files / SERVER_DEFAULTS).read_text(encoding="utf-8")
-        )
+        defaults = tomllib.loads((self.files / SERVER_DEFAULTS).read_text(encoding="utf-8"))
         return str(defaults["accounts"]["session_cookie"]["name"])
 
     def dump_database(self, archive: Path) -> None:
         """The database as mongodump's gzipped archive (the mongo image ships the tools)."""
         dump = ["mongodump", "--quiet", "--archive", "--gzip", f"--db={DATABASE_NAME}"]
         with archive.open("wb") as sink:
-            self._copy(
-                [self.docker, "exec", self.search.mongo, *dump],
-                subprocess.DEVNULL,
-                sink,
-            )
+            self._copy([self.docker, "exec", self.search.mongo, *dump], subprocess.DEVNULL, sink)
 
     def restore_database(self, archive: Path) -> None:
         restore = ["mongorestore", "--quiet", "--archive", "--gzip", "--drop"]
@@ -306,10 +280,8 @@ class Stack:
             interactive = [self.docker, "exec", "--interactive", self.search.mongo]
             self._copy([*interactive, *restore], source, subprocess.DEVNULL)
 
-    def _copy(
-        self, argv: list[str], stdin: int | BinaryIO, stdout: int | BinaryIO
-    ) -> None:
-        result = subprocess.run(
+    def _copy(self, argv: list[str], stdin: int | BinaryIO, stdout: int | BinaryIO) -> None:
+        result = subprocess.run(  # noqa: S603 - argv built here, no shell
             argv,
             stdin=stdin,
             stdout=stdout,
@@ -319,10 +291,10 @@ class Stack:
         )
         if result.returncode != 0:
             detail = result.stderr.decode("utf-8", "replace").strip()[-1500:]
-            command = next(
-                word for word in argv if word.startswith("mongo") and "-" not in word
+            command = next(word for word in argv if word.startswith("mongo") and "-" not in word)
+            message = (
+                f"{command} in {self.search.mongo} failed (exit {result.returncode}): {detail}"
             )
-            message = f"{command} in {self.search.mongo} failed (exit {result.returncode}): {detail}"
             raise SandboxError(message)
 
 

@@ -1,3 +1,4 @@
+# ruff: noqa: T201
 """The sandbox's job steps on their fleet host, and what they share. A job runs this tool from
 its own commit (the job's checkout) and tests the app at the walk's commit: the app's files and
 installed packages in the host's snapshot slot (the gate's), the stack, its seed restored or
@@ -91,7 +92,7 @@ def stop_at(deadline_minutes: int) -> None:
     if sys.platform == "win32":
         message = "the sandbox job runs on the fleet's Linux hosts"
         raise SandboxError(message)
-    else:
+    else:  # noqa: RET506 - mypy checks each platform's branch only where it runs
         signal.signal(signal.SIGTERM, stop_job)
         signal.signal(signal.SIGALRM, stop_job)
         signal.alarm(deadline_minutes * 60)
@@ -108,10 +109,7 @@ def new_summary(app_commit: str) -> dict[str, object]:
 
 
 def run_step(
-    summary_file: Path,
-    summary: dict[str, object],
-    deadline_minutes: int,
-    body: Callable[[], str],
+    summary_file: Path, summary: dict[str, object], deadline_minutes: int, body: Callable[[], str]
 ) -> int:
     """One step under its deadline: `body` returns its outcome, a failure becomes one, and the
     summary is written on every exit; 0 for an outcome in SUCCEEDED. An error the tool didn't
@@ -126,15 +124,12 @@ def run_step(
         print(f"\nSANDBOX FAILED: {error}", file=sys.stderr)
     except Exception as error:
         summary["outcome"] = f"failed unexpectedly: {type(error).__name__}: {error}"
-        print(
-            f"\nSANDBOX FAILED UNEXPECTEDLY: {type(error).__name__}: {error}",
-            flush=True,
-        )
+        print(f"\nSANDBOX FAILED UNEXPECTEDLY: {type(error).__name__}: {error}", flush=True)
         raise
     finally:
         ignore_stops()
         summary["seconds"] = round(time.monotonic() - started)
-        text = json.dumps(summary, indent=2)
+        text = json.dumps(summary, indent=2)  # noqa: TID251 - the job runs on bare Python
         summary_file.write_text(text, encoding="utf-8")
     return 0 if summary["outcome"] in SUCCEEDED else 1
 
@@ -249,13 +244,9 @@ def walks_on_stack(
         # In the summary from the start, each walk added as it ends, so a stop keeps the earlier.
         walked: list[dict[str, object]] = []
         summary["walks"] = walked
-        people = tuple(
-            dict.fromkeys(person for walk in job.walks for person in walk.connectors)
-        )
+        people = tuple(dict.fromkeys(person for walk in job.walks for person in walk.connectors))
         with paired(stack, seed_files / seeds.ACCOUNTS_FILE, people, Path(folder)):
-            walked.extend(
-                walk_once(stack, seed_files, results, walk) for walk in job.walks
-            )
+            walked.extend(walk_once(stack, seed_files, results, walk) for walk in job.walks)
         return [str(each["name"]) for each in walked if each["outcome"] != "passed"]
 
 
@@ -279,18 +270,13 @@ def paired(
     logins = connectors.host_logins()
     attempted: list[connectors.Connector] = []
     running: list[Service] = []
-    with keychain.private_keychain(
-        folder / "keychain", stack.logs / "keychain.log"
-    ) as variables:
+    with keychain.private_keychain(folder / "keychain", stack.logs / "keychain.log") as variables:
         try:
             for person in people:
                 account = accounts[person]
                 log = stack.logs / f"connector-{person}.log"
                 connector = connectors.Connector(
-                    connectors.label_of(account),
-                    folder / "connectors" / person,
-                    log,
-                    variables,
+                    connectors.label_of(account), folder / "connectors" / person, log, variables
                 )
                 attempted.append(connector)
                 connectors.prepared(connector, logins, connectors.HOST_CONFIGURATION)
@@ -306,14 +292,10 @@ def paired(
                 connectors.unlinked(connector.data, logins)
             # Evidence that the walks left the host's sign-in where it was (presence only).
             kept = all((home / "auth.json").is_file() for home in logins.values())
-            print(
-                f"The host's Codex sign-in is {'still' if kept else 'NO LONGER'} in its home."
-            )
+            print(f"The host's Codex sign-in is {'still' if kept else 'NO LONGER'} in its home.")
 
 
-def walk_once(
-    stack: Stack, seed_files: Path, results: Path, walk: Walk
-) -> dict[str, object]:
+def walk_once(stack: Stack, seed_files: Path, results: Path, walk: Walk) -> dict[str, object]:
     """One walk's driver run, into `results/<walk>/`; what the summary says about it, with the
     host's load as it starts (D2b's evidence)."""
     out = results / walk.name
@@ -332,9 +314,7 @@ def walk_once(
     record: dict[str, object] = {
         "name": walk.name,
         "sha256": digest(walk.text),
-        "load": load.read_text(encoding="utf-8").split()[:3]
-        if load.is_file()
-        else None,
+        "load": load.read_text(encoding="utf-8").split()[:3] if load.is_file() else None,
     }
     started = time.monotonic()
     driver: Service | None = None
