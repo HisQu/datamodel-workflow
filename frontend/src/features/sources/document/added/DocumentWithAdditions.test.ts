@@ -198,8 +198,9 @@ it("reads labelled member rows, type badges, headings and counts from the projec
   } }] });
   await render();
   const line = host.querySelector("[data-statements]");
-  expect(line?.textContent).toContain("name · Ortwin Fabelmann");
-  expect(line?.textContent).toContain("birthplace · Sonstwo");
+  expect([...line?.querySelectorAll("dl > div") ?? []].map((row) => [row.querySelector("dt")?.textContent, row.querySelector("dd")?.textContent])).toEqual([
+    ["name", "Ortwin Fabelmann"], ["birthplace", "Sonstwo"],
+  ]);
   expect(line?.textContent).toContain("Person");
   expect(line?.querySelector(".app-chip")?.textContent).toBe("Person");
   expect(host.textContent).not.toContain("Not named");
