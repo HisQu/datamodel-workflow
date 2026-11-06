@@ -139,10 +139,17 @@
 }
 
 .app-icon-button {
-  border-radius: var(--app-radius-md);
+  border-radius: var(--app-control-radius);
   padding: var(--app-space-2);
   color: var(--app-text-faint);
   transition: background var(--app-transition), color var(--app-transition);
+}
+
+.app-icon-button:focus-visible,
+.app-topbar-action:focus-visible,
+.app-topbar-avatar:focus-visible {
+  outline: 2px solid var(--app-focus-ring);
+  outline-offset: 2px;
 }
 
 .app-icon-button:hover:not(:disabled, [aria-disabled="true"]) {

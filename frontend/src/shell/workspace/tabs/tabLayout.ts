@@ -170,6 +170,12 @@ export function movedBeside(model: Model, tab: TabNode): Action | null {
   return group.getChildren().length > 1 ? Actions.moveNode(tab.getId(), group.getId(), DockLocation.RIGHT, -1, true) : null;
 }
 
+/** The tabs in this exact pane; never falls back to the active group. */
+export function tabsInGroup(model: Model, id: string): TabId[] {
+  const group = model.getNodeById(id);
+  return group instanceof TabSetNode ? group.getChildren().map((node) => node.getId()) : [];
+}
+
 /** The other tabs in the group of `tab`, for the tab menu's "Close others". */
 export function othersInGroup(tab: TabNode): TabId[] {
   return (groupOf(tab)?.getChildren() ?? []).filter((node) => node !== tab).map((node) => node.getId());

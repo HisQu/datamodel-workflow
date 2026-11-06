@@ -8,10 +8,10 @@ import { subjectRoute, translateLegacyLink } from "./legacyLinks";
 import { readRecentlyClosed, rememberClosed, takeClosed, writeRecentlyClosed } from "./recentlyClosed";
 import {
   activeTab, addTabNextTo, addTabToActiveGroup, closedTabOf, deleteTab, freshLayout, movedBeside, movedTo, newestTab,
-  oneGroupShown, othersInGroup, restoredLayout, selectTab, showBeside, sidebarShown, tabById, tabPlace, tabShowing, tabsOf, titled,
+  oneGroupShown, othersInGroup, restoredLayout, selectTab, showBeside, sidebarShown, tabById, tabPlace, tabShowing, tabsInGroup, tabsOf, titled,
   type LayoutAction, type TabLayoutModel, type TabNode,
 } from "./tabs/tabLayout";
-import { pathParts, pathnameOf } from "./workspaceAddress";
+import { pathParts, pathnameOf, type ShownEntry, type WindowEntryState } from "./workspaceAddress";
 import type { AppPath, Placement, TabId, Workspace, WorkspaceSnapshot } from "./workspaceTypes";
 
 /** The window: its one browser router, and which of its paths are the workspace's (F90, WA-10). */
@@ -23,22 +23,6 @@ export interface WorkspaceWindow {
 
 /** A tab's draft guard: runs `close` once its unsaved drafts are saved or dropped. */
 export type CloseGuard = (close: () => void) => void;
-
-/**
- * The window history entry's state: which tab the entry belongs to (F87, Back across tabs), and
- * its place in the order the owner wrote entries, so a Back a draft guard stops can be undone.
- */
-interface WindowEntryState {
-  readonly dmwTab: TabId;
-  readonly dmwEntry: number;
-}
-
-/** Where the window's history shows the workspace: a tab, its route, and the entry's place. */
-interface ShownEntry {
-  readonly tab: TabId;
-  readonly path: AppPath;
-  readonly entry: number;
-}
 
 const START_PAGE: AppPath = ROUTE_PATTERNS.threads;
 const SAVE_DELAY_MS = 400;
@@ -286,6 +270,12 @@ export class WorkspaceController {
     const tab = tabById(this.model, id);
     const others = tab === null ? [] : othersInGroup(tab);
     others.reduceRight<() => void>((next, other) => () => { this.close(other, next); }, () => undefined)();
+  }
+
+  /** Only this pane's tabs; keeping a draft stops its remaining closes. */
+  closePane(groupId: string): void {
+    const tabs = tabsInGroup(this.model, groupId);
+    tabs.reduceRight<() => void>((next, tab) => () => { this.close(tab, next); }, () => undefined)();
   }
 
   /** The browser's Back, from a page's own control (F87); entry 0 is the first this workspace wrote, so nothing of DMW lies before it. */

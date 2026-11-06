@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import TopbarControl from "../ui/buttons/TopbarControl";
 import AnchoredTooltip from "../ui/overlays/AnchoredTooltip";
 import { useAnchoredTooltip } from "../ui/overlays/useAnchoredTooltip";
 import { classNames } from "../ui/styles/classNames";
@@ -28,10 +29,8 @@ export default function ConnectionIndicator({ className }: { className?: string 
 
   return (
     <span className={classNames("inline-flex items-center", className)}>
-      <button
-        type="button"
+      <TopbarControl
         onClick={checkNow}
-        className="app-topbar-action app-topbar-nav-button"
         aria-label={t("connection.checkAgainAria", { status: label })}
         aria-describedby={explanationId}
         {...tooltip.hoverProps()}
@@ -39,7 +38,7 @@ export default function ConnectionIndicator({ className }: { className?: string 
       >
         <span className={classNames("app-connection-dot", DOT_CLASS[connection.status])} aria-hidden="true" />
         <span className="hidden 2xl:inline">{label}</span>
-      </button>
+      </TopbarControl>
       <span id={explanationId} className="sr-only">{explanation}</span>
       {tooltip.shown === null ? null : (
         <AnchoredTooltip anchor={tooltip.shown.anchor} className="w-64">

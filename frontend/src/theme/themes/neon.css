@@ -41,6 +41,8 @@
     0 0 14px color-mix(in srgb, var(--app-info) 52%, transparent);
   --app-heading-accent-color: color-mix(in srgb, var(--app-accent) 86%, #ffffff);
   --app-nav-radius: 0.18rem;
+  --app-control-radius: 0.18rem;
+  --app-topbar-control-text: var(--app-accent);
   --app-nav-active-bg: color-mix(in srgb, var(--app-info-soft) 72%, transparent);
   --app-nav-active-text: color-mix(in srgb, var(--app-accent) 85%, #ffffff);
   --app-nav-active-border: color-mix(in srgb, var(--app-accent) 65%, var(--app-border));
@@ -89,9 +91,7 @@
 [data-theme="neon"] .app-table-frame,
 [data-theme="neon"] .app-input,
 [data-theme="neon"] .app-readonly-field,
-[data-theme="neon"] .app-topbar-select,
-[data-theme="neon"] .app-topbar-action,
-[data-theme="neon"] .app-icon-button {
+[data-theme="neon"] .app-topbar-select {
   border-radius: 0.18rem;
 }
 

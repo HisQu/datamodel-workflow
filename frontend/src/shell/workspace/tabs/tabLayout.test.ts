@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { Layout, type TabNode } from "flexlayout-react";
+import { Layout, TabSetNode, type TabNode } from "flexlayout-react";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -35,6 +35,81 @@ afterEach(async () => {
 });
 
 describe("the tab layout (F90)", () => {
+  // Spec: Johannes, 6 Nov correction: each pane closes only its own tabs. The other pane's
+  // tabs and selection survive and the split collapses; the originating toolbar owns scope.
+  it.each([[0, "en", "Close tabs in this pane"], [1, "de", "Tabs in diesem Bereich schließen"]] as const)("closes pane %s without changing the other pane", async (side, locale, label) => {
+    await i18n.changeLanguage(locale);
+    const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
+    const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "close-pane");
+    const detach = controller.attach();
+    const first = controller.getSnapshot().activeTab;
+    controller.open(first, "/workflows", "newTab");
+    controller.open(first, "/items/example@v1", "beside");
+    const right = controller.listTabs().find(({ name }) => name === "/items/example@v1")?.id;
+    if (right === undefined) throw new Error("missing right-pane tab");
+    controller.open(right, "/threads/running", "newTab");
+    const groups = [...new Set(tabsOf(controller.model).map((tab) => tab.getParent()))];
+    const other = groups[1 - side];
+    if (!(other instanceof TabSetNode)) throw new Error("missing other pane");
+    const keptIds = other.getChildren().map((tab) => tab.getId());
+    const keptSelection = other.getSelectedNode()?.getId();
+    const closedRoutes = side === 0 ? ["/workflows", "/documents"] : ["/threads/running", "/items/example@v1"];
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
+    // This toolbar position also invokes the superseded global implementation at the proof parent.
+    const closePane = host.querySelectorAll<HTMLButtonElement>(".app-tab-chooser > button:last-child")[side];
+    await act(async () => { closePane?.click(); await Promise.resolve(); });
+    expect(controller.listTabs().map(({ id }) => id)).toEqual(keptIds);
+    expect(other.getSelectedNode()?.getId()).toBe(keptSelection);
+    const remainingGroups: string[] = [];
+    controller.model.visitNodes((node) => { if (node.getType() === "tabset") remainingGroups.push(node.getId()); });
+    expect(remainingGroups).toEqual([other.getId()]);
+    expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(closedRoutes);
+    expect(closePane?.getAttribute("aria-label")).toBe(label);
+    expect(closePane?.title).toBe(label);
+    detach();
+  });
+
+  // Spec: each pane's draft guards run in order; Keep stops that pane and leaves the other alive.
+  it("stops at a kept draft in its originating pane, then closes only that pane when allowed", async () => {
+    await i18n.changeLanguage("en");
+    const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
+    const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "pane-draft");
+    const detach = controller.attach();
+    const first = controller.getSnapshot().activeTab;
+    controller.open(first, "/workflows", "newTab");
+    controller.open(first, "/items/example@v1", "newTab");
+    controller.open(first, "/threads/running", "beside");
+    const second = controller.listTabs()[1]?.id ?? "";
+    let acceptFirst: (() => void) | undefined;
+    controller.guardTab(first, (close) => { acceptFirst = close; });
+    controller.guardTab(second, () => undefined);
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
+    const closePane = () => host.querySelector<HTMLButtonElement>(".app-tab-chooser > button:last-child");
+    act(() => { closePane()?.click(); });
+    expect(controller.getSnapshot().openRoutes).toEqual(["/documents", "/workflows", "/items/example@v1", "/threads/running"]);
+    act(() => { acceptFirst?.(); });
+    expect(controller.getSnapshot().openRoutes).toEqual(["/workflows", "/items/example@v1", "/threads/running"]);
+    expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/documents"]);
+    controller.guardTab(second, (close) => { close(); });
+    await act(async () => { closePane()?.click(); await Promise.resolve(); });
+    expect(controller.getSnapshot().openRoutes).toEqual(["/threads/running"]);
+    expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/items/example@v1", "/workflows", "/documents"]);
+    detach();
+  });
+
+  // Spec: closing the sole pane uses the workspace's existing last-tab inbox fallback.
+  it("closes the single pane to the existing inbox and retains its closed routes", async () => {
+    const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
+    const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "pane-inbox");
+    const detach = controller.attach();
+    controller.open(controller.getSnapshot().activeTab, "/workflows", "newTab");
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
+    await act(async () => { host.querySelector<HTMLButtonElement>(".app-tab-chooser > button:last-child")?.click(); await Promise.resolve(); });
+    expect(controller.getSnapshot().openRoutes).toEqual(["/threads"]);
+    expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/workflows", "/documents"]);
+    detach();
+  });
+
   // Spec: SH-1a acceptance: Recently closed has no heading or divider while its list is empty.
   it("offers only new-tab choices when nothing has been closed", async () => {
     await i18n.changeLanguage("de");

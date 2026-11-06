@@ -39,6 +39,7 @@
   --app-heading-text-shadow: 1px 1px 0 color-mix(in srgb, #fff 42%, transparent);
   --app-heading-accent-color: #6f8652;
   --app-nav-radius: 2px;
+  --app-control-radius: 2px;
   --app-nav-active-bg: #e3ebd7;
   --app-nav-active-text: #4f623a;
   --app-nav-active-border: #8ea273;
@@ -186,7 +187,7 @@
 [data-theme="retro"] .app-topbar-action,
 [data-theme="retro"] .app-topbar-select {
   border: 2px solid color-mix(in srgb, var(--app-border-strong) 80%, #423620);
-  border-radius: 2px;
+  border-radius: var(--app-control-radius);
   background: color-mix(in srgb, var(--app-topbar-bg) 88%, #2a2418);
   color: var(--app-text-inverse);
 }

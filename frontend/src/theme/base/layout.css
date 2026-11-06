@@ -8,9 +8,9 @@
   align-items: center;
   justify-content: center;
   min-height: var(--app-topbar-control-height);
-  border-radius: var(--app-radius-md);
+  border-radius: var(--app-control-radius);
   background: color-mix(in srgb, var(--app-text-inverse) 14%, transparent);
-  color: var(--app-text-inverse);
+  color: var(--app-topbar-control-text);
   transition: background var(--app-transition);
 }
 
@@ -21,14 +21,15 @@
 /* The avatar is its own round control: no square behind it (F66). */
 .app-topbar-avatar {
   display: inline-flex;
+  aspect-ratio: 1;
   border-radius: 9999px;
   padding: 2px;
   background: transparent;
-  color: var(--app-text-inverse);
+  color: var(--app-topbar-control-text);
 }
 
 .app-topbar-avatar:hover .app-avatar {
-  box-shadow: 0 0 0 2.5px var(--app-text-inverse);
+  box-shadow: 0 0 0 2.5px var(--app-topbar-control-text);
 }
 
 .app-topbar-nav-button {
@@ -62,9 +63,9 @@
   flex: none;
   min-height: calc(var(--app-topbar-control-height) - 4px);
   padding-inline: var(--app-space-1);
-  border-radius: calc(var(--app-radius-md) - 2px);
+  border-radius: var(--app-control-radius);
   background: transparent;
-  color: var(--app-text-inverse);
+  color: var(--app-topbar-control-text);
   transition: background var(--app-transition);
 }
 

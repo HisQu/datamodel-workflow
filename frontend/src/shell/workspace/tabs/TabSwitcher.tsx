@@ -1,5 +1,6 @@
 import { ChevronDownIcon, XMarkIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
+import TopbarControl from "../../../ui/buttons/TopbarControl";
 import MenuButton from "../../../ui/overlays/MenuButton";
 import type { WorkspaceController } from "../workspaceController";
 import { layoutString } from "./tabLabels";
@@ -32,10 +33,10 @@ export default function TabSwitcher({ controller }: { controller: WorkspaceContr
       width="md"
       sections={[{ id: "tabs", items }]}
       renderTrigger={(trigger) => (
-        <button {...trigger} type="button" className="app-topbar-nav-button app-topbar-view-button inline-flex items-center gap-1">
+        <TopbarControl {...trigger} className="app-topbar-view-button">
           {t("shell.tabs.count", { count: tabs.length })}
           <ChevronDownIcon className="h-4 w-4" aria-hidden="true" />
-        </button>
+        </TopbarControl>
       )}
     />
   );
