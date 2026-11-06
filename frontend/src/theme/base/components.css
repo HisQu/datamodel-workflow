@@ -477,7 +477,6 @@
 
 /* F32: a connector entry point glows while the setup guide waits for this PC's connector. */
 .app-connector-glow {
-  border-radius: var(--app-radius-md);
   animation: app-connector-glow 2.4s ease-in-out infinite;
 }
 

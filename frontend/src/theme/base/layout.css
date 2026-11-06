@@ -21,6 +21,7 @@
 /* The avatar is its own round control: no square behind it (F66). */
 .app-topbar-avatar {
   display: inline-flex;
+  aspect-ratio: 1;
   border-radius: 9999px;
   padding: 2px;
   background: transparent;
