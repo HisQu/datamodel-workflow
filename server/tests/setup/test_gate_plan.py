@@ -195,6 +195,7 @@ def test_named_tests_are_one_focused_docker_job_without_the_exchange_stack(
 @pytest.mark.parametrize(
     ("tests", "stages", "expected"),
     [
+        ((), ("static",), [("static", {"static-checks"}, ())]),
         ((), ("visible-ids",), [("visible-ids", {"check-visible-ids"}, ())]),
         (
             ("tests/api/a.py",),
@@ -223,8 +224,21 @@ def test_named_stages_run_only_their_lanes(
     ]
     with pytest.raises(plan.GateError, match="--stages"):
         plan.Request(stages=stages, purpose=plan.Purpose.MERGE, decides="batch C at e8fc21ae7")
-    with pytest.raises(plan.GateError, match="--stages names static"):
-        plan.Request(stages=("static",))
+    with pytest.raises(plan.GateError, match="--stages names unknown"):
+        plan.Request(stages=("unknown",))
+
+
+# Spec: parent 6 Nov: named static never repeats database-free/server tests or exchange;
+# ordinary builder/merge plans retain their existing independently asserted behaviour.
+def test_named_static_ignores_change_selected_server_and_exchange_lanes() -> None:
+    units = plan.units_for(
+        plan.Request(stages=("static",)), FICTIONAL_COMMIT,
+        found({"exchange"}, focused=("tests/api/a.py",)),
+    )
+    assert lanes(units) == [("static", {"static-checks"}, ())]
+    assert units[0].revision == FICTIONAL_COMMIT
+    assert units[0].purpose is None
+    assert plan.LANES["static"].stages == {plan.Stage.STATIC, plan.Stage.DB_FREE_TESTS}
 
 
 # Spec: S8 slices 1 and 2 (31 Oct 2026): a lane's needs pick one kind each (the fleet owner: one
