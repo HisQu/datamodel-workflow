@@ -7,6 +7,8 @@ export interface EvidenceMark {
   readonly key: string;
   readonly start: number;
   readonly end: number;
+  /** Where these words may be drawn; absent means any segment their offsets overlap. */
+  readonly segmentPath?: string;
   /** What its words are labelled with, drawn as the annotations' bar under them, such as "#3 Litigation". */
   readonly label?: string;
   /** What its bar's colour follows, the same in every language, such as its statement's kind (a class IRI). */

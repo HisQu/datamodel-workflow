@@ -63,7 +63,7 @@ it("uses TTL source text, keeps code-point anchors and leaves cyclic/shared node
   };
   const shown = adaptRegest({ views: [{ source: null, view }] }, { ref: { documentId: "fictional", version: "version" }, metadata: {} });
   expect(shown.document.fullText).toBe("😀Ada");
-  expect(shown.marks).toEqual([{ key: "s", start: 1, end: 4, label: "#1 Claim" }]);
+  expect(shown.marks).toEqual([{ key: "s", start: 1, end: 4, label: "#1 Claim", segmentPath: "doc" }]);
   expect(shown.unplaced.map((node) => node.key)).toEqual(["p"]);
   expect(shown.nodes.map((node) => node.key)).toEqual(["s", "p"]);
 });

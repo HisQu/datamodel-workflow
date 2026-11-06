@@ -5,7 +5,7 @@ import { iriLocalName } from "../../../../shared/references/shortReferences";
 import type { EvidenceMark } from "../../../annotation";
 import { segmentDisplayName } from "../documentNames";
 
-/** Geometry selects a display column only; graph edges retain semantic ownership. */
+/** Source ancestry limits display columns; global geometry places spans within them. */
 export function adaptRegest(input: RegestDocument, document: Pick<SourceDocument, "ref" | "metadata">) {
   const view = { sources: [...new Map(input.views.flatMap(({ view }) => view.sources).map((source) => [source.key, source])).values()] };
   const parents = new Set(view.sources.flatMap((source) => source.parents));
@@ -30,13 +30,31 @@ export function adaptRegest(input: RegestDocument, document: Pick<SourceDocument
     const kinds = types.length > 0 ? types : node.label === null ? [] : [node.label];
     return { ...node, kinds, number: index + 1, title: `#${String(index + 1)}${kinds.length === 0 ? "" : ` ${kinds.join(", ")}`}` };
   });
-  const sourceKeys = new Set(view.sources.map((source) => source.key));
-  const marks: EvidenceMark[] = nodes.flatMap((node) => node.anchors.flatMap((anchor) => anchor.status === "placed" && typeof anchor.source === "string" && sourceKeys.has(anchor.source) && typeof anchor.start === "number" && typeof anchor.end === "number"
-    ? [{ key: node.key, start: anchor.start, end: anchor.end, label: node.title }] : []));
+  const sources = new Map(view.sources.map((source) => [source.key, source]));
+  const ancestors = new Map(parts.map((part) => {
+    const keys = new Set<string>(), pending = [part.segmentPath];
+    while (pending.length > 0) {
+      const key = pending.pop();
+      if (key === undefined || keys.has(key)) continue;
+      keys.add(key);
+      pending.push(...sources.get(key)?.parents ?? []);
+    }
+    return [part.segmentPath, keys] as const;
+  }));
+  const partsFor = (anchor: (typeof nodes)[number]["anchors"][number]) => {
+    const source = anchor.source;
+    return anchor.status !== "placed" || source === null || !sources.has(source)
+      ? [] : parts.filter((part) => ancestors.get(part.segmentPath)?.has(source));
+  };
+  const marks: EvidenceMark[] = nodes.flatMap((node) => node.anchors.flatMap((anchor) => {
+    const { start, end } = anchor;
+    if (typeof start !== "number" || typeof end !== "number") return [];
+    return partsFor(anchor).filter((part) => start < part.end && end > part.start).map((part) => ({ key: node.key, start, end, label: node.title, segmentPath: part.segmentPath }));
+  }));
   const partOf = (node: (typeof nodes)[number]) => node.anchors.flatMap((anchor) => {
     const start = anchor.start;
     if (anchor.status !== "placed" || typeof start !== "number") return [];
-    return parts.filter((part) => part.start <= start && start < part.end).slice(0, 1);
+    return partsFor(anchor).filter((part) => part.start <= start && start < part.end).slice(0, 1);
   })[0];
   const byPart = new Map(parts.flatMap((part) => {
     const here = nodes.filter((node) => partOf(node) === part);
