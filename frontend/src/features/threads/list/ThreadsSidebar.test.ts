@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -73,7 +74,7 @@ afterEach(() => {
 });
 
 function show(path = "/") {
-  act(() => { root.render(createElement(MemoryRouter, { initialEntries: [path] }, createElement(ThreadsSidebar))); });
+  act(() => { root.render(withWorkspace(createElement(MemoryRouter, { initialEntries: [path] }, createElement(ThreadsSidebar)))); });
 }
 
 function newThreadButton(): HTMLButtonElement | undefined {
