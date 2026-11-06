@@ -7,6 +7,7 @@ leaves."""
 
 from __future__ import annotations
 
+import json
 import os
 import secrets
 import socket
@@ -67,14 +68,18 @@ def own_environment() -> dict[str, str]:
     """The job's environment for the stack's processes and its seed commands, without
     OUTSIDE_SETTINGS."""
     return {
-        name: value for name, value in os.environ.items() if not name.startswith(OUTSIDE_SETTINGS)
+        name: value
+        for name, value in os.environ.items()
+        if not name.startswith(OUTSIDE_SETTINGS)
     }
 
 
 class Service:
     """A long-running command of the stack: its output into its log, stopped with all it started."""
 
-    def __init__(self, argv: list[str], cwd: Path, env: dict[str, str], log: Path) -> None:
+    def __init__(
+        self, argv: list[str], cwd: Path, env: dict[str, str], log: Path
+    ) -> None:
         self.argv = argv
         self.log = log
         self._tree = ProcessTree(argv, cwd, env)
@@ -116,7 +121,7 @@ class Stack:
     and the second attaches to them by their name and URL (`started_url`), on the same scratch
     folder and web port, and removes them when it ends."""
 
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         files: Path,
         scratch: Path,
@@ -138,6 +143,7 @@ class Stack:
         self.origin = f"http://127.0.0.1:{self.web_port}"
         self.docker = tool("docker")
         self.configuration = scratch / "dmw.server.toml"
+        self.provenance_mapping: Path | None = None
         self.mongo_url = started_url or ""
         self._kept = False
         self._services: list[Service] = []
@@ -169,14 +175,23 @@ class Stack:
         """The databases a job's earlier step kept, still running. A stop between the job's
         steps (an eviction) lets the fleet's sweep take them."""
         containers = [self.search.mongo, self.search.mongot]
-        inspected = subprocess.run(  # noqa: S603 - argv built here
-            [self.docker, "container", "inspect", "--format", "{{.State.Running}}", *containers],
+        inspected = subprocess.run(
+            [
+                self.docker,
+                "container",
+                "inspect",
+                "--format",
+                "{{.State.Running}}",
+                *containers,
+            ],
             capture_output=True,
             text=True,
             check=False,
         )
         if inspected.returncode != 0 or inspected.stdout.split() != ["true", "true"]:
-            message = f"the databases the job's up step kept ({self.search.mongo}) are gone"
+            message = (
+                f"the databases the job's up step kept ({self.search.mongo}) are gone"
+            )
             raise SandboxError(message)
 
     def keep_databases(self) -> None:
@@ -209,16 +224,23 @@ class Stack:
     def start_app(self, *, ready_seconds: int = READY_SECONDS) -> None:
         """The server and the web app on the databases, until both answer through the web app.
         Each is registered as it starts, so a start stopped part way still stops it."""
-        web = {**own_environment(), "DMW_DEV_SERVER_URL": f"http://127.0.0.1:{self.server_port}"}
+        web = {
+            **own_environment(),
+            "DMW_DEV_SERVER_URL": f"http://127.0.0.1:{self.server_port}",
+        }
         server = [tool("uv"), "run", "--no-sync", "--directory", "server", "dmw-server"]
         vite = [
             tool("node"), "node_modules/vite/bin/vite.js",
             "--host", "127.0.0.1", "--port", str(self.web_port), "--strictPort",
         ]  # fmt: skip
         self._services.append(
-            Service(server, self.files, self.server_environment(), self.logs / "server.log")
+            Service(
+                server, self.files, self.server_environment(), self.logs / "server.log"
+            )
         )
-        self._services.append(Service(vite, self.files / "frontend", web, self.logs / "web.log"))
+        self._services.append(
+            Service(vite, self.files / "frontend", web, self.logs / "web.log")
+        )
         deadline = time.monotonic() + ready_seconds
         while not ready(self.origin):
             if not all(service.running() for service in self._services):
@@ -237,7 +259,7 @@ class Stack:
     def server_configuration(self) -> str:
         """The local server template (scripts/templates/server.toml), filled for this stack."""
         template = (self.files / SERVER_TEMPLATE).read_text(encoding="utf-8")
-        return template.format(
+        rendered = template.format(
             server_port=self.server_port,
             mongo_url=self.mongo_url,
             database_name=DATABASE_NAME,
@@ -246,16 +268,37 @@ class Stack:
             data_directory=self.data_directory.as_posix(),
             origin=self.origin,
         )
+        if self.provenance_mapping is not None:
+            # JSON strings are TOML basic strings too; never interpolate an unquoted path.
+            section = "[data.knowledge]\n"
+            if rendered.count(section) != 1:
+                raise SandboxError(
+                    "server template must contain one data.knowledge section"
+                )
+            rendered = rendered.replace(
+                section,
+                section
+                + "provenance_mapping_file = "
+                + json.dumps(self.provenance_mapping.as_posix())
+                + "\n",
+            )
+        return rendered
 
     def default_cookie_name(self) -> str:
-        defaults = tomllib.loads((self.files / SERVER_DEFAULTS).read_text(encoding="utf-8"))
+        defaults = tomllib.loads(
+            (self.files / SERVER_DEFAULTS).read_text(encoding="utf-8")
+        )
         return str(defaults["accounts"]["session_cookie"]["name"])
 
     def dump_database(self, archive: Path) -> None:
         """The database as mongodump's gzipped archive (the mongo image ships the tools)."""
         dump = ["mongodump", "--quiet", "--archive", "--gzip", f"--db={DATABASE_NAME}"]
         with archive.open("wb") as sink:
-            self._copy([self.docker, "exec", self.search.mongo, *dump], subprocess.DEVNULL, sink)
+            self._copy(
+                [self.docker, "exec", self.search.mongo, *dump],
+                subprocess.DEVNULL,
+                sink,
+            )
 
     def restore_database(self, archive: Path) -> None:
         restore = ["mongorestore", "--quiet", "--archive", "--gzip", "--drop"]
@@ -263,8 +306,10 @@ class Stack:
             interactive = [self.docker, "exec", "--interactive", self.search.mongo]
             self._copy([*interactive, *restore], source, subprocess.DEVNULL)
 
-    def _copy(self, argv: list[str], stdin: int | BinaryIO, stdout: int | BinaryIO) -> None:
-        result = subprocess.run(  # noqa: S603 - argv built here, no shell
+    def _copy(
+        self, argv: list[str], stdin: int | BinaryIO, stdout: int | BinaryIO
+    ) -> None:
+        result = subprocess.run(
             argv,
             stdin=stdin,
             stdout=stdout,
@@ -274,10 +319,10 @@ class Stack:
         )
         if result.returncode != 0:
             detail = result.stderr.decode("utf-8", "replace").strip()[-1500:]
-            command = next(word for word in argv if word.startswith("mongo") and "-" not in word)
-            message = (
-                f"{command} in {self.search.mongo} failed (exit {result.returncode}): {detail}"
+            command = next(
+                word for word in argv if word.startswith("mongo") and "-" not in word
             )
+            message = f"{command} in {self.search.mongo} failed (exit {result.returncode}): {detail}"
             raise SandboxError(message)
 
 

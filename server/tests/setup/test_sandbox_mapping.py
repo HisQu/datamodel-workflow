@@ -1,0 +1,118 @@
+"""The accepted RG D7 fixture mapping contract, independent of fixture data."""
+
+from __future__ import annotations
+
+import importlib
+import shutil
+import tomllib
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.data.knowledge.graphs.mapping import load_provenance_mapping
+
+if TYPE_CHECKING:
+    from _pytest.monkeypatch import MonkeyPatch
+
+inputs = importlib.import_module("sandbox_runner.mapping_input")
+jobs = importlib.import_module("sandbox_runner.job_body")
+seeds = importlib.import_module("sandbox_runner.seeds")
+stacks = importlib.import_module("sandbox_runner.stack")
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def fixture_input(folder: Path) -> None:
+    (folder / "server/tests/e2e").mkdir(parents=True)
+    (folder / "server/seed/rg").mkdir(parents=True)
+    shutil.copyfile(
+        ROOT / "server/seed/rg/provenance-mapping.toml",
+        folder / "server/seed/rg/provenance-mapping.toml",
+    )
+    (folder / "server/tests/e2e/world.sandbox.toml").write_text(
+        'provenance_mapping_file = "server/seed/rg/provenance-mapping.toml"\n',
+        encoding="utf-8",
+    )
+
+
+# Spec: accepted descriptor contract refuses config injection and escaped inputs before seeding.
+@pytest.mark.parametrize(
+    "declaration",
+    [
+        'other = "x"',
+        "provenance_mapping_file = 3",
+        'provenance_mapping_file = "../outside.toml"',
+        'provenance_mapping_file = "/tmp/mapping.toml"',
+        'provenance_mapping_file = "server/src/mapping.toml"',
+        'provenance_mapping_file = "https://example.org/mapping.toml"',
+        'provenance_mapping_file = "server/seed/missing.toml"',
+        'provenance_mapping_file = "x"\nprovenance_mapping_file = "y"',
+    ],
+)
+def test_invalid_declaration_refused(tmp_path: Path, declaration: str) -> None:
+    fixture_input(tmp_path)
+    (tmp_path / "server/tests/e2e/world.sandbox.toml").write_text(declaration, encoding="utf-8")
+    with pytest.raises(inputs.SandboxError):
+        inputs.read_mapping(tmp_path, "tests.e2e.world")
+
+
+# Spec: same verified bytes/configuration before cache lookup, seed build and cached restore.
+@pytest.mark.parametrize("cached", [False, True])
+def test_stage_server_and_cached_restore_share_mapping(
+    tmp_path: Path, monkeypatch: MonkeyPatch, *, cached: bool
+) -> None:
+    fixture_input(tmp_path)
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    monkeypatch.setattr(stacks, "tool", lambda _: "docker")
+    stack = stacks.Stack(tmp_path, scratch, scratch, "mapping-test", {})
+    (tmp_path / "scripts/templates").mkdir(parents=True)
+    shutil.copyfile(
+        ROOT / "scripts/templates/server.toml", tmp_path / "scripts/templates/server.toml"
+    )
+    monkeypatch.setattr(stack, "default_cookie_name", lambda: "fictional-session")
+    expected = (tmp_path / "server/seed/rg/provenance-mapping.toml").read_bytes()
+
+    def observe(*_: object) -> None:
+        config = tomllib.loads(stack.configuration.read_text(encoding="utf-8"))
+        retained = Path(config["data"]["knowledge"]["provenance_mapping_file"])
+        assert retained.read_bytes() == expected
+        assert (
+            load_provenance_mapping(str(retained)).terms.assertion_class
+            == load_provenance_mapping(
+                str(tmp_path / "server/seed/rg/provenance-mapping.toml")
+            ).terms.assertion_class
+        )
+
+    monkeypatch.setattr(
+        seeds, "run_seed_command", lambda argv, *_: load_provenance_mapping(argv[-1])
+    )
+    monkeypatch.setattr(seeds, "snapshot_key", lambda *_: "mapping-key")
+    monkeypatch.setattr(seeds, "stored", lambda *_: object() if cached else None)
+    monkeypatch.setattr(seeds, "build", observe)
+    monkeypatch.setattr(seeds, "restore", observe)
+    monkeypatch.setattr(jobs, "git_objects", lambda: tmp_path)
+    result = jobs.seed_stack(stack, seeds.recipe("staged:tests.e2e.world"), "app", scratch)
+    observe()
+    assert result["restored"] is cached
+    assert result["provenance_mapping"]["file"] == "server/seed/rg/provenance-mapping.toml"
+
+
+# Spec: absence is explicit and changed bytes cannot retain a mapping identity.
+def test_mapping_identity_tracks_bytes_and_absence(tmp_path: Path) -> None:
+    assert inputs.read_mapping(tmp_path, "tests.e2e.world") is None
+    fixture_input(tmp_path)
+    first = inputs.read_mapping(tmp_path, "tests.e2e.world")
+    mapping = tmp_path / "server/seed/rg/provenance-mapping.toml"
+    mapping.write_bytes(mapping.read_bytes() + b"\n# changed input\n")
+    second = inputs.read_mapping(tmp_path, "tests.e2e.world")
+    assert first is not None
+    assert second is not None
+    assert first.identity != second.identity
+    recipe = seeds.recipe("staged:tests.e2e.world")
+    assert seeds.snapshot_key(recipe, ROOT, "HEAD", ROOT, first) != seeds.snapshot_key(
+        recipe, ROOT, "HEAD", ROOT, second
+    )
+    assert seeds.snapshot_key(recipe, ROOT, "HEAD", ROOT, first) != seeds.snapshot_key(
+        recipe, ROOT, "HEAD", ROOT
+    )
