@@ -110,7 +110,7 @@ export function placeEvidence(
     : [{ segmentPath: "", text: document.fullText, start: 0, end: Array.from(document.fullText).length }];
   const placed = new Map<string, EvidenceMark[]>();
   for (const unit of units) {
-    const inside = marks.filter((mark) => mark.start < unit.end && mark.end > unit.start);
+    const inside = marks.filter((mark) => (mark.segmentPath === undefined || mark.segmentPath === unit.segmentPath) && mark.start < unit.end && mark.end > unit.start);
     if (inside.length === 0) continue;
     const offsets = utf16Offsets(unit.text);
     // Its label goes with each piece, so words that run over two parts carry their bar's label in both.

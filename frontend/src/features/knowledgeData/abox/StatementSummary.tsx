@@ -9,6 +9,7 @@ import { DetailLevelContext } from "./detailLevel";
 import { statementCard, type StatementCard } from "./statementCard";
 import { readAmount, readDate, type AmountReadingShape, type DateReadingShape } from "./valueReadings";
 import TermLink from "./TermLink";
+import StatementRow from "./StatementRow";
 
 interface StatementSummaryProps {
   /** The statement as its view lays it out (`layOutStatement`). */
@@ -213,14 +214,11 @@ function Rows({ rows, cards, commit }: Named & { rows: NestedDescription["rows"]
   const described = (value: NestedDescription["rows"][number]["values"][number]) => value.kind === "nested"
     && (value.description.rows.length > 0 || !references.labelOf.has(value.description.individual.iri));
   return rows.map((row) => (
-    <div key={row.property} className="contents">
-      <dt className="app-text-muted"><TermLink iri={row.property} commit={commit} cards={cards} /></dt>
-      <dd className="min-w-0">
-        {row.values.map((value, index) => (value.kind === "nested" && described(value) ? (
-          <NestedValue key={index} description={value.description} cards={cards} commit={commit} />
-        ) : <span key={index}>{index === 0 ? null : ", "}<Value value={value} cards={cards} commit={commit} /></span>))}
-      </dd>
-    </div>
+    <StatementRow key={row.property} property={<TermLink iri={row.property} commit={commit} cards={cards} />}>
+      {row.values.map((value, index) => (value.kind === "nested" && described(value) ? (
+        <NestedValue key={index} description={value.description} cards={cards} commit={commit} />
+      ) : <span key={index}>{index === 0 ? null : ", "}<Value value={value} cards={cards} commit={commit} /></span>))}
+    </StatementRow>
   ));
 }
 
