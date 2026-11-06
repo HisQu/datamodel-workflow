@@ -9,8 +9,10 @@ import json
 import re
 import shutil
 import subprocess
+import time
 from itertools import pairwise
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -218,8 +220,13 @@ def test_a_container_that_stopped_while_starting_fails_at_once(
         return subprocess.CompletedProcess(argv, 7, "", "connection refused")
 
     answers = iter([False, True])
+    stdlib_sleep = time.sleep
     monkeypatch.setattr(SEARCH, "_docker", docker)
-    monkeypatch.setattr(SEARCH.time, "sleep", lambda _seconds: None)
+    monkeypatch.setattr(
+        SEARCH, "time", SimpleNamespace(monotonic=time.monotonic, sleep=lambda _seconds: None)
+    )
+    # Spec: P9b: suppressing this wait's sleeps leaves unrelated stdlib sleepers untouched.
+    assert time.sleep is stdlib_sleep
     if running:
         SEARCH._wait_until("docker", "dmw-verify-x-mongot", lambda: next(answers))  # noqa: SLF001
     else:

@@ -10,7 +10,9 @@ import importlib
 import signal
 import socket
 import threading
+import time
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -228,9 +230,12 @@ def test_down_waits_through_the_longest_teardown(
         if clock[0] >= longest:
             run.update(phase="down", job_state="cancelled")
 
-    monkeypatch.setattr(session.time, "monotonic", lambda: clock[0])
-    monkeypatch.setattr(session.time, "sleep", sleep)
+    monkeypatch.setattr(session, "time", SimpleNamespace(monotonic=lambda: clock[0], sleep=sleep))
     monkeypatch.setattr(session, "try_lock", lambda _path: None)  # a session holds the run
+
+    # Spec: P9b: unrelated stdlib sleepers cannot advance this teardown's clock.
+    time.sleep(0.001)
+    assert clock[0] == 0
 
     assert session.down("fleet", run) == 0
 
