@@ -21,11 +21,19 @@ stack = importlib.import_module("sandbox_runner.stack")
 @pytest.fixture
 def clock(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     clock = SimpleNamespace(seconds=0.0)
-    monkeypatch.setattr(time, "monotonic", lambda: clock.seconds)
-    monkeypatch.setattr(
-        time, "sleep", lambda seconds: setattr(clock, "seconds", clock.seconds + seconds)
+    fake_time = SimpleNamespace(
+        monotonic=lambda: clock.seconds,
+        sleep=lambda seconds: setattr(clock, "seconds", clock.seconds + seconds),
     )
+    monkeypatch.setattr(session, "time", fake_time)
+    monkeypatch.setattr(stack, "time", fake_time)
     return clock
+
+
+# Spec: P9: an unrelated stdlib sleeper must not advance the readiness test's clock.
+def test_other_callers_cannot_advance_the_readiness_clock(clock: SimpleNamespace) -> None:
+    time.sleep(0.001)
+    assert clock.seconds == 0
 
 
 # Spec: sandbox readiness brief (4 Nov 2026): a first install ready at ten minutes succeeds;
