@@ -62,7 +62,9 @@
       ],
       "properties": ["https://hisqu.de/fcx#hasStatus"]
     },
-    "roles": {"statement": ["https://hisqu.de/fco#ExtractedContent"]},
+    "roles": {
+      "statement": ["https://hisqu.de/fco#ExtractedContent"]
+    },
     "statements": {
       "content": ["https://hisqu.de/fco#assertsEvent", "https://hisqu.de/fco#assertsState"],
       "participation": {

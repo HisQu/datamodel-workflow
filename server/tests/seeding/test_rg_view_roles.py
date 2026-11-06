@@ -27,7 +27,11 @@ if TYPE_CHECKING:
 RG = Path(__file__).resolve().parents[2] / "seed" / "rg"
 ITEM = "01a1a52c-5cd0-79f9-abe8-a30d5fd8a645"
 BASELINE = "616c19fd8ae70a177361c42991d18a234912f29e"
-ROLE_LINE = b'    "roles": {"statement": ["https://hisqu.de/fco#ExtractedContent"]},\n'
+ROLE_LINE = (
+    b'    "roles": {\n'
+    b'      "statement": ["https://hisqu.de/fco#ExtractedContent"]\n'
+    b"    },\n"
+)
 
 
 def test_rg_profile_projects_statement_members_sources_and_anchors_without_parts() -> None:
