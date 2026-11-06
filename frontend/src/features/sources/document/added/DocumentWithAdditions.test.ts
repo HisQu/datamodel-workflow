@@ -122,8 +122,8 @@ it("keeps each result's pinned wording while showing their shared source text on
   vi.mocked(getRegest).mockResolvedValue({ views: ["requested", "granted"].map((label) => ({ source: label, view: { ...ACCEPTED, nodes: [{ ...first, key: label }], labels: [["https://example.invalid/in", label]] } })) });
   await render();
   const lines = [...host.querySelectorAll("[data-statements]")];
-  expect(lines.map((line) => line.textContent?.includes("requested"))).toEqual([true, false]);
-  expect(lines.map((line) => line.textContent?.includes("granted"))).toEqual([false, true]);
+  expect(lines.map((line) => line.textContent.includes("requested"))).toEqual([true, false]);
+  expect(lines.map((line) => line.textContent.includes("granted"))).toEqual([false, true]);
   expect(occurrences("cleric.")).toBe(1);
   expect([...host.querySelectorAll("a")].map((link) => link.textContent)).toEqual(expect.arrayContaining(["Result 1", "Result 2"]));
 });

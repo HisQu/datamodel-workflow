@@ -1,6 +1,6 @@
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import type { RegestDocument } from "../../../../api/knowledgeData/regestApi";
-import type { EvidenceMark } from "../../../annotation/textEvidence";
+import type { EvidenceMark } from "../../../annotation";
 
 /** Geometry selects a display column only; graph edges retain semantic ownership. */
 export function adaptRegest(input: RegestDocument, document: Pick<SourceDocument, "ref" | "metadata">) {

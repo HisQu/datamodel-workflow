@@ -21,6 +21,7 @@ from dmw.accounts import (
     Principal,
     ProjectResource,
 )
+from dmw.api.content_reads import ContentReads
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
 from dmw.api.routes.accounts.dependencies import (
@@ -131,6 +132,17 @@ async def data_caller(
 
 
 Caller = Annotated[DataCaller, Depends(data_caller)]
+
+
+async def content_reads(request: Request, caller: Caller) -> ContentReads:
+    return ContentReads(
+        principal=caller.principal,
+        accounts=caller.accounts,
+        content=application_resources(request).content,
+    )
+
+
+ContentReader = Annotated[ContentReads, Depends(content_reads)]
 
 
 async def principal_curates(

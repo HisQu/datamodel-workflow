@@ -5,11 +5,11 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from dmw.accounts import Action
+from dmw.api.content_negotiation import RequestLanguage
+from dmw.api.content_reads import ContentReads
 from dmw.api.release_sources import ContentReleaseSources
-from dmw.api.routes.content.dependencies import Caller as ContentCaller
-from dmw.api.routes.content.dependencies import RequestLanguage
 from dmw.api.routes.data.bodies import DataBody
-from dmw.api.routes.data.dependencies import DATA_READ_RESPONSES, Caller
+from dmw.api.routes.data.dependencies import DATA_READ_RESPONSES, Caller, ContentReader
 from dmw.content.public.process import (
     ABOX_VIEW_SCHEMA,
     AboxView,
@@ -62,7 +62,7 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its query filters 
     project_id: str,
     document: str,
     caller: Caller,
-    content: ContentCaller,
+    content: ContentReader,
     language: RequestLanguage,
     sources: Annotated[list[str] | None, Query(max_length=100)] = None,
 ) -> RegestDocumentBody:
@@ -136,7 +136,7 @@ async def read_example_regest(  # noqa: PLR0913, PLR0917 - the route, its versio
     example: str,
     version: str,
     caller: Caller,
-    content: ContentCaller,
+    content: ContentReader,
     language: RequestLanguage,
 ) -> RegestDocumentBody:
     project = ProjectId.parse(project_id)
@@ -164,7 +164,7 @@ async def read_example_regest(  # noqa: PLR0913, PLR0917 - the route, its versio
 
 
 async def _profile(
-    content: ContentCaller, version: CollectionVersionRef, assertion_class: str
+    content: ContentReads, version: CollectionVersionRef, assertion_class: str
 ) -> AboxView:
     items = content.content.process_items
     try:
