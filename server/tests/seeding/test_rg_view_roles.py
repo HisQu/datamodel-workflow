@@ -28,9 +28,7 @@ RG = Path(__file__).resolve().parents[2] / "seed" / "rg"
 ITEM = "01a1a52c-5cd0-79f9-abe8-a30d5fd8a645"
 BASELINE = "616c19fd8ae70a177361c42991d18a234912f29e"
 ROLE_LINE = (
-    b'    "roles": {\n'
-    b'      "statement": ["https://hisqu.de/fco#ExtractedContent"]\n'
-    b"    },\n"
+    b'    "roles": {\n      "statement": ["https://hisqu.de/fco#ExtractedContent"]\n    },\n'
 )
 
 
