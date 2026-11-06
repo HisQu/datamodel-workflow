@@ -10,6 +10,7 @@ import { listDocumentResults } from "../../../../api/knowledgeData/knowledgeData
 import { getRegest, type RegestView } from "../../../../api/knowledgeData/regestApi";
 import { ALLOWED } from "../../../../api/access/decisionFixtures";
 import { chosenProjectDecision } from "../../../../projects/projectContext";
+import { RDF_TYPE } from "../../../../shared/rdf/nTriples";
 import DocumentWithAdditions from "./DocumentWithAdditions";
 
 vi.mock("../../../../api/content/documentAnnotationsApi", async (original) => ({ ...await original(), listDocumentAnnotationSets: vi.fn() }));
@@ -126,6 +127,33 @@ it("keeps each result's pinned wording while showing their shared source text on
   expect(lines.map((line) => line.textContent.includes("granted"))).toEqual([false, true]);
   expect(occurrences("cleric.")).toBe(1);
   expect([...host.querySelectorAll("a")].map((link) => link.textContent)).toEqual(expect.arrayContaining(["Result 1", "Result 2"]));
+});
+
+it("reads labelled member rows, type badges, headings and counts from the projection", async () => {
+  // Spec: IM-DOCUMENTS/F94: labels and asserted members, no wrapper rows or identity-derived headings.
+  const claim = ACCEPTED.nodes[0];
+  if (claim === undefined) throw new Error("fictional claim missing");
+  const literal = (lexical_form: string) => ({ lexical_form, datatype: { value: "http://www.w3.org/2001/XMLSchema#string" }, language: null });
+  const fact = (subject: string, predicate: string, text: string) => ({ subject: { value: subject }, predicate: { value: predicate }, object: literal(text) });
+  const name = "https://example.invalid/name", person = "https://example.invalid/Person", terms = "https://w3id.org/hisqu/dmw/terms#";
+  const extra = "Projection-only text.", text = `${DOCUMENT.fullText}\n${extra}`;
+  const sources = [{ key: "whole", text, start: 0, end: text.length, parents: [] }, ...EMPTY.sources.map((source, index) => ({ ...source, key: `opaque-${String(index)}`, parents: ["whole"] })), { key: "opaque-extra", text: extra, start: DOCUMENT.fullText.length + 1, end: text.length, parents: ["whole"] }];
+  vi.mocked(getRegest).mockResolvedValue({ views: [{ source: "thread#4", view: { ...EMPTY, sources,
+    nodes: [{ ...claim, label: "Wrapper", classes: ["urn:Wrapper"], anchors: [{ target: "target", source: "opaque-0", start: 0, end: 16, quote: "Ortwin Fabelmann", status: "placed" }], members: [{ subject: { value: "urn:ortwin" }, predicate: { value: RDF_TYPE }, object: { value: person } }, fact("urn:ortwin", name, "Ortwin Fabelmann")] }],
+    labels: [[name, "name"], [person, "Person"], ["urn:Wrapper", "Wrapper"]],
+    triples: [fact("opaque-0", `${terms}segmentType`, "opening"), fact("opaque-1", `${terms}segmentType`, "clause"), fact("opaque-1", `${terms}ordinal`, "7"), fact("opaque-extra", `${terms}segmentType`, "ending"), { subject: { value: claim.key }, predicate: { value: RDF_TYPE }, object: { value: "urn:Wrapper" } }],
+  } }] });
+  await render();
+  const line = host.querySelector("[data-statements]");
+  expect(line?.textContent).toContain("name · Ortwin Fabelmann");
+  expect(line?.textContent).toContain("Person");
+  expect(host.textContent).not.toContain("Not named");
+  expect(host.textContent).not.toContain("Wrapper");
+  expect(host.textContent).not.toContain("opaque-");
+  expect(host.textContent).toContain("Opening");
+  expect(host.textContent).toContain("Clause 7");
+  expect(host.textContent).toContain("3 texts · 1 statement · 1 accepted");
+  expect(occurrences(extra)).toBe(1);
 });
 
 // Spec: O-1, "two blocks linked both ways" (AB-6): pointing at a statement highlights its words; clicking
