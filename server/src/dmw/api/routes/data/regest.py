@@ -1,5 +1,6 @@
 """The shared regest's read projection, owned by D; no second evidence DTO path."""
 
+from dataclasses import replace
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -39,18 +40,6 @@ class RegestResultBody(DataBody):
 
 class RegestDocumentBody(DataBody):
     views: list[RegestResultBody]
-
-
-def bridged_profile(profile: AboxView, assertion_class: str) -> AboxView:
-    """Provisional bridge until seed profiles declare roles and their D-7 migration lands.
-
-    Explicit roles win. Only the configured assertion class is a statement; no parts.
-    """
-    if profile.roles is not None:
-        return profile
-    return AboxView.model_validate(
-        {**profile.model_dump(), "roles": {"statement": [assertion_class]}}
-    )
 
 
 @regest_router.get(
@@ -94,9 +83,8 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its query filters 
         admitted = await content.model_version(project, str(version.commit))
         if admitted != version:
             raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No data model version matches.")
-        profile = await _profile(
-            content, version, knowledge.extractions.statement_class(project_id)
-        )
+        assertion_class = knowledge.extractions.statement_class(project_id)
+        profile = await _profile(content, version, assertion_class)
         ontology = await content.content.ontology.model_graph(version)
         abox = canonical_n_triples(
             [*source_quads, *knowledge.accepted_data.assertions_on_document(record, reference)]
@@ -104,7 +92,7 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its query filters 
         views.append(
             RegestResultBody(
                 source=str(record.facts.key),
-                view=_project(abox, ontology, profile, language),
+                view=_project(abox, ontology, profile, language, assertion_class),
             )
         )
     if not views:
@@ -149,15 +137,20 @@ async def read_example_regest(  # noqa: PLR0913, PLR0917 - the route, its versio
     if not isinstance(item, FewShotExampleVersion):
         raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No example matches this reference.")
     model = await content.model_version(project, version)
-    profile = await _profile(
-        content, model, caller.knowledge.extractions.statement_class(project_id)
-    )
+    assertion_class = caller.knowledge.extractions.statement_class(project_id)
+    profile = await _profile(content, model, assertion_class)
     ontology = await content.content.ontology.model_graph(model)
     return RegestDocumentBody(
         views=[
             RegestResultBody(
                 source=None,
-                view=_project(item.content.output_turtle.encode(), ontology, profile, language),
+                view=_project(
+                    item.content.output_turtle.encode(),
+                    ontology,
+                    profile,
+                    language,
+                    assertion_class,
+                ),
             )
         ]
     )
@@ -180,10 +173,29 @@ async def _profile(
         profile = artifact_content_as(
             await items.open_artifact(reference), ABOX_VIEW_SCHEMA, AboxView
         )
-    return bridged_profile(profile, assertion_class)
+    return profile
 
 
-def _project(abox: bytes, tbox: ModelGraph, profile: AboxView, language: str | None) -> RegestView:
+def _project(
+    abox: bytes,
+    tbox: ModelGraph,
+    profile: AboxView,
+    language: str | None,
+    assertion_class: str | None = None,
+) -> RegestView:
+    """Provisional bridge until profiles declare roles and their D-7 migration lands.
+
+    Explicit roles win; fallback statements need the configured class and members, no parts.
+    """
+    inferred = profile.roles is None and assertion_class is not None
+    if inferred:
+        profile = AboxView.model_validate(
+            {**profile.model_dump(), "roles": {"statement": [assertion_class]}}
+        )
     syntax = OxigraphRdfSyntax()
     graph = syntax.parse_turtle(abox, maximum_triples=MAXIMUM_REGEST_TRIPLES)
-    return project_regest(canonical_graph(graph.triples, syntax), tbox, profile, language or "en")
+    view = project_regest(canonical_graph(graph.triples, syntax), tbox, profile, language or "en")
+    if inferred:
+        # Shared assertion/fragment classes need members to distinguish statements.
+        return replace(view, nodes=tuple(node for node in view.nodes if node.members))
+    return view
