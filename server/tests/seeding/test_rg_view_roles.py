@@ -74,9 +74,7 @@ def test_rg_targeted_profile_load_checks_the_old_revision_before_writes(
     artifacts = folder / "items/artifacts"
     artifacts.mkdir(parents=True)
     (artifacts / "view.json").write_bytes(old)
-    (folder / "seed.json").write_text(
-        '{"format":"dmw-seed/2","items":["items"]}', encoding="utf-8"
-    )
+    (folder / "seed.json").write_text('{"format":"dmw-seed/2","items":["items"]}', encoding="utf-8")
     api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     first = seed_processes(api, read_process_seed(folder), project_name="Fictional RG", user=user)
