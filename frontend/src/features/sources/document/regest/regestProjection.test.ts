@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { RegestView } from "../../../../api/knowledgeData/regestApi";
-import { placeEvidence } from "../../../annotation/annotationPlacement";
+import { placeEvidence } from "../../../annotation";
 import { adaptRegest } from "./regestProjection";
 
 it("renders ten sequential passages in offset order rather than identifier order", () => {

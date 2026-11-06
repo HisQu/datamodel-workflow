@@ -32,17 +32,17 @@ it("preserves graph labels, literal and blank-node values, and selects a blank-n
   };
   const host = document.createElement("div"), root = createRoot(host);
   try {
-    await act(async () => { root.render(createElement(ProjectedRegest, { view: { views: [{ source: null, view }] }, document: { ref: { documentId: "fictional", version: "version" }, metadata: {} }, annotations: null, askInProject: undefined, askWith: null })); });
+    await act(() => { root.render(createElement(ProjectedRegest, { view: { views: [{ source: null, view }] }, document: { ref: { documentId: "fictional", version: "version" }, metadata: {} }, annotations: null, askInProject: undefined, askWith: null })); });
     expect([...host.querySelectorAll("dt")].map((row) => row.textContent)).toEqual(["Wording", "Category", "Reference"]);
     expect([...host.querySelectorAll("dd")].map((row) => row.textContent)).toEqual(["Fictional words", "Known term", "Blank witness"]);
     expect(host.querySelectorAll("dl a")).toHaveLength(0); // No guessed term-version links.
     const claim = host.querySelector('[data-statements="urn:claim"]');
     const choose = claim?.querySelector<HTMLButtonElement>("p button");
     expect(choose?.textContent).toBe("#2");
-    await act(async () => { choose?.click(); });
+    await act(() => { choose?.click(); });
     expect(host.querySelector('[data-statements="_:child"] > button')?.getAttribute("aria-pressed")).toBe("true");
   } finally {
-    await act(async () => { root.unmount(); });
+    await act(() => { root.unmount(); });
     localStorage.clear();
   }
 });

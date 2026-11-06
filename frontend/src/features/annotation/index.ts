@@ -4,3 +4,5 @@
  */
 /** Pointing at and choosing what a text's words support, shared by the text and what stands beside it (O-1). */
 export type { EvidenceFocus, EvidenceMark } from "./textEvidence";
+/** Placement consumed by Documents: global offsets become each segment's drawing coordinates. */
+export { placeAnnotations, placeEvidence, type IndexedAnnotation } from "./annotationPlacement";
