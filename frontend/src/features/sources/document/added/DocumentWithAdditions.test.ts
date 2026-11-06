@@ -11,6 +11,7 @@ import { getRegest, type RegestView } from "../../../../api/knowledgeData/regest
 import { ALLOWED } from "../../../../api/access/decisionFixtures";
 import { chosenProjectDecision } from "../../../../projects/projectContext";
 import { RDF_TYPE } from "../../../../shared/rdf/nTriples";
+import { setStoredString } from "../../../../shared/storage/storedString";
 import DocumentWithAdditions from "./DocumentWithAdditions";
 
 vi.mock("../../../../api/content/documentAnnotationsApi", async (original) => ({ ...await original(), listDocumentAnnotationSets: vi.fn() }));
@@ -87,6 +88,7 @@ const occurrences = (text: string) => {
 };
 
 beforeEach(() => {
+  setStoredString("dmw.regest.detailLevel", null);
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   Element.prototype.scrollIntoView = vi.fn();
   host = document.createElement("div");
@@ -99,6 +101,56 @@ beforeEach(() => {
   activity = "first";
 });
 afterEach(() => { act(() => { root.unmount(); }); host.remove(); });
+
+// Spec: R5/Johannes, 6 Nov: Daniel's entity layer starts off; factoid bars always remain.
+it("hides only entity annotations until their readability checkbox is switched on", async () => {
+  withClaim();
+  const set = merged("a");
+  vi.mocked(listDocumentAnnotationSets).mockResolvedValue([{ ...set, annotationSet: { ...set.annotationSet,
+    annotations: [{ segment: `${SHOWN}#head`, start: 0, end: 6, quote: "Ortwin", label: "person", note: "Fictional entity note" }],
+  } }]);
+  await render();
+  expect(host.textContent).not.toContain("Fictional entity note");
+  const toggle = host.querySelector<HTMLInputElement>('input[type="checkbox"]');
+  expect(toggle?.closest("label")?.textContent).toBe("Entity annotations");
+  expect(host.querySelector("[data-evidence-at]")).not.toBeNull();
+  await act(async () => { toggle?.click(); });
+  expect(host.textContent).toContain("Fictional entity note");
+  expect(host.querySelector("[data-evidence-at]")).not.toBeNull();
+  await act(async () => { toggle?.click(); });
+  expect(host.textContent).not.toContain("Fictional entity note");
+  expect(host.querySelector("[data-evidence-at]")).not.toBeNull();
+});
+
+// Spec: Daniel levels 19–27 and more: Essentials hides relations, Details shows them, Technical
+// adds identities/anchor positions; opening one item at Essentials never changes the saved level.
+it("uses the saved level, opens one item's details, and exposes technical projection facts only on request", async () => {
+  setStoredString("dmw.regest.detailLevel", "essentials");
+  const claim = ACCEPTED.nodes[0]!;
+  vi.mocked(getRegest).mockResolvedValue({ views: [{ source: "thread#4", view: { ...ACCEPTED,
+    nodes: [claim, { ...claim, key: "other-claim", anchors: [] }],
+    relations: [{ source: claim.key, predicate: "urn:supports", target: "other-claim", label: "supports" }],
+  } }] });
+  await render();
+  expect(host.querySelector("[data-statements]")?.textContent).not.toContain("supports");
+  expect(host.querySelector("[data-statements]")?.textContent).toContain("Sonstwo");
+  expect(host.textContent).not.toContain("thread#4#1");
+  const more = host.querySelector('[data-statements] button[aria-expanded]');
+  await act(async () => { more?.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+  expect(host.querySelector("[data-statements]")?.textContent).toContain("supports");
+  expect(more?.getAttribute("aria-expanded")).toBe("true");
+  expect(host.textContent).not.toContain("thread#4#1");
+  expect(window.localStorage.getItem("dmw.regest.detailLevel")).toBe("essentials");
+  await act(async () => { button("Details")?.click(); });
+  expect(host.querySelector("[data-statements]")?.textContent).toContain("supports");
+  expect(host.textContent).not.toContain("https://example.invalid/Claim");
+  await act(async () => { button("Technical")?.click(); });
+  expect(host.textContent).toContain("thread#4#1");
+  expect(host.textContent).toContain("https://example.invalid/Claim");
+  expect(host.textContent).toContain(`${String(HEAD.length + 4)}–${String(HEAD.length + 34)}`);
+  await act(async () => { button("Essentials")?.click(); });
+  expect(host.textContent).not.toContain("https://example.invalid/Claim");
+});
 
 // Spec: O-1, his words: "condense and nonredundant". The text shows once; a statement shows beside its
 // part without quoting it, and a place it names as a value is not repeated on a line of its own.
