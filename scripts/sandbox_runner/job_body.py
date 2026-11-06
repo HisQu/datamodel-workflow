@@ -30,7 +30,7 @@ from gate_runner.local_run import prepare_snapshot
 from gate_runner.snapshot import claimed_snapshot, install_node_packages
 
 from . import SandboxError, connectors, keychain, seeds
-from .mapping_input import read_mapping
+from .mapping_input import MappingInput, read_mapping
 from .stack import Service, Stack
 from .walks import Walk, digest
 
@@ -152,18 +152,24 @@ def prepared_app(app_commit: str, *, browser: bool) -> Iterator[Path]:
         yield files
 
 
-def seed_stack(
-    stack: Stack, recipe: seeds.SeedRecipe, app_commit: str, seed_files: Path
-) -> dict[str, object]:
-    """The recipe's seed in the stack, restored or built, with the app stopped, and the job's
-    own seed files in `seed_files`; what the summary says about it."""
-    seeded = time.monotonic()
+def configure_provenance(stack: Stack, recipe: seeds.SeedRecipe) -> MappingInput | None:
+    """Reapply the declared bytes before seeding or the existing up/hold handoff."""
     mapping = read_mapping(
         stack.files, recipe.module if isinstance(recipe, seeds.StagedSeed) else None
     )
     if mapping is not None:
         mapping_file = stack.scratch / "fixture-provenance.toml"
-        mapping_file.write_bytes(mapping.content)
+        if os.path.lexists(mapping_file):
+            if (
+                mapping_file.is_symlink()
+                or getattr(mapping_file.lstat(), "st_file_attributes", 0) & 0x400
+                or mapping_file.read_bytes() != mapping.content
+            ):
+                message = "retained fixture mapping differs from declared input"
+                raise SandboxError(message)
+        else:
+            with mapping_file.open("xb") as retained:
+                retained.write(mapping.content)
         # The app's own parser validates the exact retained bytes in its installed environment.
         seeds.run_seed_command(
             [
@@ -189,6 +195,18 @@ def seed_stack(
         mapping_file.chmod(0o444)
         stack.provenance_mapping = mapping_file
         stack.configuration.write_text(stack.server_configuration(), encoding="utf-8")
+    elif (stack.scratch / "fixture-provenance.toml").exists():
+        message = "retained fixture mapping has no declaration"
+        raise SandboxError(message)
+    return mapping
+
+
+def seed_stack(
+    stack: Stack, recipe: seeds.SeedRecipe, app_commit: str, seed_files: Path
+) -> dict[str, object]:
+    """One configuration for stage, server and either a built or restored seed."""
+    seeded = time.monotonic()
+    mapping = configure_provenance(stack, recipe)
     key = seeds.snapshot_key(recipe, ROOT, app_commit, stack.files, mapping)
     snapshot = seeds.stored(recipe, key)
     if snapshot is not None:

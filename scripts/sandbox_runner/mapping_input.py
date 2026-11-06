@@ -22,17 +22,18 @@ def declared_file(root: Path, name: str) -> Path:
         or any(part in {".", ".."} for part in name.split("/"))
         or parts[:2] not in {("server", "seed"), ("server", "tests")}
     ):
-        raise SandboxError(
-            "fixture provenance mapping must name a repository seed/test file"
-        )
+        message = "fixture provenance mapping must name a repository seed/test file"
+        raise SandboxError(message)
     current = root
     for part in parts:
         current /= part
         info = current.lstat()
         if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
-            raise SandboxError("fixture provenance mapping cannot traverse links")
+            message = "fixture provenance mapping cannot traverse links"
+            raise SandboxError(message)
     if not current.is_file() or not current.resolve().is_relative_to(root.resolve()):
-        raise SandboxError("fixture provenance mapping must stay inside the app")
+        message = "fixture provenance mapping must stay inside the app"
+        raise SandboxError(message)
     return current
 
 
@@ -63,17 +64,19 @@ def read_mapping(files: Path, module: str | None) -> MappingInput | None:
             except FileNotFoundError:
                 return None
             if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
-                raise SandboxError("fixture descriptor cannot traverse links")
+                message = "fixture descriptor cannot traverse links"
+                raise SandboxError(message)
         settings = tomllib.loads(
             declared_file(files, descriptor).read_text(encoding="utf-8")
         )
         if set(settings) != {"provenance_mapping_file"}:
-            raise SandboxError(
-                "fixture descriptor accepts only provenance_mapping_file"
-            )
+            message = "fixture descriptor accepts only provenance_mapping_file"
+            raise SandboxError(message)
         name = settings["provenance_mapping_file"]
         if not isinstance(name, str) or not name:
-            raise SandboxError("fixture provenance mapping must name a file")
+            message = "fixture provenance mapping must name a file"
+            raise SandboxError(message)
         return MappingInput(name, declared_file(files, name).read_bytes())
     except (OSError, ValueError) as error:
-        raise SandboxError(f"invalid fixture provenance mapping: {error}") from error
+        message = f"invalid fixture provenance mapping: {error}"
+        raise SandboxError(message) from error

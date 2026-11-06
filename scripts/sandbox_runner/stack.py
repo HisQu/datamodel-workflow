@@ -252,14 +252,13 @@ class Stack:
             # JSON strings are TOML basic strings too; never interpolate an unquoted path.
             section = "[data.knowledge]\n"
             if rendered.count(section) != 1:
-                raise SandboxError(
-                    "server template must contain one data.knowledge section"
-                )
+                message = "server template must contain one data.knowledge section"
+                raise SandboxError(message)
             rendered = rendered.replace(
                 section,
                 section
                 + "provenance_mapping_file = "
-                + json.dumps(self.provenance_mapping.as_posix())
+                + json.dumps(self.provenance_mapping.as_posix())  # noqa: TID251 - TOML string quoting, bare Python
                 + "\n",
             )
         return rendered

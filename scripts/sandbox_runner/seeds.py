@@ -35,10 +35,10 @@ import pinned_versions
 
 from . import SandboxError
 from .accounts import add_member, create
-from .mapping_input import MappingInput
 from .stack import SERVER_TEMPLATE, own_environment
 
 if TYPE_CHECKING:
+    from .mapping_input import MappingInput
     from .stack import Stack
 
 SEED_CACHE: Final = Path("~/fleet/cache/dmw-sandbox/seeds")
@@ -60,7 +60,8 @@ SEED_FILES: Final = (ACCOUNTS_FILE, PAGES_FILE)
 # people, and the stack's configuration. Nothing else of the tool's (its commands, the walk
 # driver, the README) changes a seed, so changing it rebuilds none. Each recipe adds the app's.
 SEED_WRITERS: Final = tuple(
-    f"scripts/sandbox_runner/{name}" for name in ("seeds.py", "accounts.py", "stack.py", "mapping_input.py")
+    f"scripts/sandbox_runner/{name}"
+    for name in ("seeds.py", "accounts.py", "stack.py", "mapping_input.py")
 )
 RG_SOURCE: Final = "server/seed/rg/corpus/source.json"
 # A staged seed's command writes the seed files into this folder.
@@ -185,7 +186,7 @@ def snapshot_key(
     app = [f"{app_commit}:{path}" for path in (*recipe.keyed_paths, SERVER_TEMPLATE)]
     trees = app + [f"HEAD:{path}" for path in SEED_WRITERS]
     git = shutil.which("git") or "git"
-    listed = subprocess.run(
+    listed = subprocess.run(  # noqa: S603 - fixed git arguments
         [git, "rev-parse", *trees],
         cwd=checkout,
         capture_output=True,

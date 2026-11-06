@@ -97,6 +97,17 @@ def test_stage_server_and_cached_restore_share_mapping(
     observe()
     assert result["restored"] is cached
     assert result["provenance_mapping"]["file"] == "server/seed/rg/provenance-mapping.toml"
+    # The hold step constructs a new Stack over the same scratch/configuration.
+    stack = stacks.Stack(tmp_path, scratch, scratch, "mapping-test", {})
+    monkeypatch.setattr(stack, "default_cookie_name", lambda: "fictional-session")
+    stack.configuration.write_text(stack.server_configuration(), encoding="utf-8")
+    assert (
+        "provenance_mapping_file"
+        not in tomllib.loads(stack.configuration.read_text(encoding="utf-8"))["data"]["knowledge"]
+    )
+    retained = jobs.configure_provenance(stack, seeds.recipe("staged:tests.e2e.world"))
+    observe()
+    assert retained.digest == result["provenance_mapping"]["sha256"]
 
 
 # Spec: absence is explicit and changed bytes cannot retain a mapping identity.
@@ -115,9 +126,15 @@ def test_mapping_identity_tracks_bytes_and_absence(
     # Gate snapshots deliberately omit .git. Object ids are independent inputs at
     # precisely that boundary; descriptor bytes, pinned versions and hashing stay real.
     monkeypatch.setattr(
-        seeds, "subprocess", SimpleNamespace(run=lambda *_, **__: SimpleNamespace(
-            returncode=0, stdout="1" * 40 + "\n" + "2" * 40 + "\n", stderr="",
-        )),
+        seeds,
+        "subprocess",
+        SimpleNamespace(
+            run=lambda *_, **__: SimpleNamespace(
+                returncode=0,
+                stdout="1" * 40 + "\n" + "2" * 40 + "\n",
+                stderr="",
+            )
+        ),
     )
     recipe = seeds.recipe("staged:tests.e2e.world")
     assert seeds.snapshot_key(recipe, ROOT, "HEAD", ROOT, first) != seeds.snapshot_key(
