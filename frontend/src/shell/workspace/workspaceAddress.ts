@@ -3,7 +3,22 @@
  * page was the query parameter `split`. Such links still open once, the second page beside
  * the first (`legacyLinks.ts`). Pure, so the rules are tested in one place.
  */
+import type { AppPath, TabId } from "./workspaceTypes";
+
 export const SPLIT_PARAMETER = "split";
+
+/** The window history entry's state; Back across tabs can undo a step kept by a draft guard. */
+export interface WindowEntryState {
+  readonly dmwTab: TabId;
+  readonly dmwEntry: number;
+}
+
+/** Where the window's history shows the workspace: a tab, its route, and its history entry. */
+export interface ShownEntry {
+  readonly tab: TabId;
+  readonly path: AppPath;
+  readonly entry: number;
+}
 
 /** Where an address points: `pathname`, `search` (with `?`) and `hash` (with `#`), as React Router's location. */
 export interface AddressParts {
