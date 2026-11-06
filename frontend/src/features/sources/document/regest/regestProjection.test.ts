@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import type { RegestView } from "../../../../api/knowledgeData/regestApi";
+import { placeEvidence } from "../../../annotation/annotationPlacement";
 import { adaptRegest } from "./regestProjection";
 
 it("renders ten sequential passages in offset order rather than identifier order", () => {
@@ -7,6 +8,46 @@ it("renders ten sequential passages in offset order rather than identifier order
   const sources = Array.from({ length: 10 }, (_, index) => ({ key: `subentry.${String(index + 1)}`, text: String(index + 1), start: index * 10, end: index * 10 + String(index + 1).length, parents: [] })).sort((a, b) => a.key.localeCompare(b.key));
   const shown = adaptRegest({ views: [{ source: null, view: { sources, nodes: [], relations: [], triples: [], labels: [] } }] }, { ref: { documentId: "fictional", version: "version" }, metadata: {} });
   expect(shown.document.segments.map((part) => part.text)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+});
+
+// Contract: RegestAnchor.source identifies the source; offsets remain global code points
+// (regest_anchors.py). DocumentParts consumes placeEvidence's per-segment UTF-16 marks.
+function projected(sources: RegestView["sources"], source: string, start: number, end: number) {
+  const view: RegestView = { sources, nodes: [{ key: "claim", label: null, roles: ["statement"], classes: [], members: [], anchors: [{ target: "target", source, start, end, quote: null, status: "placed" }] }], relations: [], triples: [], labels: [] };
+  return adaptRegest({ views: [{ source: null, view }] }, { ref: { documentId: "fictional", version: "version" }, metadata: {} });
+}
+
+it("keeps a statement and its bars on the named second leaf despite identical offsets", () => {
+  const shown = projected([
+    { key: "first", text: "Other", start: 10, end: 15, parents: [] },
+    { key: "second", text: "\u{1F600}Ada!", start: 10, end: 15, parents: [] },
+  ], "second", 11, 14);
+  expect([...shown.byPart].map(([key, nodes]) => [key, nodes.map((node) => node.key)])).toEqual([["second", ["claim"]]]);
+  const bars = placeEvidence(shown.document, shown.marks);
+  expect([...bars.keys()]).toEqual(["second"]);
+  expect(bars.get("second")).toEqual([{ key: "claim", start: 2, end: 5, label: "#1" }]);
+});
+
+it.each(["root", "branch"])("restricts a %s anchor to descendant leaves without remapping global offsets", (source) => {
+  const shown = projected([
+    { key: "unrelated", text: "Other", start: 10, end: 15, parents: [] },
+    { key: "root", text: "\u{1F600}Ada!", start: 10, end: 15, parents: [] },
+    { key: "branch", text: "\u{1F600}Ada!", start: 10, end: 15, parents: ["root"] },
+    { key: "left", text: "\u{1F600}A", start: 10, end: 12, parents: ["branch"] },
+    { key: "right", text: "da!", start: 12, end: 15, parents: ["branch"] },
+  ], source, 11, 14);
+  expect([...shown.byPart.keys()]).toEqual(["left"]);
+  expect([...placeEvidence(shown.document, shown.marks)]).toEqual([
+    ["left", [{ key: "claim", start: 2, end: 3, label: "#1" }]],
+    ["right", [{ key: "claim", start: 0, end: 2, label: "#1" }]],
+  ]);
+});
+
+it("leaves an unknown source unplaced rather than using another source's geometry", () => {
+  const shown = projected([{ key: "other", text: "Ada", start: 0, end: 3, parents: [] }], "unknown", 0, 3);
+  expect(shown.byPart.size).toBe(0);
+  expect(shown.unplaced.map((node) => node.key)).toEqual(["claim"]);
+  expect([...placeEvidence(shown.document, shown.marks)]).toEqual([]);
 });
 
 it("uses TTL source text, keeps code-point anchors and leaves cyclic/shared nodes readable", () => {
