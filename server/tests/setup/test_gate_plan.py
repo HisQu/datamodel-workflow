@@ -232,7 +232,8 @@ def test_named_stages_run_only_their_lanes(
 # ordinary builder/merge plans retain their existing independently asserted behaviour.
 def test_named_static_ignores_change_selected_server_and_exchange_lanes() -> None:
     units = plan.units_for(
-        plan.Request(stages=("static",)), FICTIONAL_COMMIT,
+        plan.Request(stages=("static",)),
+        FICTIONAL_COMMIT,
         found({"exchange"}, focused=("tests/api/a.py",)),
     )
     assert lanes(units) == [("static", {"static-checks"}, ())]

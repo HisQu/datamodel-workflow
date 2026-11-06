@@ -70,7 +70,7 @@ def parser() -> argparse.ArgumentParser:
         nargs="+",
         metavar="LANE",
         help=f"stage lanes ({', '.join(plan.STAGE_LANES)}), each a fleet job; no other lane "
-        "but that of --tests",
+        "but that of --tests; static runs static checks without database-free server tests",
     )
     parser.add_argument("--clean", action="store_true", help="delete the snapshot afterwards")
     parser.add_argument(
