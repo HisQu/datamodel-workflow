@@ -86,6 +86,7 @@ def test_the_remote_held_app_can_finish_its_first_install(
     monkeypatch.setattr(held, "run_step", lambda _path, _summary, _minutes, body: body())
     monkeypatch.setattr(held, "end_requests", lambda *_args: nullcontext(None))
     monkeypatch.setattr(held, "held_until", lambda _ended: "down")
+    monkeypatch.setattr(held, "configure_provenance", lambda _stack, _recipe: None)
     monkeypatch.setattr(stack, "tool", lambda name: name)
     monkeypatch.setattr(stack, "free_port", lambda: 12345)
     monkeypatch.setattr(stack, "Service", lambda *_args: SimpleNamespace(running=lambda: True))
@@ -94,7 +95,12 @@ def test_the_remote_held_app_can_finish_its_first_install(
     monkeypatch.setattr(stack.Stack, "__enter__", lambda self: self)
     monkeypatch.setattr(stack.Stack, "__exit__", lambda *_args: None)
     if holding:
-        job = SimpleNamespace(app_commit="fictional", port=12345, control_port=12346)
+        job = held.HeldJob(
+            recipe=held.seeds.recipe("staged:tests.e2e.acceptance_world"),
+            app_commit="fictional",
+            port=12345,
+            control_port=12346,
+        )
         assert held.run_hold(job, 120) == "held"
         assert clock.seconds == 600
     else:
