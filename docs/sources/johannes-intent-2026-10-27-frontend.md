@@ -3130,3 +3130,7 @@ Documents page after a follow-up restores its detail buttons, eye icon and info 
 On the provisional language default (the browser decides; only a chosen language is saved), he chose the option "Keep:
 browser decides (Recommended)". On RG's view profile classes, he chose "fco:ExtractedContent, no parts (Recommended)":
 statements are fco:ExtractedContent; parts come later as a data-model change.
+
+Asked whether the new line bars go live before the two readability controls (the "Entitätsannotation" checkbox:
+statement bars always, entity bars only when switched on; and the Wesentliches / Details / Technisch levels) are in the
+new view, he chose the option "Wait for the toggles": nothing from the regest view goes live until both are in.
