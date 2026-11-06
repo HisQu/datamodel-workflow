@@ -8,6 +8,8 @@ interface RegestHeaderProps {
   readonly summary: RegestSummary | null;
   readonly level: DetailLevel;
   readonly onLevel: (level: DetailLevel) => void;
+  readonly entities: boolean;
+  readonly onEntities: (shown: boolean) => void;
 }
 
 /**
@@ -28,11 +30,15 @@ export function RegestCounts({ summary }: Pick<RegestHeaderProps, "summary">) {
   return <p className="app-text-muted text-xs">{facts.join(" · ")}</p>;
 }
 
-export default function RegestHeader({ summary, level, onLevel }: RegestHeaderProps) {
+export default function RegestHeader({ summary, level, onLevel, entities, onEntities }: RegestHeaderProps) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
       <RegestCounts summary={summary} />
+      <label className="flex items-center gap-1 text-xs">
+        <input type="checkbox" checked={entities} onChange={(event) => { onEntities(event.target.checked); }} />
+        {t("sources.document.regest.entityAnnotations")}
+      </label>
       <SegmentedControl<DetailLevel>
         label={t("data.abox.detailLevel")}
         options={DETAIL_LEVELS.map((key) => ({ key, label: t(`data.abox.levels.${key}`) }))}

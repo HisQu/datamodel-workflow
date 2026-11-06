@@ -25,6 +25,8 @@ export interface DrawnAnnotations {
 }
 
 interface DocumentPartsProps {
+  /** Visibility affects the entity overlay only; its label palette and statement evidence stay fixed. */
+  readonly showEntityAnnotations?: boolean;
   /** Only the document page opts into local segment navigation; embedded text opens content. */
   readonly segmentLinks?: "local";
   /** Graph source keys carry identity, not a human segment name or a content address. */
@@ -71,9 +73,9 @@ function labelledBars(text: string, marks: readonly EvidenceMark[]): SpannedAnno
  * in a column next to its part; in a narrow pane it follows the part's text. The Documents
  * page's one view of the text: no second copy of it (F94).
  */
-export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null, segmentLinks, projected = false, names = NO_LABEL_NAMES }: DocumentPartsProps) {
+export default function DocumentParts({ document, annotations, evidence, asides = NO_ASIDES, heads = NO_ASIDES, askInProject, askWith = null, segmentLinks, projected = false, names = NO_LABEL_NAMES, showEntityAnnotations = true }: DocumentPartsProps) {
   const { t } = useTranslation();
-  const placement = useMemo(() => placeAnnotations(document, annotations?.annotations ?? []), [document, annotations]);
+  const placement = useMemo(() => placeAnnotations(document, showEntityAnnotations ? annotations?.annotations ?? [] : []), [document, annotations, showEntityAnnotations]);
   const evidenceMarks = evidence?.marks;
   const evidenceByPart = useMemo(() => placeEvidence(document, evidenceMarks ?? []), [document, evidenceMarks]);
   const pages = useMemo(() => pageMapOf(document.metadata), [document.metadata]);

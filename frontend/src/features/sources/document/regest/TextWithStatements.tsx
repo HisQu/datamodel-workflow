@@ -7,7 +7,7 @@ import type { ChatReference } from "../../../chatReferences";
 import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, mostSpecificClasses, nestSaid, saidFirst, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
 import { useAboxViewProfile } from "../../../knowledgeData/abox/aboxViewProfile";
 import { statementCard } from "../../../knowledgeData/abox/statementCard";
-import { DetailLevelContext, useDetailLevel } from "../../../knowledgeData";
+import { DetailLevelContext } from "../../../knowledgeData";
 import { termName, useTermCardsByCommit } from "../../../ontology";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
 import { conclusionsOf } from "./conclusions/regestConclusions";
@@ -15,6 +15,7 @@ import PartStatements from "./PartStatements";
 import { partFacts, regestSummary, type TextFacts } from "./regestFacts";
 import RegestHeader, { TextHead } from "./RegestHeader";
 import RegestSections from "./RegestSections";
+import { useRegestReadability } from "./useRegestReadability";
 import { itemKeys, regestParts, type PlacedStatement, type RegestResult } from "./regestParts";
 
 interface TextWithStatementsProps {
@@ -146,7 +147,7 @@ export default function TextWithStatements({ document, project, results, annotat
       });
     },
   };
-  const [level, setLevel] = useDetailLevel();
+  const readability = useRegestReadability();
   const readings = useMemo(() => ({ dates: profile?.dates ?? null, amounts: profile?.amounts ?? null }), [profile]);
   // The regest's header and each text's head (Daniel's render_vita and render_source), from the profile's `texts`.
   const nameOf = useCallback((iri: string) => {
@@ -160,13 +161,14 @@ export default function TextWithStatements({ document, project, results, annotat
   const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} />;
   return (
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
-      <DetailLevelContext.Provider value={level}>
-      {profile === null ? null : <RegestHeader summary={lines.length === 0 ? null : summary} level={level} onLevel={setLevel} />}
+      <DetailLevelContext.Provider value={readability.level}>
+      <RegestHeader summary={profile === null || lines.length === 0 ? null : summary} {...readability} />
       <DocumentParts
         segmentLinks={segmentLinks}
         heads={heads}
         document={document}
         annotations={annotations}
+        showEntityAnnotations={readability.entities}
         evidence={marks.length === 0 ? null : { marks, ...focus }}
         asides={new Map([...partLines].map(([segmentPath, items]) => [segmentPath, statementsOf(segmentPath, items)]))}
         askInProject={askInProject}

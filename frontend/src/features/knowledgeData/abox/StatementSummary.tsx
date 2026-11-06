@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import Chip from "../../../ui/feedback/Chip";
 import { classNames } from "../../../ui/styles/classNames";
@@ -68,6 +68,8 @@ export default function StatementSummary({ readings = NO_READINGS, references = 
 
 function Summary({ layout, note, modelCommit, cards, number, shape }: Omit<StatementSummaryProps, "readings" | "references">) {
   const { t } = useTranslation();
+  const globalLevel = useContext(DetailLevelContext);
+  const [more, setMore] = useState(false);
   // What it says, as one whole: each part under the value that names it (`nestSaid`).
   const [main, ...others] = nestSaid(layout.said);
   const card = statementCard(main, shape);
@@ -81,24 +83,25 @@ function Summary({ layout, note, modelCommit, cards, number, shape }: Omit<State
   // it; technical opens the fold. The note is the agent's reasoning, not what the data says, so it never stands open
   // beside the claim (usability round 4: "Move it under Evidence (Details) or Technical"); a statement without evidence
   // shows its note at the technical level only.
-  const level = useContext(DetailLevelContext);
+  const level = globalLevel === "essentials" && more ? "details" : globalLevel;
   const noteText = note === "" || level === "essentials" ? null : <p className="app-text-muted text-xs">{note}</p>;
   const evidence = <>{layout.evidence.map(separated)}{noteText}</>;
   return (
-    <div className="space-y-1">
+    <DetailLevelContext.Provider value={level}><div className="space-y-1">
       {card !== null ? <Card card={card} number={numbered} cards={cards} commit={modelCommit} participation={shape?.participation ?? null} />
         : main === undefined ? null : <NestedValue description={main} cards={cards} commit={modelCommit} number={numbered} top />}
       {others.map(separated)}
+      {globalLevel !== "essentials" || layout.evidence.length === 0 ? null : <button type="button" className="app-link text-xs" aria-expanded={more} onClick={() => { setMore(!more); }}>{t("sources.document.regest.more")}</button>}
       {layout.evidence.length === 0 ? (level === "technical" ? noteText : null) : (level === "essentials" && main !== undefined) ? null : main === undefined ? (
         // A line that is only evidence sits in its part's one evidence fold (PartStatements): shown as it is, no label.
         <div className="space-y-1 text-xs">{evidence}</div>
       ) : (
-        <details className="space-y-1 text-xs" open={level === "technical"}>
+        <details className="space-y-1 text-xs" open={level === "technical" || (globalLevel === "essentials" && more)}>
           <summary className="app-text-muted w-fit cursor-pointer">{t("data.abox.evidence")}</summary>
           {evidence}
         </details>
       )}
-    </div>
+    </div></DetailLevelContext.Provider>
   );
 }
 

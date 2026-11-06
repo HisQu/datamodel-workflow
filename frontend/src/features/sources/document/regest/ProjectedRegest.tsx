@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import type { RegestDocument, RegestView } from "../../../../api/knowledgeData/regestApi";
@@ -7,9 +7,11 @@ import { iriLocalName } from "../../../../shared/references/shortReferences";
 import Chip from "../../../../ui/feedback/Chip";
 import type { EvidenceFocus } from "../../../annotation";
 import { AskInChatButton, type ChatReference } from "../../../chatReferences";
+import { DetailLevelContext } from "../../../knowledgeData";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
 import { adaptRegest } from "./regestProjection";
-import { RegestCounts } from "./RegestHeader";
+import RegestHeader from "./RegestHeader";
+import { useRegestReadability } from "./useRegestReadability";
 
 /** Plain graph details: each node once; shared and cyclic relationships are links, never a tree. */
 export default function ProjectedRegest({ view, document, annotations, askInProject, askWith }: {
@@ -17,6 +19,7 @@ export default function ProjectedRegest({ view, document, annotations, askInProj
   askInProject: string | undefined; askWith: Omit<ChatReference, "quote"> | null;
 }) {
   const { t } = useTranslation();
+  const readability = useRegestReadability();
   const shown = useMemo(() => adaptRegest(view, document), [view, document]);
   const statements = shown.nodes.filter((node) => node.roles.includes("statement"));
   const container = useRef<HTMLDivElement>(null);
@@ -30,17 +33,26 @@ export default function ProjectedRegest({ view, document, annotations, askInProj
     });
   } };
   return <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") select([]); }}>
-    <RegestCounts summary={{ texts: shown.document.segments.length, statements: statements.length, accepted: statements.filter((node) => node.source !== null).length, proposed: 0, years: null }} />
-    <DocumentParts document={shown.document} names={shown.names} annotations={annotations} evidence={{ marks: shown.marks, ...focus }} asides={new Map([...shown.byPart].map(([key, nodes]) => [key, <ProjectedDetails key={key} nodes={nodes} allNodes={shown.nodes} focus={focus} askInProject={askInProject} />]))} projected askInProject={askInProject} askWith={askWith} />
+    <DetailLevelContext.Provider value={readability.level}>
+    <RegestHeader {...readability} summary={{ texts: shown.document.segments.length, statements: statements.length, accepted: statements.filter((node) => node.source !== null).length, proposed: 0, years: null }} />
+    <DocumentParts document={shown.document} names={shown.names} annotations={annotations} showEntityAnnotations={readability.entities} evidence={{ marks: shown.marks, ...focus }} asides={new Map([...shown.byPart].map(([key, nodes]) => [key, <ProjectedDetails key={key} nodes={nodes} allNodes={shown.nodes} focus={focus} askInProject={askInProject} />]))} projected askInProject={askInProject} askWith={askWith} />
     {shown.unplaced.length === 0 ? null : <section><h4>{t("sources.document.regest.unplaced")}</h4><ProjectedDetails nodes={shown.unplaced} allNodes={shown.nodes} focus={focus} askInProject={askInProject} /></section>}
+    </DetailLevelContext.Provider>
   </div>;
 }
 
 type Nodes = ReturnType<typeof adaptRegest>["nodes"];
-function ProjectedDetails({ nodes, allNodes, focus, askInProject }: {
-  nodes: Nodes; allNodes: Nodes; focus: EvidenceFocus; askInProject: string | undefined;
-}) {
-  return <ul className="space-y-1 text-sm">{nodes.map((node) => {
+interface DetailsProps { allNodes: Nodes; focus: EvidenceFocus; askInProject: string | undefined }
+function ProjectedDetails({ nodes, ...props }: DetailsProps & { nodes: Nodes }) {
+  return <ul className="space-y-1 text-sm">{nodes.map((node) => <ProjectedItem key={node.key} node={node} {...props} />)}</ul>;
+}
+
+function ProjectedItem({ node, allNodes, focus, askInProject }: DetailsProps & { node: Nodes[number] }) {
+  const { t } = useTranslation();
+  const level = useContext(DetailLevelContext);
+  const [more, setMore] = useState(false);
+  const opened = more || focus.selected.has(node.key);
+  const relations = node.relations.filter((edge) => edge.source === node.key && allNodes.some((node) => node.key === edge.target));
   const labels = new Map(node.labels);
   const name = (key: string) => labels.get(key) ?? iriLocalName(key);
   const value = (term: RegestView["triples"][number]["object"]) => "lexical_form" in term ? term.lexical_form : name("value" in term ? term.value : `_:${term.label}`);
@@ -48,6 +60,11 @@ function ProjectedDetails({ nodes, allNodes, focus, askInProject }: {
     <button type="button" className="app-link" aria-pressed={focus.selected.has(node.key)} onClick={() => { focus.onSelect([node.key]); }}>#{node.number} {node.kinds.map((kind) => <Chip key={kind}>{kind}</Chip>)}</button>
     {focus.selected.has(node.key) && askInProject !== undefined ? <AskInChatButton projectId={askInProject} subject={{ reference: node.source ?? node.key, name: node.title }} /> : null}
     <dl>{node.members.filter((triple) => triple.predicate.value !== RDF_TYPE).map((triple, index) => <div key={index}><dt className="inline">{name(triple.predicate.value)} · </dt><dd className="inline">{value(triple.object)}</dd></div>)}</dl>
-    {node.relations.filter((edge) => edge.source === node.key && allNodes.some((node) => node.key === edge.target)).map((edge) => <p key={`${edge.predicate}:${edge.target}`}>{edge.label ?? name(edge.predicate)} <button type="button" className="app-link" onClick={() => { focus.onSelect([edge.target]); }}>{allNodes.find((node) => node.key === edge.target)?.title}</button></p>)}
-  </li>; })}</ul>;
+    {level !== "essentials" || relations.length === 0 ? null : <button type="button" className="app-link text-xs" aria-expanded={opened} onClick={() => { if (focus.selected.has(node.key)) focus.onSelect([node.key]); setMore(!opened); }}>{t("sources.document.regest.more")}</button>}
+    {level === "essentials" && !opened ? null : relations.map((edge) => <p key={`${edge.predicate}:${edge.target}`}>{edge.label ?? name(edge.predicate)} <button type="button" className="app-link" onClick={() => { focus.onSelect([edge.target]); }}>{allNodes.find((node) => node.key === edge.target)?.title}</button></p>)}
+    {level !== "technical" ? null : <div className="app-text-muted break-all text-xs">
+      <pre className="whitespace-pre-wrap">{[node.key, ...node.classes, ...node.members.map((triple) => JSON.stringify(triple))].join("\n")}</pre>
+      {node.anchors.map((anchor, index) => <p key={index}><code>{anchor.status} {anchor.source} {anchor.start}–{anchor.end} {anchor.target} {anchor.quote}</code></p>)}
+    </div>}
+  </li>;
 }
