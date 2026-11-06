@@ -45,7 +45,9 @@ describe("the tab layout (F90)", () => {
     const first = controller.getSnapshot().activeTab;
     controller.open(first, "/workflows", "newTab");
     controller.open(first, "/items/example@v1", "beside");
-    controller.open(controller.getSnapshot().activeTab, "/threads/running", "newTab");
+    const right = controller.listTabs().find(({ name }) => name === "/items/example@v1")?.id;
+    if (right === undefined) throw new Error("missing right-pane tab");
+    controller.open(right, "/threads/running", "newTab");
     const groups = [...new Set(tabsOf(controller.model).map((tab) => tab.getParent()))];
     const other = groups[1 - side];
     if (!(other instanceof TabSetNode)) throw new Error("missing other pane");
