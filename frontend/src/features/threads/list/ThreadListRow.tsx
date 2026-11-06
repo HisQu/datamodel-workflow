@@ -1,5 +1,5 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { PersonPlacementEvent } from "../../../api/threads/placementsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
@@ -99,8 +99,8 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
             }
       }
     >
-      <Link
-        to={appPaths.thread(summary.threadId)}
+      <WorkspaceLink
+        route={appPaths.thread(summary.threadId)}
         className={classNames("app-nav-item block space-y-0.5 px-2 py-1.5 text-sm", selected && "app-nav-item-active")}
         aria-current={selected ? "page" : undefined}
         aria-keyshortcuts={drag?.onMove === undefined ? undefined : "Alt+ArrowUp Alt+ArrowDown"}
@@ -126,7 +126,7 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
           <ThreadRowMeta hostName={hostName} lastActivityAt={facts.lastActivityAt} fork={summary.parent !== null} className="ml-auto max-w-full group-focus-within:invisible group-hover:invisible" />
         </span>
         {hostName === null && approvals.length > 0 ? <ToolApprovalInboxHint approvals={approvals} connectorId={summary.attachedConnector} /> : null}
-      </Link>
+      </WorkspaceLink>
       {/* On the second line's right, where the last activity is; above the rows below it. */}
       <span className="absolute bottom-1 right-1 z-10 flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
         <ThreadRowActions

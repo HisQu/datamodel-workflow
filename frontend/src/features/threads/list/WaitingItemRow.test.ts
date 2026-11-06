@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -18,7 +19,7 @@ async function shown(language: string, item: RunlessItem): Promise<HTMLElement> 
   await i18n.changeLanguage(language);
   const container = document.createElement("div");
   const root = createRoot(container);
-  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement("ul", null, createElement(WaitingItemRow, { item }))))); await Promise.resolve(); });
+  await act(async () => { root.render(withWorkspace(createElement(MemoryRouter, null, createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement("ul", null, createElement(WaitingItemRow, { item })))))); await Promise.resolve(); });
   return container;
 }
 

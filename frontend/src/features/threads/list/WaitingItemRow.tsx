@@ -1,5 +1,5 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useDocumentLabel } from "../../sources";
@@ -17,13 +17,13 @@ export default function WaitingItemRow({ item }: { item: RunlessItem }) {
   const kind = t(item.kind === "changeSet" ? "threads.toolTurn.valueKinds.change_set" : "reviews.kinds.knowledge_data");
   return (
     <li>
-      <Link to={item.href} className="app-inbox-row app-card block space-y-1 p-2">
+      <WorkspaceLink route={item.href} className="app-inbox-row app-card block space-y-1 p-2">
         <span className="app-title block min-w-0 break-words text-sm font-semibold" title={title}>
           <span className="app-text-muted font-normal">{kind} · </span>
           {title}
         </span>
         <span className="app-text-muted block text-xs">{formatTimeAgo(item.at, i18n.resolvedLanguage)}</span>
-      </Link>
+      </WorkspaceLink>
     </li>
   );
 }

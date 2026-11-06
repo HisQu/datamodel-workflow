@@ -1,5 +1,5 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { ItemMadeBy } from "../../../api/content/authoring/processAuthoringApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ItemReferenceName from "../ItemReferenceName";
@@ -12,23 +12,23 @@ export default function MadeByText({ madeBy }: { madeBy: ItemMadeBy | null }) {
   }
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-      <Link to={appPaths.review(madeBy.changeSetId)} className="app-link underline">{t("authoring.artifactPage.changeSet")}</Link>
+      <WorkspaceLink route={appPaths.review(madeBy.changeSetId)} className="app-link underline">{t("authoring.artifactPage.changeSet")}</WorkspaceLink>
       {madeBy.workflow === null ? (
         <span className="app-text-muted">{t("authoring.artifactPage.byPerson")}</span>
       ) : (
         <span>
-          {t("authoring.artifactPage.byWorkflow")} <Link to={appPaths.workflow(madeBy.workflow)} className="app-link underline"><ItemReferenceName reference={madeBy.workflow} link={false} /></Link>
+          {t("authoring.artifactPage.byWorkflow")} <WorkspaceLink route={appPaths.workflow(madeBy.workflow)} className="app-link underline"><ItemReferenceName reference={madeBy.workflow} link={false} /></WorkspaceLink>
         </span>
       )}
       {madeBy.originEntries.map((origin) => {
         const [threadId = "", entry = ""] = origin.split("#");
         return (
-          <Link key={origin} to={appPaths.thread(threadId, Number(entry) || null)} className="app-link underline">
+          <WorkspaceLink key={origin} route={appPaths.thread(threadId, Number(entry) || null)} className="app-link underline">
             {t("authoring.artifactPage.threadEntry", { entry })}
-          </Link>
+          </WorkspaceLink>
         );
       })}
-      {madeBy.originEntries.length === 0 && madeBy.thread !== null ? <Link to={appPaths.thread(madeBy.thread)} className="app-link underline">{t("authoring.artifactPage.thread")}</Link> : null}
+      {madeBy.originEntries.length === 0 && madeBy.thread !== null ? <WorkspaceLink route={appPaths.thread(madeBy.thread)} className="app-link underline">{t("authoring.artifactPage.thread")}</WorkspaceLink> : null}
     </p>
   );
 }

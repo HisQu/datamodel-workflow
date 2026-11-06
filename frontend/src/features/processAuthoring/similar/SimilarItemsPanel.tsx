@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import Section from "../../../ui/forms/Section";
@@ -45,7 +45,7 @@ function SimilarSearch({ projectId, kind, query, excludeItemId }: { projectId: s
             </div>
             {item.description === "" ? null : <p className="app-text-muted line-clamp-2">{item.description}</p>}
             <div className="flex flex-wrap items-center gap-2">
-              <Link className="app-link underline" to={item.kind === "workflow" ? appPaths.workflow(item.reference) : appPaths.item(item.reference)}>{t("authoring.similar.open")}</Link>
+              <WorkspaceLink className="app-link underline" route={item.kind === "workflow" ? appPaths.workflow(item.reference) : appPaths.item(item.reference)}>{t("authoring.similar.open")}</WorkspaceLink>
               {item.kind === "step" || item.kind === "workflow" ? <AppButton size="xs" variant="ghost" onClick={() => { setUsing(item); }}>{t("authoring.similar.use")}</AppButton> : null}
             </div>
           </li>

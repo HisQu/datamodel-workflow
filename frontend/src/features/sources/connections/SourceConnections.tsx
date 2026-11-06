@@ -1,7 +1,7 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useId, useCallback, useEffect } from "react";
 import { shortReference } from "../../../shared/references/shortReferences";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
@@ -73,7 +73,7 @@ function ConnectionRow({ view, corpusName, mayUpdate, refresh }: {
           ) : (
             <a className="app-link break-all underline" href={upstream.href} target="_blank" rel="noreferrer">{upstream.label}</a>
           )}
-          <span role="status">{request?.thread ? <Link className="app-link underline" to={appPaths.thread(request.thread)}>{label}</Link> : label}</span>
+          <span role="status">{request?.thread ? <WorkspaceLink className="app-link underline" route={appPaths.thread(request.thread)}>{label}</WorkspaceLink> : label}</span>
         </p>
         {(status === "update_available" || status === "up_to_date") && mayUpdate ? <AppButton size="sm" disabled={state.status === "submitting"}
           onClick={() => { submit(async () => { await requestSourceUpdate(connection); refresh(); }); }}>{t("sources.connections.updateNow")}</AppButton> : null}

@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../../shell/workspace";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { processTerm } from "../../../../api/content/processTerms";
 import { listWorkflows, listWorkflowsGiving, type WorkflowListing } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
@@ -94,7 +94,7 @@ function ReleaseChoice({ intent, requestKey, onStarted }: PreparationViewProps<R
             onChoose={() => { setPicked(candidate.reference); }}
             title={`${candidate.name} · ${t("threads.prepare.run.steps", { count: candidate.stepCount })}`}
             description={candidate.description}
-            aside={<Link to={appPaths.workflow(candidate.reference)} className="app-link text-xs">{t("threads.prepare.run.openWorkflow")}</Link>}
+            aside={<WorkspaceLink route={appPaths.workflow(candidate.reference)} className="app-link text-xs">{t("threads.prepare.run.openWorkflow")}</WorkspaceLink>}
           />
         ))}
       </FieldGroup>

@@ -1,6 +1,5 @@
 import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { StepDisplayState } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { WorkspaceLink } from "../../../shell/workspace";
@@ -24,8 +23,8 @@ export function NodeTitle({ node, title, stretched = false, className }: { node:
     return <span className={titleClass} title={title}>{title}</span>;
   }
   return (
-    <Link
-      to={address}
+    <WorkspaceLink
+      route={address}
       title={title}
       className={classNames(
         titleClass,
@@ -34,7 +33,7 @@ export function NodeTitle({ node, title, stretched = false, className }: { node:
       )}
     >
       {title}
-    </Link>
+    </WorkspaceLink>
   );
 }
 
@@ -69,7 +68,7 @@ export function NodeControls({ node, title }: { node: GraphNode; title: string }
         </button>
       ) : null}
       {threadLink === null ? null : (
-        <WorkspaceLink route={threadLink} placement="beside" className={linkClass} ariaLabel={t("workflows.node.showInThreadNamed", { name: title })}>
+        <WorkspaceLink route={threadLink} placement="content" className={linkClass} ariaLabel={t("workflows.node.showInThreadNamed", { name: title })}>
           {t("workflows.node.showInThread")}
         </WorkspaceLink>
       )}
@@ -85,14 +84,14 @@ function ArtifactLinks({ node, title, className }: { node: Extract<GraphNode, { 
   return (
     <>
       {producer === null ? null : (
-        <Link to={appPaths.workflow(producer)} className={className} aria-label={t("workflows.node.openProducerNamed", { name: title })}>
+        <WorkspaceLink route={appPaths.workflow(producer)} className={className} aria-label={t("workflows.node.openProducerNamed", { name: title })}>
           {t("workflows.node.openProducer")}
-        </Link>
+        </WorkspaceLink>
       )}
       {thread === null ? null : (
-        <Link to={appPaths.thread(thread)} className={className} aria-label={t("workflows.node.openProducerThreadNamed", { name: title })}>
+        <WorkspaceLink route={appPaths.thread(thread)} className={className} aria-label={t("workflows.node.openProducerThreadNamed", { name: title })}>
           {t("workflows.node.openProducerThread")}
-        </Link>
+        </WorkspaceLink>
       )}
     </>
   );
@@ -175,7 +174,7 @@ export function StepStateChip({ state, link = null, title = "" }: { state: StepD
     return <span className={className}>{stepStateText(state, t)}</span>;
   }
   return (
-    <WorkspaceLink route={link} placement="beside" className={classNames(className, "nodrag nopan relative z-10 underline-offset-2 hover:underline")} ariaLabel={t("workflows.node.showInThreadNamed", { name: title })}>
+    <WorkspaceLink route={link} placement="content" className={classNames(className, "nodrag nopan relative z-10 underline-offset-2 hover:underline")} ariaLabel={t("workflows.node.showInThreadNamed", { name: title })}>
       {stepStateText(state, t)}
     </WorkspaceLink>
   );

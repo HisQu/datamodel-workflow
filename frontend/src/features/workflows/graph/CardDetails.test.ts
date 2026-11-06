@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -30,8 +31,8 @@ it.each([
   const root = createRoot(container);
   try {
     await act(async () => {
-      root.render(createElement(MemoryRouter, null, createElement(ItemNameContext.Provider, { value: names },
-        createElement(CardDetails, { node, title: node.step.definition.name, context: { catalogue, numberOf: () => null, previousStep: null, axes: null }, style: {} }))));
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ItemNameContext.Provider, { value: names },
+        createElement(CardDetails, { node, title: node.step.definition.name, context: { catalogue, numberOf: () => null, previousStep: null, axes: null }, style: {} })))));
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); });
@@ -57,9 +58,9 @@ it("puts the Run's lines in the card's one scrolling list", async () => {
   const root = createRoot(container);
   try {
     await act(async () => {
-      root.render(createElement(MemoryRouter, null, createElement(ItemNameContext.Provider, { value: names },
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ItemNameContext.Provider, { value: names },
         createElement(RunStepDetails.Provider, { value: runLines },
-          createElement(CardDetails, { node, title: "A step", context: { catalogue, numberOf: () => null, previousStep: null, axes: null }, style: {} })))));
+          createElement(CardDetails, { node, title: "A step", context: { catalogue, numberOf: () => null, previousStep: null, axes: null }, style: {} }))))));
       await Promise.resolve();
     });
     const lists = container.querySelectorAll("dl.app-flow-details-lines");

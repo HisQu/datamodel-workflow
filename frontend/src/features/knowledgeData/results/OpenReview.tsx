@@ -1,11 +1,10 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { openReview } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { AcceptanceStep, CurationState } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import { appPaths } from "../../../shared/routing/appPaths";
-import { useWorkspace } from "../../../shell/workspace";
+import { WorkspaceLink, useWorkspace } from "../../../shell/workspace";
 
 /**
  * "Open its review" for a result that waits (F84 §9): its acceptance step in its Thread,
@@ -19,7 +18,7 @@ export default function OpenReview({ source, state, review }: { source: string; 
   const submission = useSubmission();
   if (state !== "proposed") return null;
   if (review !== null) {
-    return <Link className="app-link text-xs" to={appPaths.thread(review.threadId)}>{t("data.review.open")}</Link>;
+    return <WorkspaceLink className="app-link text-xs" route={appPaths.thread(review.threadId)}>{t("data.review.open")}</WorkspaceLink>;
   }
   const open = () => {
     submission.submit(async () => {

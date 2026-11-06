@@ -42,6 +42,7 @@
     },
     "title": "Connections"
   },
+  "contentView": {"opens": "Content opens"},
   "displayName": "Name",
   "email": "Email",
   "helpView": {"newTab": "In a new tab", "opens": "Help opens", "samePage": "In place of the page"},

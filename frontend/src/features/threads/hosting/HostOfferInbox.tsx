@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { InboxArrowDownIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { openHostOffers, useHostOfferInbox } from "./incomingHostOffers";
@@ -27,13 +27,13 @@ export default function HostOfferInbox() {
         {offers.map((offer) => (
           <li key={offer.offerId} className="text-xs">
             {offer.state === "requested" ? (
-              <Link to={appPaths.thread(offer.threadId)} className="app-action-link block">
+              <WorkspaceLink route={appPaths.thread(offer.threadId)} className="app-action-link block">
                 {t("threads.inbox.hostRequest", { from: offer.toDisplayName, title: offer.threadTitle })}
-              </Link>
+              </WorkspaceLink>
             ) : (
-              <Link to={appPaths.threadHostOffer(offer.threadId, offer.offerId)} className="app-action-link block">
+              <WorkspaceLink route={appPaths.threadHostOffer(offer.threadId, offer.offerId)} className="app-action-link block">
                 {t("threads.inbox.hostOffer", { from: offer.fromDisplayName, title: offer.threadTitle })}
-              </Link>
+              </WorkspaceLink>
             )}
             <span className="app-text-muted block text-[11px]">
               {t("threads.inbox.expires", { expires: formatDateTime(offer.expiresAt, i18n.resolvedLanguage) })}

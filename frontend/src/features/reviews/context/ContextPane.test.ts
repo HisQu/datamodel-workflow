@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -32,7 +33,7 @@ afterEach(() => {
 
 function show(marks: readonly ReviewMark[], unit: ReviewUnit = UNIT) {
   act(() => {
-    root.render(createElement(MemoryRouter, null, createElement(ContextPane, {
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ContextPane, {
       unit,
       review: fictionalReview(),
       marks,
@@ -44,7 +45,7 @@ function show(marks: readonly ReviewMark[], unit: ReviewUnit = UNIT) {
       onDiscussionChanged: () => undefined,
       onRequestsChanged: () => undefined,
       discussionRef: null,
-    })));
+    }))));
   });
 }
 

@@ -391,6 +391,8 @@ class UserRepository:
             fields["preferences.workflow_graph_layout"] = change.workflow_graph_layout.value
         if change.open_help_in_new_tab is not None:
             fields["preferences.open_help_in_new_tab"] = change.open_help_in_new_tab
+        if change.open_content_in_new_tab is not None:
+            fields["preferences.open_content_in_new_tab"] = change.open_content_in_new_tab
         if change.auto_settle_after is not None:
             fields["preferences.auto_settle_after"] = change.auto_settle_after.value
         added: dict[str, object] = {}

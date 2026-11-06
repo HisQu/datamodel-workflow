@@ -46,7 +46,7 @@ function TermUseRow({ use }: { use: TermUse }) {
   return (
     <li className="flex flex-wrap items-center gap-2 text-sm">
       <CurationStateBadge state={use.state} />
-      <WorkspaceLink route={proposalPath(use.source)} placement="beside" className="app-link">
+      <WorkspaceLink route={proposalPath(use.source)} placement="content" className="app-link">
         {usesText([use], t)}
       </WorkspaceLink>
       <DocumentVersionName reference={use.document} />

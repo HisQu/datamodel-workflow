@@ -1,3 +1,4 @@
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -29,7 +30,7 @@ vi.mock("./incomingHostOffers", () => ({ useHostOfferInbox: () => inbox, openHos
 
 function rendered(): string {
   const router = createMemoryRouter([{ path: "*", element: createElement(HostOfferInbox) }]);
-  return renderToString(createElement(RouterProvider, { router }));
+  return renderToString(withWorkspace(createElement(RouterProvider, { router }), router));
 }
 
 describe("HostOfferInbox", () => {

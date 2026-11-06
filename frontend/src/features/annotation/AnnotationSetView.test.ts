@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../shell/workspace/workspaceTestFixture";
 import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -56,7 +57,7 @@ function Review({ problems }: { problems: AnswerProblems }) {
 
 async function render(problems: AnswerProblems = NO_ANSWER_PROBLEMS) {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(Review, { problems })));
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(Review, { problems }))));
     await Promise.resolve();
   });
 }
@@ -172,7 +173,7 @@ it("names the label list without a hash", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   try {
     await act(async () => {
-      root.render(createElement(MemoryRouter, null, createElement(AnnotationSetView, { output: reviewed })));
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(AnnotationSetView, { output: reviewed }))));
       await Promise.resolve();
     });
     // The line itself; the raw references stay in its closed Details, on request (AB-1's technical details).

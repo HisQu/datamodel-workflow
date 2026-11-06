@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../../shell/workspace/workspaceTestFixture";
 import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -14,7 +15,7 @@ import { listedWorkflow } from "../../../workflows/list/workflowListFixtures";
 import AuthorPreparation from "./AuthorPreparation";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }) }));
+vi.mock("../../../../shell/workspace", async (original) => ({ ...await original(), useWorkspace: () => ({ open: vi.fn() }) }));
 vi.mock("../../../changeSets/ChangeSetPicker", () => ({ default: () => null }));
 vi.mock("../../../changeSets/changeSetChoice", () => ({ commitToChangeSet: vi.fn().mockResolvedValue({ kind: "proposed", changeSetId: "cs-1" }) }));
 vi.mock("../../../../api/content/changeSetsApi", () => ({ readChangeSetHead: vi.fn().mockResolvedValue("head-1") }));
@@ -67,7 +68,7 @@ it("opens the edit's Thread after a save by hand, past the draft guard of the fo
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
-    await act(async () => { root.render(createElement(RouterProvider, { router })); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => { root.render(withWorkspace(createElement(RouterProvider, { router }), router)); await new Promise((resolve) => setTimeout(resolve, 0)); });
     await act(async () => { button(container, "type").click(); await Promise.resolve(); });
     await act(async () => { button(container, "authoring.changeSet.add").click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
@@ -90,7 +91,7 @@ it("asks the draft guard before another way closes the manual editor with unsave
   const way = (key: string) => [...container.querySelectorAll("label")].find((label) => label.textContent.includes(key));
   const agentWay = () => way("threads.prepare.author.agent");
   try {
-    await act(async () => { root.render(createElement(RouterProvider, { router })); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => { root.render(withWorkspace(createElement(RouterProvider, { router }), router)); await new Promise((resolve) => setTimeout(resolve, 0)); });
     await act(async () => { way("threads.prepare.author.byHand")?.click(); await Promise.resolve(); });
     await act(async () => { button(container, "type").click(); await Promise.resolve(); });
     await act(async () => { agentWay()?.click(); await Promise.resolve(); });
@@ -115,7 +116,7 @@ it("shows only the editor for an edit asked for by hand", async () => {
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
-    await act(async () => { root.render(createElement(RouterProvider, { router })); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => { root.render(withWorkspace(createElement(RouterProvider, { router }), router)); await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(button(container, "type")).toBeTruthy();
     expect(container.textContent).not.toContain("threads.prepare.author.how");
     expect(container.textContent).not.toContain("threads.prepare.author.agent");
@@ -136,7 +137,7 @@ it("offers only the message to the agent for an edit asked for in a Thread", asy
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
-    await act(async () => { root.render(createElement(RouterProvider, { router })); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => { root.render(withWorkspace(createElement(RouterProvider, { router }), router)); await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(container.textContent).not.toContain("threads.prepare.author.how");
     expect(container.textContent).not.toContain("threads.prepare.author.byHand");
     expect(container.querySelector("textarea")).not.toBeNull();
@@ -163,7 +164,7 @@ it("offers for a new prompt the Workflows module B would start that make one, af
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
-    await act(async () => { root.render(createElement(RouterProvider, { router })); await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await act(async () => { root.render(withWorkspace(createElement(RouterProvider, { router }), router)); await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(container.textContent).not.toContain("threads.prepare.author.how");
     await act(async () => { button(container, "errors.retry").click(); await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(container.textContent).toContain("Draft a prompt");

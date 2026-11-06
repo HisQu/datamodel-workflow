@@ -1,5 +1,5 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { ItemChange, Review } from "../../../api/content/reviewDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { FIELD_DIFF_KINDS } from "../diff/definitionKinds";
@@ -61,14 +61,14 @@ export default function ItemUnit({ item, review, edits }: { item: ItemChange; re
       {item.kind === "competency_question" && edits !== null ? <QuestionFold item={item} review={review} onChanged={onChanged} /> : null}
       <p className="flex flex-wrap items-center gap-3 text-xs">
         {item.newReference !== null ? (
-          <Link to={appPaths.item(item.newReference)} className="app-link underline">
+          <WorkspaceLink route={appPaths.item(item.newReference)} className="app-link underline">
             {t("reviews.item.openNew")}
-          </Link>
+          </WorkspaceLink>
         ) : null}
         {item.oldReference !== null ? (
-          <Link to={appPaths.item(item.oldReference)} className="app-link underline">
+          <WorkspaceLink route={appPaths.item(item.oldReference)} className="app-link underline">
             {t("reviews.item.openOld")}
-          </Link>
+          </WorkspaceLink>
         ) : null}
       </p>
     </div>

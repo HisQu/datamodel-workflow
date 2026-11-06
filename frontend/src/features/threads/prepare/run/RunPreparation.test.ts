@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -118,11 +119,11 @@ beforeEach(async () => {
   document.body.append(container);
   root = createRoot(container);
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(RunPreparation, {
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunPreparation, {
       intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null },
       requestKey: "request-1",
       onStarted: vi.fn(),
-    })));
+    }))));
     await settle(0);
   });
 });
@@ -268,12 +269,12 @@ it("starts a document's entry on the corpus it came with, whatever corpus is cho
   workedIn.corpusId = "charters";
   const prepareFromDocument = async () => {
     await act(async () => {
-      root.render(createElement(MemoryRouter, null, createElement(RunPreparation, {
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunPreparation, {
         key: "request-3",
         intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [{ document: HIT.document, label: "Charter 7" }], corpusVersion: `charters@${COMMIT}` },
         requestKey: "request-3",
         onStarted: vi.fn(),
-      })));
+      }))));
       await settle();
     });
   };
@@ -293,12 +294,12 @@ it("offers only the Workflows that take the document started from, each saying w
   expect(listStartWorkflows).not.toHaveBeenCalled();
   expect(container.querySelector("fieldset")?.textContent).toContain("Fictional guideline");
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(RunPreparation, {
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunPreparation, {
       key: "request-4",
       intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [{ document: HIT.document, label: "Charter 7" }], corpusVersion: `charters@${COMMIT}` },
       requestKey: "request-4",
       onStarted: vi.fn(),
-    })));
+    }))));
     await settle();
   });
   expect(listStartWorkflows).toHaveBeenCalledWith("fictional-project", expect.objectContaining({ subject: `charter-7@${"b".repeat(40)}` }), expect.anything());

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { appPaths, WORKFLOW_ADD_PARAMETER, WORKFLOW_THREAD_PARAMETER } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
@@ -14,7 +14,7 @@ import ProcessView from "../view/ProcessView";
 import { useProcessViewChoices } from "../view/useProcessViewChoices";
 import WorkflowActions from "./WorkflowActions";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
-import { usePaneRedirect, useTabTitle } from "../../../shell/workspace";
+import { WorkspaceLink, usePaneRedirect, useTabTitle } from "../../../shell/workspace";
 
 /**
  * `/workflows/<item id>@<version>`: one Workflow version, pipeline first (P-14). A Run of it
@@ -66,7 +66,7 @@ function WorkflowViewOf({ reference }: { reference: string }) {
             <h2 className="app-title text-xl font-bold">{state.value.workflow.name}</h2>
             {state.value.workflow.description === "" ? null : <p className="app-text-muted max-w-3xl text-sm">{state.value.workflow.description}</p>}
             <p className="app-text-muted flex items-center gap-1 text-xs">
-              <Link to={appPaths.item(reference)} className="app-link underline">{t("workflows.view.definition")}</Link>
+              <WorkspaceLink route={appPaths.item(reference)} className="app-link underline">{t("workflows.view.definition")}</WorkspaceLink>
               <CopyReference value={reference} />
             </p>
             {projectId === null ? null : (

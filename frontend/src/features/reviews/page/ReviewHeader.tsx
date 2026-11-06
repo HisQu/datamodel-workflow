@@ -1,5 +1,5 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { Review } from "../../../api/content/reviewDecoders";
 import { appPaths, entryNumberOfFragment } from "../../../shared/routing/appPaths";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
@@ -46,9 +46,9 @@ export default function ReviewHeader({ review, compact = false }: { review: Revi
           {changeSet.originThreadEntries.map((reference) => {
             const [threadId = "", fragment = ""] = reference.split("#");
             return (
-              <Link key={reference} to={appPaths.thread(threadId, entryNumberOfFragment(fragment))} className="app-link mr-2 underline">
+              <WorkspaceLink key={reference} route={appPaths.thread(threadId, entryNumberOfFragment(fragment))} className="app-link mr-2 underline">
                 {t("reviews.page.threadEntry", { number: fragment })}
-              </Link>
+              </WorkspaceLink>
             );
           })}
         </p>

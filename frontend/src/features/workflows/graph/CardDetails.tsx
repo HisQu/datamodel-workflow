@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useCallback, useContext, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { ItemReferenceName } from "../../items";
@@ -54,7 +54,7 @@ export default function CardDetails({ node, title, context, style }: { node: Gra
 
 function Value({ value }: { value: DetailValue }) {
   const text: ReactNode = value.code === true ? <code>{value.text}</code> : value.text;
-  let shown: ReactNode = value.link === undefined ? text : <Link to={value.link} className="app-link underline">{text}</Link>;
+  let shown: ReactNode = value.link === undefined ? text : <WorkspaceLink route={value.link} className="app-link underline">{text}</WorkspaceLink>;
   if (value.item !== undefined) shown = <ItemReferenceName reference={value.item} showVersion={false} fallback={value.text} />;
   return (
     <>

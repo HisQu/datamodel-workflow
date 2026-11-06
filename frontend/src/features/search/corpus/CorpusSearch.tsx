@@ -41,7 +41,7 @@ function scopeOf(corpora: readonly CorpusSummary[], excluded: ReadonlySet<string
  */
 export type CorpusHitAction = OpenHitAction | { readonly kind: "pick"; readonly onPick: (hit: CorpusSearchHit) => void };
 
-/** Results open their page at `routeOf`; a plain click and Enter open it at `placement` (F140: the Documents sidebar's beside). */
+/** Results open their page at `routeOf`; a plain click and Enter use the host's placement (F140: the Documents sidebar follows the content preference). */
 interface OpenHitAction {
   readonly kind: "open";
   readonly routeOf: (address: ContentAddress) => AppPath;

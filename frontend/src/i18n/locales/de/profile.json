@@ -42,6 +42,7 @@
     },
     "title": "Verbindungen"
   },
+  "contentView": {"opens": "Inhalte öffnen sich"},
   "displayName": "Name",
   "email": "E-Mail",
   "helpView": {

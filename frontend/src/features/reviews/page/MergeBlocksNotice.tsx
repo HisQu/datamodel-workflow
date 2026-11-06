@@ -1,5 +1,5 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { MergeBlocks, Review, ShapeViolation } from "../../../api/content/reviewDecoders";
 import { rebuildOnMyPc, updateFromMain } from "../../../api/threads/maintainedRebuildsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -112,7 +112,7 @@ function MaintainedBlocks({ review, onChanged }: { review: Review; onChanged: ()
             {t("reviews.mergeBlocks.updateFromMain")}
           </AppButton>
         ) : null}
-        {rebuild?.threadId == null ? null : <Link to={appPaths.thread(rebuild.threadId)} className="app-link underline">{t("reviews.mergeBlocks.openRebuild")}</Link>}
+        {rebuild?.threadId == null ? null : <WorkspaceLink route={appPaths.thread(rebuild.threadId)} className="app-link underline">{t("reviews.mergeBlocks.openRebuild")}</WorkspaceLink>}
       </div>
       {action.state.status === "failed" ? <ErrorNotice error={action.state.error} compact={true} /> : null}
     </div>

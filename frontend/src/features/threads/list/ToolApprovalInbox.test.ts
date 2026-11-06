@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -59,7 +60,7 @@ it.each([true, false])("renders listing approvals without reading the Thread (pa
   const root = createRoot(host);
   try {
     act(() => {
-      root.render(createElement(MemoryRouter, null, createElement(ThreadListRow, { summary, hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined })));
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadListRow, { summary, hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined }))));
     });
     expect(host.textContent).toContain("Tool approval · Run expand_entry on Desk PC");
     // T3 Code's labels (the orchestrator, 23:36): a pending approval is its own label, Approval.
@@ -73,7 +74,7 @@ it.each([true, false])("renders listing approvals without reading the Thread (pa
     expect(readThread).not.toHaveBeenCalled();
     expect(host.textContent).toContain("Tool approval · Run expand_entry on Desk PC");
     act(() => {
-      root.render(createElement(MemoryRouter, null, createElement(ThreadListRow, { summary: { ...summary, projection: { ...summary.projection, display_status: "working", waits: [] } }, hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined })));
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadListRow, { summary: { ...summary, projection: { ...summary.projection, display_status: "working", waits: [] } }, hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined }))));
     });
     expect(host.textContent).not.toContain("Tool approval");
     expect(host.textContent).toContain("Fictional preparation");

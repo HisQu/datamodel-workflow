@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { getExtraction } from "../../api/knowledgeData/knowledgeDataApi";
 import { readBatch } from "../../api/threads/batchesApi";
@@ -8,7 +8,7 @@ import { useLoad } from "../../shared/loading/useLoad";
 import ABoxView from "../knowledgeData/abox/ABoxView";
 import { assembledVita, assembleResults } from "../knowledgeData/abox/aboxViewModel";
 import LoadStatus from "../../ui/feedback/LoadStatus";
-import { useTabTitle } from "../../shell/workspace";
+import { WorkspaceLink, useTabTitle } from "../../shell/workspace";
 
 export default function BatchVitaPage() {
   const { batchId = "", vita = "" } = useParams();
@@ -28,10 +28,10 @@ export default function BatchVitaPage() {
     <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
     {state.status === "loaded" ? <>
       {!state.value.assembled.complete ? <p role="status" className="app-card p-3">{t("batches.partial")}: {t("batches.missingUnits")} {state.value.assembled.missingUnits.join(", ")}</p> : null}
-      <ul>{state.value.results.map((result) => <li key={result.source}><Link className="app-link underline" to={appPaths.extraction(result.threadId, result.outputEntry)}>{result.source}</Link></li>)}</ul>
+      <ul>{state.value.results.map((result) => <li key={result.source}><WorkspaceLink className="app-link underline" route={appPaths.extraction(result.threadId, result.outputEntry)}>{result.source}</WorkspaceLink></li>)}</ul>
       <ABoxView extraction={state.value.shown} statementParts={(number) => <div><span className="app-text-muted text-xs">{t("batches.statementParts")}</span><ul className="flex flex-wrap gap-2 text-xs">{state.value.assembled.membership[number - 1]?.map((source) => {
         const result = state.value.results.find((result) => result.source === source);
-        return result === undefined ? null : <li key={source}><Link className="app-link underline" to={appPaths.extraction(result.threadId, result.outputEntry)}>{source}</Link></li>;
+        return result === undefined ? null : <li key={source}><WorkspaceLink className="app-link underline" route={appPaths.extraction(result.threadId, result.outputEntry)}>{source}</WorkspaceLink></li>;
       })}</ul></div>} />
     </> : null}
   </div>;

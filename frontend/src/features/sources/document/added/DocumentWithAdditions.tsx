@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { listDocumentAnnotationSets } from "../../../../api/content/documentAnnotationsApi";
 import type { SourceDocument } from "../../../../api/content/sourcesApi";
 import { listAcceptedStatements, listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
@@ -151,7 +150,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
             <div className="flex flex-wrap items-center gap-2">
               <span className="app-label text-xs">{t("sources.document.added.statements")}</span>
               {resultSources.map((source, index) => (
-                <WorkspaceLink key={source} route={proposalPath(source)} placement="beside" className="app-link text-xs" title={t("sources.document.added.openResultHint")}>
+                <WorkspaceLink key={source} route={proposalPath(source)} placement="content" className="app-link text-xs" title={t("sources.document.added.openResultHint")}>
                   {resultSources.length === 1 ? t("sources.document.added.openResult") : t("sources.document.added.openResultNumbered", { number: index + 1 })}
                 </WorkspaceLink>
               ))}
@@ -166,6 +165,7 @@ export default function DocumentWithAdditions({ projectId, document }: DocumentW
         </ul>
       )}
       <TextWithStatements
+        segmentLinks="local"
         document={document}
         project={projectId}
         results={accepted}
@@ -207,7 +207,7 @@ function StatementsItem({ item, shown }: { item: AddedStatements; shown: string 
   return (
     <li className="flex flex-wrap items-center gap-2">
       <CurationStateBadge state={item.state} />
-      <WorkspaceLink route={proposalPath(item.source)} placement="beside" className="app-link">
+      <WorkspaceLink route={proposalPath(item.source)} placement="content" className="app-link">
         {t("sources.document.added.statementCount", { count: item.statements })}
       </WorkspaceLink>
       {item.document === shown ? null : (
@@ -223,16 +223,16 @@ function TargetLink({ target }: { target: AddedTarget }) {
   const { t } = useTranslation();
   switch (target.kind) {
     case "result":
-      return <WorkspaceLink route={proposalPath(target.source)} placement="beside" className="app-link text-xs" title={t("sources.document.added.openResultHint")}>{t("sources.document.added.openResult")}</WorkspaceLink>;
+      return <WorkspaceLink route={proposalPath(target.source)} placement="content" className="app-link text-xs" title={t("sources.document.added.openResultHint")}>{t("sources.document.added.openResult")}</WorkspaceLink>;
     case "review":
       return (
         <>
-          <Link className="app-link text-xs" to={appPaths.review(target.changeSetId)}>{t("sources.document.added.openReview")}</Link>
-          {target.origin === null ? null : <Link className="app-link text-xs" to={threadEntryPath(target.origin)}>{t("sources.document.added.openThread")}</Link>}
+          <WorkspaceLink className="app-link text-xs" route={appPaths.review(target.changeSetId)}>{t("sources.document.added.openReview")}</WorkspaceLink>
+          {target.origin === null ? null : <WorkspaceLink className="app-link text-xs" route={threadEntryPath(target.origin)}>{t("sources.document.added.openThread")}</WorkspaceLink>}
         </>
       );
     case "item":
-      return <Link className="app-link text-xs" to={appPaths.item(target.reference)} title={t("sources.document.added.openItemHint")}>{t("sources.document.added.openItem")}</Link>;
+      return <WorkspaceLink className="app-link text-xs" route={appPaths.item(target.reference)} title={t("sources.document.added.openItemHint")}>{t("sources.document.added.openItem")}</WorkspaceLink>;
   }
 }
 

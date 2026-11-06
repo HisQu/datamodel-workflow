@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -77,7 +78,7 @@ let host: HTMLDivElement;
 let root: Root;
 
 async function render(element: ReturnType<typeof createElement>) {
-  await act(async () => { root.render(createElement(MemoryRouter, null, element)); await Promise.resolve(); });
+  await act(async () => { root.render(withWorkspace(createElement(MemoryRouter, null, element))); await Promise.resolve(); });
   await act(async () => { await Promise.resolve(); });
 }
 function file(path: string, text: string): File {

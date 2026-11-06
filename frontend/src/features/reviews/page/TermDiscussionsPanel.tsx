@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { Discussion } from "../../../api/content/discussionsApi";
 import type { Review } from "../../../api/content/reviewDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -36,9 +36,9 @@ export default function TermDiscussionsPanel({ review, discussion, onChanged }: 
       </h3>
       {terms.map((iri) => (
         <div key={iri} className="space-y-1">
-          <Link className="app-action-link text-sm font-semibold" to={appPaths.ontology({ version: review.head, termIri: iri })} title={iri}>
+          <WorkspaceLink className="app-action-link text-sm font-semibold" route={appPaths.ontology({ version: review.head, termIri: iri })} title={iri}>
             {compactIri(iri)}
-          </Link>
+          </WorkspaceLink>
           <DiscussionPanel
             projectId={review.changeSet.projectId}
             subject={{ kind: "ontology_term", value: iri }}

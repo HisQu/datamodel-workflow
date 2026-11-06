@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../../shell/workspace";
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { itemIdOf } from "../../../../api/content/processDefinitions";
 import type { WorkflowListing, WorkflowSummary } from "../../../../api/content/workflowsApi";
 import { appPaths } from "../../../../shared/routing/appPaths";
@@ -60,7 +60,7 @@ export default function WorkflowChoice({ projectId, listing, pending, fitted, wo
             {takes === null ? null : <span className="app-choice-description block text-xs">{takes}</span>}
             {detailOf === undefined ? null : <span className="app-choice-description block text-xs">{detailOf(workflow)}</span>}
           </span>
-          <Link to={appPaths.workflow(workflow.reference)} className="app-link ml-auto shrink-0 text-xs">{t("threads.prepare.run.openWorkflow")}</Link>
+          <WorkspaceLink route={appPaths.workflow(workflow.reference)} className="app-link ml-auto shrink-0 text-xs">{t("threads.prepare.run.openWorkflow")}</WorkspaceLink>
         </div>
         <AppButton variant="secondary" size="xs" disabled={disabled} onClick={() => { setListOpen(true); }}>{t("threads.prepare.run.chooseAnother")}</AppButton>
       </section>
@@ -137,7 +137,7 @@ function WorkflowCard({ candidate, name, checked, marks, detail, onChoose }: Wor
           <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1">{marks}</span>
         </>
       }
-      aside={<Link to={appPaths.workflow(candidate.reference)} className="app-link text-xs">{t("threads.prepare.run.openWorkflow")}</Link>}
+      aside={<WorkspaceLink route={appPaths.workflow(candidate.reference)} className="app-link text-xs">{t("threads.prepare.run.openWorkflow")}</WorkspaceLink>}
     />
   );
 }

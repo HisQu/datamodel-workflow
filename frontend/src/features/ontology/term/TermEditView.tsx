@@ -26,7 +26,7 @@ export default function TermEditView({ projectId, commit, iri }: { projectId: st
     const indexes = buildOntologyEntityIndexes(buildOntologyViewerModel(listing, i18n.language));
     return {
       ...indexes,
-      onSelectRelatedEntity: (related) => { workspace.open(appPaths.ontology({ version: commit, termIri: related }), { placement: "beside" }); },
+      onSelectRelatedEntity: (related) => { workspace.open(appPaths.ontology({ version: commit, termIri: related }), { placement: "content" }); },
     };
   }, [listing, i18n.language, workspace, commit]);
   if (listing === null || lookup === null) return <LoadStatus state={state} loadingLabel={t("ontologyViewer.loadingTerm")} onRetry={reload} />;

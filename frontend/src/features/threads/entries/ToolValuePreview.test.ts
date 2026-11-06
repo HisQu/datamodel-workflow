@@ -1,3 +1,4 @@
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -12,9 +13,9 @@ vi.mock("../../sources/document/useSourceDocument", () => ({ useDocumentName: ()
 
 beforeEach(async () => { await i18n.changeLanguage("en"); });
 const shown = (value_kind: ToolValueOutput["value_kind"], value: unknown) =>
-  renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ToolValuePreview, {
+  renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(ToolValuePreview, {
     output: { output_kind: "value", value_kind, value, digest: "fictional" },
-  }))).replace(/<[^>]+>/gu, " ").replace(/\s+/gu, " ");
+  })))).replace(/<[^>]+>/gu, " ").replace(/\s+/gu, " ");
 
 // Spec: RL-4: prepared text units name the document, retaining their text and segment, without raw references.
 it.each(["Charter 7", null])("names the prepared entry while its document name is %s instead of prefixing it with its ID", (name) => {
@@ -29,9 +30,9 @@ it.each(["Charter 7", null])("names the prepared entry while its document name i
 // Spec: Johannes, 4 Nov 11:56, on a slice tool's output: "Some parts like these would be better collapsable because
 // they seem a buit convoluted". A long text output folds to its first line, the rest one click away; a short one stays open.
 const markupOf = (value: string) =>
-  renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ToolValuePreview, {
+  renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(ToolValuePreview, {
     output: { output_kind: "value", value_kind: "text", value, digest: "fictional" },
-  })));
+  }))));
 
 it("folds a long text output to its first line", () => {
   const slice = ["Ontology slice: 53 terms, about 3197 tokens.", "Anchors: what the entry names", "Fictional Role · class", "Fictional Event · class", "Structure: their parents"].join("\n");

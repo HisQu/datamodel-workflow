@@ -54,18 +54,18 @@ const render = (withProvider: boolean) =>
 const click = (element: Element | undefined) => act(async () => { await Promise.resolve(); (element as HTMLElement | undefined)?.click(); });
 const byText = (selector: string, text: string) => [...document.querySelectorAll(selector)].find((element) => element.textContent === text);
 describe("Report a problem (F13)", () => {
-  it("is offered in the help menu and opens an empty report beside the page, not in a modal", async () => {
+  it("is offered in the help menu and opens an empty report with the content preference (Johannes, 5 Nov 17:51)", async () => {
     await render(true);
     await click(document.querySelector('[aria-haspopup="menu"]') ?? undefined);
     await click(byText('[role="menuitem"]', "Report a problem…"));
-    expect(workspaceOpen).toHaveBeenCalledWith("/report-a-problem", { placement: "beside" });
+    expect(workspaceOpen).toHaveBeenCalledWith("/report-a-problem", { placement: "content" });
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it("opens from an error's reference with the reference in the route", async () => {
     await render(true);
     await click(byText("button", "Report this problem"));
-    expect(workspaceOpen).toHaveBeenCalledWith("/report-a-problem?reference=01fictional-request", { placement: "beside" });
+    expect(workspaceOpen).toHaveBeenCalledWith("/report-a-problem?reference=01fictional-request", { placement: "content" });
   });
 
   it("starts the description with the reference the route carries", async () => {

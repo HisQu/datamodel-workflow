@@ -1,3 +1,4 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { CapabilityClaim, RouteOption } from "../../../api/threads/routeOptions";
@@ -94,7 +95,7 @@ function ClaimSource({ claim }: { claim: CapabilityClaim }) {
       {claim.override === null ? null : (
         <>
           {" · "}
-          <Link to={appPaths.item(claim.override)} className="app-link app-link-cue-away underline">{t("threads.hosting.facts.openOverride")}</Link>
+          <WorkspaceLink route={appPaths.item(claim.override)} className="app-link app-link-cue-away underline">{t("threads.hosting.facts.openOverride")}</WorkspaceLink>
         </>
       )}
     </span>

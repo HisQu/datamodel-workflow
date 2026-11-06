@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { OntologyModule } from "../../../api/content/ontologyApi";
 import { getItemVersion } from "../../../api/content/itemsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -25,9 +25,9 @@ function LoadedModuleTurtle({ module }: { module: OntologyModule }) {
   return (
     <div className="space-y-2">
       <p className="app-text-muted flex flex-wrap items-center gap-1 text-xs">
-        <Link className="app-action-link" to={appPaths.item(module.reference)}>
+        <WorkspaceLink className="app-action-link" route={appPaths.item(module.reference)}>
           {t("ontologyViewer.modules.turtleOf", { name: module.name })}
-        </Link>
+        </WorkspaceLink>
         <CopyReference value={module.reference} label={t("ontologyViewer.copyModule")} />
       </p>
       <LoadStatus state={state} loadingLabel={t("ontologyViewer.loading")} loadingClassName="py-10" onRetry={reload} />

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useUserPreferences } from "../../features/profile";
 import { WorkspaceController, type WorkspaceWindow } from "./workspaceController";
 import type { Workspace, WorkspaceSnapshot } from "./workspaceTypes";
 
@@ -23,11 +24,13 @@ export interface WorkspaceOwner {
 
 /** The workspace owner for one signed-in person in this window (WA-10, F90); the layout is theirs. */
 export function useWorkspaceOwner(browser: WorkspaceWindow, accountId: string): WorkspaceOwner {
-  const [controller] = useState(() => new WorkspaceController(browser, `dmw.workspace.tabs.${accountId}`));
+  const { preferences } = useUserPreferences();
+  const [controller] = useState(() => new WorkspaceController(browser, `dmw.workspace.tabs.${accountId}`, preferences.openContentInNewTab));
+  useEffect(() => { controller.setContentOpensInNewTab(preferences.openContentInNewTab); }, [controller, preferences.openContentInNewTab]);
   useEffect(() => controller.attach(), [controller]);
   const wide = useSyncExternalStore(subscribeToWidth, isWide);
   useEffect(() => { controller.setNarrow(!wide); }, [controller, wide]);
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
-  const chrome = useMemo(() => controller.workspaceOf(snapshot.activeTab, true), [controller, snapshot.activeTab]);
+  const chrome = useMemo(() => controller.workspaceOf(snapshot.activeTab, true, snapshot.contentPlacement), [controller, snapshot.activeTab, snapshot.contentPlacement]);
   return { controller, snapshot, chrome, wide };
 }

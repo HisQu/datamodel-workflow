@@ -1,7 +1,7 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { kindsText } from "../inputCards/typeWords";
-import { Link } from "react-router";
 import type { WorkflowContent, WorkflowInputDeclaration } from "../../../api/content/authoring/processContentDecoders";
 import type { StepPlan } from "../../../api/content/stepPlans";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
@@ -184,7 +184,7 @@ export default function NodeInspector({ projectId, draft, stepKey, plan, declare
             {isStepUse(step) ? (
               <AppButton variant="secondary" size="xs" onClick={() => { onEditStep(reference); }}>{t("workflows.edit.editStep")}</AppButton>
             ) : (
-              <Link to={appPaths.workflow(reference)} className="app-link text-xs underline">{t("workflows.edit.openSubWorkflow")}</Link>
+              <WorkspaceLink route={appPaths.workflow(reference)} className="app-link text-xs underline">{t("workflows.edit.openSubWorkflow")}</WorkspaceLink>
             )}
             <AppButton variant="secondary" size="xs" onClick={() => { onAskAgent(reference, name, isStepUse(step) ? "step" : "workflow"); }}>{t("authoring.ask.button")}</AppButton>
           </>

@@ -121,9 +121,9 @@ describe("selected text sent to the chat (F96)", () => {
     await ask();
     expect(host.ownerDocument.body.textContent).toContain(i18n.t("chatReferences.sentTo", { threads: "“Witnesses of 1187”" }));
     expect(button(i18n.t("chatReferences.newThread"))).toBeUndefined();
-    // Its tab may be open behind another: Show brings it into view beside (Sol D2).
+    // Show follows the shared content preference (Johannes, 5 Nov 17:51).
     await act(async () => { button(i18n.t("chatReferences.show"))?.click(); await Promise.resolve(); });
-    expect(open).toHaveBeenCalledWith("/threads/thread-1", { placement: "beside" });
+    expect(open).toHaveBeenCalledWith("/threads/thread-1", { placement: "content" });
   });
 
   it("waits, and starts a new Thread beside through the preparation, when no open Thread takes messages (TR-B3-01, TR-B3-03)", async () => {
@@ -133,7 +133,7 @@ describe("selected text sent to the chat (F96)", () => {
     await ask();
     expect(host.ownerDocument.body.textContent).toContain(i18n.t("chatReferences.waiting"));
     await act(async () => { button(i18n.t("chatReferences.newThread"))?.click(); await Promise.resolve(); });
-    expect(prepare).toHaveBeenCalledWith({ kind: "run", projectId: "fictional", returnTo: "/documents/fictional@1", workflow: null, entries: [], corpusVersion: null });
+    expect(prepare).toHaveBeenCalledWith({ kind: "run", projectId: "fictional", returnTo: "/documents/fictional@1", workflow: null, entries: [], corpusVersion: null }, { placement: "beside" });
     // The reference waits in the chat for the new Thread's composer.
     expect(tray()).toEqual([{ ...SET, quote: null }, { ...SEGMENT, quote: "Abbot Wido" }]);
   });

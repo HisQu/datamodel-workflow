@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -17,7 +18,7 @@ const { redirect, review, unit, pending, focusMounts } = vi.hoisted(() => {
 });
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
-vi.mock("../../../shell/workspace", () => ({ usePaneQuery: () => [new URLSearchParams("unit=item:core"), vi.fn()], usePaneRedirect: () => redirect, useWorkspace: () => ({ isActive: true }) }));
+vi.mock("../../../shell/workspace", async (original) => ({ ...await original(), usePaneQuery: () => [new URLSearchParams("unit=item:core"), vi.fn()], usePaneRedirect: () => redirect, useWorkspace: () => ({ isActive: true }) }));
 vi.mock("../../../api/content/reviewsApi", async () => {
   const fixtures = await import("../state/reviewFixtures");
   return {
@@ -53,7 +54,7 @@ let root: Root;
 
 async function show(place: ReviewPlace, margins: RunMargins | null = null): Promise<void> {
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: margins }, createElement(ReviewWorkspace, { changeSetId: "cs", place }))));
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: margins }, createElement(ReviewWorkspace, { changeSetId: "cs", place })))));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });
@@ -251,7 +252,7 @@ it("draws a Run step's evidence right under its decision, before the review's un
   review.subject = null;
   review.units = true;
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "thread-1" }, evidence: "made from" }))));
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "thread-1" }, evidence: "made from" })))));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });
@@ -267,7 +268,7 @@ it("draws a Run step's evidence right under its decision, before the review's un
 it("in a fork, still draws the step's evidence under the link to the owning Thread", async () => {
   review.subject = { threadId: "thread-1", stepKey: "review" };
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "fork-of-thread-1" }, evidence: "made from" }))));
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "fork-of-thread-1" }, evidence: "made from" })))));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });
@@ -282,7 +283,7 @@ it("still draws a Run step's evidence under the failure when its review cannot b
   review.subject = null;
   review.fails = true;
   await act(async () => {
-    root.render(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "thread-1" }, evidence: "made from" }))));
+    root.render(withWorkspace(createElement(MemoryRouter, null, createElement(RunMarginsContext.Provider, { value: null }, createElement(ReviewWorkspace, { changeSetId: "cs", place: { kind: "step", threadId: "thread-1" }, evidence: "made from" })))));
     await Promise.resolve();
   });
   await act(async () => { await Promise.resolve(); });

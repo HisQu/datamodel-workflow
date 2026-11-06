@@ -23958,6 +23958,7 @@
             "title": "Installation Reasoning Levels",
             "type": "array"
           },
+          "open_content_in_new_tab": {"title": "Open Content In New Tab", "type": "boolean"},
           "open_help_in_new_tab": {"title": "Open Help In New Tab", "type": "boolean"},
           "personal_memory_policy": {
             "$ref": "#/components/schemas/PersonalMemoryPolicy",
@@ -23983,6 +23984,7 @@
           "personal_memory_policy",
           "workflow_graph_layout",
           "open_help_in_new_tab",
+          "open_content_in_new_tab",
           "auto_settle_after",
           "favourite_workflows",
           "starred_llms",
@@ -24008,6 +24010,13 @@
               {"type": "null"}
             ],
             "description": "Star or unstar one Workflow; the others stay as they are."
+          },
+          "open_content_in_new_tab": {
+            "anyOf": [
+              {"type": "boolean"},
+              {"type": "null"}
+            ],
+            "title": "Open Content In New Tab"
           },
           "open_help_in_new_tab": {
             "anyOf": [

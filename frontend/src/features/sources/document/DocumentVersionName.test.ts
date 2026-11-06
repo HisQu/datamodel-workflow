@@ -4,12 +4,13 @@ import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import "../../../i18n";
 import { appPaths } from "../../../shared/routing/appPaths";
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import DocumentVersionName from "./DocumentVersionName";
 
 vi.mock("./useSourceDocument", () => ({ useDocumentName: () => "10700441" }));
 
 const VERSION = "0de5a51a".repeat(5);
-const render = (reference: string) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(DocumentVersionName, { reference })));
+const render = (reference: string) => renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(DocumentVersionName, { reference }))));
 const visibleText = (markup: string) => markup.replace(/<[^>]*>/g, "");
 
 // F163 (Daniel, 4 Nov): "belegt in" names the document and the part, linked to it; the raw address shows nowhere.

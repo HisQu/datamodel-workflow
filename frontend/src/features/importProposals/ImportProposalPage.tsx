@@ -1,7 +1,7 @@
 import { useId, Fragment, useCallback, useState } from "react";
 import ReferenceDisplay from "../../ui/content/ReferenceDisplay";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { getImportProposal, type ImportProposal, type ImportedDocument } from "../../api/content/importProposalsApi";
 import { appPaths, entryNumberOfFragment } from "../../shared/routing/appPaths";
 import { formatTimeAgo } from "../../shared/formatting/relativeTimes";
@@ -13,7 +13,7 @@ import CorpusImpactReview from "./CorpusImpactReview";
 import ReviewStateBadge from "../reviews/list/ReviewStateBadge";
 import { useMemberNames } from "../threads/data/useMemberNames";
 import LoadStatus from "../../ui/feedback/LoadStatus";
-import { useTabTitle } from "../../shell/workspace";
+import { WorkspaceLink, useTabTitle } from "../../shell/workspace";
 
 /**
  * `/import-proposals/<change set>`: a corpus import a Workflow proposed (Q-30). The curator
@@ -60,7 +60,7 @@ function ImportProposalHeader({ value }: { value: ImportProposal }) {
         return (
           <p key={reference} className="app-text-muted text-sm">
             {t("importProposals.page.madeIn")}{" "}
-            <Link to={appPaths.thread(threadId, entryNumberOfFragment(fragment))} className="app-link underline">{t("reviews.page.threadEntry", { number: fragment })}</Link>
+            <WorkspaceLink route={appPaths.thread(threadId, entryNumberOfFragment(fragment))} className="app-link underline">{t("reviews.page.threadEntry", { number: fragment })}</WorkspaceLink>
           </p>
         );
       })}
@@ -167,7 +167,7 @@ function DocumentName({ document, linked }: { document: ImportedDocument; linked
       {title === "" ? null : <span className="ml-2">{title}</span>}
     </>
   );
-  return linked ? <Link to={appPaths.sourceDocument({ documentId: document.itemId, version: null })} className="app-link">{label}</Link> : label;
+  return linked ? <WorkspaceLink route={appPaths.sourceDocument({ documentId: document.itemId, version: null })} className="app-link">{label}</WorkspaceLink> : label;
 }
 
 /** "S. 28-39 (PDF 30-41)" from a converter's page metadata, or nothing. */

@@ -1,6 +1,6 @@
+import { WorkspaceLink } from "../../../shell/workspace";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { ItemVersionOrigin } from "../../../api/content/authoring/itemUsageApi";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -39,9 +39,9 @@ function VersionEntry({ version, number, previous, shown }: { version: ItemVersi
     <li className="space-y-1 border-l-2 pl-3">
       <p className={CONTROL_ROW_TEXT_CLASS}>
         <span className="font-semibold">{t("authoring.artifactPage.version", { number })}</span>
-        <Link to={appPaths.item(version.reference)} className="app-link font-mono text-xs underline" aria-current={shown ? "page" : undefined}>
+        <WorkspaceLink route={appPaths.item(version.reference)} className="app-link font-mono text-xs underline" aria-current={shown ? "page" : undefined}>
           @{shortReference("version", version.reference)}
-        </Link>
+        </WorkspaceLink>
         {shown ? <Chip>{t("authoring.artifactPage.shown")}</Chip> : null}
         {previous === null ? null : (
           <AppButton variant="ghost" size="xs" aria-expanded={open} onClick={() => { setOpen(!open); }}>

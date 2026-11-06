@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -31,7 +32,7 @@ beforeEach(() => {
 /** The sidebar as the shell mounts it: under a router with no routes of its own, at `address`. */
 async function renderAt(address: string) {
   await act(async () => {
-    root.render(createElement(MemoryRouter, { initialEntries: [address] }, createElement(WorkflowLibrary, { projectId: "fictional-project" })));
+    root.render(withWorkspace(createElement(MemoryRouter, { initialEntries: [address] }, createElement(WorkflowLibrary, { projectId: "fictional-project" }))));
     await Promise.resolve();
   });
 }

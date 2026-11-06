@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { WorkspaceLink } from "../../../shell/workspace";
 import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useContentVersionName } from "./useContentVersionName";
@@ -9,5 +9,5 @@ export default function ContentVersionName({ projectId, reference: requested }: 
   const { name, reference } = useContentVersionName(projectId, requested);
   const { selectProject } = useProjects();
   const exact = parseCollectionVersionRef(reference ?? "");
-  return exact === null ? <span title={requested}>{name}</span> : <Link to={appPaths.ontology({ version: exact.commit })} onClick={() => { selectProject(projectId); }} title={reference ?? requested} className="app-link underline">{name}</Link>;
+  return exact === null ? <span title={requested}>{name}</span> : <WorkspaceLink route={appPaths.ontology({ version: exact.commit })} onClick={() => { selectProject(projectId); }} title={reference ?? requested} className="app-link underline">{name}</WorkspaceLink>;
 }

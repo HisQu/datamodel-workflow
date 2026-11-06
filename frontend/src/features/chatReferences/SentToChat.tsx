@@ -9,9 +9,8 @@ import { useChatDestinations } from "./referenceTray";
 
 /**
  * Where a reference just sent to the chat went (F96, TR-B3-03): the Threads whose composer now
- * shows it, by title, and "Show" to bring the first of them into view beside, since its tab
- * may be open but hidden behind another one (the workspace owner focuses it or opens it
- * beside). When no open Thread takes messages, it waits, and "New Thread beside" starts one
+ * shows it, by title, and "Show" opens the first through the workspace's content preference.
+ * When no open Thread takes messages, it waits, and "New Thread beside" starts one
  * through the Thread view's preparation, as the project's decision on proposing says (as the
  * Threads list offers New Thread, Sol F1); the reference goes with its first message. A saved
  * Thread's composer shows it too, beside its own Fork (TR-B3-01).
@@ -32,7 +31,7 @@ export default function SentToChat({ projectId }: { projectId: string }) {
           <CheckIcon className="h-4 w-4" aria-hidden="true" />
           {t("chatReferences.sentTo", { threads: takingMessages.map((destination) => `“${destination.title}”`).join(", ") })}
         </span>
-        <AppButton variant="ghost" size="xs" onClick={() => { workspace.open(appPaths.thread(first.threadId), { placement: "beside" }); }}>
+        <AppButton variant="ghost" size="xs" onClick={() => { workspace.open(appPaths.thread(first.threadId), { placement: "content" }); }}>
           {t("chatReferences.show")}
         </AppButton>
       </>
@@ -48,7 +47,7 @@ export default function SentToChat({ projectId }: { projectId: string }) {
         size="xs"
         requires={starting}
         onClick={() => {
-          preparation.prepare({ kind: "run", projectId, returnTo: here, workflow: null, entries: [], corpusVersion: null });
+          preparation.prepare({ kind: "run", projectId, returnTo: here, workflow: null, entries: [], corpusVersion: null }, { placement: "beside" });
         }}
       >
         <PlusIcon className="h-4 w-4" aria-hidden="true" />

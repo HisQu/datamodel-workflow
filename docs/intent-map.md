@@ -364,7 +364,7 @@ as the reference for the behavior" (`sources/johannes-intent-2026-10-27-frontend
   One smart field in the sidebar, for keys, references and text; not two ([F135](decisions-frontend.md#f135--one-smart-search-field-instead-of-two), 2 Nov).
 - "Up to par with industry standards", focused on the user (2 Nov):
   - a hit shows the document's full key ([F139](decisions-frontend.md#f139--a-hit-shows-the-documents-full-key));
-  - clicking a hit opens the whole document, always in a new tab ([F140](decisions-frontend.md#f140--a-hit-opens-the-whole-document-in-a-new-tab));
+  - clicking a hit opens the whole document following Content opens: a new tab by default, or in place of the page; explicit Open beside stays beside ([F140](decisions-frontend.md#f140--a-hit-opens-the-whole-document-in-a-new-tab), [Johannes, 5 Nov 17:51](sources/johannes-intent-2026-10-27-frontend.md));
   - the filter is at least as capable as Simeon's branch, can limit the search to a kind of segment such as the head,
     and its label chooser lists the options before anything is typed ([F141](decisions-frontend.md#f141--the-filter-as-capable-as-simeons-a-segment-scope-and-a-label-chooser-that-shows-its-options)).
 - It runs over all corpora or a selection ([F20](decisions-frontend.md#f20--several-corpora-on-the-documents-page)).

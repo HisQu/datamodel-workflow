@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 // Spec: Demo 1's review (Sol, P2-2) and the orchestrator's brief of 4 Nov: a `review_output` step over a change set
 // showed only "Open review", so the person reviewed on another page and came back to confirm. ADR-0031 D4 and
 // IM-THREAD: "A review is a step of its Run and opens there, never as a separate page". The step shows the drafted
@@ -51,7 +52,7 @@ it.each(["en", "de"])("shows the drafted questions, their evidence and checks in
   try {
     await i18n.changeLanguage(language);
     await act(async () => {
-      root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 4 } as ThreadEntry, payload }))));
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 4 } as ThreadEntry, payload })))));
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -91,7 +92,7 @@ it("opens the reviewed change set among the step's inputs, and keeps the report 
   try {
     await i18n.changeLanguage("en");
     await act(async () => {
-      root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 6 } as ThreadEntry, payload }))));
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 6 } as ThreadEntry, payload })))));
       await Promise.resolve();
     });
     const folds = [...container.querySelectorAll("details")].filter((fold) => fold.parentElement?.closest("details") === null);
@@ -128,7 +129,7 @@ it("reads a consolidation report the step is given as checks with their flags", 
   try {
     await i18n.changeLanguage("en");
     await act(async () => {
-      root.render(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 6 } as ThreadEntry, payload }))));
+      root.render(withWorkspace(createElement(MemoryRouter, null, createElement(ThreadContext.Provider, { value: context }, createElement(HumanStepAnswer, { entry: { number: 6 } as ThreadEntry, payload })))));
       await Promise.resolve();
     });
     const flag = [...container.querySelectorAll("li")].find((item) => item.textContent === duplicate);

@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter, Route, Routes, useParams } from "react-router";
+import { createMemoryRouter, RouterProvider, Route, Routes, useParams } from "react-router";
 import { expect, it, vi } from "vitest";
 import i18n from "../../../i18n";
 import ContentVersionName from "./ContentVersionName";
@@ -28,12 +29,13 @@ it.each([[RELEASED, "1.3.0"], [DRAFT, "Oct 19, 2026"], ["a".repeat(40), "1.3.0"]
   menu.project = "other-project";
   const host = document.createElement("div");
   const root = createRoot(host);
+  const router = createMemoryRouter([{ path: "*", element: createElement(Routes, null,
+    createElement(Route, { path: "/", element: createElement(ContentVersionName, { projectId: "bound-project", reference }) }),
+    createElement(Route, { path: "/data-model/:ontologyVersion", element: createElement(Destination) }),
+  ) }]);
   try {
     await act(async () => {
-      root.render(createElement(MemoryRouter, null, createElement(Routes, null,
-        createElement(Route, { path: "/", element: createElement(ContentVersionName, { projectId: "bound-project", reference }) }),
-        createElement(Route, { path: "/data-model/:ontologyVersion", element: createElement(Destination) }),
-      )));
+      root.render(withWorkspace(createElement(RouterProvider, { router }), router));
       await Promise.resolve();
     });
     expect(host.textContent).toContain(expected);
@@ -46,6 +48,7 @@ it.each([[RELEASED, "1.3.0"], [DRAFT, "Oct 19, 2026"], ["a".repeat(40), "1.3.0"]
     expect(host.textContent).toBe(`bound-project ${reference.split("@").at(-1) ?? ""}`);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
+    router.dispose();
     vi.unstubAllGlobals();
   }
 });

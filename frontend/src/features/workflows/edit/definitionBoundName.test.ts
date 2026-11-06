@@ -1,3 +1,4 @@
+import { withWorkspace } from "../../../shell/workspace/workspaceTestFixture";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -23,11 +24,11 @@ const content = (definition: string): WorkflowContent => ({
   steps: [{ key: "develop", role: "main", workflow: SKELETON, definitions: { produce: { definition } } }],
 });
 const names = { nameOf: () => Promise.resolve(null) } as unknown as ItemNameCache;
-const shown = (catalogueShown = catalogue) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ItemNameContext.Provider, { value: names },
+const shown = (catalogueShown = catalogue) => renderToStaticMarkup(withWorkspace(createElement(MemoryRouter, null, createElement(ItemNameContext.Provider, { value: names },
   createElement(WorkflowChangeList, {
     changes: [{ kind: "definitionBound", key: "develop", abstractStep: "produce", before: "step-a@1", after: "step-b@1" }],
     before: content("step-a@1"), after: content("step-b@1"), catalogue: catalogueShown,
-  }))));
+  })))));
 
 // Spec: vocabulary review row 16 and the orchestrator's item 4 of 3 Nov: a binding change names the abstract step by
 // its label where the nested process schema is at hand; only where it isn't does its key show, kept technical.

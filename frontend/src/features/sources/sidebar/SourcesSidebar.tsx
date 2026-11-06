@@ -68,8 +68,8 @@ export default function SourcesSidebar() {
           corpora={{ list: loaded, excluded: hiddenCorpusIds }}
           filters={{ value: filters, onChange: setFilters }}
           query={{ value: query, onChange: setQuery }}
-          // F140: a result opens beside, as a new tab there, so the results stay in view.
-          hitAction={{ kind: "open", routeOf: (address) => appPaths.sourceDocument(address.document, address.segmentPath), placement: "beside" }}
+          // F140, Johannes 5 Nov 17:51: content follows the account's opening choice.
+          hitAction={{ kind: "open", routeOf: (address) => appPaths.sourceDocument(address.document, address.segmentPath), placement: "content" }}
         />
       )}
       {corpora === null ? null : <LoadStatus state={corpora} loadingLabel={t("common.loading")} onRetry={reloadCorpora} compact />}
