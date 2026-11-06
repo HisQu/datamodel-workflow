@@ -7,6 +7,7 @@ leaves."""
 
 from __future__ import annotations
 
+import json
 import os
 import secrets
 import socket
@@ -138,6 +139,7 @@ class Stack:
         self.origin = f"http://127.0.0.1:{self.web_port}"
         self.docker = tool("docker")
         self.configuration = scratch / "dmw.server.toml"
+        self.provenance_mapping: Path | None = None
         self.mongo_url = started_url or ""
         self._kept = False
         self._services: list[Service] = []
@@ -237,7 +239,7 @@ class Stack:
     def server_configuration(self) -> str:
         """The local server template (scripts/templates/server.toml), filled for this stack."""
         template = (self.files / SERVER_TEMPLATE).read_text(encoding="utf-8")
-        return template.format(
+        rendered = template.format(
             server_port=self.server_port,
             mongo_url=self.mongo_url,
             database_name=DATABASE_NAME,
@@ -246,6 +248,20 @@ class Stack:
             data_directory=self.data_directory.as_posix(),
             origin=self.origin,
         )
+        if self.provenance_mapping is not None:
+            # JSON strings are TOML basic strings too; never interpolate an unquoted path.
+            section = "[data.knowledge]\n"
+            if rendered.count(section) != 1:
+                message = "server template must contain one data.knowledge section"
+                raise SandboxError(message)
+            rendered = rendered.replace(
+                section,
+                section
+                + "provenance_mapping_file = "
+                + json.dumps(self.provenance_mapping.as_posix())  # noqa: TID251 - TOML string quoting, bare Python
+                + "\n",
+            )
+        return rendered
 
     def default_cookie_name(self) -> str:
         defaults = tomllib.loads((self.files / SERVER_DEFAULTS).read_text(encoding="utf-8"))

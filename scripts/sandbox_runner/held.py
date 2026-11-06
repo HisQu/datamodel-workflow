@@ -32,7 +32,15 @@ from typing import TYPE_CHECKING, Final, Protocol
 from gate_runner.common import ROOT
 
 from . import ENDING, SandboxError, seeds
-from .job_body import JobStopped, ignore_stops, new_summary, prepared_app, run_step, seed_stack
+from .job_body import (
+    JobStopped,
+    configure_provenance,
+    ignore_stops,
+    new_summary,
+    prepared_app,
+    run_step,
+    seed_stack,
+)
 from .stack import HELD_READY_SECONDS, Stack
 
 if TYPE_CHECKING:
@@ -123,6 +131,8 @@ def run_hold(job: HeldJob, deadline_minutes: int) -> int:
                     started_url=str(state["mongo_url"]),
                 ) as stack,
             ):
+                mapping = configure_provenance(stack, job.recipe)
+                summary["provenance_mapping"] = None if mapping is None else mapping.identity
                 stack.start_app(ready_seconds=HELD_READY_SECONDS)
                 held_since = time.monotonic()
                 with end_requests(job.control_port, os.environ["FLEET_JOB"]) as ended:

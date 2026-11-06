@@ -38,6 +38,7 @@ from .accounts import add_member, create
 from .stack import SERVER_TEMPLATE, own_environment
 
 if TYPE_CHECKING:
+    from .mapping_input import MappingInput
     from .stack import Stack
 
 SEED_CACHE: Final = Path("~/fleet/cache/dmw-sandbox/seeds")
@@ -59,7 +60,8 @@ SEED_FILES: Final = (ACCOUNTS_FILE, PAGES_FILE)
 # people, and the stack's configuration. Nothing else of the tool's (its commands, the walk
 # driver, the README) changes a seed, so changing it rebuilds none. Each recipe adds the app's.
 SEED_WRITERS: Final = tuple(
-    f"scripts/sandbox_runner/{name}" for name in ("seeds.py", "accounts.py", "stack.py")
+    f"scripts/sandbox_runner/{name}"
+    for name in ("seeds.py", "accounts.py", "stack.py", "mapping_input.py")
 )
 RG_SOURCE: Final = "server/seed/rg/corpus/source.json"
 # A staged seed's command writes the seed files into this folder.
@@ -171,7 +173,13 @@ def rg_data_commit(descriptor: str) -> str:
     return commit
 
 
-def snapshot_key(recipe: SeedRecipe, checkout: Path, app_commit: str, files: Path) -> str:
+def snapshot_key(
+    recipe: SeedRecipe,
+    checkout: Path,
+    app_commit: str,
+    files: Path,
+    mapping: MappingInput | None = None,
+) -> str:
     """The recipe; the git ids of its keyed paths and the server template at the app's commit,
     and of the tool's SEED_WRITERS at the checkout's HEAD; the RG_data commit; the pinned
     MongoDB image."""
@@ -179,15 +187,29 @@ def snapshot_key(recipe: SeedRecipe, checkout: Path, app_commit: str, files: Pat
     trees = app + [f"HEAD:{path}" for path in SEED_WRITERS]
     git = shutil.which("git") or "git"
     listed = subprocess.run(  # noqa: S603 - fixed git arguments
-        [git, "rev-parse", *trees], cwd=checkout, capture_output=True, text=True, check=False
+        [git, "rev-parse", *trees],
+        cwd=checkout,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     if listed.returncode != 0:
         message = f"could not read the keyed paths' trees: {listed.stderr.strip()}"
         raise SandboxError(message)
     versions = (files / pinned_versions.VERSIONS_FILE).read_text(encoding="utf-8")
     mongo = pinned_versions.parse(versions).images["mongo"].reference
-    rg = "" if recipe.rg_source is None else (files / recipe.rg_source).read_text(encoding="utf-8")
-    material = [recipe.name, *listed.stdout.split(), rg and rg_data_commit(rg), mongo]
+    rg = (
+        ""
+        if recipe.rg_source is None
+        else (files / recipe.rg_source).read_text(encoding="utf-8")
+    )
+    material = [
+        recipe.name,
+        *listed.stdout.split(),
+        rg and rg_data_commit(rg),
+        mongo,
+        "provenance-mapping:absent" if mapping is None else mapping.identity,
+    ]
     return hashlib.sha256("\n".join(material).encode("utf-8")).hexdigest()[:16]
 
 
@@ -224,7 +246,7 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
         case StagedSeed(over_api=True):
             stack.start_app()
             environment = {
-                **own_environment(),
+                **stack.server_environment(),
                 "SANDBOX_ORIGIN": stack.origin,
                 "SANDBOX_SETUP_TOKEN": stack.setup_token,
                 SEED_OUT_VARIABLE: str(seed_files),

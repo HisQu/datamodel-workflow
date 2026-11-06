@@ -48,6 +48,21 @@ with Playwright's call log, `server.log`,
 
 ## A walk file
 
+A staged fixture may declare one global provenance mapping in an adjacent app file:
+`server/tests/e2e/rg_d7_world.sandbox.toml` for `staged:tests.e2e.rg_d7_world`:
+
+```toml
+provenance_mapping_file = "server/seed/rg/provenance-mapping.toml"
+```
+
+This is the only accepted key. The mapping must be an ordinary repository-relative
+file under `server/seed` or `server/tests`, with no links or traversal. The app's
+provenance parser validates the retained bytes before any cache lookup. One generated
+configuration supplies those bytes to stage and server, including cache restores;
+the declaration and SHA-256 join the cache identity and seed result evidence.
+Absent descriptors retain the neutral default. The same declaration works with
+`staged-over-api:`; no additional walk option is needed.
+
 ```json
 {"seed": "rg-texts",
  "segments": [
