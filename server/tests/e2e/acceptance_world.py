@@ -114,14 +114,13 @@ def _stage(client: TestClient) -> Seed:
                 (
                     "petition.1",
                     "1. prov. de par. eccl. s. Petri in Sonstwo Nirg. dioc. (4 fl.) vac.",
-                    'entity:petri a pet:Benefice ; pet:inDiocese entity:nirg ; '
+                    "entity:petri a pet:Benefice ; pet:inDiocese entity:nirg ; "
                     'rdfs:label "Parish of Sonstwo" .',
                 ),
                 (
                     "petition.1",
                     "Nirg. dioc.",
-                    'entity:nirg a pet:Diocese ; rdfs:label "Nirgendwo" ; '
-                    'pet:hasName "Nirg." .',
+                    'entity:nirg a pet:Diocese ; rdfs:label "Nirgendwo" ; pet:hasName "Nirg." .',
                 ),
                 (
                     "petition.1",
