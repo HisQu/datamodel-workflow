@@ -139,13 +139,14 @@ it("reads labelled member rows, type badges, headings and counts from the projec
   const extra = "Projection-only text.", text = `${DOCUMENT.fullText}\n${extra}`;
   const sources = [{ key: "whole", text, start: 0, end: text.length, parents: [] }, ...EMPTY.sources.map((source, index) => ({ ...source, key: `opaque-${String(index)}`, parents: ["whole"] })), { key: "opaque-extra", text: extra, start: DOCUMENT.fullText.length + 1, end: text.length, parents: ["whole"] }];
   vi.mocked(getRegest).mockResolvedValue({ views: [{ source: "thread#4", view: { ...EMPTY, sources,
-    nodes: [{ ...claim, label: "Wrapper", classes: ["urn:Wrapper"], anchors: [{ target: "target", source: "opaque-0", start: 0, end: 16, quote: "Ortwin Fabelmann", status: "placed" }], members: [{ subject: { value: "urn:ortwin" }, predicate: { value: RDF_TYPE }, object: { value: person } }, fact("urn:ortwin", name, "Ortwin Fabelmann")] }],
+    nodes: [{ ...claim, label: "Wrapper", classes: ["urn:Wrapper"], anchors: [{ target: "target", source: "opaque-0", start: 0, end: 16, quote: "Ortwin Fabelmann", status: "placed" }], members: [{ subject: { value: "urn:ortwin" }, predicate: { value: RDF_TYPE }, object: { value: person } }, fact("urn:ortwin", name, "Ortwin Fabelmann"), fact("urn:ortwin", "https://example.invalid/birthplace", "Sonstwo")] }],
     labels: [[name, "name"], [person, "Person"], ["urn:Wrapper", "Wrapper"]],
     triples: [fact("opaque-0", `${terms}segmentType`, "opening"), fact("opaque-1", `${terms}segmentType`, "clause"), fact("opaque-1", `${terms}ordinal`, "7"), fact("opaque-extra", `${terms}segmentType`, "ending"), { subject: { value: claim.key }, predicate: { value: RDF_TYPE }, object: { value: "urn:Wrapper" } }],
   } }] });
   await render();
   const line = host.querySelector("[data-statements]");
   expect(line?.textContent).toContain("name · Ortwin Fabelmann");
+  expect(line?.textContent).toContain("birthplace · Sonstwo");
   expect(line?.textContent).toContain("Person");
   expect(host.textContent).not.toContain("Not named");
   expect(host.textContent).not.toContain("Wrapper");
