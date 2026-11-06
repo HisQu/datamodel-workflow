@@ -10,6 +10,7 @@ from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+    from dmw.content.public.versioning import CollectionRecord
     from dmw.kernel.ids import ProjectId
 
 
@@ -24,6 +25,12 @@ class ContentReads:
     async def require(self, action: Action, project_id: ProjectId) -> None:
         """Return if permitted in the project; otherwise `PERMISSION_DENIED`."""
         await self.accounts.access.require(self.principal, action, ProjectResource(project_id))
+
+    async def readable_corpus(self, reference: VersionRef) -> CollectionRecord:
+        """The corpus that holds the referenced document, once the caller may read its project."""
+        corpus = await self.content.corpora.corpus_of_item(reference.item_id)
+        await self.require(Action.READ_PROJECT, corpus.project_id)
+        return corpus
 
     async def require_readable_item(self, reference: VersionRef) -> None:
         """Return if the caller may read this item version: they read its project, or a

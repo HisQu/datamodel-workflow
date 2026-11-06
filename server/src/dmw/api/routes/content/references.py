@@ -13,8 +13,7 @@ from dmw.api.routes.content.bodies import (
     LatestDocumentVersionBody,
     SegmentVersionBody,
 )
-from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller, ContentCaller
-from dmw.content.public.versioning import CollectionRecord
+from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import SegmentPath, SegmentRef, VersionRef
 
@@ -44,7 +43,7 @@ async def find_latest_document_version(
 )
 async def open_document(reference: str, caller: Caller) -> DocumentBody:
     version_reference = VersionRef.parse(reference)
-    corpus = await _permitted_corpus(version_reference, caller)
+    corpus = await caller.readable_corpus(version_reference)
     return DocumentBody.of(
         await caller.content.corpora.open_document(version_reference), corpus.collection_id
     )
@@ -57,15 +56,8 @@ async def open_document(reference: str, caller: Caller) -> DocumentBody:
 )
 async def open_segment(reference: str, segment_path: str, caller: Caller) -> SegmentVersionBody:
     version_reference = VersionRef.parse(reference)
-    await _permitted_corpus(version_reference, caller)
+    await caller.readable_corpus(version_reference)
     segment_reference = SegmentRef(
         document=version_reference, segment_path=SegmentPath.parse(segment_path)
     )
     return SegmentVersionBody.of(await caller.content.corpora.open_segment(segment_reference))
-
-
-async def _permitted_corpus(reference: VersionRef, caller: ContentCaller) -> CollectionRecord:
-    """The corpus that holds the referenced document, once the caller may read its project."""
-    corpus = await caller.content.corpora.corpus_of_item(reference.item_id)
-    await caller.require(Action.READ_PROJECT, corpus.project_id)
-    return corpus

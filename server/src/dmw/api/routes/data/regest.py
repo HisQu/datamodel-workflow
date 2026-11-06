@@ -70,7 +70,7 @@ async def read_regest(  # noqa: PLR0913, PLR0917 - the route, its query filters 
     await caller.require(Action.READ_PROJECT, project)
     reference = VersionRef.parse(document)
     # A source document may belong to a different project: admit it before reading text.
-    await content.require_readable_item(reference)
+    await content.readable_corpus(reference)
     knowledge = caller.knowledge
     records = (
         [
