@@ -6,6 +6,7 @@ import importlib
 import shutil
 import tomllib
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -99,7 +100,9 @@ def test_stage_server_and_cached_restore_share_mapping(
 
 
 # Spec: absence is explicit and changed bytes cannot retain a mapping identity.
-def test_mapping_identity_tracks_bytes_and_absence(tmp_path: Path) -> None:
+def test_mapping_identity_tracks_bytes_and_absence(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
     assert inputs.read_mapping(tmp_path, "tests.e2e.world") is None
     fixture_input(tmp_path)
     first = inputs.read_mapping(tmp_path, "tests.e2e.world")
@@ -109,6 +112,13 @@ def test_mapping_identity_tracks_bytes_and_absence(tmp_path: Path) -> None:
     assert first is not None
     assert second is not None
     assert first.identity != second.identity
+    # Gate snapshots deliberately omit .git. Object ids are independent inputs at
+    # precisely that boundary; descriptor bytes, pinned versions and hashing stay real.
+    monkeypatch.setattr(
+        seeds, "subprocess", SimpleNamespace(run=lambda *_, **__: SimpleNamespace(
+            returncode=0, stdout="1" * 40 + "\n" + "2" * 40 + "\n", stderr="",
+        )),
+    )
     recipe = seeds.recipe("staged:tests.e2e.world")
     assert seeds.snapshot_key(recipe, ROOT, "HEAD", ROOT, first) != seeds.snapshot_key(
         recipe, ROOT, "HEAD", ROOT, second
