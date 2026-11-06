@@ -12,6 +12,7 @@
     "activeGroup": "The group you work in",
     "choose": "Choose a tab",
     "close": "Close",
+    "closeAll": "Close all tabs",
     "closeNamed": "Close {{name}}",
     "closeOthers": "Close others",
     "count_one": "{{count}} tab",

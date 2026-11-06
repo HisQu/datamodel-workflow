@@ -138,6 +138,9 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
                 ],
               });
             }}><ChevronDownIcon className="h-4 w-4" aria-hidden="true" /></IconButton>
+            <IconButton label={t("shell.tabs.closeAll")} title={t("shell.tabs.closeAll")} onClick={() => { controller.closeAll(); }}>
+              <XMarkIcon className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
           </div>,
         );
       }}

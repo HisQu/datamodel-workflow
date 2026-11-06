@@ -288,6 +288,12 @@ export class WorkspaceController {
     others.reduceRight<() => void>((next, other) => () => { this.close(other, next); }, () => undefined)();
   }
 
+  /** Every group's tabs, in layout order; keeping a draft stops the remaining closes. */
+  closeAll(): void {
+    const tabs = tabsOf(this.model).map((tab) => tab.getId());
+    tabs.reduceRight<() => void>((next, tab) => () => { this.close(tab, next); }, () => undefined)();
+  }
+
   /** The browser's Back, from a page's own control (F87); entry 0 is the first this workspace wrote, so nothing of DMW lies before it. */
   back(id: TabId, fallback: AppPath): void {
     if ((this.shown?.entry ?? 0) > 0) {
