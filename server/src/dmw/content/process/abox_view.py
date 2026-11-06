@@ -16,13 +16,21 @@ Pure: the model and the rules on its values.
 
 from __future__ import annotations
 
-from typing import Final, Self
+from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import Field, model_validator
 
-from dmw.content.process.definition_values import DefinitionModel
+from dmw.content.ontology.model_graph import RDFS_SUBCLASS_OF
+from dmw.content.process.definition_values import DefinitionModel, is_unset
 from dmw.content.process.label_lists import AbsoluteIri
 from dmw.content.process.translations import LanguageTag
+from dmw.content.process.vocabulary_types import ancestors
+from dmw.content.rdf.terms import Iri
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from dmw.content.ontology.model_graph import ModelGraph
 
 ABOX_VIEW_SCHEMA: Final = "dmw-abox-view/1"
 MAXIMUM_EVIDENCE_TERMS: Final = 50
@@ -174,6 +182,16 @@ class AmountReading(DefinitionModel):
 
 class AboxView(DefinitionModel):
     evidence: EvidenceLayer
+    roles: (
+        dict[
+            Literal["statement", "part"],
+            Annotated[
+                tuple[AbsoluteIri, ...], Field(min_length=1, max_length=MAXIMUM_EVIDENCE_TERMS)
+            ],
+        ]
+        | None
+    ) = Field(default=None, exclude_if=is_unset)
+    """Class-only statement/part selection; wording and anchors remain in the data model."""
     statements: StatementCard | None = None
     texts: TextFacts | None = None
     dates: DateReading | None = None
@@ -183,6 +201,26 @@ class AboxView(DefinitionModel):
     """The properties by which an evidence individual (an attestation, an evidence set) stands
     for one entity: how a mention, or a claim that names only its evidence, reaches the entity."""
     conclusions: Conclusions | None = None
+
+    def classify(
+        self, class_iris: Iterable[str], ontology: ModelGraph
+    ) -> frozenset[Literal["statement", "part"]]:
+        """Roles of these classes or their transitive superclasses; labels play no part."""
+        parents: dict[str, tuple[str, ...]] = {}
+        for triple in ontology.triples:
+            if (
+                triple.predicate == RDFS_SUBCLASS_OF
+                and isinstance(triple.subject, Iri)
+                and isinstance(triple.object, Iri)
+            ):
+                child = triple.subject.value
+                parents[child] = (*parents.get(child, ()), triple.object.value)
+        reached = set(class_iris)
+        for iri in tuple(reached):
+            reached.update(ancestors(iri, parents))
+        return frozenset(
+            role for role, classes in (self.roles or {}).items() if reached.intersection(classes)
+        )
 
     @model_validator(mode="after")
     def _puts_each_class_in_one_group(self) -> Self:

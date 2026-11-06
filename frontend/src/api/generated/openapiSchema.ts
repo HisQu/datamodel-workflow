@@ -3652,6 +3652,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/knowledge-data/regest-view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A document's recorded graphs with their pinned TBox and profile */
+        get: operations["read_regest_api_projects__project_id__knowledge_data_regest_view_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/knowledge-data/regest-view/examples/{example}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A pinned example's RDF paired with one exact data-model version */
+        get: operations["read_example_regest_api_projects__project_id__knowledge_data_regest_view_examples__example__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/knowledge-data/researchspace": {
         parameters: {
             query?: never;
@@ -6434,6 +6468,11 @@ export interface components {
             regests: string[];
             /** Vita */
             vita: string;
+        };
+        /** BlankNode */
+        BlankNode: {
+            /** Label */
+            label: string;
         };
         /**
          * Block
@@ -11416,6 +11455,11 @@ export interface components {
             /** N Triples */
             n_triples: string;
         };
+        /** Iri */
+        Iri: {
+            /** Value */
+            value: string;
+        };
         /**
          * IriDescriptionBody
          * @description What an IRI DMW issued names, and where its content is read (K-4).
@@ -12111,6 +12155,18 @@ export interface components {
             paths: string[][];
             /** User Id */
             user_id: string;
+        };
+        /**
+         * Literal
+         * @description A literal with its exact lexical form. Language strings have datatype
+         *     `rdf:langString` and a language tag; all others have no tag.
+         */
+        Literal: {
+            datatype: components["schemas"]["Iri"];
+            /** Language */
+            language: string | null;
+            /** Lexical Form */
+            lexical_form: string;
         };
         /** LivenessReport */
         LivenessReport: {
@@ -14800,6 +14856,12 @@ export interface components {
              */
             turtle: string;
         };
+        /** RdfTriple */
+        RdfTriple: {
+            object: components["schemas"]["Term"];
+            predicate: components["schemas"]["Iri"];
+            subject: components["schemas"]["Subject"];
+        };
         /** ReadinessReport */
         ReadinessReport: {
             /**
@@ -15153,6 +15215,106 @@ export interface components {
          * @enum {string}
          */
         RefusalConcern: "viewer" | "prerequisite" | "state";
+        /** RegestAnchor */
+        RegestAnchor: {
+            /** End */
+            end?: number | null;
+            /** Quote */
+            quote?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Start */
+            start?: number | null;
+            /**
+             * Status
+             * @default missing
+             * @enum {string}
+             */
+            status: "placed" | "missing" | "invalid" | "ambiguous";
+            /** Target */
+            target: string | null;
+        };
+        /** RegestDocumentBody */
+        RegestDocumentBody: {
+            /** Views */
+            views: components["schemas"]["RegestResultBody"][];
+        };
+        /** RegestNode */
+        RegestNode: {
+            /** Anchors */
+            anchors: components["schemas"]["RegestAnchor"][];
+            /** Classes */
+            classes: string[];
+            /** Key */
+            key: string;
+            /** Label */
+            label: string | null;
+            /** Members */
+            members: components["schemas"]["RdfTriple"][];
+            /** Roles */
+            roles: ("statement" | "part")[];
+        };
+        /** RegestRelation */
+        RegestRelation: {
+            /** Label */
+            label: string | null;
+            /** Predicate */
+            predicate: string;
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+        };
+        /** RegestResultBody */
+        RegestResultBody: {
+            /** Source */
+            source: string | null;
+            view: components["schemas"]["RegestView"];
+        };
+        /** RegestSource */
+        RegestSource: {
+            /** End */
+            end: number | null;
+            /** Key */
+            key: string;
+            /** Parents */
+            parents: string[];
+            /** Start */
+            start: number | null;
+            /** Text */
+            text: string;
+        };
+        /** RegestView */
+        RegestView: {
+            /**
+             * Labels
+             * @default []
+             */
+            labels: [
+                string,
+                string
+            ][];
+            /**
+             * Nodes
+             * @default []
+             */
+            nodes: components["schemas"]["RegestNode"][];
+            /**
+             * Relations
+             * @default []
+             */
+            relations: components["schemas"]["RegestRelation"][];
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["RegestSource"][];
+            /**
+             * Triples
+             * @default []
+             */
+            triples: components["schemas"]["RdfTriple"][];
+        };
         /** RegistrationBody */
         RegistrationBody: {
             /** Display Name */
@@ -17583,6 +17745,7 @@ export interface components {
             /** Workflow */
             workflow: string;
         };
+        Subject: components["schemas"]["Iri"] | components["schemas"]["BlankNode"];
         /**
          * SubjectKind
          * @enum {string}
@@ -17808,6 +17971,7 @@ export interface components {
              */
             talk_step: string;
         };
+        Term: components["schemas"]["Iri"] | components["schemas"]["BlankNode"] | components["schemas"]["Literal"];
         /** TermAlignmentBody */
         TermAlignmentBody: {
             /** Mappings */
@@ -38833,6 +38997,178 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExtractionListBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_regest_api_projects__project_id__knowledge_data_regest_view_get: {
+        parameters: {
+            query: {
+                document: string;
+                sources?: string[] | null;
+            };
+            header?: {
+                "accept-language"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegestDocumentBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_example_regest_api_projects__project_id__knowledge_data_regest_view_examples__example__get: {
+        parameters: {
+            query: {
+                version: string;
+            };
+            header?: {
+                "accept-language"?: string | null;
+            };
+            path: {
+                project_id: string;
+                example: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegestDocumentBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

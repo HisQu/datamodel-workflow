@@ -7,7 +7,7 @@ import type { ChatReference } from "../../../chatReferences";
 import { absorbNamedIndividuals, describeStatement, groupIndividuals, layOutStatement, mostSpecificClasses, nestSaid, saidFirst, type ShownStatement } from "../../../knowledgeData/abox/aboxViewModel";
 import { useAboxViewProfile } from "../../../knowledgeData/abox/aboxViewProfile";
 import { statementCard } from "../../../knowledgeData/abox/statementCard";
-import { DetailLevelContext, useDetailLevel } from "../../../knowledgeData";
+import { DetailLevelContext } from "../../../knowledgeData";
 import { termName, useTermCardsByCommit } from "../../../ontology";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
 import { conclusionsOf } from "./conclusions/regestConclusions";
@@ -15,6 +15,7 @@ import PartStatements from "./PartStatements";
 import { partFacts, regestSummary, type TextFacts } from "./regestFacts";
 import RegestHeader, { TextHead } from "./RegestHeader";
 import RegestSections from "./RegestSections";
+import { useRegestReadability } from "./useRegestReadability";
 import { itemKeys, regestParts, type PlacedStatement, type RegestResult } from "./regestParts";
 
 interface TextWithStatementsProps {
@@ -114,24 +115,20 @@ export default function TextWithStatements({ document, project, results, annotat
     });
     return { statementLabels: labelOf, statementTones: toneOf, aboutLabels: labelOfAbout, aboutKeys: keysOfAbout };
   }, [lines, cards, profile, language]);
-  // The part each statement's line sits beside; a conclusion or an unplaced line sits in none.
-  const partOf = useMemo(() => new Map([...partLines].flatMap(([segmentPath, items]) => items.flatMap((item) => itemKeys(item).map((key) => [key, segmentPath] as const)))), [partLines]);
   const marks = useMemo((): EvidenceMark[] => {
     const drawn = results.flatMap((result) => result.statements.flatMap((statement) => statement.evidence
       .filter((span) => span.segment.split("#")[0] === shown)
-      .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end, segmentPath: displayedPart(document.segments, span.start) }))));
+      .map((span) => ({ key: `${result.source}#${String(statement.number)}`, start: span.start, end: span.end }))));
     // Each span of a numbered statement is drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 06:51:
     // "the annotation view is a must with the spans, similar to the regest viewer"; 10:46: "I don'T see the spans"), in
-    // the part its line sits beside; its words in other parts keep the plain highlight, so a name that several texts'
-    // statements cite doesn't stack their bars (usability round 4).
-    return drawn.map(({ segmentPath, ...mark }) => {
+    // every part its words cross. Packing and identity belong to the shared annotation layout.
+    return drawn.map((mark) => {
       const label = statementLabels.get(mark.key);
-      const part = partOf.get(mark.key);
-      if (label === undefined || (part !== undefined && part !== segmentPath)) return mark;
+      if (label === undefined) return mark;
       const tone = statementTones.get(mark.key);
       return { ...mark, label, ...(tone === undefined ? {} : { tone }) };
     });
-  }, [results, shown, document.segments, statementLabels, statementTones, partOf]);
+  }, [results, shown, statementLabels, statementTones]);
 
   const linesOf = (keys: readonly string[]) => [...new Set(keys.flatMap((key) => lineKeys.get(key) ?? [key]))];
   const focus = {
@@ -150,7 +147,7 @@ export default function TextWithStatements({ document, project, results, annotat
       });
     },
   };
-  const [level, setLevel] = useDetailLevel();
+  const readability = useRegestReadability();
   const readings = useMemo(() => ({ dates: profile?.dates ?? null, amounts: profile?.amounts ?? null }), [profile]);
   // The regest's header and each text's head (Daniel's render_vita and render_source), from the profile's `texts`.
   const nameOf = useCallback((iri: string) => {
@@ -164,13 +161,14 @@ export default function TextWithStatements({ document, project, results, annotat
   const statementsOf = (key: string, items: typeof unplaced) => <PartStatements key={key} items={items} cards={cards} focus={focus} askInProject={askInProject} extra={statementExtra} numbers={numbers} shape={profile?.statements ?? null} readings={readings} references={references} />;
   return (
     <div ref={container} onKeyDown={(event) => { if (event.key === "Escape") setSelected(null); }}>
-      <DetailLevelContext.Provider value={level}>
-      {profile === null ? null : <RegestHeader summary={lines.length === 0 ? null : summary} level={level} onLevel={setLevel} />}
+      <DetailLevelContext.Provider value={readability.level}>
+      <RegestHeader summary={profile === null || lines.length === 0 ? null : summary} {...readability} />
       <DocumentParts
         segmentLinks={segmentLinks}
         heads={heads}
         document={document}
         annotations={annotations}
+        showEntityAnnotations={readability.entities}
         evidence={marks.length === 0 ? null : { marks, ...focus }}
         asides={new Map([...partLines].map(([segmentPath, items]) => [segmentPath, statementsOf(segmentPath, items)]))}
         askInProject={askInProject}
@@ -203,12 +201,4 @@ export default function TextWithStatements({ document, project, results, annotat
       </DetailLevelContext.Provider>
     </div>
   );
-}
-
-/**
- * The displayed part a span starts in, by its offsets, as `regestParts` places statements: evidence may name an
- * enclosing segment (`#entry.1`) while the text shows its leaf parts (Sol R12). `""` for a text without parts.
- */
-function displayedPart(segments: readonly { readonly segmentPath: string; readonly start: number; readonly end: number }[], start: number): string {
-  return segments.find((segment) => segment.start <= start && start < segment.end)?.segmentPath ?? "";
 }

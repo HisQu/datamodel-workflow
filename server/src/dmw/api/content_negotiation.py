@@ -8,7 +8,9 @@ so the parser `prefers_html` used is the one place.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
+
+from fastapi import Depends, Header
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -79,3 +81,12 @@ def preferred_language(accept_language: str | None) -> str | None:
     ranges = [r for r in media_ranges(accept_language) if r.quality > 0 and r.media_type != "*"]
     best = max(ranges, key=lambda r: r.quality, default=None)
     return None if best is None else best.media_type
+
+
+def request_language(accept_language: Annotated[str | None, Header()] = None) -> str | None:
+    """The person's language, as the request's `Accept-Language` asks for it first: what a
+    content read gives names and descriptions in (processes.md P-21)."""
+    return preferred_language(accept_language)
+
+
+RequestLanguage = Annotated[str | None, Depends(request_language)]

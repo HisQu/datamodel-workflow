@@ -68,6 +68,8 @@
       "acceptedCount_one": "{{count}} angenommen",
       "acceptedCount_other": "{{count}} angenommen",
       "dated": "datiert {{years}}",
+      "entityAnnotations": "Entitätsannotation",
+      "more": "mehr",
       "moreLines_one": "{{count}} weitere Zeile: Belege und Namen",
       "moreLines_other": "{{count}} weitere Zeilen: Belege und Namen",
       "proposed": "Vorgeschlagen",

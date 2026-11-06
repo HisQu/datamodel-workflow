@@ -8,17 +8,16 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Annotated, Final, Protocol
 
-from fastapi import Depends, Header, Request
+from fastapi import Depends, Request
 
 from dmw.accounts import (
-    AccountsModule,
     Action,
     ItemKindName,
     ItemResource,
     Principal,
-    ProjectResource,
 )
-from dmw.api.content_negotiation import preferred_language
+from dmw.api.content_negotiation import RequestLanguage, request_language
+from dmw.api.content_reads import ContentReads
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
 from dmw.api.routes.accounts.dependencies import (
@@ -26,14 +25,24 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
-from dmw.content import ContentModule
 from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.project import ItemLocation
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.content.public.services import PinAdmission
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
-from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
+
+__all__ = [
+    "CONTENT_READ_RESPONSES",
+    "CONTENT_WRITE_RESPONSES",
+    "Caller",
+    "ContentCaller",
+    "LibraryPins",
+    "RequestLanguage",
+    "content_caller",
+    "pin_admission",
+    "request_language",
+]
 
 CONTENT_READ_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **AUTHENTICATED_ROUTE_RESPONSES,
@@ -76,35 +85,8 @@ def pin_admission(pins: LibraryPins, principal: Principal, project_id: ProjectId
 
 
 @dataclass(frozen=True, slots=True)
-class ContentCaller:
+class ContentCaller(ContentReads):
     """Who calls, what they may do, and the content module they call."""
-
-    principal: Principal
-    accounts: AccountsModule
-    content: ContentModule
-
-    async def require(self, action: Action, project_id: ProjectId) -> None:
-        """Return if permitted in the project; otherwise `PERMISSION_DENIED`."""
-        await self.accounts.access.require(self.principal, action, ProjectResource(project_id))
-
-    async def require_readable_item(self, reference: VersionRef) -> None:
-        """Return if the caller may read this item version: they read its project, or a
-        project they may read that may name it, through a library version its `main` pins
-        (JD-2: what is pinned into a project is visible to its members). A project listed
-        but not readable, such as the DMW core for a member who is no administrator (F62),
-        names nothing for them. Otherwise `PERMISSION_DENIED`, as for its project."""
-        record = await self.content.project_content.collection_of_item(reference.item_id)
-        resource = ProjectResource(record.project_id)
-        access = self.accounts.access
-        if await access.can(self.principal, Action.READ_PROJECT, resource):
-            return
-        libraries = self.content.project_libraries
-        for project in await self.accounts.projects.list_readable(self.principal):
-            if project.id != record.project_id and await libraries.may_reference(
-                project.id, reference
-            ):
-                return
-        await self.accounts.access.require(self.principal, Action.READ_PROJECT, resource)
 
     def pin_admission(self, project_id: ProjectId) -> PinAdmission:
         """`pin_admission` for the caller."""
@@ -117,20 +99,6 @@ class ContentCaller:
         _, collection = await self.content.project_change_sets.project_change_set(change_set)
         await self.require(Action.READ_PROJECT, collection.project_id)
         return change_set, collection.project_id
-
-    async def model_version(
-        self, project_id: ProjectId, commit: str | None
-    ) -> CollectionVersionRef:
-        """The project's model version with this commit ID, or its latest without one;
-        `RESOURCE_NOT_FOUND` if the project content has no such commit."""
-        project_content = self.content.project_content
-        if commit is None:
-            return await project_content.latest_version(project_id)
-        record = await project_content.project_content(project_id)
-        resolved = await self.content.collection_versions.resolve_version(
-            record.collection_id, GitObjectId.parse(commit)
-        )
-        return resolved.reference
 
     async def require_corpus_curation(self, project_id: ProjectId, corpus_id: CollectionId) -> None:
         """Return if the caller curates the corpus (Q-30); otherwise `PERMISSION_DENIED`."""
@@ -224,12 +192,3 @@ async def content_caller(
 
 
 Caller = Annotated[ContentCaller, Depends(content_caller)]
-
-
-def request_language(accept_language: Annotated[str | None, Header()] = None) -> str | None:
-    """The person's language, as the request's `Accept-Language` asks for it first: what a
-    content read gives names and descriptions in (processes.md P-21)."""
-    return preferred_language(accept_language)
-
-
-RequestLanguage = Annotated[str | None, Depends(request_language)]

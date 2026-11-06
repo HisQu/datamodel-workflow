@@ -91,7 +91,20 @@ from dmw.data.knowledge.graphs.instance_assertions import (
 )
 from dmw.data.knowledge.graphs.mapping import ProvenanceMapping, load_provenance_mapping
 from dmw.data.knowledge.graphs.packages import PackageFormat
-from dmw.data.knowledge.graphs.release_graphs import ModelModule, SourceDocument, SourceSegment
+from dmw.data.knowledge.graphs.regest_values import (
+    RegestAnchor,
+    RegestNode,
+    RegestRelation,
+    RegestSource,
+    RegestView,
+)
+from dmw.data.knowledge.graphs.regest_view import project_regest, project_regest_turtle
+from dmw.data.knowledge.graphs.release_graphs import (
+    ModelModule,
+    SourceDocument,
+    SourceSegment,
+    source_graph_quads,
+)
 from dmw.data.knowledge.module import KnowledgeData
 from dmw.data.knowledge.researchspace.domain import Publication, PublicationState
 from dmw.data.knowledge.researchspace.ports import (
@@ -188,6 +201,11 @@ __all__ = [
     "RecordedPlacement",
     "RecordedRoute",
     "RecordedStatement",
+    "RegestAnchor",
+    "RegestNode",
+    "RegestRelation",
+    "RegestSource",
+    "RegestView",
     "ReleaseChecks",
     "ReleaseInput",
     "ReleaseView",
@@ -213,5 +231,8 @@ __all__ = [
     "load_provenance_mapping",
     "named_triples",
     "open_data_module",
+    "project_regest",
+    "project_regest_turtle",
+    "source_graph_quads",
     "uses_by_document",
 ]

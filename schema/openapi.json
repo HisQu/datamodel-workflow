@@ -2260,6 +2260,15 @@
         "title": "BatchUnitVita",
         "type": "object"
       },
+      "BlankNode": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {"title": "Label", "type": "string"}
+        },
+        "required": ["label"],
+        "title": "BlankNode",
+        "type": "object"
+      },
       "Block": {
         "description": "What stops an action whatever anyone holds: module A's own refusal codes, which only\nit serves (SOT-02 slice 3). A missing grant is the kernel's `PermissionRefusal`.",
         "enum": ["project_not_active", "not_deletable", "dmw_core"],
@@ -10169,6 +10178,15 @@
         "title": "InvolvedTripleBody",
         "type": "object"
       },
+      "Iri": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {"title": "Value", "type": "string"}
+        },
+        "required": ["value"],
+        "title": "Iri",
+        "type": "object"
+      },
       "IriDescriptionBody": {
         "additionalProperties": false,
         "description": "What an IRI DMW issued names, and where its content is read (K-4).",
@@ -11283,6 +11301,24 @@
         },
         "required": ["user_id", "group_ids", "item_curations", "paths"],
         "title": "ListedPersonBody",
+        "type": "object"
+      },
+      "Literal": {
+        "additionalProperties": false,
+        "description": "A literal with its exact lexical form. Language strings have datatype\n`rdf:langString` and a language tag; all others have no tag.",
+        "properties": {
+          "datatype": {"$ref": "#/components/schemas/Iri"},
+          "language": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Language"
+          },
+          "lexical_form": {"title": "Lexical Form", "type": "string"}
+        },
+        "required": ["lexical_form", "datatype", "language"],
+        "title": "Literal",
         "type": "object"
       },
       "LivenessReport": {
@@ -15520,6 +15556,17 @@
         "title": "RdfItemBody",
         "type": "object"
       },
+      "RdfTriple": {
+        "additionalProperties": false,
+        "properties": {
+          "object": {"$ref": "#/components/schemas/Term"},
+          "predicate": {"$ref": "#/components/schemas/Iri"},
+          "subject": {"$ref": "#/components/schemas/Subject"}
+        },
+        "required": ["subject", "predicate", "object"],
+        "title": "RdfTriple",
+        "type": "object"
+      },
       "ReadinessReport": {
         "additionalProperties": false,
         "properties": {
@@ -16007,6 +16054,216 @@
         "enum": ["viewer", "prerequisite", "state"],
         "title": "RefusalConcern",
         "type": "string"
+      },
+      "RegestAnchor": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "End"
+          },
+          "quote": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Quote"
+          },
+          "source": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Source"
+          },
+          "start": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Start"
+          },
+          "status": {
+            "default": "missing",
+            "enum": ["placed", "missing", "invalid", "ambiguous"],
+            "title": "Status",
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Target"
+          }
+        },
+        "required": ["target"],
+        "title": "RegestAnchor",
+        "type": "object"
+      },
+      "RegestDocumentBody": {
+        "additionalProperties": false,
+        "properties": {
+          "views": {
+            "items": {"$ref": "#/components/schemas/RegestResultBody"},
+            "title": "Views",
+            "type": "array"
+          }
+        },
+        "required": ["views"],
+        "title": "RegestDocumentBody",
+        "type": "object"
+      },
+      "RegestNode": {
+        "additionalProperties": false,
+        "properties": {
+          "anchors": {
+            "items": {"$ref": "#/components/schemas/RegestAnchor"},
+            "title": "Anchors",
+            "type": "array"
+          },
+          "classes": {
+            "items": {"type": "string"},
+            "title": "Classes",
+            "type": "array"
+          },
+          "key": {"title": "Key", "type": "string"},
+          "label": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Label"
+          },
+          "members": {
+            "items": {"$ref": "#/components/schemas/RdfTriple"},
+            "title": "Members",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "enum": ["statement", "part"],
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": ["key", "roles", "classes", "label", "anchors", "members"],
+        "title": "RegestNode",
+        "type": "object"
+      },
+      "RegestRelation": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Label"
+          },
+          "predicate": {"title": "Predicate", "type": "string"},
+          "source": {"title": "Source", "type": "string"},
+          "target": {"title": "Target", "type": "string"}
+        },
+        "required": ["source", "predicate", "target", "label"],
+        "title": "RegestRelation",
+        "type": "object"
+      },
+      "RegestResultBody": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Source"
+          },
+          "view": {"$ref": "#/components/schemas/RegestView"}
+        },
+        "required": ["source", "view"],
+        "title": "RegestResultBody",
+        "type": "object"
+      },
+      "RegestSource": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "End"
+          },
+          "key": {"title": "Key", "type": "string"},
+          "parents": {
+            "items": {"type": "string"},
+            "title": "Parents",
+            "type": "array"
+          },
+          "start": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Start"
+          },
+          "text": {"title": "Text", "type": "string"}
+        },
+        "required": ["key", "text", "start", "end", "parents"],
+        "title": "RegestSource",
+        "type": "object"
+      },
+      "RegestView": {
+        "additionalProperties": false,
+        "properties": {
+          "labels": {
+            "default": [],
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {"type": "string"},
+                {"type": "string"}
+              ],
+              "type": "array"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "nodes": {
+            "default": [],
+            "items": {"$ref": "#/components/schemas/RegestNode"},
+            "title": "Nodes",
+            "type": "array"
+          },
+          "relations": {
+            "default": [],
+            "items": {"$ref": "#/components/schemas/RegestRelation"},
+            "title": "Relations",
+            "type": "array"
+          },
+          "sources": {
+            "default": [],
+            "items": {"$ref": "#/components/schemas/RegestSource"},
+            "title": "Sources",
+            "type": "array"
+          },
+          "triples": {
+            "default": [],
+            "items": {"$ref": "#/components/schemas/RdfTriple"},
+            "title": "Triples",
+            "type": "array"
+          }
+        },
+        "title": "RegestView",
+        "type": "object"
       },
       "RegistrationBody": {
         "additionalProperties": false,
@@ -19954,6 +20211,12 @@
         "title": "SubWorkflowUse",
         "type": "object"
       },
+      "Subject": {
+        "anyOf": [
+          {"$ref": "#/components/schemas/Iri"},
+          {"$ref": "#/components/schemas/BlankNode"}
+        ]
+      },
       "SubjectKind": {
         "enum": ["change_set", "item", "ontology_term", "thread_entry", "collection_version"],
         "title": "SubjectKind",
@@ -20346,6 +20609,13 @@
         ],
         "title": "TalkUse",
         "type": "object"
+      },
+      "Term": {
+        "anyOf": [
+          {"$ref": "#/components/schemas/Iri"},
+          {"$ref": "#/components/schemas/BlankNode"},
+          {"$ref": "#/components/schemas/Literal"}
+        ]
       },
       "TermAlignmentBody": {
         "additionalProperties": false,
@@ -44076,6 +44346,220 @@
           }
         },
         "summary": "The project's extraction results, newest first",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/projects/{project_id}/knowledge-data/regest-view": {
+      "get": {
+        "operationId": "read_regest_api_projects__project_id__knowledge_data_regest_view_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "document",
+            "required": true,
+            "schema": {"title": "Document", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "sources",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {"type": "string"},
+                  "maxItems": 100,
+                  "type": "array"
+                },
+                {"type": "null"}
+              ],
+              "title": "Sources"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RegestDocumentBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "A document's recorded graphs with their pinned TBox and profile",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/projects/{project_id}/knowledge-data/regest-view/examples/{example}": {
+      "get": {
+        "operationId": "read_example_regest_api_projects__project_id__knowledge_data_regest_view_examples__example__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "example",
+            "required": true,
+            "schema": {"title": "Example", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {"title": "Version", "type": "string"}
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RegestDocumentBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "A pinned example's RDF paired with one exact data-model version",
         "tags": ["knowledge data"]
       }
     },

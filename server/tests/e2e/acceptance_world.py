@@ -15,6 +15,7 @@ Stages, through every real module and the acceptance script's own steps
   (`process-review`);
 - `extraction`: an extraction Run whose agent stated the entry's facts as instance data
   (`extraction_script.py`), waiting for a participant's review and then a curator's acceptance.
+- `line-bars`: the same fictional entry with contained, crossing and wrapping statement anchors.
 Ada Fictional administers the project and hosts every Run; Konrad Quellenfeld contributes, so a
 host can hand a Run to him. Fictional people and texts only.
 """
@@ -47,7 +48,7 @@ from tests.e2e.acceptance_script import (
     render_guideline,
     revise_model_change,
 )
-from tests.e2e.extraction_script import EXTRACTION_WORKFLOW, extract_instance_data
+from tests.e2e.extraction_script import EXTRACTED, EXTRACTION_WORKFLOW, extract_instance_data
 from tests.e2e.sandbox_seed import (
     KONRAD,
     Membership,
@@ -100,7 +101,36 @@ def _stage(client: TestClient) -> Seed:
         prepare(connector, attach(demo, extraction, connector))
         extract_instance_data(demo, connector, demo.next_start(connector))
         assert at(waiting_step(demo, extraction), "step_key") == "review_extraction"
-    for thread in (guideline, blocked, modelling, extraction):
+        line_bars = start_run(
+            demo, demo.reference(EXTRACTION_WORKFLOW), "Review nested statement bars"
+        )
+        prepare(connector, attach(demo, line_bars, connector))
+        extract_instance_data(
+            demo,
+            connector,
+            demo.next_start(connector),
+            extracted=(
+                EXTRACTED[0],
+                (
+                    "petition.1",
+                    "1. prov. de par. eccl. s. Petri in Sonstwo Nirg. dioc. (4 fl.) vac.",
+                    "entity:petri a pet:Benefice ; pet:inDiocese entity:nirg ; "
+                    'rdfs:label "Parish of Sonstwo" .',
+                ),
+                (
+                    "petition.1",
+                    "Nirg. dioc.",
+                    'entity:nirg a pet:Diocese ; rdfs:label "Nirgendwo" ; pet:hasName "Nirg." .',
+                ),
+                (
+                    "petition.1",
+                    "dioc. (4 fl.) vac. p.o. Henrici Ungenannt",
+                    'entity:henrici a pet:Person ; rdfs:label "Henrici Ungenannt" .',
+                ),
+            ),
+        )
+        assert at(waiting_step(demo, line_bars), "step_key") == "review_extraction"
+    for thread in (guideline, blocked, modelling, extraction, line_bars):
         demo.post(f"/threads/{thread}/detach", None, status=200)
     pages = {
         "guideline": f"/threads/{guideline}",
@@ -112,6 +142,7 @@ def _stage(client: TestClient) -> Seed:
         "process-review": f"/reviews/{process_review}",
         "modelling-workflow": f"/workflows/{demo.reference(MODELLING_WORKFLOW)}",
         "extraction": f"/threads/{extraction}",
+        "line-bars": f"/threads/{line_bars}",
         "document": f"/documents/{demo.entry}",
     }
     print(compact_json_text(pages))  # noqa: T201 - the stage's log names the Runs and reviews

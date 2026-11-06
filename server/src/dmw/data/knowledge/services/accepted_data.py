@@ -89,6 +89,14 @@ class AcceptedData:
                 heads.append(head)
         return sorted(heads, key=lambda head: str(head.facts.key))
 
+    def assertions_on_document(self, record: ExtractionRecord, document: VersionRef) -> list[Quad]:
+        """The existing graph encoder's statements and targets on this exact document."""
+        return [
+            quad
+            for number in _statement_numbers(record.facts)
+            for quad in self._statement_quads(record.facts, number, document)
+        ]
+
     async def accepted_statement(self, reference: str, document: VersionRef | None) -> str:
         """One statement of accepted instance data, as `accepted_instance_data` gave it, read
         again by reference: what the result recorded, whatever became of it since."""
