@@ -5,6 +5,7 @@ import type { RegestDocument, RegestView } from "../../../../api/knowledgeData/r
 import { RDF_TYPE } from "../../../../shared/rdf/nTriples";
 import { iriLocalName } from "../../../../shared/references/shortReferences";
 import Chip from "../../../../ui/feedback/Chip";
+import SourceView from "../../../../ui/content/source/SourceView";
 import type { EvidenceFocus } from "../../../annotation";
 import { AskInChatButton, type ChatReference } from "../../../chatReferences";
 import { DetailLevelContext } from "../../../knowledgeData";
@@ -63,7 +64,7 @@ function ProjectedItem({ node, allNodes, focus, askInProject }: DetailsProps & {
     {level !== "essentials" || relations.length === 0 ? null : <button type="button" className="app-link text-xs" aria-expanded={opened} onClick={() => { if (focus.selected.has(node.key)) focus.onSelect([node.key]); setMore(!opened); }}>{t("sources.document.regest.more")}</button>}
     {level === "essentials" && !opened ? null : relations.map((edge) => <p key={`${edge.predicate}:${edge.target}`}>{edge.label ?? name(edge.predicate)} <button type="button" className="app-link" onClick={() => { focus.onSelect([edge.target]); }}>{allNodes.find((node) => node.key === edge.target)?.title}</button></p>)}
     {level !== "technical" ? null : <div className="app-text-muted break-all text-xs">
-      <pre className="whitespace-pre-wrap">{[node.key, ...node.classes, ...node.members.map((triple) => JSON.stringify(triple))].join("\n")}</pre>
+      <SourceView label={t("data.abox.technical")} language="plaintext" value={[node.key, ...node.classes, ...node.members.map((triple) => JSON.stringify(triple))].join("\n")} />
       {node.anchors.map((anchor, index) => <p key={index}><code>{anchor.status} {anchor.source} {anchor.start}–{anchor.end} {anchor.target} {anchor.quote}</code></p>)}
     </div>}
   </li>;

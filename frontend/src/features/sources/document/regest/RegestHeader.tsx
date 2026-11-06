@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import OptionLabel from "../../../../ui/forms/OptionLabel";
 import SegmentedControl from "../../../../ui/navigation/SegmentedControl";
 import { DETAIL_LEVELS, type DetailLevel } from "../../../knowledgeData";
 import type { RegestSummary, TextFacts } from "./regestFacts";
@@ -35,10 +36,10 @@ export default function RegestHeader({ summary, level, onLevel, entities, onEnti
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
       <RegestCounts summary={summary} />
-      <label className="flex items-center gap-1 text-xs">
+      <OptionLabel size="small">
         <input type="checkbox" checked={entities} onChange={(event) => { onEntities(event.target.checked); }} />
         {t("sources.document.regest.entityAnnotations")}
-      </label>
+      </OptionLabel>
       <SegmentedControl<DetailLevel>
         label={t("data.abox.detailLevel")}
         options={DETAIL_LEVELS.map((key) => ({ key, label: t(`data.abox.levels.${key}`) }))}
