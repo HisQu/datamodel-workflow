@@ -4,7 +4,6 @@
     {
       "actions": [
         {"goto": "@model-review", "shot": "p2-06-clean-review", "wait": 6000},
-        {"click": true, "selector": "details:has(header) > summary"},
         {
           "click": "Herunterladen",
           "exact": true,
