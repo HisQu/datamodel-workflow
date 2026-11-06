@@ -114,10 +114,10 @@ it("hides only entity annotations until their readability checkbox is switched o
   const toggle = host.querySelector<HTMLInputElement>('input[type="checkbox"]');
   expect(toggle?.closest("label")?.textContent).toBe("Entity annotations");
   expect(host.querySelector("[data-evidence-at]")).not.toBeNull();
-  await act(async () => { toggle?.click(); });
+  act(() => { toggle?.click(); });
   expect(host.textContent).toContain("Fictional entity note");
   expect(host.querySelector("[data-evidence-at]")).not.toBeNull();
-  await act(async () => { toggle?.click(); });
+  act(() => { toggle?.click(); });
   expect(host.textContent).not.toContain("Fictional entity note");
   expect(host.querySelector("[data-evidence-at]")).not.toBeNull();
 });
@@ -126,7 +126,8 @@ it("hides only entity annotations until their readability checkbox is switched o
 // adds identities/anchor positions; opening one item at Essentials never changes the saved level.
 it("uses the saved level, opens one item's details, and exposes technical projection facts only on request", async () => {
   setStoredString("dmw.regest.detailLevel", "essentials");
-  const claim = ACCEPTED.nodes[0]!;
+  const claim = ACCEPTED.nodes[0];
+  if (claim === undefined) throw new Error("fictional claim missing");
   vi.mocked(getRegest).mockResolvedValue({ views: [{ source: "thread#4", view: { ...ACCEPTED,
     nodes: [claim, { ...claim, key: "other-claim", anchors: [] }],
     relations: [{ source: claim.key, predicate: "urn:supports", target: "other-claim", label: "supports" }],
@@ -136,19 +137,19 @@ it("uses the saved level, opens one item's details, and exposes technical projec
   expect(host.querySelector("[data-statements]")?.textContent).toContain("Sonstwo");
   expect(host.textContent).not.toContain("thread#4#1");
   const more = host.querySelector('[data-statements] button[aria-expanded]');
-  await act(async () => { more?.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+  act(() => { more?.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
   expect(host.querySelector("[data-statements]")?.textContent).toContain("supports");
   expect(more?.getAttribute("aria-expanded")).toBe("true");
   expect(host.textContent).not.toContain("thread#4#1");
   expect(window.localStorage.getItem("dmw.regest.detailLevel")).toBe("essentials");
-  await act(async () => { button("Details")?.click(); });
+  act(() => { button("Details")?.click(); });
   expect(host.querySelector("[data-statements]")?.textContent).toContain("supports");
   expect(host.textContent).not.toContain("https://example.invalid/Claim");
-  await act(async () => { button("Technical")?.click(); });
+  act(() => { button("Technical")?.click(); });
   expect(host.textContent).toContain("thread#4#1");
   expect(host.textContent).toContain("https://example.invalid/Claim");
   expect(host.textContent).toContain(`${String(HEAD.length + 4)}–${String(HEAD.length + 34)}`);
-  await act(async () => { button("Essentials")?.click(); });
+  act(() => { button("Essentials")?.click(); });
   expect(host.textContent).not.toContain("https://example.invalid/Claim");
 });
 
