@@ -3138,3 +3138,12 @@ new view, he chose the option "Wait for the toggles": nothing from the regest vi
 (08:30):
 
 > Why is it so hard to follow the proposed design from daniel, i would like to understand why it took us a week to integrate
+
+### 2026-11-06 · F-CLIP-20261106-01 · Fix source clipping before release
+
+Source: Johannes's choice in the current parent release conversation, reported by the receiving
+orchestrator to the release composition preparer on 6 November 2026.
+
+> Fix clipping before release (Recommended)
+
+This choice concerns the observed narrow-pane source-text clipping; it requires a fix before release.
