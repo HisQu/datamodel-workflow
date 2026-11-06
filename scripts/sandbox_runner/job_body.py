@@ -41,7 +41,12 @@ if TYPE_CHECKING:
 DRIVER: Final = "scripts/sandbox/drive.ts"
 # This tool's driver and every file of its own it imports: a walk lays them over an app's files
 # at another commit, which may lack them (Sol r1, 1 Nov 2026; test_sandbox_driver.py).
-DRIVER_FILES: Final = (DRIVER, "scripts/networkChange.mjs", "scripts/disposableTarget.mjs")
+DRIVER_FILES: Final = (
+    DRIVER,
+    "scripts/sandbox/crop.ts",
+    "scripts/networkChange.mjs",
+    "scripts/disposableTarget.mjs",
+)
 SUMMARY_FILE: Final = "summary.json"
 WALK_RESULT_FILE: Final = "walk.json"
 # The connector built from the app's commit (`npm run build` in connector/).

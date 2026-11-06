@@ -7,6 +7,12 @@ stack on every exit.
 
 ## Use
 
+A screenshot action may add `"clip": "<CSS selector>"`, for example
+`{"wait":0,"shot":"statements","clip":".statements-panel"}`. It must match exactly
+one visible element wholly inside the current viewport. Missing, ambiguous or partial
+panels fail the walk. `clip` requires `shot` and cannot accompany `full`.
+`shots/statements.png.json` records the selector, bounds and viewport beside the PNG.
+
 ```sh
 just sandbox walk scripts/sandbox_runner/walks/smoke.json   # one walk
 just sandbox walk a.json b.json --commit 4010b984b           # the app at any commit (default HEAD)

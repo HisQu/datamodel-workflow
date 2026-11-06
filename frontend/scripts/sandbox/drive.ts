@@ -34,6 +34,7 @@ import { parseArgs } from "node:util";
 import { chromium, type Browser, type Locator, type Page } from "playwright-core";
 import { addressIn, originOrExit } from "../disposableTarget.mjs";
 import { abortedByNetworkChange, NETWORK_CHANGED } from "../networkChange.mjs";
+import { panelBounds } from "./crop.ts";
 
 type AriaRole = "button" | "link" | "tab" | "option" | "menuitem" | "checkbox" | "radio";
 const ARIA_ROLES: readonly AriaRole[] = ["button", "link", "tab", "option", "menuitem", "checkbox", "radio"];
@@ -96,6 +97,7 @@ interface Action {
   readonly pause: number;
   readonly shot: string | undefined;
   readonly full: boolean;
+  readonly clip: string | undefined;
   readonly dump: boolean;
 }
 interface Segment {
@@ -203,11 +205,16 @@ function action(value: unknown, where: string): Action {
     if (kinds.length > 1) throw new Error(`one action per object, not ${kinds.join(" and ")}`);
     const kind = kinds[0] ?? ("wait" in fields ? "wait" : undefined);
     if (kind === undefined) throw new Error(`no action this driver knows in ${Object.keys(fields).join(", ")}`);
+    const clip = optionalText(fields, "clip");
+    if (clip !== undefined && (clip.trim() === "" || flag(fields, "full") || optionalText(fields, "shot") === undefined)) {
+      throw new Error("clip requires a nonempty selector and a shot, without full");
+    }
     return {
       step: step(fields, kind),
       pause: kind === "wait" ? 0 : count(fields, "wait", 0),
       shot: optionalText(fields, "shot"),
       full: flag(fields, "full"),
+      clip,
       dump: flag(fields, "dump"),
     };
   } catch (error) {
@@ -340,8 +347,14 @@ async function capture(page: Page, file: string): Promise<void> {
 
 /** The shot; a full one first grows the window to the tallest pane's content, the document's
  * included, so the window holds all of it, then restores the window. */
-async function shoot(page: Page, file: string, full: boolean, segment: Segment): Promise<void> {
+async function shoot(page: Page, file: string, full: boolean, segment: Segment, clip: string | undefined): Promise<void> {
   await page.waitForTimeout(500);
+  if (clip !== undefined) {
+    const bounds = await panelBounds(page, clip);
+    await page.screenshot({ path: file, clip: bounds, animations: "disabled", caret: "hide", timeout: SHOT_TIMEOUT });
+    fs.writeFileSync(`${file}.json`, JSON.stringify({ selector: clip, bounds, viewport: page.viewportSize() }));
+    return;
+  }
   if (!full) {
     await capture(page, file);
     return;
@@ -474,7 +487,7 @@ async function segmentsIn(browser: Browser, prepared: Prepared, results: Segment
         steady(page);
         if (planned.dump) await controls(page);
         if (planned.shot !== undefined) {
-          await shoot(page, path.join(prepared.shots, `${planned.shot}.png`), planned.full, segment);
+          await shoot(page, path.join(prepared.shots, `${planned.shot}.png`), planned.full, segment, planned.clip);
           steady(page);
         }
         completed += 1;
