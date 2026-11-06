@@ -12,8 +12,8 @@ it("renders ten sequential passages in offset order rather than identifier order
 
 // Contract: RegestAnchor.source identifies the source; offsets remain global code points
 // (regest_anchors.py). DocumentParts consumes placeEvidence's per-segment UTF-16 marks.
-function projected(sources: RegestView["sources"], source: string, start: number, end: number) {
-  const view: RegestView = { sources, nodes: [{ key: "claim", label: null, roles: ["statement"], classes: [], members: [], anchors: [{ target: "target", source, start, end, quote: null, status: "placed" }] }], relations: [], triples: [], labels: [] };
+function projected(sources: RegestView["sources"], source: string | null | undefined, start: number, end: number) {
+  const view: RegestView = { sources, nodes: [{ key: "claim", label: null, roles: ["statement"], classes: [], members: [], anchors: [{ target: "target", ...(source === undefined ? {} : { source }), start, end, quote: null, status: "placed" }] }], relations: [], triples: [], labels: [] };
   return adaptRegest({ views: [{ source: null, view }] }, { ref: { documentId: "fictional", version: "version" }, metadata: {} });
 }
 
@@ -43,8 +43,8 @@ it.each(["root", "branch"])("restricts a %s anchor to descendant leaves without 
   ]);
 });
 
-it("leaves an unknown source unplaced rather than using another source's geometry", () => {
-  const shown = projected([{ key: "other", text: "Ada", start: 0, end: 3, parents: [] }], "unknown", 0, 3);
+it.each(["unknown", null, undefined])("leaves an unknown or absent source (%s) unplaced rather than using another source's geometry", (source) => {
+  const shown = projected([{ key: "other", text: "Ada", start: 0, end: 3, parents: [] }], source, 0, 3);
   expect(shown.byPart.size).toBe(0);
   expect(shown.unplaced.map((node) => node.key)).toEqual(["claim"]);
   expect([...placeEvidence(shown.document, shown.marks)]).toEqual([]);
