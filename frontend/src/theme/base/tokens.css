@@ -20,6 +20,8 @@
   --app-heading-text-shadow: none;
   --app-heading-accent-color: var(--app-accent);
   --app-topbar-control-height: 2rem;
+  --app-control-radius: var(--app-radius-md);
+  --app-topbar-control-text: var(--app-text-inverse);
   --app-nav-radius: var(--app-radius-md);
   --app-nav-text: var(--app-text-muted);
   --app-nav-hover-bg: var(--app-surface-muted);
