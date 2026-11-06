@@ -21,10 +21,12 @@ stack = importlib.import_module("sandbox_runner.stack")
 @pytest.fixture
 def clock(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     clock = SimpleNamespace(seconds=0.0)
-    monkeypatch.setattr(time, "monotonic", lambda: clock.seconds)
-    monkeypatch.setattr(
-        time, "sleep", lambda seconds: setattr(clock, "seconds", clock.seconds + seconds)
+    fake_time = SimpleNamespace(
+        monotonic=lambda: clock.seconds,
+        sleep=lambda seconds: setattr(clock, "seconds", clock.seconds + seconds),
     )
+    monkeypatch.setattr(session, "time", fake_time)
+    monkeypatch.setattr(stack, "time", fake_time)
     return clock
 
 
