@@ -257,4 +257,7 @@ def _assert_recorded_regest(world: ApiWorld, document: str, source: str) -> None
     assert at(view, "source") == source
     assert any(at(source, "text") == ENTRY for source in each(view, "view", "sources"))
     assert len(each(view, "view", "nodes")) == 2
-    assert at(view, "view", "nodes", 0, "anchors", 0, "status") == "placed"
+    assert [
+        [at(anchor, "status") for anchor in each(node, "anchors")]
+        for node in each(view, "view", "nodes")
+    ] == [["placed"], ["placed"]]
