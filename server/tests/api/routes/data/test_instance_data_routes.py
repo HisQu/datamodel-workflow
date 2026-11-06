@@ -19,6 +19,7 @@ from tests.api.project_groups import stop_curating_kind
 from tests.api.routes.data.acceptance import add_acceptance_workflow, decide_in_review
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (
+    ENTRY,
     SERVER_ORIGIN,
     ApiWorld,
     accept_turn,
@@ -236,3 +237,24 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
     assert at(accepted, "source") == at(summary, "source")
     assert at(accepted, "model") == at(extraction, "facts", "instance_data", "model")
     assert each(accepted, "statements") == each(extraction, "instance_statements")
+
+    _assert_recorded_regest(
+        world, str(at(extraction, "facts", "document")), str(at(summary, "source"))
+    )
+
+
+def _assert_recorded_regest(world: ApiWorld, document: str, source: str) -> None:
+    # Spec: IM-DOCUMENTS / R4: a recorded corpus document opens as a regest, with
+    # its accepted statements; corpus references are not project-content items.
+    regest = _ok(
+        world.client.get(
+            f"/api/projects/{world.project_id}/knowledge-data/regest-view",
+            headers=world.headers,
+            params={"document": document},
+        )
+    )
+    (view,) = each(regest, "views")
+    assert at(view, "source") == source
+    assert any(at(source, "text") == ENTRY for source in each(view, "view", "sources"))
+    assert len(each(view, "view", "nodes")) == 2
+    assert at(view, "view", "nodes", 0, "anchors", 0, "status") == "placed"
