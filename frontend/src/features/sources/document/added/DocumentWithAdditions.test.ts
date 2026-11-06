@@ -135,7 +135,7 @@ it("reads labelled member rows, type badges, headings and counts from the projec
   if (claim === undefined) throw new Error("fictional claim missing");
   const literal = (lexical_form: string) => ({ lexical_form, datatype: { value: "http://www.w3.org/2001/XMLSchema#string" }, language: null });
   const fact = (subject: string, predicate: string, text: string) => ({ subject: { value: subject }, predicate: { value: predicate }, object: literal(text) });
-  const name = "https://example.invalid/name", person = "https://example.invalid/Person", terms = "https://w3id.org/hisqu/dmw/terms#";
+  const name = "https://example.invalid/legalName", person = "https://example.invalid/Person", terms = "https://w3id.org/hisqu/dmw/terms#";
   const extra = "Projection-only text.", text = `${DOCUMENT.fullText}\n${extra}`;
   const sources = [{ key: "whole", text, start: 0, end: text.length, parents: [] }, ...EMPTY.sources.map((source, index) => ({ ...source, key: `opaque-${String(index)}`, parents: ["whole"] })), { key: "opaque-extra", text: extra, start: DOCUMENT.fullText.length + 1, end: text.length, parents: ["whole"] }];
   vi.mocked(getRegest).mockResolvedValue({ views: [{ source: "thread#4", view: { ...EMPTY, sources,
@@ -148,6 +148,7 @@ it("reads labelled member rows, type badges, headings and counts from the projec
   expect(line?.textContent).toContain("name · Ortwin Fabelmann");
   expect(line?.textContent).toContain("birthplace · Sonstwo");
   expect(line?.textContent).toContain("Person");
+  expect(line?.querySelector(".app-chip")?.textContent).toBe("Person");
   expect(host.textContent).not.toContain("Not named");
   expect(host.textContent).not.toContain("Wrapper");
   expect(host.textContent).not.toContain("opaque-");
