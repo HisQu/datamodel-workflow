@@ -1,12 +1,16 @@
 # RG view profile: a targeted seed
 
 Replaces RG's view profile (`../items/artifacts/abox-view.json`, `dmw-abox-view/1`, abox-view.md
-AB-5) over exactly the version the deployed server holds once batch b88's data step has run
-(`13145229`: dates and amounts, each text's date and archive, entity groups and conclusions), and
-nothing else. The new version adds the interim role words (`statements.participation.role_words`:
-"as previous holder of" a benefice in a vacancy, "as grantee of" one in a provision), built
-provisionally until RG's data model labels its role terms. RG's bindings already bind the role
-`abox_view` to this item by its ID, so they stay as they are.
+AB-5) over exactly the recorded seed baseline `616c19fd8ae70a177361c42991d18a234912f29e`,
+and nothing else. The new version explicitly selects `fco:ExtractedContent` as statements
+and declares no part role (Johannes, 6 Nov). All existing presentation bindings, interim
+role words and the item ID stay as they are. The provenance mapping's fragment class still
+describes evidence spans; it is not a view part role. The API fallback remains for older profiles.
+
+The expected old version is **provisional seed-baseline evidence, not a confirmed live
+reference**. Before D-7, the release owner must confirm the deployed item reference through
+the supported API. An unrelated revision must be reconciled by its owner, never overwritten
+by loosening this guard. No live confirmation or data load is claimed by this seed change.
 
 `just seed-rg-view-profile <email> <RG project ID>`; on a deployed server
 `just deploy-load https://<domain> seed-rg-view-profile <email> <RG project ID> --password-stdin`,
