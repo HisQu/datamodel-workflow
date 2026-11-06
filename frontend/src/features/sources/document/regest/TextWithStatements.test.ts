@@ -105,7 +105,7 @@ it("numbers only the statements a card reads, not a line that only names someone
     expect(fold?.closest("li[data-statements]")).toBeNull();
     // Its words are drawn as the annotations' labelled bar, "#n kind" (Johannes, 4 Nov 10:46: "I don'T see the spans"):
     // one interactive bar on the text, for the numbered statement only.
-    const tags = [...container.querySelectorAll("[data-annotation-source] ~ button[aria-pressed] > span:last-child")];
+    const tags = [...container.querySelectorAll("button[data-annotation-id][aria-pressed] > span:last-child")];
     expect(tags).toHaveLength(1);
     expect(tags[0]?.textContent.startsWith("#")).toBe(true);
   } finally {
@@ -266,7 +266,7 @@ it("colours a statement's bars by its kind's class, the same in every language, 
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    const tags = (path: string) => [...container.querySelectorAll(`section[aria-label="${path}"] [data-annotation-source] ~ button[aria-pressed] > span:last-child`)] as HTMLElement[];
+    const tags = (path: string) => [...container.querySelectorAll(`section[aria-label="${path}"] button[data-annotation-id][aria-pressed] > span:last-child`)] as HTMLElement[];
     return { first: tags("Paragraph 1"), second: tags("Paragraph 2") };
   };
   try {
@@ -308,7 +308,7 @@ it("gives two kinds on one text colours far apart, not two near-identical greens
       await Promise.resolve();
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    const hues = [...container.querySelectorAll<HTMLElement>("[data-annotation-source] ~ button[aria-pressed] > span:last-child")].map((tag) => Number(/hsl\((\d+)/.exec(tag.style.backgroundColor)?.[1]));
+    const hues = [...container.querySelectorAll<HTMLElement>("button[data-annotation-id][aria-pressed] > span:last-child")].map((tag) => Number(/hsl\((\d+)/.exec(tag.style.backgroundColor)?.[1]));
     expect(hues).toHaveLength(2);
     const [first = 0, second = 0] = hues;
     const apart = Math.min(Math.abs(first - second), 360 - Math.abs(first - second));
@@ -344,7 +344,7 @@ it("draws a statement's bars where its words are shown, when its evidence names 
     });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(container.querySelector("li[data-statements]")?.textContent).toContain("#1");
-    expect(container.querySelectorAll("[data-annotation-source] ~ button[aria-pressed] > span:last-child")).toHaveLength(1);
+    expect(container.querySelectorAll("button[data-annotation-id][aria-pressed] > span:last-child")).toHaveLength(1);
   } finally {
     await act(async () => { root.unmount(); await Promise.resolve(); });
   }
