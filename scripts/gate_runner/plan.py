@@ -172,10 +172,11 @@ LANES: Final = {
         linux=False,
     ),
 }
-# The lanes that each run one stage beyond the static checks and the server suite, every stage
+# Publicly selectable stage lanes; named static runs only STATIC, while the default
+# builder's static lane retains its database-free tests. Other lanes run every stage
 # their lane can: a full gate runs those its change selects, a builder's gate those its paths
 # select at the tip, and `just gate --stages` those it names (QL-R9b-3 (a), 1 Nov 2026).
-STAGE_LANES: Final = ("exchange", "visible-ids", "packaged", "tray")
+STAGE_LANES: Final = ("static", "exchange", "visible-ids", "packaged", "tray")
 # The server suite's shards: declared paths under server/, balanced by measured test-seconds
 # (dmw-gate-server-87826d43-0df8, 31 Oct 2026: 4,496 in all). `rest` holds every test outside
 # the others' paths, so a new folder runs there and none goes unrun; test_gate_plan.py checks
@@ -396,7 +397,8 @@ def units_for(
 
     def stage_lane(name: str) -> GateUnit:
         """A lane of STAGE_LANES: the exchange lane runs its one test."""
-        return unit(name, set(LANES[name].stages), (EXCHANGE_TEST,) if name == "exchange" else ())
+        stages = {Stage.STATIC} if name == "static" else set(LANES[name].stages)
+        return unit(name, stages, (EXCHANGE_TEST,) if name == "exchange" else ())
 
     if request.tests or request.stages:
         named = [unit("focused", {Stage.SERVER_TESTS}, request.tests)] if request.tests else []
