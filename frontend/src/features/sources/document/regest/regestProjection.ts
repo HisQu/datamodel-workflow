@@ -43,7 +43,7 @@ export function adaptRegest(input: RegestDocument, document: Pick<SourceDocument
   }));
   const partsFor = (anchor: (typeof nodes)[number]["anchors"][number]) => {
     const source = anchor.source;
-    return anchor.status !== "placed" || source === null || !sources.has(source)
+    return anchor.status !== "placed" || typeof source !== "string" || !sources.has(source)
       ? [] : parts.filter((part) => ancestors.get(part.segmentPath)?.has(source));
   };
   const marks: EvidenceMark[] = nodes.flatMap((node) => node.anchors.flatMap((anchor) => {
