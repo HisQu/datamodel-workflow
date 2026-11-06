@@ -8,7 +8,7 @@ import { subjectRoute, translateLegacyLink } from "./legacyLinks";
 import { readRecentlyClosed, rememberClosed, takeClosed, writeRecentlyClosed } from "./recentlyClosed";
 import {
   activeTab, addTabNextTo, addTabToActiveGroup, closedTabOf, deleteTab, freshLayout, movedBeside, movedTo, newestTab,
-  oneGroupShown, othersInGroup, restoredLayout, selectTab, showBeside, sidebarShown, tabById, tabPlace, tabShowing, tabsOf, titled,
+  oneGroupShown, othersInGroup, restoredLayout, selectTab, showBeside, sidebarShown, tabById, tabPlace, tabShowing, tabsInGroup, tabsOf, titled,
   type LayoutAction, type TabLayoutModel, type TabNode,
 } from "./tabs/tabLayout";
 import { pathParts, pathnameOf, type ShownEntry, type WindowEntryState } from "./workspaceAddress";
@@ -272,9 +272,9 @@ export class WorkspaceController {
     others.reduceRight<() => void>((next, other) => () => { this.close(other, next); }, () => undefined)();
   }
 
-  /** Every group's tabs, in layout order; keeping a draft stops the remaining closes. */
-  closeAll(): void {
-    const tabs = tabsOf(this.model).map((tab) => tab.getId());
+  /** Only this pane's tabs; keeping a draft stops its remaining closes. */
+  closePane(groupId: string): void {
+    const tabs = tabsInGroup(this.model, groupId);
     tabs.reduceRight<() => void>((next, tab) => () => { this.close(tab, next); }, () => undefined)();
   }
 
