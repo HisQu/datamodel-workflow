@@ -35,6 +35,43 @@ afterEach(async () => {
 });
 
 describe("the tab layout (F90)", () => {
+  // Spec: Johannes, 6 Nov: Close all tabs covers every group, keeps recently closed routes,
+  // and asks each draft in turn; cancelling keeps that tab and stops the remaining closes.
+  it.each([["en", "Close all tabs"], ["de", "Alle Tabs schließen"]])("closes all groups through each draft guard (%s)", async (locale, label) => {
+    await i18n.changeLanguage(locale);
+    const router = createMemoryRouter([{ path: "*" }], { initialEntries: ["/documents"] });
+    const controller = new WorkspaceController({ router, isWorkspacePath: () => true }, "close-all");
+    const detach = controller.attach();
+    const first = controller.getSnapshot().activeTab;
+    controller.open(first, "/workflows", "newTab");
+    controller.open(first, "/items/example@v1", "beside");
+    controller.open(controller.getSnapshot().activeTab, "/threads/running", "newTab");
+    const opened = controller.listTabs();
+    const second = opened[1]?.id ?? "";
+    const third = opened[2]?.id ?? "";
+    let acceptFirst: (() => void) | undefined;
+    let acceptThird: (() => void) | undefined;
+    controller.guardTab(first, (close) => { acceptFirst = close; });
+    controller.guardTab(second, () => undefined);
+    controller.guardTab(third, (close) => { acceptThird = close; });
+    await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
+    const closeAll = () => host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    expect(closeAll()).not.toBeNull();
+    expect(closeAll()?.title).toBe(label);
+    act(() => { closeAll()?.click(); });
+    expect(controller.listTabs()).toEqual(opened);
+    act(() => { acceptFirst?.(); });
+    expect(controller.listTabs().map(({ name }) => name)).toEqual(["/workflows", "/items/example@v1", "/threads/running"]);
+    expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/documents"]);
+    controller.guardTab(second, (close) => { close(); });
+    act(() => { closeAll()?.click(); });
+    expect(controller.listTabs().map(({ name }) => name)).toEqual(["/items/example@v1", "/threads/running"]);
+    await act(async () => { acceptThird?.(); await Promise.resolve(); });
+    expect(controller.listTabs().map(({ name }) => name)).toEqual(["/threads"]);
+    expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/threads/running", "/items/example@v1", "/workflows", "/documents"]);
+    detach();
+  });
+
   // Spec: SH-1a acceptance: Recently closed has no heading or divider while its list is empty.
   it("offers only new-tab choices when nothing has been closed", async () => {
     await i18n.changeLanguage("de");
