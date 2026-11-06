@@ -8,7 +8,7 @@ import Chip from "../../../../ui/feedback/Chip";
 import SourceView from "../../../../ui/content/source/SourceView";
 import type { EvidenceFocus } from "../../../annotation";
 import { AskInChatButton, type ChatReference } from "../../../chatReferences";
-import { DetailLevelContext } from "../../../knowledgeData";
+import { DetailLevelContext, StatementRow, TermLink } from "../../../knowledgeData";
 import DocumentParts, { type DrawnAnnotations } from "../parts/DocumentParts";
 import { adaptRegest } from "./regestProjection";
 import RegestHeader from "./RegestHeader";
@@ -56,11 +56,13 @@ function ProjectedItem({ node, allNodes, focus, askInProject }: DetailsProps & {
   const relations = node.relations.filter((edge) => edge.source === node.key && allNodes.some((node) => node.key === edge.target));
   const labels = new Map(node.labels);
   const name = (key: string) => labels.get(key) ?? iriLocalName(key);
-  const value = (term: RegestView["triples"][number]["object"]) => "lexical_form" in term ? term.lexical_form : name("value" in term ? term.value : `_:${term.label}`);
+  // The graph projection has labels but no data-model commit: TermLink keeps these names plain.
+  const termName = (iri: string) => <TermLink iri={iri} commit={null} cards={null}>{name(iri)}</TermLink>;
+  const value = (term: RegestView["triples"][number]["object"]) => "lexical_form" in term ? term.lexical_form : "value" in term ? termName(term.value) : name(`_:${term.label}`);
   return <li key={node.key} data-statements={node.key} className={focus.highlighted.has(node.key) ? "app-evidence-focused" : undefined} onMouseEnter={() => { focus.onPoint([node.key]); }} onMouseLeave={() => { focus.onPoint(null); }}>
     <button type="button" className="app-link" aria-pressed={focus.selected.has(node.key)} onClick={() => { focus.onSelect([node.key]); }}>#{node.number} {node.kinds.map((kind) => <Chip key={kind}>{kind}</Chip>)}</button>
     {focus.selected.has(node.key) && askInProject !== undefined ? <AskInChatButton projectId={askInProject} subject={{ reference: node.source ?? node.key, name: node.title }} /> : null}
-    <dl>{node.members.filter((triple) => triple.predicate.value !== RDF_TYPE).map((triple, index) => <div key={index}><dt className="inline">{name(triple.predicate.value)} · </dt><dd className="inline">{value(triple.object)}</dd></div>)}</dl>
+    <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5">{node.members.filter((triple) => triple.predicate.value !== RDF_TYPE).map((triple, index) => <StatementRow key={index} property={termName(triple.predicate.value)}>{value(triple.object)}</StatementRow>)}</dl>
     {level !== "essentials" || relations.length === 0 ? null : <button type="button" className="app-link text-xs" aria-expanded={opened} onClick={() => { if (focus.selected.has(node.key)) focus.onSelect([node.key]); setMore(!opened); }}>{t("sources.document.regest.more")}</button>}
     {level === "essentials" && !opened ? null : relations.map((edge) => <p key={`${edge.predicate}:${edge.target}`}>{edge.label ?? name(edge.predicate)} <button type="button" className="app-link" onClick={() => { focus.onSelect([edge.target]); }}>{allNodes.find((node) => node.key === edge.target)?.title}</button></p>)}
     {level !== "technical" ? null : <div className="app-text-muted break-all text-xs">
