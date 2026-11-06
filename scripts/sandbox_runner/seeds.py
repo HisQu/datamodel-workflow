@@ -245,7 +245,7 @@ def build(recipe: SeedRecipe, key: str, stack: Stack, rg_data: Path, seed_files:
         case StagedSeed(over_api=True):
             stack.start_app()
             environment = {
-                **own_environment(),
+                **stack.server_environment(),
                 "SANDBOX_ORIGIN": stack.origin,
                 "SANDBOX_SETUP_TOKEN": stack.setup_token,
                 SEED_OUT_VARIABLE: str(seed_files),
