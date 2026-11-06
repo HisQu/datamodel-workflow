@@ -207,7 +207,7 @@ def snapshot_key(
         *listed.stdout.split(),
         rg and rg_data_commit(rg),
         mongo,
-        "provenance-mapping:absent",
+        "provenance-mapping:absent" if mapping is None else mapping.identity,
     ]
     return hashlib.sha256("\n".join(material).encode("utf-8")).hexdigest()[:16]
 
