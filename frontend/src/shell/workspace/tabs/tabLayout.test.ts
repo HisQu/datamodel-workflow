@@ -86,13 +86,13 @@ describe("the tab layout (F90)", () => {
     await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
     const closePane = () => host.querySelector<HTMLButtonElement>(".app-tab-chooser > button:last-child");
     act(() => { closePane()?.click(); });
-    expect(controller.listTabs().map(({ name }) => name)).toEqual(["/documents", "/workflows", "/items/example@v1", "/threads/running"]);
+    expect(controller.getSnapshot().openRoutes).toEqual(["/documents", "/workflows", "/items/example@v1", "/threads/running"]);
     act(() => { acceptFirst?.(); });
-    expect(controller.listTabs().map(({ name }) => name)).toEqual(["/workflows", "/items/example@v1", "/threads/running"]);
+    expect(controller.getSnapshot().openRoutes).toEqual(["/workflows", "/items/example@v1", "/threads/running"]);
     expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/documents"]);
     controller.guardTab(second, (close) => { close(); });
     await act(async () => { closePane()?.click(); await Promise.resolve(); });
-    expect(controller.listTabs().map(({ name }) => name)).toEqual(["/threads/running"]);
+    expect(controller.getSnapshot().openRoutes).toEqual(["/threads/running"]);
     expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/items/example@v1", "/workflows", "/documents"]);
     detach();
   });
@@ -105,7 +105,7 @@ describe("the tab layout (F90)", () => {
     controller.open(controller.getSnapshot().activeTab, "/workflows", "newTab");
     await act(async () => { root.render(createElement(TabLayoutView, { controller, tabRoutes: [] })); await Promise.resolve(); });
     await act(async () => { host.querySelector<HTMLButtonElement>(".app-tab-chooser > button:last-child")?.click(); await Promise.resolve(); });
-    expect(controller.listTabs().map(({ name }) => name)).toEqual(["/threads"]);
+    expect(controller.getSnapshot().openRoutes).toEqual(["/threads"]);
     expect(controller.getSnapshot().recentlyClosed.map(({ route }) => route)).toEqual(["/workflows", "/documents"]);
     detach();
   });
