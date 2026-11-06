@@ -3134,3 +3134,7 @@ statements are fco:ExtractedContent; parts come later as a data-model change.
 Asked whether the new line bars go live before the two readability controls (the "Entitätsannotation" checkbox:
 statement bars always, entity bars only when switched on; and the Wesentliches / Details / Technisch levels) are in the
 new view, he chose the option "Wait for the toggles": nothing from the regest view goes live until both are in.
+
+(08:30):
+
+> Why is it so hard to follow the proposed design from daniel, i would like to understand why it took us a week to integrate
