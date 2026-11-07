@@ -97,14 +97,15 @@ export function agentProfileDirectory(dataDirectory: string, agentId: string): s
 }
 
 /**
- * Whether DMW's own profile folder of the agent was ever used: it holds anything. Only its listing
- * is read, never a file in it; without it the agent can't have a login there.
+ * Whether DMW's own profile folder of the agent may hold a login: it holds anything, or it can't be
+ * listed, which the agent's own status then decides. Only its listing is read, never a file in it;
+ * a missing folder is the one sure "no login there".
  */
 export function dedicatedProfileUsed(dataDirectory: string, agentId: string): boolean {
   try {
     return fs.readdirSync(agentProfileDirectory(dataDirectory, agentId)).length > 0;
-  } catch {
-    return false;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== "ENOENT";
   }
 }
 
