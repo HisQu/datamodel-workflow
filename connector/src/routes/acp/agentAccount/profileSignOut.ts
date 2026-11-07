@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+
 import { isBuiltInAgent } from "../../../config/agentCatalogue.js";
 import type { AgentConfiguration } from "../../../config/generated/connectorConfiguration.js";
 import { parseConfiguration } from "../../../config/loadConfiguration.js";
@@ -26,7 +29,8 @@ export interface ProfileSignOutRequest {
  * - `signed_out`: the agent's own status confirms nobody is signed in in that folder.
  * - `files_only`: its sign-out did not run or did not confirm, but the agent keeps that login
  *   only in files inside the folder (the credential store resolution, C1-D1), so removing the
- *   folder removes it.
+ *   folder removes it; or the agent's program is gone and the folder holds no file at all, so no
+ *   login of DMW's setup lives in it (design note E-1).
  * - `not_signed_out`: neither; the eraser keeps the folder for a retry.
  * The first two complete the profile's erasure; the third is a partial one.
  */
@@ -58,9 +62,10 @@ export const signOutAgentProfile: SignOutAgentProfile = async (request) => {
   if (agent === null || profileVariableOf(agent) === undefined) return notSignedOut("unknown_agent");
   const resolved = resolveAgentTarget(request.agentId, agent, request.setup, request.dataDirectory);
   if (resolved.kind === "not_installed") {
-    // Its program is gone, so it can't sign itself out; its folder's files may still be all there is.
+    // Its program is gone, so it can't sign itself out; its folder's files may still be all there
+    // is, or the folder holds none, judged from what is in it, never from the agent's name (E-1).
     const folder = agentProfileDirectory(request.dataDirectory, request.agentId);
-    return credentialStoreOf(agent, folder, folder).kind === "folder_files" ? { kind: "files_only" } : notSignedOut("no_sign_out");
+    return credentialStoreOf(agent, folder, folder).kind === "folder_files" || holdsNoFile(folder) ? { kind: "files_only" } : notSignedOut("no_sign_out");
   }
   const { target } = resolved;
   let scope: ReturnType<typeof beginScopeChange>;
@@ -91,6 +96,20 @@ export const signOutAgentProfile: SignOutAgentProfile = async (request) => {
 
 function notSignedOut(reason: ProfileSignOutProblem): ProfileSignOutOutcome {
   return { kind: "not_signed_out", reason };
+}
+
+/**
+ * Whether `folder` holds nothing but folders, read without following links. A file, a link (to
+ * anywhere), any other entry, or a folder that can't be read counts as something.
+ */
+function holdsNoFile(folder: string): boolean {
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(folder, { withFileTypes: true });
+  } catch {
+    return false;
+  }
+  return entries.every((entry) => entry.isDirectory() && holdsNoFile(path.join(folder, entry.name)));
 }
 
 /** A built-in agent as DMW starts it without configuration, also when the PC owner turned it off. */

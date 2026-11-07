@@ -55,6 +55,8 @@ export interface AccountStatusRequest {
    * signed out). Off, a read takes no lock and never refuses a turn.
    */
   readonly holdLogin?: true;
+  /** The caller gives up early (a stopping connector): the read ends at once, its adapter with it, and claims nothing. */
+  readonly signal?: AbortSignal;
 }
 
 export type ReadAccountStatus = (request: AccountStatusRequest) => Promise<AccountStatusAnswer>;
