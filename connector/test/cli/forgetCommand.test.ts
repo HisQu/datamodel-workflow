@@ -204,19 +204,79 @@ describe("forget --all and --installation, the uninstall's half the connector ow
   });
 
   // Spec: the brief: validate reparse points before recursive operations; unknown ownership is partial.
-  it("keeps a data folder that is itself a link, and reports it", async () => {
+  // Sol-loop round 1, S2: nothing reached through the link counts as this installation's: no profile in it is
+  // signed out and the keys named after its target stay.
+  it("keeps a data folder that is itself a link, signing out nothing in it, and reports it", async () => {
     const { home, environment } = fictionalUser("forget-linked");
     const elsewhere = path.join(home, "Documents", "connector-data");
     writeFile(path.join(elsewhere, "notes.txt"), "the person's notes");
+    writeFile(path.join(elsewhere, "agent-profiles", "claude-code", ".credentials.json"), "another installation's fictional login");
     const layout = connectorLayout(environment, "win32");
     fs.mkdirSync(path.dirname(layout.dataDirectory), { recursive: true });
     fs.symlinkSync(elsewhere, layout.dataDirectory, "junction");
-    const context: ErasureContext = { paths: defaultConnectorPaths(environment, "win32"), layout, deviceKeys: new InMemorySecretStore(), apiKeys: new InMemorySecretStore(), signOutDedicatedProfile: signOutAnswering().port };
+    const keychain = new InMemorySecretStore();
+    const deviceKeys = new InstallationDeviceKeyStore(keychain, layout.dataDirectory);
+    deviceKeys.write(origin, "the linked folder's fictional key");
+    const signOut = signOutAnswering();
+    const context: ErasureContext = { paths: defaultConnectorPaths(environment, "win32"), layout, deviceKeys, apiKeys: new InMemorySecretStore(), signOutDedicatedProfile: signOut.port };
+    const before = filesUnder(elsewhere);
 
     const result = await forgetEverything(context, everything, yes);
 
     expect(result).toMatchObject({ outcome: "partial", leftovers: [{ kind: "not_removed", path: layout.dataDirectory, reason: "link", remedy: "by_hand" }] });
-    expect(filesUnder(elsewhere)).toEqual({ "notes.txt": "the person's notes" });
+    expect(filesUnder(elsewhere)).toEqual(before);
+    expect(signOut.asked).toEqual([]);
+    expect(keychain.listAccounts()).toHaveLength(1);
+  });
+
+  // Sol-loop round 1, S2: a linked profiles folder holds no DMW-only profile of this installation.
+  it("signs out nothing in a profiles folder that is a link, and leaves what it points to", async () => {
+    const { context, home, signOut } = windowsInstallation();
+    const profiles = path.join(context.paths.dataDirectory, "agent-profiles");
+    const otherProfiles = path.join(home, "other-installation", "agent-profiles");
+    writeFile(path.join(otherProfiles, "codex", "auth.json"), "another installation's fictional login");
+    fs.rmSync(profiles, { recursive: true });
+    fs.symlinkSync(otherProfiles, profiles, "junction");
+
+    expect(await forgetEverything(context, everything, yes)).toMatchObject({ outcome: "complete" });
+
+    expect(signOut.asked).toEqual([]);
+    expect(filesUnder(otherProfiles)).toEqual({ [path.join("codex", "auth.json")]: "another installation's fictional login" });
+  });
+
+  // Sol-loop round 1, S1: DMW's own Roaming folder that is a link isn't followed; its target's files stay.
+  it("removes nothing through a Roaming connector folder that is a link", async () => {
+    const { context, home } = windowsInstallation();
+    const legacyFolder = path.dirname(context.layout.legacyConfigurationFile ?? "");
+    const elsewhere = path.join(home, "Documents", "configs");
+    writeFile(path.join(elsewhere, "connector.toml"), "the person's own connector.toml");
+    writeFile(path.join(elsewhere, "connector.toml.7.tmp"), "the person's own file");
+    fs.mkdirSync(path.dirname(legacyFolder), { recursive: true });
+    fs.symlinkSync(elsewhere, legacyFolder, "junction");
+
+    const result = await forgetEverything(context, everything, yes);
+
+    expect(result).toMatchObject({ outcome: "partial", leftovers: [{ kind: "not_removed", path: legacyFolder, reason: "link", remedy: "by_hand" }] });
+    expect(filesUnder(elsewhere)).toEqual({ "connector.toml": "the person's own connector.toml", "connector.toml.7.tmp": "the person's own file" });
+    expect(fs.existsSync(context.paths.dataDirectory)).toBe(false);
+  });
+
+  // Sol-loop round 1, S3: what runs is decided after the answer, not before the question.
+  it("refuses when a connector starts for another server while the question is open, and changes nothing", async () => {
+    const { context, apiKeys } = windowsInstallation();
+    let started: ProcessLock | undefined;
+    const answerAfterAStart = (): Promise<boolean> => {
+      started = ProcessLock.acquire(serverDataDirectory(context.paths.dataDirectory, "https://other.example.invalid"));
+      return Promise.resolve(true);
+    };
+    try {
+      await expect(forgetEverything(context, everything, answerAfterAStart)).rejects.toThrow(UsageError);
+    } finally {
+      started?.release();
+    }
+    expect(context.deviceKeys.listAccounts()).toEqual([origin]);
+    expect(apiKeys.listAccounts()).toEqual(["anthropic"]);
+    expect(fs.existsSync(context.paths.configurationFile)).toBe(true);
   });
 
   // Spec: the brief: never the person's folders: a data override naming home is refused, not emptied.

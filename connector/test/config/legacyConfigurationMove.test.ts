@@ -81,6 +81,32 @@ describe("moving an older connector's configuration beside the data (C1-I2, buil
     expect(fs.existsSync(layout.configurationFile)).toBe(false);
   });
 
+  // Spec: the same, when both places hold the same broken bytes (sol-loop round 1, S4).
+  it("removes neither of two identical copies that would not load", () => {
+    const broken = "[[servers]\norigin = ";
+    const { layout, legacyFile } = olderWindowsInstallation(broken);
+    writeFile(layout.configurationFile, broken);
+
+    expect(() => moveLegacyConfiguration(layout, layout.configurationFile)).toThrow(legacyFile);
+    expect(fs.readFileSync(legacyFile, "utf8")).toBe(broken);
+    expect(fs.readFileSync(layout.configurationFile, "utf8")).toBe(broken);
+  });
+
+  // Spec: the design note's I-3 and sol-loop round 1, S1: DMW's own folder that is a link isn't DMW's to move
+  // a file out of; the file in the link's target stays.
+  it("moves nothing out of a Roaming connector folder that is a link", () => {
+    const { environment, layout } = olderWindowsInstallation(null);
+    const legacyFolder = path.dirname(layout.legacyConfigurationFile ?? "");
+    const elsewhere = path.join(environment["USERPROFILE"] ?? "", "Documents", "configs");
+    writeFile(path.join(elsewhere, "connector.toml"), olderConfiguration);
+    fs.mkdirSync(path.dirname(legacyFolder), { recursive: true });
+    fs.symlinkSync(elsewhere, legacyFolder, "junction");
+
+    expect(() => moveLegacyConfiguration(layout, layout.configurationFile)).toThrow(ConfigurationError);
+    expect(fs.readFileSync(path.join(elsewhere, "connector.toml"), "utf8")).toBe(olderConfiguration);
+    expect(fs.existsSync(layout.configurationFile)).toBe(false);
+  });
+
   // Spec: the brief's "explicit test and custom paths respected".
   it("leaves the Roaming file alone for a configuration named with --config", () => {
     const { layout, legacyFile } = olderWindowsInstallation();
